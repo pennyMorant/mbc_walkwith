@@ -8,6 +8,10 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { listMeta, ok } from "../../shared/http/api-response.js";
+import {
+  enforceAnonymousWriteRateLimit,
+  type AnonymousWriteRateLimiter
+} from "../../shared/http/anonymous-write-rate-limiter.js";
 import { externalUserIdFromRequest } from "../../shared/http/external-user-id.js";
 import { optionalMember } from "../members/auth/member-auth.middleware.js";
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
@@ -23,7 +27,8 @@ export async function registerSermonRoutes(
   service: SermonService,
   progressService: SermonProgressService,
   memberAuthService: MemberAuthService,
-  contentLocalizationService: ContentLocalizationService
+  contentLocalizationService: ContentLocalizationService,
+  anonymousWriteRateLimiter?: AnonymousWriteRateLimiter
 ) {
   const memberPreHandler = optionalMember(memberAuthService);
   app.get("/v1/sermons", async (request) => {
@@ -89,7 +94,13 @@ export async function registerSermonRoutes(
   app.post(
     "/v1/sermons/:sermonId/progress",
     { preHandler: memberPreHandler },
-    async (request) => {
+    async (request, reply) => {
+      enforceAnonymousWriteRateLimit(
+        request,
+        reply,
+        anonymousWriteRateLimiter,
+        "sermon_progress"
+      );
       const params = sermonParamsSchema.parse(request.params);
       const body = sermonProgressUpdateRequestSchema.parse(request.body ?? {});
       return ok(

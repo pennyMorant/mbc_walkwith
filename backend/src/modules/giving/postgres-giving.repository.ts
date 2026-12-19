@@ -15,7 +15,7 @@ import type {
 } from "@mbc/api-contracts";
 import { and, asc, desc, eq, gte, lt } from "drizzle-orm";
 
-import type { AppDb } from "../../shared/db/client.js";
+import type { AppDbOrTransaction } from "../../shared/db/client.js";
 import {
   annualStatements,
   givingFunds,
@@ -60,7 +60,7 @@ export class PostgresGivingRepository implements GivingRepository {
   private readonly financeUpdates: PostgresGivingFinanceUpdates;
   private readonly transactionStatusUpdates: PostgresGivingTransactionStatusUpdates;
 
-  constructor(private readonly db: AppDb) {
+  constructor(private readonly db: AppDbOrTransaction) {
     this.providerEvents = new PostgresGivingProviderEvents(db);
     this.financeUpdates = new PostgresGivingFinanceUpdates(db);
     this.transactionStatusUpdates = new PostgresGivingTransactionStatusUpdates(db);
@@ -476,21 +476,19 @@ export class PostgresGivingRepository implements GivingRepository {
     return this.financeUpdates.byPayoutId(provider, payoutId, input);
   }
 
-  async recordProviderEvent(input: PaymentProviderEventInput) {
+  recordProviderEvent(input: PaymentProviderEventInput) {
     return this.providerEvents.record(input);
   }
 
-  async markProviderEvent(
-    provider: string,
-    providerEventId: string,
-    input: PaymentProviderEventUpdateInput
-  ): Promise<void> {
+  markProviderEvent(provider: string, providerEventId: string, input: PaymentProviderEventUpdateInput): Promise<void> {
     return this.providerEvents.mark(provider, providerEventId, input);
   }
 
-  async listProviderEvents(
-    query: PaymentProviderEventListQuery
-  ): Promise<PaymentProviderEvent[]> {
+  listProviderEvents(query: PaymentProviderEventListQuery): Promise<PaymentProviderEvent[]> {
     return this.providerEvents.list(query);
+  }
+
+  runInTransaction<T>(fn: (repository: GivingRepository) => Promise<T>): Promise<T> {
+    return this.db.transaction((tx) => fn(new PostgresGivingRepository(tx)));
   }
 }

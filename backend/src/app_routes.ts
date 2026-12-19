@@ -54,6 +54,8 @@ import { registerSettingsRoutes } from "./modules/settings/settings.routes.js";
 
 type AppRouteDependencies = {
   adminAuthService: Parameters<typeof registerAdminAuthRoutes>[1];
+  adminAuthRateLimiter: Parameters<typeof registerAdminAuthRoutes>[3];
+  anonymousWriteRateLimiter: Parameters<typeof registerNewcomerRoutes>[3];
   adminSearchService: Parameters<typeof registerAdminSearchRoutes>[1];
   aiRateLimiter: Parameters<typeof registerAiRoutes>[4];
   aiManagementService: Parameters<typeof registerAiRoutes>[5];
@@ -122,13 +124,15 @@ export async function registerAppRoutes(
     dependencies.sermonService,
     dependencies.sermonProgressService,
     dependencies.memberAuthService,
-    dependencies.contentLocalizationService
+    dependencies.contentLocalizationService,
+    dependencies.anonymousWriteRateLimiter
   );
   await registerSermonDiscussionGuideRoutes(
     app,
     dependencies.sermonDiscussionGuideService,
     dependencies.memberAuthService,
-    dependencies.contentLocalizationService
+    dependencies.contentLocalizationService,
+    dependencies.anonymousWriteRateLimiter
   );
   await registerLifeRoutes(
     app,
@@ -143,7 +147,8 @@ export async function registerAppRoutes(
     dependencies.bibleVerseNoteService,
     dependencies.memberAuthService,
     dependencies.auditService,
-    adminPermission
+    adminPermission,
+    dependencies.anonymousWriteRateLimiter
   );
   await registerSettingsRoutes(app, dependencies.settingsService);
   await registerMemberAuthRoutes(
@@ -168,7 +173,8 @@ export async function registerAppRoutes(
   await registerReadingPlanRoutes(
     app,
     dependencies.readingPlanService,
-    dependencies.memberAuthService
+    dependencies.memberAuthService,
+    dependencies.anonymousWriteRateLimiter
   );
   await registerGroupRoutes(
     app,
@@ -197,7 +203,8 @@ export async function registerAppRoutes(
   await registerNewcomerRoutes(
     app,
     dependencies.newcomerService,
-    dependencies.auditService
+    dependencies.auditService,
+    dependencies.anonymousWriteRateLimiter
   );
   await registerDiscipleshipRoutes(
     app,
@@ -211,7 +218,12 @@ export async function registerAppRoutes(
     dependencies.auditService
   );
   await registerStripeGivingWebhookRoutes(app, dependencies.givingService);
-  await registerAdminAuthRoutes(app, dependencies.adminAuthService);
+  await registerAdminAuthRoutes(
+    app,
+    dependencies.adminAuthService,
+    dependencies.auditService,
+    dependencies.adminAuthRateLimiter
+  );
   await registerContentLocalizationRoutes(app, dependencies.contentLocalizationService, dependencies.contentLocalizationResourceDirectory, dependencies.contentLocalizationAiService, dependencies.contentLocalizationAiManagementService, dependencies.contentLocalizationAuditService, dependencies.contentLocalizationAiRateLimiter, adminPermission);
   await registerAiRoutes(
     app,

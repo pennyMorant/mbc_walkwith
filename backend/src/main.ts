@@ -1,8 +1,51 @@
 import { buildApp } from "./app.js";
 import { loadConfig } from "./config/env.js";
 
+const shutdownTimeoutMs = 10_000;
+
 const config = loadConfig();
 const app = await buildApp(config);
+
+let shuttingDown = false;
+
+function registerShutdownHandlers() {
+  const shutdown = async (signal: NodeJS.Signals) => {
+    if (shuttingDown) {
+      return;
+    }
+    shuttingDown = true;
+    app.log.info({ signal }, "shutdown signal received");
+
+    const forceExitTimer = setTimeout(() => {
+      app.log.error(
+        { signal, timeoutMs: shutdownTimeoutMs },
+        "graceful shutdown timed out; forcing exit"
+      );
+      process.exit(1);
+    }, shutdownTimeoutMs);
+    forceExitTimer.unref?.();
+
+    try {
+      await app.close();
+      clearTimeout(forceExitTimer);
+      app.log.info({ signal }, "backend stopped cleanly");
+      process.exit(0);
+    } catch (error) {
+      clearTimeout(forceExitTimer);
+      app.log.error({ err: error, signal }, "backend shutdown failed");
+      process.exit(1);
+    }
+  };
+
+  process.once("SIGINT", () => {
+    void shutdown("SIGINT");
+  });
+  process.once("SIGTERM", () => {
+    void shutdown("SIGTERM");
+  });
+}
+
+registerShutdownHandlers();
 
 try {
   await app.listen({ host: config.host, port: config.port });
@@ -18,5 +61,6 @@ try {
   );
 } catch (error) {
   app.log.error(error, "backend failed to start");
+  await app.close().catch(() => undefined);
   process.exit(1);
 }

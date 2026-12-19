@@ -6,7 +6,7 @@ import type {
 } from "@mbc/api-contracts";
 import { and, eq } from "drizzle-orm";
 
-import type { AppDb } from "../../shared/db/client.js";
+import type { AppDbOrTransaction } from "../../shared/db/client.js";
 import {
   annualStatements,
   givingFunds,
@@ -69,7 +69,7 @@ export function statementFromRow(row: AnnualStatementRow): GivingStatement {
 }
 
 export async function fundFromRow(
-  db: AppDb,
+  db: AppDbOrTransaction,
   row: GivingFundRow
 ): Promise<GivingFund> {
   const stats = await transactionStatsForFund(db, row.id);
@@ -104,7 +104,7 @@ export function paymentProviderEventFromRow(
 }
 
 async function transactionStatsForFund(
-  db: AppDb,
+  db: AppDbOrTransaction,
   fundId: string
 ): Promise<{ totalAmountCents: number; transactionCount: number }> {
   const rows = await db

@@ -6,10 +6,11 @@ import Fastify from "fastify";
 
 import { registerAppRoutes } from "./app_routes.js";
 import type { AppConfig } from "./config/env.js";
-import { createDb } from "./shared/db/client.js";
+import { createManagedDbFromConfig } from "./shared/db/client.js";
 import { InMemoryAdminAuthRepository } from "./modules/admin/auth/in-memory-admin-auth.repository.js";
 import { PostgresAdminAuthRepository } from "./modules/admin/auth/postgres-admin-auth.repository.js";
 import { AdminAuthService } from "./modules/admin/auth/admin-auth.service.js";
+import { AdminAuthRateLimiter } from "./modules/admin/auth/admin_auth_rate_limiter.js";
 import { MinistryAnalyticsService } from "./modules/admin/dashboard/ministry_analytics.service.js";
 import { AdminSearchService } from "./modules/admin/search/admin_search.service.js";
 import { AuditService } from "./modules/audit/audit.service.js";
@@ -118,6 +119,7 @@ import { InMemorySettingsRepository } from "./modules/settings/in-memory-setting
 import { PostgresSettingsRepository } from "./modules/settings/postgres-settings.repository.js";
 import { SettingsService } from "./modules/settings/settings.service.js";
 import { PublicLandingMediaUsageProvider } from "./modules/public/public_landing_media_usage.provider.js";
+import { AnonymousWriteRateLimiter } from "./shared/http/anonymous-write-rate-limiter.js";
 import { registerErrorHandler } from "./shared/http/error-handler.js";
 
 export async function buildApp(config: AppConfig) {
@@ -142,7 +144,15 @@ export async function buildApp(config: AppConfig) {
 
   registerErrorHandler(app);
 
-  const db = config.useMockData ? null : createDb(config);
+  const managedDb = config.useMockData
+    ? null
+    : createManagedDbFromConfig(config);
+  const db = managedDb?.db ?? null;
+  if (managedDb) {
+    app.addHook("onClose", async () => {
+      await managedDb.close();
+    });
+  }
   const sermonAudioCleanupRepository = db
     ? new PostgresSermonAudioCleanupRepository(db)
     : new InMemorySermonAudioCleanupRepository();
@@ -170,6 +180,11 @@ export async function buildApp(config: AppConfig) {
     ? new PostgresAdminAuthRepository(db)
     : new InMemoryAdminAuthRepository();
   const adminAuthService = new AdminAuthService(config, adminAuthRepository);
+  const adminAuthRateLimiter = new AdminAuthRateLimiter({
+    windowMs: config.adminAuthRateLimitWindowMs ?? 900_000,
+    ipLimit: config.adminAuthRateLimitPerIp ?? 20,
+    accountLimit: config.adminAuthRateLimitPerAccount ?? 10
+  });
   const auditRepository = db
     ? new PostgresAuditRepository(db)
     : new InMemoryAuditRepository();
@@ -382,6 +397,10 @@ export async function buildApp(config: AppConfig) {
     windowMs: config.memberAuthRateLimitWindowMs,
     limit: config.memberAuthRateLimitPerWindow
   });
+  const anonymousWriteRateLimiter = new AnonymousWriteRateLimiter({
+    windowMs: config.anonymousWriteRateLimitWindowMs ?? 60_000,
+    limit: config.anonymousWriteRateLimitPerWindow ?? 20
+  });
   const pushRepository = db
     ? new PostgresPushRepository(db)
     : new InMemoryPushRepository(memberRepository);
@@ -426,6 +445,8 @@ export async function buildApp(config: AppConfig) {
 
   await registerAppRoutes(app, config, {
     adminAuthService,
+    adminAuthRateLimiter,
+    anonymousWriteRateLimiter,
     adminSearchService,
     aiRateLimiter,
     aiManagementService,

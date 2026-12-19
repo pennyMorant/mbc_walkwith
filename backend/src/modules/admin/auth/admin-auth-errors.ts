@@ -82,6 +82,20 @@ export function adminUserEmailConflict(email: string) {
   });
 }
 
+export function adminAuthRateLimitExceeded(evidence: Record<string, unknown>) {
+  return appError({
+    code: "admin_auth_rate_limit_exceeded",
+    category: "rate_limited",
+    sourceLayer: "surface",
+    statusCode: 429,
+    message: "Too many admin authentication attempts. Please retry later.",
+    recoverable: true,
+    retryable: true,
+    evidence,
+    nextAction: "retry_later"
+  });
+}
+
 function adminUnauthorized(
   code: string,
   message: string,

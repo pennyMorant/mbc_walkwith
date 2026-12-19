@@ -48,6 +48,10 @@ import {
 } from "./in_memory_giving_seed_data.js";
 import { InMemoryGivingProviderEvents } from "./in_memory_giving_provider_events.js";
 import { InMemoryGivingTransactionStore } from "./in_memory_giving_transaction_store.js";
+import {
+  SerializedTransactionQueue,
+  cloneMapRecords
+} from "./in_memory_giving_tx_queue.js";
 
 export class InMemoryGivingRepository implements GivingRepository {
   private funds = new Map<string, GivingFund>(
@@ -61,6 +65,7 @@ export class InMemoryGivingRepository implements GivingRepository {
     seedStatements.map((statement) => [statement.id, statement])
   );
   private providerEvents = new InMemoryGivingProviderEvents();
+  private transactionQueue = new SerializedTransactionQueue();
 
   async listFunds(query: GivingFundListQuery): Promise<GivingFund[]> {
     const normalizedQuery = query.query?.trim().toLowerCase();
@@ -340,24 +345,7 @@ export class InMemoryGivingRepository implements GivingRepository {
     if (!transaction) {
       return null;
     }
-    if (!canApplyGivingStatusUpdate(transaction.status, input.status)) {
-      return transaction;
-    }
-    const updated: GivingTransaction = {
-      ...transaction,
-      status: input.status,
-      providerCheckoutSessionId:
-        input.providerCheckoutSessionId ??
-        transaction.providerCheckoutSessionId,
-      providerTransactionId:
-        input.providerTransactionId ?? transaction.providerTransactionId,
-      donorEmail: input.donorEmail ?? transaction.donorEmail,
-      donorName: input.donorName ?? transaction.donorName,
-      ...financeUpdate(input),
-      givenAt: input.givenAt?.toISOString() ?? transaction.givenAt
-    };
-    this.transactions.set(updated.id, updated);
-    return updated;
+    return this.updateTransactionStatusById(provider, transaction.id, input);
   }
 
   async updateTransactionStatusByProviderTransactionId(
@@ -449,6 +437,25 @@ export class InMemoryGivingRepository implements GivingRepository {
     query: PaymentProviderEventListQuery
   ): Promise<PaymentProviderEvent[]> {
     return this.providerEvents.list(query);
+  }
+
+  runInTransaction<T>(fn: (repository: GivingRepository) => Promise<T>): Promise<T> {
+    return this.transactionQueue.run(async () => {
+      const fundsSnapshot = cloneMapRecords(this.funds);
+      const transactionsSnapshot = cloneMapRecords(this.transactions);
+      const statementsSnapshot = cloneMapRecords(this.statements);
+      const providerEventsSnapshot = this.providerEvents.snapshot();
+      try {
+        return await fn(this);
+      } catch (error) {
+        this.funds = fundsSnapshot;
+        this.transactions = transactionsSnapshot;
+        this.transactionStore = new InMemoryGivingTransactionStore(this.transactions);
+        this.statements = statementsSnapshot;
+        this.providerEvents.restore(providerEventsSnapshot);
+        throw error;
+      }
+    });
   }
 
   private filterStatements(

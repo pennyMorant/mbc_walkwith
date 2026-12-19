@@ -1,0 +1,271 @@
+import { createHmac } from "node:crypto";
+import { describe, expect, it } from "vitest";
+
+import { GivingService } from "../src/modules/giving/giving.service.js";
+import { InMemoryGivingRepository } from "../src/modules/giving/in-memory-giving.repository.js";
+import { createStripeGivingProvider } from "../src/modules/giving/stripe-giving.provider.js";
+import { externalUserIdFromRequest } from "../src/shared/http/external-user-id.js";
+import { BoundedFixedWindowRateLimiter } from "../src/shared/http/rate-limiter.js";
+import { buildTestApp, login, testConfig } from "./route_test_harness.js";
+
+describe("P0 underlying architecture hardening", () => {
+  it("enforces bounded bucket capacity in BoundedFixedWindowRateLimiter", () => {
+    const limiter = new BoundedFixedWindowRateLimiter({
+      windowMs: 60_000,
+      limit: 5,
+      maxBuckets: 3
+    });
+
+    limiter.check("k1", 1_000);
+    limiter.check("k2", 1_000);
+    limiter.check("k3", 1_000);
+    expect(limiter.bucketCountForTest()).toBe(3);
+
+    limiter.check("k4", 1_000);
+    expect(limiter.bucketCountForTest()).toBe(3);
+  });
+
+  it("rate-limits admin login by account and records sanitized failure/rate-limit audits", async () => {
+    const harness = await buildTestApp({
+      adminAuthRateLimitWindowMs: 60_000,
+      adminAuthRateLimitPerIp: 10,
+      adminAuthRateLimitPerAccount: 2
+    });
+    const { app } = harness;
+
+    try {
+      const firstFail = await app.inject({
+        method: "POST",
+        url: "/v1/admin/auth/login",
+        payload: {
+          email: "target@mbc.local",
+          password: "wrong-secret-password-1"
+        }
+      });
+      expect(firstFail.statusCode).toBe(401);
+
+      const secondFail = await app.inject({
+        method: "POST",
+        url: "/v1/admin/auth/login",
+        payload: {
+          email: "target@mbc.local",
+          password: "wrong-secret-password-2"
+        }
+      });
+      expect(secondFail.statusCode).toBe(401);
+
+      const throttled = await app.inject({
+        method: "POST",
+        url: "/v1/admin/auth/login",
+        payload: {
+          email: "target@mbc.local",
+          password: "wrong-secret-password-3"
+        }
+      });
+      expect(throttled.statusCode).toBe(429);
+      expect(throttled.headers["retry-after"]).toBeDefined();
+      expect(throttled.json().error).toMatchObject({
+        code: "admin_auth_rate_limit_exceeded",
+        category: "rate_limited"
+      });
+
+      const adminSession = await login(app);
+      const audits = await app.inject({
+        method: "GET",
+        url: "/v1/admin/audit-logs?resourceType=admin_auth&limit=20",
+        headers: {
+          authorization: `Bearer ${adminSession.accessToken}`
+        }
+      });
+      expect(audits.statusCode).toBe(200);
+      const rawAudit = JSON.stringify(audits.json());
+      expect(rawAudit).toContain("admin.auth.login_failed");
+      expect(rawAudit).toContain("admin.auth.login_rate_limited");
+      expect(rawAudit).toContain("t***@mbc.local");
+      expect(rawAudit).not.toContain("wrong-secret-password");
+      expect(rawAudit).not.toContain("target@mbc.local");
+    } finally {
+      await harness.close();
+    }
+  });
+
+  it("serializes concurrent Stripe webhook replays and rolls back on mid-transaction failure", async () => {
+    const webhookSecret = "whsec_test_p0_hardening";
+    const repository = new InMemoryGivingRepository();
+    const provider = createStripeGivingProvider({
+      ...testConfig,
+      stripeSecretKey: "sk_test_p0_hardening",
+      stripeWebhookSecret: webhookSecret
+    });
+    const service = new GivingService(repository, provider);
+
+    const pending = await repository.createTransaction({
+      userId: null,
+      donorName: "Grace",
+      donorEmail: "grace@example.com",
+      provider: "stripe",
+      providerCheckoutSessionId: "cs_test_concurrent_1",
+      amountCents: 5000,
+      currency: "USD",
+      category: "tithe",
+      status: "pending",
+      givenAt: new Date("2026-05-01T12:00:00.000Z")
+    });
+
+    const eventPayload = JSON.stringify({
+      id: "evt_test_concurrent_1",
+      type: "checkout.session.completed",
+      data: {
+        object: {
+          id: "cs_test_concurrent_1",
+          payment_intent: "pi_test_concurrent_1",
+          payment_status: "paid",
+          amount_total: 5000,
+          currency: "usd",
+          customer_details: {
+            email: "grace@example.com",
+            name: "Grace"
+          },
+          metadata: {
+            transactionId: pending.id
+          }
+        }
+      }
+    });
+    const signature = signStripePayload(eventPayload, webhookSecret);
+
+    const [first, second] = await Promise.all([
+      service.handleStripeWebhook(Buffer.from(eventPayload), signature),
+      service.handleStripeWebhook(Buffer.from(eventPayload), signature)
+    ]);
+
+    expect([first.duplicate, second.duplicate].filter(Boolean)).toHaveLength(1);
+    const updated = await repository.getTransactionById(pending.id);
+    expect(updated?.status).toBe("succeeded");
+
+    // Verify rollback when markProviderEvent fails inside the transaction
+    const failingPending = await repository.createTransaction({
+      userId: null,
+      donorName: "Rollback Donor",
+      donorEmail: "rollback@example.com",
+      provider: "stripe",
+      providerCheckoutSessionId: "cs_test_rollback_1",
+      amountCents: 2500,
+      currency: "USD",
+      category: "tithe",
+      status: "pending",
+      givenAt: new Date("2026-05-02T12:00:00.000Z")
+    });
+    const rollbackPayload = JSON.stringify({
+      id: "evt_test_rollback_1",
+      type: "checkout.session.completed",
+      data: {
+        object: {
+          id: "cs_test_rollback_1",
+          payment_intent: "pi_test_rollback_1",
+          payment_status: "paid",
+          amount_total: 2500,
+          currency: "usd",
+          metadata: {
+            transactionId: failingPending.id
+          }
+        }
+      }
+    });
+    const rollbackSignature = signStripePayload(rollbackPayload, webhookSecret);
+
+    const originalMark = repository.markProviderEvent.bind(repository);
+    let failOnce = true;
+    repository.markProviderEvent = async (prov, eventId, input) => {
+      if (failOnce && input.status === "processed") {
+        failOnce = false;
+        throw new Error("simulated crash before marking event processed");
+      }
+      return originalMark(prov, eventId, input);
+    };
+
+    await expect(
+      service.handleStripeWebhook(Buffer.from(rollbackPayload), rollbackSignature)
+    ).rejects.toThrow("simulated crash before marking event processed");
+
+    const afterRollback = await repository.getTransactionById(failingPending.id);
+    expect(afterRollback?.status).toBe("pending");
+    const events = await repository.listProviderEvents({
+      provider: "stripe",
+      limit: 20
+    });
+    const failedEvent = events.find(
+      (event) => event.providerEventId === "evt_test_rollback_1"
+    );
+    expect(failedEvent?.status).toBe("failed");
+  });
+
+  it("enforces strict x-external-user-id validation and anonymous write rate limiting", async () => {
+    expect(
+      externalUserIdFromRequest({
+        headers: { "x-external-user-id": "ext_123" }
+      } as never)
+    ).toBeNull();
+    expect(
+      externalUserIdFromRequest({
+        headers: { "x-external-user-id": "ext_bad value with space" }
+      } as never)
+    ).toBeNull();
+    expect(
+      externalUserIdFromRequest({
+        headers: { "x-external-user-id": "ext_valid_guest_001" }
+      } as never)
+    ).toBe("ext_valid_guest_001");
+
+    const harness = await buildTestApp({
+      anonymousWriteRateLimitWindowMs: 60_000,
+      anonymousWriteRateLimitPerWindow: 2
+    });
+    const { app } = harness;
+
+    try {
+      for (let i = 0; i < 2; i += 1) {
+        const okResponse = await app.inject({
+          method: "POST",
+          url: "/v1/newcomers",
+          headers: {
+            "x-external-user-id": "ext_newcomer_rate_test"
+          },
+          payload: {
+            displayName: `Guest ${i + 1}`,
+            source: "app"
+          }
+        });
+        expect(okResponse.statusCode).toBe(200);
+      }
+
+      const limited = await app.inject({
+        method: "POST",
+        url: "/v1/newcomers",
+        headers: {
+          "x-external-user-id": "ext_newcomer_rate_test"
+        },
+        payload: {
+          displayName: "Guest 3",
+          source: "app"
+        }
+      });
+      expect(limited.statusCode).toBe(429);
+      expect(limited.headers["retry-after"]).toBeDefined();
+      expect(limited.json().error).toMatchObject({
+        code: "anonymous_write_rate_limit_exceeded",
+        category: "rate_limited"
+      });
+    } finally {
+      await harness.close();
+    }
+  });
+});
+
+function signStripePayload(payload: string, secret: string): string {
+  const timestamp = Math.floor(Date.now() / 1000);
+  const digest = createHmac("sha256", secret)
+    .update(`${timestamp}.${payload}`)
+    .digest("hex");
+  return `t=${timestamp},v1=${digest}`;
+}

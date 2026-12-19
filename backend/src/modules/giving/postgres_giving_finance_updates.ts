@@ -1,14 +1,14 @@
 import type { GivingTransaction } from "@mbc/api-contracts";
 import { and, eq, inArray, sql } from "drizzle-orm";
 
-import type { AppDb } from "../../shared/db/client.js";
+import type { AppDbOrTransaction } from "../../shared/db/client.js";
 import { givingTransactions } from "../../shared/db/schema.js";
 import type { GivingTransactionFinanceUpdateInput } from "./giving.repository.js";
 import { transactionFromRow } from "./postgres_giving_mappers.js";
 import { financeUpdateSet } from "./postgres_giving_updates.js";
 
 export class PostgresGivingFinanceUpdates {
-  constructor(private readonly db: AppDb) {}
+  constructor(private readonly db: AppDbOrTransaction) {}
 
   async byProviderTransactionId(
     provider: string,

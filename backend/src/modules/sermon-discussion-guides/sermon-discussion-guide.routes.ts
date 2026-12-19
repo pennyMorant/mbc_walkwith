@@ -3,6 +3,10 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../shared/http/api-response.js";
+import {
+  enforceAnonymousWriteRateLimit,
+  type AnonymousWriteRateLimiter
+} from "../../shared/http/anonymous-write-rate-limiter.js";
 import { externalUserIdFromRequest } from "../../shared/http/external-user-id.js";
 import {
   optionalMember
@@ -17,7 +21,8 @@ export async function registerSermonDiscussionGuideRoutes(
   app: FastifyInstance,
   service: SermonDiscussionGuideService,
   memberAuthService: MemberAuthService,
-  localizations: ContentLocalizationService
+  localizations: ContentLocalizationService,
+  anonymousWriteRateLimiter?: AnonymousWriteRateLimiter
 ) {
   const memberPreHandler = optionalMember(memberAuthService);
 
@@ -31,7 +36,13 @@ export async function registerSermonDiscussionGuideRoutes(
   app.post(
     "/v1/sermon-discussion-guides/:guideId/responses",
     { preHandler: memberPreHandler },
-    async (request) => {
+    async (request, reply) => {
+      enforceAnonymousWriteRateLimit(
+        request,
+        reply,
+        anonymousWriteRateLimiter,
+        "sermon_discussion_response"
+      );
       const params = guideParamsSchema.parse(request.params);
       const body = sermonDiscussionResponseCreateRequestSchema.parse(
         request.body ?? {}

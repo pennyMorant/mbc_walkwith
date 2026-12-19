@@ -5,6 +5,10 @@ import {
 import type { FastifyInstance } from "fastify";
 
 import { ok } from "../../shared/http/api-response.js";
+import {
+  enforceAnonymousWriteRateLimit,
+  type AnonymousWriteRateLimiter
+} from "../../shared/http/anonymous-write-rate-limiter.js";
 import { externalUserIdFromRequest } from "../../shared/http/external-user-id.js";
 import type { AuditService } from "../audit/audit.service.js";
 import { newcomerExternalIdentityConflict } from "./newcomer-errors.js";
@@ -16,9 +20,16 @@ import {
 export async function registerNewcomerRoutes(
   app: FastifyInstance,
   service: NewcomerService,
-  auditService: AuditService
+  auditService: AuditService,
+  anonymousWriteRateLimiter?: AnonymousWriteRateLimiter
 ) {
-  app.post("/v1/newcomers", async (request) => {
+  app.post("/v1/newcomers", async (request, reply) => {
+    enforceAnonymousWriteRateLimit(
+      request,
+      reply,
+      anonymousWriteRateLimiter,
+      "newcomer"
+    );
     const input = (request.body ?? {}) as Record<string, unknown>;
     const headerExternalUserId = externalUserIdFromRequest(request);
     const bodyExternalUserId = stringValue(input.externalUserId);

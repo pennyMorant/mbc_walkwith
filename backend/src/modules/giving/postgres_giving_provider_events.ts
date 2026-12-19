@@ -4,7 +4,7 @@ import type {
 } from "@mbc/api-contracts";
 import { and, desc, eq } from "drizzle-orm";
 
-import type { AppDb } from "../../shared/db/client.js";
+import type { AppDbOrTransaction } from "../../shared/db/client.js";
 import { paymentProviderEvents } from "../../shared/db/schema.js";
 import type {
   PaymentProviderEventInput,
@@ -14,7 +14,7 @@ import { paymentProviderEventFromRow } from "./postgres_giving_mappers.js";
 import { providerEventWhere } from "./postgres_giving_queries.js";
 
 export class PostgresGivingProviderEvents {
-  constructor(private readonly db: AppDb) {}
+  constructor(private readonly db: AppDbOrTransaction) {}
 
   async record(input: PaymentProviderEventInput) {
     const inserted = await this.db
@@ -44,7 +44,8 @@ export class PostgresGivingProviderEvents {
           eq(paymentProviderEvents.provider, input.provider),
           eq(paymentProviderEvents.providerEventId, input.providerEventId)
         )
-      );
+      )
+      .for("update");
     if (!existing) {
       return { duplicate: true };
     }

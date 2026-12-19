@@ -14,6 +14,10 @@ import {
 } from "../members/auth/member-auth.middleware.js";
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
 import { ok } from "../../shared/http/api-response.js";
+import {
+  enforceAnonymousWriteRateLimit,
+  type AnonymousWriteRateLimiter
+} from "../../shared/http/anonymous-write-rate-limiter.js";
 import { externalUserIdFromRequest } from "../../shared/http/external-user-id.js";
 import type { BibleVerseNoteAuthor } from "./bible-verse-note.repository.js";
 import {
@@ -30,7 +34,8 @@ export async function registerBibleVerseNoteRoutes(
   service: BibleVerseNoteService,
   memberAuthService: MemberAuthService,
   auditService: AuditService,
-  permissionPreHandler: PermissionPreHandler
+  permissionPreHandler: PermissionPreHandler,
+  anonymousWriteRateLimiter?: AnonymousWriteRateLimiter
 ) {
   app.get(
     "/v1/bible/verse-notes",
@@ -45,7 +50,13 @@ export async function registerBibleVerseNoteRoutes(
   app.post(
     "/v1/bible/verse-notes",
     { preHandler: optionalMember(memberAuthService) },
-    async (request) => {
+    async (request, reply) => {
+      enforceAnonymousWriteRateLimit(
+        request,
+        reply,
+        anonymousWriteRateLimiter,
+        "bible_verse_note"
+      );
       const body = bibleVerseNoteCreateRequestSchema.parse(request.body);
       const author = requireVerseNoteAuthor(
         verseNoteAuthorFromRequest(request, body.externalDisplayName)
@@ -57,7 +68,13 @@ export async function registerBibleVerseNoteRoutes(
   app.patch(
     "/v1/bible/verse-notes/:noteId",
     { preHandler: optionalMember(memberAuthService) },
-    async (request) => {
+    async (request, reply) => {
+      enforceAnonymousWriteRateLimit(
+        request,
+        reply,
+        anonymousWriteRateLimiter,
+        "bible_verse_note"
+      );
       const { noteId } = noteParams(request);
       const body = bibleVerseNoteUpdateRequestSchema.parse(request.body);
       const author = requireVerseNoteAuthor(verseNoteAuthorFromRequest(request));
@@ -68,7 +85,13 @@ export async function registerBibleVerseNoteRoutes(
   app.delete(
     "/v1/bible/verse-notes/:noteId",
     { preHandler: optionalMember(memberAuthService) },
-    async (request) => {
+    async (request, reply) => {
+      enforceAnonymousWriteRateLimit(
+        request,
+        reply,
+        anonymousWriteRateLimiter,
+        "bible_verse_note"
+      );
       const { noteId } = noteParams(request);
       const author = requireVerseNoteAuthor(verseNoteAuthorFromRequest(request));
       return ok(await service.delete(noteId, author));

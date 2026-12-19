@@ -21,6 +21,19 @@ type InMemoryProviderEvent = PaymentProviderEventInput & {
 export class InMemoryGivingProviderEvents {
   private providerEvents = new Map<string, InMemoryProviderEvent>();
 
+  snapshot(): Map<string, InMemoryProviderEvent> {
+    return new Map(
+      [...this.providerEvents.entries()].map(([key, value]) => [
+        key,
+        { ...value, payload: { ...value.payload } }
+      ])
+    );
+  }
+
+  restore(snapshot: Map<string, InMemoryProviderEvent>) {
+    this.providerEvents = snapshot;
+  }
+
   async record(input: PaymentProviderEventInput) {
     const key = providerEventKey(input.provider, input.providerEventId);
     const existing = this.providerEvents.get(key);

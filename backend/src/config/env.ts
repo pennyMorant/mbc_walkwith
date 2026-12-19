@@ -29,8 +29,13 @@ export type AppConfig = {
   bootstrapDevAdmin: boolean;
   fcmServiceAccountJson: string | undefined;
   firebaseServiceAccountJson: string | undefined;
+  adminAuthRateLimitWindowMs: number;
+  adminAuthRateLimitPerIp: number;
+  adminAuthRateLimitPerAccount: number;
   memberAuthRateLimitWindowMs: number;
   memberAuthRateLimitPerWindow: number;
+  anonymousWriteRateLimitWindowMs: number;
+  anonymousWriteRateLimitPerWindow: number;
   fcmHttpTimeoutMs: number;
   notificationRetrySchedulerEnabled: boolean;
   notificationRetrySchedulerIntervalMs: number;
@@ -121,6 +126,18 @@ export function loadConfig(): AppConfig {
     firebaseServiceAccountJson:
       blankToUndefined(process.env.FIREBASE_SERVICE_ACCOUNT_JSON) ??
       blankToUndefined(process.env.FCM_SERVICE_ACCOUNT_JSON),
+    adminAuthRateLimitWindowMs: numberFromEnv(
+      "ADMIN_AUTH_RATE_LIMIT_WINDOW_MS",
+      900000
+    ),
+    adminAuthRateLimitPerIp: numberFromEnv(
+      "ADMIN_AUTH_RATE_LIMIT_PER_IP",
+      20
+    ),
+    adminAuthRateLimitPerAccount: numberFromEnv(
+      "ADMIN_AUTH_RATE_LIMIT_PER_ACCOUNT",
+      10
+    ),
     memberAuthRateLimitWindowMs: numberFromEnv(
       "MEMBER_AUTH_RATE_LIMIT_WINDOW_MS",
       60000
@@ -128,6 +145,14 @@ export function loadConfig(): AppConfig {
     memberAuthRateLimitPerWindow: numberFromEnv(
       "MEMBER_AUTH_RATE_LIMIT_PER_WINDOW",
       10
+    ),
+    anonymousWriteRateLimitWindowMs: numberFromEnv(
+      "ANONYMOUS_WRITE_RATE_LIMIT_WINDOW_MS",
+      60000
+    ),
+    anonymousWriteRateLimitPerWindow: numberFromEnv(
+      "ANONYMOUS_WRITE_RATE_LIMIT_PER_WINDOW",
+      20
     ),
     fcmHttpTimeoutMs: numberFromEnv("FCM_HTTP_TIMEOUT_MS", 10000),
     notificationRetrySchedulerEnabled: boolFromEnv(

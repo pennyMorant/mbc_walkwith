@@ -4,7 +4,7 @@ import type {
 } from "@mbc/api-contracts";
 import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 
-import type { AppDb } from "../../shared/db/client.js";
+import type { AppDbOrTransaction } from "../../shared/db/client.js";
 import { givingTransactions } from "../../shared/db/schema.js";
 import type { GivingTransactionStatusUpdateInput } from "./giving.repository.js";
 import { canApplyGivingStatusUpdate } from "./giving_calculations.js";
@@ -19,7 +19,7 @@ const transactionStatuses = [
 ] as const satisfies readonly GivingTransactionStatus[];
 
 export class PostgresGivingTransactionStatusUpdates {
-  constructor(private readonly db: AppDb) {}
+  constructor(private readonly db: AppDbOrTransaction) {}
 
   byId(
     provider: string,

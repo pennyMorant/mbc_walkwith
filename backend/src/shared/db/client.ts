@@ -12,6 +12,14 @@ export function createDb(config: AppConfig) {
   return createDbFromConnectionString(config.databaseUrl);
 }
 
+export function createManagedDbFromConfig(config: AppConfig) {
+  if (!config.databaseUrl) {
+    throw new Error("DATABASE_URL is required for Postgres mode.");
+  }
+
+  return createManagedDb(config.databaseUrl);
+}
+
 export function createDbFromConnectionString(connectionString: string) {
   const pool = new Pool({ connectionString });
   return drizzle(pool, { schema });
@@ -26,3 +34,5 @@ export function createManagedDb(connectionString: string) {
 }
 
 export type AppDb = ReturnType<typeof createDb>;
+export type AppTransaction = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
+export type AppDbOrTransaction = AppDb | AppTransaction;

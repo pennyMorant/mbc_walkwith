@@ -110,6 +110,9 @@ export interface GivingRepository {
   listProviderEvents(
     query: PaymentProviderEventListQuery
   ): Promise<PaymentProviderEvent[]>;
+  runInTransaction<T>(
+    fn: (repository: GivingRepository) => Promise<T>
+  ): Promise<T>;
 }
 
 export type GivingTransactionCreateInput = {

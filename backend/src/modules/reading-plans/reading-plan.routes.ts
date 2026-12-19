@@ -8,6 +8,10 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../shared/http/api-response.js";
+import {
+  enforceAnonymousWriteRateLimit,
+  type AnonymousWriteRateLimiter
+} from "../../shared/http/anonymous-write-rate-limiter.js";
 import { externalUserIdFromRequest } from "../../shared/http/external-user-id.js";
 import {
   optionalMember
@@ -19,7 +23,8 @@ import type { ReadingPlanService } from "./reading-plan.service.js";
 export async function registerReadingPlanRoutes(
   app: FastifyInstance,
   service: ReadingPlanService,
-  memberAuthService: MemberAuthService
+  memberAuthService: MemberAuthService,
+  anonymousWriteRateLimiter?: AnonymousWriteRateLimiter
 ) {
   const memberPreHandler = optionalMember(memberAuthService);
 
@@ -54,7 +59,13 @@ export async function registerReadingPlanRoutes(
   app.post(
     "/v1/reading-plans/:planId/assignments",
     { preHandler: memberPreHandler },
-    async (request) => {
+    async (request, reply) => {
+      enforceAnonymousWriteRateLimit(
+        request,
+        reply,
+        anonymousWriteRateLimiter,
+        "reading_plan"
+      );
       const params = planParamsSchema.parse(request.params);
       return ok(
         await service.selfAssign(
@@ -96,7 +107,13 @@ export async function registerReadingPlanRoutes(
   app.patch(
     "/v1/reading-plans/assignments/:assignmentId/status",
     { preHandler: memberPreHandler },
-    async (request) => {
+    async (request, reply) => {
+      enforceAnonymousWriteRateLimit(
+        request,
+        reply,
+        anonymousWriteRateLimiter,
+        "reading_plan"
+      );
       const params = assignmentParamsSchema.parse(request.params);
       const body = readingPlanAssignmentStatusUpdateRequestSchema.parse(
         request.body ?? {}
@@ -114,7 +131,13 @@ export async function registerReadingPlanRoutes(
   app.patch(
     "/v1/reading-plans/assignments/:assignmentId/days/:dayId",
     { preHandler: memberPreHandler },
-    async (request) => {
+    async (request, reply) => {
+      enforceAnonymousWriteRateLimit(
+        request,
+        reply,
+        anonymousWriteRateLimiter,
+        "reading_plan"
+      );
       const params = progressParamsSchema.parse(request.params);
       const body = readingPlanDayProgressUpdateRequestSchema.parse(
         request.body ?? {}

@@ -310,19 +310,35 @@ export class GivingService {
     }
     try {
       const resolvedEvent = await this.stripeProvider.resolveWebhookEvent(event);
-      const result = await applyStripeWebhookEvent(
-        this.repository,
-        resolvedEvent
-      );
-      await this.repository.markProviderEvent("stripe", event.id, {
-        status: result.handled ? "processed" : "ignored"
+      return await this.repository.runInTransaction(async (txRepository) => {
+        const locked = await txRepository.recordProviderEvent({
+          provider: "stripe",
+          providerEventId: event.id,
+          eventType: event.type,
+          payload: event.raw
+        });
+        if (
+          locked.duplicate &&
+          (locked.status === "processed" || locked.status === "ignored")
+        ) {
+          return { handled: true, duplicate: true };
+        }
+        const result = await applyStripeWebhookEvent(
+          txRepository,
+          resolvedEvent
+        );
+        await txRepository.markProviderEvent("stripe", event.id, {
+          status: result.handled ? "processed" : "ignored"
+        });
+        return result;
       });
-      return result;
     } catch (error) {
-      await this.repository.markProviderEvent("stripe", event.id, {
-        status: "failed",
-        errorMessage: error instanceof Error ? error.message : String(error)
-      });
+      await this.repository
+        .markProviderEvent("stripe", event.id, {
+          status: "failed",
+          errorMessage: error instanceof Error ? error.message : String(error)
+        })
+        .catch(() => undefined);
       throw error;
     }
   }

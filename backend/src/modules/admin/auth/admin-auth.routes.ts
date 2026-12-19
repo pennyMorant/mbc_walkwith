@@ -7,35 +7,83 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 import { ok } from "../../../shared/http/api-response.js";
+import type { AuditService } from "../../audit/audit.service.js";
 import {
   permissionsForUser,
   type AdminAuthService
 } from "./admin-auth.service.js";
 import { adminRefreshTokenRequired } from "./admin-auth-errors.js";
 import { requireAdmin } from "./admin-auth.middleware.js";
+import {
+  enforceAdminAuthRateLimit,
+  type AdminAuthRateLimiter
+} from "./admin_auth_rate_limiter.js";
 
 const refreshCookieName = "mbc_admin_refresh_token";
 
 export async function registerAdminAuthRoutes(
   app: FastifyInstance,
-  authService: AdminAuthService
+  authService: AdminAuthService,
+  auditService: AuditService,
+  rateLimiter: AdminAuthRateLimiter
 ) {
   const adminPreHandler = requireAdmin(authService);
 
   app.post("/v1/admin/auth/login", async (request, reply) => {
+    const context = tokenContext(request);
+    const ipKey = context.ipAddress ?? "unknown";
+    const ipCheck = rateLimiter.checkIp("login", ipKey);
+    if (!ipCheck.decision.allowed) {
+      await recordAdminAuthAudit(request, auditService, "admin.auth.login_rate_limited", {
+        dimension: ipCheck.dimension,
+        ipAddress: context.ipAddress,
+        retryAfterSeconds: ipCheck.decision.retryAfterSeconds
+      });
+      enforceAdminAuthRateLimit(reply, ipCheck, "login");
+    }
+
     const body = adminLoginRequestSchema.parse(request.body);
-    const session = await authService.login(body, tokenContext(request));
-    setRefreshCookie(reply, session.refreshToken, authService.isProduction);
-    return ok(session);
+    const accountCheck = rateLimiter.checkAccount("login", body.email);
+    if (!accountCheck.decision.allowed) {
+      await recordAdminAuthAudit(request, auditService, "admin.auth.login_rate_limited", {
+        dimension: accountCheck.dimension,
+        maskedEmail: maskEmail(body.email),
+        ipAddress: context.ipAddress,
+        retryAfterSeconds: accountCheck.decision.retryAfterSeconds
+      });
+      enforceAdminAuthRateLimit(reply, accountCheck, "login");
+    }
+    enforceAdminAuthRateLimit(reply, accountCheck, "login");
+
+    try {
+      const session = await authService.login(body, context);
+      setRefreshCookie(reply, session.refreshToken, authService.isProduction);
+      return ok(session);
+    } catch (error) {
+      await recordAdminAuthAudit(request, auditService, "admin.auth.login_failed", {
+        maskedEmail: maskEmail(body.email),
+        ipAddress: context.ipAddress,
+        userAgent: context.userAgent,
+        code: errorCode(error)
+      });
+      throw error;
+    }
   });
 
   app.post("/v1/admin/auth/refresh", async (request, reply) => {
+    const context = tokenContext(request);
+    const ipCheck = rateLimiter.checkIp(
+      "refresh",
+      context.ipAddress ?? "unknown"
+    );
+    enforceAdminAuthRateLimit(reply, ipCheck, "refresh");
+
     const body = adminRefreshTokenRequestSchema.partial().parse(request.body ?? {});
     const refreshToken = body.refreshToken ?? readRefreshCookie(request);
     if (!refreshToken) {
       throw adminRefreshTokenRequired();
     }
-    const session = await authService.refresh(refreshToken, tokenContext(request));
+    const session = await authService.refresh(refreshToken, context);
     setRefreshCookie(reply, session.refreshToken, authService.isProduction);
     return ok(session);
   });
@@ -173,4 +221,43 @@ function serializeCookie(
     parts.push("Secure");
   }
   return parts.join("; ");
+}
+
+async function recordAdminAuthAudit(
+  request: FastifyRequest,
+  auditService: AuditService,
+  action: "admin.auth.login_failed" | "admin.auth.login_rate_limited",
+  details: Record<string, unknown>
+) {
+  try {
+    await auditService.record({
+      actorUserId: null,
+      action,
+      resourceType: "admin_auth",
+      resourceId: "login",
+      afterJson: details
+    });
+  } catch (auditError) {
+    request.log.warn({ err: auditError, action }, "admin auth audit failed");
+  }
+}
+
+function maskEmail(email: string) {
+  const normalized = email.trim().toLowerCase();
+  const [localPart = "", domain = ""] = normalized.split("@");
+  const visiblePrefix = localPart.slice(0, 1);
+  const maskedLocal = localPart.length <= 1 ? "*" : `${visiblePrefix}***`;
+  return domain ? `${maskedLocal}@${domain}` : maskedLocal;
+}
+
+function errorCode(error: unknown): string {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    typeof error.code === "string"
+  ) {
+    return error.code;
+  }
+  return "unknown";
 }
