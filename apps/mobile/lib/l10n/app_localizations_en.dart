@@ -1616,6 +1616,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get servingResponseNoteTitle => 'My response';
 
   @override
+  String get servingAssignmentUnavailableTitle =>
+      'This assignment is no longer on your schedule';
+
+  @override
+  String get servingAssignmentUnavailableBody =>
+      'It may have been removed or changed. Reload to see your latest schedule.';
+
+  @override
   String get servingSignInRequired =>
       'Sign in as a member to update your serving schedule.';
 

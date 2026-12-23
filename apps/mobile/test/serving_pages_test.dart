@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
+import 'package:mbc_walkwith/core/diagnostics/provider_failure_reporting.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/life/data/serving_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/serving_assignment.dart';
@@ -147,6 +149,37 @@ void main() {
       expect(find.text('Sunday worship usher'), findsOneWidget);
     });
   }
+
+  testWidgets('serving detail for an assignment no longer on the schedule '
+      'says so and reports no App defect', (tester) async {
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        observers: [ProviderFailureReporter(reporter)],
+        overrides: [
+          memberSessionOverride(lifeTestMember),
+          servingRepositoryProvider.overrideWithValue(
+            _ScheduleServingRepository([<ServingAssignment>[]]),
+          ),
+        ],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const ServingAssignmentDetailPage(assignmentId: 'assignment-1'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('This assignment is no longer on your schedule'),
+      findsOneWidget,
+    );
+    expect(find.text('Church life could not be loaded'), findsNothing);
+    expect(reporter.recentReports, isEmpty);
+  });
 }
 
 /// Answers each schedule load with the next entry; null fails offline.

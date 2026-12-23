@@ -704,6 +704,8 @@
   "servingCheckInStatusMissed": "Missed",
   "servingAssignmentNoteTitle": "Serving note",
   "servingResponseNoteTitle": "My response",
+  "servingAssignmentUnavailableTitle": "This assignment is no longer on your schedule",
+  "servingAssignmentUnavailableBody": "It may have been removed or changed. Reload to see your latest schedule.",
   "servingSignInRequired": "Sign in as a member to update your serving schedule.",
   "eventRegistrationTitle": "Event registration",
   "eventRegistrationRegisterAction": "Register",

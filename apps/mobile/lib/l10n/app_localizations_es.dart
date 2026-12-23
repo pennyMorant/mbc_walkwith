@@ -1623,6 +1623,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get servingResponseNoteTitle => 'Mi respuesta';
 
   @override
+  String get servingAssignmentUnavailableTitle =>
+      'Esta asignación ya no está en tu calendario';
+
+  @override
+  String get servingAssignmentUnavailableBody =>
+      'Puede que la hayan quitado o cambiado. Vuelve a cargar para ver tu calendario actual.';
+
+  @override
   String get servingSignInRequired =>
       'Inicia sesión como miembro para actualizar tu calendario de servicio.';
 

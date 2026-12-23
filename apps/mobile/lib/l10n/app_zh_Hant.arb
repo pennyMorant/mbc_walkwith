@@ -704,6 +704,8 @@
   "servingCheckInStatusMissed": "未到崗",
   "servingAssignmentNoteTitle": "服事說明",
   "servingResponseNoteTitle": "我的回覆",
+  "servingAssignmentUnavailableTitle": "這項服事已不在你的安排中",
+  "servingAssignmentUnavailableBody": "它可能已被移除或調整。重新載入以查看最新安排。",
   "servingSignInRequired": "請先以會友身份登入後再更新服事安排。",
   "eventRegistrationTitle": "活動報名",
   "eventRegistrationRegisterAction": "報名",

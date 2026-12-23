@@ -1472,6 +1472,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get servingResponseNoteTitle => '我的回复';
 
   @override
+  String get servingAssignmentUnavailableTitle => '这项服事已不在你的安排中';
+
+  @override
+  String get servingAssignmentUnavailableBody => '它可能已被移除或调整。重新加载以查看最新安排。';
+
+  @override
   String get servingSignInRequired => '请先以会友身份登录后再更新服事安排。';
 
   @override
@@ -3697,6 +3703,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get servingResponseNoteTitle => '我的回复';
 
   @override
+  String get servingAssignmentUnavailableTitle => '这项服事已不在你的安排中';
+
+  @override
+  String get servingAssignmentUnavailableBody => '它可能已被移除或调整。重新加载以查看最新安排。';
+
+  @override
   String get servingSignInRequired => '请先以会友身份登录后再更新服事安排。';
 
   @override
@@ -5920,6 +5932,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get servingResponseNoteTitle => '我的回覆';
+
+  @override
+  String get servingAssignmentUnavailableTitle => '這項服事已不在你的安排中';
+
+  @override
+  String get servingAssignmentUnavailableBody => '它可能已被移除或調整。重新載入以查看最新安排。';
 
   @override
   String get servingSignInRequired => '請先以會友身份登入後再更新服事安排。';

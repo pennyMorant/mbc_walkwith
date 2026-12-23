@@ -20,7 +20,10 @@ show the outcome of actions. Repository, DTO and cache rules stay in the
   (the current member keeps the old error until then), so a second tap never
   starts the restore over. Serving detail reads its assignment from the
   schedule list (there is no detail endpoint), so its retry reloads
-  `servingAssignmentsProvider`, also when the list lacks the assignment.
+  `servingAssignmentsProvider`. A list that lacks the assignment (removed or
+  reassigned since the link was made) makes `servingAssignmentByIdProvider`
+  null, not an error: the page says it is no longer on the member's schedule,
+  reports nothing, and its reload checks the list again.
   Pull to refresh on the Life tab and the groups, courses, serving and
   prayer pages calls `restoreSessionForRefresh` first:
   after a failed restore it restores the session again instead of refreshing

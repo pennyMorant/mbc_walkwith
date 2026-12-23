@@ -10,6 +10,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_chip.dart';
+import '../../../shared/widgets/app_error_state.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
@@ -66,16 +67,20 @@ class _ServingAssignmentDetailPageState
             error: (error, stackTrace) => LifeErrorView(
               onRetry: () => ref.invalidate(servingAssignmentsProvider),
             ),
-            data: (assignment) => checkInsAsync.when(
-              loading: () => const AppLoadingState(),
-              error: (error, stackTrace) => LifeErrorView(
-                onRetry: () => ref.invalidate(servingCheckInsProvider),
-              ),
-              data: (checkIns) => _buildContent(
-                assignment,
-                _checkInForAssignment(checkIns, assignment.id),
-              ),
-            ),
+            data: (assignment) => assignment == null
+                ? _ServingAssignmentUnavailable(
+                    onReload: () => ref.invalidate(servingAssignmentsProvider),
+                  )
+                : checkInsAsync.when(
+                    loading: () => const AppLoadingState(),
+                    error: (error, stackTrace) => LifeErrorView(
+                      onRetry: () => ref.invalidate(servingCheckInsProvider),
+                    ),
+                    data: (checkIns) => _buildContent(
+                      assignment,
+                      _checkInForAssignment(checkIns, assignment.id),
+                    ),
+                  ),
           );
         },
       ),
@@ -285,6 +290,26 @@ class _ServingCheckInCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The member's schedule no longer has this assignment; reload checks the
+/// latest schedule.
+class _ServingAssignmentUnavailable extends StatelessWidget {
+  const _ServingAssignmentUnavailable({required this.onReload});
+
+  final VoidCallback onReload;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AppErrorState(
+      icon: Icons.event_busy_outlined,
+      title: l10n.servingAssignmentUnavailableTitle,
+      body: l10n.servingAssignmentUnavailableBody,
+      retryLabel: l10n.retryAction,
+      onRetry: onReload,
     );
   }
 }

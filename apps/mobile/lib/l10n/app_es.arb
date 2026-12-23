@@ -704,6 +704,8 @@
   "servingCheckInStatusMissed": "Ausente",
   "servingAssignmentNoteTitle": "Nota de servicio",
   "servingResponseNoteTitle": "Mi respuesta",
+  "servingAssignmentUnavailableTitle": "Esta asignación ya no está en tu calendario",
+  "servingAssignmentUnavailableBody": "Puede que la hayan quitado o cambiado. Vuelve a cargar para ver tu calendario actual.",
   "servingSignInRequired": "Inicia sesión como miembro para actualizar tu calendario de servicio.",
   "eventRegistrationTitle": "Inscripción al evento",
   "eventRegistrationRegisterAction": "Inscribirse",

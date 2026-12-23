@@ -2896,6 +2896,18 @@ abstract class AppLocalizations {
   /// **'我的回复'**
   String get servingResponseNoteTitle;
 
+  /// No description provided for @servingAssignmentUnavailableTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'这项服事已不在你的安排中'**
+  String get servingAssignmentUnavailableTitle;
+
+  /// No description provided for @servingAssignmentUnavailableBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'它可能已被移除或调整。重新加载以查看最新安排。'**
+  String get servingAssignmentUnavailableBody;
+
   /// No description provided for @servingSignInRequired.
   ///
   /// In zh, this message translates to:

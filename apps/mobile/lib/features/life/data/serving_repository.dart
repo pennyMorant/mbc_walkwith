@@ -33,15 +33,19 @@ final servingAssignmentsProvider = FutureProvider<List<ServingAssignment>>((
 });
 
 /// One assignment from [servingAssignmentsProvider]; there is no detail
-/// endpoint. It fails with the list, or when the list does not contain it,
-/// so screens retry by reloading the list.
+/// endpoint. It fails with the list, so screens retry by reloading the list,
+/// and is null when the member's schedule no longer contains it (removed or
+/// reassigned since a link or notification was made): an answer to show,
+/// not an App defect.
 final servingAssignmentByIdProvider = FutureProvider.autoDispose
-    .family<ServingAssignment, String>((ref, assignmentId) async {
+    .family<ServingAssignment?, String>((ref, assignmentId) async {
       final assignments = await ref.watch(servingAssignmentsProvider.future);
-      return assignments.firstWhere(
-        (assignment) => assignment.id == assignmentId,
-        orElse: () => throw StateError('Serving assignment not found.'),
-      );
+      for (final assignment in assignments) {
+        if (assignment.id == assignmentId) {
+          return assignment;
+        }
+      }
+      return null;
     });
 
 final servingAvailabilityProvider = FutureProvider<List<ServingAvailability>>((
