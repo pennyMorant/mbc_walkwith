@@ -272,28 +272,13 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
         isRemote: true,
       );
     } catch (error) {
-      if (!_isCurrentSession(sessionSerial)) return;
-      if (state.isRemote) {
-        _preserveRemoteFailure(error);
-      } else {
-        state = NotificationInboxState.local(_localItems())
-            .copyWith(lastError: error);
-      }
+      if (_isCurrentSession(sessionSerial)) _handleFailure(error);
     }
   }
 
   bool _isCurrentSession(int sessionSerial) => sessionSerial == _sessionSerial;
 
-  void _preserveRemoteFailure(Object error) {
-    state = state.copyWith(isSyncing: false, isRemote: true, lastError: error);
-  }
-
   void _handleFailure(Object error) {
-    if (state.isRemote) {
-      _preserveRemoteFailure(error);
-      return;
-    }
-    state = NotificationInboxState.local(_localItems())
-        .copyWith(lastError: error);
+    state = state.failedWith(error, localItems: _localItems);
   }
 }

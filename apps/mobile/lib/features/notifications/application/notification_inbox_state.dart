@@ -41,6 +41,20 @@ class NotificationInboxState {
   final bool isRemote;
   final Object? lastError;
 
+  /// After a failed sync or mutation. A backend inbox already shown stays,
+  /// with the error. Before the backend inbox was ever obtained, the
+  /// account's local pushes ([localItems]) show with the error instead.
+  NotificationInboxState failedWith(
+    Object error, {
+    required List<PushNotificationInboxItem> Function() localItems,
+  }) {
+    if (isRemote) {
+      return copyWith(isSyncing: false, lastError: error);
+    }
+    return NotificationInboxState.local(localItems())
+        .copyWith(lastError: error);
+  }
+
   NotificationInboxState copyWith({
     List<PushNotificationInboxItem>? items,
     int? unreadCount,
