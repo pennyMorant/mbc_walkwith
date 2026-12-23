@@ -75,6 +75,7 @@ const platformPackages = [
   "firebase_auth",
   "google_sign_in",
   "flutter_local_notifications",
+  "flutter_timezone",
   "url_launcher",
   "share_plus"
 ];
