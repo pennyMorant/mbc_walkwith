@@ -1,0 +1,184 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/misc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/features/life/data/life_repository.dart';
+import 'package:mbc_walkwith/features/life/domain/life_post.dart';
+import 'package:mbc_walkwith/features/life/presentation/life_post_detail_page.dart';
+
+import 'life_test_fakes.dart';
+import 'member_session_test_support.dart';
+
+/// The registration form on a Life post shows the registration the backend
+/// holds after every action, so the next save sends what the member sees.
+void main() {
+  late LocalAppErrorReporter reporter;
+  setUp(() => reporter = LocalAppErrorReporter(logToConsole: false));
+
+  Future<void> pumpDetail(
+    WidgetTester tester,
+    LifeRepository repository, {
+    ValueNotifier<bool>? pageOpen,
+  }) async {
+    await tester.pumpWidget(
+      lifeTestApp(
+        overrides: <Override>[
+          appErrorReporterProvider.overrideWithValue(reporter),
+          memberSessionOverride(lifeTestMember),
+          lifeRepositoryProvider.overrideWithValue(repository),
+        ],
+        home: ValueListenableBuilder(
+          valueListenable: pageOpen ?? ValueNotifier(true),
+          builder: (context, open, _) => open
+              ? const LifePostDetailPage(postId: 'event-1')
+              : const SizedBox(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapAction(WidgetTester tester, String label) async {
+    await tester.ensureVisible(find.text(label));
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
+  }
+
+  String noteText(WidgetTester tester) =>
+      tester.widget<TextField>(find.byType(TextField)).controller!.text;
+
+  testWidgets('saving an unchanged registration keeps its note', (
+    tester,
+  ) async {
+    final repository = _RegistrationRepository(
+      _event(partySize: 2, note: 'Vegetarian meal'),
+    );
+    await pumpDetail(tester, repository);
+    expect(noteText(tester), 'Vegetarian meal');
+
+    await tapAction(tester, 'Save changes');
+    await tapAction(tester, 'Save changes');
+
+    expect(repository.sent, [
+      (partySize: 2, note: 'Vegetarian meal'),
+      (partySize: 2, note: 'Vegetarian meal'),
+    ]);
+    expect(noteText(tester), 'Vegetarian meal');
+    expect(reporter.recentReports, isEmpty);
+  });
+
+  testWidgets('the form shows the saved note after registering and empties '
+      'after cancelling', (tester) async {
+    final repository = _RegistrationRepository(_event());
+    await pumpDetail(tester, repository);
+
+    await tester.enterText(find.byType(TextField), '  Vegetarian meal  ');
+    await tapAction(tester, 'Register');
+    expect(repository.sent, [(partySize: 1, note: '  Vegetarian meal  ')]);
+    expect(noteText(tester), 'Vegetarian meal');
+
+    await tapAction(tester, 'Cancel registration');
+    expect(noteText(tester), isEmpty);
+    expect(reporter.recentReports, isEmpty);
+  });
+
+  testWidgets('a registration that succeeds after the page closed reports '
+      'nothing', (tester) async {
+    final repository = _RegistrationRepository(_event());
+    final pending = repository.pending = Completer<void>();
+    final pageOpen = ValueNotifier(true);
+    await pumpDetail(tester, repository, pageOpen: pageOpen);
+
+    await tester.ensureVisible(find.text('Register'));
+    await tester.tap(find.text('Register'));
+    await tester.pump();
+    pageOpen.value = false;
+    await tester.pump();
+    pending.complete();
+    await tester.pumpAndSettle();
+
+    expect(repository.sent, hasLength(1));
+    expect(reporter.recentReports, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+LifePost _event({int? partySize, String? note}) {
+  final registered = partySize != null;
+  return LifePost(
+    id: 'event-1',
+    type: LifePostType.event,
+    title: 'Church picnic',
+    body: 'Bring a friend.',
+    meta: '',
+    iconName: 'event',
+    startsAt: DateTime.utc(2027, 8, 1, 16),
+    isRead: true,
+    registrationEnabled: true,
+    registrationCapacity: 40,
+    registrationMaxPartySize: 4,
+    registrationSummary: EventRegistrationSummary(
+      enabled: true,
+      capacity: 40,
+      registeredCount: partySize ?? 0,
+      remainingCount: 40 - (partySize ?? 0),
+      myRegistrationStatus: registered
+          ? EventRegistrationStatus.confirmed
+          : null,
+      myPartySize: partySize,
+      myNote: note,
+    ),
+  );
+}
+
+/// Holds one event registration the way the backend does: it trims the note
+/// and answers every action and read with the registration it now holds.
+class _RegistrationRepository extends FakeLifeRepository {
+  _RegistrationRepository(this._post);
+
+  LifePost _post;
+  final sent = <({int partySize, String? note})>[];
+
+  /// When set, actions answer once it completes.
+  Completer<void>? pending;
+
+  @override
+  Future<LifePost?> getLifePostById(
+    String postId, {
+    MemberSession? session,
+  }) async => _post;
+
+  @override
+  Future<LifePost> registerForEvent(
+    String postId,
+    MemberSession session, {
+    required int partySize,
+    String? note,
+  }) => _save(partySize, note);
+
+  @override
+  Future<LifePost> updateEventRegistration(
+    String postId,
+    MemberSession session, {
+    required int partySize,
+    String? note,
+  }) => _save(partySize, note);
+
+  @override
+  Future<LifePost> cancelEventRegistration(
+    String postId,
+    MemberSession session,
+  ) async {
+    await pending?.future;
+    return _post = _event();
+  }
+
+  Future<LifePost> _save(int partySize, String? note) async {
+    sent.add((partySize: partySize, note: note));
+    await pending?.future;
+    return _post = _event(partySize: partySize, note: note?.trim() ?? '');
+  }
+}

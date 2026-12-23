@@ -284,11 +284,14 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
     setState(() => _pendingRegistrationAction = pendingAction);
     final errorReporter = ref.read(appErrorReporterProvider);
     try {
-      await action();
-      _registrationNoteController.clear();
+      final post = await action();
       if (!mounted) {
         return;
       }
+      // The form shows the registration the backend now holds: the saved
+      // note and party size, or an empty form after cancelling. Clearing it
+      // instead would send an empty note with the next save.
+      setState(() => _syncRegistrationFormFromPost(post));
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(successMessage)));
     } catch (error, stack) {
