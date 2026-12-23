@@ -221,7 +221,10 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     }
     final reporter = ref.read(appErrorReporterProvider);
     try {
-      await _registrations.run(() => _revokeDevice(session));
+      await _registrations.run(() async {
+        await _registrar.revoke(session);
+        state = state.copyWith(isRegistered: false);
+      });
     } catch (error, stack) {
       // Local logout continues even if the backend revoke fails.
       reporter.reportUnlessExpected(
@@ -230,11 +233,6 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
         context: 'revoking the push registration',
       );
     }
-  }
-
-  Future<void> _revokeDevice(MemberSession session) async {
-    await _registrar.revoke(session);
-    state = state.copyWith(isRegistered: false);
   }
 
   /// Registers whoever uses the App when the step runs. Every session change
@@ -256,19 +254,15 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
       return;
     }
 
-    final pushToken = await _platform.service.resolvePushToken(
-      pushTokenOverride,
+    final registrar = _registrar;
+    final payload = await registrar.payload(
+      permissionStatus: permissionStatus,
+      pushTokenOverride: pushTokenOverride,
     );
-    if (pushToken == null || pushToken.isEmpty) {
+    if (payload == null) {
       state = state.copyWith(isRegistered: false);
       return;
     }
-
-    final registrar = _registrar;
-    final payload = await registrar.payload(
-      pushToken: pushToken,
-      permissionStatus: permissionStatus,
-    );
     // A failed restore throws and skips registration, including a stored
     // session secure storage cannot read: the stored session is kept, so the
     // backend and the inbox keep the last owner rather than moving a member's

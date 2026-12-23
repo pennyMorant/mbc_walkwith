@@ -26,11 +26,17 @@ class PushDeviceRegistrar {
   final PushNotificationInboxRepository _inbox;
   final PushNotificationPlatformService _platform;
 
-  /// What this device sends for [pushToken] with [permissionStatus].
-  Future<PushDeviceRegistrationPayload> payload({
-    required String pushToken,
+  /// What this device sends with [permissionStatus], for [pushTokenOverride]
+  /// (a refreshed FCM token) or the platform's current token. Null when the
+  /// platform has no token.
+  Future<PushDeviceRegistrationPayload?> payload({
     required PushPermissionStatus permissionStatus,
+    String? pushTokenOverride,
   }) async {
+    final pushToken = await _platform.resolvePushToken(pushTokenOverride);
+    if (pushToken == null || pushToken.isEmpty) {
+      return null;
+    }
     return PushDeviceRegistrationPayload(
       installationId: await _platform.installationId(),
       platform: _platform.devicePlatform(),
