@@ -2,8 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
-import '../../../core/identity/external_user_identity_repository.dart';
-import '../../../core/identity/member_session_repository.dart';
+import '../../../core/identity/current_identity.dart';
 import '../domain/reading_plan.dart';
 import 'dto/reading_plan_assignment_dto.dart';
 import 'dto/reading_plan_dto.dart';
@@ -215,9 +214,11 @@ class ApiReadingPlanRepository implements ReadingPlanRepository {
 }
 
 Future<ReadingPlanIdentity> readReadingPlanIdentity(Ref ref) async {
-  final session = await ref.watch(memberSessionProvider.future);
-  final externalUserId = await ref.watch(externalUserIdProvider.future);
-  return ReadingPlanIdentity(session: session, externalUserId: externalUserId);
+  final identity = await ref.watch(currentIdentityProvider.future);
+  return ReadingPlanIdentity(
+    session: identity.session,
+    externalUserId: identity.externalUserId,
+  );
 }
 
 ReadingPlanAssignment? assignmentForPlan(

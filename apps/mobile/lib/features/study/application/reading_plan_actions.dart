@@ -1,8 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/identity/external_user_identity_repository.dart';
+import '../../../core/identity/current_identity.dart';
 import '../../../core/identity/local_account_key.dart';
-import '../../../core/identity/member_session_repository.dart';
 import '../data/reading_plan_checkin_queue.dart';
 import '../data/reading_plan_repository.dart';
 import '../domain/reading_plan.dart';
@@ -133,11 +132,10 @@ class ReadingPlanActions {
   Future<String> _accountKey() => _ref.read(localAccountKeyProvider.future);
 
   Future<ReadingPlanIdentity> _identity() async {
-    final session = await _ref.read(memberSessionProvider.future);
-    final externalUserId = await _ref.read(externalUserIdProvider.future);
+    final identity = await _ref.read(currentIdentityProvider.future);
     return ReadingPlanIdentity(
-      session: session,
-      externalUserId: externalUserId,
+      session: identity.session,
+      externalUserId: identity.externalUserId,
     );
   }
 }

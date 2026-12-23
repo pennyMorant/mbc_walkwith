@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
-import '../../../core/identity/member_session_repository.dart';
+import '../../../core/identity/current_member.dart';
 import '../domain/serving_assignment.dart';
 import '../domain/serving_availability.dart';
 import '../domain/serving_check_in.dart';
@@ -25,7 +25,7 @@ final servingRepositoryProvider = Provider<ServingRepository>((ref) {
 final servingAssignmentsProvider = FutureProvider<List<ServingAssignment>>((
   ref,
 ) async {
-  final session = await ref.watch(memberSessionProvider.future);
+  final session = await ref.watch(currentMemberProvider.future);
   if (session == null) {
     return const [];
   }
@@ -44,7 +44,7 @@ final servingAssignmentByIdProvider =
 final servingAvailabilityProvider = FutureProvider<List<ServingAvailability>>((
   ref,
 ) async {
-  final session = await ref.watch(memberSessionProvider.future);
+  final session = await ref.watch(currentMemberProvider.future);
   if (session == null) {
     return const [];
   }
@@ -54,7 +54,7 @@ final servingAvailabilityProvider = FutureProvider<List<ServingAvailability>>((
 final servingCheckInsProvider = FutureProvider<List<ServingCheckIn>>((
   ref,
 ) async {
-  final session = await ref.watch(memberSessionProvider.future);
+  final session = await ref.watch(currentMemberProvider.future);
   if (session == null) {
     return const [];
   }

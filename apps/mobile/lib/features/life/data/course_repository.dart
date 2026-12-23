@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../domain/course_learning.dart';
 import 'dto/course_learning_dto.dart';
@@ -15,9 +16,7 @@ final courseRepositoryProvider = Provider<CourseRepository>((ref) {
 });
 
 final coursesProvider = FutureProvider<List<CourseLearning>>((ref) async {
-  final session = ref
-      .watch(memberSessionProvider)
-      .maybeWhen(data: (session) => session, orElse: () => null);
+  final session = await ref.watch(currentMemberProvider.future);
   return ref.watch(courseRepositoryProvider).getCourses(session);
 });
 
@@ -25,12 +24,12 @@ final courseByIdProvider = FutureProvider.family<CourseLearning, String>((
   ref,
   courseId,
 ) async {
-  final session = await ref.watch(memberSessionProvider.future);
+  final session = await ref.watch(currentMemberProvider.future);
   return ref.watch(courseRepositoryProvider).getCourse(courseId, session);
 });
 
 final myCoursesProvider = FutureProvider<List<CourseLearning>>((ref) async {
-  final session = await ref.watch(memberSessionProvider.future);
+  final session = await ref.watch(currentMemberProvider.future);
   if (session == null) {
     return const [];
   }

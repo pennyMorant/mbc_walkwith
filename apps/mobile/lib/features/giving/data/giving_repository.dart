@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../domain/giving_record.dart';
 import 'dto/giving_checkout_dto.dart';
@@ -19,9 +20,7 @@ final givingRepositoryProvider = Provider<GivingRepository>((ref) {
 final memberGivingOverviewProvider = FutureProvider<GivingOverview?>((
   ref,
 ) async {
-  final session = ref
-      .watch(memberSessionProvider)
-      .maybeWhen(data: (session) => session, orElse: () => null);
+  final session = await ref.watch(currentMemberProvider.future);
   if (session == null) {
     return null;
   }

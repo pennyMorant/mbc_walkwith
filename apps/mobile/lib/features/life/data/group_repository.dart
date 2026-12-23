@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../domain/group_material_assignment.dart';
 import '../domain/ministry_group.dart';
@@ -17,9 +18,7 @@ final groupRepositoryProvider = Provider<GroupRepository>((ref) {
 });
 
 final ministryGroupsProvider = FutureProvider<List<MinistryGroup>>((ref) async {
-  final session = ref
-      .watch(memberSessionProvider)
-      .maybeWhen(data: (session) => session, orElse: () => null);
+  final session = await ref.watch(currentMemberProvider.future);
   return ref.watch(groupRepositoryProvider).getGroups(session);
 });
 
@@ -27,14 +26,14 @@ final ministryGroupByIdProvider = FutureProvider.family<MinistryGroup, String>((
   ref,
   groupId,
 ) async {
-  final session = await ref.watch(memberSessionProvider.future);
+  final session = await ref.watch(currentMemberProvider.future);
   return ref.watch(groupRepositoryProvider).getGroup(groupId, session);
 });
 
 final myMinistryGroupsProvider = FutureProvider<List<MinistryGroup>>((
   ref,
 ) async {
-  final session = await ref.watch(memberSessionProvider.future);
+  final session = await ref.watch(currentMemberProvider.future);
   if (session == null) {
     return const [];
   }
@@ -46,7 +45,7 @@ final groupMaterialAssignmentsProvider =
       ref,
       groupId,
     ) async {
-      final session = await ref.watch(memberSessionProvider.future);
+      final session = await ref.watch(currentMemberProvider.future);
       if (session == null) return const [];
       return ref
           .watch(groupRepositoryProvider)

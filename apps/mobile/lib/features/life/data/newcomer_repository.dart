@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
-import '../../../core/identity/external_user_identity_repository.dart';
+import '../../../core/identity/current_identity.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../domain/newcomer_submission.dart';
 import 'dto/newcomer_submission_dto.dart';
@@ -16,9 +16,11 @@ final newcomerRepositoryProvider = Provider<NewcomerRepository>((ref) {
 });
 
 final newcomerIdentityProvider = FutureProvider<NewcomerIdentity>((ref) async {
-  final externalUserId = await ref.watch(externalUserIdProvider.future);
-  final session = await ref.watch(memberSessionProvider.future);
-  return NewcomerIdentity(externalUserId: externalUserId, session: session);
+  final identity = await ref.watch(currentIdentityProvider.future);
+  return NewcomerIdentity(
+    externalUserId: identity.externalUserId,
+    session: identity.session,
+  );
 });
 
 class NewcomerIdentity {

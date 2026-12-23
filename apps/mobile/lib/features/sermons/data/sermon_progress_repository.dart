@@ -3,9 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
-import '../../../core/identity/external_user_identity_repository.dart';
+import '../../../core/identity/current_identity.dart';
 import '../../../core/identity/local_account_key.dart';
-import '../../../core/identity/member_session_repository.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
 import 'local/sermons_local_data_source.dart';
 import 'sermon_progress_models.dart';
@@ -21,11 +20,10 @@ final sermonProgressRepositoryProvider = Provider<SermonProgressRepository>((
     useMockRemoteData: ref.watch(appConfigProvider).useMockRemoteData,
     accountKey: () => ref.read(localAccountKeyProvider.future),
     identity: () async {
-      final session = await ref.read(memberSessionProvider.future);
-      final externalUserId = await ref.read(externalUserIdProvider.future);
+      final identity = await ref.read(currentIdentityProvider.future);
       return SermonProgressIdentity(
-        externalUserId: externalUserId,
-        accessToken: session?.accessToken,
+        externalUserId: identity.externalUserId,
+        accessToken: identity.accessToken,
       );
     },
   );

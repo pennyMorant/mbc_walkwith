@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/identity/external_user_identity_repository.dart';
-import '../../../core/identity/member_session_repository.dart';
+import '../../../core/identity/current_identity.dart';
 import '../data/sermon_discussion_guide_repository.dart';
 
 final sermonDiscussionActionsProvider = Provider<SermonDiscussionActions>(
@@ -18,15 +17,14 @@ class SermonDiscussionActions {
     required String guideId,
     required String content,
   }) async {
-    final session = await _ref.read(memberSessionProvider.future);
-    final externalUserId = await _ref.read(externalUserIdProvider.future);
+    final identity = await _ref.read(currentIdentityProvider.future);
     await _ref
         .read(sermonDiscussionGuideRepositoryProvider)
         .createResponse(
           guideId: guideId,
           identity: SermonDiscussionIdentity(
-            session: session,
-            externalUserId: externalUserId,
+            session: identity.session,
+            externalUserId: identity.externalUserId,
           ),
           content: content,
         );

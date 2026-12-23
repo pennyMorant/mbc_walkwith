@@ -11,6 +11,11 @@ String localAccountKeyFor(String? memberId) {
 }
 
 /// Changes only when the signed-in member changes, not on profile updates.
+///
+/// It selects from the session directly rather than from
+/// `currentMemberProvider`: a second async hop would let a read made right
+/// after a sign-in or sign-out still see the previous account's partition.
+/// `CurrentIdentity.accountKey` uses the same [localAccountKeyFor].
 final localAccountKeyProvider = FutureProvider<String>((ref) async {
   final memberId = await ref.watch(
     memberSessionProvider.selectAsync((session) => session?.member.id),

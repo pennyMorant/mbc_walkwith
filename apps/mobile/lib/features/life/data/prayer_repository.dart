@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../domain/prayer_request.dart';
 import 'dto/prayer_request_dto.dart';
@@ -18,12 +19,12 @@ final publicPrayerRequestsProvider = FutureProvider<List<PrayerRequest>>((ref) {
   return ref.watch(prayerRepositoryProvider).fetchPublicRequests();
 });
 
-final memberPrayerRequestsProvider = FutureProvider<List<PrayerRequest>>((ref) {
-  final session = ref
-      .watch(memberSessionProvider)
-      .maybeWhen(data: (session) => session, orElse: () => null);
+final memberPrayerRequestsProvider = FutureProvider<List<PrayerRequest>>((
+  ref,
+) async {
+  final session = await ref.watch(currentMemberProvider.future);
   if (session == null) {
-    return Future.value(const []);
+    return const [];
   }
   return ref.watch(prayerRepositoryProvider).fetchMemberRequests(session);
 });

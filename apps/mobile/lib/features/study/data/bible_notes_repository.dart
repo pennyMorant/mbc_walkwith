@@ -1,8 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
-import '../../../core/identity/external_user_identity_repository.dart';
-import '../../../core/identity/member_session_repository.dart';
+import '../../../core/identity/current_identity.dart';
 import '../domain/bible_note.dart';
 import 'dto/bible_verse_note_dto.dart';
 
@@ -15,13 +14,10 @@ final bibleNotesRepositoryProvider = Provider<BibleNotesRepository>((ref) {
 final bibleNotesIdentityProvider = FutureProvider<BibleNotesIdentity>((
   ref,
 ) async {
-  final accessToken = await ref.watch(
-    memberSessionProvider.selectAsync((session) => session?.accessToken),
-  );
-  final externalUserId = await ref.watch(externalUserIdProvider.future);
+  final identity = await ref.watch(currentIdentityProvider.future);
   return BibleNotesIdentity(
-    externalUserId: externalUserId,
-    accessToken: accessToken,
+    externalUserId: identity.externalUserId,
+    accessToken: identity.accessToken,
   );
 });
 
