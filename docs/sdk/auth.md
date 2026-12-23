@@ -6,10 +6,10 @@ This document covers member and admin authentication client boundaries.
 
 Primary files:
 
-- `apps/mobile/lib/features/member_auth/data/member_session_notifier.dart`
-- `apps/mobile/lib/features/member_auth/data/member_session_repository.dart`
-- `apps/mobile/lib/features/member_auth/data/member_debug_session.dart`
-- `apps/mobile/lib/features/member_auth/data/member_session_response_parser.dart`
+- `apps/mobile/lib/core/identity/member_session_notifier.dart`
+- `apps/mobile/lib/core/identity/member_session_repository.dart`
+- `apps/mobile/lib/core/identity/member_debug_session.dart`
+- `apps/mobile/lib/core/identity/member_session_response_parser.dart`
 - `apps/mobile/lib/features/member_auth/application/member_sign_out_coordinator.dart`
 - `apps/mobile/lib/features/member_auth/presentation/`
 

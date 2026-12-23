@@ -10,7 +10,7 @@ This document covers system notification permission, device token registration, 
 - Notification center page: `apps/mobile/lib/features/notifications/presentation/notification_center_page.dart`
 - Local inbox repository: `apps/mobile/lib/features/notifications/data/push_notification_inbox_repository.dart`
 - Local inbox provider: `apps/mobile/lib/features/notifications/application/notification_inbox_provider.dart`
-- Member session: `apps/mobile/lib/features/member_auth/data/member_session_repository.dart`
+- Member session: `apps/mobile/lib/core/identity/member_session_repository.dart`
 
 ## Backend and Contracts
 
