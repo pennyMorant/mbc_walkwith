@@ -34,11 +34,15 @@ class CachedLifeRepository extends LifeRepository {
         request: request,
       );
       _memberPosts.rememberAll(session, postDtos, sentAt: sentAt);
-      if (request.canReplaceCache) {
-        await _replaceContentCacheBestEffort(postDtos);
-      } else {
-        await _cacheContentPageBestEffort(postDtos);
-      }
+      await _writeCacheBestEffort(() async {
+        if (request.canReplaceCache) {
+          await localDataSource.replaceLifePosts(postDtos);
+        } else {
+          for (final post in postDtos) {
+            await localDataSource.upsertLifePost(post);
+          }
+        }
+      });
       return postDtos.map((post) => post.toDomain()).toList();
     } on FormatException {
       rethrow;
@@ -53,13 +57,9 @@ class CachedLifeRepository extends LifeRepository {
       if (request.memberStateRequired) {
         rethrow;
       }
-      final cachedDtos = await localDataSource.fetchLifePosts(request: request);
-      final visibleCachedDtos = cachedDtos
-          .where((post) => _isVisibleForSession(post, session))
-          .map((post) => _memberPosts.postFor(session, post.id) ?? post)
-          .toList(growable: false);
-      if (visibleCachedDtos.isNotEmpty) {
-        return visibleCachedDtos.map((post) => post.toDomain()).toList();
+      final cached = await _listFallback(session, request);
+      if (cached.isNotEmpty) {
+        return cached;
       }
       rethrow;
     }
@@ -92,28 +92,39 @@ class CachedLifeRepository extends LifeRepository {
         await localDataSource.deleteLifePost(postId);
         return null;
       }
-      final memberPost = _memberPosts.postFor(session, postId);
-      if (memberPost != null) {
-        return memberPost.toDomain();
-      }
-      final cachedDto = await localDataSource.fetchLifePostById(postId);
-      if (!_isVisibleForSession(cachedDto, session)) {
-        return null;
-      }
-      return cachedDto?.toDomain();
+      return _detailFallback(session, postId);
     } catch (error, stack) {
       // ApiError is handled above, so this is never the backend's answer.
       _errorReporter.report(error, stack, context: 'loading a life post');
-      final memberPost = _memberPosts.postFor(session, postId);
-      if (memberPost != null) {
-        return memberPost.toDomain();
-      }
-      final cachedDto = await localDataSource.fetchLifePostById(postId);
-      if (!_isVisibleForSession(cachedDto, session)) {
-        return null;
-      }
-      return cachedDto?.toDomain();
+      return _detailFallback(session, postId);
     }
+  }
+
+  /// When the backend did not answer: the cached content this session may
+  /// see, each post as this member last saw it.
+  Future<List<LifePost>> _listFallback(
+    MemberSession? session,
+    LifePostListRequest request,
+  ) async {
+    final cachedDtos = await localDataSource.fetchLifePosts(request: request);
+    return cachedDtos
+        .where((post) => _isVisibleForSession(post, session))
+        .map((post) => _memberPosts.postFor(session, post.id) ?? post)
+        .map((post) => post.toDomain())
+        .toList(growable: false);
+  }
+
+  /// When the backend did not answer: this member's last copy, otherwise
+  /// cached content this session may see.
+  Future<LifePost?> _detailFallback(
+    MemberSession? session,
+    String postId,
+  ) async {
+    final memberPost = _memberPosts.postFor(session, postId);
+    if (memberPost != null) return memberPost.toDomain();
+    final cachedDto = await localDataSource.fetchLifePostById(postId);
+    if (!_isVisibleForSession(cachedDto, session)) return null;
+    return cachedDto?.toDomain();
   }
 
   @override
@@ -139,12 +150,9 @@ class CachedLifeRepository extends LifeRepository {
         stack,
         context: 'loading the latest bulletin',
       );
-      final cachedDtos = await localDataSource.fetchLifePosts(request: request);
-      final visiblePosts = cachedDtos
-          .where((post) => _isVisibleForSession(post, session))
-          .map((post) => _memberPosts.postFor(session, post.id) ?? post)
-          .map((post) => post.toDomain());
-      final cached = selectLatestLifeBulletin(visiblePosts);
+      final cached = selectLatestLifeBulletin(
+        await _listFallback(session, request),
+      );
       if (cached == null) {
         // Nothing cached is not "no bulletin this week": the backend never
         // answered, so the failure shows.
@@ -176,17 +184,15 @@ class CachedLifeRepository extends LifeRepository {
     MemberSession session, {
     required int partySize,
     String? note,
-  }) async {
-    final postDto = await remoteDataSource.registerForEvent(
+  }) => _applyRegistration(
+    session,
+    remoteDataSource.registerForEvent(
       postId,
       session.accessToken,
       partySize: partySize,
       note: note,
-    );
-    _memberPosts.rememberRegistration(session, postDto);
-    await _cacheContentBestEffort(postDto);
-    return postDto.toDomain();
-  }
+    ),
+  );
 
   @override
   Future<LifePost> updateEventRegistration(
@@ -194,74 +200,60 @@ class CachedLifeRepository extends LifeRepository {
     MemberSession session, {
     required int partySize,
     String? note,
-  }) async {
-    final postDto = await remoteDataSource.updateEventRegistration(
+  }) => _applyRegistration(
+    session,
+    remoteDataSource.updateEventRegistration(
       postId,
       session.accessToken,
       partySize: partySize,
       note: note,
-    );
-    _memberPosts.rememberRegistration(session, postDto);
-    await _cacheContentBestEffort(postDto);
-    return postDto.toDomain();
-  }
+    ),
+  );
 
   @override
   Future<LifePost> cancelEventRegistration(
     String postId,
     MemberSession session,
-  ) async {
-    final postDto = await remoteDataSource.cancelEventRegistration(
-      postId,
-      session.accessToken,
-    );
-    _memberPosts.rememberRegistration(session, postDto);
-    await _cacheContentBestEffort(postDto);
-    return postDto.toDomain();
-  }
+  ) => _applyRegistration(
+    session,
+    remoteDataSource.cancelEventRegistration(postId, session.accessToken),
+  );
 
   @override
   Future<LifePost> checkInEventRegistration(
     String postId,
     MemberSession session,
-  ) async {
-    final postDto = await remoteDataSource.checkInEventRegistration(
-      postId,
-      session.accessToken,
-    );
-    _memberPosts.rememberRegistration(session, postDto);
-    await _cacheContentBestEffort(postDto);
-    return postDto.toDomain();
-  }
+  ) => _applyRegistration(
+    session,
+    remoteDataSource.checkInEventRegistration(postId, session.accessToken),
+  );
 
   @override
   Future<LifePost> checkInEventRegistrationWithCode(
     String code,
     MemberSession session,
-  ) async {
-    final postDto = await remoteDataSource.checkInEventRegistrationWithCode(
+  ) => _applyRegistration(
+    session,
+    remoteDataSource.checkInEventRegistrationWithCode(
       code,
       session.accessToken,
-    );
+    ),
+  );
+
+  /// A registration answer replaces the member's copy (see
+  /// [LifeMemberPostCache]) and refreshes the offline content.
+  Future<LifePost> _applyRegistration(
+    MemberSession session,
+    Future<LifePostDto> change,
+  ) async {
+    final postDto = await change;
     _memberPosts.rememberRegistration(session, postDto);
     await _cacheContentBestEffort(postDto);
     return postDto.toDomain();
   }
 
-  Future<void> _replaceContentCacheBestEffort(List<LifePostDto> posts) {
-    return _writeCacheBestEffort(() => localDataSource.replaceLifePosts(posts));
-  }
-
   Future<void> _cacheContentBestEffort(LifePostDto post) {
     return _writeCacheBestEffort(() => localDataSource.upsertLifePost(post));
-  }
-
-  Future<void> _cacheContentPageBestEffort(List<LifePostDto> posts) {
-    return _writeCacheBestEffort(() async {
-      for (final post in posts) {
-        await localDataSource.upsertLifePost(post);
-      }
-    });
   }
 
   /// A failed offline-cache write cannot turn a valid server response into a
