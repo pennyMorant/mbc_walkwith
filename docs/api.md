@@ -219,6 +219,21 @@ X-External-User-Id: ext_<stable_installation_id>
 ```
 
 `Authorization` is optional for public endpoints and required for private endpoints.
+
+Public endpoints that also identify members (verse notes, reading plans, sermon
+progress, sermon discussion responses, prayer request submission, and the group
+and course catalogs) treat the bearer token this way:
+
+- No bearer token: the request runs as a guest, identified by
+  `X-External-User-Id` where the route uses it.
+- A valid token: the request runs as the member.
+- A token the backend rejects (invalid, expired, revoked, or an inactive
+  member) on `GET`, `HEAD`, or `OPTIONS`: the token is ignored and the response
+  is the guest one.
+- A rejected token on any other method: `401` with `member_session_invalid` or
+  `member_account_inactive`, the same error a member-only route returns. The
+  write never runs under the guest identity.
+
 `X-External-User-Id` is an App installation-level external identity used only
 for low-sensitivity guest flows such as public verse notes. It must not
 authorize giving, annual statements, member profile, admin actions, or private
@@ -1015,6 +1030,8 @@ Auth:
 - `Authorization: Bearer <member_token>` publishes as a member.
 - `X-External-User-Id: ext_...` publishes as an external App installation.
 - If neither identity is present, write requests fail.
+- A write that carries a rejected member token returns `401` (see 3.2); it is
+  not published as the external installation.
 
 Create payload:
 
@@ -1067,6 +1084,8 @@ Auth:
 - `X-External-User-Id: ext_...` may self-assign and store low-sensitivity
   progress for guest App installations.
 - Member-only plans require a member token.
+- Self-assignment, status, and day progress writes that carry a rejected
+  member token return `401` (see 3.2) instead of running as the installation.
 - `GET /v1/me/reading-plans` accepts `scope=active|history|all`, `limit`, and
   cursor offset; the response returns `nextCursor` when another page exists.
 - `GET /v1/me/reading-plans/:assignmentId` returns `canRestart`; it is true only
@@ -1290,9 +1309,11 @@ POST /v1/sermons/:sermonId/progress
 
 Identity is required through either a member bearer token or
 `X-External-User-Id`. When both are present and the token is valid, the member
-identity owns the record. External installation IDs provide same-install sync;
-member identity provides cross-device sync after sign-in. Missing identity
-returns `sermon_progress_identity_required`.
+identity owns the record. A `POST` with a rejected token returns `401` and a
+`GET` with one returns the installation's record (see 3.2). External
+installation IDs provide same-install sync; member identity provides
+cross-device sync after sign-in. Missing identity returns
+`sermon_progress_identity_required`.
 
 `GET` returns the current viewer's record or `null`. `POST` performs an
 idempotent upsert keyed by sermon and viewer. Only published sermons are
@@ -1344,7 +1365,8 @@ the response envelope is created; the Admin routes continue to use the complete
 guide schema. The public projection fixes `status` to `published`,
 `audienceType` to `public`, and `audienceId` to null.
 Responses default to `private` and can be created by a member session or by
-`X-External-User-Id` for guest App installations. The current App response
+`X-External-User-Id` for guest App installations. A response sent with a
+rejected member token returns `401` (see 3.2). The current App response
 route accepts only published `public` guides and private responses; knowing a
 non-public guide UUID does not grant access.
 
@@ -1551,6 +1573,9 @@ member-only, and group prayer requests are read through member or admin routes.
 ```text
 POST /v1/prayer-requests
 ```
+
+Auth: public. A valid member token records the member as the author; a request
+without one is anonymous. A rejected member token returns `401` (see 3.2).
 
 Request:
 

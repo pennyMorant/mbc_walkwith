@@ -104,6 +104,12 @@ Member auth:
 - `member_account_inactive`: member account is disabled or no longer active.
 - `member_email_conflict`: member email already exists.
 
+Routes that also accept guests return `member_session_invalid` or
+`member_account_inactive` (`401`) for a write that carries a rejected member
+token; they never run it as the guest. A `GET` with a rejected token returns
+the guest response, and a write without a token still runs as a guest. See
+[Auth SDK](auth.md).
+
 Anonymous writes:
 
 - `anonymous_write_rate_limit_exceeded`: a write without a member session

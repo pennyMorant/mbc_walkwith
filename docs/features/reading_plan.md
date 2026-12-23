@@ -191,6 +191,8 @@ Admin controller 在提交计划、日程或个人分配前冻结目标 `planId`
 
 - 经文引用不在本地支持译本范围内时，App 展示引用错误状态并不上报完成。
 - 未登录用户可阅读公开计划，但跨设备进度需要 external user id 或登录。
+- 会员 token 过期、撤销或会员停用后，加入计划、状态和每日进度写入返回 `401`，
+  不按同一安装的 external user id 执行；读取请求按访客返回。
 - 重复完成同一天必须幂等。
 - 同一 plan/user 存在进行中 assignment 时，重复或并发 self-assign 返回同一个 canonical assignment。
 - 完成或放弃后再次 self-assign 创建递增 attempt，不能复用或改写历史。

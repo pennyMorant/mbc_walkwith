@@ -32,6 +32,15 @@ Session owner:
   to their sign-in view. A rejection for an earlier token is ignored.
   Credential failures without a bearer token and `403` permission decisions
   never sign the member out.
+- Routes that serve guests as well as members (verse notes, reading plans,
+  sermon progress, sermon discussion responses, prayer request submission, and
+  the group and course catalogs) treat the bearer token by method. Without a
+  token the request runs as a guest. A token the backend rejects is ignored on
+  `GET`, so a read returns the guest response and does not sign the member
+  out. On a write (`POST`, `PUT`, `PATCH`, `DELETE`) the same token returns the
+  member-only `401`, so the write is never stored under the installation's
+  guest identity and `rejectedAccessTokens` signs the member out. See
+  [API Contract](../api.md) section 3.2.
 - `MemberSignOutCoordinator` revokes the device push registration while the
   member token is still valid, then ends the session. Push registration
   follows `memberSessionProvider`, so the device re-registers as a guest

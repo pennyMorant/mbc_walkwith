@@ -95,7 +95,9 @@ Admin Web 不可以：
 后端负责：
 
 - 校验 `verseId`、`bookId`、`chapter`、`verse` 和内容长度。
-- 判断作者类型：优先会员 token，否则 `external_user_id`。
+- 判断作者类型：有效会员 token 优先，否则 `external_user_id`。写请求带被拒绝的
+  会员 token（过期、撤销或会员停用）时返回 `401`，不降级为 `external_user_id`
+  作者；读请求带同样的 token 按访客返回。
 - 限制作者只能编辑/删除自己的心得。
 - 作者只能编辑 `published` 心得，不能通过编辑恢复管理员隐藏的心得。
 - 只向公开 App API 返回 `published` 心得。
