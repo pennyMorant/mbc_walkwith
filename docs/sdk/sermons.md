@@ -6,11 +6,18 @@ This document covers sermon listing, details, audio playback, transcripts, progr
 
 - Domain: `apps/mobile/lib/features/sermons/domain/sermon.dart`
 - Discussion guide domain: `apps/mobile/lib/features/sermons/domain/sermon_discussion_guide.dart`
-- DTO: `apps/mobile/lib/features/sermons/data/dto/sermon_dto.dart`
+- DTO: `apps/mobile/lib/features/sermons/data/dto/sermon_dto.dart`, with the
+  field readers in `sermon_json_reader.dart`
 - Discussion guide DTO: `apps/mobile/lib/features/sermons/data/dto/sermon_discussion_guide_dto.dart`
 - Repository: `apps/mobile/lib/features/sermons/data/sermons_repository.dart`
   (providers), with `sermons_repository_contract.dart`,
   `remote_sermons_repository.dart`, and `cached_sermons_repository.dart` beside it.
+- Local cache: `apps/mobile/lib/features/sermons/data/local/sermons_local_data_source.dart`
+  (Drift sermon rows, outlines, topics), with per-account playback positions in
+  `sermon_local_progress_store.dart`
+- List refresh action: `apps/mobile/lib/features/sermons/application/sermon_list_actions.dart`
+  (pull-to-refresh fetches into the cache, then reloads the list with the
+  action's own `Ref`)
 - Discussion guide repository: `apps/mobile/lib/features/sermons/data/sermon_discussion_guide_repository.dart`
 - Discussion reply action: `apps/mobile/lib/features/sermons/application/sermon_discussion_actions.dart`
 - Progress repository: `apps/mobile/lib/features/sermons/data/sermon_progress_repository.dart`

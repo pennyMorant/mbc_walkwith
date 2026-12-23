@@ -62,7 +62,7 @@ Feature actions（`features/<feature>/application/*_actions.dart`）：
 - 同一个动作有多个入口（列表卡片和详情页）时，共用同一个 action，保证刷新范围一致。
 - 会员会话只由 `memberSessionProvider`（`MemberSessionNotifier`）改变；见 `docs/sdk/auth.md`。
 - data 层不接受 `WidgetRef`。需要 member 或 guest 身份的动作在 action 里解析身份后显式传给 repository。
-- 结果只给当前弹窗展示、不影响任何共享缓存的一次性请求（AI 问答、新朋友登记、年度证明预览）可以留在页面里，但仍经由 repository。
+- 结果只给当前弹窗展示、不影响任何共享缓存的一次性请求（AI 问答、新朋友登记、年度证明预览）可以留在页面里，但仍经由 repository。这些例外和阅读页的设备偏好列在 `tools/scripts/check_sdk_boundaries.mjs` 的白名单里；其他页面直接读 repository provider 会让 `bun run check:sdk-boundaries` 失败。
 
 长寿命控制器（`features/<feature>/application/`）：
 
