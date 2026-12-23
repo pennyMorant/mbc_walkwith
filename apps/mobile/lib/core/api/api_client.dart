@@ -51,156 +51,86 @@ class ApiClient {
   final Dio _dio;
   final String Function() _acceptLanguageProvider;
 
-  Future<Map<String, Object?>> getJsonMap(String path) async {
-    try {
-      final response = await _dio.get<Object?>(path);
-      final data = response.data;
-      if (data is! Map<String, Object?>) {
-        throw const ApiError(message: 'Expected JSON object response');
-      }
-      return data;
-    } on DioException catch (error) {
-      throw apiErrorFromDioException(error);
-    }
+  Future<Map<String, Object?>> getJsonMap(String path) {
+    return _send(() => _dio.get<Object?>(path));
   }
 
   Future<Map<String, Object?>> getJsonMapWithIdentity(
     String path, {
     String? accessToken,
     String? externalUserId,
-  }) async {
-    try {
-      final response = await _dio.get<Object?>(
+  }) {
+    return _send(
+      () => _dio.get<Object?>(
         path,
-        options: Options(
-          headers: apiIdentityHeaders(
-            accessToken: accessToken,
-            externalUserId: externalUserId,
-          ),
-        ),
-      );
-      final data = response.data;
-      if (data is! Map<String, Object?>) {
-        throw const ApiError(message: 'Expected JSON object response');
-      }
-      return data;
-    } on DioException catch (error) {
-      throw apiErrorFromDioException(error);
-    }
+        options: _identityOptions(accessToken, externalUserId),
+      ),
+    );
   }
 
   Future<Map<String, Object?>> postJsonMap(
     String path,
     Map<String, Object?> body,
-  ) async {
-    try {
-      final response = await _dio.post<Object?>(path, data: body);
-      final data = response.data;
-      if (data is! Map<String, Object?>) {
-        throw const ApiError(message: 'Expected JSON object response');
-      }
-      return data;
-    } on DioException catch (error) {
-      throw apiErrorFromDioException(error);
-    }
+  ) {
+    return _send(() => _dio.post<Object?>(path, data: body));
   }
 
   Future<Map<String, Object?>> putJsonMap(
     String path,
     Map<String, Object?> body,
-  ) async {
-    try {
-      final response = await _dio.put<Object?>(path, data: body);
-      final data = response.data;
-      if (data is! Map<String, Object?>) {
-        throw const ApiError(message: 'Expected JSON object response');
-      }
-      return data;
-    } on DioException catch (error) {
-      throw apiErrorFromDioException(error);
-    }
+  ) {
+    return _send(() => _dio.put<Object?>(path, data: body));
   }
 
   Future<Map<String, Object?>> putJsonMapWithBearer(
     String path,
     Map<String, Object?> body,
     String accessToken,
-  ) async {
-    try {
-      final response = await _dio.put<Object?>(
+  ) {
+    return _send(
+      () => _dio.put<Object?>(
         path,
         data: body,
-        options: Options(headers: {'authorization': 'Bearer $accessToken'}),
-      );
-      final data = response.data;
-      if (data is! Map<String, Object?>) {
-        throw const ApiError(message: 'Expected JSON object response');
-      }
-      return data;
-    } on DioException catch (error) {
-      throw apiErrorFromDioException(error);
-    }
+        options: _bearerOptions(accessToken),
+      ),
+    );
   }
 
   Future<Map<String, Object?>> patchJsonMapWithBearer(
     String path,
     Map<String, Object?> body,
     String accessToken,
-  ) async {
-    try {
-      final response = await _dio.patch<Object?>(
+  ) {
+    return _send(
+      () => _dio.patch<Object?>(
         path,
         data: body,
-        options: Options(headers: {'authorization': 'Bearer $accessToken'}),
-      );
-      final data = response.data;
-      if (data is! Map<String, Object?>) {
-        throw const ApiError(message: 'Expected JSON object response');
-      }
-      return data;
-    } on DioException catch (error) {
-      throw apiErrorFromDioException(error);
-    }
+        options: _bearerOptions(accessToken),
+      ),
+    );
   }
 
   Future<Map<String, Object?>> getJsonMapWithBearer(
     String path,
     String accessToken,
-  ) async {
-    try {
-      final response = await _dio.get<Object?>(
-        path,
-        options: Options(headers: {'authorization': 'Bearer $accessToken'}),
-      );
-      final data = response.data;
-      if (data is! Map<String, Object?>) {
-        throw const ApiError(message: 'Expected JSON object response');
-      }
-      return data;
-    } on DioException catch (error) {
-      throw apiErrorFromDioException(error);
-    }
+  ) {
+    return _send(
+      () => _dio.get<Object?>(path, options: _bearerOptions(accessToken)),
+    );
   }
 
   Future<Map<String, Object?>> postJsonMapWithBearer(
     String path,
     Map<String, Object?> body,
     String accessToken,
-  ) async {
-    try {
-      final response = await _dio.post<Object?>(
+  ) {
+    return _send(
+      () => _dio.post<Object?>(
         path,
         data: body,
-        options: Options(headers: {'authorization': 'Bearer $accessToken'}),
-      );
-      final data = response.data;
-      if (data is! Map<String, Object?>) {
-        throw const ApiError(message: 'Expected JSON object response');
-      }
-      return data;
-    } on DioException catch (error) {
-      throw apiErrorFromDioException(error);
-    }
+        options: _bearerOptions(accessToken),
+      ),
+    );
   }
 
   Future<Map<String, Object?>> postJsonMapWithIdentity(
@@ -208,26 +138,14 @@ class ApiClient {
     Map<String, Object?> body, {
     String? accessToken,
     String? externalUserId,
-  }) async {
-    try {
-      final response = await _dio.post<Object?>(
+  }) {
+    return _send(
+      () => _dio.post<Object?>(
         path,
         data: body,
-        options: Options(
-          headers: apiIdentityHeaders(
-            accessToken: accessToken,
-            externalUserId: externalUserId,
-          ),
-        ),
-      );
-      final data = response.data;
-      if (data is! Map<String, Object?>) {
-        throw const ApiError(message: 'Expected JSON object response');
-      }
-      return data;
-    } on DioException catch (error) {
-      throw apiErrorFromDioException(error);
-    }
+        options: _identityOptions(accessToken, externalUserId),
+      ),
+    );
   }
 
   Future<Map<String, Object?>> patchJsonMapWithIdentity(
@@ -235,43 +153,47 @@ class ApiClient {
     Map<String, Object?> body, {
     String? accessToken,
     String? externalUserId,
-  }) async {
-    try {
-      final response = await _dio.patch<Object?>(
+  }) {
+    return _send(
+      () => _dio.patch<Object?>(
         path,
         data: body,
-        options: Options(
-          headers: apiIdentityHeaders(
-            accessToken: accessToken,
-            externalUserId: externalUserId,
-          ),
-        ),
-      );
-      final data = response.data;
-      if (data is! Map<String, Object?>) {
-        throw const ApiError(message: 'Expected JSON object response');
-      }
-      return data;
-    } on DioException catch (error) {
-      throw apiErrorFromDioException(error);
-    }
+        options: _identityOptions(accessToken, externalUserId),
+      ),
+    );
   }
 
   Future<Map<String, Object?>> deleteJsonMapWithIdentity(
     String path, {
     String? accessToken,
     String? externalUserId,
-  }) async {
-    try {
-      final response = await _dio.delete<Object?>(
+  }) {
+    return _send(
+      () => _dio.delete<Object?>(
         path,
-        options: Options(
-          headers: apiIdentityHeaders(
-            accessToken: accessToken,
-            externalUserId: externalUserId,
-          ),
-        ),
-      );
+        options: _identityOptions(accessToken, externalUserId),
+      ),
+    );
+  }
+
+  Options _bearerOptions(String accessToken) {
+    return Options(headers: {'authorization': 'Bearer $accessToken'});
+  }
+
+  Options _identityOptions(String? accessToken, String? externalUserId) {
+    return Options(
+      headers: apiIdentityHeaders(
+        accessToken: accessToken,
+        externalUserId: externalUserId,
+      ),
+    );
+  }
+
+  Future<Map<String, Object?>> _send(
+    Future<Response<Object?>> Function() request,
+  ) async {
+    try {
+      final response = await request();
       final data = response.data;
       if (data is! Map<String, Object?>) {
         throw const ApiError(message: 'Expected JSON object response');
