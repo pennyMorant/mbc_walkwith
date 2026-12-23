@@ -1,14 +1,36 @@
 import {
   givingCheckoutSessionResponseSchema,
   givingReconciliationResponseSchema,
-  givingTransactionListResponseSchema,
+  givingTransactionSchema,
   givingWebhookAckResponseSchema,
+  memberGivingTransactionListResponseSchema,
   paymentProviderEventListResponseSchema
 } from "@mbc/api-contracts";
 import { describe, expect, it } from "vitest";
 
 import { expectResponseData } from "./contract_assertions.js";
 import { buildTestApp, login, loginMember } from "./route_test_harness.js";
+
+type TestApp = Awaited<ReturnType<typeof buildTestApp>>["app"];
+
+/** Finance fields are read where finance staff read them. */
+async function adminTransaction(
+  app: TestApp,
+  adminAccessToken: string,
+  transactionId: string
+) {
+  const response = await app.inject({
+    method: "GET",
+    url: `/v1/admin/giving/transactions/${transactionId}`,
+    headers: { authorization: `Bearer ${adminAccessToken}` }
+  });
+  expect(response.statusCode).toBe(200);
+  return expectResponseData(
+    response,
+    givingTransactionSchema,
+    "admin giving transaction"
+  );
+}
 
 describe("giving Stripe routes", () => {
   it("creates Stripe giving checkout sessions and records webhook success", async () => {
@@ -67,7 +89,7 @@ describe("giving Stripe routes", () => {
     expect(pendingResponse.statusCode).toBe(200);
     const pending = expectResponseData(
       pendingResponse,
-      givingTransactionListResponseSchema,
+      memberGivingTransactionListResponseSchema,
       "member giving pending transactions"
     );
     expect(
@@ -121,7 +143,7 @@ describe("giving Stripe routes", () => {
     expect(succeededResponse.statusCode).toBe(200);
     const succeeded = expectResponseData(
       succeededResponse,
-      givingTransactionListResponseSchema,
+      memberGivingTransactionListResponseSchema,
       "member giving succeeded transactions"
     );
     const transaction = succeeded.items.find(
@@ -132,8 +154,13 @@ describe("giving Stripe routes", () => {
       throw new Error("expected succeeded giving transaction");
     }
     expect(transaction.status).toBe("succeeded");
-    expect(transaction.providerTransactionId).toBe("pi_test_giving");
-    expect(transaction.providerCheckoutSessionId).toBe(checkoutSessionId);
+    const succeededFinance = await adminTransaction(
+      app,
+      adminAccessToken,
+      transactionId
+    );
+    expect(succeededFinance.providerTransactionId).toBe("pi_test_giving");
+    expect(succeededFinance.providerCheckoutSessionId).toBe(checkoutSessionId);
 
     const chargeSucceededResponse = await app.inject({
       method: "POST",
@@ -199,26 +226,11 @@ describe("giving Stripe routes", () => {
       ).handled
     ).toBe(true);
 
-    const reconciledResponse = await app.inject({
-      method: "GET",
-      url: "/v1/member/giving/transactions?status=succeeded&limit=50",
-      headers: {
-        authorization: `Bearer ${accessToken}`
-      }
-    });
-    expect(reconciledResponse.statusCode).toBe(200);
-    const reconciled = expectResponseData(
-      reconciledResponse,
-      givingTransactionListResponseSchema,
-      "member giving reconciled transactions"
+    const reconciledTransaction = await adminTransaction(
+      app,
+      adminAccessToken,
+      transactionId
     );
-    const reconciledTransaction = reconciled.items.find(
-      (item: { id: string }) => item.id === transactionId
-    );
-    expect(reconciledTransaction).toBeDefined();
-    if (!reconciledTransaction) {
-      throw new Error("expected reconciled giving transaction");
-    }
     expect(reconciledTransaction.feeCents).toBe(103);
     expect(reconciledTransaction.netAmountCents).toBe(2397);
     expect(reconciledTransaction.reconciliationStatus).toBe("reconciled");
@@ -347,19 +359,18 @@ describe("giving Stripe routes", () => {
     expect(refundedResponse.statusCode).toBe(200);
     const refunded = expectResponseData(
       refundedResponse,
-      givingTransactionListResponseSchema,
+      memberGivingTransactionListResponseSchema,
       "member giving refunded transactions"
     );
     expect(
       refunded.items.map((item: { id: string }) => item.id)
     ).toContain(transactionId);
-    const refundedTransaction = refunded.items.find(
-      (item: { id: string }) => item.id === transactionId
+    const refundedTransaction = await adminTransaction(
+      app,
+      adminAccessToken,
+      transactionId
     );
-    expect(refundedTransaction).toBeDefined();
-    if (!refundedTransaction) {
-      throw new Error("expected refunded giving transaction");
-    }
+    expect(refundedTransaction.status).toBe("refunded");
     expect(refundedTransaction.refundedAmountCents).toBe(2500);
     expect(refundedTransaction.reconciliationStatus).toBe("needs_review");
 
@@ -552,16 +563,17 @@ describe("giving Stripe routes", () => {
     expect(succeededResponse.statusCode).toBe(200);
     const succeeded = expectResponseData(
       succeededResponse,
-      givingTransactionListResponseSchema,
+      memberGivingTransactionListResponseSchema,
       "member giving replay succeeded transactions"
     );
-    const transaction = succeeded.items.find(
-      (item: { id: string }) => item.id === transactionId
+    expect(
+      succeeded.items.map((item: { id: string }) => item.id)
+    ).toContain(transactionId);
+    const transaction = await adminTransaction(
+      app,
+      adminAccessToken,
+      transactionId
     );
-    expect(transaction).toBeDefined();
-    if (!transaction) {
-      throw new Error("expected replayed giving transaction");
-    }
     expect(transaction.feeCents).toBe(117);
     expect(transaction.netAmountCents).toBe(2883);
     expect(transaction.payoutId).toBeNull();
@@ -665,7 +677,7 @@ describe("giving Stripe routes", () => {
     expect(stillPendingResponse.statusCode).toBe(200);
     const stillPending = expectResponseData(
       stillPendingResponse,
-      givingTransactionListResponseSchema,
+      memberGivingTransactionListResponseSchema,
       "member giving async pending transactions"
     );
     expect(
@@ -719,7 +731,7 @@ describe("giving Stripe routes", () => {
     expect(succeededResponse.statusCode).toBe(200);
     const succeeded = expectResponseData(
       succeededResponse,
-      givingTransactionListResponseSchema,
+      memberGivingTransactionListResponseSchema,
       "member giving async succeeded transactions"
     );
     expect(
@@ -823,7 +835,7 @@ describe("giving Stripe routes", () => {
     expect(failedResponse.statusCode).toBe(200);
     const failed = expectResponseData(
       failedResponse,
-      givingTransactionListResponseSchema,
+      memberGivingTransactionListResponseSchema,
       "member giving failed transactions"
     );
     expect(failed.items.map((item: { id: string }) => item.id)).toContain(

@@ -28,6 +28,8 @@ String _statementStatusWireName(GivingStatementStatus status) =>
       GivingStatementStatus.failed => 'failed',
     };
 
+/// `memberGivingTransactionSchema` in `packages/api_contracts`: a member's
+/// own gift without the finance view. The backend always sends every field.
 class GivingTransactionDto {
   const GivingTransactionDto({
     required this.id,
@@ -42,12 +44,7 @@ class GivingTransactionDto {
     return GivingTransactionDto(
       id: readGivingString(json, 'id', allowEmpty: false),
       amountCents: readGivingNonNegativeInt(json, 'amountCents'),
-      currency: readGivingString(
-        json,
-        'currency',
-        allowEmpty: false,
-        defaultValue: 'USD',
-      ),
+      currency: readGivingString(json, 'currency', allowEmpty: false),
       category: readGivingString(json, 'category', allowEmpty: false),
       status: givingTransactionStatusWire.read(json, 'status'),
       givenAt: readGivingDateTime(json, 'givenAt'),
@@ -122,6 +119,7 @@ class GivingStatementDto {
   );
 }
 
+/// `memberGivingSummarySchema` in `packages/api_contracts`.
 class GivingSummaryDto {
   const GivingSummaryDto({
     required this.year,

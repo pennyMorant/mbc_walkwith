@@ -1883,33 +1883,38 @@ It records provider events idempotently and handles:
 ### 10.2 Giving History
 
 ```text
-GET /v1/member/giving/transactions?year=2026&limit=50&cursor=
+GET /v1/member/giving/transactions?year=2026&status=succeeded&limit=20
 ```
 
-Response:
+Response (`memberGivingTransactionListResponseSchema`):
 
 ```json
 {
-  "data": [
-    {
-      "id": "790d3070-c78f-4c7d-9f35-1408fb87edc4",
-      "amountCents": 5000,
-      "currency": "USD",
-      "category": "offering",
-      "status": "succeeded",
-      "givenAt": "2026-05-10T18:30:00Z"
+  "data": {
+    "items": [
+      {
+        "id": "790d3070-c78f-4c7d-9f35-1408fb87edc4",
+        "amountCents": 5000,
+        "currency": "USD",
+        "category": "offering",
+        "status": "succeeded",
+        "givenAt": "2026-05-10T18:30:00Z"
+      }
+    ],
+    "summary": {
+      "year": 2026,
+      "totalAmountCents": 5000,
+      "transactionCount": 1,
+      "currency": "USD"
     }
-  ],
-  "meta": {
-    "yearTotalCents": 5000,
-    "currency": "USD",
-    "pagination": {
-      "limit": 50,
-      "nextCursor": null
-    }
-  }
+  },
+  "meta": {}
 }
 ```
+
+This is the member view: donor identity, fees, net, payouts, disputes,
+reconciliation, and provider ids are only in the admin finance view
+(`GET /v1/admin/giving/transactions`).
 
 ### 10.3 Transaction Detail
 

@@ -239,6 +239,36 @@ export const givingTransactionListResponseSchema = z.object({
   summary: givingSummarySchema
 });
 
+/**
+ * A member's own gift, as the App shows it. Donor identity, fees, net,
+ * payouts, disputes, reconciliation and provider ids stay in the finance
+ * view; the schema is strict so none of them reaches a member.
+ */
+export const memberGivingTransactionSchema = givingTransactionSchema
+  .pick({
+    id: true,
+    amountCents: true,
+    currency: true,
+    category: true,
+    status: true,
+    givenAt: true
+  })
+  .strict();
+
+export const memberGivingSummarySchema = givingSummarySchema
+  .pick({
+    year: true,
+    totalAmountCents: true,
+    transactionCount: true,
+    currency: true
+  })
+  .strict();
+
+export const memberGivingTransactionListResponseSchema = z.object({
+  items: z.array(memberGivingTransactionSchema),
+  summary: memberGivingSummarySchema
+});
+
 export const givingStatementListResponseSchema = z.object({
   items: z.array(givingStatementViewSchema)
 });
@@ -341,6 +371,13 @@ export type GivingStatementGenerateRequest = z.infer<
 >;
 export type GivingTransactionListResponse = z.infer<
   typeof givingTransactionListResponseSchema
+>;
+export type MemberGivingTransaction = z.infer<
+  typeof memberGivingTransactionSchema
+>;
+export type MemberGivingSummary = z.infer<typeof memberGivingSummarySchema>;
+export type MemberGivingTransactionListResponse = z.infer<
+  typeof memberGivingTransactionListResponseSchema
 >;
 export type GivingStatementListResponse = z.infer<
   typeof givingStatementListResponseSchema

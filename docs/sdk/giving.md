@@ -62,6 +62,14 @@ This document covers giving, funds, transaction history, annual statements, PDF 
 - Clients read fee, net, cumulative refund, payout, and reconciliation state from
   backend canonical records. They must not derive them from Checkout redirects or
   provider payloads.
+- `GET /member/giving/transactions` returns the member view
+  (`memberGivingTransactionListResponseSchema`): each gift has only `id`,
+  `amountCents`, `currency`, `category`, `status`, and `givenAt`, and the
+  summary only `year`, `totalAmountCents`, `transactionCount`, and `currency`.
+  Both schemas are strict. Donor identity, fees, net, payouts, disputes,
+  reconciliation, and provider ids stay in the admin finance view
+  (`givingTransactionSchema`). The App's `GivingTransactionDto` and
+  `GivingSummaryDto` parse the member view and require every field.
 - Partial refunds remain confirmed gifts with a cumulative refund amount; full
   refunds move to `refunded`. Both require backend finance review.
 - Active giving funds come from the backend; clients must not hardcode fund ids.

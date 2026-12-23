@@ -5,7 +5,8 @@ import {
   givingStatementListResponseSchema,
   givingStatementViewSchema,
   givingTransactionListResponseSchema,
-  givingTransactionSchema
+  givingTransactionSchema,
+  memberGivingTransactionListResponseSchema
 } from "@mbc/api-contracts";
 import { describe, expect, it } from "vitest";
 
@@ -250,10 +251,28 @@ describe("giving routes", () => {
     expect(transactionsResponse.statusCode).toBe(200);
     const transactions = expectResponseData(
       transactionsResponse,
-      givingTransactionListResponseSchema,
+      memberGivingTransactionListResponseSchema,
       "member giving transactions"
     );
     expect(transactions.summary.totalAmountCents).toBe(5000);
+    // Members read their gifts without the finance view.
+    const memberView = transactionsResponse.json().data;
+    for (const item of memberView.items) {
+      expect(Object.keys(item).sort()).toEqual([
+        "amountCents",
+        "category",
+        "currency",
+        "givenAt",
+        "id",
+        "status"
+      ]);
+    }
+    expect(Object.keys(memberView.summary).sort()).toEqual([
+      "currency",
+      "totalAmountCents",
+      "transactionCount",
+      "year"
+    ]);
     const transactionIds = transactions.items.map(
       (transaction: { id: string }) => transaction.id
     );

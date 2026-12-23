@@ -112,7 +112,7 @@ Giving service 负责：
 - 写入最终交易状态。
 - 记录费用、净额、退款、争议、payout。
 - 用 charge 的 balance transaction id 向 Stripe 回查费用、净额和可用日期；不能把缺失费用静默写成 0。
-- 提供 member 和 finance 视图。
+- 提供 member 和 finance 视图。会友交易读取只返回 `memberGivingTransactionSchema`（id、金额、币种、类别、状态、奉献时间）和 `memberGivingSummarySchema`；捐赠人身份、手续费、净额、payout、争议、对账状态和 provider id 只在 finance 视图中。
 
 ## Side Effects
 

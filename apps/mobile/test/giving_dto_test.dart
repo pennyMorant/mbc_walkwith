@@ -97,6 +97,13 @@ void main() {
         () => GivingTransactionDto.fromJson({..._transactionJson, 'id': ''}),
         throwsFormatException,
       );
+      // The member view always carries the currency; none is assumed.
+      expect(
+        () => GivingTransactionDto.fromJson(
+          {..._transactionJson}..remove('currency'),
+        ),
+        throwsFormatException,
+      );
       expectRejectsInvalidWireValues(
         (value) => GivingTransactionDto.fromJson({
           ..._transactionJson,
@@ -189,6 +196,7 @@ void main() {
   });
 }
 
+/// `memberGivingTransactionSchema`: exactly the fields a member reads.
 const _transactionJson = {
   'id': 'giving-1',
   'amountCents': 5000,
@@ -198,6 +206,7 @@ const _transactionJson = {
   'givenAt': '2026-05-10T18:30:00.000Z',
 };
 
+/// `memberGivingSummarySchema`.
 const _summaryJson = {
   'year': 2026,
   'totalAmountCents': 5000,

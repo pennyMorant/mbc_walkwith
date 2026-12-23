@@ -13,6 +13,10 @@ import type { AuditService } from "../audit/audit.service.js";
 import { requireMember } from "../members/auth/member-auth.middleware.js";
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
 import type { GivingService } from "./giving.service.js";
+import {
+  toMemberGivingSummary,
+  toMemberGivingTransaction
+} from "./giving_member_projection.js";
 import { toGivingStatementView } from "./giving_statement_projection.js";
 
 export async function registerMemberGivingRoutes(
@@ -57,11 +61,14 @@ export async function registerMemberGivingRoutes(
         memberGivingTransactionListQuerySchema,
         request.query
       );
-      const response = await service.listMemberTransactions(
+      const { items, summary } = await service.listMemberTransactions(
         request.member!.id,
         query
       );
-      return ok(response);
+      return ok({
+        items: items.map(toMemberGivingTransaction),
+        summary: toMemberGivingSummary(summary)
+      });
     }
   );
 

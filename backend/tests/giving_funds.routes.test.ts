@@ -3,8 +3,9 @@ import {
   givingCheckoutSessionResponseSchema,
   givingFundListResponseSchema,
   givingFundSchema,
-  givingTransactionListResponseSchema,
-  givingWebhookAckResponseSchema
+  givingTransactionSchema,
+  givingWebhookAckResponseSchema,
+  memberGivingTransactionListResponseSchema
 } from "@mbc/api-contracts";
 import { describe, expect, it } from "vitest";
 
@@ -191,17 +192,29 @@ describe("giving funds routes", () => {
     });
     const transactions = expectResponseData(
       transactionsResponse,
-      givingTransactionListResponseSchema,
+      memberGivingTransactionListResponseSchema,
       "giving fund member transactions"
     );
     const transaction = transactions.items.find(
       (item) => item.id === checkout.transactionId
     );
     expect(transaction).toMatchObject({
-      fundId: fund.id,
       category: "community_care",
       status: "succeeded"
     });
+
+    const adminTransactionResponse = await app.inject({
+      method: "GET",
+      url: `/v1/admin/giving/transactions/${checkout.transactionId}`,
+      headers: { authorization: `Bearer ${adminToken}` }
+    });
+    expect(
+      expectResponseData(
+        adminTransactionResponse,
+        givingTransactionSchema,
+        "giving fund admin transaction"
+      )
+    ).toMatchObject({ fundId: fund.id, category: "community_care" });
 
     const immutableCodeResponse = await app.inject({
       method: "PATCH",
