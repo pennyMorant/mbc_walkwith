@@ -45,6 +45,8 @@ Backend attendance capability adapter。当前第一版由 `LifePostService` 直
 - `event_check_in_code_expired`
 - `event_check_in_code_disabled`
 - `registration_not_found`
+- `check_in_not_allowed`：签到窗口外时 `evidence.reason` 为 `before_window` 或
+  `after_window`。
 - `event_not_found`
 - `event_not_open`
 
