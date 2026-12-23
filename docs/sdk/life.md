@@ -105,6 +105,11 @@ Rules:
   method `member_self`, same window rule) stays in the repository because the
   feature allows a self check-in intent (`event_registration.md`), but no
   screen or action calls it yet: onsite events use the QR scan.
+- A check-in succeeds only as the response shows it: the returned post's
+  `registrationSummary.myRegistrationStatus` is `checked_in` and, for the QR
+  scan, the returned `registration` is that post's and `checked_in`. Any other
+  200 answer is a `FormatException` (a contract defect, reported), never a
+  success screen.
 - Checked-in registrations cannot be edited by members.
 - Capacity and deadline enforcement belongs on the backend. A registration
   change or check-in it refuses with `nextAction: refresh` reloads the post's

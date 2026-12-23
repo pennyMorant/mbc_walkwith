@@ -1,4 +1,5 @@
 import '../../../../core/api/api_client.dart';
+import '../../domain/life_post.dart';
 import '../../domain/life_post_list_request.dart';
 import '../dto/life_post_dto.dart';
 import '../dto/life_post_json_reader.dart';
@@ -187,7 +188,7 @@ class ApiLifeRemoteDataSource extends LifeRemoteDataSource {
     if (data is! Map<String, Object?>) {
       throw const FormatException('Life post response data must be an object.');
     }
-    return LifePostDto.fromJson(data);
+    return _checkedInPost(LifePostDto.fromJson(data));
   }
 
   @override
@@ -202,13 +203,37 @@ class ApiLifeRemoteDataSource extends LifeRemoteDataSource {
     );
     final data = response['data'];
     final post = data is Map<String, Object?> ? data['post'] : null;
+    final registration = data is Map<String, Object?>
+        ? data['registration']
+        : null;
     if (post is! Map<String, Object?>) {
       throw const FormatException(
         'Event check-in response post must be an object.',
       );
     }
-    return LifePostDto.fromJson(post);
+    final checkedIn = _checkedInPost(LifePostDto.fromJson(post));
+    if (registration is! Map<String, Object?> ||
+        registration['lifePostId'] != checkedIn.id ||
+        registration['status'] != 'checked_in') {
+      throw const FormatException(
+        'Event check-in response registration must be the post\'s and '
+        'checked in.',
+      );
+    }
+    return checkedIn;
   }
+}
+
+/// A check-in the App reports as done must be one the response shows: the
+/// member's registration on the returned post is checked in.
+LifePostDto _checkedInPost(LifePostDto post) {
+  if (post.registrationSummary?.myRegistrationStatus !=
+      EventRegistrationStatus.checkedIn) {
+    throw const FormatException(
+      'Event check-in response must show the member checked in.',
+    );
+  }
+  return post;
 }
 
 String _lifePostPathSegment(String postId) => Uri.encodeComponent(postId);

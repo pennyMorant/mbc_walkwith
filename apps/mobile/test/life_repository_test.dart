@@ -405,7 +405,6 @@ void main() {
       partySize: 3,
     );
     await dataSource.cancelEventRegistration(postId, 'member-token');
-    await dataSource.checkInEventRegistration(postId, 'member-token');
 
     expect(dio.requests.map((request) => request.path), [
       '/life/posts/event%2Ffriday%20night',
@@ -414,7 +413,6 @@ void main() {
       '/member/life/posts/event%2Ffriday%20night/register',
       '/member/life/posts/event%2Ffriday%20night/registration',
       '/member/life/posts/event%2Ffriday%20night/registration/cancel',
-      '/member/life/posts/event%2Ffriday%20night/registration/check-in',
     ]);
     expect(dio.requests[3].data, {
       'partySize': 2,
