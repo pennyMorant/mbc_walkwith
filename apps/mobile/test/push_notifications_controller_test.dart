@@ -529,6 +529,7 @@ List<Override> _registrationOverrides(
   ];
 }
 
+/// A push the backend sent to member-1's registration.
 RemoteMessage _push(String id) {
   return RemoteMessage(
     messageId: id,
@@ -536,7 +537,11 @@ RemoteMessage _push(String id) {
       title: 'Members update',
       body: 'A synthetic members-only update.',
     ),
-    data: const {'type': 'life_post_published', 'lifePostId': 'post-1'},
+    data: const {
+      'type': 'life_post_published',
+      'lifePostId': 'post-1',
+      'recipientAccount': 'member:member-1',
+    },
   );
 }
 

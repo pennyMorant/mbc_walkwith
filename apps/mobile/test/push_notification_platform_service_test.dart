@@ -8,43 +8,75 @@ import 'package:mbc_walkwith/features/notifications/data/push_notification_platf
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  /// Starts the service on a cold start opened from [_openedPush], sent to
+  /// member-1, with [owner] the registration owner an earlier run left.
+  Future<
+    ({
+      PushNotificationInboxRepository inbox,
+      List<RecordedPushNotification> recorded,
+      List<String> routes,
+    })
+  >
+  coldStartFromTray({required String owner}) async {
+    SharedPreferences.setMockInitialValues({
+      'push_notification_registration_owner': owner,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final inbox = PushNotificationInboxRepository(preferences: preferences);
+    addTearDown(inbox.dispose);
+    final recorded = <RecordedPushNotification>[];
+    final subscription = inbox.recorded.listen(recorded.add);
+    addTearDown(subscription.cancel);
+    final service = FirebasePushNotificationPlatformService(
+      preferences: preferences,
+      firebaseInitializer: _FakeFirebaseInitializer(),
+      inboxRepository: inbox,
+      messaging: _FakeMessaging(initialMessage: _openedPush),
+      localNotifications: _FakeLocalNotifications(),
+    );
+    addTearDown(service.dispose);
+    final routes = <String>[];
+
+    final result = await service.start(
+      onRoute: routes.add,
+      onTokenRefresh: (_) async {},
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(result.supported, isTrue);
+    return (inbox: inbox, recorded: recorded, routes: routes);
+  }
+
   test(
     'records a cold-start opened push under the persisted registration owner',
     () async {
       // A registration from an earlier run left the owner; this run starts
       // before the member session is restored.
-      SharedPreferences.setMockInitialValues({
-        'push_notification_registration_owner': 'member:member-1',
-      });
-      final preferences = await SharedPreferences.getInstance();
-      final inbox = PushNotificationInboxRepository(preferences: preferences);
-      addTearDown(inbox.dispose);
-      final recorded = <RecordedPushNotification>[];
-      final subscription = inbox.recorded.listen(recorded.add);
-      addTearDown(subscription.cancel);
-      final service = FirebasePushNotificationPlatformService(
-        preferences: preferences,
-        firebaseInitializer: _FakeFirebaseInitializer(),
-        inboxRepository: inbox,
-        messaging: _FakeMessaging(initialMessage: _openedPush),
-        localNotifications: _FakeLocalNotifications(),
+      final (:inbox, :recorded, :routes) = await coldStartFromTray(
+        owner: 'member:member-1',
       );
-      addTearDown(service.dispose);
-      final routes = <String>[];
 
-      final result = await service.start(
-        onRoute: routes.add,
-        onTokenRefresh: (_) async {},
-      );
-      await Future<void>.delayed(Duration.zero);
-
-      expect(result.supported, isTrue);
       expect(routes, ['/sermons/sermon-1']);
       final memberItems = inbox.listItems(accountKey: 'member:member-1');
       expect(memberItems.single.id, 'opened-push');
       expect(memberItems.single.isRead, isTrue);
       expect(inbox.listItems(accountKey: 'guest'), isEmpty);
       expect(recorded.single.accountKey, 'member:member-1');
+    },
+  );
+
+  test(
+    'routes a member push opened after sign-out without keeping it',
+    () async {
+      // The member signed out, and the device registered as a guest, after
+      // the push reached the system tray.
+      final (:inbox, :recorded, :routes) = await coldStartFromTray(
+        owner: 'guest',
+      );
+
+      expect(routes, ['/sermons/sermon-1']);
+      expect(inbox.listItems(accountKey: 'guest'), isEmpty);
+      expect(inbox.listItems(accountKey: 'member:member-1'), isEmpty);
+      expect(recorded, isEmpty);
     },
   );
 }
@@ -55,7 +87,11 @@ const _openedPush = RemoteMessage(
     title: 'New sermon',
     body: 'A synthetic sermon for testing.',
   ),
-  data: {'type': 'sermon_published', 'sermonId': 'sermon-1'},
+  data: {
+    'type': 'sermon_published',
+    'sermonId': 'sermon-1',
+    'recipientAccount': 'member:member-1',
+  },
 );
 
 class _FakeFirebaseInitializer extends Fake implements FirebaseAppInitializer {

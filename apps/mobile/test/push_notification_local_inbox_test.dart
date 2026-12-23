@@ -14,9 +14,11 @@ void main() {
       addTearDown(repository.dispose);
 
       await repository.saveRegistrationOwner('member:member-1');
-      await repository.recordRemoteMessage(_push('member-push'));
+      await repository.recordRemoteMessage(
+        _push('member-push', to: 'member:member-1'),
+      );
       await repository.saveRegistrationOwner('guest');
-      await repository.recordRemoteMessage(_push('guest-push'));
+      await repository.recordRemoteMessage(_push('guest-push', to: 'guest'));
 
       expect(_ids(repository.listItems(accountKey: 'guest')), ['guest-push']);
       expect(_ids(repository.listItems(accountKey: 'member:member-1')), [
@@ -37,11 +39,42 @@ void main() {
 
     await repository.saveRegistrationOwner('member:member-1');
     await repository.saveRegistrationOwner(null);
-    final item = await repository.recordRemoteMessage(_push('ownerless'));
+    final item = await repository.recordRemoteMessage(
+      _push('ownerless', to: 'member:member-1'),
+    );
     await Future<void>.delayed(Duration.zero);
 
     expect(item, isNull);
     expect(repository.registrationOwner, isNull);
+    expect(repository.listItems(accountKey: 'guest'), isEmpty);
+    expect(repository.listItems(accountKey: 'member:member-1'), isEmpty);
+    expect(recorded, isEmpty);
+  });
+
+  test('keeps a push only for the account it was sent to', () async {
+    SharedPreferences.setMockInitialValues({});
+    final repository = PushNotificationInboxRepository(
+      preferences: await SharedPreferences.getInstance(),
+    );
+    addTearDown(repository.dispose);
+    final recorded = <RecordedPushNotification>[];
+    final subscription = repository.recorded.listen(recorded.add);
+    addTearDown(subscription.cancel);
+    await repository.saveRegistrationOwner('guest');
+
+    // A member's push left in the tray and opened after sign-out, and a
+    // push that names no account.
+    final opened = await repository.recordRemoteMessage(
+      _push('members-only-push', to: 'member:member-1'),
+      markRead: true,
+    );
+    final unnamed = await repository.recordRemoteMessage(
+      _push('unnamed-push', to: null),
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    expect(opened, isNull);
+    expect(unnamed, isNull);
     expect(repository.listItems(accountKey: 'guest'), isEmpty);
     expect(repository.listItems(accountKey: 'member:member-1'), isEmpty);
     expect(recorded, isEmpty);
@@ -58,7 +91,10 @@ void main() {
     addTearDown(subscription.cancel);
 
     await repository.saveRegistrationOwner('guest');
-    await repository.recordRemoteMessage(_push('guest-push'), markRead: true);
+    await repository.recordRemoteMessage(
+      _push('guest-push', to: 'guest'),
+      markRead: true,
+    );
     await Future<void>.delayed(Duration.zero);
 
     expect(recorded.single.accountKey, 'guest');
@@ -93,9 +129,11 @@ void main() {
     );
     addTearDown(repository.dispose);
     await repository.saveRegistrationOwner('guest');
-    await repository.recordRemoteMessage(_push('guest-push'));
+    await repository.recordRemoteMessage(_push('guest-push', to: 'guest'));
     await repository.saveRegistrationOwner('member:member-1');
-    await repository.recordRemoteMessage(_push('member-push'));
+    await repository.recordRemoteMessage(
+      _push('member-push', to: 'member:member-1'),
+    );
 
     await repository.markAllRead(accountKey: 'member:member-1');
     expect(repository.listItems(accountKey: 'guest').single.isRead, isFalse);
@@ -113,7 +151,7 @@ void main() {
     addTearDown(repository.dispose);
     for (final account in ['guest', 'member:member-1', 'member:member-2']) {
       await repository.saveRegistrationOwner(account);
-      await repository.recordRemoteMessage(_push('$account-push'));
+      await repository.recordRemoteMessage(_push('$account-push', to: account));
     }
 
     await repository.retainAccounts({'guest', 'member:member-2'});
@@ -132,11 +170,17 @@ void main() {
     );
     addTearDown(repository.dispose);
     await repository.saveRegistrationOwner('member:member-1');
-    await repository.recordRemoteMessage(_push('member-push'));
+    await repository.recordRemoteMessage(
+      _push('member-push', to: 'member:member-1'),
+    );
     await repository.saveRegistrationOwner('guest');
     for (var index = 0; index < 51; index += 1) {
       await repository.recordRemoteMessage(
-        _push('guest-$index', sentTime: DateTime.utc(2026, 7, 1, 0, index)),
+        _push(
+          'guest-$index',
+          to: 'guest',
+          sentTime: DateTime.utc(2026, 7, 1, 0, index),
+        ),
       );
     }
 
@@ -154,7 +198,8 @@ List<String> _ids(List<PushNotificationInboxItem> items) {
   return items.map((item) => item.id).toList();
 }
 
-RemoteMessage _push(String id, {DateTime? sentTime}) {
+/// A push the backend sent to the account [to]; null names no account.
+RemoteMessage _push(String id, {required String? to, DateTime? sentTime}) {
   return RemoteMessage(
     messageId: id,
     sentTime: sentTime ?? DateTime.utc(2026, 7, 14, 12),
@@ -162,6 +207,10 @@ RemoteMessage _push(String id, {DateTime? sentTime}) {
       title: 'Church update',
       body: 'A synthetic update for testing.',
     ),
-    data: const {'type': 'sermon_published', 'sermonId': 'sermon-1'},
+    data: {
+      'type': 'sermon_published',
+      'sermonId': 'sermon-1',
+      'recipientAccount': ?to,
+    },
   );
 }

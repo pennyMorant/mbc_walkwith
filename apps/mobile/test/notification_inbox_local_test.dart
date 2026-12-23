@@ -25,7 +25,7 @@ void main() {
       await _waitFor(() => !_state(container).isSyncing);
       expect(_state(container).items, isEmpty);
 
-      await inbox.recordRemoteMessage(_push('guest-push'));
+      await inbox.recordRemoteMessage(_push('guest-push', to: 'guest'));
       await _waitFor(() => _state(container).items.isNotEmpty);
 
       final state = _state(container);
@@ -42,11 +42,13 @@ void main() {
       final container = await _container(session: () => currentSession);
       final inbox = container.read(pushNotificationInboxRepositoryProvider);
       await inbox.saveRegistrationOwner('guest');
-      await inbox.recordRemoteMessage(_push('guest-push'));
+      await inbox.recordRemoteMessage(_push('guest-push', to: 'guest'));
       await inbox.saveRegistrationOwner('member:member-1');
       container.listen(notificationInboxProvider, (_, _) {});
       await _waitFor(() => _state(container).isRemote);
-      await inbox.recordRemoteMessage(_push('members-only-push'));
+      await inbox.recordRemoteMessage(
+        _push('members-only-push', to: 'member:member-1'),
+      );
 
       currentSession = null;
       container.invalidate(memberSessionProvider);
@@ -70,7 +72,9 @@ void main() {
     // The session ended without a revoke, so the device is still registered
     // to the member until it registers as a guest.
     await inbox.saveRegistrationOwner('member:member-1');
-    await inbox.recordRemoteMessage(_push('members-only-push'));
+    await inbox.recordRemoteMessage(
+      _push('members-only-push', to: 'member:member-1'),
+    );
     await _waitFor(
       () => inbox.listItems(accountKey: 'member:member-1').isEmpty,
     );
@@ -89,7 +93,9 @@ void main() {
     container.listen(notificationInboxProvider, (_, _) {});
     await _waitFor(() => remote.listCalls == 1 && !_state(container).isSyncing);
 
-    await inbox.recordRemoteMessage(_push('members-only-push'));
+    await inbox.recordRemoteMessage(
+      _push('members-only-push', to: 'member:member-1'),
+    );
     await _waitFor(() => remote.listCalls == 2 && !_state(container).isSyncing);
 
     final state = _state(container);
@@ -111,8 +117,12 @@ void main() {
       container.listen(notificationInboxProvider, (_, _) {});
       await _waitFor(() => remote.held.length == 1);
 
-      await inbox.recordRemoteMessage(_push('first-push'));
-      await inbox.recordRemoteMessage(_push('second-push'));
+      await inbox.recordRemoteMessage(
+        _push('first-push', to: 'member:member-1'),
+      );
+      await inbox.recordRemoteMessage(
+        _push('second-push', to: 'member:member-1'),
+      );
       await _settle();
       expect(remote.listCalls, 1);
 
@@ -133,7 +143,7 @@ void main() {
     final container = await _container(session: () => session.future);
     final inbox = container.read(pushNotificationInboxRepositoryProvider);
     await inbox.saveRegistrationOwner('guest');
-    await inbox.recordRemoteMessage(_push('guest-push'));
+    await inbox.recordRemoteMessage(_push('guest-push', to: 'guest'));
 
     container.listen(notificationInboxProvider, (_, _) {});
     await _settle();
@@ -187,7 +197,8 @@ Future<void> _settle() async {
   }
 }
 
-RemoteMessage _push(String id) {
+/// A push the backend sent to the account [to].
+RemoteMessage _push(String id, {required String to}) {
   return RemoteMessage(
     messageId: id,
     sentTime: DateTime.utc(2026, 7, 14, 12),
@@ -195,7 +206,11 @@ RemoteMessage _push(String id) {
       title: 'Church update',
       body: 'A synthetic update for testing.',
     ),
-    data: const {'type': 'life_post_published', 'lifePostId': 'post-1'},
+    data: {
+      'type': 'life_post_published',
+      'lifePostId': 'post-1',
+      'recipientAccount': to,
+    },
   );
 }
 

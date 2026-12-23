@@ -23,15 +23,16 @@ final pushNotificationInboxRepositoryProvider =
       return repository;
     });
 
-/// A push saved to the local inbox under the account it was delivered to.
+/// A push saved to the local inbox under the account it was sent to.
 typedef RecordedPushNotification = ({
   String accountKey,
   PushNotificationInboxItem item,
 });
 
 /// Pushes received on this device. Each one is kept under the account the
-/// device was registered to when it arrived (`guest` or `member:<id>`, the
-/// `localAccountKeyFor` format), so one account never reads another's pushes.
+/// backend sent it to (`guest` or `member:<id>`, the `localAccountKeyFor`
+/// format), and only while this device is registered to that account, so
+/// one account never reads another's pushes.
 class PushNotificationInboxRepository {
   PushNotificationInboxRepository({required SharedPreferences preferences})
     : _preferences = preferences {
@@ -43,6 +44,10 @@ class PushNotificationInboxRepository {
   static const _retiredItemsKey = 'push_notification_inbox_items_v1';
   static const _registrationOwnerKey = 'push_notification_registration_owner';
   static const _maxItemsPerAccount = 50;
+
+  /// The FCM data key naming the account a push was sent to; the backend's
+  /// `pushRecipientAccountDataKey`.
+  static const recipientAccountDataKey = 'recipientAccount';
 
   final SharedPreferences _preferences;
   final _recorded = StreamController<RecordedPushNotification>.broadcast();
@@ -71,18 +76,27 @@ class PushNotificationInboxRepository {
     ]..sort(_newestFirst);
   }
 
-  /// Saves [message] under the current [registrationOwner]. A push that
-  /// arrives while no owner is confirmed is not kept.
+  /// Saves [message] under the account it was sent to, when that account is
+  /// the current [registrationOwner].
+  ///
+  /// A push is opened when its notification is tapped, which can be long
+  /// after it arrived: a member's push left in the system tray may be opened
+  /// after sign-out or an account switch. It is not kept then, nor while no
+  /// owner is confirmed, nor when it names no account.
   Future<PushNotificationInboxItem?> recordRemoteMessage(
     RemoteMessage message, {
     bool markRead = false,
   }) async {
     final accountKey = registrationOwner;
+    if (accountKey == null ||
+        message.data[recipientAccountDataKey] != accountKey) {
+      return null;
+    }
     final item = PushNotificationInboxItem.fromRemoteMessage(
       message,
       markRead: markRead,
     );
-    if (accountKey == null || item == null) {
+    if (item == null) {
       return null;
     }
     final entries = _readEntries();
