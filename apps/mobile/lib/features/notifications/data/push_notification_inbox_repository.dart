@@ -141,6 +141,17 @@ class PushNotificationInboxRepository {
     );
   }
 
+  /// The App is now used by [accountKey]. Until this device registers for
+  /// it, the backend still sends the previous owner's pushes, so the owner
+  /// is cleared now, not when the queued registration runs (which it skips
+  /// while notifications are off); then other members' pushes are dropped.
+  Future<void> switchAccount(String accountKey) async {
+    if (registrationOwner != accountKey) {
+      await saveRegistrationOwner(null);
+    }
+    await dropOtherMembersPushes(accountKey);
+  }
+
   /// Deletes every member's pushes except those of [currentAccountKey], the
   /// account using the App now; guest pushes stay. Members read their own
   /// pushes from the backend inbox, so a device never keeps another member's.

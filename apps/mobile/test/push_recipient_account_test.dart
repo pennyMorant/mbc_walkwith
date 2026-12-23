@@ -25,18 +25,20 @@ import 'member_session_test_support.dart';
 void main() {
   late ProviderContainer container;
   late PushNotificationInboxRepository inbox;
+  late _Permission permission;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({
       'push_notification_permission_requested_once': true,
     });
     final preferences = await SharedPreferences.getInstance();
+    permission = _Permission();
     container = ProviderContainer.test(
       overrides: [
         appConfigProvider.overrideWithValue(_testAppConfig),
         sharedPreferencesProvider.overrideWithValue(preferences),
         systemNotificationPermissionServiceProvider.overrideWithValue(
-          _GrantedPermission(),
+          permission,
         ),
         pushNotificationPlatformServiceProvider.overrideWithValue(
           _FakePlatformService(),
@@ -98,6 +100,28 @@ void main() {
       ['second-member-push'],
     );
   });
+
+  for (final status in [
+    PushPermissionStatus.authorized,
+    PushPermissionStatus.denied,
+  ]) {
+    test('a push that arrives after the session expires is not kept for the '
+        'expired member (${status.name})', () async {
+      // With notifications turned off the device does not register again,
+      // and the backend still sends the member's pushes to it.
+      permission.status = status;
+      _sessionNotifier(container).adopt(null);
+
+      await inbox.recordRemoteMessage(
+        _push('just-after-expiry', to: 'member:member-1'),
+      );
+      await _settle();
+      await inbox.recordRemoteMessage(_push('later', to: 'member:member-1'));
+
+      expect(inbox.listItems(accountKey: 'member:member-1'), isEmpty);
+      expect(inbox.listItems(accountKey: 'guest'), isEmpty);
+    });
+  }
 }
 
 _SessionNotifier _sessionNotifier(ProviderContainer container) =>
@@ -184,13 +208,14 @@ class _FakePlatformService implements PushNotificationPlatformService {
   Future<void> dispose() async {}
 }
 
-class _GrantedPermission implements SystemNotificationPermissionService {
+class _Permission implements SystemNotificationPermissionService {
+  PushPermissionStatus status = PushPermissionStatus.authorized;
+
   @override
   bool get isSupported => true;
 
   @override
-  Future<PushPermissionStatus> currentStatus() async =>
-      PushPermissionStatus.authorized;
+  Future<PushPermissionStatus> currentStatus() async => status;
 
   @override
   Future<PushPermissionStatus> requestStatus() async =>

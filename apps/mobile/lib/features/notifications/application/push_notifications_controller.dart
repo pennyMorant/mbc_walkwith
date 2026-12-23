@@ -72,11 +72,10 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
         return;
       }
       if (!next.hasError) {
-        // Sign-in, sign-out and expiry: the device keeps no other member's
-        // pushes, whether or not a screen shows the inbox and whether or not
-        // this device is registered for pushes.
+        // Sign-in, sign-out and expiry, whether or not a screen shows the
+        // inbox and whether or not this device registers for pushes.
         unawaited(
-          _inboxRepository.dropOtherMembersPushes(
+          _inboxRepository.switchAccount(
             localAccountKeyFor(next.value?.member.id),
           ),
         );
