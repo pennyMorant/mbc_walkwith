@@ -69,7 +69,7 @@ Feature actions（`features/<feature>/application/*_actions.dart`）：
 App 内可拥有的 source of truth：
 
 - 阅读主题、字体、语言、圣经版本偏好。
-- 最近阅读章节和本地阅读进度。
+- 最近阅读章节和本地阅读进度、私人笔记、高亮、书签、讲道本地播放位置：按账户分区保存（访客一份，每个会员一份），换人登录后互不可见。
 - 公共圣经文本的本地数据包或缓存。
 - 圣经 TTS 当前状态：idle、loading、speaking、paused、error。
 - 讲道播放器当前状态：playing、paused、position、speed、buffering。

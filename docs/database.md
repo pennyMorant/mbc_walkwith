@@ -113,21 +113,25 @@ Sensitive exceptions require explicit design review and encryption.
 
 ## 4. Local Tables
 
-Initial Drift tables:
+Drift tables (schema 19):
 
 ```text
 local_sermons
 local_sermon_outlines
 local_sermon_topics
 local_sermon_references
+local_sermon_progress   per account
 local_life_posts
-local_public_group_summaries
-local_public_course_summaries
-reading_progress
-study_notes
-study_bookmarks
-sync_queue
+reading_progress        per account
+study_notes             per account
+study_bookmarks         per account
 ```
+
+Per-account tables are keyed by `account_key`: `guest` for anyone not signed
+in, `member:<memberId>` for a member (`localAccountKeyProvider`). Signing out
+does not delete a member's rows; they are simply not shown to the next person,
+and they return when that member signs in again. Guest rows are not merged
+into a member account on sign-in.
 
 These are also documented in `development_guidelines.md`.
 
@@ -143,14 +147,23 @@ read local cache
   -> UI updates from watched query
 ```
 
-For personal edits:
+For personal study data (progress, notes, highlights, bookmarks):
 
 ```text
-write local
-  -> mark dirty
-  -> add sync_queue item
-  -> upload when online and authenticated
-  -> clear dirty after server confirms
+resolve the current account key
+  -> write the account's local row (cleared notes/bookmarks are deleted)
+  -> refresh the providers that read it
+```
+
+These stay on the device; there is no upload queue.
+
+For reading plan day check-ins that fail to send:
+
+```text
+queue the check-in with its account key (SharedPreferences)
+  -> send it with that account's identity on App start, account change,
+     resume, or Mine reading plans refresh
+  -> remove only the entries the server accepted
 ```
 
 For sensitive data:
@@ -326,9 +339,8 @@ Bible content pack rule:
   first use by decompressing the bundled asset into the application support
   directory, then opens it read-only through a small connection pool. Packs are
   installed per translation on demand; first app open must not install every pack.
-- Bible text is no longer seeded into Drift. Drift schema 18 drops the legacy
-  `local_bible_*` tables; reading progress, notes, highlights, and bookmarks stay
-  in Drift and reference stable verse IDs.
+- Bible text is not seeded into Drift; reading progress, notes, highlights, and
+  bookmarks stay in Drift per account and reference stable verse IDs.
 - Keep stable IDs translation-independent: `bookId = rom`, `chapterId = rom.8`,
   `verseId = rom.8.28`.
 - Current packaged public-domain packs: `web` (World English Bible, `en`),
@@ -340,9 +352,12 @@ Bible content pack rule:
 
 Flutter:
 
-- Drift migrations must be explicit.
-- Test destructive schema changes.
-- Do not wipe user notes or reading progress during migration.
+- Drift migrations must be explicit and tested.
+- Older installs are currently not supported: `onUpgrade` drops every local
+  table and index and rebuilds the current schema, which discards local notes,
+  highlights, bookmarks, and reading progress from older versions. Revisit this
+  before supporting upgrades from a released build; from then on migrations
+  must keep that data.
 
 Backend:
 
@@ -368,9 +383,8 @@ local_sermon_outlines(sermon_id, sort)
 local_sermon_topics(topic)
 local_life_posts(sort, starts_at)
 local_life_posts(type, starts_at)
-study_notes(verse_id)
-study_bookmarks(verse_id)
-sync_queue(entity_type, created_at)
+local_sermon_progress(account_key, updated_at)
+study_notes / study_bookmarks primary key (account_key, verse_id)
 ```
 
 Important backend indexes:

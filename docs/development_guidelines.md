@@ -813,37 +813,32 @@ local_life_posts
   updated_at text
 
 reading_progress
-  id text primary key
+  account_key text primary key
   book_id text
   chapter integer
   verse_id text nullable
   updated_at text
 
 study_notes
-  id text primary key
+  account_key text
   verse_id text
   note_text text
   highlight_color text nullable
-  dirty integer
-  deleted integer
   updated_at text
+  primary key (account_key, verse_id)
 
 study_bookmarks
-  id text primary key
+  account_key text
   verse_id text
-  dirty integer
-  deleted integer
   updated_at text
+  primary key (account_key, verse_id)
 
-sync_queue
-  id text primary key
-  entity_type text
-  entity_id text
-  action text
-  payload_json text
-  attempts integer
-  last_error text nullable
-  created_at text
+local_sermon_progress
+  account_key text
+  sermon_id text
+  position_seconds integer
+  updated_at text
+  primary key (account_key, sermon_id)
 ```
 
 ### 6.2 Drift Rules
@@ -958,15 +953,17 @@ fetch remote only
   -> do not cache unless explicitly approved
 ```
 
-For local edits:
+For local study edits (progress, notes, highlights, bookmarks):
 
 ```text
-write local immediately
-  -> mark dirty
-  -> enqueue sync job
-  -> upload when online/authenticated
-  -> clear dirty flag after success
+resolve the current account key
+  -> write that account's local row
+  -> refresh the providers that read it
 ```
+
+They stay on the device per account; there is no upload queue. Reading plan
+day check-ins that fail to send are queued with their account key and sent
+with that account's identity later (see `docs/database.md`).
 
 ## 10. UI Architecture
 

@@ -68,6 +68,12 @@ Use local database for:
 - Reading progress.
 - Notes and highlights.
 
+Personal local data (reading progress, notes, highlights, bookmarks, sermon
+playback positions, queued reading plan check-ins) is partitioned by account:
+guests share one partition and each member has their own. Another person
+signing in on the same device never sees it, and queued check-ins are only sent
+with the identity of the account that made them.
+
 Use secure storage for:
 
 - Access token.
