@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/identity/member_scoped_value.dart';
 import '../../domain/life_post.dart';
 import '../../domain/life_post_classification.dart';
 import 'life_dashboard_tab_bar.dart';
@@ -23,7 +24,9 @@ class LifeDashboardPostBuckets {
     required bool showUnreadBadges,
   }) {
     final heroPost = heroPostAsync.value;
-    final weekPosts = weekPostsAsync.value ?? const <LifePost>[];
+    // Read state is the member's: no badge counts from a previous member's
+    // posts kept while the feed reloads.
+    final weekPosts = weekPostsAsync.memberValue ?? const <LifePost>[];
     final weekCardPostsAsync = weekPostsAsync.whenData(
       (posts) => _withoutHero(posts, heroPost),
     );

@@ -1,10 +1,10 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/identity/current_member.dart';
+import '../../../core/identity/member_scoped_value.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/app_settings_repository.dart';
 import '../../../l10n/app_localizations.dart';
@@ -155,16 +155,12 @@ class _LifePrayerPageState extends ConsumerState<LifePrayerPage> {
                     LifeSubpageFilterOption(
                       value: _LifePrayerSegment.mine,
                       label: l10n.prayerMineLabel,
-                      count: memberPrayerAsync.hasValue
-                          ? memberPrayerAsync.value!.length
-                          : null,
+                      count: memberPrayerAsync.memberValue?.length,
                     ),
                     LifeSubpageFilterOption(
                       value: _LifePrayerSegment.care,
                       label: l10n.careTitle,
-                      count: careRequestsAsync.hasValue
-                          ? careRequestsAsync.value!.length
-                          : null,
+                      count: careRequestsAsync.memberValue?.length,
                     ),
                   ],
                 ),

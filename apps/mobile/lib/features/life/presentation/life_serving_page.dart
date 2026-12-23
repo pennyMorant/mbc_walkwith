@@ -1,10 +1,10 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/identity/current_member.dart';
+import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
 import '../../../shared/utils/session_retry.dart';
@@ -58,7 +58,10 @@ class _LifeServingPageState extends ConsumerState<LifeServingPage> {
     final servingPostsAsync = monthPostsAsync.whenData(
       (posts) => posts.where(lifePostIsServingLike).toList(),
     );
-    final assignments = servingAsync.value ?? const <ServingAssignment>[];
+    // Counts come only from this member's schedule, never a previous
+    // member's kept while the list reloads.
+    final loadedAssignments = servingAsync.memberValue;
+    final assignments = loadedAssignments ?? const <ServingAssignment>[];
     final pendingCount = assignments.where((a) => a.isAwaitingResponse).length;
     final confirmedCount = assignments.where((a) => a.isConfirmed).length;
     final filteredServingAsync = servingAsync.whenData(
@@ -96,7 +99,7 @@ class _LifeServingPageState extends ConsumerState<LifeServingPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             const SliverToBoxAdapter(child: SizedBox(height: 4)),
-            if (isSignedIn && servingAsync.hasValue) ...[
+            if (isSignedIn && loadedAssignments != null) ...[
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),

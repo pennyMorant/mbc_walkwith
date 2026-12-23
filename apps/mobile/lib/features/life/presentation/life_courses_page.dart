@@ -1,10 +1,10 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/identity/current_member.dart';
+import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
 import '../../../shared/utils/session_retry.dart';
@@ -56,7 +56,10 @@ class _LifeCoursesPageState extends ConsumerState<LifeCoursesPage> {
     final coursePostsAsync = monthPostsAsync.whenData(
       (posts) => posts.where(lifePostIsCourseLike).toList(),
     );
-    final allCourses = coursesAsync.value ?? const <CourseLearning>[];
+    // Counts and the course to continue come only from this member's
+    // courses, never a previous member's kept while the list reloads.
+    final loadedCourses = coursesAsync.memberValue;
+    final allCourses = loadedCourses ?? const <CourseLearning>[];
     final activeFilter = !isSignedIn && _filter == _LifeCoursesFilter.inProgress
         ? _LifeCoursesFilter.all
         : _filter;
@@ -64,7 +67,7 @@ class _LifeCoursesPageState extends ConsumerState<LifeCoursesPage> {
       (courses) => _applyFilter(courses, activeFilter),
     );
     final continueCourse = _findContinueCourse(allCourses);
-    final hasLoadedCourses = coursesAsync.hasValue;
+    final hasLoadedCourses = loadedCourses != null;
     final inProgressCount = allCourses.where((c) => c.isEnrolled).length;
     final openCount = allCourses.where((c) => c.canEnroll).length;
 

@@ -1,10 +1,10 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/identity/current_member.dart';
+import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
 import '../../../shared/utils/session_retry.dart';
@@ -56,14 +56,17 @@ class _LifeGroupsPageState extends ConsumerState<LifeGroupsPage> {
     final groupPostsAsync = monthPostsAsync.whenData(
       (posts) => posts.where(lifePostIsGroupLike).toList(),
     );
-    final allGroups = groupsAsync.value ?? const <MinistryGroup>[];
+    // Counts come only from this member's groups, never a previous
+    // member's kept while the list reloads.
+    final loadedGroups = groupsAsync.memberValue;
+    final allGroups = loadedGroups ?? const <MinistryGroup>[];
     final activeFilter = !isSignedIn && _filter == _LifeGroupsFilter.mine
         ? _LifeGroupsFilter.all
         : _filter;
     final filteredGroupsAsync = groupsAsync.whenData(
       (groups) => _applyFilter(groups, activeFilter),
     );
-    final hasLoadedGroups = groupsAsync.hasValue;
+    final hasLoadedGroups = loadedGroups != null;
     final myCount = allGroups
         .where((g) => g.isMember || g.hasSubmittedApplication)
         .length;
