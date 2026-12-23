@@ -68,8 +68,15 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
     that is on is scheduled again, which brings back a schedule the device
     dropped and picks up the current time zone and language, also for a
     member who travels without a cold start; one that is off is left alone.
-    Scheduling the same notification id replaces it, so repeated calls are
-    harmless. Failures are reported only.
+    Failures are reported only.
+  - Scheduling takes several platform calls (the Android channel, the device
+    zone, `zonedSchedule`) and cancelling one, so calls that overlap could
+    land out of order. The controller runs every schedule and cancel one at
+    a time, in the order they were asked for, and each reads the settings
+    when its turn comes. A reschedule still running when the member turns
+    the reminder off or picks a new time therefore cannot land after that
+    choice; the device keeps the last one. Scheduling the same notification
+    id replaces it.
   - The controller resolves the notification title and body itself, in the
     language the App shows, through `appLocalizationsResolverProvider`
     (`apps/mobile/lib/core/platform/platform_localizations.dart`); the card
