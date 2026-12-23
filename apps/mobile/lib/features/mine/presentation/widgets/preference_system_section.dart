@@ -14,16 +14,22 @@ class PreferenceLanguageControl extends StatelessWidget {
   });
 
   final Locale locale;
-  final BibleTranslation translation;
+
+  /// The translation the App reads in [locale], from the bundled pack; null
+  /// until it is known.
+  final BibleTranslation? translation;
   final VoidCallback onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final subtitle =
-        '${l10n.systemLanguageLabel}: ${_localeLabel(locale)}\n'
+    final translation = this.translation;
+    final subtitle = [
+      '${l10n.systemLanguageLabel}: ${_localeLabel(locale)}',
+      if (translation != null)
         '${l10n.bibleTranslationLabel}: ${translation.name} '
-        '(${translation.abbreviation})';
+            '(${translation.abbreviation})',
+    ].join('\n');
 
     return ListTile(
       contentPadding: EdgeInsets.zero,

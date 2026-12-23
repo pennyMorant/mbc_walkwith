@@ -15,7 +15,7 @@ void main() {
     );
 
     await controller.speak(
-      translationId: 'cuvs',
+      textLocale: 'zh-Hans',
       startIndex: 0,
       verses: const [
         BibleTtsVerse(id: 'john.1.1', number: 1, text: '太初有道'),
@@ -47,7 +47,7 @@ void main() {
     engine.blockSpeak = true;
 
     final speaking = controller.speak(
-      translationId: 'web',
+      textLocale: 'en',
       startIndex: 0,
       verses: const [
         BibleTtsVerse(id: 'rom.8.28', number: 28, text: 'All things work'),
@@ -74,7 +74,7 @@ void main() {
 
     await expectLater(
       controller.speak(
-        translationId: 'web',
+        textLocale: 'en',
         startIndex: 0,
         verses: const [
           BibleTtsVerse(
@@ -105,7 +105,7 @@ void main() {
 
     await expectLater(
       controller.speak(
-        translationId: 'web',
+        textLocale: 'en',
         startIndex: 0,
         verses: const [BibleTtsVerse(id: 'missing.1.1', number: 1, text: ' ')],
       ),
@@ -127,7 +127,7 @@ void main() {
 
     await expectLater(
       controller.speak(
-        translationId: 'cuvt',
+        textLocale: 'zh-Hant',
         startIndex: 0,
         verses: const [BibleTtsVerse(id: 'john.1.1', number: 1, text: '太初有道')],
       ),
@@ -152,7 +152,7 @@ void main() {
 
     await expectLater(
       controller.speak(
-        translationId: 'cuvs',
+        textLocale: 'zh-Hans',
         startIndex: 0,
         verses: const [BibleTtsVerse(id: 'john.1.1', number: 1, text: '太初有道')],
       ),
@@ -175,7 +175,7 @@ void main() {
     );
 
     await controller.speak(
-      translationId: 'web',
+      textLocale: 'en',
       startIndex: 0,
       verses: const [BibleTtsVerse(id: 'ps.23.1', number: 1, text: 'The Lord')],
     );
@@ -196,7 +196,7 @@ void main() {
     );
 
     await controller.speak(
-      translationId: 'web',
+      textLocale: 'en',
       startIndex: 0,
       verses: const [
         BibleTtsVerse(id: 'ps.23.1', number: 1, text: 'The Lord'),
@@ -220,7 +220,7 @@ void main() {
     );
 
     final speaking = controller.speak(
-      translationId: 'web',
+      textLocale: 'en',
       startIndex: 0,
       verses: const [
         BibleTtsVerse(id: 'rom.8.28', number: 28, text: 'All things work'),
@@ -238,7 +238,7 @@ void main() {
 
     await expectLater(
       controller.speak(
-        translationId: 'web',
+        textLocale: 'en',
         startIndex: 0,
         verses: const [
           BibleTtsVerse(id: 'rom.8.29', number: 29, text: 'Called'),
@@ -262,7 +262,7 @@ void main() {
       verses: const [
         BibleTtsVerse(id: 'john.1.1', number: 1, text: 'In the beginning'),
       ],
-      translationId: 'web',
+      textLocale: 'en',
       startIndex: 0,
     );
     await controller.stop();
@@ -270,7 +270,7 @@ void main() {
       verses: const [
         BibleTtsVerse(id: 'john.1.1', number: 1, text: 'In the beginning'),
       ],
-      translationId: 'web',
+      textLocale: 'en',
       startIndex: 0,
     );
 
@@ -289,7 +289,7 @@ void main() {
     );
 
     final first = controller.speak(
-      translationId: 'web',
+      textLocale: 'en',
       startIndex: 0,
       verses: const [
         BibleTtsVerse(id: 'john.1.1', number: 1, text: 'In the beginning'),
@@ -298,7 +298,7 @@ void main() {
     await engine.waitForSpeakStart();
 
     final second = controller.speak(
-      translationId: 'web',
+      textLocale: 'en',
       startIndex: 0,
       verses: const [
         BibleTtsVerse(id: 'john.1.2', number: 2, text: 'With God'),
@@ -327,7 +327,7 @@ void main() {
       );
 
       final speaking = controller.speak(
-        translationId: 'web',
+        textLocale: 'en',
         startIndex: 0,
         verses: const [
           BibleTtsVerse(id: 'john.1.1', number: 1, text: 'In the beginning'),

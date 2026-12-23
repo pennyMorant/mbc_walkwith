@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../sermons/data/sermons_repository.dart';
@@ -51,12 +49,11 @@ class BibleReaderChapterState {
 
   static BibleReaderChapterState watch({
     required WidgetRef ref,
-    required Locale locale,
+    required BibleTranslation translation,
     required String bookId,
     required int chapter,
     required String? targetVerseId,
   }) {
-    final translation = BibleTranslation.fromLocale(locale);
     final bookRequest = BibleBookRequest(
       bookId: bookId,
       translationId: translation.id,
@@ -123,7 +120,7 @@ class BibleReaderChapterState {
                   BibleChapterRequest(
                     bookId: bookId,
                     chapter: chapter,
-                    translationId: BibleTranslation.hebwlc.id,
+                    translationId: BibleTranslation.hebrewParallelId,
                   ),
                 ),
               )
@@ -135,9 +132,7 @@ class BibleReaderChapterState {
 
     final parallelHebrew = hebrewVerses.isEmpty
         ? const <int, String>{}
-        : <int, String>{
-            for (final v in hebrewVerses) v.number: v.text,
-          };
+        : <int, String>{for (final v in hebrewVerses) v.number: v.text};
     final primaryCount = verses.maybeWhen(
       data: (value) => value.length,
       orElse: () => 0,

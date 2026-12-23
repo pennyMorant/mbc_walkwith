@@ -1134,10 +1134,19 @@ Bible content packs:
 - Current packaged public-domain packs: `web` (`en`), `cuvs` (`zh-Hans`),
   `cuvt` (`zh-Hant`), and `hebwlc` (Westminster Leningrad Codex, `hbo`,
   Old Testament only, right-to-left).
-- Current runtime mapping:
-  - non-Chinese app locale -> `web`.
+- The App picks the translation from the packs in the manifest
+  (`BibleTranslation.forAppLocale`, exposed once as
+  `currentBibleTranslationProvider`): a full, readable pack in the App's
+  language (for Chinese, the matching script), otherwise the English pack.
+  With the current packs:
   - `zh-Hans` or generic mainland-style Chinese -> `cuvs`.
   - `zh-Hant`, `zh-TW`, `zh-HK`, or `zh-MO` -> `cuvt`.
+  - every other App language, Spanish included -> `web`, shown as World
+    English Bible (WEB). A Spanish pack is picked as soon as the manifest
+    ships one; no code lists translations.
+- A translation id the manifest does not have is an error
+  (`ContentPackException`); the repository never opens another pack in its
+  place.
 
 Bible knowledge seed:
 

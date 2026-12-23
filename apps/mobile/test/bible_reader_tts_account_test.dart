@@ -11,10 +11,10 @@ import 'package:mbc_walkwith/features/study/application/tts/bible_reader_tts_ses
 import 'package:mbc_walkwith/features/study/application/tts/bible_reader_tts_session_provider.dart';
 import 'package:mbc_walkwith/features/study/data/bible_tts_controller.dart';
 import 'package:mbc_walkwith/features/study/data/study_repository.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_translation.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_verse.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'bible_translation_fixtures.dart';
 import 'member_session_test_support.dart';
 
 /// Bible TTS records each verse it starts as reading progress, in the
@@ -152,7 +152,7 @@ class _Harness {
   Future<void> play(List<BibleVerse> verses) {
     return session.play(
       verses: verses,
-      translation: BibleTranslation.web,
+      translation: testWebTranslation,
       bookId: 'john',
       bookName: 'John',
       chapter: 1,

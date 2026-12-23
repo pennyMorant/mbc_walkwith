@@ -15,8 +15,8 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/theme_provider.dart';
 import '../../notifications/application/push_notifications_controller.dart';
 import '../../sermons/data/local/sermon_audio_cache_manager.dart';
+import '../../study/application/current_bible_translation_provider.dart';
 import '../../study/application/reader_assist_settings_provider.dart';
-import '../../study/domain/bible_translation.dart';
 import 'widgets/preference_settings_card.dart';
 
 class MineSettingsPage extends ConsumerWidget {
@@ -26,7 +26,9 @@ class MineSettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context);
-    final translation = BibleTranslation.fromLocale(locale);
+    final translation = ref
+        .watch(currentBibleTranslationProvider(locale))
+        .value;
     final themeMode = ref.watch(themeModeProvider);
     final textScale = ref.watch(appTextScaleProvider);
     final readerAssistSettings = ref.watch(readerAssistSettingsProvider);

@@ -48,7 +48,7 @@ class BibleTtsController {
 
   Future<void> speak({
     required List<BibleTtsVerse> verses,
-    required String translationId,
+    required String textLocale,
     required int startIndex,
     BibleTtsVerseStarted? onVerseStarted,
   }) async {
@@ -84,7 +84,7 @@ class BibleTtsController {
         ),
       );
 
-      final engine = await _ensureEngine(translationId);
+      final engine = await _ensureEngine(textLocale);
       if (runId != _runId) {
         return;
       }
@@ -246,12 +246,12 @@ class BibleTtsController {
     );
   }
 
-  Future<TtsPlaybackEngine> _ensureEngine(String translationId) async {
+  Future<TtsPlaybackEngine> _ensureEngine(String textLocale) async {
     final existing = _engine;
     if (existing != null) {
       await BibleTtsEngineSetup.configure(
         engine: existing,
-        translationId: translationId,
+        textLocale: textLocale,
         rate: _state.rate,
       );
       return existing;
@@ -273,7 +273,7 @@ class BibleTtsController {
       await engine.awaitSpeakCompletion(true);
       await BibleTtsEngineSetup.configure(
         engine: engine,
-        translationId: translationId,
+        textLocale: textLocale,
         rate: _state.rate,
       );
       return engine;

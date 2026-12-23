@@ -1,5 +1,6 @@
 import '../domain/bible_book.dart';
 import '../domain/bible_search_result.dart';
+import '../domain/bible_translation.dart';
 import '../domain/bible_verse.dart';
 import '../domain/study_annotation.dart';
 
@@ -104,6 +105,9 @@ class ReadingProgressEntry {
 }
 
 abstract class StudyRepository {
+  /// The Bible text translations the App ships, in manifest order.
+  Future<List<BibleTranslation>> listBibleTranslations();
+
   Future<List<BibleBook>> getBibleBooks(String translationId);
 
   Future<BibleBook> getBibleBook(String bookId, String translationId);
@@ -113,8 +117,6 @@ abstract class StudyRepository {
     int chapter,
     String translationId,
   );
-
-  Future<List<BibleVerse>> getCurrentChapter();
 
   Future<List<BibleSearchResult>> searchBibleVerses({
     required String query,

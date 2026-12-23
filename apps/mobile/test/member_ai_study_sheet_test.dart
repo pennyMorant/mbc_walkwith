@@ -19,6 +19,7 @@ import 'package:mbc_walkwith/features/study/presentation/widgets/ai_study_sheet.
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'bible_translation_fixtures.dart';
 import 'member_session_test_support.dart';
 
 void main() {
@@ -38,7 +39,7 @@ void main() {
             book: _romans,
             chapter: 8,
             verse: _verse,
-            translation: BibleTranslation.web,
+            translation: testWebTranslation,
           ),
         ),
       );
@@ -101,7 +102,7 @@ void main() {
           book: _romans,
           chapter: 8,
           verse: _verse,
-          translation: BibleTranslation.web,
+          translation: testWebTranslation,
         ),
       ),
     );
@@ -130,7 +131,7 @@ void main() {
           book: _romans,
           chapter: 8,
           verse: _verse,
-          translation: BibleTranslation.web,
+          translation: testWebTranslation,
         ),
       ),
     );
@@ -202,7 +203,7 @@ final _sheets =
           book: _romans,
           chapter: 8,
           verse: _verse,
-          translation: BibleTranslation.web,
+          translation: testWebTranslation,
         ),
       ),
       (

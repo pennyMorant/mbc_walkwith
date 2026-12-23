@@ -31,7 +31,9 @@ class PreferenceSettingsCard extends StatelessWidget {
   final AppTextScale textScale;
   final ValueChanged<AppTextScale> onTextScaleChanged;
   final Locale locale;
-  final BibleTranslation translation;
+
+  /// Null until the translation for [locale] is known.
+  final BibleTranslation? translation;
   final VoidCallback onOpenLanguageSettings;
   final PushNotificationsState pushState;
   final VoidCallback onNotificationPermissionPressed;

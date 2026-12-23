@@ -6,6 +6,8 @@ import 'package:mbc_walkwith/features/study/domain/bible_translation.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'bible_translation_fixtures.dart';
+
 void main() {
   final cases = <({Locale locale, String languageName})>[
     (locale: const Locale('en'), languageName: 'English'),
@@ -29,7 +31,10 @@ void main() {
             locale: testCase.locale,
             child: PreferenceLanguageControl(
               locale: testCase.locale,
-              translation: BibleTranslation.fromLocale(testCase.locale),
+              translation: BibleTranslation.forAppLocale(
+                testCase.locale,
+                testBundledTranslations,
+              ),
               onOpenSettings: () {},
             ),
           ),
@@ -50,7 +55,10 @@ void main() {
         locale: locale,
         child: PreferenceLanguageControl(
           locale: locale,
-          translation: BibleTranslation.fromLocale(locale),
+          translation: BibleTranslation.forAppLocale(
+            locale,
+            testBundledTranslations,
+          ),
           onOpenSettings: () {},
         ),
       ),

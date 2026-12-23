@@ -3,13 +3,21 @@ import 'package:mbc_walkwith/features/study/data/bible_catalog_old_testament.dar
 import 'package:mbc_walkwith/features/study/data/study_repository.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_book.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_search_result.dart';
+import 'package:mbc_walkwith/features/study/domain/bible_translation.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_verse.dart';
 import 'package:mbc_walkwith/features/study/domain/study_annotation.dart';
+
+import 'bible_translation_fixtures.dart';
 
 class WidgetTestFakeStudyRepository implements StudyRepository {
   BibleBook _progressBook = _localizedBook(_romansBook, 'cuvs');
   int _progressChapter = 8;
   String? _progressVerseId;
+
+  @override
+  Future<List<BibleTranslation>> listBibleTranslations() async {
+    return testBundledTranslations;
+  }
 
   @override
   Future<List<BibleBook>> getBibleBooks(String translationId) async {
@@ -36,11 +44,6 @@ class WidgetTestFakeStudyRepository implements StudyRepository {
       return _genesis1Simplified;
     }
     return const [];
-  }
-
-  @override
-  Future<List<BibleVerse>> getCurrentChapter() {
-    return getChapterVerses('rom', 8, 'cuvs');
   }
 
   @override

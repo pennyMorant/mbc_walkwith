@@ -213,7 +213,7 @@ class BibleReaderTtsSession extends ChangeNotifier {
         for (final verse in verses)
           BibleTtsVerse(id: verse.id, number: verse.number, text: verse.text),
       ],
-      translationId: translation.id,
+      textLocale: translation.localeCode,
       startIndex: safeIndex,
       onVerseStarted: (verse, index) {
         // Runs while the verse is read; the callback handles its failures.

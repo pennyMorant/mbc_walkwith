@@ -103,7 +103,8 @@ TTS service 必须处理：
   系统媒体按钮始终路由到当前 owner。
 - 通知栏显式终止会释放当前系统 TTS engine；页面再次播放时重新创建 engine 并重新
   激活 Android 媒体按钮路由，使同一 App 会话内可以可靠地重新朗读。
-- language unavailable。
+- language unavailable。朗读语言取自正在读的内容包的语言（manifest 的 `locale`），
+  不按 App 语言或译本 id 推断。
 - text missing。
 - 暂停、停止、切换章节或新朗读 intent 必须使旧 run 失效；旧 engine completion
   不能覆盖新状态，也不能在异步配置完成后继续开口。

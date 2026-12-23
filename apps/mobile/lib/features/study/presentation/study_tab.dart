@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,10 +8,10 @@ import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../shell/widgets/shell_app_bar.dart';
+import '../application/current_bible_translation_provider.dart';
 import '../data/reading_plan_repository.dart';
 import '../data/study_repository.dart';
 import '../domain/bible_book.dart';
-import '../domain/bible_translation.dart';
 import 'widgets/bible_book_section.dart';
 import 'widgets/chapter_grid_sheet.dart';
 import 'widgets/study_loading_view.dart';
@@ -34,9 +33,22 @@ class _StudyTabState extends ConsumerState<StudyTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final translation = BibleTranslation.fromLocale(
+    final translationProvider = currentBibleTranslationProvider(
       Localizations.localeOf(context),
     );
+    final translationAsync = ref.watch(translationProvider);
+    final translation = translationAsync.value;
+    if (translation == null) {
+      return Scaffold(
+        appBar: ShellAppBar(title: l10n.studyTitle),
+        body: translationAsync.hasError
+            ? _StudyLoadError(
+                key: const ValueKey('study-error'),
+                onRetry: () => ref.invalidate(translationProvider),
+              )
+            : const StudyLoadingView(key: ValueKey('study-loading')),
+      );
+    }
     final booksAsync = ref.watch(bibleBooksProvider(translation.id));
     final progressAsync = ref.watch(readingProgressProvider(translation.id));
     final activePlansAsync = ref.watch(activeReadingPlanAssignmentsProvider);

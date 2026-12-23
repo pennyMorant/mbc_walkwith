@@ -9,9 +9,9 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_skeleton.dart';
 import '../../../shared/widgets/filled_text_field.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
+import '../application/current_bible_translation_provider.dart';
 import '../data/study_repository.dart';
 import '../domain/bible_search_result.dart';
-import '../domain/bible_translation.dart';
 
 class BibleSearchPage extends ConsumerStatefulWidget {
   const BibleSearchPage({super.key});
@@ -41,15 +41,20 @@ class _BibleSearchPageState extends ConsumerState<BibleSearchPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final translation = BibleTranslation.fromLocale(
+    final translationProvider = currentBibleTranslationProvider(
       Localizations.localeOf(context),
     );
+    final translationAsync = ref.watch(translationProvider);
+    final translation = translationAsync.value;
     final searchQuery = _query.trim();
-    final searchRequest = searchQuery.length >= 2
+    final searchRequest = searchQuery.length >= 2 && translation != null
         ? BibleSearchRequest(query: searchQuery, translationId: translation.id)
         : null;
-    final resultsAsync = searchRequest == null
+    // Until the translation is known, a query shows its loading or failure.
+    final resultsAsync = searchQuery.length < 2
         ? null
+        : searchRequest == null
+        ? translationAsync.whenData((_) => const <BibleSearchResult>[])
         : ref.watch(bibleSearchProvider(searchRequest));
 
     return Scaffold(
@@ -83,7 +88,7 @@ class _BibleSearchPageState extends ConsumerState<BibleSearchPage> {
               resultsAsync: resultsAsync,
               onResultSelected: _openResult,
               onRetry: searchRequest == null
-                  ? null
+                  ? () => ref.invalidate(translationProvider)
                   : () => ref.invalidate(bibleSearchProvider(searchRequest)),
             ),
           ),

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/secondary_app_bar.dart';
+import '../application/current_bible_translation_provider.dart';
 import '../application/study_annotation_actions.dart';
 import '../application/tts/bible_reader_tts_session.dart';
 import '../application/tts/bible_reader_tts_session_provider.dart';
@@ -116,9 +118,26 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final translationProvider = currentBibleTranslationProvider(
+      Localizations.localeOf(context),
+    );
+    final translationAsync = ref.watch(translationProvider);
+    if (translationAsync.value == null) {
+      return Scaffold(
+        appBar: SecondaryAppBar(
+          title: l10n.readerFallbackTitle,
+          onBack: _closeReader,
+        ),
+        body: translationAsync.hasError
+            ? ReaderLoadError(
+                onRetry: () => ref.invalidate(translationProvider),
+              )
+            : const BibleReaderLoadingView(),
+      );
+    }
     final chapterState = BibleReaderChapterState.watch(
       ref: ref,
-      locale: Localizations.localeOf(context),
+      translation: translationAsync.requireValue,
       bookId: widget.bookId,
       chapter: widget.chapter,
       targetVerseId: widget.targetVerseId,

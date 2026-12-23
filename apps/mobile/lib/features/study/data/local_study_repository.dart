@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
 
 import '../../../core/content_packs/content_pack_manager.dart';
+import '../../../core/content_packs/content_pack_models.dart';
 import '../../../core/database/app_database.dart';
 import '../domain/bible_book.dart';
 import '../domain/bible_search_result.dart';
@@ -25,20 +26,19 @@ class LocalStudyRepository implements StudyRepository {
 
   StudyAnnotationStore get _annotationStore => StudyAnnotationStore(database);
 
-  Future<sqflite.Database> _openPack(String translationId) async {
-    final descriptor = await contentPackManager.getDescriptor(translationId);
-    if (descriptor != null) {
-      return contentPackManager.openReadOnly(descriptor.packId);
-    }
-    // Fall back to default bundled packs if a requested pack (e.g. rvr1909 before upload)
-    // is not yet present in the manifest.
-    for (final fallbackId in const ['cuvs', 'web', 'cuvt']) {
-      final fallback = await contentPackManager.getDescriptor(fallbackId);
-      if (fallback != null) {
-        return contentPackManager.openReadOnly(fallback.packId);
-      }
-    }
-    throw StateError('No Bible content packs are available.');
+  /// Opens the pack of [translationId]. A translation the manifest does not
+  /// have fails with a [ContentPackException]: the reader never shows
+  /// another translation's text under the requested name.
+  Future<sqflite.Database> _openPack(String translationId) {
+    return contentPackManager.openReadOnly(translationId);
+  }
+
+  @override
+  Future<List<BibleTranslation>> listBibleTranslations() async {
+    final packs = await contentPackManager.listPacks(
+      kind: ContentPackKind.bibleText,
+    );
+    return packs.map(BibleTranslation.fromDescriptor).toList(growable: false);
   }
 
   @override
@@ -99,11 +99,6 @@ class LocalStudyRepository implements StudyRepository {
       orderBy: 'verse ASC',
     );
     return rows.map(verseFromPackRow).toList(growable: false);
-  }
-
-  @override
-  Future<List<BibleVerse>> getCurrentChapter() {
-    return getChapterVerses('rom', 8, BibleTranslation.cuvs.id);
   }
 
   @override

@@ -5,8 +5,9 @@ import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/study/data/ai_study_repository.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_book.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_translation.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_verse.dart';
+
+import 'bible_translation_fixtures.dart';
 
 void main() {
   test('calls backend member AI study API with bearer auth', () async {
@@ -49,7 +50,7 @@ void main() {
       book: _romans,
       chapter: 8,
       verse: const BibleVerse(id: 'rom.8.28', number: 28, text: 'And we know'),
-      translation: BibleTranslation.web,
+      translation: testWebTranslation,
       locale: 'en',
       question: 'Explain this verse.',
     );
@@ -92,7 +93,7 @@ void main() {
             number: 28,
             text: 'And we know',
           ),
-          translation: BibleTranslation.web,
+          translation: testWebTranslation,
           locale: 'en',
           question: 'Explain this verse.',
         ),

@@ -6,6 +6,8 @@ import 'package:mbc_walkwith/features/study/presentation/bible_search_page.dart'
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'bible_translation_fixtures.dart';
+
 void main() {
   testWidgets('Bible search hides technical errors and retries the query', (
     tester,
@@ -15,6 +17,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          bibleTranslationsProvider.overrideWith(
+            (ref) async => testBundledTranslations,
+          ),
           bibleSearchProvider.overrideWith((ref, request) async {
             searchCount += 1;
             throw StateError('private database detail');

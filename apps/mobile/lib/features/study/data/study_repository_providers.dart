@@ -6,6 +6,7 @@ import '../../../core/identity/local_account_key.dart';
 import '../../../core/providers/provider_cache_window.dart';
 import '../domain/bible_book.dart';
 import '../domain/bible_search_result.dart';
+import '../domain/bible_translation.dart';
 import '../domain/bible_verse.dart';
 import '../domain/study_annotation.dart';
 import 'local_study_repository.dart';
@@ -21,6 +22,12 @@ final studyRepositoryProvider = Provider<StudyRepository>((ref) {
     database: ref.watch(appDatabaseProvider),
     contentPackManager: ref.watch(contentPackManagerProvider),
   );
+});
+
+/// Kept alive: the Bible translations in the bundled pack manifest, which
+/// cannot change while the App runs.
+final bibleTranslationsProvider = FutureProvider<List<BibleTranslation>>((ref) {
+  return ref.watch(studyRepositoryProvider).listBibleTranslations();
 });
 
 /// Kept alive: one small, immutable list per translation from the local
