@@ -85,7 +85,6 @@ export class SermonAudioStorageService implements SermonAudioStorageDriver {
     try {
       return await this.driver.saveAudio(normalizeAudioInput(input));
     } catch (error) {
-      // The file was accepted; the disk or object store failed to keep it.
       if (isAppError(error)) {
         throw error;
       }
@@ -371,8 +370,7 @@ function objectUploadRejected(
   });
 }
 
-// The disk or object store failed to write an accepted file: retry later.
-// The driver's error text stays in `details`, which only reaches the log.
+// The store failed to write an accepted file; `details` only reach the log.
 function objectUploadFailed(sermonId: string, error: unknown) {
   return appError({
     code: "object_upload_failed",
