@@ -10,6 +10,7 @@ import '../../application/player/sermon_sleep_timer.dart';
 import '../../data/local/sermon_audio_cache_manager.dart';
 import '../../domain/sermon.dart';
 import 'sermon_player_view.dart';
+import 'sermon_sleep_timer_sheet.dart';
 
 class SermonPlayerPanel extends ConsumerStatefulWidget {
   const SermonPlayerPanel({
@@ -96,7 +97,8 @@ class _SermonPlayerPanelState extends ConsumerState<SermonPlayerPanel> {
               onTogglePlayback: _session.togglePlayback,
               onSpeedPressed: widget.onSpeedPressed,
               onDownloadPressed: () => _handleDownloadPressed(downloadState),
-              onSleepTimerPressed: _showSleepTimerSheet,
+              onSleepTimerPressed: () =>
+                  showSermonSleepTimerSheet(context, _session),
               borderRadius: widget.borderRadius,
             );
           },
@@ -170,76 +172,10 @@ class _SermonPlayerPanelState extends ConsumerState<SermonPlayerPanel> {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.sermonOfflineDownloadFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.sermonOfflineDownloadFailed)));
     }
-  }
-
-  Future<void> _showSleepTimerSheet() async {
-    final l10n = AppLocalizations.of(context)!;
-    final current = _session.sleepTimerState;
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-                child: Text(
-                  l10n.sermonSleepTimerTitle,
-                  style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.timer_off_outlined),
-                title: Text(l10n.sermonSleepTimerOff),
-                trailing: !current.isActive ? const Icon(Icons.check) : null,
-                onTap: () {
-                  _session.cancelSleepTimer();
-                  Navigator.of(sheetContext).pop();
-                },
-              ),
-              for (final minutes in SermonSleepTimerState.presetMinutesList)
-                ListTile(
-                  leading: const Icon(Icons.bedtime_outlined),
-                  title: Text(l10n.sermonSleepTimerMinutes(minutes)),
-                  trailing:
-                      current.mode == SermonSleepTimerMode.countdown &&
-                          current.presetMinutes == minutes
-                      ? const Icon(Icons.check)
-                      : null,
-                  onTap: () {
-                    _session.setSleepTimer(
-                      Duration(minutes: minutes),
-                      presetMinutes: minutes,
-                    );
-                    Navigator.of(sheetContext).pop();
-                  },
-                ),
-              ListTile(
-                leading: const Icon(Icons.flag_outlined),
-                title: Text(l10n.sermonSleepTimerEndOfSermon),
-                trailing: current.mode == SermonSleepTimerMode.endOfSermon
-                    ? const Icon(Icons.check)
-                    : null,
-                onTap: () {
-                  _session.setSleepTimerEndOfSermon();
-                  Navigator.of(sheetContext).pop();
-                },
-              ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        );
-      },
-    );
   }
 
   void _handleSessionChanged() {
