@@ -48,8 +48,9 @@ Mobile repository methods:
 
 - `getLifePosts`
 - `getLifePostById`
-- `getLatestBulletin` (every repository asks the backend's bulletin read; only
-  the mock remote picks one with `selectLatestLifeBulletin`)
+- `getLatestBulletin` (every repository asks the backend's bulletin read;
+  `selectLatestLifeBulletin` picks one only in the mock remote and, offline,
+  in `CachedLifeRepository` from the cached posts it falls back to)
 - `markLifePostRead`
 - `registerForEvent`
 - `updateEventRegistration`

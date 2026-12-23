@@ -116,7 +116,7 @@ route/handler
 - sermon service：讲道草稿、上传、本地 package 导入、发布、下架、审核元数据。
 - local sermon processing：本地音频提取、转录和输出 metadata。
 - life service：公告、周报、生活内容可见性。
-- event service：活动、报名、候补、取消、签到。
+- event service：活动、报名、取消、签到（v1 不启用候补）。
 - prayer service：代祷提交、审核、可见性、归档。
 - giving service：checkout session、交易状态、退款、费用、争议、对账。
 - statement service：年度证明生成、下载授权、PDF 状态。
