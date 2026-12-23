@@ -2,11 +2,17 @@ import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 
 import { registerHealthRoutes } from "../src/modules/health/health.routes.js";
+import { appLoggerOptions } from "../src/shared/http/request_logging.js";
 import { testConfig } from "./route_test_harness.js";
 
 describe("health readiness", () => {
   it("returns 503 when the configured Postgres database cannot be reached", async () => {
-    const app = Fastify({ logger: false });
+    const lines: string[] = [];
+    const app = Fastify({
+      logger: appLoggerOptions("test", {
+        write: (line: string) => void lines.push(line)
+      })
+    });
     await registerHealthRoutes(
       app,
       {
@@ -30,6 +36,13 @@ describe("health readiness", () => {
           mode: "postgres"
         }
       }
+    });
+    const probeFailure = lines
+      .map((line) => JSON.parse(line) as { msg: string; err?: unknown })
+      .find((line) => line.msg === "database readiness probe failed");
+    expect(probeFailure?.err).toMatchObject({
+      type: "Error",
+      message: "database unavailable"
     });
     await app.close();
   });

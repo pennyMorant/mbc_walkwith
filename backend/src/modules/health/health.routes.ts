@@ -15,7 +15,7 @@ export async function registerHealthRoutes(
         await probeDatabase();
         databaseReady = true;
       } catch (error) {
-        app.log.error({ error }, "database readiness probe failed");
+        app.log.error({ err: error }, "database readiness probe failed");
       }
     }
 
