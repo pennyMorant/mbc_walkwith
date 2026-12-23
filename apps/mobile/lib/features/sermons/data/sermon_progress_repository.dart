@@ -29,11 +29,6 @@ final sermonProgressRepositoryProvider = Provider<SermonProgressRepository>((
   );
 });
 
-final recentPlayedSermonIdProvider =
-    NotifierProvider<RecentPlayedSermonIdNotifier, String?>(
-      RecentPlayedSermonIdNotifier.new,
-    );
-
 final sermonSavedPositionStreamProvider = StreamProvider.autoDispose
     .family<Duration, String>((ref, sermonId) {
       // Re-subscribe in the new account's partition after a sign-in change.
@@ -48,25 +43,6 @@ final sermonSavedPositionProvider = Provider.autoDispose
       return ref.watch(sermonSavedPositionStreamProvider(sermonId)).value ??
           Duration.zero;
     });
-
-/// The sermon the current account last started playing; it follows the
-/// account when the member signs in or out.
-class RecentPlayedSermonIdNotifier extends Notifier<String?> {
-  @override
-  String? build() {
-    final accountKey = ref.watch(localAccountKeyProvider).value;
-    if (accountKey == null) {
-      return null;
-    }
-    return ref
-        .watch(sermonProgressRepositoryProvider)
-        .recentPlayedSermonId(accountKey);
-  }
-
-  void setCurrent(String sermonId) {
-    state = sermonId;
-  }
-}
 
 class SermonProgressRepository {
   const SermonProgressRepository({

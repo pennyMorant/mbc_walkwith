@@ -6,6 +6,7 @@ import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
 import 'package:mbc_walkwith/core/identity/local_account_key.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/features/sermons/application/recent_played_sermon_provider.dart';
 import 'package:mbc_walkwith/features/sermons/data/local/sermons_local_data_source.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_progress_models.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_progress_repository.dart';

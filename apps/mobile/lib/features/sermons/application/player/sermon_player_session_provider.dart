@@ -7,6 +7,7 @@ import '../../../../core/media/app_media_session_provider.dart';
 import '../../data/local/sermon_audio_cache_manager.dart';
 import '../../data/player/sermon_audio_engine.dart';
 import '../../data/sermon_progress_repository.dart';
+import '../recent_played_sermon_provider.dart';
 import 'sermon_player_session.dart';
 
 /// Creates the platform audio engine; tests replace it with a fake engine.
