@@ -36,7 +36,10 @@ class EventRegistrationCard extends StatelessWidget {
   final VoidCallback? onCancel;
   final VoidCallback? onCheckIn;
   final TextEditingController noteController;
-  final int partySize;
+
+  /// The party size the member chose; null until they choose one, as when
+  /// their party is more than the event now takes.
+  final int? partySize;
   final ValueChanged<int> onPartySizeChanged;
 
   @override
@@ -51,6 +54,8 @@ class EventRegistrationCard extends StatelessWidget {
     final canRegister = post.canRegisterAt(now);
     final canUpdate = post.canUpdateRegistrationAt(now);
     final partySizeLimit = post.registrationPartySizeLimit;
+    final chosenPartySize = partySize;
+    final myPartySize = summary?.myPartySize;
 
     return Card(
       child: Padding(
@@ -159,7 +164,11 @@ class EventRegistrationCard extends StatelessWidget {
                 const SizedBox(height: 14),
                 DropdownButtonFormField<int>(
                   isExpanded: true,
-                  initialValue: partySize.clamp(1, partySizeLimit).toInt(),
+                  initialValue:
+                      chosenPartySize != null &&
+                          post.registrationAcceptsPartySize(chosenPartySize)
+                      ? chosenPartySize
+                      : null,
                   decoration: appFilledInputDecoration(
                     context,
                     hintText: l10n.eventRegistrationPartySizeLabel,
@@ -180,6 +189,18 @@ class EventRegistrationCard extends StatelessWidget {
                           }
                         },
                 ),
+                if (chosenPartySize == null &&
+                    canUpdate &&
+                    myPartySize != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.eventRegistrationPartyOverLimit(myPartySize),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colorScheme.error,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 AppFilledTextField(
                   controller: noteController,

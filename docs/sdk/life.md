@@ -83,7 +83,10 @@ Rules:
   `EventRegistrationSummary` getters (`registrationClosedAt`,
   `registrationPartySizeLimit`, `canRegisterAt`, `canUpdateRegistrationAt`,
   `canCancelRegistration`, `canCheckInRegistration`), which mirror
-  `LifeEventRegistrationService`; widgets only render them. A post without a
+  `LifeEventRegistrationService`; widgets only render them. The form starts
+  from `registrationFormPartySize`: null when the member's party is more than
+  the backend now accepts, so the member must choose a party size before
+  saving and the App never sends one they did not choose. A post without a
   `registrationSummary` (an offline cache copy) shows that spots and the
   member's registration are unavailable offline and offers no action.
 - App domain types post type, status and visibility, registration status and

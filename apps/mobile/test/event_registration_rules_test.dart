@@ -128,6 +128,28 @@ void main() {
       expect(overbooked.canCancelRegistration, isTrue);
     });
 
+    test('the form starts with the member\'s party only while the backend '
+        'accepts it, and never shrinks it for them', () {
+      expect(_event().registrationFormPartySize, 1);
+      final fits = _event(
+        capacity: 10,
+        registered: 9,
+        status: EventRegistrationStatus.confirmed,
+        partySize: 3,
+      );
+      expect(fits.registrationFormPartySize, 3);
+
+      final overbooked = _event(
+        capacity: 10,
+        registered: 12,
+        status: EventRegistrationStatus.confirmed,
+        partySize: 3,
+      );
+      expect(overbooked.registrationFormPartySize, isNull);
+      expect(overbooked.registrationAcceptsPartySize(1), isTrue);
+      expect(overbooked.registrationAcceptsPartySize(3), isFalse);
+    });
+
     test('a full event takes no new registration', () {
       final post = _event(capacity: 10, registered: 10);
       expect(post.registrationSummary!.isFull, isTrue);

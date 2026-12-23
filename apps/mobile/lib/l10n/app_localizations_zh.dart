@@ -1610,6 +1610,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String eventRegistrationPartyOverLimit(int count) {
+    return '你的报名为 $count 人，超过活动现在可接受的人数。请选择人数后再保存修改。';
+  }
+
+  @override
   String get eventRegistrationNoteLabel => '备注';
 
   @override
@@ -3812,6 +3817,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
+  String eventRegistrationPartyOverLimit(int count) {
+    return '你的报名为 $count 人，超过活动现在可接受的人数。请选择人数后再保存修改。';
+  }
+
+  @override
   String get eventRegistrationNoteLabel => '备注';
 
   @override
@@ -6011,6 +6021,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String eventRegistrationPartySize(int count) {
     return '$count 人';
+  }
+
+  @override
+  String eventRegistrationPartyOverLimit(int count) {
+    return '你的報名為 $count 人，超過活動現在可接受的人數。請選擇人數後再儲存修改。';
   }
 
   @override

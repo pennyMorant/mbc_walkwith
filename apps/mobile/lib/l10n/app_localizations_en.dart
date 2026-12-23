@@ -1779,6 +1779,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String eventRegistrationPartyOverLimit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return 'Your registration is for $_temp0, more than this event can take now. Choose a party size to save changes.';
+  }
+
+  @override
   String get eventRegistrationNoteLabel => 'Note';
 
   @override

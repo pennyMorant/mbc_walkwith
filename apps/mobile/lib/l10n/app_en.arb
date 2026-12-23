@@ -762,6 +762,14 @@
       }
     }
   },
+  "eventRegistrationPartyOverLimit": "Your registration is for {count, plural, =1{1 person} other{{count} people}}, more than this event can take now. Choose a party size to save changes.",
+  "@eventRegistrationPartyOverLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "eventRegistrationNoteLabel": "Note",
   "eventRegistrationNoteHint": "Meal needs, arrival notes, or how you can help",
   "eventRegistrationSpots": "{registered}/{capacity} registered",

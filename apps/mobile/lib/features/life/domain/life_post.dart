@@ -119,6 +119,27 @@ class LifePost {
     return capacityLeft.clamp(0, registrationMaxPartySize).toInt();
   }
 
+  /// Whether the backend accepts [partySize] for this member's next
+  /// registration or change.
+  bool registrationAcceptsPartySize(int partySize) =>
+      partySize >= 1 && partySize <= registrationPartySizeLimit;
+
+  /// The party size the registration form starts with: 1 for a new
+  /// registration, the member's party for a change. Null when the member's
+  /// party is more than the backend now accepts (the event filled past its
+  /// capacity, or its maximum was lowered): the member must choose a smaller
+  /// party themselves, and the form never sends one they did not choose.
+  int? get registrationFormPartySize {
+    final summary = registrationSummary;
+    final party = summary != null && summary.isRegistered
+        ? summary.myPartySize
+        : null;
+    if (party == null) {
+      return 1;
+    }
+    return registrationAcceptsPartySize(party) ? party : null;
+  }
+
   /// No active registration yet (none, cancelled or absent), registration
   /// open and at least one spot left.
   bool canRegisterAt(DateTime now) {

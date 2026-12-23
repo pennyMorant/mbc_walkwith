@@ -762,6 +762,14 @@
       }
     }
   },
+  "eventRegistrationPartyOverLimit": "Tu inscripción es para {count, plural, =1{1 persona} other{{count} personas}}, más de lo que este evento admite ahora. Elige el número de personas para guardar los cambios.",
+  "@eventRegistrationPartyOverLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "eventRegistrationNoteLabel": "Nota",
   "eventRegistrationNoteHint": "Comparte detalles útiles para el equipo.",
   "eventRegistrationSpots": "{registered}/{capacity} inscritos",

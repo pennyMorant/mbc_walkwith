@@ -762,6 +762,14 @@
       }
     }
   },
+  "eventRegistrationPartyOverLimit": "你的报名为 {count} 人，超过活动现在可接受的人数。请选择人数后再保存修改。",
+  "@eventRegistrationPartyOverLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "eventRegistrationNoteLabel": "备注",
   "eventRegistrationNoteHint": "餐食需要、到达说明，或可协助事项",
   "eventRegistrationSpots": "已报名 {registered}/{capacity}",

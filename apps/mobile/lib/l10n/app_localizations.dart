@@ -3160,6 +3160,12 @@ abstract class AppLocalizations {
   /// **'{count} 人'**
   String eventRegistrationPartySize(int count);
 
+  /// No description provided for @eventRegistrationPartyOverLimit.
+  ///
+  /// In zh, this message translates to:
+  /// **'你的报名为 {count} 人，超过活动现在可接受的人数。请选择人数后再保存修改。'**
+  String eventRegistrationPartyOverLimit(int count);
+
   /// No description provided for @eventRegistrationNoteLabel.
   ///
   /// In zh, this message translates to:

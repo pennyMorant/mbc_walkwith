@@ -85,6 +85,44 @@ void main() {
     expect(reporter.recentReports, isEmpty);
   });
 
+  for (final (name, event) in [
+    (
+      'an overbooked event',
+      _event(partySize: 3, note: 'Vegetarian meal', capacity: 10, others: 9),
+    ),
+    (
+      'an event whose maximum was lowered',
+      _event(partySize: 3, note: 'Vegetarian meal', maxPartySize: 2),
+    ),
+  ]) {
+    testWidgets('$name never shrinks the member\'s party for them', (
+      tester,
+    ) async {
+      final repository = _RegistrationRepository(event);
+      await pumpDetail(tester, repository);
+
+      expect(
+        find.textContaining('Your registration is for 3 people'),
+        findsOneWidget,
+      );
+      await tapAction(tester, 'Save changes');
+      expect(repository.sent, isEmpty);
+
+      await tester.tap(find.byType(DropdownButtonFormField<int>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('1 person').last);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Your registration is for 3 people'),
+        findsNothing,
+      );
+      await tapAction(tester, 'Save changes');
+
+      expect(repository.sent, [(partySize: 1, note: 'Vegetarian meal')]);
+      expect(reporter.recentReports, isEmpty);
+    });
+  }
+
   testWidgets('a registration that succeeds after the page closed reports '
       'nothing', (tester) async {
     final repository = _RegistrationRepository(_event());
@@ -106,8 +144,17 @@ void main() {
   });
 }
 
-LifePost _event({int? partySize, String? note}) {
+/// An event with room for [capacity], where [others] are already registered
+/// besides the member's party of [partySize].
+LifePost _event({
+  int? partySize,
+  String? note,
+  int capacity = 40,
+  int others = 0,
+  int maxPartySize = 4,
+}) {
   final registered = partySize != null;
+  final registeredCount = others + (partySize ?? 0);
   return LifePost(
     id: 'event-1',
     type: LifePostType.event,
@@ -118,13 +165,13 @@ LifePost _event({int? partySize, String? note}) {
     startsAt: DateTime.utc(2027, 8, 1, 16),
     isRead: true,
     registrationEnabled: true,
-    registrationCapacity: 40,
-    registrationMaxPartySize: 4,
+    registrationCapacity: capacity,
+    registrationMaxPartySize: maxPartySize,
     registrationSummary: EventRegistrationSummary(
       enabled: true,
-      capacity: 40,
-      registeredCount: partySize ?? 0,
-      remainingCount: 40 - (partySize ?? 0),
+      capacity: capacity,
+      registeredCount: registeredCount,
+      remainingCount: (capacity - registeredCount).clamp(0, capacity),
       myRegistrationStatus: registered
           ? EventRegistrationStatus.confirmed
           : null,

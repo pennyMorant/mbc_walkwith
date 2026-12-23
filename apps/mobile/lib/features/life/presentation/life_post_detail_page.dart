@@ -77,7 +77,10 @@ class LifePostDetailContent extends ConsumerStatefulWidget {
 class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
   final _registrationNoteController = TextEditingController();
   EventRegistrationPendingAction? _pendingRegistrationAction;
-  int _registrationPartySize = 1;
+
+  /// The party size the member chose; null until they choose one the
+  /// backend accepts (see [LifePost.registrationFormPartySize]).
+  int? _registrationPartySize = 1;
   String? _pendingReadKey;
   String? _lastMarkedReadKey;
 
@@ -97,9 +100,12 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
             widget.post.registrationSummary?.myNote) {
       _syncRegistrationFormFromPost(widget.post);
     }
-    final maxPartySize = _partySizeLimit(widget.post);
-    if (_registrationPartySize > maxPartySize) {
-      _registrationPartySize = maxPartySize;
+    // A choice the backend no longer accepts is dropped, never shrunk: the
+    // member chooses again.
+    final partySize = _registrationPartySize;
+    if (partySize != null &&
+        !widget.post.registrationAcceptsPartySize(partySize)) {
+      _registrationPartySize = null;
     }
   }
 
@@ -117,6 +123,8 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
     // Only chooses the controls; each action resolves the member it runs as.
     final isSignedIn = ref.watch(currentMemberProvider).value != null;
     final detailDateLabel = _detailDateLabel(context, post);
+    final partySize = _registrationPartySize;
+    final canSend = isSignedIn && partySize != null;
     _scheduleMarkRead(isSignedIn, post);
 
     return CustomScrollView(
@@ -188,12 +196,14 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
                 isSignedIn: isSignedIn,
                 onSignIn: () =>
                     context.pushNamed(AppRouteNames.memberLoginEmail),
-                onRegister: isSignedIn ? _registerForEvent : null,
-                onUpdate: isSignedIn ? _updateEventRegistration : null,
+                onRegister: canSend ? () => _registerForEvent(partySize) : null,
+                onUpdate: canSend
+                    ? () => _updateEventRegistration(partySize)
+                    : null,
                 onCancel: isSignedIn ? _cancelEventRegistration : null,
                 onCheckIn: isSignedIn ? _openCheckInScanner : null,
                 noteController: _registrationNoteController,
-                partySize: _registrationPartySize,
+                partySize: partySize,
                 onPartySizeChanged: (value) {
                   setState(() => _registrationPartySize = value);
                 },
@@ -224,7 +234,7 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
     );
   }
 
-  Future<void> _registerForEvent() async {
+  Future<void> _registerForEvent(int partySize) async {
     await _runRegistrationAction(
       pendingAction: EventRegistrationPendingAction.register,
       successMessage: AppLocalizations.of(context)!.eventRegistrationSuccess,
@@ -233,13 +243,13 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
           .read(lifePostActionsProvider)
           .registerForEvent(
             widget.post.id,
-            partySize: _registrationPartySize,
+            partySize: partySize,
             note: _registrationNoteController.text,
           ),
     );
   }
 
-  Future<void> _updateEventRegistration() async {
+  Future<void> _updateEventRegistration(int partySize) async {
     await _runRegistrationAction(
       pendingAction: EventRegistrationPendingAction.update,
       successMessage: AppLocalizations.of(context)!
@@ -249,7 +259,7 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
           .read(lifePostActionsProvider)
           .updateEventRegistration(
             widget.post.id,
-            partySize: _registrationPartySize,
+            partySize: partySize,
             note: _registrationNoteController.text,
           ),
     );
@@ -313,11 +323,8 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
   }
 
   void _syncRegistrationFormFromPost(LifePost post) {
-    final summary = post.registrationSummary;
-    _registrationPartySize = (summary?.myPartySize ?? 1)
-        .clamp(1, _partySizeLimit(post))
-        .toInt();
-    _registrationNoteController.text = summary?.myNote ?? "";
+    _registrationPartySize = post.registrationFormPartySize;
+    _registrationNoteController.text = post.registrationSummary?.myNote ?? "";
   }
 
   void _scheduleMarkRead(bool isSignedIn, LifePost post) {
@@ -357,11 +364,6 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
     });
   }
 }
-
-/// The party size the form sends is the one it shows: within the backend's
-/// limit for this member (at least 1, as the form only shows when one fits).
-int _partySizeLimit(LifePost post) =>
-    post.registrationPartySizeLimit < 1 ? 1 : post.registrationPartySizeLimit;
 
 String _markReadKey(LifePost post) {
   return '${post.id}:${post.updatedAt?.toIso8601String() ?? ''}';
