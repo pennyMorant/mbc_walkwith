@@ -8,8 +8,8 @@ import '../../../app/app_routes.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
 import '../../../features/sermons/domain/sermon.dart';
 import '../../../l10n/app_localizations.dart';
+import '../application/reading_plan_actions.dart';
 import '../data/reading_plan_checkin_queue.dart';
-import '../data/reading_plan_repository.dart';
 import '../data/study_repository.dart';
 import '../domain/bible_translation.dart';
 import '../domain/reading_plan_session.dart';
@@ -412,31 +412,26 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
     }
     setState(() => _completingPlanDay = true);
     final l10n = AppLocalizations.of(context)!;
-    final queue = ref.read(readingPlanCheckinQueueProvider);
     try {
-      final identity = await readReadingPlanIdentityForAction(ref);
-      await ref
-          .read(readingPlanRepositoryProvider)
-          .updateDayProgress(
-            assignmentId: assignmentId,
-            dayId: session.dayId,
-            status: 'completed',
-            identity: identity,
-          );
-      await queue.remove(assignmentId, session.dayId);
-      invalidateReadingPlanAssignmentProviders(ref);
+      final result = await ref
+          .read(readingPlanActionsProvider)
+          .completeDay(assignmentId: assignmentId, dayId: session.dayId);
       if (mounted) {
         setState(() => _completedPlanDayLocally = true);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.readingPlanDayCompletedMessage)),
+          SnackBar(
+            content: Text(
+              result == ReadingPlanDayCheckin.completed
+                  ? l10n.readingPlanDayCompletedMessage
+                  : l10n.readingPlanCheckinQueuedMessage,
+            ),
+          ),
         );
       }
     } catch (_) {
-      await queue.enqueue(assignmentId: assignmentId, dayId: session.dayId);
       if (mounted) {
-        setState(() => _completedPlanDayLocally = true);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.readingPlanCheckinQueuedMessage)),
+          SnackBar(content: Text(l10n.readingPlanActionError)),
         );
       }
     } finally {

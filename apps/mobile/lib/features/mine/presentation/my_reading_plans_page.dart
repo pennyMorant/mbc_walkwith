@@ -11,7 +11,7 @@ import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../../theme/app_colors.dart';
-import '../../study/data/reading_plan_checkin_queue.dart';
+import '../../study/application/reading_plan_actions.dart';
 import '../../study/data/reading_plan_reminder_service.dart';
 import '../../study/data/reading_plan_repository.dart';
 import '../../study/domain/reading_plan.dart';
@@ -176,15 +176,9 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
     if (_busyAssignmentIds.contains(assignment.id)) return;
     setState(() => _busyAssignmentIds.add(assignment.id));
     try {
-      final identity = await readReadingPlanIdentityForAction(ref);
       await ref
-          .read(readingPlanRepositoryProvider)
-          .updateAssignmentStatus(
-            assignmentId: assignment.id,
-            status: status,
-            identity: identity,
-          );
-      invalidateReadingPlanAssignmentProviders(ref);
+          .read(readingPlanActionsProvider)
+          .updateStatus(assignment.id, status);
     } catch (_) {
       _showActionError();
     } finally {
@@ -264,11 +258,7 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
     if (_busyAssignmentIds.contains(assignment.id)) return;
     setState(() => _busyAssignmentIds.add(assignment.id));
     try {
-      final identity = await readReadingPlanIdentityForAction(ref);
-      await ref
-          .read(readingPlanRepositoryProvider)
-          .selfAssign(assignment.planId, identity);
-      invalidateReadingPlanAssignmentProviders(ref);
+      await ref.read(readingPlanActionsProvider).start(assignment.planId);
       if (!mounted) return;
       setState(() => _view = _ReadingPlanView.current);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -313,16 +303,7 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
 
   Future<void> _flushPendingCheckins() async {
     try {
-      final queue = ref.read(readingPlanCheckinQueueProvider);
-      if (queue.pendingEntries().isEmpty) return;
-      final identity = await readReadingPlanIdentityForAction(ref);
-      final flushed = await queue.flush(
-        repository: ref.read(readingPlanRepositoryProvider),
-        identity: identity,
-      );
-      if (flushed > 0 && mounted) {
-        invalidateReadingPlanAssignmentProviders(ref);
-      }
+      await ref.read(readingPlanActionsProvider).flushPendingCheckins();
     } catch (_) {
       // Keep queued entries for next retry.
     }
@@ -380,15 +361,9 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
       _historyLoadMoreFailed = false;
     });
     try {
-      final identity = await readReadingPlanIdentityForAction(ref);
       final page = await ref
-          .read(readingPlanRepositoryProvider)
-          .listMyAssignments(
-            identity,
-            scope: 'history',
-            limit: _historyPageSize,
-            cursor: cursor,
-          );
+          .read(readingPlanActionsProvider)
+          .loadHistoryPage(cursor: cursor, limit: _historyPageSize);
       if (!_isCurrentHistoryRequest(requestSerial, baseKey)) return;
       final existingIds = {
         ...?ref

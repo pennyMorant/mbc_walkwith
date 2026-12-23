@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
+import '../../application/reading_plan_actions.dart';
 import '../../data/reading_plan_checkin_queue.dart';
 import '../../data/reading_plan_repository.dart';
 import '../../domain/reading_plan.dart';
@@ -224,11 +225,7 @@ class _ReadingPlanDetailSheetState
   Future<void> _startPlan() async {
     setState(() => _starting = true);
     try {
-      final identity = await readReadingPlanIdentityForAction(ref);
-      await ref
-          .read(readingPlanRepositoryProvider)
-          .selfAssign(widget.plan.id, identity);
-      invalidateReadingPlanAssignmentProviders(ref);
+      await ref.read(readingPlanActionsProvider).start(widget.plan.id);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -249,28 +246,25 @@ class _ReadingPlanDetailSheetState
     ReadingPlanDay day,
   ) async {
     setState(() => _busyDayId = day.id);
-    final queue = ref.read(readingPlanCheckinQueueProvider);
     try {
-      final identity = await readReadingPlanIdentityForAction(ref);
-      await ref
-          .read(readingPlanRepositoryProvider)
-          .updateDayProgress(
-            assignmentId: assignment.id,
-            dayId: day.id,
-            status: 'completed',
-            identity: identity,
-          );
-      await queue.remove(assignment.id, day.id);
-      invalidateReadingPlanAssignmentProviders(ref);
-    } catch (_) {
-      await queue.enqueue(assignmentId: assignment.id, dayId: day.id);
-      if (mounted) {
+      final result = await ref
+          .read(readingPlanActionsProvider)
+          .completeDay(assignmentId: assignment.id, dayId: day.id);
+      if (result == ReadingPlanDayCheckin.queued && mounted) {
         setState(() {});
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               AppLocalizations.of(context)!.readingPlanCheckinQueuedMessage,
             ),
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context)!.readingPlanActionError),
           ),
         );
       }

@@ -220,20 +220,6 @@ Future<ReadingPlanIdentity> readReadingPlanIdentity(Ref ref) async {
   return ReadingPlanIdentity(session: session, externalUserId: externalUserId);
 }
 
-Future<ReadingPlanIdentity> readReadingPlanIdentityForAction(
-  WidgetRef ref,
-) async {
-  final session = await ref.read(memberSessionProvider.future);
-  final externalUserId = await ref.read(externalUserIdProvider.future);
-  return ReadingPlanIdentity(session: session, externalUserId: externalUserId);
-}
-
-void invalidateReadingPlanAssignmentProviders(WidgetRef ref) {
-  ref.invalidate(myReadingPlanAssignmentsProvider);
-  ref.invalidate(activeReadingPlanAssignmentsProvider);
-  ref.invalidate(readingPlanHistoryProvider);
-}
-
 ReadingPlanAssignment? assignmentForPlan(
   List<ReadingPlanAssignment> assignments,
   String planId,
