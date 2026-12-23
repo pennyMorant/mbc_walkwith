@@ -4,14 +4,14 @@ This document covers giving, funds, transaction history, annual statements, PDF 
 
 ## Mobile Files
 
-- Domain: `apps/mobile/lib/features/life/domain/giving_record.dart`
-- Repository: `apps/mobile/lib/features/life/data/giving_repository.dart`
-- Checkout action: `apps/mobile/lib/features/life/application/giving_checkout_actions.dart`
+- Domain: `apps/mobile/lib/features/giving/domain/giving_record.dart`
+- Repository: `apps/mobile/lib/features/giving/data/giving_repository.dart`
+- Checkout action: `apps/mobile/lib/features/giving/application/giving_checkout_actions.dart`
   (creates the Checkout session, opens it, refreshes history only when it
   opened)
-- Giving card: `apps/mobile/lib/features/life/presentation/widgets/giving_card.dart`
-- History page: `apps/mobile/lib/features/life/presentation/giving_history_page.dart`
-- Annual statements: `apps/mobile/lib/features/life/presentation/annual_statements_page.dart`
+- Checkout card: `apps/mobile/lib/features/giving/presentation/widgets/giving_checkout_card.dart`
+- History page: `apps/mobile/lib/features/giving/presentation/giving_history_page.dart`
+- Annual statements: `apps/mobile/lib/features/giving/presentation/annual_statements_page.dart`
 
 ## Backend and Contracts
 
