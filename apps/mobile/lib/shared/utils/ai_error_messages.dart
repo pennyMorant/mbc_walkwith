@@ -15,7 +15,7 @@ String aiUserFacingErrorMessage(AppLocalizations l10n, Object error) {
     if (error.isCapabilityFailure) {
       return l10n.aiStudyProviderFailed;
     }
-    return error.message;
+    return error.userMessage ?? l10n.aiStudyProviderFailed;
   }
   return l10n.aiStudyProviderFailed;
 }

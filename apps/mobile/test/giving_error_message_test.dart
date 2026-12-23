@@ -6,7 +6,10 @@ void main() {
   test('giving errors retain explicit backend messages', () {
     expect(
       givingErrorMessage(
-        const ApiError(message: 'This giving fund is unavailable.'),
+        const ApiError(
+          message: 'This giving fund is unavailable.',
+          code: 'giving_fund_unavailable',
+        ),
         fallback: 'Try again.',
       ),
       'This giving fund is unavailable.',
@@ -17,6 +20,20 @@ void main() {
     expect(
       givingErrorMessage(
         const FormatException('amountCents is malformed'),
+        fallback: 'Try again.',
+      ),
+      'Try again.',
+    );
+  });
+
+  test('a request that got no answer shows the localized fallback', () {
+    expect(
+      givingErrorMessage(
+        const ApiError(
+          message: 'The connection errored: Connection refused',
+          code: ApiError.networkRequestFailedCode,
+          category: 'network',
+        ),
         fallback: 'Try again.',
       ),
       'Try again.',

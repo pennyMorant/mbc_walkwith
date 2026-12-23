@@ -11,8 +11,8 @@ String lifeActionErrorMessage(
   if (error is MemberSignInRequired && signInRequired != null) {
     return signInRequired;
   }
-  if (error is ApiError && error.message.trim().isNotEmpty) {
-    return error.message;
+  if (error is ApiError) {
+    return error.userMessage ?? fallback;
   }
   return fallback;
 }

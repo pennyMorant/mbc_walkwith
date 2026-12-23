@@ -4,7 +4,10 @@ import 'package:mbc_walkwith/features/mine/presentation/member_profile_error_mes
 
 void main() {
   test('preserves backend profile messages', () {
-    const error = ApiError(message: 'The profile update was rejected.');
+    const error = ApiError(
+      message: 'The profile update was rejected.',
+      code: 'member_profile_invalid',
+    );
 
     expect(
       memberProfileErrorMessage(error, fallback: 'Try again.'),

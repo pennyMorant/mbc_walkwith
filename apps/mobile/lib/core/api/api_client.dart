@@ -5,7 +5,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
-import 'api_error.dart';
 import 'api_client_support.dart';
 
 final apiClientProvider = Provider<ApiClient>((ref) {
@@ -212,7 +211,8 @@ class ApiClient {
       final response = await request();
       final data = response.data;
       if (data is! Map<String, Object?>) {
-        throw const ApiError(message: 'Expected JSON object response');
+        // The backend broke its contract: reported, not retried.
+        throw FormatException('Expected a JSON object response');
       }
       return data;
     } on DioException catch (error) {

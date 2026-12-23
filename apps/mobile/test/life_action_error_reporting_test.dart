@@ -281,7 +281,10 @@ void main() {
     await pump(tester, const Scaffold(body: CareRequestSheet()), [
       careRepositoryProvider.overrideWithValue(
         FakeCareRepository(
-          writeError: const ApiError(message: 'Care requests are paused.'),
+          writeError: const ApiError(
+            message: 'Care requests are paused.',
+            code: 'care_requests_paused',
+          ),
         ),
       ),
     ]);

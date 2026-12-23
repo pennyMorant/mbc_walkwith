@@ -274,7 +274,7 @@ const _memberSession = MemberSession(
 
 const _friendlyFailure = 'Friendly failure.';
 
-const _apiFailure = ApiError(message: _friendlyFailure);
+const _apiFailure = ApiError(message: _friendlyFailure, code: 'group_full');
 
 const _openGroup = MinistryGroup(
   id: 'group-1',

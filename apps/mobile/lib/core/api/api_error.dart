@@ -25,6 +25,28 @@ class ApiError implements Exception {
   final String? nextAction;
   final Map<String, Object?> details;
 
+  /// The backend's message for the member, or null when there is none to
+  /// show. Only the backend's error body carries one, always with a [code].
+  /// Without it (no connection, a timeout, a proxy page, a framework 404)
+  /// the message is the HTTP client's or the web server's developer text,
+  /// and screens show their own localized copy.
+  String? get userMessage {
+    final value = code;
+    if (value == null ||
+        value == networkRequestFailedCode ||
+        value == unexpectedResponseCode ||
+        message.trim().isEmpty) {
+      return null;
+    }
+    return message;
+  }
+
+  /// The [code] of a request that got no answer.
+  static const networkRequestFailedCode = 'network_request_failed';
+
+  /// The [code] of an answer without the backend's error body.
+  static const unexpectedResponseCode = 'unexpected_response';
+
   bool get isNotFound => category == 'not_found' || statusCode == 404;
 
   bool get isAuthenticationRequired =>
@@ -55,11 +77,4 @@ class ApiError implements Exception {
     final apiCode = code == null ? '' : ' code=$code';
     return 'ApiError$status$apiCode: $message$id';
   }
-}
-
-String formatApiErrorMessage(Object error) {
-  if (error is ApiError) {
-    return error.message;
-  }
-  return error.toString();
 }

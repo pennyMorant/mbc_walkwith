@@ -31,6 +31,13 @@ import 'member_session_test_support.dart';
 /// A malformed response: an unexpected failure screens must report.
 const lifeWriteError = FormatException('status has an unsupported value.');
 
+/// [error] as a fake throws it: [lifeWriteError] becomes a new error each
+/// time, as a real parser throws, since the reporter counts the same error
+/// object thrown twice as one failure.
+Object thrownLifeError(Object error) => identical(error, lifeWriteError)
+    ? FormatException(lifeWriteError.message)
+    : error;
+
 const lifeTestMember = MemberSession(
   accessToken: 'member-token',
   member: MemberProfile(
@@ -211,7 +218,7 @@ class FakeLifeRepository extends LifeRepository {
     return _fail();
   }
 
-  Future<LifePost> _fail() async => throw writeError;
+  Future<LifePost> _fail() async => throw thrownLifeError(writeError);
 }
 
 class FakeGroupRepository extends GroupRepository {
@@ -247,13 +254,13 @@ class FakeGroupRepository extends GroupRepository {
     String groupId,
     MemberSession session, {
     String? note,
-  }) async => throw writeError;
+  }) async => throw thrownLifeError(writeError);
 
   @override
   Future<void> withdrawApplication(
     MinistryGroup group,
     MemberSession session,
-  ) async => throw writeError;
+  ) async => throw thrownLifeError(writeError);
 }
 
 class FakeCourseRepository implements CourseRepository {
@@ -284,7 +291,7 @@ class FakeCourseRepository implements CourseRepository {
     String courseId,
     MemberSession session, {
     String? note,
-  }) async => throw writeError;
+  }) async => throw thrownLifeError(writeError);
 }
 
 class FakeServingRepository implements ServingRepository {
@@ -313,26 +320,26 @@ class FakeServingRepository implements ServingRepository {
   Future<ServingAssignment> confirm(
     String assignmentId,
     MemberSession session,
-  ) async => throw writeError;
+  ) async => throw thrownLifeError(writeError);
 
   @override
   Future<ServingAssignment> requestLeave(
     String assignmentId,
     MemberSession session,
-  ) async => throw writeError;
+  ) async => throw thrownLifeError(writeError);
 
   @override
   Future<ServingAvailability> createAvailability(
     ServingAvailabilityDraft draft,
     MemberSession session,
-  ) async => throw writeError;
+  ) async => throw thrownLifeError(writeError);
 
   @override
   Future<ServingCheckIn> checkIn(
     String assignmentId,
     MemberSession session, {
     String note = '',
-  }) async => throw writeError;
+  }) async => throw thrownLifeError(writeError);
 }
 
 class FakeCareRepository implements CareRepository {
@@ -349,7 +356,7 @@ class FakeCareRepository implements CareRepository {
     required String title,
     required String body,
     required CarePrivacyLevel privacyLevel,
-  }) async => throw writeError;
+  }) async => throw thrownLifeError(writeError);
 }
 
 class FakePrayerRepository implements PrayerRepository {
@@ -372,7 +379,7 @@ class FakePrayerRepository implements PrayerRepository {
     required PrayerVisibility visibility,
     String? submitterName,
     MemberSession? session,
-  }) async => throw writeError;
+  }) async => throw thrownLifeError(writeError);
 }
 
 class FakeNewcomerRepository implements NewcomerRepository {
@@ -391,6 +398,6 @@ class FakeNewcomerRepository implements NewcomerRepository {
     String? interest,
   }) async {
     submitCount += 1;
-    throw writeError;
+    throw thrownLifeError(writeError);
   }
 }

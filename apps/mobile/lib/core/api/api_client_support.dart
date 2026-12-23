@@ -52,16 +52,33 @@ ApiError apiErrorFromDioException(DioException error) {
     }
   }
 
+  final statusCode = response?.statusCode;
+  if (response == null || statusCode == null) {
+    return ApiError(
+      message: error.message ?? 'Network request failed',
+      requestId: requestIdFromHeader,
+      code: ApiError.networkRequestFailedCode,
+      category: 'network',
+      sourceLayer: 'external',
+      recoverable: true,
+      retryable: true,
+      nextAction: 'retry',
+    );
+  }
+  // An answer without the backend's error body: a proxy or gateway page, or
+  // a route this backend does not have. Only a server-side failure may pass
+  // on a second try.
+  final retryable = statusCode == 408 || statusCode == 429 || statusCode >= 500;
   return ApiError(
-    message: error.message ?? 'Network request failed',
-    statusCode: response?.statusCode,
+    message: error.message ?? 'Unexpected response ($statusCode)',
+    statusCode: statusCode,
     requestId: requestIdFromHeader,
-    code: 'network_request_failed',
-    category: 'network',
+    code: ApiError.unexpectedResponseCode,
+    category: retryable ? 'network' : 'request_failed',
     sourceLayer: 'external',
-    recoverable: true,
-    retryable: true,
-    nextAction: 'retry',
+    recoverable: retryable,
+    retryable: retryable,
+    nextAction: retryable ? 'retry' : null,
   );
 }
 

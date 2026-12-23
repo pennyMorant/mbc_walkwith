@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_client.dart';
-import '../api/api_error.dart';
 import '../config/app_config.dart';
 import 'app_settings.dart';
 
@@ -61,10 +60,7 @@ class ApiAppSettingsRepository implements AppSettingsRepository {
   }
 }
 
-ApiError _invalidSettingsResponse() {
-  return const ApiError(
-    message: 'Invalid public settings response',
-    category: 'contract_violation',
-    sourceLayer: 'transport',
-  );
+FormatException _invalidSettingsResponse() {
+  // Not const: each failure is its own report.
+  return FormatException('Invalid public settings response');
 }

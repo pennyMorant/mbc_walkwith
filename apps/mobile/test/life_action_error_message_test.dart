@@ -7,7 +7,7 @@ void main() {
   test('keeps explicit API messages', () {
     expect(
       lifeActionErrorMessage(
-        const ApiError(message: 'The group is full.'),
+        const ApiError(message: 'The group is full.', code: 'group_full'),
         fallback: 'Try again.',
       ),
       'The group is full.',

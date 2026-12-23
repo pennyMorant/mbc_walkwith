@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
-import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/settings/app_settings.dart';
 import 'package:mbc_walkwith/core/settings/app_settings_repository.dart';
@@ -36,7 +35,7 @@ void main() {
       },
     });
 
-    await expectLater(repository.getSettings(), throwsA(isA<ApiError>()));
+    await expectLater(repository.getSettings(), throwsFormatException);
   });
 }
 

@@ -4,7 +4,10 @@ import 'package:mbc_walkwith/features/member_auth/presentation/member_auth_error
 
 void main() {
   test('preserves backend member auth messages', () {
-    const error = ApiError(message: 'The verification code is invalid.');
+    const error = ApiError(
+      message: 'The verification code is invalid.',
+      code: 'member_verification_code_invalid',
+    );
 
     expect(
       memberAuthErrorMessage(error, fallback: 'Try again.'),

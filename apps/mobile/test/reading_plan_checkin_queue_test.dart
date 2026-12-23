@@ -36,6 +36,11 @@ class _FakeReadingPlanRepo implements ReadingPlanRepository {
       throw _offline;
     }
     final error = errorsByDayId[dayId];
+    if (error is FormatException) {
+      // A new error per response, as a parser throws: the reporter counts
+      // the same object thrown twice as one failure.
+      throw FormatException(error.message);
+    }
     if (error != null) {
       throw error;
     }
@@ -308,9 +313,6 @@ void main() {
         message: 'Network request failed',
         category: 'network',
         retryable: true,
-      ),
-      'unreadable response': const ApiError(
-        message: 'Expected JSON object response',
       ),
       'server error': _apiError(500, 'internal_error'),
       'unavailable': _apiError(503, 'external_dependency_failed'),

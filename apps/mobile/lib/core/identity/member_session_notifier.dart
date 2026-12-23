@@ -157,7 +157,10 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
       code: code,
       password: password,
     );
-    await _repository.clearLocalSession();
+    await _clearStoredSession(
+      _repository.clearLocalSession,
+      context: 'clearing the member session after a password reset',
+    );
     state = const AsyncData(null);
   }
 
@@ -193,7 +196,10 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
   Future<void> signOut() async {
     final session = state.value;
     if (session != null) {
-      await _repository.logout(session);
+      await _clearStoredSession(
+        () => _repository.logout(session),
+        context: 'clearing the stored member session on sign-out',
+      );
     }
     state = const AsyncData(null);
   }
@@ -206,9 +212,28 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
     if (state.value?.accessToken != accessToken) {
       return;
     }
-    await _repository.clearLocalSession();
+    await _clearStoredSession(
+      _repository.clearLocalSession,
+      context: 'clearing a rejected member session',
+    );
     if (state.value?.accessToken == accessToken) {
       state = const AsyncData(null);
+    }
+  }
+
+  /// Runs [clear], which removes the stored session, before this device
+  /// signs out. A storage failure is reported and the sign-out goes on: the
+  /// stored token was revoked or rejected, so it fails its next restore,
+  /// which then clears it.
+  Future<void> _clearStoredSession(
+    Future<void> Function() clear, {
+    required String context,
+  }) async {
+    final reporter = ref.read(appErrorReporterProvider);
+    try {
+      await clear();
+    } catch (error, stack) {
+      reporter.reportUnlessExpected(error, stack, context: context);
     }
   }
 

@@ -8,6 +8,7 @@ import 'app/walk_with_app.dart';
 import 'core/config/app_config.dart';
 import 'core/diagnostics/app_error_handlers.dart';
 import 'core/diagnostics/app_error_reporter.dart';
+import 'core/diagnostics/provider_failure_reporting.dart';
 import 'core/media/app_media_session.dart';
 import 'core/media/app_media_session_provider.dart';
 import 'core/providers/provider_retry.dart';
@@ -50,6 +51,7 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       retry: appProviderRetry,
+      observers: [ProviderFailureReporter(errorReporter)],
       overrides: [
         appConfigProvider.overrideWithValue(appConfig),
         appErrorReporterProvider.overrideWithValue(errorReporter),

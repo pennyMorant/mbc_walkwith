@@ -1,8 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
+import 'package:mbc_walkwith/core/api/api_client_support.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
+import 'package:mbc_walkwith/core/providers/provider_retry.dart';
 
 void main() {
   test('ApiClient injects request id and accept language headers', () async {
@@ -33,6 +35,28 @@ void main() {
     expect(requests, hasLength(1));
     expect(requests.single.headers['x-request-id'], isNotEmpty);
     expect(requests.single.headers['accept-language'], 'zh-Hans');
+  });
+
+  test('a success that is not a JSON object is a contract failure, not an '
+      'ApiError', () async {
+    final dio = Dio(BaseOptions(baseUrl: _testAppConfig.apiBaseUrl));
+    final client = ApiClient(config: _testAppConfig, dio: dio);
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) => handler.resolve(
+          Response<Object?>(
+            requestOptions: options,
+            statusCode: 200,
+            data: '<html>captive portal</html>',
+          ),
+        ),
+      ),
+    );
+
+    await expectLater(
+      client.getJsonMap('/settings/public'),
+      throwsFormatException,
+    );
   });
 
   test('ApiClient preserves structured backend errors', () async {
@@ -185,19 +209,65 @@ void main() {
     expect(capability.isCapabilityFailure, isTrue);
   });
 
-  test('formatApiErrorMessage returns user-facing API messages', () {
-    const error = ApiError(
+  test('userMessage is the backend message and never HTTP client text', () {
+    const backend = ApiError(
       message: 'Event registration is full.',
       statusCode: 409,
       code: 'event_capacity_full',
       requestId: 'req-hidden',
     );
-
-    expect(formatApiErrorMessage(error), 'Event registration is full.');
-    expect(
-      formatApiErrorMessage(StateError('plain failure')),
-      contains('plain failure'),
+    final offline = apiErrorFromDioException(
+      DioException(
+        requestOptions: RequestOptions(path: '/v1/giving/funds'),
+        type: DioExceptionType.connectionError,
+        message: 'The connection errored: Connection refused',
+      ),
     );
+    final proxyPage = apiErrorFromDioException(
+      DioException.badResponse(
+        statusCode: 502,
+        requestOptions: RequestOptions(path: '/v1/giving/funds'),
+        response: Response(
+          requestOptions: RequestOptions(path: '/v1/giving/funds'),
+          statusCode: 502,
+          data: '<html>Bad Gateway</html>',
+        ),
+      ),
+    );
+
+    expect(backend.userMessage, 'Event registration is full.');
+    expect(offline.userMessage, isNull);
+    expect(offline.message, contains('Connection refused'));
+    expect(proxyPage.statusCode, 502);
+    expect(proxyPage.userMessage, isNull);
+    expect(proxyPage.retryable, isTrue);
+  });
+
+  test('an answer without the backend error body is retried only for a '
+      'server failure', () {
+    ApiError answer(int statusCode, Object? data) => apiErrorFromDioException(
+      DioException.badResponse(
+        statusCode: statusCode,
+        requestOptions: RequestOptions(path: '/v1/unknown'),
+        response: Response(
+          requestOptions: RequestOptions(path: '/v1/unknown'),
+          statusCode: statusCode,
+          data: data,
+        ),
+      ),
+    );
+
+    final missingRoute = answer(404, {
+      'message': 'Route GET:/v1/unknown not found',
+      'error': 'Not Found',
+      'statusCode': 404,
+    });
+    final tooLarge = answer(413, '<html>Request Entity Too Large</html>');
+
+    expect(missingRoute.userMessage, isNull);
+    expect(tooLarge.retryable, isFalse);
+    expect(appProviderRetry(0, tooLarge), isNull);
+    expect(appProviderRetry(0, answer(503, '<html></html>')), isNotNull);
   });
 }
 

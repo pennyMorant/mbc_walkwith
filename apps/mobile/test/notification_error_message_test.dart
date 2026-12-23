@@ -4,7 +4,10 @@ import 'package:mbc_walkwith/features/notifications/presentation/notification_er
 
 void main() {
   test('preserves backend notification messages', () {
-    const error = ApiError(message: 'The notification was archived.');
+    const error = ApiError(
+      message: 'The notification was archived.',
+      code: 'notification_archived',
+    );
 
     expect(
       notificationErrorMessage(error, fallback: 'Try again.'),

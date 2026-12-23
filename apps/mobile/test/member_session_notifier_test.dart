@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/session_store.dart';
 
@@ -85,6 +86,48 @@ void main() {
     expect(store.accessToken, isNull);
   });
 
+  group('a stored session that cannot be cleared', () {
+    test('still signs the member out and is reported once', () async {
+      final backend = _FakeMemberBackend();
+      final store = _MemorySessionStore();
+      final reporter = LocalAppErrorReporter(logToConsole: false);
+      final container = _container(backend, store, reporter: reporter);
+      await container.read(memberSessionProvider.future);
+      await container
+          .read(memberSessionProvider.notifier)
+          .login(email: 'member@example.com', password: 'secret');
+      store.clearFails = true;
+
+      await container.read(memberSessionProvider.notifier).signOut();
+
+      expect(backend.paths, contains('/member/auth/logout'));
+      expect(container.read(memberSessionProvider).value, isNull);
+      expect(reporter.recentReports.single.context, contains('sign-out'));
+    });
+
+    test('still ends a rejected session, without an uncaught error', () async {
+      final backend = _FakeMemberBackend();
+      final store = _MemorySessionStore()..accessToken = 'token-a';
+      backend.validTokens.add('token-a');
+      final reporter = LocalAppErrorReporter(logToConsole: false);
+      final container = _container(backend, store, reporter: reporter);
+      await container.read(memberSessionProvider.future);
+      backend.rejectedTokens.add('token-a');
+      store.clearFails = true;
+
+      await expectLater(
+        container
+            .read(apiClientProvider)
+            .getJsonMapWithBearer('/member/groups', 'token-a'),
+        throwsA(isA<ApiError>()),
+      );
+      await _settle();
+
+      expect(container.read(memberSessionProvider).value, isNull);
+      expect(reporter.recentReports, hasLength(1));
+    });
+  });
+
   test('password reset signs this device out', () async {
     final backend = _FakeMemberBackend();
     final store = _MemorySessionStore()..accessToken = 'token-a';
@@ -126,14 +169,17 @@ void main() {
 
 ProviderContainer _container(
   _FakeMemberBackend backend,
-  _MemorySessionStore store,
-) {
+  _MemorySessionStore store, {
+  AppErrorReporter? reporter,
+}) {
   final apiClient = ApiClient(config: _config, dio: backend.dio);
   final container = ProviderContainer.test(
     overrides: [
       appConfigProvider.overrideWithValue(_config),
       apiClientProvider.overrideWithValue(apiClient),
       sessionStoreProvider.overrideWithValue(store),
+      if (reporter != null)
+        appErrorReporterProvider.overrideWithValue(reporter),
     ],
   );
   addTearDown(apiClient.dispose);
@@ -229,6 +275,9 @@ class _MemorySessionStore implements SessionStore {
   String? accessToken;
   String? memberProfileJson;
 
+  /// Makes clearing fail, as secure storage can while the device is locked.
+  bool clearFails = false;
+
   @override
   Future<String?> readAccessToken() async => accessToken;
 
@@ -257,6 +306,9 @@ class _MemorySessionStore implements SessionStore {
 
   @override
   Future<void> clearSession() async {
+    if (clearFails) {
+      throw StateError('secure storage is locked');
+    }
     accessToken = null;
     memberProfileJson = null;
   }

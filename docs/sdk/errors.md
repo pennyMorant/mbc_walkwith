@@ -14,13 +14,21 @@ Rules:
 
 - `ApiClient` owns Dio configuration.
 - Every request sends `x-request-id`.
-- JSON object responses are expected for normal API calls.
-- Network and server errors are converted to `ApiError`.
+- JSON object responses are expected for normal API calls. A success that is
+  not a JSON object breaks the contract and throws `FormatException`, which is
+  reported and not retried.
+- Network and server errors are converted to `ApiError`. A request with no
+  answer has code `network_request_failed` (retryable); an answer without the
+  backend's error body (a proxy page, a framework 404) has code
+  `unexpected_response`, retryable only for 408, 429 and 5xx.
 - Authenticated member calls use bearer token helpers.
 - A `401` on a request that carried a bearer token is reported on
   `ApiClient.rejectedAccessTokens`; the member session owner signs out when it
   is the current token. Feature code does not handle session expiry itself.
-- UI should display user-safe error messages from `ApiError.message`.
+- UI shows `ApiError.userMessage`, the backend's message, and its own
+  localized copy when that is null. Only the backend's error body, which
+  always has a `code`, carries a message for members; `ApiError.message` of
+  any other failure is HTTP client or web server developer text.
 - `AppConfig.resolve` owns the API base URL: debug builds fall back to
   `http://localhost:3020/v1`; release and profile builds require an https
   `API_BASE_URL` and throw `AppConfigException` at startup without one. They
@@ -105,7 +113,14 @@ Rules:
 - A screen that shows a failure message for any error still reports the
   unexpected ones with `reportUnlessExpected` (`unexpected_error_reporting.dart`).
   It skips `ApiError` (the backend's answer, or a request that never reached it)
-  and `MemberSignInRequired`, which the screen already explains. When an
+  and `MemberSignInRequired`, which the screen already explains, judged by the
+  failure a `ProviderException` wraps. It reports an error object once, so a
+  failed session restore, which its owner reports, is not reported again by
+  each screen or provider that waits on the session.
+- A provider that fails to load is reported by `ProviderFailureReporter`
+  (`provider_failure_reporting.dart`, installed on the App's `ProviderScope`)
+  under the same rules; screens show its error with a retry and do not report
+  it. The report names the provider's type, never a family argument. When an
   application action reports its own failures, as `StudyAnnotationActions`
   does, the screen only shows the message.
 - A report `context` names the operation, such as `'loading life posts'`. It
