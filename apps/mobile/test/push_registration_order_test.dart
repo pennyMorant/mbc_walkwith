@@ -1,0 +1,276 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mbc_walkwith/core/api/api_client.dart';
+import 'package:mbc_walkwith/core/config/app_config.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
+import 'package:mbc_walkwith/features/member_auth/application/member_sign_out_coordinator.dart';
+import 'package:mbc_walkwith/features/notifications/application/push_notifications_controller.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_service.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_types.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_notification_repository.dart';
+import 'package:mbc_walkwith/features/notifications/data/system_notification_permission_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'member_session_test_support.dart';
+
+/// Device registration calls run one at a time, in order, so the backend
+/// always ends up registered for the latest session.
+void main() {
+  late _GatedPushRepository backend;
+
+  setUp(() {
+    backend = _GatedPushRepository();
+  });
+
+  Future<ProviderContainer> containerFor(
+    _SessionNotifier Function() session, {
+    Map<String, Object> preferences = const {},
+  }) async {
+    SharedPreferences.setMockInitialValues({
+      'push_notification_permission_requested_once': true,
+      ...preferences,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final container = ProviderContainer.test(
+      overrides: [
+        appConfigProvider.overrideWithValue(_testAppConfig),
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        systemNotificationPermissionServiceProvider.overrideWithValue(
+          _GrantedPermission(),
+        ),
+        pushNotificationPlatformServiceProvider.overrideWithValue(
+          _FakePlatformService(),
+        ),
+        pushNotificationRepositoryProvider.overrideWithValue(backend),
+        memberSessionProvider.overrideWith(session),
+      ],
+    );
+    return container;
+  }
+
+  PushNotificationsController controller(ProviderContainer container) =>
+      container.read(pushNotificationsControllerProvider.notifier);
+
+  String? owner(ProviderContainer container) =>
+      container.read(pushNotificationInboxRepositoryProvider).registrationOwner;
+
+  test('a member upsert released after the session ended leaves the guest '
+      'registration', () async {
+    final container = await containerFor(
+      () => _SessionNotifier(Future.value(_member)),
+    );
+    final memberUpsert = backend.holdMemberUpsert();
+    unawaited(controller(container).start(_router()));
+    await _settle();
+    expect(backend.calls, ['member:start']);
+
+    // The backend ends the session while the member upsert is still out.
+    (container.read(memberSessionProvider.notifier) as _SessionNotifier).adopt(
+      null,
+    );
+    await _settle();
+    expect(backend.calls, ['member:start'], reason: 'the guest upsert waits');
+
+    memberUpsert.complete();
+    await _settle();
+
+    expect(backend.calls, ['member:start', 'member:done', 'guest']);
+    expect(backend.registeredAs, 'guest');
+    expect(owner(container), 'guest');
+  });
+
+  test(
+    'sign-out revokes and registers the guest after a slow member upsert',
+    () async {
+      final container = await containerFor(
+        () => _SessionNotifier(Future.value(_member)),
+      );
+      final memberUpsert = backend.holdMemberUpsert();
+      unawaited(controller(container).start(_router()));
+      await _settle();
+
+      final signingOut = container
+          .read(memberSignOutCoordinatorProvider)
+          .signOut();
+      await _settle();
+      expect(backend.calls, ['member:start'], reason: 'the revoke waits');
+
+      memberUpsert.complete();
+      await signingOut;
+      await _settle();
+
+      expect(backend.calls, [
+        'member:start',
+        'member:done',
+        'revoke:member-token',
+        'guest',
+      ]);
+      expect(backend.registeredAs, 'guest');
+      expect(owner(container), 'guest');
+    },
+  );
+
+  test('a failed registration does not block the next one', () async {
+    final container = await containerFor(
+      () => _SessionNotifier(Future.value(_member)),
+    );
+    backend.failMemberUpsert = true;
+    await controller(container).start(_router());
+    expect(backend.registeredAs, isNull);
+    expect(owner(container), isNull);
+
+    (container.read(memberSessionProvider.notifier) as _SessionNotifier).adopt(
+      null,
+    );
+    await _settle();
+
+    expect(backend.registeredAs, 'guest');
+    expect(owner(container), 'guest');
+  });
+
+  test('a failed session restore skips registration instead of registering '
+      'a guest', () async {
+    final container = await containerFor(
+      () => _SessionNotifier(Future.error(StateError('restore failed'))),
+      preferences: {'push_notification_registration_owner': 'member:member-1'},
+    );
+
+    await controller(container).start(_router());
+
+    expect(backend.calls, isEmpty);
+    expect(owner(container), 'member:member-1');
+    final state = container.read(pushNotificationsControllerProvider);
+    expect(state.isRegistered, isFalse);
+    expect(state.lastError, isNotNull);
+  });
+}
+
+Future<void> _settle() async {
+  for (var i = 0; i < 20; i += 1) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
+GoRouter _router() {
+  return GoRouter(
+    routes: [
+      GoRoute(path: '/', builder: (context, state) => const SizedBox.shrink()),
+    ],
+  );
+}
+
+class _SessionNotifier extends ControlledMemberSessionNotifier {
+  _SessionNotifier(super.restore);
+
+  @override
+  Future<void> signOut() async => adopt(null);
+}
+
+/// Records what the backend holds for this device. A member upsert can be
+/// held until the test releases it.
+class _GatedPushRepository extends PushNotificationRepository {
+  _GatedPushRepository() : super(apiClient: ApiClient(config: _testAppConfig));
+
+  final calls = <String>[];
+  String? registeredAs;
+  bool failMemberUpsert = false;
+  Completer<void>? _memberGate;
+
+  Completer<void> holdMemberUpsert() => _memberGate = Completer<void>();
+
+  @override
+  Future<void> upsertCurrentDevice({
+    required MemberSession session,
+    required PushDeviceRegistrationPayload payload,
+  }) async {
+    if (failMemberUpsert) {
+      throw StateError('member upsert failed');
+    }
+    calls.add('member:start');
+    await _memberGate?.future;
+    registeredAs = 'member:${session.accessToken}';
+    calls.add('member:done');
+  }
+
+  @override
+  Future<void> upsertGuestDevice({
+    required PushDeviceRegistrationPayload payload,
+  }) async {
+    registeredAs = 'guest';
+    calls.add('guest');
+  }
+
+  @override
+  Future<void> revokeCurrentDevice({
+    required MemberSession session,
+    required String installationId,
+  }) async {
+    registeredAs = null;
+    calls.add('revoke:${session.accessToken}');
+  }
+}
+
+class _FakePlatformService implements PushNotificationPlatformService {
+  @override
+  bool get isReady => true;
+
+  @override
+  Future<PushNotificationPlatformStartResult> start({
+    required PushNotificationRouteHandler onRoute,
+    required PushNotificationTokenRefreshHandler onTokenRefresh,
+  }) async {
+    return const PushNotificationPlatformStartResult(supported: true);
+  }
+
+  @override
+  Future<String?> resolvePushToken(String? pushTokenOverride) async {
+    return pushTokenOverride ?? 'test-push-token';
+  }
+
+  @override
+  Future<String> installationId() async => 'test-installation';
+
+  @override
+  String platformValue() => 'android';
+
+  @override
+  Future<void> dispose() async {}
+}
+
+class _GrantedPermission implements SystemNotificationPermissionService {
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<String> currentStatus() async => 'authorized';
+
+  @override
+  Future<String> requestStatus() async => 'authorized';
+
+  @override
+  Future<void> openSettings() async {}
+}
+
+const _testAppConfig = AppConfig(
+  apiBaseUrl: 'http://localhost:3020/v1',
+  useMockRemoteData: true,
+);
+
+const _member = MemberSession(
+  accessToken: 'member-token',
+  member: MemberProfile(
+    id: 'member-1',
+    email: 'member@example.com',
+    displayName: 'Member',
+    roles: ['member'],
+    appLocale: 'en',
+    fellowshipGroupId: null,
+    notificationSettings: MemberNotificationSettings.defaults,
+  ),
+);

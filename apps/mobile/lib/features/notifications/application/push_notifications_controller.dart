@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/identity/current_member.dart';
 import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
@@ -12,6 +13,7 @@ import '../data/push_notification_platform_service.dart';
 import '../data/push_notification_repository.dart';
 import '../data/system_notification_permission_service.dart';
 import 'push_notifications_state.dart';
+import 'push_registration_queue.dart';
 
 export 'push_notifications_state.dart';
 
@@ -27,6 +29,9 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
   bool _started = false;
   bool _pushReady = false;
   PushNotificationPlatformService? _platformServiceInstance;
+
+  /// Guest and member upserts and the member revoke, in order.
+  late final _registrations = PushRegistrationQueue(isOpen: () => ref.mounted);
 
   PushNotificationRepository get _pushNotificationRepository =>
       ref.read(pushNotificationRepositoryProvider);
@@ -169,8 +174,9 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     }
   }
 
+  /// Registers again, for example after a locale change; failures go to state.
   Future<void> syncCurrentSession() async {
-    await _syncCurrentSession();
+    await _syncAfterSessionChange();
   }
 
   Future<void> _syncAfterSessionChange() async {
@@ -181,22 +187,27 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     }
   }
 
+  /// Queued after any upsert under way, which could otherwise land after it.
   Future<void> revokeCurrentDevice(MemberSession session) async {
     if (!_pushReady) {
       return;
     }
     try {
-      // From here until the device registers as a guest, a push may still be
-      // the member's, so the inbox keeps none.
-      await _inboxRepository.saveRegistrationOwner(null);
-      await _pushNotificationRepository.revokeCurrentDevice(
-        session: session,
-        installationId: await _platformService.installationId(),
-      );
-      state = state.copyWith(isRegistered: false);
+      await _registrations.run(() => _revokeDevice(session));
     } catch (_) {
       // Local logout should continue even if token revocation fails.
     }
+  }
+
+  Future<void> _revokeDevice(MemberSession session) async {
+    // From here until the device registers as a guest, a push may still be
+    // the member's, so the inbox keeps none.
+    await _inboxRepository.saveRegistrationOwner(null);
+    await _pushNotificationRepository.revokeCurrentDevice(
+      session: session,
+      installationId: await _platformService.installationId(),
+    );
+    state = state.copyWith(isRegistered: false);
   }
 
   Future<void> _requestInitialPermissionIfNeeded() async {
@@ -220,7 +231,15 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     await preferences.setBool(_firstPermissionRequestKey, true);
   }
 
-  Future<void> _syncCurrentSession({String? pushTokenOverride}) async {
+  /// Registers whoever uses the App when the step runs. Every session change
+  /// queues one, so the last registration matches the latest session.
+  Future<void> _syncCurrentSession({String? pushTokenOverride}) {
+    return _registrations.run(
+      () => _registerCurrentSession(pushTokenOverride: pushTokenOverride),
+    );
+  }
+
+  Future<void> _registerCurrentSession({String? pushTokenOverride}) async {
     if (!_pushReady) {
       return;
     }
@@ -247,7 +266,10 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
       permissionStatus: permissionStatus,
       locale: PlatformDispatcher.instance.locale.toLanguageTag(),
     );
-    final session = await _restoreSessionOrNull();
+    // A failed restore throws and skips registration: the backend and the
+    // inbox keep the last owner rather than moving a member's pushes to a
+    // guest. An unreadable stored session is already a guest upstream.
+    final session = await ref.read(currentMemberProvider.future);
     final owner = localAccountKeyFor(session?.member.id);
     final inbox = _inboxRepository;
     if (inbox.registrationOwner != owner) {
@@ -271,13 +293,5 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
   bool _allowsNotifications(String permissionStatus) {
     return permissionStatus == 'authorized' ||
         permissionStatus == 'provisional';
-  }
-
-  Future<MemberSession?> _restoreSessionOrNull() async {
-    try {
-      return await ref.read(memberSessionProvider.future);
-    } catch (_) {
-      return null;
-    }
   }
 }
