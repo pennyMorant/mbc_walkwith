@@ -21,6 +21,7 @@
 - Playback state：`apps/mobile/lib/features/sermons/application/player/sermon_playback_state.dart`
 - Engine binding：`apps/mobile/lib/features/sermons/application/player/sermon_audio_engine_binding.dart`
 - Source loading：`apps/mobile/lib/features/sermons/application/player/sermon_audio_source_loader.dart`
+- System media controls：`apps/mobile/lib/features/sermons/application/player/sermon_media_bridge.dart`
 - Sleep timer：`apps/mobile/lib/features/sermons/application/player/sermon_sleep_timer.dart`
 - Session lifecycle：`apps/mobile/lib/features/sermons/application/player/sermon_playback_lifecycle.dart`
 
@@ -74,6 +75,8 @@ iOS 必须具备：
 ## Rules
 
 - App 内播放按钮、Android 通知栏、iOS 控制中心、锁屏和耳机按钮都必须作用到同一个播放器 session。
+  系统命令经 `SermonMediaBridge` 进入 `SermonPlayerSession`，不直达音频引擎；
+  账户切换时 session 先撤下锁屏条目，登出后锁屏按钮不能恢复上一位会友的讲道。
 - 讲道与 Bible TTS 不得分别初始化媒体 service；切换 owner 时，共享 session 必须先停止前一个 owner，再发布新 owner 的元数据和控制动作。
 - 播放器 session 属于讲道 feature 层，不属于详情页 widget 生命周期；从详情页返回列表不能自动停止播放。
 - 底层原生播放器状态是播放、暂停、缓冲和完成态的来源。

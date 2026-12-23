@@ -56,6 +56,22 @@ class SermonPlaybackSeeker {
     await _seekTo(clamped);
   }
 
+  /// Seeks to [position], within the sermon: the lock screen's scrubber.
+  Future<void> seekTo(Duration position) async {
+    final sermon = _state.sermon;
+    if (sermon == null) {
+      return;
+    }
+    final currentDuration = _state.effectiveDuration(sermon);
+    await _seekTo(
+      position < Duration.zero
+          ? Duration.zero
+          : currentDuration > Duration.zero && position > currentDuration
+          ? currentDuration
+          : position,
+    );
+  }
+
   Future<void> _seekTo(Duration position) async {
     _source.markUserSeek();
     _state.isCompleted = false;

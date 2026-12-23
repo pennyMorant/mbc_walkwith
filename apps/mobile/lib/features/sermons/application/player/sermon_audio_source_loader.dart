@@ -23,12 +23,14 @@ class SermonAudioSourceLoader {
     required SermonPlaybackProgressCoordinator progress,
     required SermonPlaybackScheduler scheduler,
     required VoidCallback restoreVolume,
+    required VoidCallback releaseMediaSession,
     required AppErrorReporter errorReporter,
   }) : _state = state,
        _engineBinding = engineBinding,
        _progress = progress,
        _scheduler = scheduler,
        _restoreVolume = restoreVolume,
+       _releaseMediaSession = releaseMediaSession,
        _errorReporter = errorReporter;
 
   final SermonPlaybackState _state;
@@ -36,6 +38,7 @@ class SermonAudioSourceLoader {
   final SermonPlaybackProgressCoordinator _progress;
   final SermonPlaybackScheduler _scheduler;
   final VoidCallback _restoreVolume;
+  final VoidCallback _releaseMediaSession;
   final AppErrorReporter _errorReporter;
 
   int _loadVersion = 0;
@@ -91,12 +94,14 @@ class SermonAudioSourceLoader {
   ///
   /// The playback loses its owner before the engine pauses, so nothing it
   /// still reports (the paused position, a debounced save) is saved after
-  /// this, for either account.
+  /// this, for either account. It leaves the lock screen first, so its
+  /// buttons cannot resume the previous account's playback.
   Future<void> releaseForAccountChange() async {
     final sermon = _state.sermon;
     if (_state.disposed || sermon == null) {
       return;
     }
+    _releaseMediaSession();
     beginSourceSwitch();
     _scheduler.cancelAll();
     final owner = _state.accountKey;
@@ -139,6 +144,7 @@ class SermonAudioSourceLoader {
       _state.setPosition(Duration.zero);
       _state.duration = sermon.duration;
       _state.isCompleted = false;
+      _releaseMediaSession();
       await _engineBinding.engine?.stop();
       _state.notify();
       return;

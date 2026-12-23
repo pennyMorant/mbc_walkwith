@@ -38,7 +38,8 @@ This document covers sermon listing, details, audio playback, transcripts, progr
   with the sleep timer, progress coordinator, scheduler, shared state
   (`sermon_playback_state.dart`), engine binding
   (`sermon_audio_engine_binding.dart`), source loader
-  (`sermon_audio_source_loader.dart`), seeking (`sermon_playback_seeker.dart`)
+  (`sermon_audio_source_loader.dart`), system media controls
+  (`sermon_media_bridge.dart`), seeking (`sermon_playback_seeker.dart`)
   and progress on this device (`sermon_device_progress.dart`) beside it. The
   session provider keeps the progress repository it first used, so the final
   position save during dispose never reads through a disposed `ref`.
@@ -75,6 +76,20 @@ This document covers sermon listing, details, audio playback, transcripts, progr
 - Audio URLs may be relative to API base URL and must be normalized by DTO parsing.
 - Sermon playback must go through `SermonPlayerSession`, not directly through widgets.
 - `SermonPlayerSession` must use the audio playback capability so Android notification controls, iOS Control Center / lock screen controls, headset buttons, interruption handling, completion state, and App UI share one playback state.
+- System media commands reach the session, never the audio engine:
+  `SermonMediaBridge` (`application/player/sermon_media_bridge.dart`, the
+  sermon counterpart of `BibleTtsMediaBridge`) is the shared media session's
+  delegate. Play resumes through `togglePlayback` (account ownership,
+  restarting a completed sermon, the sleep timer's volume); pause saves like
+  the App's pause; the scrubber and the 15-second skips are user seeks the
+  session saves; stop, and Bible reading aloud taking the controls, pause and
+  save. `JustAudioSermonAudioEngine` only plays audio and never touches the
+  media session.
+- The session shows the sermon on the system controls when it starts
+  playback for the owning account, and takes it off on an account change
+  (`releaseForAccountChange`, before the engine pauses), when the sermon has
+  no audio, and on dispose. After a sign-out the lock screen shows nothing,
+  so its buttons cannot resume the previous member's sermon.
 - Detail fetches must treat backend `sermon_not_found` or 404 as authoritative: delete local cached detail and return empty rather than exposing stale unpublished content.
 - Network-only detail failures may fall back to cached published sermon data.
 - Successful sermon list/recommendation responses use the shared collection

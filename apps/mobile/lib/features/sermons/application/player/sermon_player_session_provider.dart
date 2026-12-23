@@ -15,7 +15,6 @@ import 'sermon_player_session.dart';
 final sermonAudioEngineFactoryProvider = Provider<SermonAudioEngine Function()>(
   (ref) =>
       () => JustAudioSermonAudioEngine(
-        mediaSession: ref.read(appMediaSessionProvider),
         audioCacheManager: ref.read(sermonAudioCacheManagerProvider),
       ),
 );
@@ -39,6 +38,7 @@ final sermonPlayerSessionProvider = Provider<SermonPlayerSession>((ref) {
     },
     errorReporter: ref.read(appErrorReporterProvider),
     audioEngineFactory: ref.read(sermonAudioEngineFactoryProvider),
+    mediaSession: ref.read(appMediaSessionProvider),
     onRecentPlayedChanged: (sermonId) {
       if (ref.mounted) {
         ref.read(recentPlayedSermonIdProvider.notifier).setCurrent(sermonId);
