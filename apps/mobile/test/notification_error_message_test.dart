@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
-import 'package:mbc_walkwith/features/life/presentation/notification_error_message.dart';
+import 'package:mbc_walkwith/features/notifications/presentation/notification_error_message.dart';
 
 void main() {
   test('preserves backend notification messages', () {

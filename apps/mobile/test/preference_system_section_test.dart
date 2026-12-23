@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/life/presentation/push_notifications_controller.dart';
 import 'package:mbc_walkwith/features/mine/presentation/widgets/preference_system_section.dart';
+import 'package:mbc_walkwith/features/notifications/application/push_notifications_controller.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_translation.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';

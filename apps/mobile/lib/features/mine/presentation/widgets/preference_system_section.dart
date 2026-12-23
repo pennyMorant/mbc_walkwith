@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
-import '../../../life/presentation/notification_error_message.dart';
-import '../../../life/presentation/push_notifications_controller.dart';
+import '../../../notifications/application/push_notifications_controller.dart';
+import '../../../notifications/presentation/notification_error_message.dart';
 import '../../../study/domain/bible_translation.dart';
 
 class PreferenceLanguageControl extends StatelessWidget {

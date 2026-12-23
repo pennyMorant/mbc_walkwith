@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/settings/app_text_scale_provider.dart';
-import '../features/life/presentation/push_notifications_controller.dart';
+import '../features/notifications/application/push_notifications_controller.dart';
 import '../features/study/application/reading_plan_checkin_sync.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';

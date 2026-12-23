@@ -6,10 +6,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
+import '../application/notification_inbox_provider.dart';
+import '../application/push_notifications_controller.dart';
 import '../data/push_notification_inbox_repository.dart';
 import 'notification_error_message.dart';
-import 'notification_inbox_provider.dart';
-import 'push_notifications_controller.dart';
 import 'widgets/notification_inbox_header.dart';
 
 class NotificationCenterPage extends ConsumerWidget {

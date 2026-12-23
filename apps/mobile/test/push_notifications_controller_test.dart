@@ -5,13 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
-import 'package:mbc_walkwith/features/life/data/push_notification_platform_service.dart';
-import 'package:mbc_walkwith/features/life/data/push_notification_platform_types.dart';
-import 'package:mbc_walkwith/features/life/data/push_notification_repository.dart';
-import 'package:mbc_walkwith/features/life/data/system_notification_permission_service.dart';
-import 'package:mbc_walkwith/features/life/presentation/push_notifications_controller.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
+import 'package:mbc_walkwith/features/notifications/application/push_notifications_controller.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_service.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_types.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_notification_repository.dart';
+import 'package:mbc_walkwith/features/notifications/data/system_notification_permission_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'member_session_test_support.dart';
 
