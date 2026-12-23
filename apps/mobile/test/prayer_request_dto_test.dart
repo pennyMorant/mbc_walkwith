@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/features/life/data/dto/prayer_request_dto.dart';
+import 'package:mbc_walkwith/features/life/domain/prayer_request.dart';
+
+import 'wire_enum_checks.dart';
 
 void main() {
   test('maps a complete prayer response into the domain model', () {
@@ -9,9 +12,53 @@ void main() {
     });
 
     expect(request.id, 'prayer-1');
-    expect(request.visibility, 'group');
+    expect(request.visibility, PrayerVisibility.group);
     expect(request.groupId, 'friday-fellowship');
-    expect(request.status, 'approved');
+    expect(request.status, PrayerStatus.approved);
+  });
+
+  test('maps every contract status and visibility', () {
+    const statuses = {
+      'pending': PrayerStatus.pending,
+      'approved': PrayerStatus.approved,
+      'hidden': PrayerStatus.hidden,
+      'archived': PrayerStatus.archived,
+    };
+    const visibilities = {
+      'private': PrayerVisibility.private,
+      'public': PrayerVisibility.public,
+      'group': PrayerVisibility.group,
+      'members': PrayerVisibility.members,
+    };
+    expectWireContract(prayerStatusWire, statuses);
+    expectWireContract(prayerVisibilityWire, visibilities);
+
+    for (final entry in statuses.entries) {
+      final json = {..._validPrayer, 'status': entry.key};
+      expect(PrayerRequestDto.fromJson(json).toDomain().status, entry.value);
+    }
+    for (final entry in visibilities.entries) {
+      final isGroup = entry.value == PrayerVisibility.group;
+      final request = PrayerRequestDto.fromJson({
+        ..._validPrayer,
+        'visibility': entry.key,
+        'groupId': isGroup ? 'friday-fellowship' : null,
+      }).toDomain();
+      expect(request.visibility, entry.value);
+    }
+  });
+
+  test('rejects a status or visibility outside the contract', () {
+    expectRejectsInvalidWireValues(
+      (value) => PrayerRequestDto.fromJson({..._validPrayer, 'status': value}),
+    );
+    expectRejectsInvalidWireValues(
+      (value) => PrayerRequestDto.fromJson({
+        ..._validPrayer,
+        'visibility': value,
+        'groupId': null,
+      }),
+    );
   });
 
   test('rejects malformed envelopes instead of returning an empty feed', () {

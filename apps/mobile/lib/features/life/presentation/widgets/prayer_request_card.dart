@@ -93,32 +93,29 @@ class PrayerRequestCard extends StatelessWidget {
   }
 }
 
-String _statusLabel(AppLocalizations l10n, String status) {
+String _statusLabel(AppLocalizations l10n, PrayerStatus status) {
   return switch (status) {
-    'pending' || 'submitted' || 'under_review' => l10n.prayerStatusPending,
-    'approved' => l10n.prayerStatusApproved,
-    'hidden' => l10n.prayerStatusHidden,
-    'archived' => l10n.prayerStatusArchived,
-    _ => l10n.commonStatusUnknownLabel,
+    PrayerStatus.pending => l10n.prayerStatusPending,
+    PrayerStatus.approved => l10n.prayerStatusApproved,
+    PrayerStatus.hidden => l10n.prayerStatusHidden,
+    PrayerStatus.archived => l10n.prayerStatusArchived,
   };
 }
 
-IconData _visibilityIcon(String visibility) {
+IconData _visibilityIcon(PrayerVisibility visibility) {
   return switch (visibility) {
-    'private' => Icons.lock_outline,
-    'public' => Icons.public_outlined,
-    'members' => Icons.groups_outlined,
-    'group' => Icons.group_outlined,
-    _ => Icons.help_outline,
+    PrayerVisibility.private => Icons.lock_outline,
+    PrayerVisibility.public => Icons.public_outlined,
+    PrayerVisibility.members => Icons.groups_outlined,
+    PrayerVisibility.group => Icons.group_outlined,
   };
 }
 
-String _visibilityLabel(AppLocalizations l10n, String visibility) {
+String _visibilityLabel(AppLocalizations l10n, PrayerVisibility visibility) {
   return switch (visibility) {
-    'private' => l10n.prayerVisibilityPrivate,
-    'public' => l10n.prayerVisibilityPublic,
-    'members' => l10n.prayerVisibilityMembers,
-    'group' => l10n.prayerVisibilityGroup,
-    _ => l10n.commonVisibilityUnknownLabel,
+    PrayerVisibility.private => l10n.prayerVisibilityPrivate,
+    PrayerVisibility.public => l10n.prayerVisibilityPublic,
+    PrayerVisibility.members => l10n.prayerVisibilityMembers,
+    PrayerVisibility.group => l10n.prayerVisibilityGroup,
   };
 }

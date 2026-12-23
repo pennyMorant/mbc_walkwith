@@ -191,7 +191,7 @@ class _FailingCareRepository implements CareRepository {
     required MemberSession session,
     required String title,
     required String body,
-    required String privacyLevel,
+    required CarePrivacyLevel privacyLevel,
   }) async {
     throw StateError('care submit failed');
   }

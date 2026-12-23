@@ -7,6 +7,7 @@ import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
 import '../../application/prayer_actions.dart';
+import '../../domain/prayer_request.dart';
 import '../life_action_error_message.dart';
 
 class PrayerRequestSheet extends ConsumerStatefulWidget {
@@ -27,7 +28,7 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
   final _titleController = TextEditingController();
   final _bodyController = TextEditingController();
   final _nameController = TextEditingController();
-  String _visibility = 'private';
+  PrayerVisibility _visibility = PrayerVisibility.private;
   bool _isSubmitting = false;
   String? _error;
 
@@ -88,16 +89,16 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
             ),
           ],
           const SizedBox(height: 14),
-          SegmentedButton<String>(
+          SegmentedButton<PrayerVisibility>(
             segments: [
               ButtonSegment(
-                value: 'private',
+                value: PrayerVisibility.private,
                 icon: const Icon(Icons.lock_outline),
                 label: Text(l10n.prayerVisibilityPrivate),
               ),
               if (isMember)
                 ButtonSegment(
-                  value: 'members',
+                  value: PrayerVisibility.members,
                   icon: const Icon(Icons.groups_outlined),
                   label: Text(l10n.prayerVisibilityMembers),
                 ),

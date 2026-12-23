@@ -1,7 +1,26 @@
+import '../../../../core/api/wire_enum.dart';
 import '../../domain/prayer_request.dart';
 
-const _visibilities = {'private', 'public', 'group', 'members'};
-const _statuses = {'pending', 'approved', 'hidden', 'archived'};
+const prayerVisibilityWire = WireEnum(
+  PrayerVisibility.values,
+  _visibilityWireName,
+);
+
+String _visibilityWireName(PrayerVisibility visibility) => switch (visibility) {
+  PrayerVisibility.private => 'private',
+  PrayerVisibility.public => 'public',
+  PrayerVisibility.group => 'group',
+  PrayerVisibility.members => 'members',
+};
+
+const prayerStatusWire = WireEnum(PrayerStatus.values, _statusWireName);
+
+String _statusWireName(PrayerStatus status) => switch (status) {
+  PrayerStatus.pending => 'pending',
+  PrayerStatus.approved => 'approved',
+  PrayerStatus.hidden => 'hidden',
+  PrayerStatus.archived => 'archived',
+};
 
 class PrayerRequestDto {
   const PrayerRequestDto({
@@ -17,12 +36,13 @@ class PrayerRequestDto {
   });
 
   factory PrayerRequestDto.fromJson(Map<String, Object?> json) {
-    final visibility = _readEnum(json, 'visibility', _visibilities);
+    final visibility = prayerVisibilityWire.read(json, 'visibility');
     final groupId = _readNullableString(json, 'groupId');
-    if (visibility == 'group' && groupId == null) {
+    final isGroup = visibility == PrayerVisibility.group;
+    if (isGroup && groupId == null) {
       throw const FormatException('group prayer requests require groupId.');
     }
-    if (visibility != 'group' && groupId != null) {
+    if (!isGroup && groupId != null) {
       throw const FormatException(
         'non-group prayer requests must not have groupId.',
       );
@@ -38,7 +58,7 @@ class PrayerRequestDto {
       body: _readString(json, 'body', allowEmpty: false),
       visibility: visibility,
       groupId: groupId,
-      status: _readEnum(json, 'status', _statuses),
+      status: prayerStatusWire.read(json, 'status'),
       submitterName: _readString(json, 'submitterName'),
       createdAt: createdAt,
       updatedAt: updatedAt,
@@ -48,9 +68,9 @@ class PrayerRequestDto {
   final String id;
   final String title;
   final String body;
-  final String visibility;
+  final PrayerVisibility visibility;
   final String? groupId;
-  final String status;
+  final PrayerStatus status;
   final String submitterName;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -114,14 +134,6 @@ String? _readNullableString(Map<String, Object?> json, String key) {
   if (value == null) return null;
   if (value is! String || value.trim().isEmpty) {
     throw FormatException('$key must be null or a non-empty string.');
-  }
-  return value;
-}
-
-String _readEnum(Map<String, Object?> json, String key, Set<String> values) {
-  final value = _readString(json, key, allowEmpty: false);
-  if (!values.contains(value)) {
-    throw FormatException('$key has an unsupported value.');
   }
   return value;
 }

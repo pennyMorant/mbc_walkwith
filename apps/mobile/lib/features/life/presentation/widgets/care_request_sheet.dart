@@ -7,6 +7,7 @@ import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
 import '../../application/care_actions.dart';
+import '../../domain/care_request.dart';
 import '../life_action_error_message.dart';
 
 class CareRequestSheet extends ConsumerStatefulWidget {
@@ -26,7 +27,7 @@ class CareRequestSheet extends ConsumerStatefulWidget {
 class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
   final _titleController = TextEditingController();
   final _bodyController = TextEditingController();
-  String _privacyLevel = 'pastoral_only';
+  CarePrivacyLevel _privacyLevel = CarePrivacyLevel.pastoralOnly;
   bool _isSubmitting = false;
   String? _error;
 
@@ -77,7 +78,7 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
             hintText: l10n.careBodyLabel,
           ),
           const SizedBox(height: 10),
-          DropdownButtonFormField<String>(
+          DropdownButtonFormField<CarePrivacyLevel>(
             isExpanded: true,
             initialValue: _privacyLevel,
             decoration: appFilledInputDecoration(
@@ -86,15 +87,15 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
             ),
             items: [
               DropdownMenuItem(
-                value: 'pastoral_only',
+                value: CarePrivacyLevel.pastoralOnly,
                 child: Text(l10n.carePrivacyPastoralOnly),
               ),
               DropdownMenuItem(
-                value: 'assigned_team',
+                value: CarePrivacyLevel.assignedTeam,
                 child: Text(l10n.carePrivacyAssignedTeam),
               ),
               DropdownMenuItem(
-                value: 'admin_restricted',
+                value: CarePrivacyLevel.adminRestricted,
                 child: Text(l10n.carePrivacyAdminRestricted),
               ),
             ],

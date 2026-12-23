@@ -118,7 +118,11 @@ void _prayerAndCareTests() {
 
     await container
         .read(prayerActionsProvider)
-        .submit(title: 'Prayer', body: 'Please pray.', visibility: 'church');
+        .submit(
+          title: 'Prayer',
+          body: 'Please pray.',
+          visibility: PrayerVisibility.members,
+        );
     await _watchAll(container, watched);
 
     expect(repository.reads, {'public': 2, 'member': 2});
@@ -133,7 +137,11 @@ void _prayerAndCareTests() {
 
     await container
         .read(careActionsProvider)
-        .submit(title: 'Care', body: 'Please call.', privacyLevel: 'pastoral');
+        .submit(
+          title: 'Care',
+          body: 'Please call.',
+          privacyLevel: CarePrivacyLevel.pastoralOnly,
+        );
     await _watchAll(container, [careRequestsProvider]);
 
     expect(repository.reads, 2);

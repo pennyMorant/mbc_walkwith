@@ -44,7 +44,7 @@ void main() {
         .submit(
           title: 'Prayer',
           body: 'Please pray.',
-          visibility: 'private',
+          visibility: PrayerVisibility.private,
           submitterName: 'Typed before restore',
         );
     await _settle();
@@ -65,7 +65,7 @@ void main() {
         .submit(
           title: 'Prayer',
           body: 'Please pray.',
-          visibility: 'private',
+          visibility: PrayerVisibility.private,
           submitterName: 'Visitor',
         );
 
@@ -76,7 +76,11 @@ void main() {
   test('a care request waits for session restore', () async {
     final submit = container
         .read(careActionsProvider)
-        .submit(title: 'Care', body: 'Please call.', privacyLevel: 'private');
+        .submit(
+          title: 'Care',
+          body: 'Please call.',
+          privacyLevel: CarePrivacyLevel.pastoralOnly,
+        );
     await _settle();
     expect(sent.care, isEmpty);
 
@@ -92,7 +96,11 @@ void main() {
     await expectLater(
       container
           .read(careActionsProvider)
-          .submit(title: 'Care', body: 'Please call.', privacyLevel: 'private'),
+          .submit(
+            title: 'Care',
+            body: 'Please call.',
+            privacyLevel: CarePrivacyLevel.pastoralOnly,
+          ),
       throwsA(isA<MemberSignInRequired>()),
     );
     expect(sent.care, isEmpty);
@@ -146,7 +154,7 @@ class _PrayerRepository extends MockPrayerRepository {
   Future<PrayerRequest> submitRequest({
     required String title,
     required String body,
-    required String visibility,
+    required PrayerVisibility visibility,
     String? submitterName,
     MemberSession? session,
   }) {
@@ -172,7 +180,7 @@ class _CareRepository extends MockCareRepository {
     required MemberSession session,
     required String title,
     required String body,
-    required String privacyLevel,
+    required CarePrivacyLevel privacyLevel,
   }) {
     sent.care.add(session.accessToken);
     return super.submitRequest(

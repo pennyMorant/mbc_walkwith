@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/identity/current_member.dart';
 import '../data/prayer_repository.dart';
+import '../domain/prayer_request.dart';
 
 final prayerActionsProvider = Provider<PrayerActions>(
   (ref) => PrayerActions(ref),
@@ -20,7 +21,7 @@ class PrayerActions {
   Future<void> submit({
     required String title,
     required String body,
-    required String visibility,
+    required PrayerVisibility visibility,
     String? submitterName,
   }) async {
     final session = await _ref.read(currentMemberProvider.future);

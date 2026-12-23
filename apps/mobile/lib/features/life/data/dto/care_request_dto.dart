@@ -1,16 +1,28 @@
+import '../../../../core/api/wire_enum.dart';
 import '../../domain/care_request.dart';
 
-const _careRequestStatuses = {
-  'submitted',
-  'assigned',
-  'in_progress',
-  'resolved',
-  'archived',
+const careRequestStatusWire = WireEnum(
+  CareRequestStatus.values,
+  _statusWireName,
+);
+
+String _statusWireName(CareRequestStatus status) => switch (status) {
+  CareRequestStatus.submitted => 'submitted',
+  CareRequestStatus.assigned => 'assigned',
+  CareRequestStatus.inProgress => 'in_progress',
+  CareRequestStatus.resolved => 'resolved',
+  CareRequestStatus.archived => 'archived',
 };
-const _carePrivacyLevels = {
-  'pastoral_only',
-  'assigned_team',
-  'admin_restricted',
+
+const carePrivacyLevelWire = WireEnum(
+  CarePrivacyLevel.values,
+  _privacyLevelWireName,
+);
+
+String _privacyLevelWireName(CarePrivacyLevel level) => switch (level) {
+  CarePrivacyLevel.pastoralOnly => 'pastoral_only',
+  CarePrivacyLevel.assignedTeam => 'assigned_team',
+  CarePrivacyLevel.adminRestricted => 'admin_restricted',
 };
 
 class CareRequestDto {
@@ -42,8 +54,8 @@ class CareRequestDto {
       memberEmail: _readString(json, 'memberEmail'),
       title: _readString(json, 'title', allowEmpty: false),
       body: _readString(json, 'body', allowEmpty: false),
-      status: _readEnum(json, 'status', _careRequestStatuses),
-      privacyLevel: _readEnum(json, 'privacyLevel', _carePrivacyLevels),
+      status: careRequestStatusWire.read(json, 'status'),
+      privacyLevel: carePrivacyLevelWire.read(json, 'privacyLevel'),
       assigneeName: _readString(json, 'assigneeName'),
       nextFollowUpAt: _readNullableDateTime(json, 'nextFollowUpAt'),
       createdAt: createdAt,
@@ -57,8 +69,8 @@ class CareRequestDto {
   final String memberEmail;
   final String title;
   final String body;
-  final String status;
-  final String privacyLevel;
+  final CareRequestStatus status;
+  final CarePrivacyLevel privacyLevel;
   final String assigneeName;
   final DateTime? nextFollowUpAt;
   final DateTime createdAt;
@@ -115,14 +127,6 @@ String _readString(
   final value = json[key];
   if (value is! String || (!allowEmpty && value.trim().isEmpty)) {
     throw FormatException('$key must be a valid string.');
-  }
-  return value;
-}
-
-String _readEnum(Map<String, Object?> json, String key, Set<String> values) {
-  final value = _readString(json, key, allowEmpty: false);
-  if (!values.contains(value)) {
-    throw FormatException('$key has an unsupported value.');
   }
   return value;
 }

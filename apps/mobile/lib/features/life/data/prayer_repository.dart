@@ -37,7 +37,7 @@ abstract class PrayerRepository {
   Future<PrayerRequest> submitRequest({
     required String title,
     required String body,
-    required String visibility,
+    required PrayerVisibility visibility,
     String? submitterName,
     MemberSession? session,
   });
@@ -74,14 +74,14 @@ class ApiPrayerRepository implements PrayerRepository {
   Future<PrayerRequest> submitRequest({
     required String title,
     required String body,
-    required String visibility,
+    required PrayerVisibility visibility,
     String? submitterName,
     MemberSession? session,
   }) async {
     final payload = {
       'title': title,
       'body': body,
-      'visibility': visibility,
+      'visibility': prayerVisibilityWire.wireName(visibility),
       if (submitterName != null && submitterName.trim().isNotEmpty)
         'submitterName': submitterName.trim(),
     };
@@ -104,9 +104,9 @@ class MockPrayerRepository implements PrayerRepository {
       id: 'mock-prayer-care',
       title: 'Small group care',
       body: 'Please pray for a member recovering this week.',
-      visibility: 'members',
+      visibility: PrayerVisibility.members,
       groupId: null,
-      status: 'approved',
+      status: PrayerStatus.approved,
       submitterName: 'Care Team',
       createdAt: DateTime(2026, 5, 9, 18),
       updatedAt: DateTime(2026, 5, 9, 18),
@@ -115,9 +115,9 @@ class MockPrayerRepository implements PrayerRepository {
       id: 'mock-prayer-public',
       title: 'Sunday thanksgiving',
       body: 'Give thanks for answered prayer this week.',
-      visibility: 'public',
+      visibility: PrayerVisibility.public,
       groupId: null,
-      status: 'approved',
+      status: PrayerStatus.approved,
       submitterName: 'Prayer Team',
       createdAt: DateTime(2026, 5, 10, 18),
       updatedAt: DateTime(2026, 5, 10, 18),
@@ -130,7 +130,8 @@ class MockPrayerRepository implements PrayerRepository {
     return _requests
         .where(
           (request) =>
-              request.status == 'approved' && request.visibility == 'public',
+              request.status == PrayerStatus.approved &&
+              request.visibility == PrayerVisibility.public,
         )
         .toList(growable: false);
   }
@@ -141,7 +142,8 @@ class MockPrayerRepository implements PrayerRepository {
     return _requests
         .where(
           (request) =>
-              request.status == 'approved' || request.visibility == 'private',
+              request.status == PrayerStatus.approved ||
+              request.visibility == PrayerVisibility.private,
         )
         .toList(growable: false);
   }
@@ -150,7 +152,7 @@ class MockPrayerRepository implements PrayerRepository {
   Future<PrayerRequest> submitRequest({
     required String title,
     required String body,
-    required String visibility,
+    required PrayerVisibility visibility,
     String? submitterName,
     MemberSession? session,
   }) async {
@@ -161,7 +163,7 @@ class MockPrayerRepository implements PrayerRepository {
       body: body,
       visibility: visibility,
       groupId: null,
-      status: 'pending',
+      status: PrayerStatus.pending,
       submitterName: submitterName ?? '',
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),

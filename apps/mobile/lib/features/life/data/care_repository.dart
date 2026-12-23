@@ -30,7 +30,7 @@ abstract class CareRepository {
     required MemberSession session,
     required String title,
     required String body,
-    required String privacyLevel,
+    required CarePrivacyLevel privacyLevel,
   });
 }
 
@@ -53,16 +53,21 @@ class ApiCareRepository implements CareRepository {
     required MemberSession session,
     required String title,
     required String body,
-    required String privacyLevel,
+    required CarePrivacyLevel privacyLevel,
   }) async {
     final response = await apiClient.postJsonMapWithBearer(
       '/me/care-requests',
-      {'title': title, 'body': body, 'privacyLevel': privacyLevel},
+      {
+        'title': title,
+        'body': body,
+        'privacyLevel': carePrivacyLevelWire.wireName(privacyLevel),
+      },
       session.accessToken,
     );
     return readCareRequest(response);
   }
 }
+
 class MockCareRepository implements CareRepository {
   final List<CareRequest> _requests = [
     CareRequest(
@@ -72,8 +77,8 @@ class MockCareRepository implements CareRepository {
       memberEmail: 'grace@example.com',
       title: 'Pastoral check-in',
       body: 'I would appreciate a pastoral call this week.',
-      status: 'assigned',
-      privacyLevel: 'pastoral_only',
+      status: CareRequestStatus.assigned,
+      privacyLevel: CarePrivacyLevel.pastoralOnly,
       assigneeName: 'Pastor Lee',
       nextFollowUpAt: DateTime(2026, 7, 10, 18),
       createdAt: DateTime(2026, 6, 20, 9),
@@ -92,7 +97,7 @@ class MockCareRepository implements CareRepository {
     required MemberSession session,
     required String title,
     required String body,
-    required String privacyLevel,
+    required CarePrivacyLevel privacyLevel,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 120));
     final request = CareRequest(
@@ -102,7 +107,7 @@ class MockCareRepository implements CareRepository {
       memberEmail: session.member.email,
       title: title,
       body: body,
-      status: 'submitted',
+      status: CareRequestStatus.submitted,
       privacyLevel: privacyLevel,
       assigneeName: '',
       nextFollowUpAt: null,

@@ -1,3 +1,9 @@
+/// `prayerVisibilitySchema` in `packages/api_contracts`.
+enum PrayerVisibility { private, public, group, members }
+
+/// `prayerStatusSchema` in `packages/api_contracts`.
+enum PrayerStatus { pending, approved, hidden, archived }
+
 class PrayerRequest {
   const PrayerRequest({
     required this.id,
@@ -14,9 +20,9 @@ class PrayerRequest {
   final String id;
   final String title;
   final String body;
-  final String visibility;
+  final PrayerVisibility visibility;
   final String? groupId;
-  final String status;
+  final PrayerStatus status;
   final String submitterName;
   final DateTime createdAt;
   final DateTime updatedAt;

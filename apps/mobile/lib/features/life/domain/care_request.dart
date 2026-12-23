@@ -1,3 +1,10 @@
+/// `careRequestStatusSchema` in `packages/api_contracts`.
+enum CareRequestStatus { submitted, assigned, inProgress, resolved, archived }
+
+/// `carePrivacyLevelSchema` in `packages/api_contracts`: who on the church
+/// staff may read the request.
+enum CarePrivacyLevel { pastoralOnly, assignedTeam, adminRestricted }
+
 class CareRequest {
   const CareRequest({
     required this.id,
@@ -20,13 +27,16 @@ class CareRequest {
   final String memberEmail;
   final String title;
   final String body;
-  final String status;
-  final String privacyLevel;
+  final CareRequestStatus status;
+  final CarePrivacyLevel privacyLevel;
   final String assigneeName;
   final DateTime? nextFollowUpAt;
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Still waiting for or receiving pastoral care.
   bool get isActive =>
-      status == 'submitted' || status == 'assigned' || status == 'in_progress';
+      status == CareRequestStatus.submitted ||
+      status == CareRequestStatus.assigned ||
+      status == CareRequestStatus.inProgress;
 }

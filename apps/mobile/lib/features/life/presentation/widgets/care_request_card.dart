@@ -83,50 +83,53 @@ class CareRequestCard extends StatelessWidget {
   }
 }
 
-(Color, Color) _statusColors(ColorScheme colorScheme, String status) {
+(Color, Color) _statusColors(
+  ColorScheme colorScheme,
+  CareRequestStatus status,
+) {
   return switch (status) {
-    'submitted' => (
+    CareRequestStatus.submitted => (
       colorScheme.tertiaryContainer,
       colorScheme.onTertiaryContainer,
     ),
-    'assigned' || 'in_progress' => (
+    CareRequestStatus.assigned || CareRequestStatus.inProgress => (
       colorScheme.primaryContainer,
       colorScheme.onPrimaryContainer,
     ),
-    'resolved' => (
+    CareRequestStatus.resolved => (
       colorScheme.secondaryContainer,
       colorScheme.onSecondaryContainer,
     ),
-    _ => (colorScheme.surfaceContainerHighest, colorScheme.onSurfaceVariant),
+    CareRequestStatus.archived => (
+      colorScheme.surfaceContainerHighest,
+      colorScheme.onSurfaceVariant,
+    ),
   };
 }
 
-String _statusLabel(AppLocalizations l10n, String status) {
+String _statusLabel(AppLocalizations l10n, CareRequestStatus status) {
   return switch (status) {
-    'submitted' => l10n.careStatusSubmitted,
-    'assigned' => l10n.careStatusAssigned,
-    'in_progress' => l10n.careStatusInProgress,
-    'resolved' => l10n.careStatusResolved,
-    'archived' => l10n.careStatusArchived,
-    _ => l10n.commonStatusUnknownLabel,
+    CareRequestStatus.submitted => l10n.careStatusSubmitted,
+    CareRequestStatus.assigned => l10n.careStatusAssigned,
+    CareRequestStatus.inProgress => l10n.careStatusInProgress,
+    CareRequestStatus.resolved => l10n.careStatusResolved,
+    CareRequestStatus.archived => l10n.careStatusArchived,
   };
 }
 
-IconData _privacyIcon(String privacyLevel) {
+IconData _privacyIcon(CarePrivacyLevel privacyLevel) {
   return switch (privacyLevel) {
-    'pastoral_only' => Icons.lock_outline,
-    'assigned_team' => Icons.group_outlined,
-    'admin_restricted' => Icons.admin_panel_settings_outlined,
-    _ => Icons.help_outline,
+    CarePrivacyLevel.pastoralOnly => Icons.lock_outline,
+    CarePrivacyLevel.assignedTeam => Icons.group_outlined,
+    CarePrivacyLevel.adminRestricted => Icons.admin_panel_settings_outlined,
   };
 }
 
-String _privacyLabel(AppLocalizations l10n, String privacyLevel) {
+String _privacyLabel(AppLocalizations l10n, CarePrivacyLevel privacyLevel) {
   return switch (privacyLevel) {
-    'pastoral_only' => l10n.carePrivacyPastoralOnly,
-    'assigned_team' => l10n.carePrivacyAssignedTeam,
-    'admin_restricted' => l10n.carePrivacyAdminRestricted,
-    _ => l10n.commonPrivacyUnknownLabel,
+    CarePrivacyLevel.pastoralOnly => l10n.carePrivacyPastoralOnly,
+    CarePrivacyLevel.assignedTeam => l10n.carePrivacyAssignedTeam,
+    CarePrivacyLevel.adminRestricted => l10n.carePrivacyAdminRestricted,
   };
 }
 

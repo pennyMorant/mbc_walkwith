@@ -10,21 +10,58 @@ import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
 void main() {
-  testWidgets('life cards label unknown statuses explicitly', (tester) async {
-    await tester.pumpWidget(
-      _localizedApp(
-        child: ListView(
-          children: [
-            PrayerRequestCard(request: _unknownPrayerRequest, isMine: true),
-            CareRequestCard(request: _unknownCareRequest),
-          ],
-        ),
-      ),
-    );
+  testWidgets('prayer card labels every status', (tester) async {
+    const labels = {
+      PrayerStatus.pending: 'Pending',
+      PrayerStatus.approved: 'Approved',
+      PrayerStatus.hidden: 'Hidden',
+      PrayerStatus.archived: 'Archived',
+    };
+    expect(labels.keys, unorderedEquals(PrayerStatus.values));
 
-    expect(find.text('Unknown status'), findsNWidgets(2));
-    expect(find.text('Pending'), findsNothing);
-    expect(find.text('Submitted'), findsNothing);
+    for (final entry in labels.entries) {
+      await tester.pumpWidget(
+        _localizedApp(
+          child: PrayerRequestCard(
+            request: _prayerRequest(entry.key),
+            isMine: true,
+          ),
+        ),
+      );
+
+      for (final label in labels.values) {
+        expect(
+          find.text(label),
+          label == entry.value ? findsOneWidget : findsNothing,
+          reason: '${entry.key.name} shows $label',
+        );
+      }
+    }
+  });
+
+  testWidgets('care card labels every status', (tester) async {
+    const labels = {
+      CareRequestStatus.submitted: 'Submitted',
+      CareRequestStatus.assigned: 'Assigned',
+      CareRequestStatus.inProgress: 'In progress',
+      CareRequestStatus.resolved: 'Resolved',
+      CareRequestStatus.archived: 'Archived',
+    };
+    expect(labels.keys, unorderedEquals(CareRequestStatus.values));
+
+    for (final entry in labels.entries) {
+      await tester.pumpWidget(
+        _localizedApp(child: CareRequestCard(request: _careRequest(entry.key))),
+      );
+
+      for (final label in labels.values) {
+        expect(
+          find.text(label),
+          label == entry.value ? findsOneWidget : findsNothing,
+          reason: '${entry.key.name} shows $label',
+        );
+      }
+    }
   });
 
   testWidgets('serving card labels scheduled assignments explicitly', (
@@ -41,32 +78,6 @@ void main() {
     );
 
     expect(find.text('Scheduled'), findsOneWidget);
-    expect(find.text('Unknown status'), findsNothing);
-  });
-
-  testWidgets('prayer card labels review states explicitly', (tester) async {
-    await tester.pumpWidget(
-      _localizedApp(
-        child: ListView(
-          children: [
-            PrayerRequestCard(request: _pendingPrayerRequest, isMine: true),
-            PrayerRequestCard(request: _submittedPrayerRequest, isMine: true),
-            PrayerRequestCard(request: _underReviewPrayerRequest, isMine: true),
-          ],
-        ),
-      ),
-    );
-
-    expect(find.text('Pending'), findsNWidgets(3));
-    expect(find.text('Unknown status'), findsNothing);
-  });
-
-  testWidgets('care card labels submitted status explicitly', (tester) async {
-    await tester.pumpWidget(
-      _localizedApp(child: CareRequestCard(request: _submittedCareRequest)),
-    );
-
-    expect(find.text('Submitted'), findsOneWidget);
     expect(find.text('Unknown status'), findsNothing);
   });
 
@@ -93,83 +104,36 @@ Widget _localizedApp({required Widget child, Locale? locale}) {
   );
 }
 
-final _unknownPrayerRequest = PrayerRequest(
-  id: 'prayer_unknown_status',
-  title: 'Prayer request',
-  body: 'Please pray for this family.',
-  visibility: 'private',
-  groupId: null,
-  status: 'requires_review',
-  submitterName: 'Member',
-  createdAt: DateTime.utc(2026, 1, 4),
-  updatedAt: DateTime.utc(2026, 1, 4),
-);
+PrayerRequest _prayerRequest(PrayerStatus status) {
+  return PrayerRequest(
+    id: 'prayer_${status.name}',
+    title: 'Prayer request',
+    body: 'Please pray for this family.',
+    visibility: PrayerVisibility.private,
+    groupId: null,
+    status: status,
+    submitterName: 'Member',
+    createdAt: DateTime.utc(2026, 1, 4),
+    updatedAt: DateTime.utc(2026, 1, 4),
+  );
+}
 
-final _pendingPrayerRequest = PrayerRequest(
-  id: 'prayer_pending_status',
-  title: 'Prayer request',
-  body: 'Please pray for this family.',
-  visibility: 'private',
-  groupId: null,
-  status: 'pending',
-  submitterName: 'Member',
-  createdAt: DateTime.utc(2026, 1, 4),
-  updatedAt: DateTime.utc(2026, 1, 4),
-);
-
-final _submittedPrayerRequest = PrayerRequest(
-  id: 'prayer_submitted_status',
-  title: 'Prayer request',
-  body: 'Please pray for this family.',
-  visibility: 'private',
-  groupId: null,
-  status: 'submitted',
-  submitterName: 'Member',
-  createdAt: DateTime.utc(2026, 1, 4),
-  updatedAt: DateTime.utc(2026, 1, 4),
-);
-
-final _underReviewPrayerRequest = PrayerRequest(
-  id: 'prayer_under_review_status',
-  title: 'Prayer request',
-  body: 'Please pray for this family.',
-  visibility: 'private',
-  groupId: null,
-  status: 'under_review',
-  submitterName: 'Member',
-  createdAt: DateTime.utc(2026, 1, 4),
-  updatedAt: DateTime.utc(2026, 1, 4),
-);
-
-final _unknownCareRequest = CareRequest(
-  id: 'care_unknown_status',
-  userId: 'member_1',
-  memberDisplayName: 'Member',
-  memberEmail: 'member@example.com',
-  title: 'Pastoral care',
-  body: 'A pastoral care note.',
-  status: 'requires_review',
-  privacyLevel: 'pastoral_only',
-  assigneeName: '',
-  nextFollowUpAt: null,
-  createdAt: DateTime.utc(2026, 1, 4),
-  updatedAt: DateTime.utc(2026, 1, 4),
-);
-
-final _submittedCareRequest = CareRequest(
-  id: 'care_submitted_status',
-  userId: 'member_1',
-  memberDisplayName: 'Member',
-  memberEmail: 'member@example.com',
-  title: 'Pastoral care',
-  body: 'A pastoral care note.',
-  status: 'submitted',
-  privacyLevel: 'pastoral_only',
-  assigneeName: '',
-  nextFollowUpAt: null,
-  createdAt: DateTime.utc(2026, 1, 4),
-  updatedAt: DateTime.utc(2026, 1, 4),
-);
+CareRequest _careRequest(CareRequestStatus status) {
+  return CareRequest(
+    id: 'care_${status.name}',
+    userId: 'member_1',
+    memberDisplayName: 'Member',
+    memberEmail: 'member@example.com',
+    title: 'Pastoral care',
+    body: 'A pastoral care note.',
+    status: status,
+    privacyLevel: CarePrivacyLevel.pastoralOnly,
+    assigneeName: '',
+    nextFollowUpAt: null,
+    createdAt: DateTime.utc(2026, 1, 4),
+    updatedAt: DateTime.utc(2026, 1, 4),
+  );
+}
 
 final _careRequestWithFollowUp = CareRequest(
   id: 'care_follow_up_status',
@@ -178,8 +142,8 @@ final _careRequestWithFollowUp = CareRequest(
   memberEmail: 'member@example.com',
   title: 'Pastoral care',
   body: 'A pastoral care note.',
-  status: 'assigned',
-  privacyLevel: 'pastoral_only',
+  status: CareRequestStatus.assigned,
+  privacyLevel: CarePrivacyLevel.pastoralOnly,
   assigneeName: 'Pastor',
   nextFollowUpAt: DateTime.utc(2026, 7, 10),
   createdAt: DateTime.utc(2026, 1, 4),

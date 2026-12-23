@@ -4,6 +4,7 @@ import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/life/data/prayer_repository.dart';
+import 'package:mbc_walkwith/features/life/domain/prayer_request.dart';
 
 void main() {
   test('fetches public prayer requests without bearer auth', () async {
@@ -16,7 +17,7 @@ void main() {
 
     expect(requests, hasLength(1));
     expect(requests.single.id, 'public-prayer');
-    expect(requests.single.visibility, 'public');
+    expect(requests.single.visibility, PrayerVisibility.public);
     expect(dio.requests.single.path, '/prayer-requests?limit=20');
     expect(dio.requests.single.authorization, isNull);
   });
@@ -34,7 +35,7 @@ void main() {
       'own-prayer',
     ]);
     expect(requests.first.title, 'Group care');
-    expect(requests.first.status, 'approved');
+    expect(requests.first.status, PrayerStatus.approved);
     expect(dio.requests.map((request) => request.path), [
       '/member/prayer-requests?limit=20',
       '/member/prayer-requests/shared?limit=20',
@@ -56,13 +57,13 @@ void main() {
     final guestRequest = await repository.submitRequest(
       title: 'Guest prayer',
       body: 'Please pray for my family.',
-      visibility: 'private',
+      visibility: PrayerVisibility.private,
       submitterName: '  Guest  ',
     );
     final memberRequest = await repository.submitRequest(
       title: 'Member prayer',
       body: 'Please pray for ministry.',
-      visibility: 'members',
+      visibility: PrayerVisibility.members,
       session: _memberSession,
     );
 

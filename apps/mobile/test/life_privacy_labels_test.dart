@@ -41,27 +41,58 @@ void main() {
     expect(find.text('Public copy'), findsNothing);
   });
 
-  testWidgets('life cards label unknown privacy and visibility explicitly', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _localizedApp(
-        child: ListView(
-          children: [
-            PrayerRequestCard(
-              request: _unknownVisibilityPrayerRequest,
-              isMine: false,
-            ),
-            CareRequestCard(request: _unknownPrivacyCareRequest),
-          ],
-        ),
-      ),
-    );
+  testWidgets('prayer cards label every visibility', (tester) async {
+    const labels = {
+      PrayerVisibility.private: 'Private',
+      PrayerVisibility.public: 'Public',
+      PrayerVisibility.members: 'Members',
+      PrayerVisibility.group: 'Group',
+    };
+    expect(labels.keys, unorderedEquals(PrayerVisibility.values));
 
-    expect(find.text('Unknown visibility'), findsOneWidget);
-    expect(find.text('Unknown privacy'), findsOneWidget);
-    expect(find.text('Private'), findsNothing);
-    expect(find.text('Pastoral team only'), findsNothing);
+    for (final entry in labels.entries) {
+      await tester.pumpWidget(
+        _localizedApp(
+          child: PrayerRequestCard(
+            request: _prayerWithVisibility(entry.key),
+            isMine: false,
+          ),
+        ),
+      );
+
+      for (final label in labels.values) {
+        expect(
+          find.text(label),
+          label == entry.value ? findsOneWidget : findsNothing,
+          reason: '${entry.key.name} shows $label',
+        );
+      }
+    }
+  });
+
+  testWidgets('care cards label every privacy level', (tester) async {
+    const labels = {
+      CarePrivacyLevel.pastoralOnly: 'Pastoral team only',
+      CarePrivacyLevel.assignedTeam: 'Assigned care team',
+      CarePrivacyLevel.adminRestricted: 'Restricted admins only',
+    };
+    expect(labels.keys, unorderedEquals(CarePrivacyLevel.values));
+
+    for (final entry in labels.entries) {
+      await tester.pumpWidget(
+        _localizedApp(
+          child: CareRequestCard(request: _careWithPrivacy(entry.key)),
+        ),
+      );
+
+      for (final label in labels.values) {
+        expect(
+          find.text(label),
+          label == entry.value ? findsOneWidget : findsNothing,
+          reason: '${entry.key.name} shows $label',
+        );
+      }
+    }
   });
 
   testWidgets(
@@ -124,33 +155,35 @@ final _publicPrayerRequest = PrayerRequest(
   id: 'prayer_public_visibility',
   title: 'Prayer request',
   body: 'Please pray for our church family.',
-  visibility: 'public',
+  visibility: PrayerVisibility.public,
   groupId: null,
-  status: 'approved',
+  status: PrayerStatus.approved,
   submitterName: 'Member',
   createdAt: DateTime.utc(2026, 1, 4),
   updatedAt: DateTime.utc(2026, 1, 4),
 );
 
-final _unknownVisibilityPrayerRequest = PrayerRequest(
-  id: 'prayer_unknown_visibility',
-  title: 'Prayer request',
-  body: 'Please pray for this need.',
-  visibility: 'regional',
-  groupId: null,
-  status: 'approved',
-  submitterName: 'Member',
-  createdAt: DateTime.utc(2026, 1, 4),
-  updatedAt: DateTime.utc(2026, 1, 4),
-);
+PrayerRequest _prayerWithVisibility(PrayerVisibility visibility) {
+  return PrayerRequest(
+    id: 'prayer_${visibility.name}',
+    title: 'Prayer request',
+    body: 'Please pray for this need.',
+    visibility: visibility,
+    groupId: visibility == PrayerVisibility.group ? 'group-1' : null,
+    status: PrayerStatus.approved,
+    submitterName: 'Member',
+    createdAt: DateTime.utc(2026, 1, 4),
+    updatedAt: DateTime.utc(2026, 1, 4),
+  );
+}
 
 final _memberDuplicatePrayerRequest = PrayerRequest(
   id: 'prayer_duplicate',
   title: 'Member copy',
   body: 'Please keep the member-visible version.',
-  visibility: 'members',
+  visibility: PrayerVisibility.members,
   groupId: null,
-  status: 'pending',
+  status: PrayerStatus.pending,
   submitterName: 'Member',
   createdAt: DateTime.utc(2026, 1, 4),
   updatedAt: DateTime.utc(2026, 1, 4),
@@ -160,28 +193,30 @@ final _publicDuplicatePrayerRequest = PrayerRequest(
   id: 'prayer_duplicate',
   title: 'Public copy',
   body: 'The public stream should not overwrite the member copy.',
-  visibility: 'public',
+  visibility: PrayerVisibility.public,
   groupId: null,
-  status: 'approved',
+  status: PrayerStatus.approved,
   submitterName: 'Member',
   createdAt: DateTime.utc(2026, 1, 4),
   updatedAt: DateTime.utc(2026, 1, 4),
 );
 
-final _unknownPrivacyCareRequest = CareRequest(
-  id: 'care_unknown_privacy',
-  userId: 'member_1',
-  memberDisplayName: 'Member',
-  memberEmail: 'member@example.com',
-  title: 'Pastoral care',
-  body: 'A care request summary.',
-  status: 'submitted',
-  privacyLevel: 'regional_team',
-  assigneeName: '',
-  nextFollowUpAt: null,
-  createdAt: DateTime.utc(2026, 1, 4),
-  updatedAt: DateTime.utc(2026, 1, 4),
-);
+CareRequest _careWithPrivacy(CarePrivacyLevel privacyLevel) {
+  return CareRequest(
+    id: 'care_${privacyLevel.name}',
+    userId: 'member_1',
+    memberDisplayName: 'Member',
+    memberEmail: 'member@example.com',
+    title: 'Pastoral care',
+    body: 'A care request summary.',
+    status: CareRequestStatus.submitted,
+    privacyLevel: privacyLevel,
+    assigneeName: '',
+    nextFollowUpAt: null,
+    createdAt: DateTime.utc(2026, 1, 4),
+    updatedAt: DateTime.utc(2026, 1, 4),
+  );
+}
 
 final _assignedCareRequest = CareRequest(
   id: 'care_assigned',
@@ -190,8 +225,8 @@ final _assignedCareRequest = CareRequest(
   memberEmail: 'member@example.com',
   title: 'Acompañamiento pastoral para nuestra familia',
   body: 'Nos gustaría conversar con el equipo pastoral durante esta semana.',
-  status: 'in_progress',
-  privacyLevel: 'pastoral_only',
+  status: CareRequestStatus.inProgress,
+  privacyLevel: CarePrivacyLevel.pastoralOnly,
   assigneeName: 'Equipo de acompañamiento pastoral',
   nextFollowUpAt: DateTime.utc(2026, 11, 8),
   createdAt: DateTime.utc(2026, 11, 1),

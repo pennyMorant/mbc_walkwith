@@ -13,6 +13,7 @@ import 'package:mbc_walkwith/features/life/data/local/life_local_data_source.dar
 import 'package:mbc_walkwith/features/life/data/remote/api_life_remote_data_source.dart';
 import 'package:mbc_walkwith/features/life/data/remote/life_remote_data_source.dart';
 import 'package:mbc_walkwith/features/life/data/remote/mock_life_remote_data_source.dart';
+import 'package:mbc_walkwith/features/life/domain/care_request.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post_list_request.dart';
 
@@ -53,7 +54,7 @@ void main() {
     }).toDomain();
 
     expect(request.id, 'care-1');
-    expect(request.status, 'assigned');
+    expect(request.status, CareRequestStatus.assigned);
     expect(request.assigneeName, 'Pastor Lee');
     expect(
       () => (request as dynamic).internalNote,

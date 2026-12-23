@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/identity/current_member.dart';
 import '../data/care_repository.dart';
+import '../domain/care_request.dart';
 
 final careActionsProvider = Provider<CareActions>((ref) => CareActions(ref));
 
@@ -16,7 +17,7 @@ class CareActions {
   Future<void> submit({
     required String title,
     required String body,
-    required String privacyLevel,
+    required CarePrivacyLevel privacyLevel,
   }) async {
     final session = await requireCurrentMember(_ref);
     await _ref

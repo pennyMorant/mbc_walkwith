@@ -198,7 +198,7 @@ class _PendingPrayerRepository implements PrayerRepository {
   Future<PrayerRequest> submitRequest({
     required String title,
     required String body,
-    required String visibility,
+    required PrayerVisibility visibility,
     String? submitterName,
     MemberSession? session,
   }) {
@@ -221,7 +221,7 @@ class _PendingCareRepository implements CareRepository {
     required MemberSession session,
     required String title,
     required String body,
-    required String privacyLevel,
+    required CarePrivacyLevel privacyLevel,
   }) {
     submitCount += 1;
     return pending.future;
