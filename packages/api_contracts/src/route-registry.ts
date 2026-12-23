@@ -196,7 +196,7 @@ export const apiRouteContractRegistry = [
     ],
     clientFiles: [
       "apps/mobile/lib/features/study/data/reading_plan_repository.dart",
-      "apps/mobile/lib/features/mine/presentation/my_reading_plans_page.dart",
+      "apps/mobile/lib/features/study/presentation/my_reading_plans_page.dart",
       "apps/admin_web/src/core/api/reading_plans.ts"
     ],
     routes: [
@@ -372,7 +372,7 @@ export const apiRouteContractRegistry = [
       "backend/src/modules/admin/giving/admin-giving.routes.ts"
     ],
     clientFiles: [
-      "apps/mobile/lib/features/life/data/giving_repository.dart",
+      "apps/mobile/lib/features/giving/data/giving_repository.dart",
       "apps/admin_web/src/core/api/giving.ts"
     ],
     routes: [
@@ -418,8 +418,8 @@ export const apiRouteContractRegistry = [
       "backend/src/modules/admin/notifications/admin_notifications.routes.ts"
     ],
     clientFiles: [
-      "apps/mobile/lib/features/life/data/push_notification_repository.dart",
-      "apps/mobile/lib/features/life/data/push_notification_inbox_repository.dart",
+      "apps/mobile/lib/features/notifications/data/push_notification_repository.dart",
+      "apps/mobile/lib/features/notifications/data/push_notification_inbox_repository.dart",
       "apps/admin_web/src/core/api/notifications.ts"
     ],
     routes: [
