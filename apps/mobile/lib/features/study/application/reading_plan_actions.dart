@@ -68,14 +68,16 @@ class ReadingPlanActions {
     required String dayId,
   }) async {
     final queue = _ref.read(readingPlanCheckinQueueProvider);
-    final accountKey = await _accountKey();
-    final identity = await _identity();
+    // The account the check-in is queued for and the credentials it is sent
+    // with come from the same identity, as in [flushPendingCheckins].
+    final identity = await _ref.read(currentIdentityProvider.future);
+    final accountKey = identity.accountKey;
     try {
       await _repository.updateDayProgress(
         assignmentId: assignmentId,
         dayId: dayId,
         status: ReadingPlanDayProgressStatus.completed,
-        identity: identity,
+        identity: _planIdentity(identity),
       );
     } on ApiError catch (error) {
       if (!isReadingPlanCheckinAlreadyRecorded(
@@ -191,8 +193,6 @@ class ReadingPlanActions {
     _ref.invalidate(activeReadingPlanAssignmentsProvider);
     _ref.invalidate(readingPlanHistoryProvider);
   }
-
-  Future<String> _accountKey() => _ref.read(localAccountKeyProvider.future);
 
   Future<ReadingPlanIdentity> _identity() async {
     return _planIdentity(await _ref.read(currentIdentityProvider.future));

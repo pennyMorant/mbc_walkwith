@@ -33,6 +33,9 @@ void main() {
         readingPlanRepositoryProvider.overrideWithValue(repository),
       ],
     );
+    // The App keeps the account key loaded from start (the check-in sync
+    // listens to it); isDayQueued reads it without waiting.
+    container.listen(localAccountKeyProvider, (_, _) {});
     container.listen(activeReadingPlanAssignmentsProvider.future, (_, _) {});
     await container.read(activeReadingPlanAssignmentsProvider.future);
   });
