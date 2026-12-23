@@ -85,6 +85,50 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets(
+    'a failed restore shows the restore error in the prayer and care forms, '
+    'and their retry restores the session again',
+    (tester) async {
+      for (final sheet in const <Widget>[
+        PrayerRequestSheet(),
+        CareRequestSheet(),
+      ]) {
+        var restores = 0;
+        await tester.pumpWidget(
+          _testApp(
+            overrides: [
+              memberSessionOverrideWith(() {
+                restores += 1;
+                if (restores == 1) {
+                  throw StateError('Secure storage cannot be read.');
+                }
+                return null;
+              }),
+            ],
+            child: sheet,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(LinearProgressIndicator), findsNothing);
+        expect(
+          find.text('Try again to load your account on this device.'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.text('Retry'));
+        await tester.pumpAndSettle();
+
+        expect(restores, 2);
+        expect(
+          find.text('Try again to load your account on this device.'),
+          findsNothing,
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
+    },
+  );
+
   testWidgets('a guest prayer form asks for a name', (tester) async {
     await tester.pumpWidget(
       _testApp(

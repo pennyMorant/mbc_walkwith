@@ -8,6 +8,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
+import '../../../../shared/widgets/session_restore_error_notice.dart';
 import '../../application/prayer_actions.dart';
 import '../../domain/prayer_request.dart';
 import '../life_action_error_message.dart';
@@ -71,6 +72,8 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
               style: Theme.of(context).textTheme.bodyMedium
                   ?.copyWith(color: colorScheme.onSurfaceVariant),
             )
+          else if (member.hasError)
+            const SessionRestoreErrorNotice()
           else
             const LinearProgressIndicator(),
           const SizedBox(height: 18),

@@ -8,6 +8,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
+import '../../../../shared/widgets/session_restore_error_notice.dart';
 import '../../application/care_actions.dart';
 import '../../domain/care_request.dart';
 import '../life_action_error_message.dart';
@@ -61,11 +62,14 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
                 ?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 12),
-          Text(
-            isGuest ? l10n.careSignInRequired : l10n.careSubmitBody,
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: colorScheme.onSurfaceVariant),
-          ),
+          if (member.hasError && !member.hasValue)
+            const SessionRestoreErrorNotice()
+          else
+            Text(
+              isGuest ? l10n.careSignInRequired : l10n.careSubmitBody,
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: colorScheme.onSurfaceVariant),
+            ),
           const SizedBox(height: 18),
           AppFilledTextField(
             controller: _titleController,
