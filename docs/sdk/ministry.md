@@ -29,8 +29,10 @@ This document covers event attendance, group ministry, course learning, and serv
   return backend-owned application state; `myApplicationId` identifies the
   current canonical application for safe withdrawal.
 - `GroupDetailPage` reads `ministryGroupByIdProvider`; `MyGroupsPage` reads
-  `myMinistryGroupsProvider`. Apply/withdraw invalidates catalog, detail, and
-  Mine providers together.
+  `myMinistryGroupsProvider`. Apply/withdraw from the Life list and the detail
+  page both go through `GroupActions`
+  (`apps/mobile/lib/features/life/application/group_actions.dart`), which
+  refreshes catalog, detail, and Mine providers together.
 - Course SDK lives under `apps/mobile/lib/features/life/data/course_repository.dart`
   and maps course DTOs into App domain objects with enrollment progress.
 - Course lesson DTOs use ascending `position` for canonical lesson order;
@@ -54,8 +56,10 @@ This document covers event attendance, group ministry, course learning, and serv
   `/v1/serving-assignments/:assignmentId/check-in`.
 - `servingAssignmentsProvider`, `servingAssignmentByIdProvider`,
   `servingAvailabilityProvider`, and `servingCheckInsProvider` are the App read
-  boundaries. Life and Mine pages invalidate the affected provider after a
-  mutation and render the canonical repository response on refresh.
+  boundaries. Confirm, leave request, check-in, and availability go through
+  `ServingActions` (`apps/mobile/lib/features/life/application/serving_actions.dart`),
+  which refreshes the affected provider; pages render the canonical repository
+  response on refresh.
 - Mine routes `/mine/serving` and `/mine/serving/:assignmentId` own the member
   schedule, availability, detail, and check-in surfaces. UI presenters localize
   backend enums but do not reinterpret conflict or permission decisions.
@@ -123,7 +127,9 @@ This document covers event attendance, group ministry, course learning, and serv
   a new enrollment intent.
 - Course projections reject progress on non-learning enrollment states; when an
   enrollment leaves `enrolled` / `completed`, backend progress is reset to zero.
-- After enrollment, App invalidates catalog, detail, and Mine course providers;
+- After enrollment, `CourseActions`
+  (`apps/mobile/lib/features/life/application/course_actions.dart`) refreshes
+  catalog, detail, and Mine course providers;
   Admin mutations refetch the selected canonical course and child collections.
 - Admin course mutation results are scoped by selected course and command type;
   late results may invalidate their own cache but cannot overwrite another

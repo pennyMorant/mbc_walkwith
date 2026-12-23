@@ -8,6 +8,12 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
 - Bible people repository: `apps/mobile/lib/features/study/data/bible_people_repository.dart`
 - Bible places repository: `apps/mobile/lib/features/study/data/bible_places_repository.dart`
 - Bible notes repository: `apps/mobile/lib/features/study/data/bible_notes_repository.dart`
+- Church note actions: `apps/mobile/lib/features/study/application/bible_note_actions.dart`
+- Progress, bookmark, highlight, and private note actions:
+  `apps/mobile/lib/features/study/application/study_annotation_actions.dart`
+- Reading plan actions (start, status, day check-in with offline queue, queue
+  flush, history paging):
+  `apps/mobile/lib/features/study/application/reading_plan_actions.dart`
 - Bible verse note DTOs: `apps/mobile/lib/features/study/data/dto/bible_verse_note_dto.dart`
 - Reading plan repository: `apps/mobile/lib/features/study/data/reading_plan_repository.dart`
 - Reading plan DTOs: `apps/mobile/lib/features/study/data/dto/reading_plan_dto.dart`

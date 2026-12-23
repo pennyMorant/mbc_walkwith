@@ -10,6 +10,7 @@ This document covers sermon listing, details, audio playback, transcripts, progr
 - Discussion guide DTO: `apps/mobile/lib/features/sermons/data/dto/sermon_discussion_guide_dto.dart`
 - Repository: `apps/mobile/lib/features/sermons/data/sermons_repository.dart`
 - Discussion guide repository: `apps/mobile/lib/features/sermons/data/sermon_discussion_guide_repository.dart`
+- Discussion reply action: `apps/mobile/lib/features/sermons/application/sermon_discussion_actions.dart`
 - Progress repository: `apps/mobile/lib/features/sermons/data/sermon_progress_repository.dart`
 - Audio engine: `apps/mobile/lib/features/sermons/data/player/sermon_audio_engine.dart`
 - Playback session: `apps/mobile/lib/features/sermons/data/player/sermon_player_session.dart`

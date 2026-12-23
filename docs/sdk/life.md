@@ -14,6 +14,8 @@ This document covers church life content, weekly bulletin cards, event registrat
 - Offline mock API, only when `USE_MOCK_REMOTE_DATA=true`:
   `apps/mobile/lib/features/life/data/remote/mock_life_remote_data_source.dart`
 - UI: `apps/mobile/lib/features/life/presentation/life_tab.dart`
+- Actions (mark read, register, update, cancel, QR check-in):
+  `apps/mobile/lib/features/life/application/life_post_actions.dart`
 - Detail UI: `apps/mobile/lib/features/life/presentation/life_post_detail_page.dart`
 - QR check-in UI: `apps/mobile/lib/features/life/presentation/event_check_in_scan_page.dart`
 
