@@ -1,3 +1,5 @@
+import '../../../core/identity/member_scoped_value.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -41,7 +43,9 @@ final sermonSavedPositionStreamProvider = StreamProvider.autoDispose
 
 final sermonSavedPositionProvider = Provider.autoDispose
     .family<Duration, String>((ref, sermonId) {
-      return ref.watch(sermonSavedPositionStreamProvider(sermonId)).value ??
+      return ref
+              .watch(sermonSavedPositionStreamProvider(sermonId))
+              .memberValue ??
           Duration.zero;
     });
 

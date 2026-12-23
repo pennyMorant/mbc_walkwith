@@ -1,3 +1,5 @@
+import '../../../core/identity/member_scoped_value.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -52,7 +54,7 @@ class _StudyTabState extends ConsumerState<StudyTab> {
     final booksAsync = ref.watch(bibleBooksProvider(translation.id));
     final progressAsync = ref.watch(readingProgressProvider(translation.id));
     final categories = _categoriesFor(_selectedTestament);
-    final currentProgress = progressAsync.value;
+    final currentProgress = progressAsync.memberValue;
     final currentBookId = currentProgress?.book.id;
     final effectiveExpandedCategory = _resolveExpandedCategory(
       categories: categories,

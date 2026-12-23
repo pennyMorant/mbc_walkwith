@@ -145,7 +145,9 @@ This document covers sermon listing, details, audio playback, transcripts, progr
   gives member identity precedence; both come from `currentIdentityProvider`.
 - Sermon list cards and the resume banner watch the saved position through
   `sermonSavedPositionProvider`, a Drift watch of the current account's local
-  progress (`SermonProgressRepository.watchSavedPosition`). A save, a
+  progress (`SermonProgressRepository.watchSavedPosition`). While it
+  re-subscribes after a sign-in change it reads no position (`memberValue`),
+  never the previous account's. A save, a
   completion clear or newer server progress written by the player shows
   there on its own, so returning from playback never leaves stale progress
   and the presentation layer keeps no second copy of it.
