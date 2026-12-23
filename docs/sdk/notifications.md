@@ -76,6 +76,18 @@ This document covers system notification permission, device token registration, 
   messages opened from FCM (including the cold-start initial message) as the
   guest inbox and a member error fallback, and uses push `route` or data keys
   for deep linking.
+- Guest and member upserts and the member revoke run one at a time, in the
+  order they were asked for (`PushRegistrationQueue`). Each upsert resolves
+  the session through `currentMemberProvider` when it runs and every session
+  change queues one, so the final registration always matches the latest
+  session: a slow member upsert can no longer land after a sign-out's revoke
+  and guest upsert. A failed step fails only its caller; the next one still
+  runs.
+- A failed session restore skips registration and records `lastError`; it
+  is not registered as a guest. The backend keeps the device's last
+  registration and the inbox its owner until the session is known. A stored
+  session that secure storage cannot read is already a guest upstream
+  (`StoredSessionUnreadable`).
 - The local inbox is partitioned by registration owner: the account (`guest`
   or `member:<id>`, the `localAccountKeyFor` format) the backend last
   confirmed this device's push registration for. `PushNotificationsController`

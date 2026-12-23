@@ -9,6 +9,7 @@ This document covers giving, funds, transaction history, annual statements, PDF 
 - Checkout action: `apps/mobile/lib/features/giving/application/giving_checkout_actions.dart`
   (creates the Checkout session, opens it, refreshes history only when it
   opened)
+- Statement export action: `apps/mobile/lib/features/giving/application/giving_statement_actions.dart`
 - Checkout card: `apps/mobile/lib/features/giving/presentation/widgets/giving_checkout_card.dart`
 - History page: `apps/mobile/lib/features/giving/presentation/giving_history_page.dart`
 - Annual statements: `apps/mobile/lib/features/giving/presentation/annual_statements_page.dart`
@@ -25,7 +26,21 @@ This document covers giving, funds, transaction history, annual statements, PDF 
 - Giving is donation/payment processing, not digital in-app purchase.
 - Member giving history requires `MemberSession`. `memberGivingOverviewProvider`
   reads it from `currentMemberProvider`, so a member never sees the guest view
-  while the session is restoring.
+  while the session is restoring. The giving and annual statement pages show
+  the guest view when the overview is null and do not read the session.
+- `activeGivingFundsProvider` is an autoDispose provider that follows
+  `currentMemberProvider`: it waits for session restore, refetches only when
+  the member or token changes (not on profile edits), and is dropped when no
+  checkout card shows it. `GET /member/giving/funds` is member-only, so a
+  guest gets an empty list without a request; guests see a sign-in card
+  instead of checkout.
+- `GivingCheckoutActions.startCheckout` resolves the donor when the member
+  taps, by awaiting `memberSessionProvider.future`: the request carries the
+  donor's name and email, and `currentMemberProvider` keeps the profile from
+  sign-in. A guest gets `MemberSignInRequired` without a request.
+- `GivingStatementActions.fetchExport` resolves the member with
+  `requireCurrentMember`; the export is shown only in the sheet that asked
+  for it.
 - Annual statement PDF generation and sharing must be explicit user actions.
 - Annual statement exports come from the backend statement service's exact,
   unpaginated confirmed-gift query. A `statement_stale` response requires

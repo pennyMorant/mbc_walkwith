@@ -45,7 +45,8 @@ Session owner:
   member token is still valid, then ends the session. Push registration
   follows `memberSessionProvider`, so the device re-registers as a guest
   after sign-out and as the member after sign-in without auth screens
-  re-syncing it.
+  re-syncing it. Registration calls run in order, so the revoke waits for
+  a member upsert already under way (see `notifications.md`).
 
 Current user:
 
@@ -70,9 +71,26 @@ Current user:
   sermon discussion responses, and newcomer submissions. Providers that need
   only member credentials use `currentMemberProvider` and do not depend on the
   external user id.
+- Member-only actions resolve the member when the person acts, not when the
+  screen was built: `requireCurrentMember(ref)` awaits
+  `currentMemberProvider` and throws `MemberSignInRequired` for a guest
+  (care requests, life post read and event actions, annual statement
+  export). Actions that also serve guests await `currentMemberProvider` or
+  `currentIdentityProvider` themselves (prayer requests, reading plans,
+  sermon discussion responses). Screens watch `currentMemberProvider` only
+  to choose guest or member controls and do not hand a session to actions.
+  Giving checkout awaits `memberSessionProvider.future` instead, because it
+  sends the donor's current name and email (see `giving.md`).
 - `localAccountKeyProvider` (`'guest'` or `'member:<id>'`) partitions local
   data. It selects the member id from the session directly so a read made
   right after a sign-in or sign-out already sees the new partition.
+- While `localAccountKeyProvider` reloads for a sign-in or sign-out, its
+  value is still the previous account's key. Synchronous readers use
+  `settledAccountKey(...)`, which is null while the key is loading or
+  failed, so they never show or act on the previous account's local data
+  (reading plan queued days and check-in notice, the recent played sermon,
+  the check-in sync that sends once per settled account). Async code awaits
+  `localAccountKeyProvider.future`.
 
 Current sign-in flow:
 
