@@ -48,7 +48,10 @@ Current user:
   for a guest. It resolves only after session restore finishes and changes
   only when the access token or member id changes: sign-in, sign-out, account
   switch, or token expiry. Profile edits and the startup profile check do not
-  refetch member data. A failed restore is an error, not a guest. The session
+  refetch member data. A stored session that secure storage cannot read is
+  cleared and reported, and the App starts as a guest
+  (`StoredSessionUnreadable`); any other failed restore is an error, never a
+  silent guest. The session
   it holds can carry an older profile than `memberSessionProvider`; widgets
   that show the profile watch `memberSessionProvider`.
 - `currentIdentityProvider` adds this installation's external user id and the
