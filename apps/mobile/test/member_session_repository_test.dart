@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
@@ -15,7 +17,7 @@ void main() {
       sessionStore: sessionStore,
     );
 
-    final session = await repository.restoreSession();
+    final session = (await repository.restoreSession()).session;
 
     expect(session, isNotNull);
     expect(session?.accessToken, 'debug-token');
@@ -32,7 +34,7 @@ void main() {
         sessionStore: sessionStore,
       );
 
-      final session = await repository.restoreSession();
+      final session = (await repository.restoreSession()).session;
 
       expect(session, isNull);
     },
@@ -78,6 +80,23 @@ void main() {
     expect(sessionStore.memberProfileJson, isNull);
   });
 
+  test('restores a cached session without asking the backend', () async {
+    final sessionStore = _FakeSessionStore()
+      ..accessToken = 'member-token'
+      ..memberProfileJson = jsonEncode(_memberJson);
+    final dio = _MemberSessionDio.success();
+    final repository = MemberSessionRepository(
+      apiClient: ApiClient(config: _normalConfig, dio: dio.instance),
+      sessionStore: sessionStore,
+    );
+
+    final restored = await repository.restoreSession();
+
+    expect(restored.session?.member.email, 'member@example.com');
+    expect(restored.verified, isFalse);
+    expect(dio.requestCount, 0);
+  });
+
   test(
     'clears a cached session when the backend rejects authentication',
     () async {
@@ -94,7 +113,10 @@ void main() {
         sessionStore: sessionStore,
       );
 
-      final session = await repository.restoreSession();
+      final session = await repository.verifySession(
+        'expired-token',
+        cached: _cachedSession('expired-token'),
+      );
 
       expect(session, isNull);
       expect(sessionStore.accessToken, isNull);
@@ -102,29 +124,88 @@ void main() {
     },
   );
 
-  test(
-    'uses the secured profile cache only for a transient API failure',
-    () async {
-      final sessionStore = _FakeSessionStore()
-        ..accessToken = 'member-token'
-        ..memberProfileJson = jsonEncode(_memberJson);
-      final dio = _MemberSessionDio.error(
-        statusCode: 503,
-        code: 'service_unavailable',
-        category: 'external_dependency_failed',
-      );
-      final repository = MemberSessionRepository(
-        apiClient: ApiClient(config: _normalConfig, dio: dio.instance),
-        sessionStore: sessionStore,
-      );
+  test('keeps the cached session when the backend cannot be reached', () async {
+    final sessionStore = _FakeSessionStore()
+      ..accessToken = 'member-token'
+      ..memberProfileJson = jsonEncode(_memberJson);
+    final dio = _MemberSessionDio.error(
+      statusCode: 503,
+      code: 'service_unavailable',
+      category: 'external_dependency_failed',
+    );
+    final repository = MemberSessionRepository(
+      apiClient: ApiClient(config: _normalConfig, dio: dio.instance),
+      sessionStore: sessionStore,
+    );
+    final cached = _cachedSession('member-token');
 
-      final session = await repository.restoreSession();
+    final session = await repository.verifySession(
+      'member-token',
+      cached: cached,
+    );
 
-      expect(session?.accessToken, 'member-token');
-      expect(session?.member.email, 'member@example.com');
-      expect(sessionStore.accessToken, 'member-token');
-    },
-  );
+    expect(session, same(cached));
+    expect(sessionStore.accessToken, 'member-token');
+  });
+
+  test('an unchanged canonical profile returns the cached session', () async {
+    final sessionStore = _FakeSessionStore()..accessToken = 'member-token';
+    final dio = _MemberSessionDio.success();
+    final repository = MemberSessionRepository(
+      apiClient: ApiClient(config: _normalConfig, dio: dio.instance),
+      sessionStore: sessionStore,
+    );
+    final cached = _cachedSession('member-token');
+
+    expect(
+      await repository.verifySession('member-token', cached: cached),
+      same(cached),
+    );
+  });
+
+  test('startup shows the cached member before the session check', () async {
+    final gate = Completer<void>();
+    final (container, sessionStore) = _startupContainer(
+      _MemberSessionDio.success(
+        member: {..._memberJson, 'displayName': 'Renamed Member'},
+      )..gate = gate,
+    );
+    addTearDown(container.dispose);
+
+    final session = await container.read(memberSessionProvider.future);
+    expect(session?.member.displayName, 'Member');
+
+    gate.complete();
+    await _waitUntil(
+      () =>
+          container.read(memberSessionProvider).value?.member.displayName ==
+          'Renamed Member',
+    );
+    expect(sessionStore.memberProfileJson, contains('Renamed Member'));
+  });
+
+  test('a session the backend ended signs out after startup', () async {
+    final gate = Completer<void>();
+    final (container, sessionStore) = _startupContainer(
+      _MemberSessionDio.error(
+        statusCode: 401,
+        code: 'member_session_invalid',
+        category: 'authentication_required',
+      )..gate = gate,
+    );
+    addTearDown(container.dispose);
+
+    expect(await container.read(memberSessionProvider.future), isNotNull);
+
+    gate.complete();
+    await _waitUntil(
+      () => switch (container.read(memberSessionProvider)) {
+        AsyncData(value: null) => true,
+        _ => false,
+      },
+    );
+    expect(sessionStore.accessToken, isNull);
+  });
 
   test(
     'loads the canonical profile when only a secured token exists',
@@ -136,7 +217,7 @@ void main() {
         sessionStore: sessionStore,
       );
 
-      final session = await repository.restoreSession();
+      final session = (await repository.restoreSession()).session;
 
       expect(session?.member.id, 'member-1');
       expect(sessionStore.memberProfileJson, contains('member@example.com'));
@@ -217,10 +298,10 @@ class _FakeSessionStore implements SessionStore {
 }
 
 class _MemberSessionDio {
-  _MemberSessionDio.success()
+  _MemberSessionDio.success({Map<String, Object?> member = _memberJson})
     : _statusCode = 200,
-      _response = const {
-        'data': {'member': _memberJson},
+      _response = {
+        'data': {'member': member},
         'meta': <String, Object?>{},
       } {
     _installInterceptor();
@@ -269,11 +350,17 @@ class _MemberSessionDio {
   final Map<String, Object?> _response;
   String? lastPath;
   Object? lastData;
+  int requestCount = 0;
+
+  /// Holds every response until it completes.
+  Completer<void>? gate;
 
   void _installInterceptor() {
     instance.interceptors.add(
       InterceptorsWrapper(
-        onRequest: (options, handler) {
+        onRequest: (options, handler) async {
+          requestCount += 1;
+          await gate?.future;
           lastPath = options.path;
           lastData = options.data;
           final response = Response<Object?>(
@@ -316,3 +403,38 @@ const _memberJson = <String, Object?>{
     'prayerUpdates': false,
   },
 };
+
+MemberSession _cachedSession(String accessToken) {
+  return MemberSession(
+    accessToken: accessToken,
+    member: MemberProfile.fromJson(_memberJson),
+  );
+}
+
+(ProviderContainer, _FakeSessionStore) _startupContainer(
+  _MemberSessionDio dio,
+) {
+  final sessionStore = _FakeSessionStore()
+    ..accessToken = 'member-token'
+    ..memberProfileJson = jsonEncode(_memberJson);
+  final apiClient = ApiClient(config: _normalConfig, dio: dio.instance);
+  final container = ProviderContainer(
+    overrides: [
+      apiClientProvider.overrideWithValue(apiClient),
+      memberSessionRepositoryProvider.overrideWithValue(
+        MemberSessionRepository(
+          apiClient: apiClient,
+          sessionStore: sessionStore,
+        ),
+      ),
+    ],
+  );
+  return (container, sessionStore);
+}
+
+Future<void> _waitUntil(bool Function() done) async {
+  for (var turn = 0; turn < 50 && !done(); turn += 1) {
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+  }
+  expect(done(), isTrue);
+}

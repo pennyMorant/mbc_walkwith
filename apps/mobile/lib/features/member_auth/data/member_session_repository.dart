@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_error.dart';
-import '../../../core/config/app_config.dart';
 import '../../../core/storage/session_store.dart';
+import 'member_debug_session.dart';
 import 'member_session_models.dart';
 import 'member_session_response_parser.dart';
 
@@ -112,10 +112,16 @@ class MemberSessionRepository {
     return result;
   }
 
-  Future<MemberSession?> restoreSession() async {
-    final debugSession = _debugMemberSession(apiClient.config);
+  /// Restores this device's session for startup.
+  ///
+  /// A stored token with a cached profile returns at once, without the
+  /// backend, and `verified` is false: pass it to [verifySession] afterwards.
+  /// A token without a readable profile has nothing to show yet, so it is
+  /// verified before this returns.
+  Future<({MemberSession? session, bool verified})> restoreSession() async {
+    final debugSession = debugMemberSession(apiClient.config);
     if (debugSession != null) {
-      return debugSession;
+      return (session: debugSession, verified: true);
     }
 
     final accessToken = await sessionStore.readAccessToken();
@@ -124,21 +130,29 @@ class MemberSessionRepository {
       if (rawProfile != null) {
         await sessionStore.clearMemberProfileJson();
       }
-      return null;
+      return (session: null, verified: true);
     }
 
-    MemberProfile? cachedProfile;
-    if (rawProfile != null) {
-      try {
-        final decoded = jsonDecode(rawProfile);
-        if (decoded is! Map<String, Object?>) {
-          throw const FormatException('Member profile cache is not an object.');
-        }
-        cachedProfile = MemberProfile.fromJson(decoded);
-      } catch (_) {
-        await sessionStore.clearMemberProfileJson();
-      }
+    final cachedProfile = await _readCachedProfile(rawProfile);
+    if (cachedProfile == null) {
+      return (session: await verifySession(accessToken), verified: true);
     }
+    return (
+      session: MemberSession(accessToken: accessToken, member: cachedProfile),
+      verified: false,
+    );
+  }
+
+  /// Checks [accessToken] with the backend and saves the canonical profile.
+  ///
+  /// Returns null and clears this device when the backend ended the session,
+  /// and [cached] when the backend could not be reached. A canonical profile
+  /// equal to [cached]'s returns [cached] itself, so callers can skip an
+  /// update that changes nothing.
+  Future<MemberSession?> verifySession(
+    String accessToken, {
+    MemberSession? cached,
+  }) async {
     try {
       final response = await apiClient.getJsonMapWithBearer(
         '/member/auth/me',
@@ -148,6 +162,12 @@ class MemberSessionRepository {
       final freshProfile = MemberProfile.fromJson(
         data['member'] as Map<String, Object?>,
       );
+      if (cached != null &&
+          cached.accessToken == accessToken &&
+          jsonEncode(cached.member.toJson()) ==
+              jsonEncode(freshProfile.toJson())) {
+        return cached;
+      }
       final session = MemberSession(
         accessToken: accessToken,
         member: freshProfile,
@@ -159,14 +179,28 @@ class MemberSessionRepository {
         await sessionStore.clearSession();
         return null;
       }
-      return cachedProfile == null
-          ? null
-          : MemberSession(accessToken: accessToken, member: cachedProfile);
+      return cached;
+    }
+  }
+
+  Future<MemberProfile?> _readCachedProfile(String? rawProfile) async {
+    if (rawProfile == null) {
+      return null;
+    }
+    try {
+      final decoded = jsonDecode(rawProfile);
+      if (decoded is! Map<String, Object?>) {
+        throw const FormatException('Member profile cache is not an object.');
+      }
+      return MemberProfile.fromJson(decoded);
+    } catch (_) {
+      await sessionStore.clearMemberProfileJson();
+      return null;
     }
   }
 
   Future<void> logout(MemberSession session) async {
-    if (_isDebugMemberSession(session, apiClient.config)) {
+    if (isDebugMemberSession(session, apiClient.config)) {
       await sessionStore.clearSession();
       return;
     }
@@ -227,38 +261,6 @@ class MemberSessionRepository {
       jsonEncode(session.member.toJson()),
     );
   }
-}
-
-MemberSession? _debugMemberSession(AppConfig config) {
-  if (!config.debugMemberAuthBypass) {
-    return null;
-  }
-  return MemberSession(
-    accessToken: config.debugMemberAccessToken,
-    member: const MemberProfile(
-      id: 'debug-member',
-      email: 'debug.member@mbc.local',
-      displayName: 'Debug Member',
-      phone: null,
-      address: null,
-      faithStartYear: null,
-      baptizedYear: null,
-      joinedChurchAt: null,
-      emergencyContactName: null,
-      emergencyContactPhone: null,
-      status: 'active',
-      roles: ['member'],
-      appLocale: 'en',
-      fellowshipGroupId: 'friday-fellowship',
-      notificationSettings: MemberNotificationSettings.defaults,
-    ),
-  );
-}
-
-bool _isDebugMemberSession(MemberSession session, AppConfig config) {
-  return config.debugMemberAuthBypass &&
-      session.accessToken == config.debugMemberAccessToken &&
-      session.member.id == 'debug-member';
 }
 
 String? _nullableText(String? value) {

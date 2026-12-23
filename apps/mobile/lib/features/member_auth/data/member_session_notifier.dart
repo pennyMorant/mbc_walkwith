@@ -20,13 +20,48 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
       ref.read(memberSessionRepositoryProvider);
 
   @override
-  FutureOr<MemberSession?> build() {
+  FutureOr<MemberSession?> build() async {
     final rejectedTokens = ref
         .watch(apiClientProvider)
         .rejectedAccessTokens
         .listen((token) => unawaited(expireRejectedSession(token)));
     ref.onDispose(rejectedTokens.cancel);
-    return ref.watch(memberSessionRepositoryProvider).restoreSession();
+    final repository = ref.watch(memberSessionRepositoryProvider);
+    final restored = await repository.restoreSession();
+    final session = restored.session;
+    if (session != null && !restored.verified) {
+      unawaited(_verifyRestored(repository, session));
+    }
+    return session;
+  }
+
+  /// Startup shows the cached session without waiting for the network. This
+  /// confirms it with the backend afterwards, and adopts the canonical
+  /// profile or the backend's sign-out.
+  Future<void> _verifyRestored(
+    MemberSessionRepository repository,
+    MemberSession cached,
+  ) async {
+    final buildRef = ref;
+    final MemberSession? verified;
+    try {
+      verified = await repository.verifySession(
+        cached.accessToken,
+        cached: cached,
+      );
+      // Let the restored session land in state before it is replaced.
+      await future;
+    } catch (_) {
+      // A malformed response keeps the cached session; the next member
+      // request reports the problem where it happens.
+      return;
+    }
+    if (!buildRef.mounted ||
+        identical(verified, cached) ||
+        state.value?.accessToken != cached.accessToken) {
+      return;
+    }
+    state = AsyncData(verified);
   }
 
   Future<MemberSession> login({
