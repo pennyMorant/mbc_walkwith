@@ -15,7 +15,12 @@
 - Shared media session：`apps/mobile/lib/core/media/app_media_session.dart`
 - Audio engine：`apps/mobile/lib/features/sermons/data/player/sermon_audio_engine.dart`
 - Offline audio cache：`apps/mobile/lib/features/sermons/data/local/sermon_audio_cache_manager.dart`（`main.dart` 启动时创建并加载索引）
+- Offline audio cache store：`apps/mobile/lib/features/sermons/data/local/sermon_audio_cache_store.dart`
+- Offline audio download：`apps/mobile/lib/features/sermons/data/local/sermon_audio_transfer.dart`
 - Playback session：`apps/mobile/lib/features/sermons/application/player/sermon_player_session.dart`
+- Playback state：`apps/mobile/lib/features/sermons/application/player/sermon_playback_state.dart`
+- Engine binding：`apps/mobile/lib/features/sermons/application/player/sermon_audio_engine_binding.dart`
+- Source loading：`apps/mobile/lib/features/sermons/application/player/sermon_audio_source_loader.dart`
 - Sleep timer：`apps/mobile/lib/features/sermons/application/player/sermon_sleep_timer.dart`
 - Session lifecycle：`apps/mobile/lib/features/sermons/application/player/sermon_playback_lifecycle.dart`
 
@@ -104,6 +109,7 @@ iOS 必须具备：
 
 - `flutter analyze`
 - `flutter test test/sermon_player_session_test.dart`
+- `flutter test test/sermon_player_source_loading_test.dart`
 - `flutter test test/widget_test.dart`
 - 真机/模拟器人工验证：后台播放、锁屏控制、系统暂停/继续、耳机拔出、完成后重播。
 

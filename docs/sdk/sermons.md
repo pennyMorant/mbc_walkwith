@@ -9,18 +9,26 @@ This document covers sermon listing, details, audio playback, transcripts, progr
 - DTO: `apps/mobile/lib/features/sermons/data/dto/sermon_dto.dart`
 - Discussion guide DTO: `apps/mobile/lib/features/sermons/data/dto/sermon_discussion_guide_dto.dart`
 - Repository: `apps/mobile/lib/features/sermons/data/sermons_repository.dart`
+  (providers), with `sermons_repository_contract.dart`,
+  `remote_sermons_repository.dart`, and `cached_sermons_repository.dart` beside it.
 - Discussion guide repository: `apps/mobile/lib/features/sermons/data/sermon_discussion_guide_repository.dart`
 - Discussion reply action: `apps/mobile/lib/features/sermons/application/sermon_discussion_actions.dart`
 - Progress repository: `apps/mobile/lib/features/sermons/data/sermon_progress_repository.dart`
 - Audio engine: `apps/mobile/lib/features/sermons/data/player/sermon_audio_engine.dart`
-- Offline audio cache: `apps/mobile/lib/features/sermons/data/local/sermon_audio_cache_manager.dart`.
+- Offline audio cache: `apps/mobile/lib/features/sermons/data/local/sermon_audio_cache_manager.dart`,
+  with `sermon_audio_cache_models.dart`, `sermon_audio_cache_providers.dart`,
+  `sermon_audio_cache_store.dart` (folder and `index.json`), and
+  `sermon_audio_transfer.dart` (download) beside it.
   `main.dart` creates it with the app support directory and starts loading its
   index (and removing partial downloads) before the first screen; the provider
   has no default. Files live under `<support dir>/sermon_audio/` and are
   device-wide, not per account.
 - Playback session (application layer):
   `apps/mobile/lib/features/sermons/application/player/sermon_player_session.dart`,
-  with the sleep timer, progress coordinator, and scheduler beside it. The
+  with the sleep timer, progress coordinator, scheduler, shared state
+  (`sermon_playback_state.dart`), engine binding
+  (`sermon_audio_engine_binding.dart`), and source loader
+  (`sermon_audio_source_loader.dart`) beside it. The
   session provider keeps the progress repository it first used, so the final
   position save during dispose never reads through a disposed `ref`.
 - Remote API: `apps/mobile/lib/features/sermons/data/remote/api_sermons_remote_data_source.dart`
