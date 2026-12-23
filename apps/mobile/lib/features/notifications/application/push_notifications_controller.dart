@@ -34,6 +34,9 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
   /// Guest and member upserts and the member revoke, in order.
   late final _registrations = PushRegistrationQueue(isOpen: () => ref.mounted);
 
+  /// The access token [signOutDevice] revoked, until its session ends.
+  String? _signingOutToken;
+
   PushNotificationInboxRepository get _inboxRepository =>
       ref.read(pushNotificationInboxRepositoryProvider);
 
@@ -200,8 +203,32 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     }
   }
 
+  /// Revokes [session]'s device registration, then ends the session with
+  /// [endSession]. No registration runs for [session] in between: an FCM
+  /// token refresh, a resume or a locale change while the logout is out
+  /// would register the member again after the revoke. The session change
+  /// queues the guest upsert; if [endSession] fails, the member is still
+  /// signed in and registers again.
+  Future<void> signOutDevice(
+    MemberSession session, {
+    required Future<void> Function() endSession,
+  }) async {
+    _signingOutToken = session.accessToken;
+    try {
+      await _revokeCurrentDevice(session);
+      await endSession();
+    } catch (_) {
+      // The session did not end, so the member registers again.
+      _signingOutToken = null;
+      unawaited(_syncRecordingFailure());
+      rethrow;
+    } finally {
+      _signingOutToken = null;
+    }
+  }
+
   /// Queued after any upsert under way, which could otherwise land after it.
-  Future<void> revokeCurrentDevice(MemberSession session) async {
+  Future<void> _revokeCurrentDevice(MemberSession session) async {
     if (!_pushReady) {
       return;
     }
@@ -260,6 +287,10 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     // backend and the inbox keep the last owner rather than moving a member's
     // pushes to a guest. Every caller records the error in lastError.
     final session = await ref.read(currentMemberProvider.future);
+    if (session != null && session.accessToken == _signingOutToken) {
+      // Revoked for sign-out; the guest upsert follows the session change.
+      return;
+    }
     await registrar.register(session, payload);
     state = state.copyWith(isRegistered: true, clearError: true);
   }

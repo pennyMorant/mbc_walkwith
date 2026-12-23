@@ -46,7 +46,8 @@ Session owner:
   follows `memberSessionProvider`, so the device re-registers as a guest
   after sign-out and as the member after sign-in without auth screens
   re-syncing it. Registration calls run in order, so the revoke waits for
-  a member upsert already under way (see `notifications.md`).
+  a member upsert already under way, and nothing registers the member
+  again between the revoke and the session change (see `notifications.md`).
 
 Current user:
 

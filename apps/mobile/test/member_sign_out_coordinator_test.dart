@@ -71,8 +71,12 @@ class _RecordingPushController extends PushNotificationsController {
   PushNotificationsState build() => PushNotificationsState.initial;
 
   @override
-  Future<void> revokeCurrentDevice(MemberSession session) async {
+  Future<void> signOutDevice(
+    MemberSession session, {
+    required Future<void> Function() endSession,
+  }) async {
     _log.add('revoke:${session.accessToken}');
+    await endSession();
   }
 }
 

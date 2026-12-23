@@ -111,6 +111,15 @@ This document covers system notification permission, device token registration, 
   session: a slow member upsert can no longer land after a sign-out's revoke
   and guest upsert. A failed step fails only its caller; the next one still
   runs.
+- Sign-out runs the revoke, then the logout
+  (`PushNotificationsController.signOutDevice`, called by
+  `MemberSignOutCoordinator`), then the guest upsert the session change
+  queues. Between the revoke and the session change, an upsert for the
+  signed-out member (an FCM token refresh, a resume or a locale change while
+  the logout is out) is skipped, so the backend never holds the member's
+  registration again after the revoke, even when the guest upsert then
+  fails. If the logout fails, the member is still signed in and the device
+  registers for them again.
 - A failed session restore skips registration and records `lastError`; it
   is not registered as a guest. The backend keeps the device's last
   registration and the inbox its owner until the session is known. This

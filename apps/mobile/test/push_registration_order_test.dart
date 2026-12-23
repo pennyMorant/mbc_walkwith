@@ -119,6 +119,104 @@ void main() {
     },
   );
 
+  for (final (trigger, registerAgain)
+      in <
+        (String, Future<void> Function(ProviderContainer, _FakePlatformService))
+      >[
+        (
+          'an FCM token refresh',
+          (container, platform) => platform.onTokenRefresh!('rotated-token'),
+        ),
+        (
+          'a resume',
+          (container, platform) =>
+              controller(container).refreshPermissionAndSync(),
+        ),
+        (
+          'a locale change',
+          (container, platform) => controller(container).syncCurrentSession(),
+        ),
+      ]) {
+    test('$trigger while the logout is out does not register the signed-out '
+        'member again', () async {
+      final platform = _FakePlatformService();
+      final container = await containerFor(
+        () => _HeldLogoutSessionNotifier(Future.value(_member)),
+        platform: platform,
+      );
+      final session = container.read(
+        memberSessionProvider.notifier,
+      ) as _HeldLogoutSessionNotifier;
+      await controller(container).start(_router());
+
+      final signingOut = container
+          .read(memberSignOutCoordinatorProvider)
+          .signOut();
+      await _settle();
+      expect(backend.calls, [
+        'member:start',
+        'member:done',
+        'revoke:member-token',
+      ]);
+
+      unawaited(registerAgain(container, platform));
+      await _settle();
+      expect(
+        backend.calls.last,
+        'revoke:member-token',
+        reason: 'the member stays revoked until the session ends',
+      );
+      expect(owner(container), isNull);
+
+      // Even if the guest upsert then fails, for example offline, the backend
+      // keeps no registration for the signed-out member.
+      backend.failGuestUpsert = true;
+      session.logout.complete();
+      await signingOut;
+      await _settle();
+
+      expect(backend.calls, [
+        'member:start',
+        'member:done',
+        'revoke:member-token',
+        'guest:failed',
+      ]);
+      expect(backend.registeredAs, isNull);
+    });
+  }
+
+  test(
+    'a failed logout registers the member, still signed in, again',
+    () async {
+      final container = await containerFor(
+        () => _HeldLogoutSessionNotifier(Future.value(_member)),
+      );
+      final session = container.read(
+        memberSessionProvider.notifier,
+      ) as _HeldLogoutSessionNotifier;
+      await controller(container).start(_router());
+
+      final signingOut = container
+          .read(memberSignOutCoordinatorProvider)
+          .signOut();
+      await _settle();
+      session.logout.completeError(StateError('secure storage failed'));
+      await expectLater(signingOut, throwsStateError);
+      await _settle();
+
+      expect(container.read(memberSessionProvider).value, _member);
+      expect(backend.calls, [
+        'member:start',
+        'member:done',
+        'revoke:member-token',
+        'member:start',
+        'member:done',
+      ]);
+      expect(backend.registeredAs, 'member:member-token');
+      expect(owner(container), 'member:member-1');
+    },
+  );
+
   test('a failed registration does not block the next one', () async {
     final container = await containerFor(
       () => _SessionNotifier(Future.value(_member)),
@@ -258,6 +356,21 @@ class _SessionNotifier extends ControlledMemberSessionNotifier {
   Future<void> signOut() async => adopt(null);
 }
 
+/// Holds the backend logout until the test completes [logout]; an error
+/// fails the sign-out and keeps the session, as a failed secure storage
+/// write does.
+class _HeldLogoutSessionNotifier extends ControlledMemberSessionNotifier {
+  _HeldLogoutSessionNotifier(super.restore);
+
+  final logout = Completer<void>();
+
+  @override
+  Future<void> signOut() async {
+    await logout.future;
+    adopt(null);
+  }
+}
+
 /// Records what the backend holds for this device. A member upsert can be
 /// held until the test releases it.
 class _GatedPushRepository extends PushNotificationRepository {
@@ -266,6 +379,7 @@ class _GatedPushRepository extends PushNotificationRepository {
   final calls = <String>[];
   String? registeredAs;
   bool failMemberUpsert = false;
+  bool failGuestUpsert = false;
   Completer<void>? _memberGate;
 
   Completer<void> holdMemberUpsert() => _memberGate = Completer<void>();
@@ -288,6 +402,10 @@ class _GatedPushRepository extends PushNotificationRepository {
   Future<void> upsertGuestDevice({
     required PushDeviceRegistrationPayload payload,
   }) async {
+    if (failGuestUpsert) {
+      calls.add('guest:failed');
+      throw StateError('guest upsert failed');
+    }
     registeredAs = 'guest';
     calls.add('guest');
   }
