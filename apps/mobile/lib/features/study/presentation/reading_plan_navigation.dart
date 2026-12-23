@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
-import '../../study/domain/reading_plan.dart';
-import '../../study/domain/reading_plan_session.dart';
-import '../../study/presentation/widgets/reading_plan_detail_sheet.dart';
+import '../domain/reading_plan.dart';
+import '../domain/reading_plan_session.dart';
 import 'widgets/reading_plan_catalog_sheet.dart';
+import 'widgets/reading_plan_detail_sheet.dart';
 
 Future<void> showReadingPlanCatalog(BuildContext context) async {
   await showModalBottomSheet<void>(

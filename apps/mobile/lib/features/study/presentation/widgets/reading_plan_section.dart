@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../theme/app_colors.dart';
-import '../../../mine/presentation/reading_plan_navigation.dart';
 import '../../data/reading_plan_repository.dart';
 import '../../domain/reading_plan.dart';
+import '../reading_plan_navigation.dart';
 import 'reading_plan_card.dart';
 import 'reading_plan_detail_sheet.dart';
 

@@ -6,10 +6,10 @@ import '../../../../shared/utils/app_formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
 import '../../../../shared/widgets/app_loading_state.dart';
-import '../../../study/data/reading_plan_repository.dart';
-import '../../../study/domain/reading_plan.dart';
-import '../../../study/presentation/widgets/reading_plan_sheet_states.dart';
+import '../../data/reading_plan_repository.dart';
+import '../../domain/reading_plan.dart';
 import 'reading_plan_assignment_card.dart';
+import 'reading_plan_sheet_states.dart';
 
 class ReadingPlanHistorySheet extends ConsumerWidget {
   const ReadingPlanHistorySheet({

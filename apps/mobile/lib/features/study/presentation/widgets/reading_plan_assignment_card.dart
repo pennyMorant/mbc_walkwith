@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/app_formatters.dart';
 import '../../../../shared/widgets/app_chip.dart';
-import '../../../study/domain/reading_plan.dart';
+import '../../domain/reading_plan.dart';
 
 class ReadingPlanAssignmentCard extends StatelessWidget {
   const ReadingPlanAssignmentCard({

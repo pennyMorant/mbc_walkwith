@@ -11,14 +11,14 @@ import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../../theme/app_colors.dart';
-import '../../study/application/reading_plan_actions.dart';
-import '../../study/data/reading_plan_reminder_service.dart';
-import '../../study/data/reading_plan_repository.dart';
-import '../../study/domain/reading_plan.dart';
-import '../../study/presentation/widgets/reading_plan_detail_sheet.dart';
+import '../application/reading_plan_actions.dart';
+import '../data/reading_plan_reminder_service.dart';
+import '../data/reading_plan_repository.dart';
+import '../domain/reading_plan.dart';
 import 'reading_plan_navigation.dart';
 import 'widgets/reading_plan_assignment_card.dart';
 import 'widgets/reading_plan_collection_states.dart';
+import 'widgets/reading_plan_detail_sheet.dart';
 import 'widgets/reading_plan_history_sheet.dart';
 
 class MyReadingPlansPage extends ConsumerStatefulWidget {

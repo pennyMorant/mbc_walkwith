@@ -5,8 +5,8 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
 import '../../../../shared/widgets/app_loading_state.dart';
-import '../../../study/data/reading_plan_repository.dart';
-import '../../../study/domain/reading_plan.dart';
+import '../../data/reading_plan_repository.dart';
+import '../../domain/reading_plan.dart';
 
 class ReadingPlanCatalogSheet extends ConsumerWidget {
   const ReadingPlanCatalogSheet({super.key, required this.onOpenPlan});
