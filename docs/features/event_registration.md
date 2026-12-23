@@ -111,7 +111,8 @@ App 只缓存后端返回的 canonical 报名摘要。会员专属状态按会�
   显示“离线时无法查看名额和你的报名状态”，不提供报名操作。
 
 即使 App 显示可操作，后端仍可能拒绝（名额刚被占满、设备时钟偏差）；这时显示后端
-错误并按 `nextAction: refresh` 重新读取。
+错误并按 `nextAction: refresh` 重新读取。`event_party_size_invalid` 虽然是
+`review_request`，App 也重新读取活动，因为校验用的人数上限可能在页面加载后被调低。
 
 ## Admin Web Surface Boundary
 

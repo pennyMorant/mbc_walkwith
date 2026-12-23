@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/life/application/life_post_actions.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
@@ -73,6 +74,40 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(repository.listCalls, listCallsBeforeResult + 1);
+  });
+
+  test('a party size over a maximum changed since loading refreshes the '
+      'post', () async {
+    // The backend asks to review the request, but the maximum it checked is
+    // the post's, which the detail may show from before an admin lowered it.
+    final repository = _ProjectionRepository()
+      ..updateError = const ApiError(
+        message: 'Party size exceeds the event limit.',
+        statusCode: 400,
+        code: 'event_party_size_invalid',
+        category: 'validation_error',
+        nextAction: 'review_request',
+      );
+    final container = ProviderContainer(
+      overrides: [
+        lifeRepositoryProvider.overrideWithValue(repository),
+        memberSessionOverride(_session),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(lifePostByIdProvider(_post.id), (_, _) {});
+    await container.read(lifePostByIdProvider(_post.id).future);
+    final detailCallsBefore = repository.detailCalls;
+
+    await expectLater(
+      container
+          .read(lifePostActionsProvider)
+          .updateEventRegistration(_post.id, partySize: 3),
+      throwsA(isA<ApiError>()),
+    );
+    await container.read(lifePostByIdProvider(_post.id).future);
+
+    expect(repository.detailCalls, detailCallsBefore + 1);
   });
 }
 
@@ -153,6 +188,7 @@ class _ProjectionRepository extends LifeRepository {
   int markReadCalls = 0;
   int registerCalls = 0;
   Completer<LifePost>? pendingRegistration;
+  Object? updateError;
 
   @override
   Future<List<LifePost>> getLifePosts({
@@ -207,7 +243,7 @@ class _ProjectionRepository extends LifeRepository {
     MemberSession session, {
     required int partySize,
     String? note,
-  }) => throw UnimplementedError();
+  }) async => throw updateError ?? UnimplementedError();
 
   @override
   Future<LifePost> cancelEventRegistration(

@@ -109,6 +109,9 @@ Rules:
 - Capacity and deadline enforcement belongs on the backend. A registration
   change or check-in it refuses with `nextAction: refresh` reloads the post's
   projections (`LifePostActions`), so remaining spots stay current.
+  `event_party_size_invalid` (`nextAction: review_request`) reloads them too:
+  the maximum it was checked against may have been lowered since the post
+  loaded.
 - Detail fetches must treat backend 404, `event_not_found`, or `life_post_not_found` as authoritative: delete local cached detail and return empty rather than exposing stale hidden or archived content.
 - Network-only detail failures may fall back to cached content after local visibility checks.
 - Persistent SQLite life cache stores content and each post's registration

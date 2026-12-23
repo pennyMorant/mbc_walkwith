@@ -17,7 +17,9 @@ final lifePostActionsProvider = Provider<LifePostActions>(
 /// registration change the backend refuses with `nextAction: refresh`
 /// (registration full or closed, a registration changed by a leader) also
 /// refreshes them, so the remaining spots and the member's status shown next
-/// to the message are the backend's.
+/// to the message are the backend's. So does `event_party_size_invalid`:
+/// it asks to review the request, but the maximum it was checked against is
+/// the post's, which an admin may have lowered since the post loaded.
 class LifePostActions {
   const LifePostActions(this._ref);
 
@@ -96,7 +98,8 @@ class LifePostActions {
     try {
       return await _asMember(request);
     } on ApiError catch (error) {
-      if (error.nextAction == 'refresh') {
+      if (error.nextAction == 'refresh' ||
+          error.code == 'event_party_size_invalid') {
         refreshProjections(postId: postId);
         if (postId == null) {
           _ref.invalidate(lifePostByIdProvider);
