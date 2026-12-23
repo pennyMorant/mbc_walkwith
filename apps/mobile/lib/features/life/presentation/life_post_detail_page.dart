@@ -9,11 +9,11 @@ import '../../../shared/utils/app_formatters.dart';
 import '../../../shared/widgets/app_markdown_body.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../member_auth/data/member_session_repository.dart';
+import '../application/life_post_actions.dart';
 import '../data/life_repository.dart';
 import '../domain/life_post.dart';
 import 'event_registration_error_message.dart';
 import 'life_post_action.dart';
-import 'life_post_read_controller.dart';
 import 'widgets/event_registration_card.dart';
 import 'widgets/event_registration_pending_action.dart';
 import 'widgets/life_error_view.dart';
@@ -236,7 +236,7 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
       pendingAction: EventRegistrationPendingAction.register,
       successMessage: AppLocalizations.of(context)!.eventRegistrationSuccess,
       action: () => ref
-          .read(lifeRepositoryProvider)
+          .read(lifePostActionsProvider)
           .registerForEvent(
             widget.post.id,
             session,
@@ -252,7 +252,7 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
       successMessage: AppLocalizations.of(context)!
           .eventRegistrationUpdateSuccess,
       action: () => ref
-          .read(lifeRepositoryProvider)
+          .read(lifePostActionsProvider)
           .updateEventRegistration(
             widget.post.id,
             session,
@@ -268,7 +268,7 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
       successMessage: AppLocalizations.of(context)!
           .eventRegistrationCancelSuccess,
       action: () => ref
-          .read(lifeRepositoryProvider)
+          .read(lifePostActionsProvider)
           .cancelEventRegistration(widget.post.id, session),
     );
   }
@@ -290,7 +290,6 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
     try {
       await action();
       _registrationNoteController.clear();
-      invalidateLifePostProjections(ref, postId: widget.post.id);
       if (!mounted) {
         return;
       }
@@ -336,7 +335,7 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
       }
       var didMarkRead = false;
       try {
-        await markLifePostReadAndRefresh(ref, post: post, session: session);
+        await ref.read(lifePostActionsProvider).markRead(post, session);
         didMarkRead = true;
       } catch (_) {
         // Read state is server-owned. A failed write should not interrupt reading.

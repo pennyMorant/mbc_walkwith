@@ -7,10 +7,9 @@ import '../../../app/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../member_auth/data/member_session_repository.dart';
-import '../data/life_repository.dart';
+import '../application/life_post_actions.dart';
 import '../domain/life_post.dart';
 import 'event_check_in_error_message.dart';
-import 'life_post_read_controller.dart';
 
 class EventCheckInScanPage extends ConsumerStatefulWidget {
   const EventCheckInScanPage({super.key});
@@ -91,9 +90,8 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
     await _scannerController.stop();
     try {
       final post = await ref
-          .read(lifeRepositoryProvider)
-          .checkInEventRegistrationWithCode(code, session);
-      invalidateLifePostProjections(ref, postId: post.id);
+          .read(lifePostActionsProvider)
+          .checkInWithCode(code, session);
       if (!mounted) {
         return;
       }

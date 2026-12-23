@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/platform/external_link_service.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
 import '../../../member_auth/data/member_session_repository.dart';
+import '../../application/giving_checkout_actions.dart';
 import '../../data/giving_repository.dart';
 import '../../domain/giving_checkout_amount.dart';
 import '../../domain/giving_record.dart';
@@ -159,24 +159,16 @@ class _GivingCheckoutCardState extends ConsumerState<GivingCheckoutCard> {
       _error = null;
     });
     try {
-      final checkout = await ref
-          .read(givingRepositoryProvider)
-          .createCheckoutSession(
-            session: widget.session,
-            amountCents: amountCents,
-            category: fund.code,
-            fundId: fund.id,
-          );
       final opened = await ref
-          .read(externalLinkServiceProvider)
-          .openExternalUrl(checkout.checkoutUrl);
-      if (!opened) {
-        if (mounted) {
-          setState(() => _error = l10n.givingCheckoutOpenError);
-        }
-        return;
+          .read(givingCheckoutActionsProvider)
+          .startCheckout(
+            session: widget.session,
+            fund: fund,
+            amountCents: amountCents,
+          );
+      if (!opened && mounted) {
+        setState(() => _error = l10n.givingCheckoutOpenError);
       }
-      ref.invalidate(memberGivingOverviewProvider);
     } catch (error) {
       if (mounted) {
         setState(

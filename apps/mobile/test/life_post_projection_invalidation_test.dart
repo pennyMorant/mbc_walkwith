@@ -1,10 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/features/life/application/life_post_actions.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post_list_request.dart';
-import 'package:mbc_walkwith/features/life/presentation/life_post_read_controller.dart';
 import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
 
 import 'member_session_test_support.dart';
@@ -38,6 +40,88 @@ void main() {
     expect(repository.latestCalls, latestCallsBeforeRead + 1);
     expect(repository.detailCalls, detailCallsBeforeRead + 1);
   });
+
+  testWidgets('registration finishing after the page closed still refreshes', (
+    tester,
+  ) async {
+    final repository = _ProjectionRepository();
+    final registration = Completer<LifePost>();
+    repository.pendingRegistration = registration;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          lifeRepositoryProvider.overrideWithValue(repository),
+          memberSessionOverride(_session),
+        ],
+        child: const MaterialApp(home: _RegistrationHarness()),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Register'));
+    await tester.pump();
+    expect(repository.registerCalls, 1);
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Register'), findsNothing);
+    final listCallsBeforeResult = repository.listCalls;
+
+    registration.complete(_post);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(repository.listCalls, listCallsBeforeResult + 1);
+  });
+}
+
+class _RegistrationHarness extends ConsumerWidget {
+  const _RegistrationHarness();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(lifePostsProvider);
+    return Scaffold(
+      body: Center(
+        child: FilledButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const _RegistrationPage()),
+          ),
+          child: const Text('Open'),
+        ),
+      ),
+    );
+  }
+}
+
+class _RegistrationPage extends ConsumerStatefulWidget {
+  const _RegistrationPage();
+
+  @override
+  ConsumerState<_RegistrationPage> createState() => _RegistrationPageState();
+}
+
+class _RegistrationPageState extends ConsumerState<_RegistrationPage> {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Column(
+        children: [
+          FilledButton(
+            onPressed: () => ref
+                .read(lifePostActionsProvider)
+                .registerForEvent(_post.id, _session, partySize: 1),
+            child: const Text('Register'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ProjectionHarness extends ConsumerWidget {
@@ -55,7 +139,7 @@ class _ProjectionHarness extends ConsumerWidget {
       body: Center(
         child: FilledButton(
           onPressed: () =>
-              markLifePostReadAndRefresh(ref, post: _post, session: _session),
+              ref.read(lifePostActionsProvider).markRead(_post, _session),
           child: const Text('Mark read'),
         ),
       ),
@@ -68,6 +152,8 @@ class _ProjectionRepository extends LifeRepository {
   int latestCalls = 0;
   int detailCalls = 0;
   int markReadCalls = 0;
+  int registerCalls = 0;
+  Completer<LifePost>? pendingRegistration;
 
   @override
   Future<List<LifePost>> getLifePosts({
@@ -111,7 +197,10 @@ class _ProjectionRepository extends LifeRepository {
     MemberSession session, {
     required int partySize,
     String? note,
-  }) => throw UnimplementedError();
+  }) {
+    registerCalls += 1;
+    return pendingRegistration!.future;
+  }
 
   @override
   Future<LifePost> updateEventRegistration(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/platform/external_link_service.dart';
+import 'package:mbc_walkwith/features/life/application/giving_checkout_actions.dart';
 import 'package:mbc_walkwith/features/life/data/giving_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/giving_record.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/giving_checkout_card.dart';
@@ -9,7 +10,41 @@ import 'package:mbc_walkwith/features/member_auth/data/member_session_repository
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'member_session_test_support.dart';
+
 void main() {
+  for (final opened in [true, false]) {
+    test('checkout refreshes giving history only when Stripe opened '
+        '(opened: $opened)', () async {
+      final repository = _FakeGivingRepository();
+      final container = ProviderContainer.test(
+        overrides: [
+          memberSessionOverride(_memberSession),
+          givingRepositoryProvider.overrideWithValue(repository),
+          externalLinkServiceProvider.overrideWithValue(
+            _FakeExternalLinkService(opens: opened),
+          ),
+        ],
+      );
+      container.listen(memberGivingOverviewProvider, (_, _) {});
+      await container.read(memberGivingOverviewProvider.future);
+      expect(repository.overviewCalls, 1);
+
+      final result = await container
+          .read(givingCheckoutActionsProvider)
+          .startCheckout(
+            session: _memberSession,
+            fund: (await repository.fetchActiveFunds(_memberSession)).single,
+            amountCents: 2500,
+          );
+      await container.read(memberGivingOverviewProvider.future);
+
+      expect(result, opened);
+      expect(repository.lastAmountCents, 2500);
+      expect(repository.overviewCalls, opened ? 2 : 1);
+    });
+  }
+
   testWidgets('checkout uses backend-provided giving fund allocation', (
     tester,
   ) async {
@@ -92,6 +127,7 @@ void main() {
 
 class _FakeGivingRepository implements GivingRepository {
   int? lastAmountCents;
+  int overviewCalls = 0;
   String? lastCategory;
   String? lastFundId;
 
@@ -129,6 +165,7 @@ class _FakeGivingRepository implements GivingRepository {
 
   @override
   Future<GivingOverview> fetchMemberOverview(MemberSession session) async {
+    overviewCalls += 1;
     return const GivingOverview(
       transactions: [],
       summary: GivingSummary(
@@ -155,12 +192,15 @@ class _FakeGivingRepository implements GivingRepository {
 }
 
 class _FakeExternalLinkService extends ExternalLinkService {
+  _FakeExternalLinkService({this.opens = true});
+
+  final bool opens;
   String? openedUrl;
 
   @override
   Future<bool> openExternalUrl(String? url) async {
     openedUrl = url;
-    return true;
+    return opens;
   }
 }
 
