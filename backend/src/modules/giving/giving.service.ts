@@ -131,8 +131,12 @@ export class GivingService {
     return this.repository.summarizeReconciliation(query);
   }
 
+  /**
+   * The donor is the signed-in member's canonical profile, never the
+   * request: their email becomes the Stripe receipt address.
+   */
   async createCheckoutSession(
-    userId: string,
+    donor: GivingCheckoutDonor,
     input: GivingCheckoutSessionRequest
   ) {
     if (!this.stripeProvider) {
@@ -151,8 +155,7 @@ export class GivingService {
       ? await this.requireActiveFund(input.fundId)
       : null;
     const category = fund?.code ?? input.category;
-    const donorEmail = input.donorEmail ?? null;
-    const donorName = input.donorName ?? "";
+    const { userId, displayName: donorName, email: donorEmail } = donor;
     const transaction = await this.repository.createTransaction({
       userId,
       donorName,
@@ -400,6 +403,12 @@ export class GivingService {
     ].join("\n");
   }
 }
+
+export type GivingCheckoutDonor = {
+  userId: string;
+  displayName: string;
+  email: string;
+};
 
 export type GivingServiceOptions = {
   checkoutSuccessUrl?: string;

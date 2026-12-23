@@ -104,7 +104,7 @@ App 不可以：
 
 Giving service 负责：
 
-- 创建 checkout session。
+- 创建 checkout session；捐赠人姓名和邮箱取自已登录会友的 canonical profile，不接受 App 传入（邮箱即 Stripe 收据地址）。
 - 只使用服务端配置的 checkout success/cancel URL，不接受 App 传入的跳转 URL。
 - 创建 pending gift。
 - 验证 webhook signature。

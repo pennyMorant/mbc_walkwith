@@ -124,8 +124,6 @@ class ApiGivingRepository implements GivingRepository {
         'currency': 'USD',
         'category': category,
         if (fundId != null && fundId.trim().isNotEmpty) 'fundId': fundId.trim(),
-        'donorName': session.member.displayName,
-        'donorEmail': session.member.email,
       },
       session.accessToken,
     );

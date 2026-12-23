@@ -1839,10 +1839,13 @@ Request:
   "amountCents": 5000,
   "currency": "USD",
   "category": "offering",
-  "donorName": "Grace Lee",
-  "donorEmail": "grace@example.com"
+  "fundId": "fund-offering"
 }
 ```
+
+The request has no donor fields and rejects unknown keys. The backend takes
+the donor's name and email from the signed-in member's canonical profile; the
+email is Stripe's `customer_email` receipt address.
 
 Response:
 

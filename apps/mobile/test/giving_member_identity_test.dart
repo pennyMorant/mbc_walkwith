@@ -117,25 +117,6 @@ void main() {
       expect(repository.checkoutSessions.single.accessToken, 'member-token');
     });
 
-    test('sends the donor name from the latest profile', () async {
-      // The giving page keeps the member's overview, and with it the
-      // credentials adopted at sign-in, while the profile is edited.
-      container.listen(memberGivingOverviewProvider, (_, _) {});
-      restore.complete(_member);
-      await container.read(memberGivingOverviewProvider.future);
-      session().adopt(_memberWithEditedProfile);
-      await _settle();
-
-      await container
-          .read(givingCheckoutActionsProvider)
-          .startCheckout(fund: _fund, amountCents: 2500);
-
-      expect(
-        repository.checkoutSessions.single.member.displayName,
-        'Edited Member',
-      );
-    });
-
     test('refuses a guest without a request', () async {
       restore.complete(null);
 

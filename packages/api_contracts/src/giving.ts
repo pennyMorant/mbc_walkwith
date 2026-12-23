@@ -65,13 +65,15 @@ export const givingTransactionSchema = z.object({
   createdAt: z.string()
 });
 
+/**
+ * Member checkout. The backend takes the donor's name and email from the
+ * signed-in member's canonical profile, so the request carries none.
+ */
 export const givingCheckoutSessionRequestSchema = z.object({
   amountCents: z.number().int().min(100).max(10000000),
   currency: z.string().trim().length(3).default("USD"),
   category: z.string().trim().min(1).max(80).default("offering"),
-  fundId: z.string().trim().min(1).optional(),
-  donorName: z.string().trim().max(120).optional(),
-  donorEmail: z.string().trim().email().optional()
+  fundId: z.string().trim().min(1).optional()
 }).strict();
 
 export const givingCheckoutSessionResponseSchema = z.object({

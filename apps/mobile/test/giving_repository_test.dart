@@ -44,7 +44,8 @@ void main() {
     );
   });
 
-  test('creates checkout session with backend fund allocation', () async {
+  test('creates checkout session with backend fund allocation and no donor '
+      'identity', () async {
     final dio = _GivingDio();
     final repository = ApiGivingRepository(
       apiClient: ApiClient(config: _testAppConfig, dio: dio.instance),
@@ -65,8 +66,6 @@ void main() {
       'currency': 'USD',
       'category': 'missions',
       'fundId': 'fund-missions',
-      'donorName': 'Member',
-      'donorEmail': 'member@example.com',
     });
   });
 

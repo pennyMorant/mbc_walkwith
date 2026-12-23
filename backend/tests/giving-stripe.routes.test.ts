@@ -29,9 +29,7 @@ describe("giving Stripe routes", () => {
       payload: {
         amountCents: 2500,
         currency: "USD",
-        category: "offering",
-        donorName: "Stripe Giver",
-        donorEmail: "stripe-giver@example.com"
+        category: "offering"
       }
     });
     expect(checkoutResponse.statusCode).toBe(200);
@@ -416,9 +414,7 @@ describe("giving Stripe routes", () => {
       payload: {
         amountCents: 3000,
         currency: "USD",
-        category: "missions",
-        donorName: "Stripe Replay",
-        donorEmail: "stripe-replay@example.com"
+        category: "missions"
       }
     });
     expect(checkoutResponse.statusCode).toBe(200);
@@ -610,9 +606,7 @@ describe("giving Stripe routes", () => {
       payload: {
         amountCents: 7500,
         currency: "USD",
-        category: "missions",
-        donorName: "ACH Giver",
-        donorEmail: "ach-giver@example.com"
+        category: "missions"
       }
     });
     expect(checkoutResponse.statusCode).toBe(200);
@@ -751,9 +745,7 @@ describe("giving Stripe routes", () => {
       payload: {
         amountCents: 4200,
         currency: "USD",
-        category: "missions",
-        donorName: "Failed ACH",
-        donorEmail: "failed-ach@example.com"
+        category: "missions"
       }
     });
     expect(checkoutResponse.statusCode).toBe(200);

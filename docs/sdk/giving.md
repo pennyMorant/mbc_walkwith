@@ -43,10 +43,12 @@ This document covers giving, funds, transaction history, annual statements, PDF 
   `reportUnlessExpected` and rethrow them for the screen to show. A report
   names only the step: no amount, fund, donor or statement year, and a file
   error loses its path, which names the statement year.
-- `GivingCheckoutActions.startCheckout` resolves the donor when the member
-  taps, by awaiting `memberSessionProvider.future`: the request carries the
-  donor's name and email, and `currentMemberProvider` keeps the profile from
-  sign-in. A guest gets `MemberSignInRequired` without a request.
+- `GivingCheckoutActions.startCheckout` resolves the member when they tap,
+  with `requireCurrentMember`; a guest gets `MemberSignInRequired` without a
+  request. The checkout request carries no donor name or email: the backend
+  takes both from the signed-in member's canonical profile, and the email is
+  Stripe's receipt address. The request schema is strict, so a client that
+  sends donor fields gets a `400`.
 - `GivingStatementActions.fetchExport` resolves the member with
   `requireCurrentMember`; the export is shown only in the sheet that asked
   for it. The annual statements page runs one export at a time: while one

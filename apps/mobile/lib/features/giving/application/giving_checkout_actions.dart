@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
-import '../../../core/identity/member_session_repository.dart';
 import '../../../core/platform/external_link_service.dart';
 import '../data/giving_repository.dart';
 import '../domain/giving_record.dart';
@@ -46,13 +45,9 @@ class GivingCheckoutActions {
     required GivingFund fund,
     required int amountCents,
   }) async {
-    // The donor name and email go with the gift, so this reads the session
-    // owner, which has the latest profile; `currentMemberProvider` keeps the
-    // profile from sign-in. Awaiting it waits for session restore.
-    final session = await _ref.read(memberSessionProvider.future);
-    if (session == null) {
-      throw const MemberSignInRequired();
-    }
+    // The backend takes the donor's name and email from the signed-in
+    // member's canonical profile; the request carries only credentials.
+    final session = await requireCurrentMember(_ref);
     final checkout = await _ref
         .read(givingRepositoryProvider)
         .createCheckoutSession(

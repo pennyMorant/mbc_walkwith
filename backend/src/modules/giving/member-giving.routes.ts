@@ -35,7 +35,17 @@ export async function registerMemberGivingRoutes(
         givingCheckoutSessionRequestSchema,
         request.body
       );
-      return ok(await service.createCheckoutSession(request.member!.id, body));
+      const member = request.member!;
+      return ok(
+        await service.createCheckoutSession(
+          {
+            userId: member.id,
+            displayName: member.displayName,
+            email: member.email
+          },
+          body
+        )
+      );
     }
   );
 

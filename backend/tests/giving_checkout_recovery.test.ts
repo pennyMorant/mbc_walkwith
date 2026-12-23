@@ -15,12 +15,10 @@ describe("giving checkout recovery", () => {
     const service = new GivingService(repository, failingStripeProvider);
 
     await expect(
-      service.createCheckoutSession("member-checkout-failure", {
+      service.createCheckoutSession(checkoutDonor("member-checkout-failure"), {
         amountCents: 2500,
         currency: "USD",
-        category: "offering",
-        donorName: "Checkout Failure",
-        donorEmail: "checkout-failure@example.com"
+        category: "offering"
       })
     ).rejects.toThrow("Stripe checkout unavailable");
 
@@ -40,7 +38,7 @@ describe("giving checkout recovery", () => {
     const service = new GivingService(repository, failingStripeProvider);
 
     await expect(
-      service.createCheckoutSession("member-missing-compensation", {
+      service.createCheckoutSession(checkoutDonor("member-missing-compensation"), {
         amountCents: 2500,
         currency: "USD",
         category: "offering"
@@ -376,6 +374,14 @@ describe("giving checkout recovery", () => {
     });
   });
 });
+
+function checkoutDonor(userId: string) {
+  return {
+    userId,
+    displayName: "Checkout Donor",
+    email: "donor@example.com"
+  };
+}
 
 const failingStripeProvider: StripeGivingProvider = {
   async createCheckoutSession() {

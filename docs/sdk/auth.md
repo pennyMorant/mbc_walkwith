@@ -80,14 +80,13 @@ Current user:
   screen was built: `requireCurrentMember(ref)` awaits
   `currentMemberProvider` and throws `MemberSignInRequired` for a guest
   (care requests, life post read and event actions, group applications,
-  course enrollment, serving responses, annual statement export). Actions
+  course enrollment, serving responses, giving checkout, annual statement
+  export). Actions
   that also serve guests await `currentMemberProvider` or
   `currentIdentityProvider` themselves (prayer requests, reading plans,
   sermon discussion responses). Screens watch `currentMemberProvider` only
   to choose guest or member controls, show a loading or disabled state
-  while it loads, and do not hand a session to actions. Giving checkout
-  awaits `memberSessionProvider.future` instead, because it sends the
-  donor's current name and email (see `giving.md`).
+  while it loads, and do not hand a session to actions.
 - Data that waits on `currentMemberProvider` fails with a failed restore,
   public content included, and retrying that data alone awaits the same
   failed restore again. Retry buttons call
