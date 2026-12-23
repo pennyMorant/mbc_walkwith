@@ -221,7 +221,7 @@ int _myCourseCount(AsyncValue<List<CourseLearning>> coursesAsync) {
         data: (courses) => courses,
         orElse: () => const <CourseLearning>[],
       )
-      .where((course) => course.myEnrollmentStatus != 'cancelled')
+      .where((course) => !course.isEnrollmentCancelled)
       .length;
 }
 

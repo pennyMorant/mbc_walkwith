@@ -180,24 +180,15 @@ class CourseLearningCard extends StatelessWidget {
   }
 
   String _actionLabel(AppLocalizations l10n) {
-    switch (course.myEnrollmentStatus) {
-      case null:
-        return l10n.courseEnrollAction;
-      case 'submitted':
-        return l10n.courseSubmittedAction;
-      case 'enrolled':
-        return l10n.courseEnrolledAction;
-      case 'waitlisted':
-        return l10n.courseWaitlistedAction;
-      case 'cancelled':
-        return course.canEnroll
-            ? l10n.courseEnrollAction
-            : l10n.courseCancelledAction;
-      case 'completed':
-        return l10n.courseCompletedAction;
-      default:
-        return l10n.commonStatusUnknownLabel;
-    }
+    return switch (course.myEnrollmentStatus) {
+      null => l10n.courseEnrollAction,
+      CourseEnrollmentStatus.submitted => l10n.courseSubmittedAction,
+      CourseEnrollmentStatus.enrolled => l10n.courseEnrolledAction,
+      CourseEnrollmentStatus.waitlisted => l10n.courseWaitlistedAction,
+      CourseEnrollmentStatus.cancelled =>
+        course.canEnroll ? l10n.courseEnrollAction : l10n.courseCancelledAction,
+      CourseEnrollmentStatus.completed => l10n.courseCompletedAction,
+    };
   }
 }
 
@@ -231,12 +222,11 @@ class _CourseMeta extends StatelessWidget {
 
 String _statusLabel(AppLocalizations l10n, CourseLearning course) {
   return switch (course.status) {
-    'draft' => l10n.courseStatusDraft,
-    'closed' => l10n.courseStatusClosed,
-    'in_progress' => l10n.courseStatusInProgress,
-    'open' => l10n.courseStatusOpen,
-    'completed' => l10n.courseStatusCompleted,
-    'archived' => l10n.courseStatusArchived,
-    _ => l10n.commonStatusUnknownLabel,
+    CourseStatus.draft => l10n.courseStatusDraft,
+    CourseStatus.closed => l10n.courseStatusClosed,
+    CourseStatus.inProgress => l10n.courseStatusInProgress,
+    CourseStatus.open => l10n.courseStatusOpen,
+    CourseStatus.completed => l10n.courseStatusCompleted,
+    CourseStatus.archived => l10n.courseStatusArchived,
   };
 }

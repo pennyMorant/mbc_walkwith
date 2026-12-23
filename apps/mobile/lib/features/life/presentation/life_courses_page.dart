@@ -156,7 +156,7 @@ class _LifeCoursesPageState extends ConsumerState<LifeCoursesPage> {
 
   CourseLearning? _findContinueCourse(List<CourseLearning> courses) {
     for (final course in courses) {
-      if (course.isEnrolled && course.myEnrollmentStatus != 'completed') {
+      if (course.isLearning) {
         return course;
       }
     }

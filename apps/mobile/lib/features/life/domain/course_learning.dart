@@ -1,3 +1,22 @@
+import 'visibility_level.dart';
+
+export 'visibility_level.dart';
+
+/// `courseLessonStatusSchema` in `packages/api_contracts`.
+enum CourseLessonStatus { scheduled, published, completed }
+
+/// `courseStatusSchema` in `packages/api_contracts`.
+enum CourseStatus { draft, open, closed, inProgress, completed, archived }
+
+/// `courseEnrollmentStatusSchema` in `packages/api_contracts`.
+enum CourseEnrollmentStatus {
+  submitted,
+  enrolled,
+  waitlisted,
+  cancelled,
+  completed,
+}
+
 class CourseLesson {
   const CourseLesson({
     required this.id,
@@ -14,7 +33,7 @@ class CourseLesson {
   final String title;
   final String description;
   final DateTime? startsAt;
-  final String status;
+  final CourseLessonStatus status;
   final int position;
 }
 
@@ -42,19 +61,27 @@ class CourseLearning {
   final String teacherName;
   final String location;
   final String scheduleText;
-  final String visibility;
-  final String status;
+  final VisibilityLevel visibility;
+  final CourseStatus status;
   final int? capacity;
   final int enrolledCount;
   final int lessonCount;
-  final String? myEnrollmentStatus;
+  final CourseEnrollmentStatus? myEnrollmentStatus;
   final int myCompletedLessonCount;
   final List<CourseLesson> lessons;
 
   bool get isEnrolled =>
-      myEnrollmentStatus == 'enrolled' || myEnrollmentStatus == 'completed';
+      myEnrollmentStatus == CourseEnrollmentStatus.enrolled ||
+      myEnrollmentStatus == CourseEnrollmentStatus.completed;
+
+  bool get isEnrollmentCancelled =>
+      myEnrollmentStatus == CourseEnrollmentStatus.cancelled;
+
+  /// Enrolled and not finished yet: a course the member can continue.
+  bool get isLearning => myEnrollmentStatus == CourseEnrollmentStatus.enrolled;
 
   bool get canEnroll =>
-      (myEnrollmentStatus == null || myEnrollmentStatus == 'cancelled') &&
-      (status == 'open' || status == 'in_progress');
+      (myEnrollmentStatus == null ||
+          myEnrollmentStatus == CourseEnrollmentStatus.cancelled) &&
+      (status == CourseStatus.open || status == CourseStatus.inProgress);
 }

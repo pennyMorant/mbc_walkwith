@@ -1,23 +1,43 @@
+import '../../../../core/api/wire_enum.dart';
 import '../../domain/course_learning.dart';
 import 'course_learning_json_reader.dart';
+import 'visibility_level_wire.dart';
 
-const _courseStatuses = {
-  'draft',
-  'open',
-  'closed',
-  'in_progress',
-  'completed',
-  'archived',
+const courseStatusWire = WireEnum(CourseStatus.values, _courseStatusWireName);
+
+String _courseStatusWireName(CourseStatus status) => switch (status) {
+  CourseStatus.draft => 'draft',
+  CourseStatus.open => 'open',
+  CourseStatus.closed => 'closed',
+  CourseStatus.inProgress => 'in_progress',
+  CourseStatus.completed => 'completed',
+  CourseStatus.archived => 'archived',
 };
-const _courseLessonStatuses = {'scheduled', 'published', 'completed'};
-const _courseEnrollmentStatuses = {
-  'submitted',
-  'enrolled',
-  'waitlisted',
-  'cancelled',
-  'completed',
+
+const courseLessonStatusWire = WireEnum(
+  CourseLessonStatus.values,
+  _lessonStatusWireName,
+);
+
+String _lessonStatusWireName(CourseLessonStatus status) => switch (status) {
+  CourseLessonStatus.scheduled => 'scheduled',
+  CourseLessonStatus.published => 'published',
+  CourseLessonStatus.completed => 'completed',
 };
-const _courseVisibilities = {'public', 'members', 'group', 'private'};
+
+const courseEnrollmentStatusWire = WireEnum(
+  CourseEnrollmentStatus.values,
+  _enrollmentStatusWireName,
+);
+
+String _enrollmentStatusWireName(CourseEnrollmentStatus status) =>
+    switch (status) {
+      CourseEnrollmentStatus.submitted => 'submitted',
+      CourseEnrollmentStatus.enrolled => 'enrolled',
+      CourseEnrollmentStatus.waitlisted => 'waitlisted',
+      CourseEnrollmentStatus.cancelled => 'cancelled',
+      CourseEnrollmentStatus.completed => 'completed',
+    };
 
 class CourseLessonDto {
   const CourseLessonDto({
@@ -39,7 +59,7 @@ class CourseLessonDto {
       title: readCourseString(json, 'title', allowEmpty: false),
       description: readCourseString(json, 'description'),
       startsAt: readNullableCourseDateTime(json, 'startsAt'),
-      status: readCourseEnum(json, 'status', _courseLessonStatuses),
+      status: courseLessonStatusWire.read(json, 'status'),
       position: readCourseNonNegativeInt(json, 'position'),
     );
   }
@@ -49,7 +69,7 @@ class CourseLessonDto {
   final String title;
   final String description;
   final DateTime? startsAt;
-  final String status;
+  final CourseLessonStatus status;
   final int position;
 
   CourseLesson toDomain() {
@@ -97,10 +117,9 @@ class CourseLearningDto {
     );
     final capacity = readNullableCourseCapacity(json, 'capacity');
     final enrolledCount = readCourseNonNegativeInt(json, 'enrolledCount');
-    final enrollmentStatus = readNullableCourseEnum(
+    final enrollmentStatus = courseEnrollmentStatusWire.readNullable(
       json,
       'myEnrollmentStatus',
-      _courseEnrollmentStatuses,
     );
     if (lessonCount != lessons.length) {
       throw const FormatException('lessonCount must match lessons.');
@@ -114,8 +133,8 @@ class CourseLearningDto {
       throw const FormatException('enrolledCount must not exceed capacity.');
     }
     if (completedLessonCount != 0 &&
-        enrollmentStatus != 'enrolled' &&
-        enrollmentStatus != 'completed') {
+        enrollmentStatus != CourseEnrollmentStatus.enrolled &&
+        enrollmentStatus != CourseEnrollmentStatus.completed) {
       throw const FormatException(
         'Only enrolled or completed enrollments can hold progress.',
       );
@@ -127,8 +146,8 @@ class CourseLearningDto {
       teacherName: readCourseString(json, 'teacherName'),
       location: readCourseString(json, 'location'),
       scheduleText: readCourseString(json, 'scheduleText'),
-      visibility: readCourseEnum(json, 'visibility', _courseVisibilities),
-      status: readCourseEnum(json, 'status', _courseStatuses),
+      visibility: visibilityLevelWire.read(json, 'visibility'),
+      status: courseStatusWire.read(json, 'status'),
       capacity: capacity,
       enrolledCount: enrolledCount,
       lessonCount: lessonCount,
@@ -144,12 +163,12 @@ class CourseLearningDto {
   final String teacherName;
   final String location;
   final String scheduleText;
-  final String visibility;
-  final String status;
+  final VisibilityLevel visibility;
+  final CourseStatus status;
   final int? capacity;
   final int enrolledCount;
   final int lessonCount;
-  final String? myEnrollmentStatus;
+  final CourseEnrollmentStatus? myEnrollmentStatus;
   final int myCompletedLessonCount;
   final List<CourseLessonDto> lessons;
 

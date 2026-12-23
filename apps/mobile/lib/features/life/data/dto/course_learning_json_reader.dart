@@ -22,33 +22,6 @@ String readCourseString(
   return value;
 }
 
-String readCourseEnum(
-  Map<String, Object?> json,
-  String key,
-  Set<String> values,
-) {
-  final value = readCourseString(json, key, allowEmpty: false);
-  if (!values.contains(value)) {
-    throw FormatException('$key is not supported.');
-  }
-  return value;
-}
-
-String? readNullableCourseEnum(
-  Map<String, Object?> json,
-  String key,
-  Set<String> values,
-) {
-  final value = json[key];
-  if (value == null) {
-    return null;
-  }
-  if (value is! String || !values.contains(value)) {
-    throw FormatException('$key must be null or a supported string.');
-  }
-  return value;
-}
-
 int readCourseNonNegativeInt(Map<String, Object?> json, String key) {
   final value = json[key];
   if (value is! int || value < 0) {

@@ -39,6 +39,8 @@ void main() {
       find.text('Grupo de compañerismo con un nombre largo'),
       findsOneWidget,
     );
+    expect(find.text('1 clase'), findsOneWidget);
+    expect(find.text('2 clases'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -119,5 +121,38 @@ const _groups = <MinistryGroup>[
   ),
 ];
 
-const _courses = <CourseLearning>[];
+const _courses = <CourseLearning>[
+  CourseLearning(
+    id: 'course-enrolled',
+    title: 'Fundamentos',
+    description: '',
+    teacherName: '',
+    location: '',
+    scheduleText: '',
+    visibility: VisibilityLevel.members,
+    status: CourseStatus.open,
+    capacity: null,
+    enrolledCount: 1,
+    lessonCount: 1,
+    myEnrollmentStatus: CourseEnrollmentStatus.enrolled,
+    myCompletedLessonCount: 0,
+    lessons: [],
+  ),
+  CourseLearning(
+    id: 'course-cancelled',
+    title: 'Discipulado',
+    description: '',
+    teacherName: '',
+    location: '',
+    scheduleText: '',
+    visibility: VisibilityLevel.members,
+    status: CourseStatus.open,
+    capacity: null,
+    enrolledCount: 1,
+    lessonCount: 1,
+    myEnrollmentStatus: CourseEnrollmentStatus.cancelled,
+    myCompletedLessonCount: 0,
+    lessons: [],
+  ),
+];
 const _serving = <ServingAssignment>[];

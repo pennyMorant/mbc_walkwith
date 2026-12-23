@@ -4,6 +4,7 @@ import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/life/data/course_repository.dart';
+import 'package:mbc_walkwith/features/life/domain/course_learning.dart';
 
 void main() {
   test('anonymous course catalog uses the public API contract', () async {
@@ -20,7 +21,7 @@ void main() {
     final dio = _CourseDio(responseData: _courseEnvelope);
     final courses = await _repository(dio).getCourses(_memberSession);
 
-    expect(courses.single.myEnrollmentStatus, 'enrolled');
+    expect(courses.single.myEnrollmentStatus, CourseEnrollmentStatus.enrolled);
     expect(dio.requests.single.authorization, 'Bearer member-token');
   });
 
@@ -44,7 +45,7 @@ void main() {
     final course = await _repository(dio)
         .getCourse('public-foundations', _memberSession);
 
-    expect(course.myEnrollmentStatus, 'enrolled');
+    expect(course.myEnrollmentStatus, CourseEnrollmentStatus.enrolled);
     expect(dio.requests.single.authorization, 'Bearer member-token');
   });
 

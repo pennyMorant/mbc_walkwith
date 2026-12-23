@@ -12,22 +12,91 @@ import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
 void main() {
-  testWidgets('course card does not present unknown statuses as enrollment', (
+  testWidgets('course card labels every course status', (tester) async {
+    const labels = {
+      CourseStatus.draft: 'Draft',
+      CourseStatus.open: 'Open',
+      CourseStatus.closed: 'Closed',
+      CourseStatus.inProgress: 'In progress',
+      CourseStatus.completed: 'Completed',
+      CourseStatus.archived: 'Archived',
+    };
+    expect(labels.keys, unorderedEquals(CourseStatus.values));
+
+    for (final entry in labels.entries) {
+      await tester.pumpWidget(
+        _localizedApp(
+          child: CourseLearningCard(
+            course: _course(status: entry.key),
+            isSubmitting: false,
+            onEnroll: () {},
+          ),
+        ),
+      );
+
+      for (final label in labels.values) {
+        expect(
+          find.text(label),
+          label == entry.value ? findsOneWidget : findsNothing,
+          reason: '${entry.key.name} shows $label',
+        );
+      }
+    }
+  });
+
+  testWidgets('course card action follows the enrollment status', (
     tester,
   ) async {
+    final actions = <CourseEnrollmentStatus?, (String, bool)>{
+      null: ('Enroll', true),
+      CourseEnrollmentStatus.submitted: ('Submitted', false),
+      CourseEnrollmentStatus.enrolled: ('Enrolled', false),
+      CourseEnrollmentStatus.waitlisted: ('Waitlisted', false),
+      CourseEnrollmentStatus.cancelled: ('Enroll', true),
+      CourseEnrollmentStatus.completed: ('Completed', false),
+    };
+    expect(
+      actions.keys.nonNulls,
+      unorderedEquals(CourseEnrollmentStatus.values),
+    );
+
+    for (final entry in actions.entries) {
+      await tester.pumpWidget(
+        _localizedApp(
+          child: CourseLearningCard(
+            course: _course(
+              status: CourseStatus.open,
+              myEnrollmentStatus: entry.key,
+            ),
+            isSubmitting: false,
+            onEnroll: () {},
+          ),
+        ),
+      );
+
+      final (label, enabled) = entry.value;
+      final button = tester.widget<ButtonStyleButton>(
+        find.ancestor(
+          of: find.text(label),
+          matching: find.bySubtype<ButtonStyleButton>(),
+        ),
+      );
+      expect(button.onPressed != null, enabled, reason: '${entry.key}');
+    }
+
     await tester.pumpWidget(
       _localizedApp(
         child: CourseLearningCard(
-          course: _unknownCourse,
+          course: _course(
+            status: CourseStatus.closed,
+            myEnrollmentStatus: CourseEnrollmentStatus.cancelled,
+          ),
           isSubmitting: false,
           onEnroll: () {},
         ),
       ),
     );
-
-    expect(find.text('Unknown status'), findsNWidgets(2));
-    expect(find.text('Enroll'), findsNothing);
-    expect(find.text('requires_review'), findsNothing);
+    expect(find.text('Cancelled'), findsOneWidget);
   });
 
   testWidgets('discipleship card labels statuses and hides cancelled paths', (
@@ -102,22 +171,27 @@ Widget _localizedApp({required Widget child}) {
   );
 }
 
-const _unknownCourse = CourseLearning(
-  id: 'course_unknown_status',
-  title: 'Foundations',
-  description: 'Member class.',
-  teacherName: 'Pastor',
-  location: 'Room 101',
-  scheduleText: 'Sunday',
-  visibility: 'members',
-  status: 'requires_review',
-  capacity: null,
-  enrolledCount: 0,
-  lessonCount: 4,
-  myEnrollmentStatus: 'requires_review',
-  myCompletedLessonCount: 0,
-  lessons: [],
-);
+CourseLearning _course({
+  required CourseStatus status,
+  CourseEnrollmentStatus? myEnrollmentStatus,
+}) {
+  return CourseLearning(
+    id: 'course_${status.name}',
+    title: 'Foundations',
+    description: 'Member class.',
+    teacherName: 'Pastor',
+    location: 'Room 101',
+    scheduleText: 'Sunday',
+    visibility: VisibilityLevel.members,
+    status: status,
+    capacity: null,
+    enrolledCount: 0,
+    lessonCount: 4,
+    myEnrollmentStatus: myEnrollmentStatus,
+    myCompletedLessonCount: 0,
+    lessons: const [],
+  );
+}
 
 DiscipleshipAssignment _discipleshipAssignment({
   required String id,
