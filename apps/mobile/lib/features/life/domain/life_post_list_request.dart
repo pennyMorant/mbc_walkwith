@@ -6,6 +6,7 @@ class LifePostListRequest {
     this.query,
     this.from,
     this.to,
+    this.memberStateRequired = false,
   });
 
   final int limit;
@@ -14,6 +15,12 @@ class LifePostListRequest {
   final String? query;
   final DateTime? from;
   final DateTime? to;
+
+  /// The screen shows the member's own state of each post, such as their
+  /// event registrations. The offline cache holds content only, so it cannot
+  /// stand in when the backend is unreachable: the request fails instead of
+  /// showing posts without that state.
+  final bool memberStateRequired;
 
   bool get isDefault =>
       limit == 20 &&
@@ -48,11 +55,13 @@ class LifePostListRequest {
             loadAll == other.loadAll &&
             query == other.query &&
             from == other.from &&
-            to == other.to;
+            to == other.to &&
+            memberStateRequired == other.memberStateRequired;
   }
 
   @override
-  int get hashCode => Object.hash(limit, offset, loadAll, query, from, to);
+  int get hashCode =>
+      Object.hash(limit, offset, loadAll, query, from, to, memberStateRequired);
 
   LifePostListRequest page(int nextOffset) => LifePostListRequest(
     limit: limit,
@@ -61,5 +70,6 @@ class LifePostListRequest {
     query: query,
     from: from,
     to: to,
+    memberStateRequired: memberStateRequired,
   );
 }

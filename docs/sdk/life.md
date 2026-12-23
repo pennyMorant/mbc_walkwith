@@ -86,6 +86,11 @@ Rules:
   cached post; a read or read receipt replaces it only when its request was
   sent after the last registration response for that post arrived, so a slow
   read never brings back the state the member just changed.
+- A list that shows the member's own state sets
+  `LifePostListRequest.memberStateRequired` (my registrations). The
+  content-only cache cannot stand in for it, so when the backend cannot be
+  reached the request fails and the screen offers a retry instead of showing
+  an empty list.
 - DTO/envelope contract failures never use offline fallback. A malformed 200
   response must remain visible as a data-contract failure.
 - Member care response parsing follows the same strict boundary: malformed
@@ -137,6 +142,9 @@ Rules:
   `GET /life/bulletin/latest?from=<iso>&to=<iso>` or its authenticated member
   equivalent. The backend selects the highest-priority current-week bulletin;
   the App must not infer it from a truncated general feed or show an older week.
+  When the backend cannot be reached the cached bulletin for that week stands
+  in; with none cached the request fails, so the hero shows an error and a
+  retry rather than "nothing published".
 - Public life content may be cached; member-only or group-only content must respect visibility rules before use.
   The cache stores status and visibility as contract wire names and reads them
   strictly: a damaged row throws instead of becoming a public post. Offline

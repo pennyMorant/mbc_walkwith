@@ -50,6 +50,9 @@ class CachedLifeRepository extends LifeRepository {
         stack,
         context: 'loading life posts',
       );
+      if (request.memberStateRequired) {
+        rethrow;
+      }
       final cachedDtos = await localDataSource.fetchLifePosts(request: request);
       final visibleCachedDtos = cachedDtos
           .where((post) => _isVisibleForSession(post, session))
@@ -141,7 +144,13 @@ class CachedLifeRepository extends LifeRepository {
           .where((post) => _isVisibleForSession(post, session))
           .map((post) => _memberPosts.postFor(session, post.id) ?? post)
           .map((post) => post.toDomain());
-      return selectLatestLifeBulletin(visiblePosts);
+      final cached = selectLatestLifeBulletin(visiblePosts);
+      if (cached == null) {
+        // Nothing cached is not "no bulletin this week": the backend never
+        // answered, so the failure shows.
+        rethrow;
+      }
+      return cached;
     }
   }
 
