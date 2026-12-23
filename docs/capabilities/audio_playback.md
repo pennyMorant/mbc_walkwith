@@ -14,6 +14,7 @@
 - iOS background mode：`apps/mobile/ios/Runner/Info.plist`
 - Shared media session：`apps/mobile/lib/core/media/app_media_session.dart`
 - Audio engine：`apps/mobile/lib/features/sermons/data/player/sermon_audio_engine.dart`
+- Offline audio cache：`apps/mobile/lib/features/sermons/data/local/sermon_audio_cache_manager.dart`（`main.dart` 启动时创建并加载索引）
 - Playback session：`apps/mobile/lib/features/sermons/application/player/sermon_player_session.dart`
 - Sleep timer：`apps/mobile/lib/features/sermons/application/player/sermon_sleep_timer.dart`
 - Session lifecycle：`apps/mobile/lib/features/sermons/application/player/sermon_playback_lifecycle.dart`
