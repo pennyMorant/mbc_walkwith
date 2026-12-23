@@ -1,7 +1,18 @@
+import '../../../../core/api/wire_enum.dart';
 import '../../domain/giving_record.dart';
 import 'giving_json_reader.dart';
 
-const _fundStatuses = {'draft', 'active', 'paused', 'archived'};
+const givingFundStatusWire = WireEnum(
+  GivingFundStatus.values,
+  _fundStatusWireName,
+);
+
+String _fundStatusWireName(GivingFundStatus status) => switch (status) {
+  GivingFundStatus.draft => 'draft',
+  GivingFundStatus.active => 'active',
+  GivingFundStatus.paused => 'paused',
+  GivingFundStatus.archived => 'archived',
+};
 
 class GivingFundDto {
   const GivingFundDto({
@@ -20,7 +31,7 @@ class GivingFundDto {
       code: readGivingString(json, 'code', allowEmpty: false),
       name: readGivingString(json, 'name', allowEmpty: false),
       description: readGivingString(json, 'description', defaultValue: ''),
-      status: readGivingEnum(json, 'status', _fundStatuses),
+      status: givingFundStatusWire.read(json, 'status'),
       targetAmountCents: readNullableGivingNonNegativeInt(
         json,
         'targetAmountCents',
@@ -33,7 +44,7 @@ class GivingFundDto {
   final String code;
   final String name;
   final String description;
-  final String status;
+  final GivingFundStatus status;
   final int? targetAmountCents;
   final int sort;
 
@@ -53,7 +64,7 @@ List<GivingFund> readActiveGivingFunds(Map<String, Object?> response) {
     readGivingData(response),
     'items',
   ).map(GivingFundDto.fromJson).toList(growable: false);
-  if (funds.any((fund) => fund.status != 'active')) {
+  if (funds.any((fund) => fund.status != GivingFundStatus.active)) {
     throw const FormatException(
       'Active giving funds response contains an inactive fund.',
     );

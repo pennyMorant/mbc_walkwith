@@ -2,7 +2,18 @@ import '../../../../core/api/wire_enum.dart';
 import '../../domain/giving_record.dart';
 import 'giving_json_reader.dart';
 
-const _transactionStatuses = {'pending', 'succeeded', 'failed', 'refunded'};
+const givingTransactionStatusWire = WireEnum(
+  GivingTransactionStatus.values,
+  _transactionStatusWireName,
+);
+
+String _transactionStatusWireName(GivingTransactionStatus status) =>
+    switch (status) {
+      GivingTransactionStatus.pending => 'pending',
+      GivingTransactionStatus.succeeded => 'succeeded',
+      GivingTransactionStatus.failed => 'failed',
+      GivingTransactionStatus.refunded => 'refunded',
+    };
 
 const givingStatementStatusWire = WireEnum(
   GivingStatementStatus.values,
@@ -38,7 +49,7 @@ class GivingTransactionDto {
         defaultValue: 'USD',
       ),
       category: readGivingString(json, 'category', allowEmpty: false),
-      status: readGivingEnum(json, 'status', _transactionStatuses),
+      status: givingTransactionStatusWire.read(json, 'status'),
       givenAt: readGivingDateTime(json, 'givenAt'),
     );
   }
@@ -47,7 +58,7 @@ class GivingTransactionDto {
   final int amountCents;
   final String currency;
   final String category;
-  final String status;
+  final GivingTransactionStatus status;
   final DateTime givenAt;
 
   GivingTransaction toDomain() => GivingTransaction(

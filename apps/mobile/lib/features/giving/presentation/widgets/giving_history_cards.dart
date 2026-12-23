@@ -121,12 +121,14 @@ String _displayCategory(AppLocalizations l10n, String category) {
       .join(' ');
 }
 
-String _givingTransactionStatusLabel(AppLocalizations l10n, String status) {
+String _givingTransactionStatusLabel(
+  AppLocalizations l10n,
+  GivingTransactionStatus status,
+) {
   return switch (status) {
-    'pending' => l10n.givingStatusPendingLabel,
-    'succeeded' => l10n.givingStatusSucceededLabel,
-    'failed' => l10n.givingStatusFailedLabel,
-    'refunded' => l10n.givingStatusRefundedLabel,
-    _ => l10n.commonStatusUnknownLabel,
+    GivingTransactionStatus.pending => l10n.givingStatusPendingLabel,
+    GivingTransactionStatus.succeeded => l10n.givingStatusSucceededLabel,
+    GivingTransactionStatus.failed => l10n.givingStatusFailedLabel,
+    GivingTransactionStatus.refunded => l10n.givingStatusRefundedLabel,
   };
 }

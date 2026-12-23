@@ -4,6 +4,8 @@ import 'package:mbc_walkwith/features/giving/data/dto/giving_fund_dto.dart';
 import 'package:mbc_walkwith/features/giving/data/dto/giving_record_dto.dart';
 import 'package:mbc_walkwith/features/giving/domain/giving_record.dart';
 
+import 'wire_enum_checks.dart';
+
 void main() {
   group('giving DTO boundary', () {
     test('maps valid financial responses without fallback values', () {
@@ -72,17 +74,62 @@ void main() {
       );
     });
 
+    test('maps every transaction status in the contract', () {
+      const statuses = {
+        'pending': GivingTransactionStatus.pending,
+        'succeeded': GivingTransactionStatus.succeeded,
+        'failed': GivingTransactionStatus.failed,
+        'refunded': GivingTransactionStatus.refunded,
+      };
+      expectWireContract(givingTransactionStatusWire, statuses);
+
+      for (final entry in statuses.entries) {
+        final transaction = GivingTransactionDto.fromJson({
+          ..._transactionJson,
+          'status': entry.key,
+        }).toDomain();
+        expect(transaction.status, entry.value);
+      }
+    });
+
     test('rejects a transaction with a missing identity or invalid status', () {
       expect(
         () => GivingTransactionDto.fromJson({..._transactionJson, 'id': ''}),
         throwsFormatException,
       );
-      expect(
-        () => GivingTransactionDto.fromJson({
+      expectRejectsInvalidWireValues(
+        (value) => GivingTransactionDto.fromJson({
           ..._transactionJson,
-          'status': 'complete',
+          'status': value,
         }),
-        throwsFormatException,
+      );
+    });
+
+    test('maps every fund status and reads only active funds', () {
+      const statuses = {
+        'draft': GivingFundStatus.draft,
+        'active': GivingFundStatus.active,
+        'paused': GivingFundStatus.paused,
+        'archived': GivingFundStatus.archived,
+      };
+      expectWireContract(givingFundStatusWire, statuses);
+
+      for (final entry in statuses.entries) {
+        final fund = {..._fundJson, 'status': entry.key};
+        expect(GivingFundDto.fromJson(fund).toDomain().status, entry.value);
+        List<GivingFund> read() => readActiveGivingFunds({
+          'data': {
+            'items': [fund],
+          },
+        });
+        if (entry.value == GivingFundStatus.active) {
+          expect(read().single.status, GivingFundStatus.active);
+        } else {
+          expect(read, throwsFormatException, reason: entry.key);
+        }
+      }
+      expectRejectsInvalidWireValues(
+        (value) => GivingFundDto.fromJson({..._fundJson, 'status': value}),
       );
     });
 

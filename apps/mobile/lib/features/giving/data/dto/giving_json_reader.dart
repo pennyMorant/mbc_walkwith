@@ -31,18 +31,6 @@ String readGivingString(
   return value;
 }
 
-String readGivingEnum(
-  Map<String, Object?> json,
-  String key,
-  Set<String> values,
-) {
-  final value = readGivingString(json, key, allowEmpty: false);
-  if (!values.contains(value)) {
-    throw FormatException('$key has an unsupported value.');
-  }
-  return value;
-}
-
 bool readGivingBool(Map<String, Object?> json, String key) {
   final value = json[key];
   if (value is! bool) {

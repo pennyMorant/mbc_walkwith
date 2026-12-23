@@ -35,26 +35,39 @@ void main() {
     expect(find.textContaining('376300'), findsNothing);
   });
 
-  testWidgets('giving transaction card labels unknown statuses explicitly', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _localizedApp(
-        child: GivingTransactionCard(
-          transaction: GivingTransaction(
-            id: 'giving-unknown-status',
-            amountCents: 1200,
-            currency: 'USD',
-            category: 'general',
-            status: 'requires_review',
-            givenAt: DateTime.utc(2026, 1, 4),
+  testWidgets('giving transaction card labels every status', (tester) async {
+    const labels = {
+      GivingTransactionStatus.pending: 'Pending',
+      GivingTransactionStatus.succeeded: 'Succeeded',
+      GivingTransactionStatus.failed: 'Failed',
+      GivingTransactionStatus.refunded: 'Refunded',
+    };
+    expect(labels.keys, unorderedEquals(GivingTransactionStatus.values));
+
+    for (final entry in labels.entries) {
+      await tester.pumpWidget(
+        _localizedApp(
+          child: GivingTransactionCard(
+            transaction: GivingTransaction(
+              id: 'giving-${entry.key.name}',
+              amountCents: 1200,
+              currency: 'USD',
+              category: 'general',
+              status: entry.key,
+              givenAt: DateTime.utc(2026, 1, 4),
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    expect(find.text('Unknown status'), findsOneWidget);
-    expect(find.text('Succeeded'), findsNothing);
+      for (final label in labels.values) {
+        expect(
+          find.text(label),
+          label == entry.value ? findsOneWidget : findsNothing,
+          reason: '${entry.key.name} shows $label',
+        );
+      }
+    }
   });
 
   testWidgets('giving transaction fallback category follows locale', (
@@ -69,7 +82,7 @@ void main() {
             amountCents: 1200,
             currency: 'USD',
             category: '',
-            status: 'succeeded',
+            status: GivingTransactionStatus.succeeded,
             givenAt: DateTime.utc(2026, 1, 4),
           ),
         ),

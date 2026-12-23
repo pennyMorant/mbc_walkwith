@@ -1,3 +1,6 @@
+/// `givingTransactionStatusSchema` in `packages/api_contracts`.
+enum GivingTransactionStatus { pending, succeeded, failed, refunded }
+
 class GivingTransaction {
   const GivingTransaction({
     required this.id,
@@ -12,7 +15,7 @@ class GivingTransaction {
   final int amountCents;
   final String currency;
   final String category;
-  final String status;
+  final GivingTransactionStatus status;
   final DateTime givenAt;
 }
 
@@ -69,6 +72,9 @@ class GivingOverview {
   final List<GivingStatement> statements;
 }
 
+/// `givingFundStatusSchema` in `packages/api_contracts`.
+enum GivingFundStatus { draft, active, paused, archived }
+
 class GivingFund {
   const GivingFund({
     required this.id,
@@ -84,7 +90,7 @@ class GivingFund {
   final String code;
   final String name;
   final String description;
-  final String status;
+  final GivingFundStatus status;
   final int? targetAmountCents;
   final int sort;
 }

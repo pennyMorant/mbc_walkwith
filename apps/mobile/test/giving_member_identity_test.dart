@@ -234,7 +234,7 @@ const _fund = GivingFund(
   code: 'general',
   name: 'General',
   description: 'Synthetic fund.',
-  status: 'active',
+  status: GivingFundStatus.active,
   targetAmountCents: null,
   sort: 1,
 );

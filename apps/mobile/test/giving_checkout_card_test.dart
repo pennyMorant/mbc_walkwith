@@ -136,7 +136,7 @@ class _FakeGivingRepository implements GivingRepository {
         code: 'benevolence',
         name: 'Benevolence',
         description: 'Care fund.',
-        status: 'active',
+        status: GivingFundStatus.active,
         targetAmountCents: null,
         sort: 1,
       ),

@@ -136,7 +136,7 @@ class _HistoryGivingRepository implements GivingRepository {
         code: 'offering',
         name: 'General Offering',
         description: '',
-        status: 'active',
+        status: GivingFundStatus.active,
         targetAmountCents: null,
         sort: 0,
       ),
