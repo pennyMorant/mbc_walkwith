@@ -50,11 +50,14 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
     object per App and `initialize` replaces the push notification tap
     handler. Each notification names its own Android icon and iOS
     presentation.
-  - `ReadingPlanReminderController.rescheduleOnStart` runs once per App start
-    (`WalkWithApp`, after the first frame). A reminder that is on is
-    scheduled again, which brings back a schedule the device dropped and
-    picks up a new time zone; one that is off is left alone. Failures are
-    reported only.
+  - `ReadingPlanReminderController.rescheduleIfEnabled` runs at App start
+    (`WalkWithApp`, after the first frame), on each return to the foreground
+    and when the device language changes (`didChangeLocales`). A reminder
+    that is on is scheduled again, which brings back a schedule the device
+    dropped and picks up the current time zone and language, also for a
+    member who travels without a cold start; one that is off is left alone.
+    Scheduling the same notification id replaces it, so repeated calls are
+    harmless. Failures are reported only.
   - The controller resolves the notification title and body itself, in the
     language the App shows, through `appLocalizationsResolverProvider`
     (`apps/mobile/lib/core/platform/platform_localizations.dart`); the card

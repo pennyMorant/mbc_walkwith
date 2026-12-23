@@ -34,9 +34,7 @@ class _WalkWithAppState extends ConsumerState<WalkWithApp>
         ref.read(pushNotificationsControllerProvider.notifier).start(_router),
       );
       ref.read(readingPlanCheckinSyncProvider);
-      unawaited(
-        ref.read(readingPlanReminderProvider.notifier).rescheduleOnStart(),
-      );
+      _rescheduleReminder();
     });
   }
 
@@ -58,6 +56,8 @@ class _WalkWithAppState extends ConsumerState<WalkWithApp>
             .refreshPermissionAndSync(),
       );
       unawaited(ref.read(readingPlanCheckinSyncProvider).sendQueued());
+      // The member may be back in another time zone without a cold start.
+      _rescheduleReminder();
     }
   }
 
@@ -68,6 +68,14 @@ class _WalkWithAppState extends ConsumerState<WalkWithApp>
       ref
           .read(pushNotificationsControllerProvider.notifier)
           .syncCurrentSession(),
+    );
+    // The reminder text is in the App's language, which follows the device.
+    _rescheduleReminder();
+  }
+
+  void _rescheduleReminder() {
+    unawaited(
+      ref.read(readingPlanReminderProvider.notifier).rescheduleIfEnabled(),
     );
   }
 

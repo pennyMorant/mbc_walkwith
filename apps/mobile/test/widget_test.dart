@@ -61,11 +61,13 @@ part 'widget_test_harness.dart';
 part 'widget_sermon_checks.dart';
 part 'widget_life_checks.dart';
 part 'widget_member_auth_checks.dart';
+part 'widget_reminder_checks.dart';
 
 void main() {
   registerLifeWidgetChecks();
   registerMemberAuthWidgetChecks();
   registerSermonWidgetChecks();
+  registerReminderWidgetChecks();
 
   testWidgets('shows the core tabs in default locale', (tester) async {
     final harness = await _testApp();
@@ -80,25 +82,6 @@ void main() {
     expect(find.text('Life'), findsOneWidget);
     expect(find.text('Mine'), findsOneWidget);
     expect(find.text('Bible'), findsWidgets);
-  });
-
-  testWidgets('App start schedules a reminder that is on again', (
-    tester,
-  ) async {
-    final scheduler = _RecordingReminderScheduler();
-    final harness = await _testApp(
-      sharedPreferencesValues: {'reading_plan_reminder_enabled_v1': true},
-      providerOverrides: [
-        readingPlanReminderSchedulerProvider.overrideWithValue(scheduler),
-      ],
-    );
-    addTearDown(harness.close);
-    await tester.runAsync(harness.seedBible);
-
-    await tester.pumpWidget(harness.widget);
-    await _pumpUntilFound(tester, find.text('Bible'));
-
-    expect(scheduler.scheduled, ['7:30 Daily reading reminder']);
   });
 
   testWidgets('navigates to sermons and life tabs', (tester) async {
@@ -506,22 +489,4 @@ void main() {
     expect(after, greaterThan(before));
     expect(changedScale, after);
   });
-}
-
-class _RecordingReminderScheduler implements ReadingPlanReminderScheduler {
-  final scheduled = <String>[];
-
-  @override
-  Future<void> scheduleDaily({
-    required int hour,
-    required int minute,
-    required String title,
-    required String body,
-    required String payload,
-  }) async {
-    scheduled.add('$hour:$minute $title');
-  }
-
-  @override
-  Future<void> cancel() async {}
 }

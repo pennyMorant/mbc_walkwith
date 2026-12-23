@@ -119,7 +119,7 @@ void main() {
     ]);
   });
 
-  group('at App start', () {
+  group('rescheduling (App start, foreground, language change)', () {
     test('a reminder that is on is scheduled again', () async {
       final (container, _, scheduler) = await _setUp({
         'reading_plan_reminder_enabled_v1': true,
@@ -129,7 +129,7 @@ void main() {
 
       await container
           .read(readingPlanReminderProvider.notifier)
-          .rescheduleOnStart();
+          .rescheduleIfEnabled();
 
       expect(scheduler.calls, ['schedule 6:45 $_englishText']);
     });
@@ -141,7 +141,7 @@ void main() {
 
       await container
           .read(readingPlanReminderProvider.notifier)
-          .rescheduleOnStart();
+          .rescheduleIfEnabled();
 
       expect(scheduler.calls, isEmpty);
     });
@@ -154,13 +154,13 @@ void main() {
 
       await container
           .read(readingPlanReminderProvider.notifier)
-          .rescheduleOnStart();
+          .rescheduleIfEnabled();
 
       expect(container.read(readingPlanReminderProvider).enabled, isTrue);
       expect(prefs.getBool('reading_plan_reminder_enabled_v1'), isTrue);
       expect(
         _reporter(container).recentReports.single.context,
-        'rescheduling the reading plan reminder at App start',
+        'rescheduling the reading plan reminder',
       );
     });
   });

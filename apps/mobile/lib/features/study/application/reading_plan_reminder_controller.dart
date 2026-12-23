@@ -21,7 +21,7 @@ final readingPlanReminderProvider =
 /// reported, and is rethrown so the screen tells the member.
 ///
 /// The notification text is in the language the App shows when it is
-/// scheduled, so every schedule, including the one at App start, uses the
+/// scheduled, so every schedule, including [rescheduleIfEnabled], uses the
 /// current language.
 class ReadingPlanReminderController
     extends Notifier<ReadingPlanReminderSettings> {
@@ -52,11 +52,17 @@ class ReadingPlanReminderController
     }
   }
 
-  /// Schedules a reminder that is on again, once per App start. The device
-  /// can lose it (an App update on iOS, a force stop on Android) and keeps
-  /// the time zone it was scheduled in. Nothing shows a failure here, so it
-  /// is only reported.
-  Future<void> rescheduleOnStart() async {
+  /// Schedules a reminder that is on again; one that is off is left alone.
+  ///
+  /// `WalkWithApp` calls it at App start, on each return to the foreground
+  /// and when the device language changes. The device can lose the reminder
+  /// (an App update on iOS, a force stop on Android) and keeps the time zone
+  /// and text it was scheduled with, so a member who travels or changes
+  /// language without a cold start still gets it at the chosen time in the
+  /// current zone and language. Scheduling the same notification again
+  /// replaces it, so extra calls are harmless. Nothing shows a failure here,
+  /// so it is only reported.
+  Future<void> rescheduleIfEnabled() async {
     final settings = state;
     if (!settings.enabled) {
       return;
@@ -68,7 +74,7 @@ class ReadingPlanReminderController
       errorReporter.report(
         error,
         stack,
-        context: 'rescheduling the reading plan reminder at App start',
+        context: 'rescheduling the reading plan reminder',
       );
     }
   }
