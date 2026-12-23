@@ -1541,6 +1541,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get eventRegistrationCheckInLocked => '已签到的报名只能由同工修改。';
 
   @override
+  String get eventRequestRetry => '暂时无法完成，请检查网络连接后重试。';
+
+  @override
+  String get eventRegistrationFailed => '报名操作未能完成，请重试。';
+
+  @override
+  String get eventCheckInFailed => '签到未能完成，请重试或联系同工。';
+
+  @override
+  String get eventCheckInNotOpenYet => '签到尚未开始，请在活动开始前不久再扫描。';
+
+  @override
+  String get eventCheckInWindowClosed => '这个活动的签到已结束，请联系同工。';
+
+  @override
+  String get eventCheckInNotAllowed => '这个报名目前无法签到，请联系同工。';
+
+  @override
   String get eventRegistrationSuccess => '报名成功。';
 
   @override
@@ -3687,6 +3705,24 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get eventRegistrationCheckInLocked => '已签到的报名只能由同工修改。';
 
   @override
+  String get eventRequestRetry => '暂时无法完成，请检查网络连接后重试。';
+
+  @override
+  String get eventRegistrationFailed => '报名操作未能完成，请重试。';
+
+  @override
+  String get eventCheckInFailed => '签到未能完成，请重试或联系同工。';
+
+  @override
+  String get eventCheckInNotOpenYet => '签到尚未开始，请在活动开始前不久再扫描。';
+
+  @override
+  String get eventCheckInWindowClosed => '这个活动的签到已结束，请联系同工。';
+
+  @override
+  String get eventCheckInNotAllowed => '这个报名目前无法签到，请联系同工。';
+
+  @override
   String get eventRegistrationSuccess => '报名成功。';
 
   @override
@@ -5831,6 +5867,24 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get eventRegistrationCheckInLocked => '已簽到的報名只能由同工修改。';
+
+  @override
+  String get eventRequestRetry => '暫時無法完成，請檢查網路連線後重試。';
+
+  @override
+  String get eventRegistrationFailed => '報名操作未能完成，請重試。';
+
+  @override
+  String get eventCheckInFailed => '簽到未能完成，請重試或聯絡同工。';
+
+  @override
+  String get eventCheckInNotOpenYet => '簽到尚未開始，請在活動開始前不久再掃描。';
+
+  @override
+  String get eventCheckInWindowClosed => '這個活動的簽到已結束，請聯絡同工。';
+
+  @override
+  String get eventCheckInNotAllowed => '這個報名目前無法簽到，請聯絡同工。';
 
   @override
   String get eventRegistrationSuccess => '報名成功。';

@@ -80,7 +80,7 @@ void main() {
     await tester.tap(find.text('Register'));
     await tester.pumpAndSettle();
 
-    expect(find.text('This event is no longer available.'), findsOneWidget);
+    expect(find.text(_registrationFailed), findsOneWidget);
     expect(contexts(), ['registering for an event']);
   });
 
@@ -98,7 +98,7 @@ void main() {
       await tester.ensureVisible(find.text(label));
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
-      expect(find.text('This event is no longer available.'), findsOneWidget);
+      expect(find.text(_registrationFailed), findsOneWidget);
       ScaffoldMessenger.of(tester.element(find.text(label)))
           .hideCurrentSnackBar();
       await tester.pumpAndSettle();
@@ -300,3 +300,5 @@ void main() {
 
 const _lifeActionError =
     'This action could not be completed. Please try again.';
+const _registrationFailed =
+    'Your registration could not be completed. Please try again.';

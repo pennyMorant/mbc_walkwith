@@ -162,17 +162,19 @@ Event service 负责：
 
 ## Error Model
 
-稳定错误：
+稳定错误（`backend/src/modules/life/event_registration_errors.ts`）：
 
 - `event_not_found`
 - `event_not_open`
-- `authentication_required`
-- `permission_denied`
 - `event_capacity_full`
 - `event_party_size_invalid`
-- `already_registered`
 - `registration_not_found`
-- `check_in_not_allowed`
+- `check_in_not_allowed`：已签到的报名不能由会友修改或取消；会友签到在签到窗口外时
+  `evidence.reason` 为 `before_window` 或 `after_window`。
+
+会员登录缺失或失效返回 category `authentication_required`，code 为
+`member_auth_required`、`member_session_invalid` 或 `member_account_inactive`。
+重复报名不是错误：后端返回会友现有的 active 报名。
 
 ## Main Logic Chain
 
@@ -209,7 +211,10 @@ tap register
 - 后端报名写入幂等。
 - 会友报名/修改/取消和管理员创建/调整/签到有审计。
 - 失败错误有 next action。
-- App 只按稳定错误码显示本地化报名/签到提示；未知 API message 不直接暴露给用户。
+- App 按稳定错误码显示本地化报名/签到提示，登录缺失或失效按 category
+  `authentication_required` 提示登录；无响应、非后端错误体或 `retryable` 失败提示重试；
+  其他后端错误显示后端 message（`ApiError.userMessage`）；App 自身错误只显示通用提示，
+  不显示异常文本。
 
 ## Related Docs
 

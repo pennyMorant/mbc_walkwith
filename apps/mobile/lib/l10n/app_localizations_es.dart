@@ -1697,7 +1697,31 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get eventRegistrationCheckInLocked =>
-      'El registro de llegada aún no está abierto.';
+      'Solo un líder puede cambiar una inscripción con asistencia registrada.';
+
+  @override
+  String get eventRequestRetry =>
+      'No se pudo completar en este momento. Revisa tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get eventRegistrationFailed =>
+      'No se pudo completar la inscripción. Inténtalo de nuevo.';
+
+  @override
+  String get eventCheckInFailed =>
+      'No se pudo registrar tu asistencia. Inténtalo de nuevo o consulta a un líder.';
+
+  @override
+  String get eventCheckInNotOpenYet =>
+      'El registro de asistencia aún no está abierto. Escanea de nuevo cerca de la hora de inicio.';
+
+  @override
+  String get eventCheckInWindowClosed =>
+      'El registro de asistencia de este evento ya cerró. Consulta a un líder.';
+
+  @override
+  String get eventCheckInNotAllowed =>
+      'No se puede registrar la asistencia de esta inscripción. Consulta a un líder.';
 
   @override
   String get eventRegistrationSuccess => 'Inscripción enviada.';

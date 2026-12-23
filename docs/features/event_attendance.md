@@ -75,7 +75,8 @@ App 展示我的报名、扫描现场二维码入口、签到状态和活动提�
 - `event_check_in_code_expired`
 - `event_check_in_code_disabled`
 - `registration_not_found`
-- `check_in_not_allowed`
+- `check_in_not_allowed`：签到窗口外时 `evidence.reason` 为 `before_window` 或
+  `after_window`，App 据此提示签到尚未开始或已经结束。
 - `event_not_found`
 - `event_not_open`
 

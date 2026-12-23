@@ -210,9 +210,18 @@ Rules:
   The prayer form shows progress instead of guest or member copy, hides the
   guest name field and keeps submit disabled; the care form keeps its care
   copy and stays disabled.
-- QR check-in shows `eventCheckInScanSignInRequired` for
-  `MemberSignInRequired` and `authentication_required`/`auth_required`, never
-  the registration sign-in copy.
+- Registration and QR check-in copy (`event_registration_error_message.dart`,
+  `event_check_in_error_message.dart`) maps the stable codes in
+  `backend/src/modules/life/event_registration_errors.ts`. A
+  `MemberSignInRequired` or a failure with category `authentication_required`
+  (`member_auth_required`, `member_session_invalid`, `member_account_inactive`)
+  asks to sign in; QR check-in uses `eventCheckInScanSignInRequired`, never the
+  registration sign-in copy. A scan refused with `check_in_not_allowed` reads
+  `evidence.reason`: `before_window` and `after_window` say check-in has not
+  opened or has closed. No answer (`network_request_failed`), an answer
+  without the backend's error body (`unexpected_response`) or a `retryable`
+  failure asks to try again; any other backend failure shows
+  `ApiError.userMessage`, and a failure in the App shows generic copy.
 - Life actions (event registration and check-in, group applications, course
   enrollment, serving responses and availability, care, prayer and newcomer
   forms) keep their user-facing message for any failure and report unexpected

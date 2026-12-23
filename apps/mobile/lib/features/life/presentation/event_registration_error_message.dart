@@ -1,23 +1,35 @@
 import '../../../core/api/api_error.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../l10n/app_localizations.dart';
+import 'event_error_fallback_message.dart';
 
+/// The message for a failed registration, registration change or
+/// cancellation. Stable codes are in `backend/src/modules/life/
+/// event_registration_errors.ts`; an expired or missing member session
+/// arrives with category `authentication_required`.
 String eventRegistrationErrorMessage(AppLocalizations l10n, Object error) {
   if (error is MemberSignInRequired) {
     return l10n.eventRegistrationSignInBody;
   }
   if (error is! ApiError) {
-    return l10n.eventRegistrationUnavailable;
+    return l10n.eventRegistrationFailed;
   }
-  return switch (error.code) {
+  if (error.isAuthenticationRequired) {
+    return l10n.eventRegistrationSignInBody;
+  }
+  final message = switch (error.code) {
     'event_not_found' => l10n.eventRegistrationUnavailable,
     'event_capacity_full' => l10n.eventRegistrationFull,
     'event_not_open' => l10n.eventRegistrationClosed,
     'event_party_size_invalid' => l10n.eventRegistrationPartySizeInvalid,
     'registration_not_found' => l10n.eventRegistrationNotFound,
     'check_in_not_allowed' => l10n.eventRegistrationCheckInLocked,
-    'authentication_required' ||
-    'auth_required' => l10n.eventRegistrationSignInBody,
-    _ => l10n.eventRegistrationUnavailable,
+    _ => null,
   };
+  return message ??
+      eventErrorFallbackMessage(
+        l10n,
+        error,
+        fallback: l10n.eventRegistrationFailed,
+      );
 }

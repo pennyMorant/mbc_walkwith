@@ -1694,6 +1694,30 @@ class AppLocalizationsEn extends AppLocalizations {
       'Checked-in registrations can only be changed by a leader.';
 
   @override
+  String get eventRequestRetry =>
+      'This could not be completed right now. Check your connection and try again.';
+
+  @override
+  String get eventRegistrationFailed =>
+      'Your registration could not be completed. Please try again.';
+
+  @override
+  String get eventCheckInFailed =>
+      'Check-in could not be completed. Please try again or ask a leader.';
+
+  @override
+  String get eventCheckInNotOpenYet =>
+      'Check-in has not opened yet. Please scan again closer to the start time.';
+
+  @override
+  String get eventCheckInWindowClosed =>
+      'Check-in for this event has closed. Please ask a leader.';
+
+  @override
+  String get eventCheckInNotAllowed =>
+      'This registration cannot be checked in. Please ask a leader.';
+
+  @override
   String get eventRegistrationSuccess => 'Registration confirmed.';
 
   @override

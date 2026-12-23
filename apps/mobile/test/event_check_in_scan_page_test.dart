@@ -116,7 +116,7 @@ void main() {
     scanner.scan('CHECK-IN-CODE');
     await tester.pumpAndSettle();
 
-    expect(find.text('This event is no longer available.'), findsOneWidget);
+    expect(find.text(_checkInFailed), findsOneWidget);
     expect(
       [for (final report in reporter.recentReports) report.context],
       ['checking in to an event with a code'],
@@ -222,6 +222,8 @@ class _CheckInLifeRepository extends FakeLifeRepository {
 }
 
 const _signInPrompt = 'Sign in before scanning an onsite check-in QR.';
+const _checkInFailed =
+    'Check-in could not be completed. Please try again or ask a leader.';
 
 /// A camera that reports the codes a test scans.
 class _FakeScannerPlatform extends MobileScannerPlatform {

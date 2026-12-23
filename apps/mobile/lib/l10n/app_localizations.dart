@@ -3034,6 +3034,42 @@ abstract class AppLocalizations {
   /// **'已签到的报名只能由同工修改。'**
   String get eventRegistrationCheckInLocked;
 
+  /// No description provided for @eventRequestRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法完成，请检查网络连接后重试。'**
+  String get eventRequestRetry;
+
+  /// No description provided for @eventRegistrationFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'报名操作未能完成，请重试。'**
+  String get eventRegistrationFailed;
+
+  /// No description provided for @eventCheckInFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'签到未能完成，请重试或联系同工。'**
+  String get eventCheckInFailed;
+
+  /// No description provided for @eventCheckInNotOpenYet.
+  ///
+  /// In zh, this message translates to:
+  /// **'签到尚未开始，请在活动开始前不久再扫描。'**
+  String get eventCheckInNotOpenYet;
+
+  /// No description provided for @eventCheckInWindowClosed.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个活动的签到已结束，请联系同工。'**
+  String get eventCheckInWindowClosed;
+
+  /// No description provided for @eventCheckInNotAllowed.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个报名目前无法签到，请联系同工。'**
+  String get eventCheckInNotAllowed;
+
   /// No description provided for @eventRegistrationSuccess.
   ///
   /// In zh, this message translates to:
