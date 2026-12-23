@@ -7,6 +7,7 @@ import '../diagnostics/app_error_reporter.dart';
 import '../diagnostics/unexpected_error_reporting.dart';
 import 'member_app_locale.dart';
 import 'member_session_repository.dart';
+import 'pending_sign_out.dart';
 
 /// The signed-in member session for the whole App, or `null` for guests.
 ///
@@ -207,9 +208,10 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
   }
 
   /// Runs [clear], which removes the stored session, before this device
-  /// signs out. A storage failure is reported and the sign-out goes on: the
-  /// stored token was revoked or rejected, so it fails its next restore,
-  /// which then clears it.
+  /// signs out. A storage failure is reported and the sign-out goes on. The
+  /// token may still be valid (a sign-out while offline), so the repository
+  /// remembers the sign-out ([PendingSignOut]): the next restore revokes the
+  /// token again and clears the session instead of restoring the member.
   Future<void> _clearStoredSession(
     Future<void> Function() clear, {
     required String context,

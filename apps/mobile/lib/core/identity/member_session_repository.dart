@@ -9,6 +9,7 @@ import 'member_debug_session.dart';
 import 'member_profile_field.dart';
 import 'member_session_models.dart';
 import 'member_session_response_parser.dart';
+import 'pending_sign_out.dart';
 import 'stored_member_session.dart';
 
 export 'member_profile_field.dart';
@@ -21,6 +22,7 @@ final memberSessionRepositoryProvider = Provider<MemberSessionRepository>((
   return MemberSessionRepository(
     apiClient: ref.watch(apiClientProvider),
     sessionStore: ref.watch(sessionStoreProvider),
+    pendingSignOut: ref.watch(pendingSignOutProvider),
   );
 });
 
@@ -28,10 +30,14 @@ class MemberSessionRepository {
   const MemberSessionRepository({
     required this.apiClient,
     required this.sessionStore,
+    this.pendingSignOut,
   });
 
   final ApiClient apiClient;
   final SessionStore sessionStore;
+
+  /// Remembers a sign-out whose stored session could not be deleted.
+  final PendingSignOut? pendingSignOut;
   static const _responseParser = MemberSessionResponseParser();
 
   Future<MemberSession> login({
@@ -43,7 +49,7 @@ class MemberSessionRepository {
       'password': password,
     });
     final session = _responseParser.sessionFromEnvelope(response);
-    await sessionStore.saveMemberSession(session);
+    await _saveSession(session);
     return session;
   }
 
@@ -55,7 +61,7 @@ class MemberSessionRepository {
     });
     final result = _responseParser.firebaseSignInFromEnvelope(response);
     if (result.session case final session?) {
-      await sessionStore.saveMemberSession(session);
+      await _saveSession(session);
     }
     return result;
   }
@@ -92,7 +98,7 @@ class MemberSessionRepository {
     });
     final result = _responseParser.registrationFromEnvelope(response);
     if (result.session case final session?) {
-      await sessionStore.saveMemberSession(session);
+      await _saveSession(session);
     }
     return result;
   }
@@ -110,7 +116,7 @@ class MemberSessionRepository {
     });
     final result = _responseParser.verificationFromEnvelope(response);
     if (result.session case final session?) {
-      await sessionStore.saveMemberSession(session);
+      await _saveSession(session);
     }
     return result;
   }
@@ -146,6 +152,12 @@ class MemberSessionRepository {
       }
       return (session: null, verified: true);
     }
+    if (pendingSignOut?.isPending ?? false) {
+      // The member signed out, but the session could not be deleted then.
+      await _revoke(accessToken);
+      await _clearSession();
+      return (session: null, verified: true);
+    }
 
     final cachedProfile = await _readCachedProfile(rawProfile);
     if (cachedProfile == null) {
@@ -162,9 +174,8 @@ class MemberSessionRepository {
   /// Returns null and clears this device when the backend ended the session,
   /// and [cached] when the backend could not be reached; without [cached], the
   /// [ApiError] is rethrown, since there is no session to keep. A canonical
-  /// profile
-  /// equal to [cached]'s returns [cached] itself, so callers can skip an
-  /// update that changes nothing.
+  /// profile equal to [cached]'s returns [cached] itself, so callers can skip
+  /// an update that changes nothing.
   Future<MemberSession?> verifySession(
     String accessToken, {
     MemberSession? cached,
@@ -225,31 +236,45 @@ class MemberSessionRepository {
   }
 
   Future<void> logout(MemberSession session) async {
-    if (isDebugMemberSession(session, apiClient.config)) {
-      await sessionStore.clearSession();
-      return;
+    if (!isDebugMemberSession(session, apiClient.config)) {
+      await _revoke(session.accessToken);
     }
+    await _clearSession();
+  }
 
+  Future<void> clearLocalSession() => _clearSession();
+
+  Future<void> persistSession(MemberSession session) => _saveSession(session);
+
+  Future<void> _revoke(String accessToken) async {
     try {
       await apiClient.postJsonMapWithBearer(
         '/member/auth/logout',
         const {},
-        session.accessToken,
+        accessToken,
       );
     } catch (_) {
-      // Signing out of this device must not depend on the backend: it still
-      // happens when the backend cannot be reached, the session already
-      // expired there, or the request fails in any other way.
+      // Signing out of this device must not depend on the backend: offline,
+      // an already expired session or any other failure still signs out.
     }
-    await sessionStore.clearSession();
   }
 
-  Future<void> clearLocalSession() {
-    return sessionStore.clearSession();
+  /// Deletes the stored session. When secure storage fails, the sign-out is
+  /// remembered ([PendingSignOut]) so no restore brings the member back, and
+  /// the error is rethrown for the caller to report.
+  Future<void> _clearSession() async {
+    try {
+      await sessionStore.clearSession();
+    } catch (_) {
+      await pendingSignOut?.remember();
+      rethrow;
+    }
+    await pendingSignOut?.forget();
   }
 
-  Future<void> persistSession(MemberSession session) {
-    return sessionStore.saveMemberSession(session);
+  Future<void> _saveSession(MemberSession session) async {
+    await sessionStore.saveMemberSession(session);
+    await pendingSignOut?.forget();
   }
 
   /// Sends only [changes], the fields the member changed; the backend keeps

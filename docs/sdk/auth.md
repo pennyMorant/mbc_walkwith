@@ -211,6 +211,13 @@ Rules:
   `MemberSessionResponseParser`; transport and secure persistence remain owned
   by `MemberSessionRepository`.
 - Do not store member profile JSON in SharedPreferences. The cached profile lives in secure storage next to the token.
+- Sign-out revokes the token on the backend when it can and then deletes the
+  stored session. When secure storage fails to delete it (for example while
+  the keychain is locked), the token may still be valid (a sign-out while
+  offline), so the repository remembers the sign-out (`PendingSignOut`, a
+  SharedPreferences flag that holds no token): the next restore revokes the
+  token again, deletes the session and starts as a guest instead of
+  restoring the member. A later sign-in ends the pending sign-out.
 - A response that answers after a sign-out or account switch does not store
   its session again: verification and profile updates write, and a terminal
   verification error clears, only while secure storage still holds that

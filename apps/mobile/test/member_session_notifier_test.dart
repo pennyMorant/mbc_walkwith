@@ -7,8 +7,17 @@ import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/session_store.dart';
+import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+late SharedPreferences _preferences;
 
 void main() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    _preferences = await SharedPreferences.getInstance();
+  });
+
   test('login adopts the issued session without another restore', () async {
     final backend = _FakeMemberBackend();
     final store = _MemorySessionStore();
@@ -105,6 +114,49 @@ void main() {
       expect(reporter.recentReports.single.context, contains('sign-out'));
     });
 
+    test(
+      'offline does not sign the member back in at the next start',
+      () async {
+        final backend = _FakeMemberBackend();
+        final store = _MemorySessionStore();
+        final reporter = LocalAppErrorReporter(logToConsole: false);
+        final container = _container(backend, store, reporter: reporter);
+        await container.read(memberSessionProvider.future);
+        await container
+            .read(memberSessionProvider.notifier)
+            .login(email: 'member@example.com', password: 'secret');
+        backend.offline = true;
+        store.clearFails = true;
+
+        await container.read(memberSessionProvider.notifier).signOut();
+
+        expect(container.read(memberSessionProvider).value, isNull);
+        expect(reporter.recentReports.single.context, contains('sign-out'));
+        // The token is still valid on the backend and still stored.
+        expect(store.accessToken, 'token-a');
+        expect(backend.validTokens, contains('token-a'));
+
+        backend.offline = false;
+        store.clearFails = false;
+        final nextStart = _container(backend, store);
+
+        expect(await nextStart.read(memberSessionProvider.future), isNull);
+        expect(store.accessToken, isNull);
+        expect(store.memberProfileJson, isNull);
+        expect(backend.revoked, ['token-a']);
+
+        // A later sign-in is restored as usual.
+        await nextStart
+            .read(memberSessionProvider.notifier)
+            .login(email: 'member@example.com', password: 'secret');
+        expect(
+          (await _container(backend, store).read(memberSessionProvider.future))
+              ?.accessToken,
+          'token-a',
+        );
+      },
+    );
+
     test('still ends a rejected session, without an uncaught error', () async {
       final backend = _FakeMemberBackend();
       final store = _MemorySessionStore()..accessToken = 'token-a';
@@ -179,6 +231,7 @@ ProviderContainer _container(
       appConfigProvider.overrideWithValue(_config),
       apiClientProvider.overrideWithValue(apiClient),
       sessionStoreProvider.overrideWithValue(store),
+      sharedPreferencesProvider.overrideWithValue(_preferences),
       if (reporter != null)
         appErrorReporterProvider.overrideWithValue(reporter),
     ],
@@ -204,8 +257,21 @@ class _FakeMemberBackend {
       InterceptorsWrapper(
         onRequest: (options, handler) {
           paths.add(options.path);
+          if (offline) {
+            handler.reject(
+              DioException.connectionError(
+                requestOptions: options,
+                reason: 'offline',
+              ),
+            );
+            return;
+          }
           final authorization = options.headers['authorization'] as String?;
           final token = authorization?.replaceFirst('Bearer ', '');
+          if (options.path == '/member/auth/logout' && token != null) {
+            validTokens.remove(token);
+            revoked.add(token);
+          }
           if (token != null &&
               (rejectedTokens.contains(token) ||
                   (options.path == '/member/auth/me' &&
@@ -228,7 +294,11 @@ class _FakeMemberBackend {
   final Dio dio = Dio(BaseOptions(baseUrl: _config.apiBaseUrl));
   final Set<String> rejectedTokens = {};
   final Set<String> validTokens = {};
+  final List<String> revoked = [];
   final List<String> paths = [];
+
+  /// No request gets an answer.
+  bool offline = false;
 
   Map<String, Object?> _responseFor(RequestOptions options) {
     switch (options.path) {
