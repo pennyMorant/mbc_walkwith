@@ -11,11 +11,11 @@ import '../../../core/identity/current_member.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
+import '../../../shared/widgets/session_restore_error_view.dart';
 import '../application/life_post_actions.dart';
 import '../domain/life_post.dart';
 import 'event_check_in_error_message.dart';
 import 'widgets/event_check_in_scanner_view.dart';
-import 'widgets/life_session_restore_error_view.dart';
 
 class EventCheckInScanPage extends ConsumerStatefulWidget {
   const EventCheckInScanPage({super.key});
@@ -62,7 +62,7 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
       ),
       body: memberAsync.when(
         loading: () => const AppLoadingState(),
-        error: (error, stackTrace) => const LifeSessionRestoreErrorView(),
+        error: (error, stackTrace) => const SessionRestoreErrorView(),
         data: (member) => member == null
             ? _SignInRequiredView(
                 onSignIn: () =>

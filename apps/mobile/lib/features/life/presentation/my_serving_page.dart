@@ -10,12 +10,12 @@ import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
+import '../../../shared/widgets/session_restore_error_view.dart';
 import '../data/serving_repository.dart';
 import '../domain/serving_assignment.dart';
 import '../domain/serving_availability.dart';
 import 'widgets/life_dashboard_support_widgets.dart';
 import 'widgets/life_error_view.dart';
-import 'widgets/life_session_restore_error_view.dart';
 import 'widgets/serving_assignment_section.dart';
 import 'widgets/serving_availability_card.dart';
 import 'widgets/serving_availability_sheet.dart';
@@ -37,7 +37,7 @@ class MyServingPage extends ConsumerWidget {
         ),
         body: memberAsync.when(
           loading: () => const AppLoadingState(),
-          error: (error, stackTrace) => const LifeSessionRestoreErrorView(),
+          error: (error, stackTrace) => const SessionRestoreErrorView(),
           data: (member) => member == null
               ? const LifeMemberSignInCard()
               : Column(

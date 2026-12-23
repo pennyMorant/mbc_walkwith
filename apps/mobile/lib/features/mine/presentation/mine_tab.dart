@@ -8,11 +8,10 @@ import '../../../core/identity/member_session_repository.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/app_settings_repository.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../shared/utils/session_retry.dart';
-import '../../../shared/widgets/app_error_state.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_unread_count_badge.dart';
 import '../../../shared/widgets/md3_expressive.dart';
+import '../../../shared/widgets/session_restore_error_view.dart';
 import '../../discipleship/presentation/widgets/mine_discipleship_card.dart';
 import '../../life/application/member_participation_provider.dart';
 import '../../notifications/application/notification_inbox_provider.dart';
@@ -83,23 +82,16 @@ class MineTab extends ConsumerWidget {
         children: [
           if (memberSession != null || isGuest)
             MemberSessionCard(session: memberSession, settings: settings)
-          // A retry restores the session again; it shows as restoring, and
-          // tapping again while it runs never starts it over.
-          else if (memberSessionAsync.hasError && !memberSessionAsync.isLoading)
-            Card(
-              child: AppErrorState(
-                title: l10n.memberSessionRestoreErrorTitle,
-                body: l10n.memberSessionRestoreErrorBody,
-                retryLabel: l10n.retryAction,
-                onRetry: () => restoreSessionAgainIfFailed(ref),
-              ),
-            )
+          // Neither member nor guest yet: the session is restoring, or its
+          // restore failed and the card offers to restore it again.
           else
             const Card(
-              key: ValueKey('mine-session-restoring'),
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: AppLoadingState(),
+              child: SessionRestoreErrorView(
+                restoring: Padding(
+                  key: ValueKey('mine-session-restoring'),
+                  padding: EdgeInsets.all(24),
+                  child: AppLoadingState(),
+                ),
               ),
             ),
           if (memberSession != null) ...[

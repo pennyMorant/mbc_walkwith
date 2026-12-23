@@ -16,14 +16,16 @@ import 'package:mbc_walkwith/features/mine/presentation/mine_tab.dart';
 import 'package:mbc_walkwith/features/mine/presentation/my_courses_page.dart';
 import 'package:mbc_walkwith/features/mine/presentation/my_groups_page.dart';
 import 'package:mbc_walkwith/shared/widgets/app_loading_state.dart';
+import 'package:mbc_walkwith/shared/widgets/session_restore_error_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'life_test_fakes.dart';
 import 'member_session_test_support.dart';
 
 /// Member-only screens show a failed session restore with a retry that
-/// restores the session again. While that restore runs they show loading,
-/// so the retry cannot be tapped again and start the restore over.
+/// restores the session again, all through [SessionRestoreErrorView]. While
+/// that restore runs they show loading, so the retry cannot be tapped again
+/// and start the restore over.
 void main() {
   for (final (name, home, retry, restoring) in [
     ('my serving', const MyServingPage(), _retry, _loading),
@@ -69,6 +71,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      // Every member-only screen says the sign-in failed, with one view.
+      expect(find.byType(SessionRestoreErrorView), findsOneWidget);
+      expect(find.text('Your sign-in could not be loaded'), findsOneWidget);
       expect(retry(), findsOneWidget);
 
       await tester.tap(retry());

@@ -13,6 +13,7 @@ import '../../../shared/widgets/app_chip.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
+import '../../../shared/widgets/session_restore_error_view.dart';
 import '../application/serving_actions.dart';
 import '../data/serving_repository.dart';
 import '../domain/serving_assignment.dart';
@@ -21,7 +22,6 @@ import 'life_action_error_message.dart';
 import 'serving_presenters.dart';
 import 'widgets/life_dashboard_support_widgets.dart';
 import 'widgets/life_error_view.dart';
-import 'widgets/life_session_restore_error_view.dart';
 import 'widgets/serving_assignment_card.dart';
 
 class ServingAssignmentDetailPage extends ConsumerStatefulWidget {
@@ -46,7 +46,7 @@ class _ServingAssignmentDetailPageState
       appBar: SecondaryAppBar(title: '', onBack: () => _goBack(context)),
       body: memberAsync.when(
         loading: () => const AppLoadingState(),
-        error: (error, stackTrace) => const LifeSessionRestoreErrorView(),
+        error: (error, stackTrace) => const SessionRestoreErrorView(),
         data: (member) {
           if (member == null) {
             return ListView(
