@@ -5,6 +5,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 import { listMeta, ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 
 type AdminPreHandler = (
@@ -23,7 +24,7 @@ export async function registerAdminAuditRoutes(
     "/v1/admin/audit-logs",
     { preHandler: permissionPreHandler("audit:read") },
     async (request) => {
-      const query = auditLogListQuerySchema.parse(request.query);
+      const query = parseRequest(auditLogListQuerySchema, request.query);
       const result = await auditService.list(query);
       return ok(
         { items: result.logs, nextCursor: result.nextCursor },

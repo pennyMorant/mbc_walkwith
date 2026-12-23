@@ -18,6 +18,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import type { DiscipleshipService } from "../../discipleship/discipleship.service.js";
 
@@ -38,7 +39,10 @@ export async function registerAdminDiscipleshipRoutes(
     "/v1/admin/discipleship/journeys",
     { preHandler: permissionPreHandler("discipleship:read") },
     async (request) => {
-      const query = discipleshipJourneyListQuerySchema.parse(request.query);
+      const query = parseRequest(
+        discipleshipJourneyListQuerySchema,
+        request.query
+      );
       return ok({ items: await service.listJourneys(query) });
     }
   );
@@ -47,7 +51,10 @@ export async function registerAdminDiscipleshipRoutes(
     "/v1/admin/discipleship/journeys",
     { preHandler: permissionPreHandler("discipleship:manage") },
     async (request) => {
-      const body = discipleshipJourneyCreateRequestSchema.parse(request.body);
+      const body = parseRequest(
+        discipleshipJourneyCreateRequestSchema,
+        request.body
+      );
       const journey = await service.createJourney(body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -64,8 +71,11 @@ export async function registerAdminDiscipleshipRoutes(
     "/v1/admin/discipleship/journeys/:journeyId",
     { preHandler: permissionPreHandler("discipleship:manage") },
     async (request) => {
-      const params = journeyParamsSchema.parse(request.params);
-      const body = discipleshipJourneyUpdateRequestSchema.parse(request.body ?? {});
+      const params = parseRequest(journeyParamsSchema, request.params);
+      const body = parseRequest(
+        discipleshipJourneyUpdateRequestSchema,
+        request.body ?? {}
+      );
       const journey = await service.updateJourney(params.journeyId, body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -82,8 +92,11 @@ export async function registerAdminDiscipleshipRoutes(
     "/v1/admin/discipleship/journeys/:journeyId/stages",
     { preHandler: permissionPreHandler("discipleship:manage") },
     async (request) => {
-      const params = journeyParamsSchema.parse(request.params);
-      const body = discipleshipStageCreateRequestSchema.parse(request.body);
+      const params = parseRequest(journeyParamsSchema, request.params);
+      const body = parseRequest(
+        discipleshipStageCreateRequestSchema,
+        request.body
+      );
       const stage = await service.createStage(params.journeyId, body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -100,7 +113,7 @@ export async function registerAdminDiscipleshipRoutes(
     "/v1/admin/discipleship/journeys/:journeyId/stages",
     { preHandler: permissionPreHandler("discipleship:read") },
     async (request) => {
-      const params = journeyParamsSchema.parse(request.params);
+      const params = parseRequest(journeyParamsSchema, request.params);
       return ok({ items: await service.listStagesForJourney(params.journeyId) });
     }
   );
@@ -109,8 +122,11 @@ export async function registerAdminDiscipleshipRoutes(
     "/v1/admin/discipleship/journeys/:journeyId/tasks",
     { preHandler: permissionPreHandler("discipleship:manage") },
     async (request) => {
-      const params = journeyParamsSchema.parse(request.params);
-      const body = discipleshipTaskCreateRequestSchema.parse(request.body);
+      const params = parseRequest(journeyParamsSchema, request.params);
+      const body = parseRequest(
+        discipleshipTaskCreateRequestSchema,
+        request.body
+      );
       const task = await service.createTask(params.journeyId, body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -127,7 +143,7 @@ export async function registerAdminDiscipleshipRoutes(
     "/v1/admin/discipleship/journeys/:journeyId/tasks",
     { preHandler: permissionPreHandler("discipleship:read") },
     async (request) => {
-      const params = journeyParamsSchema.parse(request.params);
+      const params = parseRequest(journeyParamsSchema, request.params);
       return ok({ items: await service.listTasksForJourney(params.journeyId) });
     }
   );
@@ -136,7 +152,10 @@ export async function registerAdminDiscipleshipRoutes(
     "/v1/admin/discipleship/assignments",
     { preHandler: permissionPreHandler("discipleship:read") },
     async (request) => {
-      const query = discipleshipAssignmentListQuerySchema.parse(request.query);
+      const query = parseRequest(
+        discipleshipAssignmentListQuerySchema,
+        request.query
+      );
       return ok({ items: await service.listAssignments(query) });
     }
   );
@@ -145,7 +164,10 @@ export async function registerAdminDiscipleshipRoutes(
     "/v1/admin/discipleship/assignments",
     { preHandler: permissionPreHandler("discipleship:manage") },
     async (request) => {
-      const body = discipleshipAssignmentCreateRequestSchema.parse(request.body);
+      const body = parseRequest(
+        discipleshipAssignmentCreateRequestSchema,
+        request.body
+      );
       const assignment = await service.createAssignment(body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -162,8 +184,9 @@ export async function registerAdminDiscipleshipRoutes(
     "/v1/admin/discipleship/assignments/:assignmentId/tasks/:taskId",
     { preHandler: permissionPreHandler("discipleship:manage") },
     async (request) => {
-      const params = taskProgressParamsSchema.parse(request.params);
-      const body = discipleshipTaskProgressUpdateRequestSchema.parse(
+      const params = parseRequest(taskProgressParamsSchema, request.params);
+      const body = parseRequest(
+        discipleshipTaskProgressUpdateRequestSchema,
         request.body ?? {}
       );
       const progress = await service.updateTaskProgress(

@@ -7,6 +7,7 @@ import {
 import type { FastifyInstance } from "fastify";
 
 import { ok } from "../../shared/http/api-response.js";
+import { parseRequest } from "../../shared/http/request_validation.js";
 import type { AuditService } from "../audit/audit.service.js";
 import {
   optionalMember,
@@ -22,7 +23,7 @@ export async function registerPrayerRoutes(
   auditService: AuditService
 ) {
   app.get("/v1/prayer-requests", async (request) => {
-    const query = prayerRequestListQuerySchema.parse(request.query);
+    const query = parseRequest(prayerRequestListQuerySchema, request.query);
     const requests = await service.listVisible(query);
     return ok({ items: requests });
   });
@@ -31,7 +32,7 @@ export async function registerPrayerRoutes(
     "/v1/prayer-requests",
     { preHandler: optionalMember(memberAuthService) },
     async (request) => {
-      const body = prayerRequestCreateRequestSchema.parse(request.body);
+      const body = parseRequest(prayerRequestCreateRequestSchema, request.body);
       const prayerRequest = await service.create(body, request.member?.id);
       await auditService.record({
         actorUserId: request.member?.id ?? null,
@@ -48,7 +49,10 @@ export async function registerPrayerRoutes(
     "/v1/member/prayer-requests",
     { preHandler: requireMember(memberAuthService) },
     async (request) => {
-      const query = memberPrayerRequestListQuerySchema.parse(request.query);
+      const query = parseRequest(
+        memberPrayerRequestListQuerySchema,
+        request.query
+      );
       const requests = await service.listByAuthor(request.member!.id, query);
       return ok({ items: requests });
     }
@@ -58,7 +62,10 @@ export async function registerPrayerRoutes(
     "/v1/member/prayer-requests/shared",
     { preHandler: requireMember(memberAuthService) },
     async (request) => {
-      const query = memberSharedPrayerRequestListQuerySchema.parse(request.query);
+      const query = parseRequest(
+        memberSharedPrayerRequestListQuerySchema,
+        request.query
+      );
       const requests = await service.listSharedForMember(
         request.member!.fellowshipGroupId,
         query

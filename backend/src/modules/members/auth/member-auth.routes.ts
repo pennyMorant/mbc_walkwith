@@ -11,6 +11,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 import { ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import { memberNotFound } from "../member-errors.js";
 import type { MemberService } from "../member.service.js";
@@ -37,37 +38,40 @@ export async function registerMemberAuthRoutes(
 
   app.post("/v1/member/auth/register", async (request, reply) => {
     await enforceRateLimit(request, reply, rateLimiter, "register");
-    const body = memberAuthRegisterRequestSchema.parse(request.body);
+    const body = parseRequest(memberAuthRegisterRequestSchema, request.body);
     return ok(await authService.register(body, tokenContext(request)));
   });
 
   app.post("/v1/member/auth/login", async (request, reply) => {
     await enforceRateLimit(request, reply, rateLimiter, "login");
-    const body = memberAuthLoginRequestSchema.parse(request.body);
+    const body = parseRequest(memberAuthLoginRequestSchema, request.body);
     return ok(await authService.login(body, tokenContext(request)));
   });
 
   app.post("/v1/member/auth/firebase", async (request, reply) => {
     await enforceRateLimit(request, reply, rateLimiter, "firebase");
-    const body = memberFirebaseAuthRequestSchema.parse(request.body);
+    const body = parseRequest(memberFirebaseAuthRequestSchema, request.body);
     return ok(await authService.signInWithFirebase(body, tokenContext(request)));
   });
 
   app.post("/v1/member/auth/password-reset/request", async (request, reply) => {
     await enforceRateLimit(request, reply, rateLimiter, "password_reset_request");
-    const body = memberPasswordResetRequestSchema.parse(request.body);
+    const body = parseRequest(memberPasswordResetRequestSchema, request.body);
     return ok(await authService.requestPasswordReset(body, tokenContext(request)));
   });
 
   app.post("/v1/member/auth/password-reset/confirm", async (request, reply) => {
     await enforceRateLimit(request, reply, rateLimiter, "password_reset_confirm");
-    const body = memberPasswordResetConfirmRequestSchema.parse(request.body);
+    const body = parseRequest(
+      memberPasswordResetConfirmRequestSchema,
+      request.body
+    );
     return ok(await authService.confirmPasswordReset(body));
   });
 
   app.post("/v1/member/auth/verify-code", async (request, reply) => {
     await enforceRateLimit(request, reply, rateLimiter, "verify_code");
-    const body = memberAuthVerifyCodeRequestSchema.parse(request.body);
+    const body = parseRequest(memberAuthVerifyCodeRequestSchema, request.body);
     return ok(await authService.verifyCode(body, tokenContext(request)));
   });
 
@@ -81,7 +85,10 @@ export async function registerMemberAuthRoutes(
     "/v1/member/profile",
     { preHandler: memberPreHandler },
     async (request) => {
-      const body = memberSelfUpdateRequestSchema.parse(request.body ?? {});
+      const body = parseRequest(
+        memberSelfUpdateRequestSchema,
+        request.body ?? {}
+      );
       const before = request.member!;
       const member = await memberService.updateSelf(before.id, body);
       if (!member) {

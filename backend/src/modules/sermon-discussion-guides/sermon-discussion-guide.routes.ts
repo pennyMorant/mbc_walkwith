@@ -8,6 +8,7 @@ import {
   type AnonymousWriteRateLimiter
 } from "../../shared/http/anonymous-write-rate-limiter.js";
 import { externalUserIdFromRequest } from "../../shared/http/external-user-id.js";
+import { parseRequest } from "../../shared/http/request_validation.js";
 import {
   optionalMember
 } from "../members/auth/member-auth.middleware.js";
@@ -27,7 +28,7 @@ export async function registerSermonDiscussionGuideRoutes(
   const memberPreHandler = optionalMember(memberAuthService);
 
   app.get("/v1/sermons/:sermonId/discussion-guide", async (request) => {
-    const params = sermonParamsSchema.parse(request.params);
+    const params = parseRequest(sermonParamsSchema, request.params);
     const guide = await service.getPublishedGuideForSermon(params.sermonId);
     const localized = await localizations.resolve("sermon_discussion_guide", guide.id, contentLocaleFromHeader(request.headers["accept-language"]), guide.revision);
     return ok(localized ? { ...guide, ...localized.fields } : guide);
@@ -43,8 +44,9 @@ export async function registerSermonDiscussionGuideRoutes(
         anonymousWriteRateLimiter,
         "sermon_discussion_response"
       );
-      const params = guideParamsSchema.parse(request.params);
-      const body = sermonDiscussionResponseCreateRequestSchema.parse(
+      const params = parseRequest(guideParamsSchema, request.params);
+      const body = parseRequest(
+        sermonDiscussionResponseCreateRequestSchema,
         request.body ?? {}
       );
       return ok(

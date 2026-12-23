@@ -8,6 +8,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import { bibleKnowledgeNotFound } from "../../bible-knowledge/bible-knowledge-errors.js";
 import type { BibleKnowledgeService } from "../../bible-knowledge/bible-knowledge.service.js";
@@ -29,7 +30,7 @@ export async function registerAdminBibleKnowledgeRoutes(
     "/v1/admin/bible-knowledge",
     { preHandler: permissionPreHandler("bible_knowledge:read") },
     async (request) => {
-      const query = bibleKnowledgeListQuerySchema.parse(request.query);
+      const query = parseRequest(bibleKnowledgeListQuerySchema, request.query);
       return ok({ items: await service.list(query) });
     }
   );
@@ -38,7 +39,10 @@ export async function registerAdminBibleKnowledgeRoutes(
     "/v1/admin/bible-knowledge",
     { preHandler: permissionPreHandler("bible_knowledge:update") },
     async (request) => {
-      const body = bibleKnowledgeUpsertRequestSchema.parse(request.body);
+      const body = parseRequest(
+        bibleKnowledgeUpsertRequestSchema,
+        request.body
+      );
       const entity = await service.create(body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -55,9 +59,12 @@ export async function registerAdminBibleKnowledgeRoutes(
     "/v1/admin/bible-knowledge/:entityId",
     { preHandler: permissionPreHandler("bible_knowledge:update") },
     async (request, reply) => {
-      const params = entityParamsSchema.parse(request.params);
-      const query = entityKeyQuerySchema.parse(request.query);
-      const body = bibleKnowledgeUpdateRequestSchema.parse(request.body);
+      const params = parseRequest(entityParamsSchema, request.params);
+      const query = parseRequest(entityKeyQuerySchema, request.query);
+      const body = parseRequest(
+        bibleKnowledgeUpdateRequestSchema,
+        request.body
+      );
       const key = {
         id: params.entityId,
         locale: query.locale,
@@ -95,8 +102,8 @@ export async function registerAdminBibleKnowledgeRoutes(
     "/v1/admin/bible-knowledge/:entityId",
     { preHandler: permissionPreHandler("bible_knowledge:update") },
     async (request, reply) => {
-      const params = entityParamsSchema.parse(request.params);
-      const query = entityKeyQuerySchema.parse(request.query);
+      const params = parseRequest(entityParamsSchema, request.params);
+      const query = parseRequest(entityKeyQuerySchema, request.query);
       const key = {
         id: params.entityId,
         locale: query.locale,

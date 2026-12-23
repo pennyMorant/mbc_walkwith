@@ -7,6 +7,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../shared/http/api-response.js";
+import { parseRequest } from "../../shared/http/request_validation.js";
 import type { AuditService } from "../audit/audit.service.js";
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
 import {
@@ -28,7 +29,7 @@ export async function registerCourseRoutes(
     "/v1/courses",
     { preHandler: optionalMemberPreHandler },
     async (request) => {
-      const query = courseListQuerySchema.parse(request.query);
+      const query = parseRequest(courseListQuerySchema, request.query);
       return ok({
         items: await service.listVisible(query, request.member?.id ?? null)
       });
@@ -39,7 +40,7 @@ export async function registerCourseRoutes(
     "/v1/courses/:courseId",
     { preHandler: optionalMemberPreHandler },
     async (request) => {
-      const params = courseParamsSchema.parse(request.params);
+      const params = parseRequest(courseParamsSchema, request.params);
       return ok(
         await service.getVisibleById(params.courseId, request.member?.id ?? null)
       );
@@ -56,8 +57,11 @@ export async function registerCourseRoutes(
     "/v1/courses/:courseId/enrollments",
     { preHandler: memberPreHandler },
     async (request) => {
-      const params = courseParamsSchema.parse(request.params);
-      const body = courseEnrollmentRequestSchema.parse(request.body ?? {});
+      const params = parseRequest(courseParamsSchema, request.params);
+      const body = parseRequest(
+        courseEnrollmentRequestSchema,
+        request.body ?? {}
+      );
       const attempt = await service.enroll(
         params.courseId,
         request.member!,

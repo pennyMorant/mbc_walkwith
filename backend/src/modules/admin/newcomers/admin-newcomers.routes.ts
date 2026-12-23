@@ -9,6 +9,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import {
   newcomerAuditSnapshot
@@ -32,7 +33,7 @@ export async function registerAdminNewcomerRoutes(
     "/v1/admin/newcomers",
     { preHandler: permissionPreHandler("newcomers:read") },
     async (request) => {
-      const query = newcomerListQuerySchema.parse(request.query);
+      const query = parseRequest(newcomerListQuerySchema, request.query);
       return ok({ items: await service.list(query) });
     }
   );
@@ -41,7 +42,7 @@ export async function registerAdminNewcomerRoutes(
     "/v1/admin/newcomers/:newcomerId",
     { preHandler: permissionPreHandler("newcomers:read") },
     async (request) => {
-      const params = newcomerParamsSchema.parse(request.params);
+      const params = parseRequest(newcomerParamsSchema, request.params);
       return ok(await service.getById(params.newcomerId));
     }
   );
@@ -50,8 +51,11 @@ export async function registerAdminNewcomerRoutes(
     "/v1/admin/newcomers/:newcomerId",
     { preHandler: permissionPreHandler("newcomers:manage") },
     async (request) => {
-      const params = newcomerParamsSchema.parse(request.params);
-      const body = newcomerUpdateRequestSchema.parse(request.body ?? {});
+      const params = parseRequest(newcomerParamsSchema, request.params);
+      const body = parseRequest(
+        newcomerUpdateRequestSchema,
+        request.body ?? {}
+      );
       const before = await service.getById(params.newcomerId);
       const newcomer = await service.update(params.newcomerId, body);
       await auditService.record({
@@ -70,7 +74,7 @@ export async function registerAdminNewcomerRoutes(
     "/v1/admin/newcomers/:newcomerId/follow-ups",
     { preHandler: permissionPreHandler("newcomers:read") },
     async (request) => {
-      const params = newcomerParamsSchema.parse(request.params);
+      const params = parseRequest(newcomerParamsSchema, request.params);
       return ok({ items: await service.listFollowUps(params.newcomerId) });
     }
   );
@@ -79,8 +83,11 @@ export async function registerAdminNewcomerRoutes(
     "/v1/admin/newcomers/:newcomerId/follow-ups",
     { preHandler: permissionPreHandler("newcomers:manage") },
     async (request) => {
-      const params = newcomerParamsSchema.parse(request.params);
-      const body = newcomerFollowUpCreateRequestSchema.parse(request.body ?? {});
+      const params = parseRequest(newcomerParamsSchema, request.params);
+      const body = parseRequest(
+        newcomerFollowUpCreateRequestSchema,
+        request.body ?? {}
+      );
       const followUp = await service.createFollowUp(
         params.newcomerId,
         request.adminUser

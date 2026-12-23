@@ -10,6 +10,7 @@ import {
   type AnonymousWriteRateLimiter
 } from "../../shared/http/anonymous-write-rate-limiter.js";
 import { externalUserIdFromRequest } from "../../shared/http/external-user-id.js";
+import { parseRequest } from "../../shared/http/request_validation.js";
 import type { AuditService } from "../audit/audit.service.js";
 import { newcomerExternalIdentityConflict } from "./newcomer-errors.js";
 import {
@@ -40,7 +41,7 @@ export async function registerNewcomerRoutes(
     ) {
       throw newcomerExternalIdentityConflict();
     }
-    const body = newcomerCreateRequestSchema.parse({
+    const body = parseRequest(newcomerCreateRequestSchema, {
       ...input,
       ...(headerExternalUserId
         ? { externalUserId: headerExternalUserId }

@@ -10,6 +10,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import type { CareService } from "../../care/care.service.js";
 
@@ -46,7 +47,7 @@ export async function registerAdminCareRoutes(
     "/v1/admin/care-requests",
     { preHandler: permissionPreHandler("care:read") },
     async (request) => {
-      const query = careRequestListQuerySchema.parse(request.query);
+      const query = parseRequest(careRequestListQuerySchema, request.query);
       const careRequests = await service.listForAdmin(query, request.adminUser!);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -65,8 +66,11 @@ export async function registerAdminCareRoutes(
     "/v1/admin/care-requests/:careRequestId",
     { preHandler: permissionPreHandler("care:manage") },
     async (request) => {
-      const params = careParamsSchema.parse(request.params);
-      const body = careRequestUpdateRequestSchema.parse(request.body ?? {});
+      const params = parseRequest(careParamsSchema, request.params);
+      const body = parseRequest(
+        careRequestUpdateRequestSchema,
+        request.body ?? {}
+      );
       const result = await service.updateForAdmin(
         params.careRequestId,
         body,
@@ -88,7 +92,7 @@ export async function registerAdminCareRoutes(
     "/v1/admin/care-requests/:careRequestId/follow-ups",
     { preHandler: permissionPreHandler("care:read") },
     async (request) => {
-      const params = careParamsSchema.parse(request.params);
+      const params = parseRequest(careParamsSchema, request.params);
       const followUps = await service.listFollowUpsForAdmin(
         params.careRequestId,
         request.adminUser!
@@ -113,8 +117,8 @@ export async function registerAdminCareRoutes(
     "/v1/admin/care-requests/:careRequestId/follow-ups",
     { preHandler: permissionPreHandler("care:manage") },
     async (request) => {
-      const params = careParamsSchema.parse(request.params);
-      const body = careFollowUpCreateRequestSchema.parse(request.body);
+      const params = parseRequest(careParamsSchema, request.params);
+      const body = parseRequest(careFollowUpCreateRequestSchema, request.body);
       const result = await service.createFollowUpForAdmin(
         params.careRequestId,
         request.adminUser!,

@@ -1214,7 +1214,11 @@ Rules:
 - Keep route handlers thin.
 - Put business logic in services.
 - Put SQL/ORM access in repositories.
-- Validate request bodies with schemas.
+- Validate request bodies, queries, path params and headers with schemas
+  through `parseRequest` (`backend/src/shared/http/request_validation.ts`),
+  which answers a failure with `400 validation_failed`. A plain
+  `schema.parse` is for data the server loaded or built; its failure is a
+  logged `500 internal_error`.
 - Version routes under `/v1`.
 - Add request IDs and structured logs.
 - Keep admin, finance, prayer, and giving actions audit-logged.

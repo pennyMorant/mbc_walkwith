@@ -15,6 +15,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import type { CourseService } from "../../courses/course.service.js";
 
@@ -35,7 +36,7 @@ export async function registerAdminCourseRoutes(
     "/v1/admin/courses",
     { preHandler: permissionPreHandler("courses:read") },
     async (request) => {
-      const query = courseListQuerySchema.parse(request.query);
+      const query = parseRequest(courseListQuerySchema, request.query);
       return ok({ items: await service.list(query) });
     }
   );
@@ -44,7 +45,7 @@ export async function registerAdminCourseRoutes(
     "/v1/admin/courses",
     { preHandler: permissionPreHandler("courses:manage") },
     async (request) => {
-      const body = courseUpsertRequestSchema.parse(request.body);
+      const body = parseRequest(courseUpsertRequestSchema, request.body);
       const course = await service.create(body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -61,8 +62,8 @@ export async function registerAdminCourseRoutes(
     "/v1/admin/courses/:courseId",
     { preHandler: permissionPreHandler("courses:manage") },
     async (request) => {
-      const params = courseParamsSchema.parse(request.params);
-      const body = courseUpdateRequestSchema.parse(request.body);
+      const params = parseRequest(courseParamsSchema, request.params);
+      const body = parseRequest(courseUpdateRequestSchema, request.body);
       const before = await service.getById(params.courseId);
       const course = await service.update(params.courseId, body);
       await auditService.record({
@@ -81,7 +82,7 @@ export async function registerAdminCourseRoutes(
     "/v1/admin/courses/:courseId/lessons",
     { preHandler: permissionPreHandler("courses:read") },
     async (request) => {
-      const params = courseParamsSchema.parse(request.params);
+      const params = parseRequest(courseParamsSchema, request.params);
       return ok({ items: await service.listLessons(params.courseId) });
     }
   );
@@ -90,8 +91,8 @@ export async function registerAdminCourseRoutes(
     "/v1/admin/courses/:courseId/lessons",
     { preHandler: permissionPreHandler("courses:manage") },
     async (request) => {
-      const params = courseParamsSchema.parse(request.params);
-      const body = courseLessonUpsertRequestSchema.parse(request.body);
+      const params = parseRequest(courseParamsSchema, request.params);
+      const body = parseRequest(courseLessonUpsertRequestSchema, request.body);
       const lesson = await service.createLesson(params.courseId, body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -108,8 +109,8 @@ export async function registerAdminCourseRoutes(
     "/v1/admin/courses/:courseId/lessons/:lessonId",
     { preHandler: permissionPreHandler("courses:manage") },
     async (request) => {
-      const params = lessonParamsSchema.parse(request.params);
-      const body = courseLessonUpdateRequestSchema.parse(request.body);
+      const params = parseRequest(lessonParamsSchema, request.params);
+      const body = parseRequest(courseLessonUpdateRequestSchema, request.body);
       const lesson = await service.updateLesson(
         params.courseId,
         params.lessonId,
@@ -130,8 +131,11 @@ export async function registerAdminCourseRoutes(
     "/v1/admin/courses/:courseId/enrollments",
     { preHandler: permissionPreHandler("courses:read") },
     async (request) => {
-      const params = courseParamsSchema.parse(request.params);
-      const query = courseEnrollmentListQuerySchema.parse(request.query);
+      const params = parseRequest(courseParamsSchema, request.params);
+      const query = parseRequest(
+        courseEnrollmentListQuerySchema,
+        request.query
+      );
       return ok({ items: await service.listEnrollments(params.courseId, query) });
     }
   );
@@ -140,8 +144,11 @@ export async function registerAdminCourseRoutes(
     "/v1/admin/courses/:courseId/enrollments/:enrollmentId",
     { preHandler: permissionPreHandler("courses:manage") },
     async (request) => {
-      const params = enrollmentParamsSchema.parse(request.params);
-      const body = courseEnrollmentUpdateRequestSchema.parse(request.body ?? {});
+      const params = parseRequest(enrollmentParamsSchema, request.params);
+      const body = parseRequest(
+        courseEnrollmentUpdateRequestSchema,
+        request.body ?? {}
+      );
       const enrollment = await service.updateEnrollment(
         params.courseId,
         params.enrollmentId,

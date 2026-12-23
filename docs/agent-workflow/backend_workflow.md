@@ -20,7 +20,9 @@ Common layers:
 ## Rules
 
 1. Business rules belong in service/repository layers, not UI.
-2. Routes validate inputs and delegate.
+2. Routes validate inputs with `parseRequest` and delegate. A plain
+   `schema.parse` in a route or service checks server data, and its failure
+   is a `500`, not a client error.
 3. Repositories handle persistence and should not own UI behavior.
 4. In-memory repositories should match Postgres behavior closely enough for tests.
 5. Every schema change needs a migration.

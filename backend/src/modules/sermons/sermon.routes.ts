@@ -13,6 +13,7 @@ import {
   type AnonymousWriteRateLimiter
 } from "../../shared/http/anonymous-write-rate-limiter.js";
 import { externalUserIdFromRequest } from "../../shared/http/external-user-id.js";
+import { parseRequest } from "../../shared/http/request_validation.js";
 import { optionalMember } from "../members/auth/member-auth.middleware.js";
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
 import type { SermonService } from "./sermon.service.js";
@@ -32,7 +33,7 @@ export async function registerSermonRoutes(
 ) {
   const memberPreHandler = optionalMember(memberAuthService);
   app.get("/v1/sermons", async (request) => {
-    const query = sermonListQuerySchema.parse(request.query);
+    const query = parseRequest(sermonListQuerySchema, request.query);
     const result = await service.listPublished(query);
     return ok(
       { items: await localizeSermons(result.sermons, contentLocaleFromHeader(request.headers["accept-language"]), service, contentLocalizationService), nextCursor: result.nextCursor },
@@ -41,7 +42,7 @@ export async function registerSermonRoutes(
   });
 
   app.get("/v1/sermons/recommendations", async (request) => {
-    const query = sermonRecommendationQuerySchema.parse(request.query);
+    const query = parseRequest(sermonRecommendationQuerySchema, request.query);
     const sermons = await service.publishedRecommendations(query);
     return ok({ items: await localizeSermons(sermons, contentLocaleFromHeader(request.headers["accept-language"]), service, contentLocalizationService) });
   });
@@ -53,7 +54,10 @@ export async function registerSermonRoutes(
   });
 
   app.get("/v1/sermons/:sermonId", async (request) => {
-    const params = z.object({ sermonId: z.string() }).parse(request.params);
+    const params = parseRequest(
+      z.object({ sermonId: z.string() }),
+      request.params
+    );
     const sermon = await service.getPublishedById(params.sermonId);
     if (!sermon) {
       throw sermonNotFound(params.sermonId);
@@ -62,7 +66,10 @@ export async function registerSermonRoutes(
   });
 
   app.get("/v1/sermons/:sermonId/audio", async (request, reply) => {
-    const params = z.object({ sermonId: z.string() }).parse(request.params);
+    const params = parseRequest(
+      z.object({ sermonId: z.string() }),
+      request.params
+    );
     const sermon = await service.getPublishedById(params.sermonId);
     if (!sermon) {
       throw sermonNotFound(params.sermonId);
@@ -81,7 +88,7 @@ export async function registerSermonRoutes(
     "/v1/sermons/:sermonId/progress",
     { preHandler: memberPreHandler },
     async (request) => {
-      const params = sermonParamsSchema.parse(request.params);
+      const params = parseRequest(sermonParamsSchema, request.params);
       return ok(
         await progressService.get(
           params.sermonId,
@@ -101,8 +108,11 @@ export async function registerSermonRoutes(
         anonymousWriteRateLimiter,
         "sermon_progress"
       );
-      const params = sermonParamsSchema.parse(request.params);
-      const body = sermonProgressUpdateRequestSchema.parse(request.body ?? {});
+      const params = parseRequest(sermonParamsSchema, request.params);
+      const body = parseRequest(
+        sermonProgressUpdateRequestSchema,
+        request.body ?? {}
+      );
       return ok(
         await progressService.save(
           params.sermonId,

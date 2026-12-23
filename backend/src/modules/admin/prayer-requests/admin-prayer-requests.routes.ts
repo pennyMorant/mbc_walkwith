@@ -9,6 +9,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import type { NotificationService } from "../../notifications/notification.service.js";
 import { prayerRequestNotFound } from "../../prayer/prayer-errors.js";
@@ -32,7 +33,10 @@ export async function registerAdminPrayerRequestRoutes(
     "/v1/admin/prayer-requests",
     { preHandler: permissionPreHandler("prayer:read") },
     async (request) => {
-      const query = adminPrayerRequestListQuerySchema.parse(request.query);
+      const query = parseRequest(
+        adminPrayerRequestListQuerySchema,
+        request.query
+      );
       const requests = await service.listAdmin(query);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -49,8 +53,11 @@ export async function registerAdminPrayerRequestRoutes(
     "/v1/admin/prayer-requests/:requestId",
     { preHandler: permissionPreHandler("prayer:moderate") },
     async (request, reply) => {
-      const params = requestParamsSchema.parse(request.params);
-      const body = adminPrayerRequestUpdateRequestSchema.parse(request.body);
+      const params = parseRequest(requestParamsSchema, request.params);
+      const body = parseRequest(
+        adminPrayerRequestUpdateRequestSchema,
+        request.body
+      );
       const before = await service.getById(params.requestId);
       if (!before) {
         throw prayerRequestNotFound(params.requestId);
@@ -79,8 +86,9 @@ export async function registerAdminPrayerRequestRoutes(
     "/v1/admin/prayer-requests/:requestId/approve",
     { preHandler: permissionPreHandler("prayer:moderate") },
     async (request, reply) => {
-      const params = requestParamsSchema.parse(request.params);
-      const body = adminPrayerRequestApproveRequestSchema.parse(
+      const params = parseRequest(requestParamsSchema, request.params);
+      const body = parseRequest(
+        adminPrayerRequestApproveRequestSchema,
         request.body ?? {}
       );
       const { notifyApp, ...approvalInput } = body;
@@ -121,8 +129,8 @@ export async function registerAdminPrayerRequestRoutes(
     "/v1/admin/prayer-requests/:requestId/hide",
     { preHandler: permissionPreHandler("prayer:moderate") },
     async (request, reply) => {
-      const params = requestParamsSchema.parse(request.params);
-      const body = hideRequestSchema.parse(request.body);
+      const params = parseRequest(requestParamsSchema, request.params);
+      const body = parseRequest(hideRequestSchema, request.body);
       const before = await service.getById(params.requestId);
       if (!before) {
         throw prayerRequestNotFound(params.requestId);
@@ -151,7 +159,7 @@ export async function registerAdminPrayerRequestRoutes(
     "/v1/admin/prayer-requests/:requestId/archive",
     { preHandler: permissionPreHandler("prayer:moderate") },
     async (request, reply) => {
-      const params = requestParamsSchema.parse(request.params);
+      const params = parseRequest(requestParamsSchema, request.params);
       const before = await service.getById(params.requestId);
       if (!before) {
         throw prayerRequestNotFound(params.requestId);
@@ -179,7 +187,7 @@ export async function registerAdminPrayerRequestRoutes(
     "/v1/admin/prayer-requests/:requestId",
     { preHandler: permissionPreHandler("prayer:moderate") },
     async (request, reply) => {
-      const params = requestParamsSchema.parse(request.params);
+      const params = parseRequest(requestParamsSchema, request.params);
       const before = await service.getById(params.requestId);
       if (!before) {
         throw prayerRequestNotFound(params.requestId);

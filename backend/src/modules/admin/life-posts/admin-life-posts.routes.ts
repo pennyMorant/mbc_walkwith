@@ -12,6 +12,7 @@ import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
 import { appError, isAppError } from "../../../shared/http/app-error.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import { adminPermissionDenied } from "../auth/admin-auth-errors.js";
 import { roleHasPermission } from "../auth/admin-rbac.js";
@@ -60,8 +61,8 @@ export async function registerAdminLifePostRoutes(
     { preHandler: permissionPreHandler("life_posts:update") },
     async (request, reply) => {
       await permissionPreHandler("ai:use")(request, reply);
-      const params = postParamsSchema.parse(request.params);
-      const input = lifePostNotificationTranslationRequestSchema.parse(request.body);
+      const params = parseRequest(postParamsSchema, request.params);
+      const input = parseRequest(lifePostNotificationTranslationRequestSchema, request.body);
       const post = await service.getById(params.postId);
       if (!post) {
         throw lifePostNotFound(params.postId);
@@ -91,7 +92,7 @@ export async function registerAdminLifePostRoutes(
     "/v1/admin/life-posts",
     { preHandler: permissionPreHandler("life_posts:read") },
     async (request) => {
-      const query = lifePostListQuerySchema.parse(request.query);
+      const query = parseRequest(lifePostListQuerySchema, request.query);
       return ok({ items: await service.list(query) });
     }
   );
@@ -100,7 +101,7 @@ export async function registerAdminLifePostRoutes(
     "/v1/admin/life-posts/:postId",
     { preHandler: permissionPreHandler("life_posts:read") },
     async (request) => {
-      const params = postParamsSchema.parse(request.params);
+      const params = parseRequest(postParamsSchema, request.params);
       const post = await service.getById(params.postId);
       if (!post) {
         throw lifePostNotFound(params.postId);
@@ -147,7 +148,7 @@ export async function registerAdminLifePostRoutes(
     "/v1/admin/life-posts",
     { preHandler: permissionPreHandler("life_posts:update") },
     async (request) => {
-      const body = lifePostUpsertRequestSchema.parse(request.body);
+      const body = parseRequest(lifePostUpsertRequestSchema, request.body);
       assertNotDirectPublish(body);
       const post = await service.create(body);
       await auditService.record({
@@ -165,8 +166,8 @@ export async function registerAdminLifePostRoutes(
     "/v1/admin/life-posts/:postId",
     { preHandler: permissionPreHandler("life_posts:update") },
     async (request, reply) => {
-      const params = postParamsSchema.parse(request.params);
-      const body = lifePostUpdateRequestSchema.parse(request.body);
+      const params = parseRequest(postParamsSchema, request.params);
+      const body = parseRequest(lifePostUpdateRequestSchema, request.body);
       assertNotDirectPublish(body);
       const context = lifePostMutationContext(request);
       const before = await service.getById(params.postId);
@@ -193,8 +194,8 @@ export async function registerAdminLifePostRoutes(
     "/v1/admin/life-posts/:postId/publish",
     { preHandler: permissionPreHandler("life_posts:publish") },
     async (request, reply) => {
-      const params = postParamsSchema.parse(request.params);
-      const body = lifePostPublishRequestSchema.parse(request.body ?? {});
+      const params = parseRequest(postParamsSchema, request.params);
+      const body = parseRequest(lifePostPublishRequestSchema, request.body ?? {});
       if (
         body.content &&
         !roleHasPermission(request.adminUser!.role, "life_posts:update")
@@ -236,7 +237,7 @@ export async function registerAdminLifePostRoutes(
     "/v1/admin/life-posts/:postId/submit-review",
     { preHandler: permissionPreHandler("life_posts:update") },
     async (request, reply) => {
-      const params = postParamsSchema.parse(request.params);
+      const params = parseRequest(postParamsSchema, request.params);
       const context = lifePostMutationContext(request);
       const before = await service.getById(params.postId);
       if (!before) {
@@ -262,7 +263,7 @@ export async function registerAdminLifePostRoutes(
     "/v1/admin/life-posts/:postId/return-draft",
     { preHandler: permissionPreHandler("life_posts:update") },
     async (request, reply) => {
-      const params = postParamsSchema.parse(request.params);
+      const params = parseRequest(postParamsSchema, request.params);
       const context = lifePostMutationContext(request);
       const before = await service.getById(params.postId);
       if (!before) {
@@ -288,7 +289,7 @@ export async function registerAdminLifePostRoutes(
     "/v1/admin/life-posts/:postId/archive",
     { preHandler: permissionPreHandler("life_posts:update") },
     async (request, reply) => {
-      const params = postParamsSchema.parse(request.params);
+      const params = parseRequest(postParamsSchema, request.params);
       const context = lifePostMutationContext(request);
       const before = await service.getById(params.postId);
       if (!before) {
@@ -314,7 +315,7 @@ export async function registerAdminLifePostRoutes(
     "/v1/admin/life-posts/:postId/unpublish",
     { preHandler: permissionPreHandler("life_posts:publish") },
     async (request, reply) => {
-      const params = postParamsSchema.parse(request.params);
+      const params = parseRequest(postParamsSchema, request.params);
       const context = lifePostMutationContext(request);
       const before = await service.getById(params.postId);
       if (!before) {
@@ -340,7 +341,7 @@ export async function registerAdminLifePostRoutes(
     "/v1/admin/life-posts/:postId",
     { preHandler: permissionPreHandler("life_posts:update") },
     async (request, reply) => {
-      const params = postParamsSchema.parse(request.params);
+      const params = parseRequest(postParamsSchema, request.params);
       const context = lifePostMutationContext(request);
       const before = await service.getById(params.postId);
       if (!before) {
@@ -387,7 +388,8 @@ function lifePostMutationContext(
   const revisionHeader = request.headers["x-life-post-revision"];
   return {
     canPublish: roleHasPermission(request.adminUser!.role, "life_posts:publish"),
-    expectedRevision: lifePostRevisionHeaderSchema.parse(
+    expectedRevision: parseRequest(
+      lifePostRevisionHeaderSchema,
       Array.isArray(revisionHeader) ? revisionHeader[0] : revisionHeader
     )
   };

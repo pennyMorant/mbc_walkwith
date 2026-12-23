@@ -11,6 +11,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../shared/http/api-response.js";
+import { parseRequest } from "../../shared/http/request_validation.js";
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
 import { requireMember } from "../members/auth/member-auth.middleware.js";
 import { notificationItemNotFound } from "./notification-errors.js";
@@ -27,7 +28,7 @@ export async function registerMemberNotificationRoutes(
   const memberPreHandler = requireMember(memberAuthService);
 
   app.put("/v1/app/devices/push-token", async (request) => {
-    const body = upsertGuestPushDeviceRequestSchema.parse(request.body);
+    const body = parseRequest(upsertGuestPushDeviceRequestSchema, request.body);
     const device = await notificationService.upsertGuestDevice(body);
     return ok({
       accepted: true,
@@ -36,7 +37,7 @@ export async function registerMemberNotificationRoutes(
   });
 
   app.post("/v1/app/devices/push-token/revoke", async (request) => {
-    const body = revokeGuestPushDeviceRequestSchema.parse(request.body);
+    const body = parseRequest(revokeGuestPushDeviceRequestSchema, request.body);
     const accepted = await notificationService.revokeGuestDevice(
       body.installationId
     );
@@ -47,7 +48,10 @@ export async function registerMemberNotificationRoutes(
     "/v1/member/notifications",
     { preHandler: memberPreHandler },
     async (request) => {
-      const query = memberNotificationListQuerySchema.parse(request.query);
+      const query = parseRequest(
+        memberNotificationListQuerySchema,
+        request.query
+      );
       const result = await notificationInboxService.listForMember(
         request.member!.id,
         query.limit
@@ -63,7 +67,7 @@ export async function registerMemberNotificationRoutes(
     "/v1/member/notifications/:notificationId/read",
     { preHandler: memberPreHandler },
     async (request) => {
-      const params = notificationParamsSchema.parse(request.params);
+      const params = parseRequest(notificationParamsSchema, request.params);
       const item = await notificationInboxService.markRead(
         request.member!.id,
         params.notificationId
@@ -101,7 +105,7 @@ export async function registerMemberNotificationRoutes(
     "/v1/member/notifications/:notificationId/archive",
     { preHandler: memberPreHandler },
     async (request) => {
-      const params = notificationParamsSchema.parse(request.params);
+      const params = parseRequest(notificationParamsSchema, request.params);
       const item = await notificationInboxService.archive(
         request.member!.id,
         params.notificationId
@@ -117,7 +121,8 @@ export async function registerMemberNotificationRoutes(
     "/v1/member/preferences/notifications",
     { preHandler: memberPreHandler },
     async (request, reply) => {
-      const body = memberNotificationSettingsUpdateRequestSchema.parse(
+      const body = parseRequest(
+        memberNotificationSettingsUpdateRequestSchema,
         request.body
       );
       const member = await notificationService.updateMemberNotificationSettings(
@@ -132,7 +137,10 @@ export async function registerMemberNotificationRoutes(
     "/v1/member/devices/push-token",
     { preHandler: memberPreHandler },
     async (request) => {
-      const body = upsertMemberPushDeviceRequestSchema.parse(request.body);
+      const body = parseRequest(
+        upsertMemberPushDeviceRequestSchema,
+        request.body
+      );
       const device = await notificationService.upsertMemberDevice(
         request.member!.id,
         body
@@ -148,7 +156,10 @@ export async function registerMemberNotificationRoutes(
     "/v1/member/devices/push-token/revoke",
     { preHandler: memberPreHandler },
     async (request) => {
-      const body = revokeMemberPushDeviceRequestSchema.parse(request.body);
+      const body = parseRequest(
+        revokeMemberPushDeviceRequestSchema,
+        request.body
+      );
       const accepted = await notificationService.revokeMemberDevice(
         request.member!.id,
         body.installationId

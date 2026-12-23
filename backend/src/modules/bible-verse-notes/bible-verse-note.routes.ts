@@ -19,6 +19,7 @@ import {
   type AnonymousWriteRateLimiter
 } from "../../shared/http/anonymous-write-rate-limiter.js";
 import { externalUserIdFromRequest } from "../../shared/http/external-user-id.js";
+import { parseRequest } from "../../shared/http/request_validation.js";
 import type { BibleVerseNoteAuthor } from "./bible-verse-note.repository.js";
 import {
   BibleVerseNoteService,
@@ -41,7 +42,7 @@ export async function registerBibleVerseNoteRoutes(
     "/v1/bible/verse-notes",
     { preHandler: optionalMember(memberAuthService) },
     async (request) => {
-      const query = bibleVerseNoteListQuerySchema.parse(request.query);
+      const query = parseRequest(bibleVerseNoteListQuerySchema, request.query);
       const viewer = verseNoteAuthorFromRequest(request);
       return ok({ items: await service.listPublished(query, viewer ?? undefined) });
     }
@@ -57,7 +58,10 @@ export async function registerBibleVerseNoteRoutes(
         anonymousWriteRateLimiter,
         "bible_verse_note"
       );
-      const body = bibleVerseNoteCreateRequestSchema.parse(request.body);
+      const body = parseRequest(
+        bibleVerseNoteCreateRequestSchema,
+        request.body
+      );
       const author = requireVerseNoteAuthor(
         verseNoteAuthorFromRequest(request, body.externalDisplayName)
       );
@@ -76,7 +80,10 @@ export async function registerBibleVerseNoteRoutes(
         "bible_verse_note"
       );
       const { noteId } = noteParams(request);
-      const body = bibleVerseNoteUpdateRequestSchema.parse(request.body);
+      const body = parseRequest(
+        bibleVerseNoteUpdateRequestSchema,
+        request.body
+      );
       const author = requireVerseNoteAuthor(verseNoteAuthorFromRequest(request));
       return ok(await service.update(noteId, body, author));
     }
@@ -102,7 +109,10 @@ export async function registerBibleVerseNoteRoutes(
     "/v1/admin/bible/verse-notes",
     { preHandler: permissionPreHandler("bible_notes:read") },
     async (request) => {
-      const query = adminBibleVerseNoteListQuerySchema.parse(request.query);
+      const query = parseRequest(
+        adminBibleVerseNoteListQuerySchema,
+        request.query
+      );
       return ok({ items: await service.listAdmin(query) });
     }
   );
@@ -112,7 +122,10 @@ export async function registerBibleVerseNoteRoutes(
     { preHandler: permissionPreHandler("bible_notes:moderate") },
     async (request) => {
       const { noteId } = noteParams(request);
-      const body = adminBibleVerseNoteHideRequestSchema.parse(request.body);
+      const body = parseRequest(
+        adminBibleVerseNoteHideRequestSchema,
+        request.body
+      );
       const note = await service.hide(noteId, body, request.adminUser?.id);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,

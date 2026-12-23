@@ -9,6 +9,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import { memberNotFound } from "../../members/member-errors.js";
 import type { MemberService } from "../../members/member.service.js";
@@ -30,7 +31,7 @@ export async function registerAdminMemberRoutes(
     "/v1/admin/members",
     { preHandler: permissionPreHandler("users:read") },
     async (request) => {
-      const query = memberListQuerySchema.parse(request.query);
+      const query = parseRequest(memberListQuerySchema, request.query);
       const members = await service.list(query);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -47,7 +48,7 @@ export async function registerAdminMemberRoutes(
     "/v1/admin/members/:memberId",
     { preHandler: permissionPreHandler("users:read") },
     async (request) => {
-      const params = memberParamsSchema.parse(request.params);
+      const params = parseRequest(memberParamsSchema, request.params);
       const member = await service.getById(params.memberId);
       if (!member) {
         throw memberNotFound(params.memberId);
@@ -67,7 +68,7 @@ export async function registerAdminMemberRoutes(
     "/v1/admin/members",
     { preHandler: permissionPreHandler("users:manage") },
     async (request) => {
-      const body = memberCreateRequestSchema.parse(request.body);
+      const body = parseRequest(memberCreateRequestSchema, request.body);
       const member = await service.create(body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -84,8 +85,8 @@ export async function registerAdminMemberRoutes(
     "/v1/admin/members/:memberId",
     { preHandler: permissionPreHandler("users:manage") },
     async (request) => {
-      const params = memberParamsSchema.parse(request.params);
-      const body = memberUpdateRequestSchema.parse(request.body);
+      const params = parseRequest(memberParamsSchema, request.params);
+      const body = parseRequest(memberUpdateRequestSchema, request.body);
       const before = await service.getById(params.memberId);
       if (!before) {
         throw memberNotFound(params.memberId);

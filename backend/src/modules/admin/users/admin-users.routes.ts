@@ -8,6 +8,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AdminAuthService } from "../auth/admin-auth.service.js";
 import { adminUserNotFound } from "./admin-user-errors.js";
 
@@ -35,7 +36,7 @@ export async function registerAdminUserRoutes(
     "/v1/admin/users",
     { preHandler: permissionPreHandler("users:manage") },
     async (request) => {
-      const body = adminCreateUserRequestSchema.parse(request.body);
+      const body = parseRequest(adminCreateUserRequestSchema, request.body);
       return ok(await authService.createUser(body));
     }
   );
@@ -44,8 +45,8 @@ export async function registerAdminUserRoutes(
     "/v1/admin/users/:adminUserId",
     { preHandler: permissionPreHandler("users:manage") },
     async (request, reply) => {
-      const params = adminUserParamsSchema.parse(request.params);
-      const body = adminUpdateUserRequestSchema.parse(request.body);
+      const params = parseRequest(adminUserParamsSchema, request.params);
+      const body = parseRequest(adminUpdateUserRequestSchema, request.body);
       const user = await authService.updateUser(params.adminUserId, body);
       if (!user) {
         throw adminUserNotFound(params.adminUserId);
@@ -58,8 +59,8 @@ export async function registerAdminUserRoutes(
     "/v1/admin/users/:adminUserId/reset-password",
     { preHandler: permissionPreHandler("users:manage") },
     async (request, reply) => {
-      const params = adminUserParamsSchema.parse(request.params);
-      const body = adminResetPasswordRequestSchema.parse(request.body);
+      const params = parseRequest(adminUserParamsSchema, request.params);
+      const body = parseRequest(adminResetPasswordRequestSchema, request.body);
       const user = await authService.resetPassword(
         params.adminUserId,
         body.password

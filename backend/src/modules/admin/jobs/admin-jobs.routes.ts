@@ -10,6 +10,7 @@ import { z } from "zod";
 
 import type { AppConfig } from "../../../config/env.js";
 import { listMeta, ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import { jobNotFound } from "../../jobs/job-error-result.js";
 import type { JobService } from "../../jobs/job.service.js";
 
@@ -30,7 +31,7 @@ export async function registerAdminJobRoutes(
     "/v1/admin/jobs",
     { preHandler: permissionPreHandler("jobs:read") },
     async (request) => {
-      const query = jobListQuerySchema.parse(request.query);
+      const query = parseRequest(jobListQuerySchema, request.query);
       const result = await service.list(query);
       return ok(
         { items: result.jobs, nextCursor: result.nextCursor },
@@ -57,7 +58,7 @@ export async function registerAdminJobRoutes(
     "/v1/admin/jobs/:jobId",
     { preHandler: permissionPreHandler("jobs:read") },
     async (request, reply) => {
-      const params = jobParamsSchema.parse(request.params);
+      const params = parseRequest(jobParamsSchema, request.params);
       const job = await service.getById(params.jobId);
       if (!job) {
         throw jobNotFound(params.jobId);
@@ -70,8 +71,8 @@ export async function registerAdminJobRoutes(
     "/v1/admin/jobs/:jobId/status",
     { preHandler: permissionPreHandler("jobs:manage") },
     async (request, reply) => {
-      const params = jobParamsSchema.parse(request.params);
-      const body = updateJobStatusRequestSchema.parse(request.body);
+      const params = parseRequest(jobParamsSchema, request.params);
+      const body = parseRequest(updateJobStatusRequestSchema, request.body);
       const job = await service.updateStatus(params.jobId, body);
       if (!job) {
         throw jobNotFound(params.jobId);
@@ -84,7 +85,7 @@ export async function registerAdminJobRoutes(
     "/v1/admin/jobs/:jobId/cancel",
     { preHandler: permissionPreHandler("jobs:manage") },
     async (request, reply) => {
-      const params = jobParamsSchema.parse(request.params);
+      const params = parseRequest(jobParamsSchema, request.params);
       const job = await service.cancel(params.jobId);
       if (!job) {
         throw jobNotFound(params.jobId);

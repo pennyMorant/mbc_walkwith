@@ -39,25 +39,12 @@ function handleError(
   reply: FastifyReply
 ) {
   const requestId = request.id;
-
-  if (error instanceof ZodError) {
-    return reply.status(400).send({
-      error: {
-        code: "validation_failed",
-        category: "validation_error",
-        sourceLayer: "surface",
-        message: "Request validation failed.",
-        recoverable: true,
-        retryable: false,
-        evidence: { requestId },
-        nextAction: "review_request",
-        details: error.flatten()
-      },
-      requestId
-    });
-  }
-
-  const statusCode = error.statusCode ?? 500;
+  // Request input is parsed with `parseRequest`, which throws a 400 AppError.
+  // A ZodError that gets here came from data the server loaded or built, so
+  // it is a server fault: logged, and answered as a masked 500 without the
+  // schema's field errors.
+  const statusCode =
+    error instanceof ZodError ? 500 : (error.statusCode ?? 500);
   const code = isAppError(error) ? error.code : errorCodeForStatus(statusCode);
   const category = isAppError(error)
     ? error.category

@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { ok } from "../../shared/http/api-response.js";
 import { appError } from "../../shared/http/app-error.js";
+import { parseRequest } from "../../shared/http/request_validation.js";
 import type { AuditService } from "../audit/audit.service.js";
 import { requireMember } from "../members/auth/member-auth.middleware.js";
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
@@ -30,7 +31,10 @@ export async function registerMemberGivingRoutes(
     "/v1/member/giving/checkout-sessions",
     { preHandler: requireMember(memberAuthService) },
     async (request) => {
-      const body = givingCheckoutSessionRequestSchema.parse(request.body);
+      const body = parseRequest(
+        givingCheckoutSessionRequestSchema,
+        request.body
+      );
       return ok(await service.createCheckoutSession(request.member!.id, body));
     }
   );
@@ -39,7 +43,10 @@ export async function registerMemberGivingRoutes(
     "/v1/member/giving/transactions",
     { preHandler: requireMember(memberAuthService) },
     async (request) => {
-      const query = memberGivingTransactionListQuerySchema.parse(request.query);
+      const query = parseRequest(
+        memberGivingTransactionListQuerySchema,
+        request.query
+      );
       const response = await service.listMemberTransactions(
         request.member!.id,
         query
@@ -52,7 +59,10 @@ export async function registerMemberGivingRoutes(
     "/v1/member/giving/statements",
     { preHandler: requireMember(memberAuthService) },
     async (request) => {
-      const query = memberGivingStatementListQuerySchema.parse(request.query);
+      const query = parseRequest(
+        memberGivingStatementListQuerySchema,
+        request.query
+      );
       const statements = await service.listMemberStatements(
         request.member!.id,
         query
@@ -65,7 +75,7 @@ export async function registerMemberGivingRoutes(
     "/v1/member/giving/statements/:year",
     { preHandler: requireMember(memberAuthService) },
     async (request) => {
-      const params = yearParamsSchema.parse(request.params);
+      const params = parseRequest(yearParamsSchema, request.params);
       const statement = await service.getMemberStatementByYear(
         request.member!.id,
         params.year
@@ -91,7 +101,7 @@ export async function registerMemberGivingRoutes(
     "/v1/member/giving/statements/:year/download",
     { preHandler: requireMember(memberAuthService) },
     async (request) => {
-      const params = yearParamsSchema.parse(request.params);
+      const params = parseRequest(yearParamsSchema, request.params);
       const result = await service.exportMemberStatementCsv(
         request.member!.id,
         params.year

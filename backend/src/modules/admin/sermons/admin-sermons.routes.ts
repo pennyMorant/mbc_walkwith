@@ -9,6 +9,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { listMeta, ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import { roleHasPermission } from "../auth/admin-rbac.js";
 import type { NotificationService } from "../../notifications/notification.service.js";
@@ -60,7 +61,7 @@ export async function registerAdminSermonRoutes(
     "/v1/admin/sermons",
     { preHandler: permissionPreHandler("sermons:read") },
     async (request) => {
-      const query = sermonListQuerySchema.parse(request.query);
+      const query = parseRequest(sermonListQuerySchema, request.query);
       const result = await service.list(query);
       return ok(
         { items: result.sermons, nextCursor: result.nextCursor },
@@ -73,7 +74,10 @@ export async function registerAdminSermonRoutes(
     "/v1/admin/sermons/:sermonId",
     { preHandler: permissionPreHandler("sermons:read") },
     async (request, reply) => {
-      const params = z.object({ sermonId: z.string() }).parse(request.params);
+      const params = parseRequest(
+        z.object({ sermonId: z.string() }),
+        request.params
+      );
       const sermon = await service.getById(params.sermonId);
       if (!sermon) {
         throw sermonNotFound(params.sermonId);
@@ -86,7 +90,10 @@ export async function registerAdminSermonRoutes(
     "/v1/admin/sermons/local-drafts",
     { preHandler: permissionPreHandler("sermons:create") },
     async (request) => {
-      const body = createLocalSermonDraftRequestSchema.parse(request.body);
+      const body = parseRequest(
+        createLocalSermonDraftRequestSchema,
+        request.body
+      );
       const sermon = await service.createDraft(body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -103,8 +110,11 @@ export async function registerAdminSermonRoutes(
     "/v1/admin/sermons/:sermonId",
     { preHandler: permissionPreHandler("sermons:update") },
     async (request, reply) => {
-      const params = z.object({ sermonId: z.string() }).parse(request.params);
-      const body = updateSermonRequestSchema.parse(request.body);
+      const params = parseRequest(
+        z.object({ sermonId: z.string() }),
+        request.params
+      );
+      const body = parseRequest(updateSermonRequestSchema, request.body);
       const before = await service.getById(params.sermonId);
       if (!before) {
         throw sermonNotFound(params.sermonId);
@@ -151,8 +161,11 @@ export async function registerAdminSermonRoutes(
     "/v1/admin/sermons/:sermonId/local-package",
     { preHandler: permissionPreHandler("sermons:update") },
     async (request, reply) => {
-      const params = z.object({ sermonId: z.string() }).parse(request.params);
-      const body = localSermonPackageRequestSchema.parse(request.body);
+      const params = parseRequest(
+        z.object({ sermonId: z.string() }),
+        request.params
+      );
+      const body = parseRequest(localSermonPackageRequestSchema, request.body);
       const before = await service.getById(params.sermonId);
       if (!before) {
         throw sermonNotFound(params.sermonId);

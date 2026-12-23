@@ -9,6 +9,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../shared/http/api-response.js";
+import { parseRequest } from "../../shared/http/request_validation.js";
 import type { AuditService } from "../audit/audit.service.js";
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
 import {
@@ -30,7 +31,7 @@ export async function registerGroupRoutes(
     "/v1/groups",
     { preHandler: optionalMemberPreHandler },
     async (request) => {
-      const query = ministryGroupListQuerySchema.parse(request.query);
+      const query = parseRequest(ministryGroupListQuerySchema, request.query);
       return ok({
         items: await service.listVisible(query, request.member?.id ?? null)
       });
@@ -41,7 +42,7 @@ export async function registerGroupRoutes(
     "/v1/groups/:groupId",
     { preHandler: optionalMemberPreHandler },
     async (request) => {
-      const params = groupParamsSchema.parse(request.params);
+      const params = parseRequest(groupParamsSchema, request.params);
       return ok(
         await service.getVisibleById(
           params.groupId,
@@ -61,8 +62,11 @@ export async function registerGroupRoutes(
     "/v1/member/groups/:groupId/materials",
     { preHandler: memberPreHandler },
     async (request) => {
-      const params = groupParamsSchema.parse(request.params);
-      const query = groupMaterialAssignmentListQuerySchema.parse(request.query);
+      const params = parseRequest(groupParamsSchema, request.params);
+      const query = parseRequest(
+        groupMaterialAssignmentListQuerySchema,
+        request.query
+      );
       return ok({
         items: await service.listMaterialAssignmentsForMember(
           params.groupId,
@@ -77,8 +81,11 @@ export async function registerGroupRoutes(
     "/v1/groups/:groupId/applications",
     { preHandler: memberPreHandler },
     async (request) => {
-      const params = groupParamsSchema.parse(request.params);
-      const body = groupApplicationRequestSchema.parse(request.body ?? {});
+      const params = parseRequest(groupParamsSchema, request.params);
+      const body = parseRequest(
+        groupApplicationRequestSchema,
+        request.body ?? {}
+      );
       const attempt = await service.applyToGroup(
         params.groupId,
         request.member!,
@@ -102,8 +109,9 @@ export async function registerGroupRoutes(
     "/v1/groups/:groupId/applications/:applicationId",
     { preHandler: memberPreHandler },
     async (request) => {
-      const params = applicationParamsSchema.parse(request.params);
-      const body = groupApplicationWithdrawalRequestSchema.parse(
+      const params = parseRequest(applicationParamsSchema, request.params);
+      const body = parseRequest(
+        groupApplicationWithdrawalRequestSchema,
         request.body ?? {}
       );
       const attempt = await service.withdrawApplication(

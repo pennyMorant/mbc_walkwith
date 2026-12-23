@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
+import { parseRequest } from "../../shared/http/request_validation.js";
 import type { MediaService } from "./media.service.js";
 
 export async function registerMediaRoutes(
@@ -8,7 +9,7 @@ export async function registerMediaRoutes(
   service: MediaService
 ) {
   app.get("/v1/media/:mediaId/content", async (request, reply) => {
-    const { mediaId } = mediaParamsSchema.parse(request.params);
+    const { mediaId } = parseRequest(mediaParamsSchema, request.params);
     const result = await service.readPublic(mediaId);
     reply.header("Content-Type", result.asset.mimeType);
     reply.header("Content-Length", String(result.sizeBytes));

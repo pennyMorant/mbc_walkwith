@@ -23,6 +23,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import type { ServingService } from "../../serving/serving.service.js";
 
@@ -45,7 +46,7 @@ export async function registerAdminServingRoutes(
     async (request) =>
       ok({
         items: await service.listMembers(
-          memberListQuerySchema.parse(request.query)
+          parseRequest(memberListQuerySchema, request.query)
         )
       })
   );
@@ -54,7 +55,7 @@ export async function registerAdminServingRoutes(
     "/v1/admin/serving/teams",
     { preHandler: permissionPreHandler("serving:read") },
     async (request) =>
-      ok({ items: await service.listTeams(servingListQuerySchema.parse(request.query)) })
+      ok({ items: await service.listTeams(parseRequest(servingListQuerySchema, request.query)) })
   );
 
   app.post(
@@ -62,7 +63,7 @@ export async function registerAdminServingRoutes(
     { preHandler: permissionPreHandler("serving:manage") },
     async (request) => {
       const team = await service.createTeam(
-        servingTeamUpsertRequestSchema.parse(request.body)
+        parseRequest(servingTeamUpsertRequestSchema, request.body)
       );
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -79,10 +80,10 @@ export async function registerAdminServingRoutes(
     "/v1/admin/serving/teams/:teamId",
     { preHandler: permissionPreHandler("serving:manage") },
     async (request) => {
-      const params = teamParamsSchema.parse(request.params);
+      const params = parseRequest(teamParamsSchema, request.params);
       const team = await service.updateTeam(
         params.teamId,
-        servingTeamUpdateRequestSchema.parse(request.body)
+        parseRequest(servingTeamUpdateRequestSchema, request.body)
       );
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -99,7 +100,7 @@ export async function registerAdminServingRoutes(
     "/v1/admin/serving/roles",
     { preHandler: permissionPreHandler("serving:read") },
     async (request) => {
-      const query = servingRoleQuerySchema.parse(request.query);
+      const query = parseRequest(servingRoleQuerySchema, request.query);
       return ok({ items: await service.listRoles(query) });
     }
   );
@@ -109,7 +110,7 @@ export async function registerAdminServingRoutes(
     { preHandler: permissionPreHandler("serving:manage") },
     async (request) => {
       const role = await service.createRole(
-        servingRoleUpsertRequestSchema.parse(request.body)
+        parseRequest(servingRoleUpsertRequestSchema, request.body)
       );
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -126,10 +127,10 @@ export async function registerAdminServingRoutes(
     "/v1/admin/serving/roles/:roleId",
     { preHandler: permissionPreHandler("serving:manage") },
     async (request) => {
-      const params = roleParamsSchema.parse(request.params);
+      const params = parseRequest(roleParamsSchema, request.params);
       const role = await service.updateRole(
         params.roleId,
-        servingRoleUpdateRequestSchema.parse(request.body)
+        parseRequest(servingRoleUpdateRequestSchema, request.body)
       );
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -148,7 +149,7 @@ export async function registerAdminServingRoutes(
     async (request) =>
       ok({
         items: await service.listAssignments(
-          servingAssignmentListQuerySchema.parse(request.query)
+          parseRequest(servingAssignmentListQuerySchema, request.query)
         )
       })
   );
@@ -158,7 +159,7 @@ export async function registerAdminServingRoutes(
     { preHandler: permissionPreHandler("serving:manage") },
     async (request) => {
       const assignment = await service.createAssignment(
-        servingAdminAssignmentCreateRequestSchema.parse(request.body)
+        parseRequest(servingAdminAssignmentCreateRequestSchema, request.body)
       );
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -175,10 +176,10 @@ export async function registerAdminServingRoutes(
     "/v1/admin/serving/assignments/:assignmentId",
     { preHandler: permissionPreHandler("serving:manage") },
     async (request) => {
-      const params = assignmentParamsSchema.parse(request.params);
+      const params = parseRequest(assignmentParamsSchema, request.params);
       const assignment = await service.updateAssignment(
         params.assignmentId,
-        servingAdminAssignmentUpdateRequestSchema.parse(request.body)
+        parseRequest(servingAdminAssignmentUpdateRequestSchema, request.body)
       );
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -197,7 +198,7 @@ export async function registerAdminServingRoutes(
     async (request) =>
       ok({
         items: await service.listAvailability(
-          servingAvailabilityListQuerySchema.parse(request.query)
+          parseRequest(servingAvailabilityListQuerySchema, request.query)
         )
       })
   );
@@ -206,7 +207,8 @@ export async function registerAdminServingRoutes(
     "/v1/admin/serving/availability",
     { preHandler: permissionPreHandler("serving:manage") },
     async (request) => {
-      const body = servingAdminAvailabilityCreateRequestSchema.parse(
+      const body = parseRequest(
+        servingAdminAvailabilityCreateRequestSchema,
         request.body
       );
       const record = await service.createAvailability(body.userId, body);
@@ -227,7 +229,7 @@ export async function registerAdminServingRoutes(
     async (request) =>
       ok({
         items: await service.listCheckIns(
-          servingCheckInListQuerySchema.parse(request.query)
+          parseRequest(servingCheckInListQuerySchema, request.query)
         )
       })
   );
@@ -236,8 +238,11 @@ export async function registerAdminServingRoutes(
     "/v1/admin/serving/assignments/:assignmentId/check-in",
     { preHandler: permissionPreHandler("serving:manage") },
     async (request) => {
-      const params = assignmentParamsSchema.parse(request.params);
-      const body = servingCheckInUpsertRequestSchema.parse(request.body ?? {});
+      const params = parseRequest(assignmentParamsSchema, request.params);
+      const body = parseRequest(
+        servingCheckInUpsertRequestSchema,
+        request.body ?? {}
+      );
       const checkIn = await service.adminCheckInAssignment(
         params.assignmentId,
         body

@@ -7,6 +7,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 import { ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import {
   permissionsForUser,
@@ -43,7 +44,7 @@ export async function registerAdminAuthRoutes(
       enforceAdminAuthRateLimit(reply, ipCheck, "login");
     }
 
-    const body = adminLoginRequestSchema.parse(request.body);
+    const body = parseRequest(adminLoginRequestSchema, request.body);
     const accountCheck = await rateLimiter.checkAccount("login", body.email);
     if (!accountCheck.decision.allowed) {
       await recordAdminAuthAudit(request, auditService, "admin.auth.login_rate_limited", {
@@ -83,7 +84,10 @@ export async function registerAdminAuthRoutes(
     );
     enforceAdminAuthRateLimit(reply, ipCheck, "refresh");
 
-    const body = adminRefreshTokenRequestSchema.partial().parse(request.body ?? {});
+    const body = parseRequest(
+      adminRefreshTokenRequestSchema.partial(),
+      request.body ?? {}
+    );
     const refreshToken = body.refreshToken ?? readRefreshCookie(request);
     if (!refreshToken) {
       throw adminRefreshTokenRequired();
@@ -94,7 +98,7 @@ export async function registerAdminAuthRoutes(
   });
 
   app.post("/v1/admin/auth/logout", async (request, reply) => {
-    const body = adminLogoutRequestSchema.parse(request.body ?? {});
+    const body = parseRequest(adminLogoutRequestSchema, request.body ?? {});
     await authService.logout(body.refreshToken ?? readRefreshCookie(request));
     clearRefreshCookie(reply, authService.isProduction);
 
@@ -135,7 +139,7 @@ export async function registerAdminAuthRoutes(
     "/v1/admin/auth/change-password",
     { preHandler: adminPreHandler },
     async (request, reply) => {
-      const body = adminChangePasswordRequestSchema.parse(request.body);
+      const body = parseRequest(adminChangePasswordRequestSchema, request.body);
       const user = await authService.changePassword(
         request.adminUser!.id,
         body.currentPassword,

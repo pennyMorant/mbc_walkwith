@@ -14,6 +14,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 import { ok } from "../../shared/http/api-response.js";
 import { isAppError } from "../../shared/http/app-error.js";
+import { parseRequest } from "../../shared/http/request_validation.js";
 import type { AuditService } from "../audit/audit.service.js";
 import { requireMember } from "../members/auth/member-auth.middleware.js";
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
@@ -48,7 +49,7 @@ export async function registerAiRoutes(
     "/v1/admin/ai/providers/:providerId",
     { preHandler: permissionPreHandler("ai:manage") },
     async (request) => {
-      const body = aiProviderConfigUpdateSchema.parse({
+      const body = parseRequest(aiProviderConfigUpdateSchema, {
         ...(request.body as object),
         id: (request.params as { providerId: string }).providerId
       });
@@ -74,7 +75,7 @@ export async function registerAiRoutes(
     "/v1/admin/ai/policies/:capability",
     { preHandler: permissionPreHandler("ai:manage") },
     async (request) => {
-      const policy = aiModelPolicyUpdateSchema.parse({
+      const policy = parseRequest(aiModelPolicyUpdateSchema, {
         ...(request.body as object),
         capability: (request.params as { capability: string }).capability
       });
@@ -88,7 +89,10 @@ export async function registerAiRoutes(
     "/v1/admin/ai/budget",
     { preHandler: permissionPreHandler("ai:manage") },
     async (request) => {
-      const budget = await managementService.saveBudget(aiBudgetPolicySchema.parse(request.body));
+      const budget = await managementService.saveBudget(parseRequest(
+        aiBudgetPolicySchema,
+        request.body
+      ));
       await auditService.record({ actorUserId: request.adminUser!.id, action: "ai.budget.update", resourceType: "ai_budget", resourceId: "runtime", afterJson: budget });
       return ok(budget);
     }
@@ -114,7 +118,7 @@ export async function registerAiRoutes(
     "/v1/admin/ai/drafts",
     { preHandler: permissionPreHandler("ai:use") },
     async (request, reply) => {
-      const body = adminAiDraftRequestSchema.parse(request.body);
+      const body = parseRequest(adminAiDraftRequestSchema, request.body);
       await managementService.assertBudgetForTask(body.task, {
         inputCharacters: aiTaskInputCharacters(body.input)
       });
@@ -139,7 +143,7 @@ export async function registerAiRoutes(
     "/v1/member/ai/study",
     { preHandler: requireMember(memberAuthService) },
     async (request, reply) => {
-      const body = memberAiStudyRequestSchema.parse(request.body);
+      const body = parseRequest(memberAiStudyRequestSchema, request.body);
       await managementService.assertBudgetForTask(body.task, {
         inputCharacters: aiTaskInputCharacters(body.input)
       });

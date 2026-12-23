@@ -7,6 +7,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { listMeta, ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import type { NotificationDeliveryRepository } from "../../notifications/notification-delivery.repository.js";
 import type { NotificationService } from "../../notifications/notification.service.js";
@@ -29,7 +30,8 @@ export async function registerAdminNotificationRoutes(
     "/v1/admin/notifications/deliveries",
     { preHandler: permissionPreHandler("notifications:read") },
     async (request) => {
-      const query = adminNotificationDeliveryListQuerySchema.parse(
+      const query = parseRequest(
+        adminNotificationDeliveryListQuerySchema,
         request.query
       );
       const result = await deliveryRepository.listTasks({
@@ -49,7 +51,8 @@ export async function registerAdminNotificationRoutes(
     "/v1/admin/notifications/deliveries/retry-due",
     { preHandler: permissionPreHandler("notifications:manage") },
     async (request) => {
-      const body = adminNotificationRetryDueRequestSchema.parse(
+      const body = parseRequest(
+        adminNotificationRetryDueRequestSchema,
         request.body ?? {}
       );
       const results = await notificationService.retryDueDeliveries(body.limit);
@@ -81,7 +84,10 @@ export async function registerAdminNotificationRoutes(
     "/v1/admin/notifications/deliveries/:taskId/retry",
     { preHandler: permissionPreHandler("notifications:manage") },
     async (request) => {
-      const params = notificationDeliveryParamsSchema.parse(request.params);
+      const params = parseRequest(
+        notificationDeliveryParamsSchema,
+        request.params
+      );
       const result = await notificationService.retryDelivery(params.taskId);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -98,7 +104,10 @@ export async function registerAdminNotificationRoutes(
     "/v1/admin/notifications/deliveries/:taskId/cancel",
     { preHandler: permissionPreHandler("notifications:manage") },
     async (request) => {
-      const params = notificationDeliveryParamsSchema.parse(request.params);
+      const params = parseRequest(
+        notificationDeliveryParamsSchema,
+        request.params
+      );
       const task = await notificationService.cancelDelivery(params.taskId);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,

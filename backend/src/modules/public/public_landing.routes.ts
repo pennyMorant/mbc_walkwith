@@ -6,6 +6,7 @@ import {
 import type { FastifyInstance } from "fastify";
 
 import { ok } from "../../shared/http/api-response.js";
+import { parseRequest } from "../../shared/http/request_validation.js";
 import type { ContentLocalizationService } from "../content-localization/content-localization.service.js";
 import type { LifePostService } from "../life/life-post.service.js";
 import type { MediaService } from "../media/media.service.js";
@@ -20,7 +21,7 @@ export async function registerPublicLandingRoutes(
   mediaService: MediaService
 ) {
   app.get("/v1/public/landing", async (request) => {
-    const query = publicLandingQuerySchema.parse(request.query);
+    const query = parseRequest(publicLandingQuerySchema, request.query);
     const events = await listLandingEvents(
       lifePostService,
       contentLocalizationService,

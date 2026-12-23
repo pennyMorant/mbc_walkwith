@@ -2,6 +2,7 @@ import { contentLocalizationAutoTranslateRequestSchema, contentLocalizationUpser
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { ok } from "../../shared/http/api-response.js";
 import { appError } from "../../shared/http/app-error.js";
+import { parseRequest } from "../../shared/http/request_validation.js";
 import type { ContentLocalizationResourceDirectory, ContentLocalizationService } from "./content-localization.service.js";
 import type { AiManagementService } from "../ai/ai-management.service.js";
 import type { AuditService } from "../audit/audit.service.js";
@@ -25,7 +26,7 @@ export async function registerContentLocalizationRoutes(app: FastifyInstance, se
   app.put("/v1/admin/content-localizations/:resourceType/:resourceId/:locale", async (request, reply) => {
     const params = parseParams(request.params);
     await permission(permissionFor(params.resourceType))(request, reply);
-    const input = contentLocalizationUpsertSchema.parse({ ...(request.body as object), locale: params.locale, source: "admin", provider: null, model: null });
+    const input = parseRequest(contentLocalizationUpsertSchema, { ...(request.body as object), locale: params.locale, source: "admin", provider: null, model: null });
     await service.assertWritable(params.resourceType, params.resourceId, input.sourceVersion, directory);
     const source = await directory.get(params.resourceType, params.resourceId);
     const unsupported = Object.keys(input.fields).filter((field) => !source!.allowedFields.includes(field));
@@ -40,7 +41,7 @@ export async function registerContentLocalizationRoutes(app: FastifyInstance, se
     const params = parseParams(request.params);
     await permission(permissionFor(params.resourceType))(request, reply);
     await permission("ai:use")(request, reply);
-    const input = contentLocalizationAutoTranslateRequestSchema.parse(request.body);
+    const input = parseRequest(contentLocalizationAutoTranslateRequestSchema, request.body);
     await service.assertWritable(params.resourceType, params.resourceId, input.sourceVersion, directory);
     const source = await directory.get(params.resourceType, params.resourceId);
     await aiManagementService.assertBudgetForTask("content_translation", {
@@ -113,7 +114,7 @@ async function recordProviderCall(input: {
 
 function parseParams(value: unknown) {
   const params = value as { resourceType?: string; resourceId?: string; locale?: string };
-  return { resourceType: localizedResourceTypeSchema.parse(params.resourceType), resourceId: contentLocalizationResourceIdSchema.parse(params.resourceId), locale: contentLocaleSchema.parse(params.locale ?? "en") };
+  return { resourceType: parseRequest(localizedResourceTypeSchema, params.resourceType), resourceId: parseRequest(contentLocalizationResourceIdSchema, params.resourceId), locale: parseRequest(contentLocaleSchema, params.locale ?? "en") };
 }
 function permissionFor(
   type: "life_post" | "sermon" | "sermon_discussion_guide"

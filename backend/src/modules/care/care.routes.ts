@@ -7,6 +7,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../shared/http/api-response.js";
+import { parseRequest } from "../../shared/http/request_validation.js";
 import type { AuditService } from "../audit/audit.service.js";
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
 import { requireMember } from "../members/auth/member-auth.middleware.js";
@@ -24,7 +25,10 @@ export async function registerCareRoutes(
     "/v1/me/care-requests",
     { preHandler: memberPreHandler },
     async (request) => {
-      const query = memberCareRequestListQuerySchema.parse(request.query);
+      const query = parseRequest(
+        memberCareRequestListQuerySchema,
+        request.query
+      );
       return ok({
         items: await service.listForUser(request.member!.id, query)
       });
@@ -35,7 +39,7 @@ export async function registerCareRoutes(
     "/v1/me/care-requests/:careRequestId",
     { preHandler: memberPreHandler },
     async (request) => {
-      const params = careParamsSchema.parse(request.params);
+      const params = parseRequest(careParamsSchema, request.params);
       return ok(
         await service.getForMember(params.careRequestId, request.member!.id)
       );
@@ -46,7 +50,7 @@ export async function registerCareRoutes(
     "/v1/me/care-requests",
     { preHandler: memberPreHandler },
     async (request) => {
-      const body = careRequestCreateRequestSchema.parse(request.body);
+      const body = parseRequest(careRequestCreateRequestSchema, request.body);
       const careRequest = await service.createForMember(request.member!, body);
       await auditService.record({
         actorUserId: request.member!.id,

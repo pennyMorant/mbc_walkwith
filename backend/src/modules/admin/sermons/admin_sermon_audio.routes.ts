@@ -6,6 +6,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import {
   mediaMissing,
@@ -38,7 +39,10 @@ export async function registerAdminSermonAudioRoutes(
     "/v1/admin/sermons/audio-cleanups",
     { preHandler: permissionPreHandler("sermons:read") },
     async (request) => {
-      const query = sermonAudioCleanupListQuerySchema.parse(request.query);
+      const query = parseRequest(
+        sermonAudioCleanupListQuerySchema,
+        request.query
+      );
       return ok({ items: await audioCleanupService.list(query) });
     }
   );
@@ -47,7 +51,7 @@ export async function registerAdminSermonAudioRoutes(
     "/v1/admin/sermons/audio-cleanups/:cleanupTaskId/retry",
     { preHandler: permissionPreHandler("sermons:update") },
     async (request) => {
-      const params = cleanupParamsSchema.parse(request.params);
+      const params = parseRequest(cleanupParamsSchema, request.params);
       const before = await audioCleanupService.getById(params.cleanupTaskId);
       if (!before) {
         throw sermonAudioCleanupNotFound(params.cleanupTaskId);
@@ -86,7 +90,7 @@ export async function registerAdminSermonAudioRoutes(
       preHandler: permissionPreHandler("sermons:update")
     },
     async (request) => {
-      const params = sermonParamsSchema.parse(request.params);
+      const params = parseRequest(sermonParamsSchema, request.params);
       const before = await service.getById(params.sermonId);
       if (!before) {
         throw sermonNotFound(params.sermonId);
@@ -129,7 +133,7 @@ export async function registerAdminSermonAudioRoutes(
     "/v1/admin/sermons/:sermonId/audio",
     { preHandler: permissionPreHandler("sermons:read") },
     async (request, reply) => {
-      const params = sermonParamsSchema.parse(request.params);
+      const params = parseRequest(sermonParamsSchema, request.params);
       const audio = await service.readAudio(
         params.sermonId,
         headerValue(request.headers.range)
@@ -145,7 +149,7 @@ export async function registerAdminSermonAudioRoutes(
     "/v1/admin/sermons/:sermonId/audio",
     { preHandler: permissionPreHandler("sermons:update") },
     async (request) => {
-      const params = sermonParamsSchema.parse(request.params);
+      const params = parseRequest(sermonParamsSchema, request.params);
       const before = await service.getById(params.sermonId);
       if (!before) {
         throw sermonNotFound(params.sermonId);

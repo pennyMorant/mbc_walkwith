@@ -22,6 +22,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import type { GroupService } from "../../groups/group.service.js";
 
@@ -42,7 +43,7 @@ export async function registerAdminGroupRoutes(
     "/v1/admin/groups",
     { preHandler: permissionPreHandler("groups:read") },
     async (request) => {
-      const query = ministryGroupListQuerySchema.parse(request.query);
+      const query = parseRequest(ministryGroupListQuerySchema, request.query);
       return ok({ items: await service.list(query) });
     }
   );
@@ -51,7 +52,7 @@ export async function registerAdminGroupRoutes(
     "/v1/admin/groups",
     { preHandler: permissionPreHandler("groups:manage") },
     async (request) => {
-      const body = ministryGroupUpsertRequestSchema.parse(request.body);
+      const body = parseRequest(ministryGroupUpsertRequestSchema, request.body);
       const group = await service.create(body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -68,8 +69,8 @@ export async function registerAdminGroupRoutes(
     "/v1/admin/groups/:groupId",
     { preHandler: permissionPreHandler("groups:manage") },
     async (request) => {
-      const params = groupParamsSchema.parse(request.params);
-      const body = ministryGroupUpdateRequestSchema.parse(request.body);
+      const params = parseRequest(groupParamsSchema, request.params);
+      const body = parseRequest(ministryGroupUpdateRequestSchema, request.body);
       const before = await service.getById(params.groupId);
       const group = await service.update(params.groupId, body);
       await auditService.record({
@@ -88,8 +89,11 @@ export async function registerAdminGroupRoutes(
     "/v1/admin/groups/:groupId/applications",
     { preHandler: permissionPreHandler("groups:read") },
     async (request) => {
-      const params = groupParamsSchema.parse(request.params);
-      const query = groupApplicationListQuerySchema.parse(request.query);
+      const params = parseRequest(groupParamsSchema, request.params);
+      const query = parseRequest(
+        groupApplicationListQuerySchema,
+        request.query
+      );
       return ok({ items: await service.listApplications(params.groupId, query) });
     }
   );
@@ -98,8 +102,11 @@ export async function registerAdminGroupRoutes(
     "/v1/admin/groups/:groupId/applications/:applicationId",
     { preHandler: permissionPreHandler("groups:manage") },
     async (request) => {
-      const params = applicationParamsSchema.parse(request.params);
-      const body = groupApplicationReviewRequestSchema.parse(request.body ?? {});
+      const params = parseRequest(applicationParamsSchema, request.params);
+      const body = parseRequest(
+        groupApplicationReviewRequestSchema,
+        request.body ?? {}
+      );
       const attempt = await service.reviewApplication(
         params.groupId,
         params.applicationId,
@@ -123,8 +130,8 @@ export async function registerAdminGroupRoutes(
     "/v1/admin/groups/:groupId/memberships",
     { preHandler: permissionPreHandler("groups:read") },
     async (request) => {
-      const params = groupParamsSchema.parse(request.params);
-      const query = groupMembershipListQuerySchema.parse(request.query);
+      const params = parseRequest(groupParamsSchema, request.params);
+      const query = parseRequest(groupMembershipListQuerySchema, request.query);
       return ok({
         items: await service.listMemberships(params.groupId, query)
       });
@@ -135,8 +142,11 @@ export async function registerAdminGroupRoutes(
     "/v1/admin/groups/:groupId/memberships/:userId",
     { preHandler: permissionPreHandler("groups:manage") },
     async (request) => {
-      const params = membershipParamsSchema.parse(request.params);
-      const body = groupMembershipUpdateRequestSchema.parse(request.body);
+      const params = parseRequest(membershipParamsSchema, request.params);
+      const body = parseRequest(
+        groupMembershipUpdateRequestSchema,
+        request.body
+      );
       const attempt = await service.updateMembership(
         params.groupId,
         params.userId,
@@ -163,8 +173,11 @@ export async function registerAdminGroupRoutes(
     "/v1/admin/groups/:groupId/materials",
     { preHandler: permissionPreHandler("groups:read") },
     async (request) => {
-      const params = groupParamsSchema.parse(request.params);
-      const query = groupMaterialAssignmentListQuerySchema.parse(request.query);
+      const params = parseRequest(groupParamsSchema, request.params);
+      const query = parseRequest(
+        groupMaterialAssignmentListQuerySchema,
+        request.query
+      );
       return ok({
         items: await service.listMaterialAssignments(params.groupId, query)
       });
@@ -175,8 +188,9 @@ export async function registerAdminGroupRoutes(
     "/v1/admin/groups/:groupId/materials",
     { preHandler: permissionPreHandler("groups:manage") },
     async (request) => {
-      const params = groupParamsSchema.parse(request.params);
-      const body = groupMaterialAssignmentCreateRequestSchema.parse(
+      const params = parseRequest(groupParamsSchema, request.params);
+      const body = parseRequest(
+        groupMaterialAssignmentCreateRequestSchema,
         request.body
       );
       const assignment = await service.createMaterialAssignment(
@@ -198,8 +212,9 @@ export async function registerAdminGroupRoutes(
     "/v1/admin/groups/:groupId/materials/:assignmentId",
     { preHandler: permissionPreHandler("groups:manage") },
     async (request) => {
-      const params = materialParamsSchema.parse(request.params);
-      const body = groupMaterialAssignmentUpdateRequestSchema.parse(
+      const params = parseRequest(materialParamsSchema, request.params);
+      const body = parseRequest(
+        groupMaterialAssignmentUpdateRequestSchema,
         request.body ?? {}
       );
       const assignment = await service.updateMaterialAssignment(
@@ -222,8 +237,8 @@ export async function registerAdminGroupRoutes(
     "/v1/admin/groups/:groupId/attendance",
     { preHandler: permissionPreHandler("groups:read") },
     async (request) => {
-      const params = groupParamsSchema.parse(request.params);
-      const query = groupAttendanceListQuerySchema.parse(request.query);
+      const params = parseRequest(groupParamsSchema, request.params);
+      const query = parseRequest(groupAttendanceListQuerySchema, request.query);
       return ok({
         items: await service.listAttendanceRecords(params.groupId, query)
       });
@@ -234,8 +249,11 @@ export async function registerAdminGroupRoutes(
     "/v1/admin/groups/:groupId/attendance",
     { preHandler: permissionPreHandler("groups:manage") },
     async (request) => {
-      const params = groupParamsSchema.parse(request.params);
-      const body = groupAttendanceUpsertRequestSchema.parse(request.body);
+      const params = parseRequest(groupParamsSchema, request.params);
+      const body = parseRequest(
+        groupAttendanceUpsertRequestSchema,
+        request.body
+      );
       const record = await service.upsertAttendanceRecord(params.groupId, body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,

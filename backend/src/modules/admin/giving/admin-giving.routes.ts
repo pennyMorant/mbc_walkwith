@@ -13,6 +13,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 import { ok } from "../../../shared/http/api-response.js";
 import { appError } from "../../../shared/http/app-error.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import type { GivingService } from "../../giving/giving.service.js";
 import { toGivingStatementView } from "../../giving/giving_statement_projection.js";
@@ -36,7 +37,7 @@ export async function registerAdminGivingRoutes(
     "/v1/admin/giving/funds",
     { preHandler: permissionPreHandler("giving:read") },
     async (request) => {
-      const query = givingFundListQuerySchema.parse(request.query);
+      const query = parseRequest(givingFundListQuerySchema, request.query);
       const funds = await service.listFunds(query);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -56,7 +57,7 @@ export async function registerAdminGivingRoutes(
     "/v1/admin/giving/funds",
     { preHandler: permissionPreHandler("giving:manage") },
     async (request) => {
-      const body = givingFundUpsertRequestSchema.parse(request.body);
+      const body = parseRequest(givingFundUpsertRequestSchema, request.body);
       const fund = await service.createFund(body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -73,8 +74,8 @@ export async function registerAdminGivingRoutes(
     "/v1/admin/giving/funds/:fundId",
     { preHandler: permissionPreHandler("giving:manage") },
     async (request) => {
-      const params = fundParamsSchema.parse(request.params);
-      const body = givingFundUpdateRequestSchema.parse(request.body);
+      const params = parseRequest(fundParamsSchema, request.params);
+      const body = parseRequest(givingFundUpdateRequestSchema, request.body);
       const result = await service.updateFund(params.fundId, body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -92,7 +93,7 @@ export async function registerAdminGivingRoutes(
     "/v1/admin/giving/provider-events",
     { preHandler: permissionPreHandler("giving:read") },
     async (request) => {
-      const query = paymentProviderEventListQuerySchema.parse(request.query);
+      const query = parseRequest(paymentProviderEventListQuerySchema, request.query);
       const events = await service.listProviderEvents(query);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -112,7 +113,7 @@ export async function registerAdminGivingRoutes(
     "/v1/admin/giving/reconciliation",
     { preHandler: permissionPreHandler("giving:read") },
     async (request) => {
-      const query = givingReconciliationQuerySchema.parse(request.query);
+      const query = parseRequest(givingReconciliationQuerySchema, request.query);
       const summary = await service.summarizeReconciliation(query);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -132,7 +133,7 @@ export async function registerAdminGivingRoutes(
     "/v1/admin/giving/transactions",
     { preHandler: permissionPreHandler("giving:read") },
     async (request) => {
-      const query = givingTransactionListQuerySchema.parse(request.query);
+      const query = parseRequest(givingTransactionListQuerySchema, request.query);
       const response = await service.listTransactions(query);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -153,7 +154,7 @@ export async function registerAdminGivingRoutes(
     "/v1/admin/giving/transactions/:transactionId",
     { preHandler: permissionPreHandler("giving:read") },
     async (request) => {
-      const params = transactionParamsSchema.parse(request.params);
+      const params = parseRequest(transactionParamsSchema, request.params);
       const transaction = await service.getTransactionById(
         params.transactionId
       );
@@ -191,7 +192,7 @@ export async function registerAdminGivingRoutes(
     "/v1/admin/giving/statements",
     { preHandler: permissionPreHandler("giving:read") },
     async (request) => {
-      const query = givingStatementListQuerySchema.parse(request.query);
+      const query = parseRequest(givingStatementListQuerySchema, request.query);
       const statements = await service.listStatements(query);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -211,7 +212,7 @@ export async function registerAdminGivingRoutes(
     "/v1/admin/giving/statements/:statementId",
     { preHandler: permissionPreHandler("giving:read") },
     async (request) => {
-      const params = statementParamsSchema.parse(request.params);
+      const params = parseRequest(statementParamsSchema, request.params);
       const statement = await service.getStatementById(params.statementId);
       if (!statement) {
         throw appError({
@@ -246,7 +247,7 @@ export async function registerAdminGivingRoutes(
     "/v1/admin/giving/statements/:statementId/download",
     { preHandler: permissionPreHandler("giving:export") },
     async (request) => {
-      const params = statementParamsSchema.parse(request.params);
+      const params = parseRequest(statementParamsSchema, request.params);
       const result = await service.exportStatementById(params.statementId);
       if (!result) {
         throw appError({
@@ -288,8 +289,8 @@ export async function registerAdminGivingRoutes(
     "/v1/admin/giving/statements/:year/generate",
     { preHandler: permissionPreHandler("giving:export") },
     async (request) => {
-      const params = yearParamsSchema.parse(request.params);
-      const body = givingStatementGenerateRequestSchema.parse(request.body);
+      const params = parseRequest(yearParamsSchema, request.params);
+      const body = parseRequest(givingStatementGenerateRequestSchema, request.body);
       const statement = await service.generateStatement(params.year, body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -312,7 +313,7 @@ export async function registerAdminGivingRoutes(
     "/v1/admin/giving/export",
     { preHandler: permissionPreHandler("giving:export") },
     async (request) => {
-      const query = givingTransactionListQuerySchema.parse(request.query);
+      const query = parseRequest(givingTransactionListQuerySchema, request.query);
       const csv = await service.exportTransactionsCsv({
         ...query,
         limit: query.limit ?? 200

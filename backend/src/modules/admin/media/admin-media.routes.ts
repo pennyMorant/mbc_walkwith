@@ -9,6 +9,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import {
   mediaCleanupNotFound,
@@ -37,7 +38,7 @@ export async function registerAdminMediaRoutes(
     "/v1/admin/media",
     { preHandler: permissionPreHandler("media:read") },
     async (request) => {
-      const query = mediaAssetListQuerySchema.parse(request.query);
+      const query = parseRequest(mediaAssetListQuerySchema, request.query);
       return ok({ items: await service.list(query) });
     }
   );
@@ -46,7 +47,7 @@ export async function registerAdminMediaRoutes(
     "/v1/admin/media/:mediaId/usages",
     { preHandler: permissionPreHandler("media:read") },
     async (request) => {
-      const { mediaId } = mediaParamsSchema.parse(request.params);
+      const { mediaId } = parseRequest(mediaParamsSchema, request.params);
       await service.getById(mediaId);
       return ok({ items: await usageService.list(mediaId) });
     }
@@ -56,7 +57,7 @@ export async function registerAdminMediaRoutes(
     "/v1/admin/media/cleanup-tasks",
     { preHandler: permissionPreHandler("media:read") },
     async (request) => {
-      const query = mediaCleanupListQuerySchema.parse(request.query);
+      const query = parseRequest(mediaCleanupListQuerySchema, request.query);
       return ok({ items: await cleanupService.list(query) });
     }
   );
@@ -65,7 +66,10 @@ export async function registerAdminMediaRoutes(
     "/v1/admin/media/cleanup-tasks/:cleanupTaskId/retry",
     { preHandler: permissionPreHandler("media:manage") },
     async (request) => {
-      const { cleanupTaskId } = cleanupParamsSchema.parse(request.params);
+      const { cleanupTaskId } = parseRequest(
+        cleanupParamsSchema,
+        request.params
+      );
       const before = await cleanupService.getById(cleanupTaskId);
       if (!before) throw mediaCleanupNotFound(cleanupTaskId);
       const task = await cleanupService.retry(cleanupTaskId);
@@ -92,7 +96,10 @@ export async function registerAdminMediaRoutes(
       if (!Buffer.isBuffer(request.body)) {
         throw mediaUploadBodyInvalid();
       }
-      const metadata = mediaAssetUploadMetadataSchema.parse(request.query);
+      const metadata = parseRequest(
+        mediaAssetUploadMetadataSchema,
+        request.query
+      );
       const asset = await service.uploadImage({
         ...metadata,
         kind: "image",
@@ -119,8 +126,8 @@ export async function registerAdminMediaRoutes(
     "/v1/admin/media/:mediaId",
     { preHandler: permissionPreHandler("media:manage") },
     async (request) => {
-      const { mediaId } = mediaParamsSchema.parse(request.params);
-      const input = mediaAssetUpdateRequestSchema.parse(request.body);
+      const { mediaId } = parseRequest(mediaParamsSchema, request.params);
+      const input = parseRequest(mediaAssetUpdateRequestSchema, request.body);
       const before = await service.getById(mediaId);
       const asset = await service.update(mediaId, input);
       await auditService.record({

@@ -1,7 +1,8 @@
 import { apiErrorSchema } from "@mbc/api-contracts";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { buildApp } from "../src/app.js";
+import { InMemorySermonRepository } from "../src/modules/sermons/in-memory-sermon.repository.js";
 import { testConfig } from "./route_test_harness.js";
 
 type JsonResponse = { json(): unknown };
@@ -24,7 +25,119 @@ async function buildLoggedApp() {
   return { app, lines };
 }
 
+type ErrorLogLine = {
+  level: number;
+  reqId?: string;
+  err?: { type?: string };
+};
+
+function errorLogLines(lines: string[], requestId: string) {
+  return lines
+    .map((line) => JSON.parse(line) as ErrorLogLine)
+    .filter((line) => line.reqId === requestId && line.level >= 50);
+}
+
 describe("backend error envelope", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("answers invalid request params, query and body with 400 validation_failed", async () => {
+    const { app, lines } = await buildLoggedApp();
+    const requests = [
+      {
+        requestId: "invalid-params",
+        method: "GET" as const,
+        url: "/v1/admin/content-localizations/not-a-resource/x",
+        field: "formErrors"
+      },
+      {
+        requestId: "invalid-query",
+        method: "GET" as const,
+        url: "/v1/sermons?limit=many",
+        field: "limit"
+      },
+      {
+        requestId: "invalid-body",
+        method: "POST" as const,
+        url: "/v1/member/auth/login",
+        payload: { email: "not-an-email", password: "" },
+        field: "email"
+      }
+    ];
+
+    for (const input of requests) {
+      const response = await app.inject({
+        method: input.method,
+        url: input.url,
+        headers: { "x-request-id": input.requestId },
+        ...(input.payload ? { payload: input.payload } : {})
+      });
+
+      expect(response.statusCode, input.url).toBe(400);
+      const body = expectErrorEnvelope(response);
+      expect(body.error).toMatchObject({
+        code: "validation_failed",
+        category: "validation_error",
+        sourceLayer: "surface",
+        message: "Request validation failed.",
+        recoverable: true,
+        retryable: false,
+        evidence: { requestId: input.requestId },
+        nextAction: "review_request"
+      });
+      const details = body.error.details as {
+        formErrors: string[];
+        fieldErrors: Record<string, string[]>;
+      };
+      if (input.field === "formErrors") {
+        expect(details.formErrors.length).toBeGreaterThan(0);
+      } else {
+        expect(details.fieldErrors[input.field]?.length).toBeGreaterThan(0);
+      }
+      expect(errorLogLines(lines, input.requestId)).toHaveLength(0);
+    }
+    await app.close();
+  });
+
+  it("answers server data that breaks its schema with a logged, masked 500", async () => {
+    // Stands in for stored data that no longer matches the contract.
+    vi.spyOn(InMemorySermonRepository.prototype, "discoveryFacets")
+      .mockResolvedValue({
+        speakers: [{ internalSpeakerNote: "drifted" }],
+        series: [],
+        topics: []
+      } as never);
+    const { app, lines } = await buildLoggedApp();
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/v1/sermons/facets",
+      headers: { "x-request-id": "server-data-drift" }
+    });
+
+    expect(response.statusCode).toBe(500);
+    expect(expectErrorEnvelope(response)).toEqual({
+      error: {
+        code: "internal_error",
+        category: "internal_error",
+        sourceLayer: "unknown",
+        message: "Internal server error.",
+        recoverable: false,
+        retryable: true,
+        evidence: { requestId: "server-data-drift" },
+        nextAction: "retry",
+        details: {}
+      },
+      requestId: "server-data-drift"
+    });
+    expect(response.body).not.toContain("speakers");
+    const logged = errorLogLines(lines, "server-data-drift");
+    expect(logged).toHaveLength(1);
+    expect(logged[0]?.err?.type).toBe("ZodError");
+    await app.close();
+  });
+
   it("answers an unknown route with the contract error envelope", async () => {
     const { app, lines } = await buildLoggedApp();
     const response = await app.inject({

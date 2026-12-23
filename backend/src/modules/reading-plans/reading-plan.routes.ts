@@ -13,6 +13,7 @@ import {
   type AnonymousWriteRateLimiter
 } from "../../shared/http/anonymous-write-rate-limiter.js";
 import { externalUserIdFromRequest } from "../../shared/http/external-user-id.js";
+import { parseRequest } from "../../shared/http/request_validation.js";
 import {
   optionalMember
 } from "../members/auth/member-auth.middleware.js";
@@ -32,7 +33,7 @@ export async function registerReadingPlanRoutes(
     "/v1/reading-plans",
     { preHandler: memberPreHandler },
     async (request) => {
-      const query = readingPlanListQuerySchema.parse(request.query);
+      const query = parseRequest(readingPlanListQuerySchema, request.query);
       return ok({
         items: await service.listPublishedPlans(
           query,
@@ -46,7 +47,7 @@ export async function registerReadingPlanRoutes(
     "/v1/reading-plans/:planId/days",
     { preHandler: memberPreHandler },
     async (request) => {
-      const params = planParamsSchema.parse(request.params);
+      const params = parseRequest(planParamsSchema, request.params);
       return ok({
         items: await service.getPlanDays(
           params.planId,
@@ -66,7 +67,7 @@ export async function registerReadingPlanRoutes(
         anonymousWriteRateLimiter,
         "reading_plan"
       );
-      const params = planParamsSchema.parse(request.params);
+      const params = parseRequest(planParamsSchema, request.params);
       return ok(
         await service.selfAssign(
           params.planId,
@@ -80,7 +81,10 @@ export async function registerReadingPlanRoutes(
     "/v1/me/reading-plans",
     { preHandler: memberPreHandler },
     async (request) => {
-      const query = readingPlanMyAssignmentListQuerySchema.parse(request.query);
+      const query = parseRequest(
+        readingPlanMyAssignmentListQuerySchema,
+        request.query
+      );
       return ok(
         await service.listAssignmentsForViewer(
           readingPlanViewerFromRequest(request),
@@ -94,7 +98,7 @@ export async function registerReadingPlanRoutes(
     "/v1/me/reading-plans/:assignmentId",
     { preHandler: memberPreHandler },
     async (request) => {
-      const params = assignmentParamsSchema.parse(request.params);
+      const params = parseRequest(assignmentParamsSchema, request.params);
       return ok(
         await service.getAssignmentDetail(
           params.assignmentId,
@@ -114,8 +118,9 @@ export async function registerReadingPlanRoutes(
         anonymousWriteRateLimiter,
         "reading_plan"
       );
-      const params = assignmentParamsSchema.parse(request.params);
-      const body = readingPlanAssignmentStatusUpdateRequestSchema.parse(
+      const params = parseRequest(assignmentParamsSchema, request.params);
+      const body = parseRequest(
+        readingPlanAssignmentStatusUpdateRequestSchema,
         request.body ?? {}
       );
       return ok(
@@ -138,8 +143,9 @@ export async function registerReadingPlanRoutes(
         anonymousWriteRateLimiter,
         "reading_plan"
       );
-      const params = progressParamsSchema.parse(request.params);
-      const body = readingPlanDayProgressUpdateRequestSchema.parse(
+      const params = parseRequest(progressParamsSchema, request.params);
+      const body = parseRequest(
+        readingPlanDayProgressUpdateRequestSchema,
         request.body ?? {}
       );
       return ok(

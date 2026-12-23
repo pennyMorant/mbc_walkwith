@@ -7,6 +7,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import type { NotificationService } from "../../notifications/notification.service.js";
 import {
@@ -37,7 +38,7 @@ export async function registerAdminSermonWorkflowRoutes(
     "/v1/admin/sermons/:sermonId/publish",
     { preHandler: permissionPreHandler("sermons:update") },
     async (request) => {
-      const params = sermonParamsSchema.parse(request.params);
+      const params = parseRequest(sermonParamsSchema, request.params);
       const before = await service.getById(params.sermonId);
       if (!before) {
         throw sermonNotFound(params.sermonId);
@@ -95,7 +96,7 @@ export async function registerAdminSermonWorkflowRoutes(
     "/v1/admin/sermons/:sermonId/archive",
     { preHandler: permissionPreHandler("sermons:update") },
     async (request) => {
-      const params = sermonParamsSchema.parse(request.params);
+      const params = parseRequest(sermonParamsSchema, request.params);
       const before = await service.getById(params.sermonId);
       if (!before) {
         throw sermonNotFound(params.sermonId);
@@ -124,7 +125,7 @@ export async function registerAdminSermonWorkflowRoutes(
     "/v1/admin/sermons/:sermonId",
     { preHandler: permissionPreHandler("sermons:update") },
     async (request) => {
-      const params = sermonParamsSchema.parse(request.params);
+      const params = parseRequest(sermonParamsSchema, request.params);
       const before = await service.getById(params.sermonId);
       if (!before) {
         throw sermonNotFound(params.sermonId);
@@ -159,7 +160,7 @@ async function updateStatus(
   auditService: AuditService,
   status: "needs_review" | "draft" | "failed"
 ) {
-  const params = sermonParamsSchema.parse(request.params);
+  const params = parseRequest(sermonParamsSchema, request.params);
   const before = await service.getById(params.sermonId);
   if (!before) {
     throw sermonNotFound(params.sermonId);
@@ -212,7 +213,8 @@ export function sermonMutationContext(
   const revisionHeader = request.headers["x-sermon-revision"];
   return {
     canPublish: roleHasPermission(request.adminUser!.role, "sermons:publish"),
-    expectedRevision: sermonRevisionHeaderSchema.parse(
+    expectedRevision: parseRequest(
+      sermonRevisionHeaderSchema,
       Array.isArray(revisionHeader) ? revisionHeader[0] : revisionHeader
     )
   };

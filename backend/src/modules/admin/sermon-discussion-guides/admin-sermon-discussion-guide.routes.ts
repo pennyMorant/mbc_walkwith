@@ -11,6 +11,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import type { SermonDiscussionGuideService } from "../../sermon-discussion-guides/sermon-discussion-guide.service.js";
 
@@ -31,7 +32,10 @@ export async function registerAdminSermonDiscussionGuideRoutes(
     "/v1/admin/sermon-discussion-guides",
     { preHandler: permissionPreHandler("sermon_guides:read") },
     async (request) => {
-      const query = sermonDiscussionGuideListQuerySchema.parse(request.query);
+      const query = parseRequest(
+        sermonDiscussionGuideListQuerySchema,
+        request.query
+      );
       return ok({ items: await service.listGuides(query) });
     }
   );
@@ -40,7 +44,10 @@ export async function registerAdminSermonDiscussionGuideRoutes(
     "/v1/admin/sermon-discussion-guides",
     { preHandler: permissionPreHandler("sermon_guides:manage") },
     async (request) => {
-      const body = sermonDiscussionGuideCreateRequestSchema.parse(request.body);
+      const body = parseRequest(
+        sermonDiscussionGuideCreateRequestSchema,
+        request.body
+      );
       const guide = await service.createGuide(body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -57,8 +64,9 @@ export async function registerAdminSermonDiscussionGuideRoutes(
     "/v1/admin/sermon-discussion-guides/:guideId",
     { preHandler: permissionPreHandler("sermon_guides:manage") },
     async (request) => {
-      const params = guideParamsSchema.parse(request.params);
-      const body = sermonDiscussionGuideUpdateRequestSchema.parse(
+      const params = parseRequest(guideParamsSchema, request.params);
+      const body = parseRequest(
+        sermonDiscussionGuideUpdateRequestSchema,
         request.body ?? {}
       );
       const guide = await service.updateGuide(params.guideId, body);
@@ -77,12 +85,12 @@ export async function registerAdminSermonDiscussionGuideRoutes(
     "/v1/admin/sermon-discussion-guides/:guideId/responses",
     { preHandler: permissionPreHandler("sermon_guides:read") },
     async (request) => {
-      const params = guideParamsSchema.parse(request.params);
+      const params = parseRequest(guideParamsSchema, request.params);
       const rawQuery =
         typeof request.query === "object" && request.query !== null
           ? request.query
           : {};
-      const query = sermonDiscussionResponseListQuerySchema.parse({
+      const query = parseRequest(sermonDiscussionResponseListQuerySchema, {
         ...rawQuery,
         guideId: params.guideId,
         status: "shared_with_group"
@@ -95,7 +103,7 @@ export async function registerAdminSermonDiscussionGuideRoutes(
     "/v1/admin/sermon-discussion-guides/responses/:responseId/hide",
     { preHandler: permissionPreHandler("sermon_guides:manage") },
     async (request) => {
-      const params = responseParamsSchema.parse(request.params);
+      const params = parseRequest(responseParamsSchema, request.params);
       const response = await service.hideResponse(params.responseId);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,

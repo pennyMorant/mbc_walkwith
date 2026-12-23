@@ -14,6 +14,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
+import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import type { ReadingPlanService } from "../../reading-plans/reading-plan.service.js";
 
@@ -34,7 +35,7 @@ export async function registerAdminReadingPlanRoutes(
     "/v1/admin/reading-plans",
     { preHandler: permissionPreHandler("reading_plans:read") },
     async (request) => {
-      const query = readingPlanListQuerySchema.parse(request.query);
+      const query = parseRequest(readingPlanListQuerySchema, request.query);
       return ok({ items: await service.listPlans(query) });
     }
   );
@@ -43,7 +44,7 @@ export async function registerAdminReadingPlanRoutes(
     "/v1/admin/reading-plans",
     { preHandler: permissionPreHandler("reading_plans:manage") },
     async (request) => {
-      const body = readingPlanCreateRequestSchema.parse(request.body);
+      const body = parseRequest(readingPlanCreateRequestSchema, request.body);
       const plan = await service.createPlan(body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -60,8 +61,11 @@ export async function registerAdminReadingPlanRoutes(
     "/v1/admin/reading-plans/:planId",
     { preHandler: permissionPreHandler("reading_plans:manage") },
     async (request) => {
-      const params = planParamsSchema.parse(request.params);
-      const body = readingPlanUpdateRequestSchema.parse(request.body ?? {});
+      const params = parseRequest(planParamsSchema, request.params);
+      const body = parseRequest(
+        readingPlanUpdateRequestSchema,
+        request.body ?? {}
+      );
       const plan = await service.updatePlan(params.planId, body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -78,7 +82,7 @@ export async function registerAdminReadingPlanRoutes(
     "/v1/admin/reading-plans/:planId/days",
     { preHandler: permissionPreHandler("reading_plans:read") },
     async (request) => {
-      const params = planParamsSchema.parse(request.params);
+      const params = parseRequest(planParamsSchema, request.params);
       return ok({ items: await service.listAdminDays(params.planId) });
     }
   );
@@ -87,8 +91,11 @@ export async function registerAdminReadingPlanRoutes(
     "/v1/admin/reading-plans/:planId/days",
     { preHandler: permissionPreHandler("reading_plans:manage") },
     async (request) => {
-      const params = planParamsSchema.parse(request.params);
-      const body = readingPlanDayUpsertRequestSchema.parse(request.body);
+      const params = parseRequest(planParamsSchema, request.params);
+      const body = parseRequest(
+        readingPlanDayUpsertRequestSchema,
+        request.body
+      );
       const day = await service.upsertDay(params.planId, body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -105,7 +112,10 @@ export async function registerAdminReadingPlanRoutes(
     "/v1/admin/reading-plans/assignments",
     { preHandler: permissionPreHandler("reading_plans:read") },
     async (request) => {
-      const query = readingPlanAssignmentListQuerySchema.parse(request.query);
+      const query = parseRequest(
+        readingPlanAssignmentListQuerySchema,
+        request.query
+      );
       return ok({ items: await service.listAssignments(query) });
     }
   );
@@ -114,7 +124,10 @@ export async function registerAdminReadingPlanRoutes(
     "/v1/admin/reading-plans/assignments",
     { preHandler: permissionPreHandler("reading_plans:manage") },
     async (request) => {
-      const body = readingPlanAssignmentCreateRequestSchema.parse(request.body);
+      const body = parseRequest(
+        readingPlanAssignmentCreateRequestSchema,
+        request.body
+      );
       const assignment = await service.createAssignment(body);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,

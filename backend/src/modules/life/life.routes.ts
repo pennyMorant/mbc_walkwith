@@ -10,6 +10,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../shared/http/api-response.js";
+import { parseRequest } from "../../shared/http/request_validation.js";
 import type { AuditService } from "../audit/audit.service.js";
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
 import { requireMember } from "../members/auth/member-auth.middleware.js";
@@ -28,7 +29,7 @@ export async function registerLifeRoutes(
   const memberPreHandler = requireMember(memberAuthService);
 
   app.get("/v1/life/posts", async (request) => {
-    const query = lifePostListQuerySchema.parse(request.query);
+    const query = parseRequest(lifePostListQuerySchema, request.query);
     const posts = await service.listPublic({
       ...query,
       visibility: "public",
@@ -38,7 +39,7 @@ export async function registerLifeRoutes(
   });
 
   app.get("/v1/life/bulletin/latest", async (request) => {
-    const query = lifeLatestBulletinQuerySchema.parse(request.query);
+    const query = parseRequest(lifeLatestBulletinQuerySchema, request.query);
     const post = await service.latestBulletinPublic(query);
     return ok(
       post
@@ -53,7 +54,7 @@ export async function registerLifeRoutes(
   });
 
   app.get("/v1/life/posts/:postId", async (request, reply) => {
-    const params = postParamsSchema.parse(request.params);
+    const params = parseRequest(postParamsSchema, request.params);
     const post = await service.getByIdForMember(params.postId);
     if (!post || post.visibility !== "public" || post.status !== "published") {
       throw lifePostNotFound(params.postId);
@@ -65,7 +66,7 @@ export async function registerLifeRoutes(
     "/v1/member/life/posts",
     { preHandler: memberPreHandler },
     async (request) => {
-      const query = lifePostListQuerySchema.parse(request.query);
+      const query = parseRequest(lifePostListQuerySchema, request.query);
       return ok(await localizePosts(await service.listForMember(query, request.member!.id), contentLocaleFromHeader(request.headers["accept-language"]), service, contentLocalizationService));
     }
   );
@@ -74,7 +75,7 @@ export async function registerLifeRoutes(
     "/v1/member/life/bulletin/latest",
     { preHandler: memberPreHandler },
     async (request) => {
-      const query = lifeLatestBulletinQuerySchema.parse(request.query);
+      const query = parseRequest(lifeLatestBulletinQuerySchema, request.query);
       const post = await service.latestBulletinForMember(
         query,
         request.member!.id
@@ -96,7 +97,7 @@ export async function registerLifeRoutes(
     "/v1/member/life/posts/:postId",
     { preHandler: memberPreHandler },
     async (request, reply) => {
-      const params = postParamsSchema.parse(request.params);
+      const params = parseRequest(postParamsSchema, request.params);
       const post = await service.getByIdForMemberWithRegistration(
         params.postId,
         request.member!.id
@@ -112,7 +113,7 @@ export async function registerLifeRoutes(
     "/v1/member/life/posts/:postId/read",
     { preHandler: memberPreHandler },
     async (request) => {
-      const params = postParamsSchema.parse(request.params);
+      const params = parseRequest(postParamsSchema, request.params);
       const post = await service.markReadForMember(
         params.postId,
         request.member!.id
@@ -128,8 +129,11 @@ export async function registerLifeRoutes(
     "/v1/member/life/posts/:postId/register",
     { preHandler: memberPreHandler },
     async (request) => {
-      const params = postParamsSchema.parse(request.params);
-      const body = eventRegistrationRequestSchema.parse(request.body ?? {});
+      const params = parseRequest(postParamsSchema, request.params);
+      const body = parseRequest(
+        eventRegistrationRequestSchema,
+        request.body ?? {}
+      );
       const registration = await service.registerForEvent(
         params.postId,
         request.member!,
@@ -155,7 +159,7 @@ export async function registerLifeRoutes(
     "/v1/member/life/posts/:postId/registration/cancel",
     { preHandler: memberPreHandler },
     async (request) => {
-      const params = postParamsSchema.parse(request.params);
+      const params = parseRequest(postParamsSchema, request.params);
       const registration = await service.cancelEventRegistration(
         params.postId,
         request.member!.id
@@ -180,8 +184,9 @@ export async function registerLifeRoutes(
     "/v1/member/life/posts/:postId/registration",
     { preHandler: memberPreHandler },
     async (request) => {
-      const params = postParamsSchema.parse(request.params);
-      const body = eventRegistrationMemberUpdateRequestSchema.parse(
+      const params = parseRequest(postParamsSchema, request.params);
+      const body = parseRequest(
+        eventRegistrationMemberUpdateRequestSchema,
         request.body ?? {}
       );
       const registration = await service.updateEventRegistrationForMember(
@@ -209,7 +214,8 @@ export async function registerLifeRoutes(
     "/v1/member/life/check-in-code",
     { preHandler: memberPreHandler },
     async (request) => {
-      const body = eventCheckInCodeCheckInRequestSchema.parse(
+      const body = parseRequest(
+        eventCheckInCodeCheckInRequestSchema,
         request.body ?? {}
       );
       const result = await service.checkInEventRegistrationWithCode(
@@ -231,7 +237,7 @@ export async function registerLifeRoutes(
     "/v1/member/life/posts/:postId/registration/check-in",
     { preHandler: memberPreHandler },
     async (request) => {
-      const params = postParamsSchema.parse(request.params);
+      const params = parseRequest(postParamsSchema, request.params);
       const registration = await service.checkInEventRegistrationForMember(
         params.postId,
         request.member!.id
