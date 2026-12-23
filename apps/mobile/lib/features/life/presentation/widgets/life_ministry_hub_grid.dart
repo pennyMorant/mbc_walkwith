@@ -1,34 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_unread_count_badge.dart';
 import '../../../../shared/widgets/md3_expressive.dart';
-import '../../../../theme/app_colors.dart';
+import 'life_hub_bento_cell.dart';
+import 'life_hub_destination.dart';
 
-enum LifeHubDestination {
-  groups,
-  courses,
-  serving,
-  prayer;
-
-  String label(AppLocalizations l10n) {
-    return switch (this) {
-      LifeHubDestination.groups => l10n.lifeTabGroups,
-      LifeHubDestination.courses => l10n.lifeTabCourses,
-      LifeHubDestination.serving => l10n.lifeTabServing,
-      LifeHubDestination.prayer => l10n.lifeTabPrayer,
-    };
-  }
-
-  IconData get icon {
-    return switch (this) {
-      LifeHubDestination.groups => Icons.groups_outlined,
-      LifeHubDestination.courses => Icons.school_outlined,
-      LifeHubDestination.serving => Icons.volunteer_activism_outlined,
-      LifeHubDestination.prayer => Icons.favorite_border_rounded,
-    };
-  }
-}
+export 'life_hub_destination.dart';
 
 class LifeMinistryHubGrid extends StatelessWidget {
   const LifeMinistryHubGrid({
@@ -58,7 +35,7 @@ class LifeMinistryHubGrid extends StatelessWidget {
           return Column(
             children: [
               for (var i = 0; i < destinations.length; i++) ...[
-                _HubBentoCell(
+                LifeHubBentoCell(
                   destination: destinations[i],
                   title: destinations[i].label(l10n),
                   subtitle: subtitles[destinations[i]] ?? '',
@@ -86,7 +63,7 @@ class LifeMinistryHubGrid extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
-                    child: _HubBentoCell(
+                    child: LifeHubBentoCell(
                       destination: LifeHubDestination.groups,
                       title: LifeHubDestination.groups.label(l10n),
                       subtitle: subtitles[LifeHubDestination.groups] ?? '',
@@ -104,7 +81,7 @@ class LifeMinistryHubGrid extends StatelessWidget {
                   ),
                   const SizedBox(width: Md3ExpressiveTokens.seamGap),
                   Expanded(
-                    child: _HubBentoCell(
+                    child: LifeHubBentoCell(
                       destination: LifeHubDestination.courses,
                       title: LifeHubDestination.courses.label(l10n),
                       subtitle: subtitles[LifeHubDestination.courses] ?? '',
@@ -130,7 +107,7 @@ class LifeMinistryHubGrid extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
-                    child: _HubBentoCell(
+                    child: LifeHubBentoCell(
                       destination: LifeHubDestination.serving,
                       title: LifeHubDestination.serving.label(l10n),
                       subtitle: subtitles[LifeHubDestination.serving] ?? '',
@@ -149,7 +126,7 @@ class LifeMinistryHubGrid extends StatelessWidget {
                   ),
                   const SizedBox(width: Md3ExpressiveTokens.seamGap),
                   Expanded(
-                    child: _HubBentoCell(
+                    child: LifeHubBentoCell(
                       destination: LifeHubDestination.prayer,
                       title: LifeHubDestination.prayer.label(l10n),
                       subtitle: subtitles[LifeHubDestination.prayer] ?? '',
@@ -172,143 +149,5 @@ class LifeMinistryHubGrid extends StatelessWidget {
         );
       },
     );
-  }
-}
-
-class _HubBentoCell extends StatelessWidget {
-  const _HubBentoCell({
-    required this.destination,
-    required this.title,
-    required this.subtitle,
-    required this.unreadCount,
-    required this.borderRadius,
-    required this.isFocal,
-    required this.isLocked,
-    required this.onTap,
-  });
-
-  final LifeHubDestination destination;
-  final String title;
-  final String subtitle;
-  final int unreadCount;
-  final BorderRadius borderRadius;
-  final bool isFocal;
-  final bool isLocked;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final (badgeBg, badgeFg, badgeShape) = _badgeStyle(colorScheme);
-    final hasUnread = unreadCount > 0;
-    final surfaceColor = isFocal
-        ? colorScheme.primaryContainer
-        : colorScheme.tintedCardColor;
-    final titleColor = isFocal
-        ? colorScheme.onPrimaryContainer
-        : colorScheme.onSurface;
-    final subtitleColor = isFocal
-        ? colorScheme.onPrimaryContainer.withValues(alpha: 0.78)
-        : colorScheme.onSurfaceVariant;
-
-    return Semantics(
-      button: true,
-      label: hasUnread
-          ? l10n.unreadCountSemanticLabel(title, unreadCount)
-          : title,
-      child: Material(
-        color: surfaceColor,
-        borderRadius: borderRadius,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          borderRadius: borderRadius,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(15),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Md3ExpressiveIconBadge(
-                      icon: destination.icon,
-                      backgroundColor: badgeBg,
-                      foregroundColor: badgeFg,
-                      shape: badgeShape,
-                      size: 38,
-                      iconSize: 20,
-                    ),
-                    const Spacer(),
-                    if (hasUnread)
-                      AppUnreadCountBadge(count: unreadCount)
-                    else if (isLocked)
-                      Icon(
-                        Icons.lock_outline_rounded,
-                        size: 16,
-                        color: subtitleColor,
-                      )
-                    else
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 18,
-                        color: subtitleColor,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: titleColor,
-                  ),
-                ),
-                if (subtitle.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: subtitleColor,
-                      height: 1.3,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  (Color, Color, Md3ExpressiveBadgeShape) _badgeStyle(ColorScheme colorScheme) {
-    return switch (destination) {
-      LifeHubDestination.groups => (
-        colorScheme.primary,
-        colorScheme.onPrimary,
-        Md3ExpressiveBadgeShape.pill,
-      ),
-      LifeHubDestination.courses => (
-        colorScheme.secondaryContainer,
-        colorScheme.onSecondaryContainer,
-        Md3ExpressiveBadgeShape.squircle,
-      ),
-      LifeHubDestination.serving => (
-        colorScheme.tertiaryContainer,
-        colorScheme.onTertiaryContainer,
-        Md3ExpressiveBadgeShape.leaf,
-      ),
-      LifeHubDestination.prayer => (
-        colorScheme.errorContainer,
-        colorScheme.onErrorContainer,
-        Md3ExpressiveBadgeShape.arch,
-      ),
-    };
   }
 }
