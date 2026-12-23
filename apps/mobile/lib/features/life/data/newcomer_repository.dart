@@ -92,7 +92,7 @@ class MockNewcomerRepository implements NewcomerRepository {
     return NewcomerSubmission(
       id: 'mock_newcomer_${now.microsecondsSinceEpoch}',
       displayName: displayName,
-      status: 'new',
+      status: NewcomerStatus.newProfile,
       createdAt: now,
     );
   }

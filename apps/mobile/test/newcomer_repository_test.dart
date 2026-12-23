@@ -3,7 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/features/life/data/dto/newcomer_submission_dto.dart';
 import 'package:mbc_walkwith/features/life/data/newcomer_repository.dart';
+import 'package:mbc_walkwith/features/life/domain/newcomer_submission.dart';
+
+import 'wire_enum_checks.dart';
 
 void main() {
   test('submits newcomer with external identity and member session', () async {
@@ -22,7 +26,7 @@ void main() {
     );
 
     expect(profile.id, 'newcomer_1');
-    expect(profile.status, 'new');
+    expect(profile.status, NewcomerStatus.newProfile);
     expect(dio.requests.single.path, '/newcomers');
     expect(dio.requests.single.authorization, 'Bearer member-token');
     expect(dio.requests.single.externalUserId, 'ext_test_user');
@@ -62,6 +66,34 @@ void main() {
       expect(data.containsKey('interest'), isFalse);
     },
   );
+
+  test('maps every newcomer status in the contract', () {
+    const statuses = {
+      'new': NewcomerStatus.newProfile,
+      'assigned': NewcomerStatus.assigned,
+      'contacted': NewcomerStatus.contacted,
+      'visited': NewcomerStatus.visited,
+      'invited_to_group': NewcomerStatus.invitedToGroup,
+      'invited_to_course': NewcomerStatus.invitedToCourse,
+      'in_discipleship': NewcomerStatus.inDiscipleship,
+      'converted_to_member': NewcomerStatus.convertedToMember,
+      'paused': NewcomerStatus.paused,
+      'closed': NewcomerStatus.closed,
+    };
+    expectWireContract(newcomerStatusWire, statuses);
+
+    for (final entry in statuses.entries) {
+      final submission = readNewcomerSubmission({
+        'data': {..._submissionJson, 'status': entry.key},
+      });
+      expect(submission.status, entry.value);
+    }
+    expectRejectsInvalidWireValues(
+      (value) => readNewcomerSubmission({
+        'data': {..._submissionJson, 'status': value},
+      }),
+    );
+  });
 
   test('rejects a malformed newcomer submission envelope', () async {
     final dio = _NewcomerDio(
@@ -168,3 +200,10 @@ const _testAppConfig = AppConfig(
   apiBaseUrl: 'http://localhost:3020/v1',
   useMockRemoteData: false,
 );
+
+const _submissionJson = <String, Object?>{
+  'id': 'newcomer_1',
+  'displayName': 'Synthetic Visitor',
+  'status': 'new',
+  'createdAt': '2026-07-01T12:00:00.000Z',
+};
