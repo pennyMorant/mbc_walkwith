@@ -1023,6 +1023,7 @@
   "sermonOfflineDeleteConfirm": "这将从本设备删除已下载的讲道音频，之后可随时重新下载。",
   "sermonOfflineDownloadedMessage": "讲道音频已保存到本机，可离线收听。",
   "sermonOfflineDownloadFailed": "讲道音频下载失败，请稍后重试。",
+  "sermonOfflineDeleteFailed": "离线音频删除失败，请稍后重试。",
   "sermonAudioOfflineReady": "已离线保存",
   "sermonOfflineCacheTitle": "讲道离线音频缓存",
   "sermonOfflineCacheEmpty": "暂未下载任何讲道音频。",

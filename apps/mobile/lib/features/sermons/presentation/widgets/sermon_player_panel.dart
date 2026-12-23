@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/diagnostics/app_error_reporter.dart';
+import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../application/player/sermon_player_session.dart';
@@ -159,7 +161,7 @@ class _SermonPlayerPanelState extends ConsumerState<SermonPlayerPanel> {
         ),
       );
       if (confirmed == true) {
-        await cacheManager.delete(widget.sermon.id);
+        await _deleteDownload(cacheManager, l10n);
       }
       return;
     }
@@ -175,15 +177,40 @@ class _SermonPlayerPanelState extends ConsumerState<SermonPlayerPanel> {
       if (_session.loadError != null) {
         unawaited(_retryLoad());
       }
-    } catch (_) {
-      // The cache manager already reported a failure that was not the
-      // network; here the member is told the download did not finish.
-      if (!mounted) {
+    } catch (error) {
+      // A download the member cancelled already shows as not downloaded.
+      // The cache manager reported a failure that was not the network; here
+      // the member is told the download did not finish.
+      if (!mounted || isSermonAudioDownloadCancelled(error)) {
         return;
       }
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(l10n.sermonOfflineDownloadFailed)));
+    }
+  }
+
+  /// Removing the file and the index entry only touches device storage, so
+  /// a failure is reported; the cache already reported a failed index load.
+  Future<void> _deleteDownload(
+    SermonAudioCacheManager cacheManager,
+    AppLocalizations l10n,
+  ) async {
+    final errorReporter = ref.read(appErrorReporterProvider);
+    try {
+      await cacheManager.delete(widget.sermon.id);
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'removing offline sermon audio',
+      );
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.sermonOfflineDeleteFailed)));
     }
   }
 

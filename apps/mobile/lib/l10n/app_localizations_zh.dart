@@ -2111,6 +2111,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sermonOfflineDownloadFailed => '讲道音频下载失败，请稍后重试。';
 
   @override
+  String get sermonOfflineDeleteFailed => '离线音频删除失败，请稍后重试。';
+
+  @override
   String get sermonAudioOfflineReady => '已离线保存';
 
   @override
@@ -4294,6 +4297,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get sermonOfflineDownloadFailed => '讲道音频下载失败，请稍后重试。';
 
   @override
+  String get sermonOfflineDeleteFailed => '离线音频删除失败，请稍后重试。';
+
+  @override
   String get sermonAudioOfflineReady => '已离线保存';
 
   @override
@@ -6475,6 +6481,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sermonOfflineDownloadFailed => '講道音訊下載失敗，請稍後重試。';
+
+  @override
+  String get sermonOfflineDeleteFailed => '離線音訊刪除失敗，請稍後重試。';
 
   @override
   String get sermonAudioOfflineReady => '已離線儲存';

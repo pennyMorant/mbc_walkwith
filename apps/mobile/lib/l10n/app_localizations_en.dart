@@ -2313,6 +2313,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not download sermon audio. Please try again.';
 
   @override
+  String get sermonOfflineDeleteFailed =>
+      'Could not remove the offline audio. Please try again.';
+
+  @override
   String get sermonAudioOfflineReady => 'Saved offline';
 
   @override

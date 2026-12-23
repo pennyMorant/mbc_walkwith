@@ -11,7 +11,7 @@ import 'sermon_audio_transfer.dart';
 
 export 'sermon_audio_cache_models.dart';
 export 'sermon_audio_cache_providers.dart';
-export 'sermon_audio_transfer.dart' show SermonAudioDownloader;
+export 'sermon_audio_transfer.dart' hide SermonAudioTransfer;
 
 /// Offline copies of sermon audio under `<rootDirectory>/sermon_audio`.
 ///

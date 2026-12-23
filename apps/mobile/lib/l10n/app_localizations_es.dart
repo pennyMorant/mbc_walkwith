@@ -2311,6 +2311,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo descargar el audio del sermón. Inténtalo de nuevo.';
 
   @override
+  String get sermonOfflineDeleteFailed =>
+      'No se pudo eliminar el audio sin conexión. Inténtalo de nuevo.';
+
+  @override
   String get sermonAudioOfflineReady => 'Guardado sin conexión';
 
   @override

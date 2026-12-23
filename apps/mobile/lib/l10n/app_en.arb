@@ -1023,6 +1023,7 @@
   "sermonOfflineDeleteConfirm": "This removes the downloaded audio file from this device. You can download it again later.",
   "sermonOfflineDownloadedMessage": "Sermon audio saved for offline listening.",
   "sermonOfflineDownloadFailed": "Could not download sermon audio. Please try again.",
+  "sermonOfflineDeleteFailed": "Could not remove the offline audio. Please try again.",
   "sermonAudioOfflineReady": "Saved offline",
   "sermonOfflineCacheTitle": "Offline sermon audio",
   "sermonOfflineCacheEmpty": "No sermon audio downloaded yet.",

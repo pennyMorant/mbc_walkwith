@@ -7,6 +7,11 @@ typedef SermonAudioDownloader = Future<void> Function(
   required void Function(int received, int total) onReceiveProgress,
 });
 
+/// Whether a failed download is one the member cancelled
+/// (`SermonAudioCacheManager.cancelDownload`) rather than a failure.
+bool isSermonAudioDownloadCancelled(Object error) =>
+    error is DioException && CancelToken.isCancel(error);
+
 /// Fetches one sermon audio URL into a local file: through the injected
 /// [SermonAudioDownloader] when there is one, otherwise through Dio.
 class SermonAudioTransfer {

@@ -1023,6 +1023,7 @@
   "sermonOfflineDeleteConfirm": "Esto elimina el audio descargado de este dispositivo. Puedes descargarlo de nuevo más tarde.",
   "sermonOfflineDownloadedMessage": "Audio del sermón guardado para escuchar sin conexión.",
   "sermonOfflineDownloadFailed": "No se pudo descargar el audio del sermón. Inténtalo de nuevo.",
+  "sermonOfflineDeleteFailed": "No se pudo eliminar el audio sin conexión. Inténtalo de nuevo.",
   "sermonAudioOfflineReady": "Guardado sin conexión",
   "sermonOfflineCacheTitle": "Audio de sermones sin conexión",
   "sermonOfflineCacheEmpty": "Aún no hay audios de sermones descargados.",

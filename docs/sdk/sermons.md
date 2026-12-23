@@ -30,7 +30,9 @@ This document covers sermon listing, details, audio playback, transcripts, progr
   `main.dart` creates it with the app support directory and starts loading its
   index (and removing partial downloads) before the first screen; the provider
   has no default. Files live under `<support dir>/sermon_audio/` and are
-  device-wide, not per account.
+  device-wide, not per account. Cancelling a download
+  (`isSermonAudioDownloadCancelled`) is not a failure; a download or removal
+  that fails in device storage is reported and the player says so.
 - Playback session (application layer):
   `apps/mobile/lib/features/sermons/application/player/sermon_player_session.dart`,
   with the sleep timer, progress coordinator, scheduler, shared state

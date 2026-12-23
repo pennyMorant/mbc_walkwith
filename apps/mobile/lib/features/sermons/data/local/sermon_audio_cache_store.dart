@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../../../../core/diagnostics/app_error_reporter.dart';
+import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import 'sermon_audio_cache_models.dart';
 
 /// The `<rootDirectory>/sermon_audio` folder and its `index.json`: which
@@ -64,12 +65,14 @@ class SermonAudioCacheStore {
   ///
   /// The folder is in the App's own support directory, so a failure here
   /// means the device storage failed: it is reported and rethrown, and
-  /// offline audio stays unavailable until a later load succeeds.
+  /// offline audio stays unavailable until a later load succeeds. It is
+  /// reported as unexpected, so a screen that reports the rethrown error
+  /// does not report it again.
   Future<void> load() async {
     try {
       await _load();
     } catch (error, stack) {
-      _errorReporter.report(
+      _errorReporter.reportUnlessExpected(
         error,
         stack,
         context: 'loading the sermon audio cache',

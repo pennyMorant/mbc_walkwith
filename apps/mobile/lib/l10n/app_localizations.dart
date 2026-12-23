@@ -4096,6 +4096,12 @@ abstract class AppLocalizations {
   /// **'讲道音频下载失败，请稍后重试。'**
   String get sermonOfflineDownloadFailed;
 
+  /// No description provided for @sermonOfflineDeleteFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线音频删除失败，请稍后重试。'**
+  String get sermonOfflineDeleteFailed;
+
   /// No description provided for @sermonAudioOfflineReady.
   ///
   /// In zh, this message translates to:
