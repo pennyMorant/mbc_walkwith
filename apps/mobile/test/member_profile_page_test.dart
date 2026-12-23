@@ -179,6 +179,37 @@ void main() {
       MemberProfileField.address: 'Edited Street',
     });
   });
+
+  testWidgets('shows the group name, never the group id', (tester) async {
+    final grouped = _sessionWith(fellowshipGroupId: _groupId);
+    final l10n = await _pumpProfilePage(
+      tester,
+      _CanonicalProfileRepository(),
+      LocalAppErrorReporter(logToConsole: false),
+      memberSession: memberSessionOverride(grouped),
+      groups: [_group(_groupId, 'Friday Fellowship')],
+    );
+
+    expect(find.text('Friday Fellowship'), findsOneWidget);
+    expect(find.text(_groupId), findsNothing);
+    expect(find.text(l10n.memberGroupLabel), findsOneWidget);
+  });
+
+  testWidgets('hides the group when the member\'s groups do not name it', (
+    tester,
+  ) async {
+    final l10n = await _pumpProfilePage(
+      tester,
+      _CanonicalProfileRepository(),
+      LocalAppErrorReporter(logToConsole: false),
+      memberSession: memberSessionOverride(
+        _sessionWith(fellowshipGroupId: _groupId),
+      ),
+    );
+
+    expect(find.text(_groupId), findsNothing);
+    expect(find.text(l10n.memberGroupLabel), findsNothing);
+  });
 }
 
 Future<AppLocalizations> _pumpProfilePage(
@@ -316,6 +347,8 @@ const _initialSession = MemberSession(
   ),
 );
 
+const _groupId = '7d5c2f0e-3b1a-4c8e-9f60-2a4b6c8d0e12';
+
 MemberSession _sessionWith({
   String? phone = '6265550100',
   String? address,
@@ -334,5 +367,23 @@ MemberSession _sessionWith({
       fellowshipGroupId: fellowshipGroupId,
       notificationSettings: MemberNotificationSettings.defaults,
     ),
+  );
+}
+
+MinistryGroup _group(String id, String name) {
+  return MinistryGroup(
+    id: id,
+    name: name,
+    description: '',
+    meetingTime: '',
+    location: '',
+    leaderName: '',
+    visibility: VisibilityLevel.members,
+    status: MinistryGroupStatus.active,
+    capacity: null,
+    memberCount: 8,
+    myApplicationId: null,
+    myApplicationStatus: null,
+    myMembershipStatus: GroupMembershipStatus.active,
   );
 }

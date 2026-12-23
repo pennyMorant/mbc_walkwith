@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/features/life/data/group_repository.dart';
+import 'package:mbc_walkwith/features/life/domain/ministry_group.dart';
 import 'package:mbc_walkwith/features/mine/presentation/widgets/member_profile_summary_card.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
@@ -30,6 +33,9 @@ void main() {
     expect(emailValue, findsOneWidget);
     expect(find.text('Activo'), findsOneWidget);
     expect(find.text('active'), findsNothing);
+    await tester.pump();
+    expect(find.text('Grupo de compañerismo en español'), findsOneWidget);
+    expect(find.text('group-1'), findsNothing);
     expect(
       tester.getTopLeft(emailValue).dy,
       greaterThan(tester.getTopLeft(emailLabel).dy),
@@ -63,6 +69,21 @@ Widget _app({
   double? width,
   TextScaler textScaler = TextScaler.noScaling,
 }) {
+  return ProviderScope(
+    overrides: [
+      myMinistryGroupsProvider.overrideWith(
+        (ref) async => const [_fellowshipGroup],
+      ),
+    ],
+    child: _localizedApp(child: child, width: width, textScaler: textScaler),
+  );
+}
+
+Widget _localizedApp({
+  required Widget child,
+  required double? width,
+  required TextScaler textScaler,
+}) {
   return MaterialApp(
     locale: const Locale('es'),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -89,6 +110,22 @@ const _member = MemberProfile(
   displayName: 'Member',
   roles: ['member'],
   appLocale: 'es',
-  fellowshipGroupId: 'Grupo de compañerismo en español',
+  fellowshipGroupId: 'group-1',
   notificationSettings: MemberNotificationSettings.defaults,
+);
+
+const _fellowshipGroup = MinistryGroup(
+  id: 'group-1',
+  name: 'Grupo de compañerismo en español',
+  description: '',
+  meetingTime: '',
+  location: '',
+  leaderName: '',
+  visibility: VisibilityLevel.members,
+  status: MinistryGroupStatus.active,
+  capacity: null,
+  memberCount: 8,
+  myApplicationId: null,
+  myApplicationStatus: null,
+  myMembershipStatus: GroupMembershipStatus.active,
 );

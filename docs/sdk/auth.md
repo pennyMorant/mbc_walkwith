@@ -185,6 +185,8 @@ Self profile updates:
   was filled from. The form refills when a newer canonical profile arrives
   (the startup check, an admin edit) while it has no unsaved edits; unsaved
   edits are kept and only they are sent.
+- The profile page shows the member's group by name, from the member's
+  groups, or no group row; never the `fellowshipGroupId`.
 - The member's `appLocale` follows the language the App shows
   (`member_app_locale.dart`): it is saved when a member's session settles and
   when the device language changes, once per session and language. The
