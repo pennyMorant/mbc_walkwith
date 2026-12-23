@@ -208,6 +208,10 @@ Rules:
 - Member-only SDK calls should accept `MemberSession` explicitly.
 - App registration UI must reflect backend settings and should not bypass closed or admin-only registration.
 - Google/Apple buttons must use the shared federated-auth controller; UI must not call Firebase or `/member/auth/firebase` directly.
+- Auth screens show every failure and report the ones the backend did not
+  answer with `reportUnlessExpected`, such as a session that could not be
+  stored or a Google or Firebase configuration failure; a cancelled provider
+  sheet is not reported.
 - App input fields for auth/profile must use filled hint-only fields; do not use floating labels.
 
 ## Admin Auth

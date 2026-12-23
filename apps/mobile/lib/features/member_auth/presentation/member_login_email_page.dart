@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/diagnostics/app_error_reporter.dart';
+import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/app_settings_repository.dart';
@@ -170,6 +172,7 @@ class _MemberLoginEmailPageState extends ConsumerState<MemberLoginEmailPage> {
       _isLoading = true;
       _error = null;
     });
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       await ref
           .read(memberSessionProvider.notifier)
@@ -178,7 +181,12 @@ class _MemberLoginEmailPageState extends ConsumerState<MemberLoginEmailPage> {
       if (mounted) {
         _finishSignedIn();
       }
-    } catch (error) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'signing in with a password',
+      );
       if (mounted) {
         setState(
           () => _error = memberAuthErrorMessage(

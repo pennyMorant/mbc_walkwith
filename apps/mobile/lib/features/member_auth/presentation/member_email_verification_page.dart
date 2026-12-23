@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/diagnostics/app_error_reporter.dart';
+import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/filled_text_field.dart';
@@ -120,6 +122,7 @@ class _MemberEmailVerificationPageState
       _loading = true;
       _error = null;
     });
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       final result = await ref
           .read(memberSessionProvider.notifier)
@@ -129,12 +132,17 @@ class _MemberEmailVerificationPageState
         _finishSignedIn();
       } else {
         setState(
-          () => _error = AppLocalizations.of(
-            context,
-          )!.memberRegistrationPendingApproval,
+          () =>
+              _error = AppLocalizations.of(context)!
+                  .memberRegistrationPendingApproval,
         );
       }
-    } catch (error) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'verifying a registration email',
+      );
       if (mounted) {
         setState(
           () => _error = memberAuthErrorMessage(

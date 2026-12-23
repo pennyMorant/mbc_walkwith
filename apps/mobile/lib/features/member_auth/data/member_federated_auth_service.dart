@@ -151,6 +151,15 @@ class MemberFederatedAuthException implements Exception {
 
   final String code;
   final Object? cause;
+
+  /// Names the code and the provider SDK's error for an error report.
+  @override
+  String toString() {
+    final cause = this.cause;
+    return cause == null
+        ? 'MemberFederatedAuthException($code)'
+        : 'MemberFederatedAuthException($code): $cause';
+  }
 }
 
 class MemberFederatedAuthCanceled extends MemberFederatedAuthException {

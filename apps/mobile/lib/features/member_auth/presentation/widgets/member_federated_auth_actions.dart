@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/api/api_error.dart';
+import '../../../../core/diagnostics/app_error_reporter.dart';
+import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../application/member_federated_auth_coordinator.dart';
@@ -104,6 +106,7 @@ class _MemberFederatedAuthActionsState
       _loadingProvider = provider;
       _error = null;
     });
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       final result = await ref
           .read(memberFederatedAuthCoordinatorProvider)
@@ -119,7 +122,13 @@ class _MemberFederatedAuthActionsState
       }
     } on MemberFederatedAuthCanceled {
       // Closing a provider sheet is an intentional no-op.
-    } catch (error) {
+    } catch (error, stack) {
+      // Includes Google or Firebase rejecting the App's configuration.
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'signing in with Google or Apple',
+      );
       if (!mounted) return;
       setState(() => _error = _messageFor(error));
     } finally {

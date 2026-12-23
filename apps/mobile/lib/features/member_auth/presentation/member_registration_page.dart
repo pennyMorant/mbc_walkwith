@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/diagnostics/app_error_reporter.dart';
+import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
@@ -149,6 +151,7 @@ class _MemberRegistrationPageState
       _loading = true;
       _error = null;
     });
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       final result = await ref
           .read(memberSessionProvider.notifier)
@@ -165,7 +168,12 @@ class _MemberRegistrationPageState
       } else {
         setState(() => _error = l10n.memberRegistrationPendingApproval);
       }
-    } catch (error) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'registering a member account',
+      );
       if (mounted) {
         setState(
           () => _error = memberAuthErrorMessage(

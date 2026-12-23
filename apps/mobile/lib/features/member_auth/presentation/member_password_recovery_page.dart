@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/diagnostics/app_error_reporter.dart';
+import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
@@ -155,12 +157,18 @@ class _MemberPasswordRecoveryPageState
       _loading = true;
       _error = null;
     });
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       final result = await ref
           .read(memberSessionProvider.notifier)
           .requestPasswordReset(email: email);
       if (mounted) setState(() => _request = result);
-    } catch (error) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'requesting a password reset code',
+      );
       if (mounted) {
         setState(
           () => _error = memberAuthErrorMessage(
@@ -190,6 +198,7 @@ class _MemberPasswordRecoveryPageState
       _loading = true;
       _error = null;
     });
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       await ref
           .read(memberSessionProvider.notifier)
@@ -207,7 +216,12 @@ class _MemberPasswordRecoveryPageState
           extra: _emailController.text.trim().toLowerCase(),
         );
       }
-    } catch (error) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'confirming a password reset',
+      );
       if (mounted) {
         setState(
           () => _error = memberAuthErrorMessage(
