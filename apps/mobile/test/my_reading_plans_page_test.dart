@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dart';
+import 'package:mbc_walkwith/features/study/application/reading_plan_actions.dart';
 import 'package:mbc_walkwith/features/study/data/mock_reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
@@ -173,6 +174,49 @@ void main() {
     repository.complete('assignment-2', second);
     await tester.pumpAndSettle();
     expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('leaving during a pull-to-refresh leaves the closed page alone', (
+    tester,
+  ) async {
+    final flush = Completer<int>();
+    final showPage = ValueNotifier(true);
+    addTearDown(showPage.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          readingPlanActionsProvider.overrideWith(
+            (ref) => _GatedReadingPlanActions(ref, flush.future),
+          ),
+          activeReadingPlanAssignmentsProvider.overrideWith(
+            (ref) async => [_assignment(title: 'Current plan')],
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.build(null, Brightness.light),
+          home: ValueListenableBuilder<bool>(
+            valueListenable: showPage,
+            builder: (context, show, _) =>
+                show ? const MyReadingPlansPage() : const SizedBox(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(ListView), const Offset(0, 300));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    // The member leaves while queued check-ins are still being sent.
+    showPage.value = false;
+    await tester.pumpAndSettle();
+    flush.complete(0);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('discovers only published plans without an open assignment', (
@@ -464,4 +508,13 @@ class _PendingHistoryReadingPlanRepository extends MockReadingPlanRepository {
     pendingHistoryPage!.complete(page);
     pendingHistoryPage = null;
   }
+}
+
+class _GatedReadingPlanActions extends ReadingPlanActions {
+  _GatedReadingPlanActions(super.ref, this._flush);
+
+  final Future<int> _flush;
+
+  @override
+  Future<int> flushPendingCheckins() => _flush;
 }

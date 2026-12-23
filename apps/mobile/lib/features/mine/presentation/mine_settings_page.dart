@@ -96,6 +96,9 @@ class MineSettingsPage extends ConsumerWidget {
     WidgetRef ref,
   ) async {
     final l10n = AppLocalizations.of(context)!;
+    // Read before the dialog: the page can close while it is open, and its
+    // ref is unusable after that.
+    final cache = ref.read(sermonAudioCacheManagerProvider);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -114,7 +117,7 @@ class MineSettingsPage extends ConsumerWidget {
       ),
     );
     if (confirmed == true) {
-      await ref.read(sermonAudioCacheManagerProvider).clearAll();
+      await cache.clearAll();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.sermonOfflineCacheClearedMessage)),

@@ -294,6 +294,10 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
 
   Future<void> _refreshCurrentView() async {
     await _flushPendingCheckins();
+    // The member may have left the page while check-ins were sent.
+    if (!mounted) {
+      return;
+    }
     if (_view == _ReadingPlanView.current) {
       await ref
           .refresh(activeReadingPlanAssignmentsProvider.future)

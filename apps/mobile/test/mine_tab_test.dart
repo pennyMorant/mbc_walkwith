@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +16,7 @@ import 'package:mbc_walkwith/features/life/domain/serving_assignment.dart';
 import 'package:mbc_walkwith/features/mine/presentation/mine_about_page.dart';
 import 'package:mbc_walkwith/features/mine/presentation/mine_settings_page.dart';
 import 'package:mbc_walkwith/features/mine/presentation/mine_tab.dart';
+import 'package:mbc_walkwith/features/sermons/data/local/sermon_audio_cache_manager.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -131,6 +134,55 @@ void main() {
     expect(find.text('About'), findsOneWidget);
   });
 
+  testWidgets('clearing offline audio still works after the page closes', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final cache = _ClearRecordingAudioCache();
+    final showPage = ValueNotifier(true);
+    addTearDown(showPage.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          sermonAudioCacheManagerProvider.overrideWithValue(cache),
+          sermonAudioCacheStatsProvider.overrideWith(
+            (ref) => Stream.value(
+              const SermonAudioCacheStats(count: 1, totalBytes: 1024),
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.build(null, Brightness.light),
+          home: ValueListenableBuilder<bool>(
+            valueListenable: showPage,
+            builder: (context, show, _) =>
+                show ? const MineSettingsPage() : const SizedBox(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Clear'), 240);
+    await tester.ensureVisible(find.text('Clear'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+    expect(find.text('Clear offline sermon audio?'), findsOneWidget);
+
+    // The settings page goes away while the confirmation is still open.
+    showPage.value = false;
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Clear'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(cache.cleared, isTrue);
+  });
+
   testWidgets('mine settings and about secondary pages render details', (
     tester,
   ) async {
@@ -175,4 +227,15 @@ void main() {
     expect(find.text('About'), findsOneWidget);
     expect(find.text('App version'), findsOneWidget);
   });
+}
+
+class _ClearRecordingAudioCache extends SermonAudioCacheManager {
+  _ClearRecordingAudioCache() : super(rootDirectory: Directory.systemTemp);
+
+  bool cleared = false;
+
+  @override
+  Future<void> clearAll() async {
+    cleared = true;
+  }
 }
