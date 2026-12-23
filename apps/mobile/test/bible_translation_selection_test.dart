@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/content_packs/content_pack_manager.dart';
+import 'package:mbc_walkwith/core/content_packs/content_pack_models.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/features/study/application/current_bible_translation_provider.dart';
@@ -129,10 +130,68 @@ void main() {
       expect(translation, same(spanish));
     });
 
+    test('the content locale first, then its language, then English', () {
+      // Both Chinese packs: the one in the locale's own script.
+      expect(
+        BibleTranslation.forContentLocale('zh-Hant', testBundledTranslations),
+        same(testCuvtTranslation),
+      );
+      // Only the other script ships: still Chinese, not English.
+      expect(
+        BibleTranslation.forContentLocale('zh-Hant', const [
+          testWebTranslation,
+          testCuvsTranslation,
+        ]),
+        same(testCuvsTranslation),
+      );
+      // No pack in the language: English.
+      expect(
+        BibleTranslation.forContentLocale('es', testBundledTranslations),
+        same(testWebTranslation),
+      );
+    });
+
     test('reference-only packs are never chosen', () {
       expect(
         BibleTranslation.forContentLocale('en', const [testWlcTranslation]),
         isNull,
+      );
+    });
+
+    test('a full pack that is reference-only is passed over', () {
+      const referenceOnlyChinese = BibleTranslation(
+        id: 'zh-hant-reference-test',
+        localeCode: 'zh-Hant',
+        name: 'Synthetic Traditional Chinese reference',
+        abbreviation: 'SYN',
+        capabilities: ContentPackCapabilities.referenceOnly(),
+      );
+
+      expect(
+        BibleTranslation.forContentLocale('zh-Hant', const [
+          referenceOnlyChinese,
+          testCuvsTranslation,
+          testWebTranslation,
+        ]),
+        same(testCuvsTranslation),
+      );
+    });
+
+    test('a readable pack of only the Old Testament is passed over', () {
+      const oldTestamentSpanish = BibleTranslation(
+        id: 'es-ot-test',
+        localeCode: 'es',
+        name: 'Synthetic Spanish Old Testament',
+        abbreviation: 'SYN',
+        scope: ContentPackScope.ot,
+      );
+
+      expect(
+        BibleTranslation.forContentLocale('es', const [
+          oldTestamentSpanish,
+          testWebTranslation,
+        ]),
+        same(testWebTranslation),
       );
     });
 

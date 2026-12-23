@@ -1136,9 +1136,12 @@ Bible content packs:
   Old Testament only, right-to-left).
 - The App picks the translation from the packs in the manifest
   (`BibleTranslation.forContentLocale` over `contentLocaleFor`, exposed once
-  as `currentBibleTranslationProvider`): a full, readable pack in the App's
-  content locale (for Chinese, the script `contentLocaleFor` resolves, the
-  same rule requests and AI answers use), otherwise the English pack.
+  as `currentBibleTranslationProvider`). Only full, readable packs count
+  (never a reference-only pack or one of part of the Bible). Of those it
+  takes, in order: a pack in the App's content locale (for Chinese, the
+  script `contentLocaleFor` resolves, the same rule requests and AI answers
+  use); else a pack in the same language (a Traditional Chinese App reads
+  `cuvs` if `cuvt` is not shipped); else the English pack.
   With the current packs:
   - `zh-Hans` or generic mainland-style Chinese -> `cuvs`.
   - `zh-Hant`, `zh-TW`, `zh-HK`, or `zh-MO` -> `cuvt`.
