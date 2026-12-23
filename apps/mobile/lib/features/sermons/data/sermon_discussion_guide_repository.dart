@@ -1,3 +1,5 @@
+import '../../../core/localization/app_content_locale.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
@@ -11,6 +13,8 @@ import 'dto/sermon_discussion_wire.dart';
 
 final sermonDiscussionGuideRepositoryProvider =
     Provider<SermonDiscussionGuideRepository>((ref) {
+      // Guides come in the App's language: a new one loads them again.
+      ref.watch(appContentLocaleProvider);
       final config = ref.watch(appConfigProvider);
       if (config.useMockRemoteData) {
         return MockSermonDiscussionGuideRepository();

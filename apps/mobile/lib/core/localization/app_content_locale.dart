@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
 
@@ -45,4 +46,26 @@ String contentLocaleFor(Locale locale) {
 /// arrives in the language of the screens around it.
 String currentAppContentLocale() {
   return contentLocaleFor(appLocaleFor(ui.PlatformDispatcher.instance.locales));
+}
+
+/// The content locale of the language the App shows, for providers of
+/// content the backend localizes (sermons, Life posts, discussion guides):
+/// they watch it, so content loads again in the new language when the
+/// device language changes while the App runs, as Android keeps it running.
+final appContentLocaleProvider = NotifierProvider<AppContentLocale, String>(
+  AppContentLocale.new,
+);
+
+class AppContentLocale extends Notifier<String> {
+  @override
+  String build() => currentAppContentLocale();
+
+  /// Follows the device's new [deviceLocales]; content providers reload
+  /// only when the content locale they resolve to changed.
+  void followDeviceLocales(List<Locale> deviceLocales) {
+    final next = contentLocaleFor(appLocaleFor(deviceLocales));
+    if (next != state) {
+      state = next;
+    }
+  }
 }

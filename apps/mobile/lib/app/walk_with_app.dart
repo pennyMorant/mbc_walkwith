@@ -1,3 +1,5 @@
+import '../core/localization/app_content_locale.dart';
+
 import 'dart:async';
 
 import 'package:dynamic_color/dynamic_color.dart';
@@ -86,6 +88,9 @@ class _WalkWithAppState extends ConsumerState<WalkWithApp>
   @override
   void didChangeLocales(List<Locale>? locales) {
     super.didChangeLocales(locales);
+    if (locales != null) {
+      ref.read(appContentLocaleProvider.notifier).followDeviceLocales(locales);
+    }
     unawaited(
       ref
           .read(pushNotificationsControllerProvider.notifier)

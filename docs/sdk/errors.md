@@ -19,6 +19,11 @@ Rules:
   (`core/localization/app_content_locale.dart`), not the device's first
   language tag. Push registration sends the same value. The backend reads any
   BCP 47 tag, script and region included (`content_locale.ts`).
+- Content the backend localizes (sermons, Life posts, discussion guides)
+  follows the App's language while the App runs: their repository providers
+  watch `appContentLocaleProvider`, which `WalkWithApp.didChangeLocales`
+  updates, so a device language change (Android keeps the App running)
+  loads that content again in the new language.
 - JSON object responses are expected for normal API calls. A success that is
   not a JSON object breaks the contract and throws `FormatException`, which is
   reported and not retried.

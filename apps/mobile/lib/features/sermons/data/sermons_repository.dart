@@ -1,3 +1,5 @@
+import '../../../core/localization/app_content_locale.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
@@ -32,6 +34,8 @@ final sermonsLocalDataSourceProvider = Provider<SermonsLocalDataSource>((ref) {
 });
 
 final sermonsRepositoryProvider = Provider<SermonsRepository>((ref) {
+  // Sermons come in the App's language: a new one loads them again.
+  ref.watch(appContentLocaleProvider);
   return CachedSermonsRepository(
     remoteDataSource: ref.watch(sermonsRemoteDataSourceProvider),
     localDataSource: ref.watch(sermonsLocalDataSourceProvider),

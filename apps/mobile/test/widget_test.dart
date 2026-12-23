@@ -16,6 +16,7 @@ import 'package:mbc_walkwith/core/database/app_database.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/local_account_key.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/core/localization/app_content_locale.dart';
 import 'package:mbc_walkwith/core/platform/local_notifications.dart';
 import 'package:mbc_walkwith/core/settings/app_settings.dart';
 import 'package:mbc_walkwith/core/settings/app_settings_repository.dart';
@@ -37,6 +38,7 @@ import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_v
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_post_card.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_post_image.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_sunday_hero_card.dart';
+import 'package:mbc_walkwith/features/sermons/data/sermon_discussion_guide_repository.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon_discovery_facets.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon_list_request.dart';
@@ -90,6 +92,7 @@ part 'widget_checkin_sync_checks.dart';
 part 'widget_reading_source_checks.dart';
 part 'widget_route_checks.dart';
 part 'widget_notification_open_checks.dart';
+part 'widget_locale_change_checks.dart';
 
 void main() {
   registerLifeWidgetChecks();
@@ -100,6 +103,7 @@ void main() {
   registerReadingSourceWidgetChecks();
   registerRouteWidgetChecks();
   registerNotificationOpenWidgetChecks();
+  registerLocaleChangeWidgetChecks();
 
   testWidgets('shows the core tabs in default locale', (tester) async {
     final harness = await _testApp();
