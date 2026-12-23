@@ -257,7 +257,9 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   reader route carries no completion: the banner reads
   `readingPlanDayStateProvider` (open assignments, then history once the last
   day completed the plan) and takes no check-in while the plans are still
-  loading or the plan is paused or ended.
+  loading or the plan is paused or ended. The plan detail sheet finds its
+  assignment the same way (`readingPlanDetailAssignmentProvider`), so after
+  the last day it shows the plan completed instead of offering Start.
 - Starting a plan or changing its status refreshes the assignment lists when
   the server refuses it as out of date (`nextAction: refresh`). The screens
   word failures through `readingPlanActionErrorMessage`: a plan that takes no

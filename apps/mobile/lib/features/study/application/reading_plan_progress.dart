@@ -135,6 +135,36 @@ final readingPlanDayStateProvider = Provider.autoDispose
           : ReadingPlanDayState.closed;
     });
 
+/// A plan whose detail sheet is open, and the assignment the sheet has
+/// shown for it so far, if any.
+typedef ReadingPlanDetailRequest = ({String planId, String? shownAssignmentId});
+
+/// The member's assignment of a plan as its detail sheet shows it: the open
+/// one; once the one the sheet showed has left the open assignments
+/// (checking in its last day completes the plan), that assignment from the
+/// history, as [readingPlanDayStateProvider] finds a day. Loading or failed
+/// while the list it needs is; null when the member has none, so the sheet
+/// offers to start the plan.
+final readingPlanDetailAssignmentProvider = Provider.autoDispose
+    .family<AsyncValue<ReadingPlanAssignment?>, ReadingPlanDetailRequest>((
+      ref,
+      request,
+    ) {
+      final open = ref
+          .watch(activeReadingPlanAssignmentsProvider)
+          .whenData((items) => assignmentForPlan(items, request.planId));
+      final shownId = request.shownAssignmentId;
+      if (shownId == null ||
+          open.isLoading ||
+          open.hasError ||
+          open.value != null) {
+        return open;
+      }
+      return ref
+          .watch(readingPlanHistoryProvider)
+          .whenData((page) => _withId(page.items, shownId));
+    });
+
 ReadingPlanAssignment? _withId(
   List<ReadingPlanAssignment> assignments,
   String assignmentId,

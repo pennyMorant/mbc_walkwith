@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
+import 'package:mbc_walkwith/features/study/application/reading_plan_actions.dart';
 import 'package:mbc_walkwith/features/study/data/mock_reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_checkin_queue.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_repository.dart';
@@ -14,6 +15,7 @@ import 'package:mbc_walkwith/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'member_session_test_support.dart';
+import 'reading_plan_test_support.dart';
 
 void main() {
   testWidgets('reading plan detail scrolls long content at large text', (
@@ -110,6 +112,52 @@ void main() {
       isEmpty,
     );
     expect(reporter.recentReports, isEmpty);
+  });
+
+  testWidgets('checking in the last day shows the plan completed, not a new '
+      'start', (tester) async {
+    // Six of seven days are done; the server completes the plan with the
+    // seventh and moves it from the open plans to the history.
+    var active = [_withDaysDone(6, status: ReadingPlanAssignmentStatus.active)];
+    var history = <ReadingPlanAssignment>[];
+    final container = ProviderContainer.test(
+      overrides: [
+        noQueuedReadingPlanDays,
+        activeReadingPlanAssignmentsProvider.overrideWith(
+          (ref) async => active,
+        ),
+        readingPlanHistoryProvider.overrideWith(
+          (ref) async => ReadingPlanAssignmentPage(items: history),
+        ),
+        readingPlanDaysProvider.overrideWith((ref, planId) async => _weekDays),
+      ],
+    );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.build(null, Brightness.light),
+          home: Scaffold(
+            body: ReadingPlanDetailSheet(plan: _plan, onOpenReference: (_) {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('6/7 completed'), findsOneWidget);
+    expect(find.text('Start'), findsNothing);
+
+    active = [];
+    history = [_withDaysDone(7, status: ReadingPlanAssignmentStatus.completed)];
+    container.read(readingPlanActionsProvider).refreshAssignments();
+    await tester.pumpAndSettle();
+
+    expect(find.text('7/7 completed'), findsOneWidget);
+    expect(find.text('Start'), findsNothing);
+    expect(find.text('Mark complete'), findsNothing);
   });
 }
 
@@ -225,3 +273,62 @@ final _day = ReadingPlanDay(
   createdAt: DateTime.utc(2026, 9, 1),
   updatedAt: DateTime.utc(2026, 9, 1),
 );
+
+final _weekDays = [
+  for (var number = 1; number <= 7; number += 1)
+    ReadingPlanDay(
+      id: 'week-day-$number',
+      planId: _plan.id,
+      dayNumber: number,
+      title: 'Day $number',
+      description: '',
+      references: [
+        ScriptureReference(
+          bookId: 'JHN',
+          chapter: number,
+          startVerse: 1,
+          endVerse: 5,
+          referenceLabel: 'John $number:1-5',
+        ),
+      ],
+      createdAt: DateTime.utc(2026, 9, 1),
+      updatedAt: DateTime.utc(2026, 9, 1),
+    ),
+];
+
+/// [_assignment] with its first [count] days of [_weekDays] completed.
+ReadingPlanAssignment _withDaysDone(
+  int count, {
+  required ReadingPlanAssignmentStatus status,
+}) {
+  final completed = status == ReadingPlanAssignmentStatus.completed;
+  return ReadingPlanAssignment(
+    id: _assignment.id,
+    planId: _plan.id,
+    planTitle: _plan.title,
+    planDurationDays: _plan.durationDays,
+    attemptNumber: 1,
+    userType: ReadingPlanUserType.external,
+    userId: 'ext-test',
+    sourceType: ReadingPlanAssignmentSourceType.self,
+    sourceId: null,
+    status: status,
+    startedAt: DateTime.utc(2026, 9, 1),
+    completedAt: completed ? DateTime.utc(2026, 9, 7) : null,
+    endedAt: completed ? DateTime.utc(2026, 9, 7) : null,
+    progress: [
+      for (final day in _weekDays.take(count))
+        ReadingPlanDayProgress(
+          id: 'progress-${day.id}',
+          assignmentId: _assignment.id,
+          dayId: day.id,
+          status: ReadingPlanDayProgressStatus.completed,
+          note: '',
+          completedAt: DateTime.utc(2026, 9, day.dayNumber),
+          updatedAt: DateTime.utc(2026, 9, day.dayNumber),
+        ),
+    ],
+    createdAt: DateTime.utc(2026, 9, 1),
+    updatedAt: DateTime.utc(2026, 9, 1),
+  );
+}

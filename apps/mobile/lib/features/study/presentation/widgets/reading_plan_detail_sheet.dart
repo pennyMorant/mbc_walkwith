@@ -38,15 +38,23 @@ class _ReadingPlanDetailSheetState
   String? _busyDayId;
   bool _starting = false;
 
+  /// The assignment this sheet has shown. Checking in the last day moves it
+  /// to the history, and the sheet then shows it completed from there.
+  String? _shownAssignmentId;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final daysAsync = ref.watch(readingPlanDaysProvider(widget.plan.id));
-    final assignmentsAsync = ref.watch(activeReadingPlanAssignmentsProvider);
-    final assignment = assignmentForPlan(
-      assignmentsAsync.value ?? const <ReadingPlanAssignment>[],
-      widget.plan.id,
+    final assignmentsAsync = ref.watch(
+      readingPlanDetailAssignmentProvider((
+        planId: widget.plan.id,
+        shownAssignmentId: _shownAssignmentId,
+      )),
     );
+    final assignment = assignmentsAsync.value;
+    // No rebuild needed: it matters once the assignment leaves the open list.
+    _shownAssignmentId = assignment?.id ?? _shownAssignmentId;
     final progress = assignment == null
         ? null
         : ref.watch(readingPlanProgressProvider(assignment));
@@ -55,10 +63,13 @@ class _ReadingPlanDetailSheetState
         : assignmentsAsync.hasError
         ? _stateSliver(
             ReadingPlanSheetErrorState(
-              onRetry: () => retryAfterSessionError(
-                ref,
-                activeReadingPlanAssignmentsProvider,
-              ),
+              onRetry: () {
+                retryAfterSessionError(
+                  ref,
+                  activeReadingPlanAssignmentsProvider,
+                );
+                ref.invalidate(readingPlanHistoryProvider);
+              },
             ),
           )
         : daysAsync.when(
