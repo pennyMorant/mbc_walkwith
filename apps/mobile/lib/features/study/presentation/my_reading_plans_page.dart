@@ -11,6 +11,7 @@ import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/reading_plan_actions.dart';
+import '../application/reading_plan_checkin_notice.dart';
 import '../data/reading_plan_repository.dart';
 import '../domain/reading_plan.dart';
 import 'reading_plan_navigation.dart';
@@ -43,6 +44,16 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
   @override
   void initState() {
     super.initState();
+    ref.listenManual<bool>(readingPlanCheckinRejectionNoticeProvider, (
+      _,
+      hasNotice,
+    ) {
+      if (hasNotice) {
+        WidgetsBinding.instance
+          ..addPostFrameCallback((_) => _showCheckinRejectedNotice())
+          ..ensureVisualUpdate();
+      }
+    }, fireImmediately: true);
     unawaited(_flushPendingCheckins());
   }
 
@@ -321,6 +332,22 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(AppLocalizations.of(context)!.readingPlanActionError),
+      ),
+    );
+  }
+
+  void _showCheckinRejectedNotice() {
+    if (!mounted ||
+        !ref
+            .read(readingPlanCheckinRejectionsProvider.notifier)
+            .takeCurrent()) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppLocalizations.of(context)!.readingPlanCheckinRejectedMessage,
+        ),
       ),
     );
   }

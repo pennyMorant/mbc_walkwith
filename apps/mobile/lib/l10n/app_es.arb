@@ -1046,6 +1046,7 @@
   "readingPlanCompletedBadge": "Listo",
   "readingPlanDayCompletedMessage": "La lectura de hoy quedó marcada como completada.",
   "readingPlanCheckinQueuedMessage": "Guardado sin conexión. Se sincronizará cuando vuelvas a tener internet.",
+  "readingPlanCheckinRejectedMessage": "No se pudo sincronizar un registro guardado sin conexión. Tus planes ya muestran el progreso más reciente.",
   "readingPlanReminderTitle": "Recordatorio diario de lectura",
   "readingPlanReminderTimeLabel": "Te recuerda todos los días a las {time}",
   "@readingPlanReminderTimeLabel": {

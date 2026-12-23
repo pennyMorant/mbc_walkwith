@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/api/api_error.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
 import 'reading_plan_repository_contract.dart';
 
@@ -51,16 +52,15 @@ class PendingReadingPlanCheckin {
 }
 
 class ReadingPlanCheckinQueue {
-  ReadingPlanCheckinQueue({SharedPreferences? preferences})
+  ReadingPlanCheckinQueue({required SharedPreferences preferences})
     : _preferences = preferences;
 
   static const storageKey = 'reading_plan_pending_checkins_v1';
 
-  final SharedPreferences? _preferences;
-  String? _memoryRaw;
+  final SharedPreferences _preferences;
 
   List<PendingReadingPlanCheckin> pendingEntries() {
-    final raw = _preferences?.getString(storageKey) ?? _memoryRaw;
+    final raw = _preferences.getString(storageKey);
     if (raw == null || raw.isEmpty) {
       return const <PendingReadingPlanCheckin>[];
     }
@@ -143,9 +143,11 @@ class ReadingPlanCheckinQueue {
   }
 
   /// Sends [accountKey]'s queued check-ins with that account's [identity].
-  /// Other accounts' entries stay queued; entries that fail stay for the next
-  /// attempt. Returns how many were sent.
-  Future<int> flush({
+  /// Other accounts' entries stay queued. An entry leaves the queue when the
+  /// server accepts it or rejects it for good
+  /// ([isFinalReadingPlanCheckinRejection]); any other failure keeps it for
+  /// the next attempt.
+  Future<ReadingPlanCheckinFlushResult> flush({
     required String accountKey,
     required ReadingPlanRepository repository,
     required ReadingPlanIdentity identity,
@@ -154,6 +156,7 @@ class ReadingPlanCheckinQueue {
         .where((entry) => entry.accountKey == accountKey)
         .toList(growable: false);
     final sentKeys = <String>{};
+    final rejected = <PendingReadingPlanCheckin>[];
     for (final entry in entries) {
       try {
         await repository.updateDayProgress(
@@ -164,12 +167,18 @@ class ReadingPlanCheckinQueue {
           identity: identity,
         );
         sentKeys.add(entry.key);
-      } catch (_) {
-        // Stays queued.
+      } catch (error) {
+        if (isFinalReadingPlanCheckinRejection(error)) {
+          rejected.add(entry);
+        }
+        // Anything else stays queued.
       }
     }
-    await _removeKeys(sentKeys);
-    return sentKeys.length;
+    await _removeKeys({...sentKeys, ...rejected.map((entry) => entry.key)});
+    return ReadingPlanCheckinFlushResult(
+      sentCount: sentKeys.length,
+      rejected: rejected,
+    );
   }
 
   /// Re-reads the queue before writing so entries queued while a flush was
@@ -187,26 +196,63 @@ class ReadingPlanCheckinQueue {
 
   Future<void> _save(List<PendingReadingPlanCheckin> entries) async {
     if (entries.isEmpty) {
-      _memoryRaw = null;
-      await _preferences?.remove(storageKey);
+      await _preferences.remove(storageKey);
       return;
     }
     final encoded = jsonEncode(
       entries.map((e) => e.toJson()).toList(growable: false),
     );
-    _memoryRaw = encoded;
-    await _preferences?.setString(storageKey, encoded);
+    await _preferences.setString(storageKey, encoded);
   }
 }
 
-final readingPlanCheckinQueueProvider = Provider<ReadingPlanCheckinQueue>((
-  ref,
-) {
-  try {
-    return ReadingPlanCheckinQueue(
-      preferences: ref.watch(sharedPreferencesProvider),
-    );
-  } catch (_) {
-    return ReadingPlanCheckinQueue();
+/// What one [ReadingPlanCheckinQueue.flush] did with an account's check-ins.
+class ReadingPlanCheckinFlushResult {
+  const ReadingPlanCheckinFlushResult({
+    this.sentCount = 0,
+    this.rejected = const <PendingReadingPlanCheckin>[],
+  });
+
+  /// Check-ins the server accepted.
+  final int sentCount;
+
+  /// Check-ins the server rejected for good. They have left the queue, so
+  /// their days show the server's state again.
+  final List<PendingReadingPlanCheckin> rejected;
+}
+
+/// Whether the server rejected a reading plan check-in for good, so sending
+/// it again cannot succeed: the assignment, plan or day is gone (not found),
+/// the request is invalid, this identity may not use the plan, or the plan or
+/// assignment no longer takes progress (state conflict: paused, completed,
+/// abandoned or archived).
+///
+/// Everything else may pass on a later attempt and keeps the check-in queued:
+/// no response, 408, 429, 5xx, errors the server marks retryable, an expired
+/// sign-in, a request that reached the server without an identity, and
+/// errors that are not an [ApiError].
+bool isFinalReadingPlanCheckinRejection(Object error) {
+  if (error is! ApiError) {
+    return false;
   }
-});
+  final statusCode = error.statusCode;
+  if (statusCode == null ||
+      statusCode == 408 ||
+      statusCode == 429 ||
+      statusCode >= 500 ||
+      (error.retryable ?? false) ||
+      error.isAuthenticationRequired ||
+      error.hasCode(const {'reading_plan_user_required'})) {
+    return false;
+  }
+  return error.isNotFound ||
+      error.isValidationFailure ||
+      error.isPermissionDenied ||
+      error.isStateConflict;
+}
+
+final readingPlanCheckinQueueProvider = Provider<ReadingPlanCheckinQueue>(
+  (ref) => ReadingPlanCheckinQueue(
+    preferences: ref.watch(sharedPreferencesProvider),
+  ),
+);

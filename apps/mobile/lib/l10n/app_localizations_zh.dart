@@ -2118,6 +2118,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readingPlanCheckinQueuedMessage => '已暂存到本地，恢复网络后将自动同步。';
 
   @override
+  String get readingPlanCheckinRejectedMessage => '有一条本地暂存的打卡无法同步，读经计划已显示最新进度。';
+
+  @override
   String get readingPlanReminderTitle => '每日读经提醒';
 
   @override
@@ -4258,6 +4261,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get readingPlanCheckinQueuedMessage => '已暂存到本地，恢复网络后将自动同步。';
 
   @override
+  String get readingPlanCheckinRejectedMessage => '有一条本地暂存的打卡无法同步，读经计划已显示最新进度。';
+
+  @override
   String get readingPlanReminderTitle => '每日读经提醒';
 
   @override
@@ -6396,6 +6402,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get readingPlanCheckinQueuedMessage => '已暫存至本機，恢復網路後將自動同步。';
+
+  @override
+  String get readingPlanCheckinRejectedMessage => '有一筆本機暫存的打卡無法同步，讀經計畫已顯示最新進度。';
 
   @override
   String get readingPlanReminderTitle => '每日讀經提醒';

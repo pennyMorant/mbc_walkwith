@@ -1,7 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/api_error.dart';
+import 'package:mbc_walkwith/core/identity/local_account_key.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/study/application/reading_plan_actions.dart';
+import 'package:mbc_walkwith/features/study/application/reading_plan_checkin_notice.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_checkin_queue.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
@@ -12,14 +18,16 @@ import 'member_session_test_support.dart';
 void main() {
   late _FakeReadingPlanRepository repository;
   late ProviderContainer container;
+  FutureOr<MemberSession?> session;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({'external_user_id': 'ext_guest'});
     final preferences = await SharedPreferences.getInstance();
     repository = _FakeReadingPlanRepository();
+    session = null;
     container = ProviderContainer.test(
       overrides: [
-        memberSessionOverride(null),
+        memberSessionOverrideWith(() => session),
         sharedPreferencesProvider.overrideWithValue(preferences),
         readingPlanRepositoryProvider.overrideWithValue(repository),
       ],
@@ -65,7 +73,8 @@ void main() {
         .flushPendingCheckins();
     await container.read(activeReadingPlanAssignmentsProvider.future);
 
-    expect(flushed, 1);
+    expect(flushed.sentCount, 1);
+    expect(flushed.rejected, isEmpty);
     expect(repository.sentDays, ['a1/d1']);
     expect(queue().pendingEntries(), isEmpty);
     expect(repository.activeListCalls, 2);
@@ -76,9 +85,197 @@ void main() {
         .read(readingPlanActionsProvider)
         .flushPendingCheckins();
 
-    expect(flushed, 0);
+    expect(flushed.sentCount, 0);
+    expect(flushed.rejected, isEmpty);
     expect(repository.activeListCalls, 1);
   });
+
+  ReadingPlanActions actions() => container.read(readingPlanActionsProvider);
+  bool hasNotice() => container.read(readingPlanCheckinRejectionNoticeProvider);
+  bool isQueued(String dayId) =>
+      actions().isDayQueued(assignmentId: 'a1', dayId: dayId);
+
+  Future<void> queueOffline(String dayId) async {
+    repository.offline = true;
+    await actions().completeDay(assignmentId: 'a1', dayId: dayId);
+    repository.offline = false;
+    expect(isQueued(dayId), isTrue);
+  }
+
+  /// Signs [member] in, or out with null, and waits for the account key.
+  Future<void> switchAccount(MemberSession? member) async {
+    session = member;
+    container.listen(localAccountKeyProvider, (_, _) {});
+    container.invalidate(memberSessionProvider);
+    await container.read(memberSessionProvider.future);
+    expect(
+      await container.read(localAccountKeyProvider.future),
+      localAccountKeyFor(member?.member.id),
+    );
+    // The new account's plans load before the test counts refreshes.
+    await container.read(activeReadingPlanAssignmentsProvider.future);
+  }
+
+  for (final member in [null, _memberSession]) {
+    final who = member == null ? 'a guest' : 'a member';
+    test('$who loses a check-in the server rejected for good and is told '
+        'once', () async {
+      if (member != null) {
+        await switchAccount(member);
+      }
+      await queueOffline('d1');
+      final listsBefore = repository.activeListCalls;
+      repository.errorsByDayId['d1'] = _apiError(404, 'not_found');
+
+      final flushed = await actions().flushPendingCheckins();
+      await container.read(activeReadingPlanAssignmentsProvider.future);
+
+      expect(flushed.sentCount, 0);
+      expect(flushed.rejected.map((entry) => entry.dayId), ['d1']);
+      expect(isQueued('d1'), isFalse);
+      expect(queue().pendingEntries(), isEmpty);
+      expect(repository.activeListCalls, listsBefore + 1);
+      expect(hasNotice(), isTrue);
+
+      final notices = container.read(
+        readingPlanCheckinRejectionsProvider.notifier,
+      );
+      expect(notices.takeCurrent(), isTrue);
+      expect(hasNotice(), isFalse);
+      expect(notices.takeCurrent(), isFalse);
+
+      final again = await actions().flushPendingCheckins();
+      expect(again.rejected, isEmpty);
+      expect(hasNotice(), isFalse);
+      expect(repository.attempts['d1'], 1);
+    });
+  }
+
+  test('a transient failure stays queued without a notice', () async {
+    await queueOffline('d1');
+    final listsBefore = repository.activeListCalls;
+    repository.errorsByDayId['d1'] = _apiError(
+      503,
+      'external_dependency_failed',
+    );
+
+    final flushed = await actions().flushPendingCheckins();
+
+    expect(flushed.sentCount, 0);
+    expect(flushed.rejected, isEmpty);
+    expect(isQueued('d1'), isTrue);
+    expect(hasNotice(), isFalse);
+    expect(repository.activeListCalls, listsBefore);
+  });
+
+  test('a mixed batch sends, drops and keeps the right check-ins', () async {
+    for (final dayId in ['d1', 'd2', 'd3']) {
+      await queueOffline(dayId);
+    }
+    repository.errorsByDayId['d2'] = _apiError(409, 'state_conflict');
+    repository.errorsByDayId['d3'] = _apiError(
+      429,
+      'rate_limited',
+      retryable: true,
+    );
+
+    final flushed = await actions().flushPendingCheckins();
+
+    expect(flushed.sentCount, 1);
+    expect(flushed.rejected.map((entry) => entry.dayId), ['d2']);
+    expect(repository.sentDays, ['a1/d1']);
+    expect(isQueued('d1'), isFalse);
+    expect(isQueued('d2'), isFalse);
+    expect(isQueued('d3'), isTrue);
+    expect(hasNotice(), isTrue);
+  });
+
+  test(
+    'the notice belongs to the account whose check-in was rejected',
+    () async {
+      await queueOffline('d1');
+      repository.errorsByDayId['d1'] = _apiError(404, 'not_found');
+      await actions().flushPendingCheckins();
+      expect(hasNotice(), isTrue);
+
+      await switchAccount(_memberSession);
+      expect(hasNotice(), isFalse);
+      expect(
+        container
+            .read(readingPlanCheckinRejectionsProvider.notifier)
+            .takeCurrent(),
+        isFalse,
+      );
+
+      await switchAccount(null);
+      expect(hasNotice(), isTrue);
+    },
+  );
+
+  test('a loading account neither sees nor clears the guest notice', () async {
+    await queueOffline('d1');
+    repository.errorsByDayId['d1'] = _apiError(404, 'not_found');
+    await actions().flushPendingCheckins();
+    container.listen(localAccountKeyProvider, (_, _) {});
+    final signingIn = Completer<MemberSession?>();
+    session = signingIn.future;
+    container.invalidate(memberSessionProvider);
+    container.invalidate(localAccountKeyProvider);
+    await Future<void>.delayed(Duration.zero);
+
+    // The account key is reloading and still holds the previous key.
+    final account = container.read(localAccountKeyProvider);
+    expect(account.isLoading, isTrue);
+    expect(account.value, 'guest');
+    expect(hasNotice(), isFalse);
+    expect(
+      container
+          .read(readingPlanCheckinRejectionsProvider.notifier)
+          .takeCurrent(),
+      isFalse,
+    );
+
+    signingIn.complete(null);
+    await container.read(localAccountKeyProvider.future);
+    expect(hasNotice(), isTrue);
+  });
+
+  test('a day the server rejects for good is not queued', () async {
+    final listsBefore = repository.activeListCalls;
+    repository.errorsByDayId['d1'] = _apiError(409, 'state_conflict');
+
+    await expectLater(
+      actions().completeDay(assignmentId: 'a1', dayId: 'd1'),
+      throwsA(isA<ApiError>()),
+    );
+    await container.read(activeReadingPlanAssignmentsProvider.future);
+
+    expect(isQueued('d1'), isFalse);
+    expect(queue().pendingEntries(), isEmpty);
+    expect(repository.activeListCalls, listsBefore + 1);
+  });
+}
+
+const _memberSession = MemberSession(
+  accessToken: 'member-token',
+  member: MemberProfile(
+    id: 'member-1',
+    email: 'member@example.com',
+    displayName: 'Member',
+    roles: ['member'],
+    appLocale: 'en',
+    fellowshipGroupId: null,
+    notificationSettings: MemberNotificationSettings.defaults,
+  ),
+);
+
+ApiError _apiError(int statusCode, String category, {bool retryable = false}) {
+  return ApiError(
+    message: 'Synthetic $category',
+    statusCode: statusCode,
+    category: category,
+    retryable: retryable,
+  );
 }
 
 class _FakeReadingPlanRepository implements ReadingPlanRepository {
@@ -86,6 +283,8 @@ class _FakeReadingPlanRepository implements ReadingPlanRepository {
   int activeListCalls = 0;
   String? lastExternalUserId;
   final List<String> sentDays = [];
+  final Map<String, Object> errorsByDayId = {};
+  final Map<String, int> attempts = {};
 
   @override
   Future<ReadingPlanAssignmentPage> listMyAssignments(
@@ -110,6 +309,11 @@ class _FakeReadingPlanRepository implements ReadingPlanRepository {
   }) async {
     if (offline) {
       throw Exception('offline');
+    }
+    attempts[dayId] = (attempts[dayId] ?? 0) + 1;
+    final error = errorsByDayId[dayId];
+    if (error != null) {
+      throw error;
     }
     lastExternalUserId = identity.externalUserId;
     sentDays.add('$assignmentId/$dayId');

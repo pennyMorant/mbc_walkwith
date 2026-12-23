@@ -2316,6 +2316,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Guardado sin conexión. Se sincronizará cuando vuelvas a tener internet.';
 
   @override
+  String get readingPlanCheckinRejectedMessage =>
+      'No se pudo sincronizar un registro guardado sin conexión. Tus planes ya muestran el progreso más reciente.';
+
+  @override
   String get readingPlanReminderTitle => 'Recordatorio diario de lectura';
 
   @override

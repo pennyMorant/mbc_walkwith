@@ -1046,6 +1046,7 @@
   "readingPlanCompletedBadge": "已完成",
   "readingPlanDayCompletedMessage": "今日讀經已完成打卡。",
   "readingPlanCheckinQueuedMessage": "已暫存至本機，恢復網路後將自動同步。",
+  "readingPlanCheckinRejectedMessage": "有一筆本機暫存的打卡無法同步，讀經計畫已顯示最新進度。",
   "readingPlanReminderTitle": "每日讀經提醒",
   "readingPlanReminderTimeLabel": "每天 {time} 提醒讀經",
   "@readingPlanReminderTimeLabel": {

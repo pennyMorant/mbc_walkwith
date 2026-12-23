@@ -2317,6 +2317,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Saved offline. It will sync when you\'re back online.';
 
   @override
+  String get readingPlanCheckinRejectedMessage =>
+      'A check-in saved offline couldn\'t be synced. Your plans now show the latest progress.';
+
+  @override
   String get readingPlanReminderTitle => 'Daily reading reminder';
 
   @override

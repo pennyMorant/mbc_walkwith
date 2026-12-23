@@ -4100,6 +4100,12 @@ abstract class AppLocalizations {
   /// **'已暂存到本地，恢复网络后将自动同步。'**
   String get readingPlanCheckinQueuedMessage;
 
+  /// No description provided for @readingPlanCheckinRejectedMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'有一条本地暂存的打卡无法同步，读经计划已显示最新进度。'**
+  String get readingPlanCheckinRejectedMessage;
+
   /// No description provided for @readingPlanReminderTitle.
   ///
   /// In zh, this message translates to:

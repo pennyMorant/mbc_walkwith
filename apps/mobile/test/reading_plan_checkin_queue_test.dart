@@ -1,4 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_checkin_queue.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_repository_contract.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
@@ -6,9 +9,14 @@ import 'package:mbc_walkwith/features/study/domain/reading_plan_session.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeReadingPlanRepo implements ReadingPlanRepository {
-  _FakeReadingPlanRepo({this.failDayIds = const <String>{}, this.onSend});
+  _FakeReadingPlanRepo({
+    this.failDayIds = const <String>{},
+    this.errorsByDayId = const <String, Object>{},
+    this.onSend,
+  });
 
   final Set<String> failDayIds;
+  final Map<String, Object> errorsByDayId;
   final Future<void> Function()? onSend;
   final List<String> syncedKeys = <String>[];
 
@@ -23,6 +31,10 @@ class _FakeReadingPlanRepo implements ReadingPlanRepository {
     await onSend?.call();
     if (failDayIds.contains(dayId)) {
       throw Exception('offline');
+    }
+    final error = errorsByDayId[dayId];
+    if (error != null) {
+      throw error;
     }
     syncedKeys.add('$assignmentId::$dayId::$status');
     return ReadingPlanDayProgress(
@@ -62,7 +74,8 @@ void main() {
         repository: partialRepo,
         identity: _guestIdentity,
       );
-      expect(firstFlush, 1);
+      expect(firstFlush.sentCount, 1);
+      expect(firstFlush.rejected, isEmpty);
       expect(queue.pendingEntries().length, 1);
       expect(_pending(queue, 'guest', 'd1'), isFalse);
       expect(_pending(queue, 'guest', 'd2'), isTrue);
@@ -73,7 +86,7 @@ void main() {
         repository: okRepo,
         identity: _guestIdentity,
       );
-      expect(secondFlush, 1);
+      expect(secondFlush.sentCount, 1);
       expect(queue.pendingEntries(), isEmpty);
     },
   );
@@ -101,7 +114,7 @@ void main() {
       identity: _guestIdentity,
     );
 
-    expect(sent, 1);
+    expect(sent.sentCount, 1);
     expect(repository.syncedKeys, ['b1::d1::completed']);
     expect(_pending(queue, 'member:a', 'd1', assignmentId: 'a1'), isTrue);
     expect(_pending(queue, 'member:b', 'd1', assignmentId: 'b1'), isFalse);
@@ -127,6 +140,124 @@ void main() {
 
     expect(_pending(queue, 'guest', 'd1'), isFalse);
     expect(_pending(queue, 'guest', 'd2'), isTrue);
+  });
+
+  test('needs the SharedPreferences set up at startup', () {
+    final container = ProviderContainer.test();
+
+    expect(
+      () => container.read(readingPlanCheckinQueueProvider),
+      throwsA(
+        isA<ProviderException>().having(
+          (error) => error.toString(),
+          'message',
+          contains('SharedPreferences must be overridden'),
+        ),
+      ),
+    );
+  });
+
+  group('a flush with mixed results', () {
+    for (final accountKey in ['guest', 'member:m1']) {
+      test('drops only final rejections for $accountKey', () async {
+        SharedPreferences.setMockInitialValues({});
+        final queue = ReadingPlanCheckinQueue(
+          preferences: await SharedPreferences.getInstance(),
+        );
+        for (final dayId in ['sent', 'gone', 'closed', 'offline', 'down']) {
+          await queue.enqueue(
+            accountKey: accountKey,
+            assignmentId: 'a1',
+            dayId: dayId,
+          );
+        }
+        final repository = _FakeReadingPlanRepo(
+          failDayIds: const {'offline'},
+          errorsByDayId: {
+            'gone': _apiError(404, 'not_found'),
+            'closed': _apiError(409, 'state_conflict'),
+            'down': _apiError(503, 'external_dependency_failed'),
+          },
+        );
+
+        final result = await queue.flush(
+          accountKey: accountKey,
+          repository: repository,
+          identity: _guestIdentity,
+        );
+
+        expect(result.sentCount, 1);
+        expect(result.rejected.map((entry) => entry.dayId), ['gone', 'closed']);
+        expect(
+          queue.pendingEntries().map((entry) => entry.dayId),
+          unorderedEquals(['offline', 'down']),
+        );
+        expect(_pending(queue, accountKey, 'gone'), isFalse);
+        expect(_pending(queue, accountKey, 'closed'), isFalse);
+        expect(_pending(queue, accountKey, 'offline'), isTrue);
+        expect(_pending(queue, accountKey, 'down'), isTrue);
+      });
+    }
+  });
+
+  group('isFinalReadingPlanCheckinRejection', () {
+    final finalRejections = <String, Object>{
+      'assignment not found': _apiError(
+        404,
+        'not_found',
+        code: 'reading_plan_assignment_not_found',
+      ),
+      'day not found': _apiError(
+        404,
+        'not_found',
+        code: 'reading_plan_day_not_found',
+      ),
+      'invalid request': _apiError(400, 'validation_error'),
+      'permission denied': _apiError(403, 'permission'),
+      'progress closed': _apiError(
+        409,
+        'state_conflict',
+        code: 'reading_plan_progress_closed',
+      ),
+    };
+    final transientFailures = <String, Object>{
+      'no response': const ApiError(
+        message: 'Network request failed',
+        category: 'network',
+        retryable: true,
+      ),
+      'unreadable response': const ApiError(
+        message: 'Expected JSON object response',
+      ),
+      'server error': _apiError(500, 'internal_error'),
+      'unavailable': _apiError(503, 'external_dependency_failed'),
+      'timeout': _apiError(408, 'timeout'),
+      'rate limited': _apiError(429, 'rate_limited', retryable: true),
+      'conflict marked retryable': _apiError(
+        409,
+        'state_conflict',
+        retryable: true,
+      ),
+      'expired sign-in': _apiError(401, 'authentication_required'),
+      'request without identity': _apiError(
+        400,
+        'validation',
+        code: 'reading_plan_user_required',
+      ),
+      'not an ApiError': Exception('offline'),
+      'a format error': const FormatException('bad progress'),
+    };
+
+    for (final entry in finalRejections.entries) {
+      test('treats ${entry.key} as final', () {
+        expect(isFinalReadingPlanCheckinRejection(entry.value), isTrue);
+      });
+    }
+    for (final entry in transientFailures.entries) {
+      test('keeps ${entry.key} queued', () {
+        expect(isFinalReadingPlanCheckinRejection(entry.value), isFalse);
+      });
+    }
   });
 
   test(
@@ -172,6 +303,21 @@ void main() {
 }
 
 const _guestIdentity = ReadingPlanIdentity(session: null, externalUserId: 'u1');
+
+ApiError _apiError(
+  int statusCode,
+  String category, {
+  String? code,
+  bool retryable = false,
+}) {
+  return ApiError(
+    message: 'Synthetic $category',
+    statusCode: statusCode,
+    category: category,
+    code: code,
+    retryable: retryable,
+  );
+}
 
 bool _pending(
   ReadingPlanCheckinQueue queue,

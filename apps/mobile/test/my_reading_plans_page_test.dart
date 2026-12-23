@@ -3,18 +3,30 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dart';
+import 'package:mbc_walkwith/core/identity/local_account_key.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/study/application/reading_plan_actions.dart';
+import 'package:mbc_walkwith/features/study/application/reading_plan_checkin_notice.dart';
+import 'package:mbc_walkwith/features/study/application/reading_plan_checkin_sync.dart';
 import 'package:mbc_walkwith/features/study/data/mock_reading_plan_repository.dart';
+import 'package:mbc_walkwith/features/study/data/reading_plan_checkin_queue.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
 import 'package:mbc_walkwith/features/study/presentation/my_reading_plans_page.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'member_session_test_support.dart';
 
+part 'my_reading_plans_checkin_notice_checks.dart';
+
 void main() {
+  registerCheckinNoticeChecks();
+
   testWidgets('switches between current plans and immutable history', (
     tester,
   ) async {
@@ -179,7 +191,7 @@ void main() {
   testWidgets('leaving during a pull-to-refresh leaves the closed page alone', (
     tester,
   ) async {
-    final flush = Completer<int>();
+    final flush = Completer<ReadingPlanCheckinFlushResult>();
     final showPage = ValueNotifier(true);
     addTearDown(showPage.dispose);
     await tester.pumpWidget(
@@ -213,7 +225,7 @@ void main() {
     // The member leaves while queued check-ins are still being sent.
     showPage.value = false;
     await tester.pumpAndSettle();
-    flush.complete(0);
+    flush.complete(const ReadingPlanCheckinFlushResult());
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
@@ -513,8 +525,8 @@ class _PendingHistoryReadingPlanRepository extends MockReadingPlanRepository {
 class _GatedReadingPlanActions extends ReadingPlanActions {
   _GatedReadingPlanActions(super.ref, this._flush);
 
-  final Future<int> _flush;
+  final Future<ReadingPlanCheckinFlushResult> _flush;
 
   @override
-  Future<int> flushPendingCheckins() => _flush;
+  Future<ReadingPlanCheckinFlushResult> flushPendingCheckins() => _flush;
 }

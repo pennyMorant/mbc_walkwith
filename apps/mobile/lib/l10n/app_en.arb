@@ -1046,6 +1046,7 @@
   "readingPlanCompletedBadge": "Done",
   "readingPlanDayCompletedMessage": "Today's reading is marked complete.",
   "readingPlanCheckinQueuedMessage": "Saved offline. It will sync when you're back online.",
+  "readingPlanCheckinRejectedMessage": "A check-in saved offline couldn't be synced. Your plans now show the latest progress.",
   "readingPlanReminderTitle": "Daily reading reminder",
   "readingPlanReminderTimeLabel": "Reminds you daily at {time}",
   "@readingPlanReminderTimeLabel": {

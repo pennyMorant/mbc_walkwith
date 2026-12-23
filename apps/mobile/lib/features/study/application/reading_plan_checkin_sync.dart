@@ -7,6 +7,8 @@ import 'reading_plan_actions.dart';
 
 /// Sends queued reading plan check-ins when the App starts, when a different
 /// person signs in or out, and when the App returns to the foreground.
+/// Check-ins the server rejects for good leave a notice for the reading
+/// plans page to show, since no screen may be open here.
 final readingPlanCheckinSyncProvider = Provider<ReadingPlanCheckinSync>((ref) {
   final sync = ReadingPlanCheckinSync(ref);
   ref.listen<AsyncValue<String>>(localAccountKeyProvider, (_, next) {
