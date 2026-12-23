@@ -115,7 +115,8 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
 - Public verse note response envelopes and DTO fields are parsed strictly.
   Missing or mistyped fields, unknown author types, invalid dates, malformed
   lists, and references that do not match `verseId` must fail instead of being
-  replaced with empty notes or fallback values.
+  replaced with empty notes or fallback values. `authorType` is the
+  `BibleVerseNoteAuthorType` enum; ownership display still comes from `isMine`.
 - Authors may edit only notes that are still `published`; editing must not
   restore a note hidden by admin moderation.
 - Hidden notes can only be restored through admin moderation routes.
@@ -132,7 +133,9 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   App start, when the account changes, when the App returns to the
   foreground, and when the reading plans page opens or refreshes. Guests and
   members behave the same. The queue lives in the `SharedPreferences` created
-  in `main.dart`; there is no in-memory fallback.
+  in `main.dart`; there is no in-memory fallback. Each entry stores the day
+  status as its wire name; an entry that does not parse is dropped on its own
+  and the rest of the queue is kept.
 - A queued check-in leaves the queue when the server accepts it or rejects it
   for good: not found (assignment, plan or day), validation failure,
   permission denied, or state conflict (plan or assignment paused, completed,
@@ -157,6 +160,11 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
 - Mine reads active and historical reading-plan assignments by `scope`; completion state, attempt number, snapshots, `completedAt`, and `endedAt` remain backend-owned.
 - Completed and abandoned assignments are immutable. Restarting a plan calls the self-assignment endpoint and receives a new attempt; clients never reset historical progress locally.
 - Assignment `status` is the `ReadingPlanAssignmentStatus` enum (see `errors.md`). Pause and resume follow the `canPause` and `canResume` getters, which match the backend transitions, and the status write serializes from the enum.
+- Plan `status` and `visibility`, day progress `status`, and assignment
+  `userType` and `sourceType` are enums too (`reading-plans.ts`).
+  `ReadingPlan.isPublished` and `ReadingPlanDayProgress.isCompleted` own those
+  checks; `updateDayProgress` takes a `ReadingPlanDayProgressStatus`, and the
+  published-plan query serializes its status through the wire.
 - Mine consumes `nextCursor` to load older attempts and uses detail
   `canRestart` instead of assuming every historical template can be restarted.
 - Reading plan response envelopes and DTO fields are parsed strictly. Missing or

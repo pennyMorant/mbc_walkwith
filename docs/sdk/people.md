@@ -30,6 +30,11 @@ This document covers member profile, notification preference linkage, and pastor
 - Mobile `CareRepository` uses `GET /v1/me/care-requests` and `POST /v1/me/care-requests` with `MemberSession`.
 - Member care list query supports backend-validated `status` and `limit` only; member identity always comes from the bearer session.
 - Mobile `CareRequestDto` maps only member-safe summary fields and ignores admin-only fields.
+- Care `status` and `privacyLevel` are the `CareRequestStatus` and
+  `CarePrivacyLevel` enums (`careRequestStatusSchema`, `carePrivacyLevelSchema`
+  in `care.ts`). `CareRequest.isActive` owns the open-request rule, the
+  repository serializes the chosen privacy level through its wire, and unknown
+  values fail the request.
 - Admin Web `core/api/care.ts` uses shared contract schemas for care list, update, follow-up list, and follow-up create.
 - Admin care list returns an empty `followUps` collection; follow-up text is fetched only from the audited subresource endpoint.
 - Care assignee selection uses the minimal `/v1/admin/care-assignees` directory and never relies on free-text names.

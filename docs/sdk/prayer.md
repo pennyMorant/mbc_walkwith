@@ -35,6 +35,10 @@ This document covers prayer request submission and prayer request feeds.
   status/visibility, invalid timestamps, or inconsistent group scope must fail
   visibly; the repository must not turn malformed sensitive data into an empty
   feed or epoch timestamps.
+- `PrayerStatus` and `PrayerVisibility` are domain enums
+  (`prayerStatusSchema`, `prayerVisibilitySchema`). The request sheet picks a
+  `PrayerVisibility`, the repository serializes it through its wire, and the
+  card maps every status and visibility with exhaustive switches.
 - Member own/shared responses are two views of one backend source of truth. If
   moderation changes between the two requests, dedupe by id keeps the record
   with the latest `updatedAt`, then sorts the merged feed by `createdAt` newest

@@ -136,6 +136,10 @@ This document covers sermon listing, details, audio playback, transcripts, progr
   fields, nested item types, supported enums, and ISO timestamps. Malformed
   payloads throw `FormatException` and render a retry state; they must not be
   converted to an empty object, empty guide, or missing-guide state.
+- Guide status and audience, question type, response status and user type are
+  enums whose wires live in `data/dto/sermon_discussion_wire.dart`. The public
+  DTO parses the full contract, then rejects anything but published/public;
+  the response write serializes `private` through its wire.
 - Discussion responses default to private and may use member auth or
   `X-External-User-Id` for low-sensitivity guest ownership.
 - The current App response route accepts only a published public guide and a

@@ -1,0 +1,78 @@
+# Admin Life SDK
+
+Admin Web side of the [Life SDK](life.md). The mobile App, backend contracts,
+and shared Life SDK rules stay in that document.
+
+Admin Web API helper:
+
+- `apps/admin_web/src/core/api/life_posts.ts`
+
+Admin capabilities:
+
+- Create and edit life posts.
+- Set display priority through `sort` presets: normal `0`,
+  important `50`, and very important `100`.
+- Configure registration settings.
+- List registrations with `life_posts:update` because attendee names, emails,
+  notes, and check-in state are privacy-sensitive.
+- Registration list responses expose canonical `items`, `total`, `limit`, and
+  `offset`; clients page through the API instead of slicing one local response.
+- Admin filters are draft UI state until applied; changing text must not issue a
+  request per keystroke. List and mutation failures remain visible in the
+  registration workspace.
+- Add manual registration.
+- Generate, rotate, and print onsite event check-in QR codes.
+- Update registration status, party size, and note.
+- Mark checked-in or absent through backend routes, never by mutating tables.
+- Export registrations as CSV with check-in timestamp, method, and actor. This
+  uses `life_posts:update`, not generic `life_posts:read`, and remains an
+  independent unpaginated endpoint. The Admin client downloads the returned
+  content with the backend filename instead of treating raw CSV as page content.
+- Publish, unpublish, archive, and audit life content.
+- Treat Admin `LifePost.revision` as the required optimistic concurrency token.
+  Every existing-post content/status/delete command sends it as
+  `x-life-post-revision`; stale editors refresh after `life_post_state_changed`
+  and never retry old content automatically.
+- Publish may include `notifyApp` and optional notification title/body. The admin
+  surface owns the user choice; notification delivery owns fanout, dedupe, retry,
+  and provider evidence.
+- Publish is one command. Unsaved editor content may be included in `content` so
+  the backend validates and saves the content and `published` state atomically;
+  Admin must not PATCH and then call publish as two commands.
+- A publish-only reviewer does not send `content`; Admin presents the canonical
+  draft as read-only and publishes only the revision returned by the backend.
+- Public/member Life DTOs omit `revision`. Registration and check-in mutations
+  are a separate aggregate and do not increment the life-post revision.
+
+Publish request:
+
+```json
+{
+  "visibility": "public",
+  "content": {
+    "title": "Friday fellowship",
+    "body": "Dinner and prayer this Friday.",
+    "ctaLabel": "Open details",
+    "ctaUrl": "https://example.com/fellowship"
+  },
+  "notifyApp": true,
+  "notification": {
+    "title": "Friday fellowship",
+    "body": "Dinner and prayer this Friday."
+  }
+}
+```
+
+Header for an existing post whose latest Admin response has `revision: 3`:
+
+```text
+x-life-post-revision: 3
+```
+
+## Documentation Linkage
+
+If Admin Web life behavior changes, update:
+
+- `docs/sdk/life_admin.md`
+- `docs/sdk/life.md` when shared Life rules change
+- `docs/api.md`

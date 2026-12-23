@@ -39,6 +39,11 @@ This document covers system notification permission, device token registration, 
   see `docs/sdk/bible.md`), schedule without initializing and name their own
   Android icon and iOS presentation.
 - The App requests notification permission once on first launch when native system notifications are supported.
+- Device registration sends `platform`, `provider` and `permissionStatus` from
+  the `PushDevicePlatform`, `PushDeviceProvider` and `PushPermissionStatus`
+  enums (`push.ts`, `notifications/domain/push_device.dart`) through their
+  wires. `PushPermissionStatus.allowsNotifications` (authorized or provisional)
+  decides whether the App registers.
 - Device locale is re-synced on App start, system locale changes, sign-in,
   sign-out, FCM token refresh, and resume. Sign-in, sign-out, and session
   expiry re-sync because `PushNotificationsController` listens to

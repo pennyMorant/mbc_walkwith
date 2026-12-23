@@ -63,6 +63,10 @@ This document covers giving, funds, transaction history, annual statements, PDF 
 - Annual statement `status` is the `GivingStatementStatus` enum. The App offers
   a statement export only when the backend's `downloadAvailable` is true; it
   does not derive that from the status. A missing `downloadAvailable` fails.
+- Fund `status` (`GivingFundStatus`) and transaction `status`
+  (`GivingTransactionStatus`) are enums from `giving.ts`. The active-fund read
+  fails when any returned fund is not `active`, and the history card labels
+  every transaction status with no unknown fallback.
 - Mobile checkout amounts are converted to integer cents without floating-point
   rounding and must stay within the shared request range of USD 1.00 through
   USD 100,000.00.

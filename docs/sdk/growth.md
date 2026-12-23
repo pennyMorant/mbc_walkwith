@@ -41,6 +41,8 @@ Mobile App repository and surface：
 
 - Public newcomer submission can include `externalUserId`, but it does not create a member account. App clients send the same `ext_` installation id in `X-External-User-Id`; a conflicting body value is rejected. A public submission must include that installation identity, an email, or a phone number so the record remains follow-up capable.
 - Public submission responses use `newcomerSubmissionSchema`, not the Admin `newcomerProfileSchema`; App code must not receive contact details, interest, identity links, assignment fields, or conversion state.
+- The App types the submission `status` as `NewcomerStatus`; the wire value
+  `new` maps to `NewcomerStatus.newProfile` because `new` is reserved in Dart.
 - Admin follow-up notes are admin-only and must not be returned to normal App user profile APIs.
 - Non-completed follow-up records require `plannedAt` and reject `completedAt`; completed records may omit `completedAt` so the backend records its canonical completion time.
 - Audit payloads must avoid storing contact content or follow-up note body.

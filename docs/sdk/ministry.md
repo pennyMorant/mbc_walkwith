@@ -38,6 +38,11 @@ This document covers event attendance, group ministry, course learning, and serv
   `courseSignInToEnrollBody` or `servingSignInRequired`.
 - Group DTO mapping is strict: malformed envelopes, unknown enums, invalid
   timestamps, negative counts, and capacity overflow fail visibly.
+- Group status, application and membership statuses, and material
+  `materialType` and `status` are enums (`groups.ts`); visibility is the shared
+  `VisibilityLevel`. `isMember` and `hasSubmittedApplication` own the
+  membership rules, and withdrawal serializes
+  `GroupApplicationStatus.withdrawn` through its wire.
 - Group apply and withdraw actions use `/v1/groups/:groupId/applications` and
   return backend-owned application state; `myApplicationId` identifies the
   current canonical application for safe withdrawal.
@@ -55,6 +60,11 @@ This document covers event attendance, group ministry, course learning, and serv
   bearer and is the only source for Mine enrollment history.
 - Course DTO mapping is strict: malformed envelopes, invalid enums, mismatched
   lesson counts, impossible progress, and capacity overflow must fail visibly.
+- Course, lesson and enrollment statuses are enums (`courses.ts`); visibility
+  is `VisibilityLevel`. `isEnrolled`, `isLearning` (the course to continue),
+  `isEnrollmentCancelled` (left out of Mine course counts) and `canEnroll` own
+  the enrollment rules. The course card maps statuses and enrollment actions
+  with exhaustive switches.
 - Serving SDK lives under `apps/mobile/lib/features/life/data/serving_repository.dart`
   and exposes assignment, availability, and check-in providers. The API, mock,
   and repository contract live in separate focused files behind that entry.
