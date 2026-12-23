@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:firebase_messaging/firebase_messaging.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
@@ -54,6 +56,53 @@ void main() {
     expect(afterRefreshFailure.isRemote, isTrue);
     expect(afterRefreshFailure.items.single.id, 'remote-1');
     expect(afterRefreshFailure.lastError, isNotNull);
+  });
+
+  test('shows the member\'s local pushes when the first backend sync fails, '
+      'until a sync succeeds', () async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final remote = _FakePushNotificationRepository()..failList = true;
+    final container = ProviderContainer.test(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(preferences),
+        memberSessionOverride(_memberSession),
+        pushNotificationRepositoryProvider.overrideWithValue(remote),
+      ],
+    );
+    final local = container.read(pushNotificationInboxRepositoryProvider);
+    await local.saveRegistrationOwner('member:member-1');
+    await local.recordRemoteMessage(
+      RemoteMessage(
+        messageId: 'member-local-push',
+        sentTime: DateTime.utc(2026, 7, 14, 12),
+        notification: const RemoteNotification(
+          title: 'Members update',
+          body: 'A synthetic members-only update.',
+        ),
+        data: const {
+          'type': 'life_post_published',
+          'recipientAccount': 'member:member-1',
+        },
+      ),
+    );
+    container.listen(notificationInboxProvider, (_, _) {});
+
+    await _waitFor(
+      () => container.read(notificationInboxProvider).lastError != null,
+    );
+    final fallback = container.read(notificationInboxProvider);
+    expect(fallback.isRemote, isFalse);
+    expect(fallback.isSyncing, isFalse);
+    expect(fallback.items.map((item) => item.id), ['member-local-push']);
+    expect(fallback.unreadCount, 1);
+
+    remote.failList = false;
+    await container.read(notificationInboxProvider.notifier).refresh();
+    final synced = container.read(notificationInboxProvider);
+    expect(synced.isRemote, isTrue);
+    expect(synced.items.map((item) => item.id), ['remote-1']);
+    expect(synced.lastError, isNull);
   });
 
   test('clears a signed-in inbox with one archive-all mutation', () async {

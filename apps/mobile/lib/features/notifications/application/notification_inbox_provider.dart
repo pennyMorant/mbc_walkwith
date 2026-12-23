@@ -214,7 +214,9 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
         } else if (session == null) {
           state = NotificationInboxState.local(_localItems());
         } else {
-          state = NotificationInboxState.remoteSyncing;
+          // Not remote until the backend inbox arrives, so a failed first
+          // sync falls back to the member's local pushes.
+          state = NotificationInboxState.pending;
           await _syncRemote(session, sessionSerial);
         }
       }),

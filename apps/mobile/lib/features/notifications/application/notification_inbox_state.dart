@@ -19,20 +19,14 @@ class NotificationInboxState {
   }
 
   /// Shown until the member session resolves, so no account's inbox appears
-  /// before the App knows who is using it.
+  /// before the App knows who is using it, and for a member until the first
+  /// backend sync returns. It is not remote: if that sync fails, the
+  /// member's local pushes show instead.
   static const pending = NotificationInboxState(
     items: [],
     unreadCount: 0,
     isSyncing: true,
     isRemote: false,
-  );
-
-  /// A member inbox before the first backend sync returns.
-  static const remoteSyncing = NotificationInboxState(
-    items: [],
-    unreadCount: 0,
-    isSyncing: true,
-    isRemote: true,
   );
 
   final List<PushNotificationInboxItem> items;
