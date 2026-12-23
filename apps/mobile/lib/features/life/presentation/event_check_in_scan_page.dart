@@ -106,7 +106,11 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
     // The page can close while the camera stops; ref is unusable then.
     final errorReporter = ref.read(appErrorReporterProvider);
     final actions = ref.read(lifePostActionsProvider);
-    await _scannerController.stop();
+    await _runCamera(
+      _scannerController.stop,
+      errorReporter,
+      reportContext: 'stopping the check-in camera',
+    );
     try {
       final post = await actions.checkInWithCode(code);
       if (!mounted) {
@@ -132,17 +136,37 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
         );
         _isSubmitting = false;
       });
-      await _scannerController.start();
+      await _runCamera(
+        _scannerController.start,
+        errorReporter,
+        reportContext: 'restarting the check-in camera',
+      );
     }
   }
 
-  Future<void> _scanAgain() async {
+  /// Stopping the camera only keeps it from scanning while a code is sent,
+  /// so a camera that fails to stop or restart never drops the scan or
+  /// leaves the page submitting. The failure is still reported.
+  Future<void> _runCamera(
+    Future<void> Function() command,
+    AppErrorReporter errorReporter, {
+    required String reportContext,
+  }) async {
+    try {
+      await command();
+    } catch (error, stack) {
+      errorReporter.report(error, stack, context: reportContext);
+    }
+  }
+
+  void _scanAgain() {
+    // The scanner view mounts again and its MobileScanner starts the camera
+    // (autoStart); starting it here as well fails while that start runs.
     setState(() {
       _checkedInPost = null;
       _errorMessage = null;
       _isSubmitting = false;
     });
-    await _scannerController.start();
   }
 
   void _goBack(BuildContext context) {

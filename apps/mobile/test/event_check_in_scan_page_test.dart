@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
+import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/presentation/event_check_in_scan_page.dart';
 import 'package:mbc_walkwith/shared/widgets/app_loading_state.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -147,6 +148,77 @@ void main() {
     expect(repository.checkInCodes, ['CHECK-IN-CODE']);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('scan another lets the scanner view start the camera', (
+    tester,
+  ) async {
+    final repository = _CheckInLifeRepository();
+    await pumpScanPage(
+      tester,
+      overrides: [
+        memberSessionOverride(lifeTestMember),
+        lifeRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    await tester.pumpAndSettle();
+    scanner.scan('FIRST-CODE');
+    await tester.pumpAndSettle();
+    expect(find.text('Checked in'), findsOneWidget);
+
+    // A real camera takes a while to start.
+    final starting = scanner.pendingStart = Completer<void>();
+    await tester.tap(find.text('Scan another'));
+    await tester.pump();
+    final uncaught = tester.takeException();
+    starting.complete();
+    await tester.pumpAndSettle();
+    scanner.scan('SECOND-CODE');
+    await tester.pumpAndSettle();
+
+    expect(uncaught, isNull);
+    expect(scanner.starts, 2);
+    expect(repository.checkInCodes, ['FIRST-CODE', 'SECOND-CODE']);
+    expect(find.text('Checked in'), findsOneWidget);
+    expect(reporter.recentReports, isEmpty);
+  });
+
+  testWidgets('a camera that fails to stop still sends the scan', (
+    tester,
+  ) async {
+    final repository = _CheckInLifeRepository();
+    await pumpScanPage(
+      tester,
+      overrides: [
+        memberSessionOverride(lifeTestMember),
+        lifeRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    await tester.pumpAndSettle();
+
+    scanner.stopError = StateError('camera did not stop');
+    scanner.scan('CHECK-IN-CODE');
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(repository.checkInCodes, ['CHECK-IN-CODE']);
+    expect(find.text('Checked in'), findsOneWidget);
+    expect(
+      [for (final report in reporter.recentReports) report.context],
+      ['stopping the check-in camera'],
+    );
+  });
+}
+
+/// Checks in every scanned code.
+class _CheckInLifeRepository extends FakeLifeRepository {
+  @override
+  Future<LifePost> checkInEventRegistrationWithCode(
+    String code,
+    MemberSession session,
+  ) async {
+    checkInCodes.add(code);
+    return lifeEventPost(myStatus: EventRegistrationStatus.confirmed);
+  }
 }
 
 const _signInPrompt = 'Sign in before scanning an onsite check-in QR.';
@@ -155,8 +227,15 @@ const _signInPrompt = 'Sign in before scanning an onsite check-in QR.';
 class _FakeScannerPlatform extends MobileScannerPlatform {
   final barcodes = StreamController<BarcodeCapture?>.broadcast();
 
+  /// When set, starting the camera waits for it.
+  Completer<void>? pendingStart;
+  int starts = 0;
+
   /// When set, stopping the camera waits for it.
   Completer<void>? pendingStop;
+
+  /// When set, stopping the camera fails with it.
+  Object? stopError;
 
   void scan(String code) {
     barcodes.add(BarcodeCapture(barcodes: [Barcode(rawValue: code)]));
@@ -176,6 +255,8 @@ class _FakeScannerPlatform extends MobileScannerPlatform {
 
   @override
   Future<MobileScannerViewAttributes> start(StartOptions startOptions) async {
+    starts += 1;
+    await pendingStart?.future;
     return const MobileScannerViewAttributes(
       cameraDirection: CameraFacing.back,
       currentTorchMode: TorchState.unavailable,
@@ -184,7 +265,12 @@ class _FakeScannerPlatform extends MobileScannerPlatform {
   }
 
   @override
-  Future<void> stop() => pendingStop?.future ?? Future.value();
+  Future<void> stop() async {
+    await pendingStop?.future;
+    if (stopError case final error?) {
+      throw error;
+    }
+  }
 
   @override
   Future<void> pause() async {}
