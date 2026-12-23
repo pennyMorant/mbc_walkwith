@@ -84,9 +84,20 @@ This document covers system notification permission, device token registration, 
   revokes the member device on sign-out. Each recorded push is tagged with the
   saved owner, so a cold-start opened message is tagged before the session is
   restored; a push that arrives while no owner is confirmed is not kept.
-- Guests see only guest-tagged pushes. When the member session resolves, the
-  inbox deletes every other member's local pushes (members read the backend
-  inbox); while the session is still loading it shows no account's inbox.
+- Guests see only guest-tagged pushes. A device keeps no other member's
+  local pushes (members read the backend inbox):
+  `PushNotificationInboxRepository.dropOtherMembersPushes` keeps guest pushes
+  and the current account's. `PushNotificationsController` calls it when the
+  access token changes (sign-in, sign-out, expiry), whether or not a screen
+  shows the inbox or the device is registered for pushes; the inbox notifier
+  calls it when it resolves an account and when a push arrives for another
+  member.
+- The inbox notifier watches `currentMemberProvider`, so profile edits and
+  the startup profile check do not resync it. It watches rather than listens:
+  Riverpod pauses the inbox while no screen shows it (the Mine tab badge is
+  hidden on other tabs), and a watch rebuilds it before it is read, so it
+  never shows the previous account's inbox. While the account is loading it
+  shows no account's inbox.
   Items live under `push_notification_inbox_items_v2`; the retired
   device-wide `push_notification_inbox_items_v1` key is deleted without
   migration.
