@@ -1,10 +1,13 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:mbc_walkwith/core/content_packs/content_pack_manager.dart';
 import 'package:mbc_walkwith/core/content_packs/content_pack_models.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/features/study/data/local_study_repository.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -22,8 +25,10 @@ void main() {
       );
       addTearDown(() => tempDir.delete(recursive: true));
 
+      final reporter = LocalAppErrorReporter(logToConsole: false);
       final manager = ContentPackManager(
         rootDirectory: tempDir,
+        errorReporter: reporter,
         databaseOpener: (path) => databaseFactoryFfi.openDatabase(
           path,
           options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
@@ -72,6 +77,73 @@ void main() {
         installed.path,
         startsWith(p.join(tempDir.path, 'content_packs', 'bible_text')),
       );
+      expect(reporter.recentReports, isEmpty);
     },
   );
+
+  group('bundled manifest failures', () {
+    for (final scenario in <String, String?>{
+      'missing': null,
+      'not JSON': '{"packs": [',
+      'not a JSON object': '["cuvs"]',
+    }.entries) {
+      test(
+        'a ${scenario.key} manifest is reported and fails every lookup',
+        () async {
+          final bundle = _ManifestBundle(scenario.value);
+          final reporter = LocalAppErrorReporter(logToConsole: false);
+          final manager = ContentPackManager(
+            rootDirectory: Directory.systemTemp,
+            errorReporter: reporter,
+            assetBundle: bundle,
+          );
+
+          await expectLater(
+            manager.listPacks(kind: ContentPackKind.bibleText),
+            throwsA(isA<ContentPackException>()),
+          );
+          await expectLater(
+            manager.getDescriptor('cuvs'),
+            throwsA(isA<ContentPackException>()),
+          );
+          await expectLater(
+            manager.ensureInstalled('cuvs'),
+            throwsA(isA<ContentPackException>()),
+          );
+
+          // The asset is read once and the failure is reported once.
+          expect(bundle.loads, 1);
+          expect(reporter.recentReports, hasLength(1));
+          expect(
+            reporter.recentReports.single.context,
+            'loading the bundled content pack manifest',
+          );
+          expect(reporter.recentReports.single.fatal, isFalse);
+        },
+      );
+    }
+  });
+}
+
+/// Serves [manifest] as the bundled manifest, or no manifest when null.
+class _ManifestBundle extends CachingAssetBundle {
+  _ManifestBundle(this.manifest);
+
+  final String? manifest;
+  int loads = 0;
+
+  @override
+  Future<String> loadString(String key, {bool cache = true}) async {
+    loads++;
+    final value = manifest;
+    if (value == null) {
+      throw FlutterError('Unable to load asset: "$key".');
+    }
+    return value;
+  }
+
+  @override
+  Future<ByteData> load(String key) {
+    throw UnimplementedError('Only the manifest is read in these tests.');
+  }
 }

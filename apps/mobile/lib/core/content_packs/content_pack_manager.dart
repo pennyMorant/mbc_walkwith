@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart' as sqflite;
 
+import '../diagnostics/app_error_reporter.dart';
 import 'content_pack_installer.dart';
 import 'content_pack_models.dart';
 
@@ -19,13 +20,15 @@ class ContentPackManager {
   /// Installs and opens packs under `content_packs/` in [rootDirectory].
   ContentPackManager({
     required Directory rootDirectory,
+    required AppErrorReporter errorReporter,
     AssetBundle? assetBundle,
     Dio? dio,
     ReadOnlyDatabaseOpener? databaseOpener,
     PackChecksumVerifier? checksumVerifier,
     this.bundledManifestAssetPath = 'assets/bible_packs/manifest.json',
     this.maxOpenConnections = 4,
-  }) : _assetBundle = assetBundle ?? rootBundle,
+  }) : _errorReporter = errorReporter,
+       _assetBundle = assetBundle ?? rootBundle,
        _dio = dio ?? Dio(),
        _databaseOpener = databaseOpener ?? sqflite.openReadOnlyDatabase {
     _installer = ContentPackInstaller(
@@ -36,6 +39,7 @@ class ContentPackManager {
     );
   }
 
+  final AppErrorReporter _errorReporter;
   final AssetBundle _assetBundle;
   final Dio _dio;
   final ReadOnlyDatabaseOpener _databaseOpener;
@@ -49,28 +53,39 @@ class ContentPackManager {
   final Map<String, ContentPackDescriptor> _descriptors =
       <String, ContentPackDescriptor>{};
 
-  bool _manifestLoaded = false;
+  Future<void>? _manifestLoad;
 
-  Future<void> ensureManifestLoaded() async {
-    if (_manifestLoaded) {
-      return;
-    }
+  /// Loads the bundled manifest once. The manifest ships inside the App, so a
+  /// missing or broken one is a build defect: it is reported once and every
+  /// lookup fails with the same [ContentPackException], instead of the cause
+  /// being swallowed and the Bible finding no packs.
+  Future<void> ensureManifestLoaded() {
+    return _manifestLoad ??= _loadBundledManifest();
+  }
+
+  Future<void> _loadBundledManifest() async {
     try {
       final raw = await _assetBundle.loadString(bundledManifestAssetPath);
       final decoded = jsonDecode(raw);
-      if (decoded is Map<String, Object?>) {
-        _registerManifest(ContentPackManifest.fromJson(decoded));
-      } else if (decoded is Map) {
-        _registerManifest(
-          ContentPackManifest.fromJson(
-            decoded.map((k, v) => MapEntry(k.toString(), v)),
-          ),
-        );
+      if (decoded is! Map) {
+        throw const FormatException('The manifest is not a JSON object.');
       }
-    } catch (_) {
-      // Allow programmatic registration in tests or fallback when manifest is absent.
+      _registerManifest(
+        ContentPackManifest.fromJson(
+          decoded.map((k, v) => MapEntry(k.toString(), v)),
+        ),
+      );
+    } catch (error, stack) {
+      _errorReporter.report(
+        error,
+        stack,
+        context: 'loading the bundled content pack manifest',
+      );
+      throw ContentPackException(
+        'The bundled content pack manifest $bundledManifestAssetPath '
+        'could not be loaded.',
+      );
     }
-    _manifestLoaded = true;
   }
 
   void registerDescriptor(ContentPackDescriptor descriptor) {

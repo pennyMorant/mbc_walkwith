@@ -7,6 +7,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/walk_with_app.dart';
+import 'core/config/app_config.dart';
+import 'core/diagnostics/app_error_handlers.dart';
+import 'core/diagnostics/app_error_reporter.dart';
 import 'core/media/app_media_session.dart';
 import 'core/media/app_media_session_provider.dart';
 import 'core/storage/application_directories.dart';
@@ -15,6 +18,13 @@ import 'features/sermons/data/local/sermon_audio_cache_manager.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Resolve configuration before anything else: a release or profile build
+  // without an https API_BASE_URL stops here with an AppConfigException,
+  // before the error handlers below exist to absorb it.
+  final appConfig = AppConfig.fromEnvironment();
+  final errorReporter = LocalAppErrorReporter();
+  installAppErrorHandlers(errorReporter);
+
   final mediaSession = await AudioService.init<AppMediaSession>(
     builder: AppMediaSession.new,
     config: const AudioServiceConfig(
@@ -39,6 +49,8 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [
+        appConfigProvider.overrideWithValue(appConfig),
+        appErrorReporterProvider.overrideWithValue(errorReporter),
         sharedPreferencesProvider.overrideWithValue(sharedPreferences),
         applicationSupportDirectoryProvider.overrideWithValue(supportDirectory),
         appMediaSessionProvider.overrideWithValue(mediaSession),
