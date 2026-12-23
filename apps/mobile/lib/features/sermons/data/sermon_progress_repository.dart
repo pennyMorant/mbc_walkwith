@@ -140,12 +140,15 @@ class SermonProgressRepository {
     await sharedPreferences.setDouble(_speedKey, nextSpeed);
   }
 
+  /// Saves to the current account, or to [forAccount] when playback that
+  /// another account started is being put away.
   Future<void> savePosition({
     required String sermonId,
     required Duration position,
+    String? forAccount,
   }) async {
     await localDataSource.upsertProgress(
-      accountKey: await accountKey(),
+      accountKey: forAccount ?? await accountKey(),
       sermonId: sermonId,
       positionSeconds: position.inSeconds,
       updatedAt: DateTime.now().toUtc(),

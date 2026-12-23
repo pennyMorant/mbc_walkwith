@@ -58,6 +58,7 @@ class _FakeSermonProgressRepository implements SermonProgressRepository {
   Future<void> savePosition({
     required String sermonId,
     required Duration position,
+    String? forAccount,
   }) async {}
 
   @override

@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/media/app_media_session_provider.dart';
+import '../../../member_auth/data/local_account_key.dart';
 import '../../data/local/sermon_audio_cache_manager.dart';
 import '../../data/player/sermon_audio_engine.dart';
 import '../../data/sermon_progress_repository.dart';
@@ -39,6 +42,14 @@ final sermonPlayerSessionProvider = Provider<SermonPlayerSession>((ref) {
       }
     },
   );
+  // Playback belongs to the account that started it.
+  ref.listen<AsyncValue<String>>(localAccountKeyProvider, (previous, next) {
+    final before = previous?.value;
+    final after = next.value;
+    if (before != null && after != null && before != after) {
+      unawaited(session.releaseForAccountChange(before));
+    }
+  });
   ref.onDispose(session.dispose);
   return session;
 });

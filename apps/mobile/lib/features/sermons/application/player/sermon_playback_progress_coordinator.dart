@@ -104,8 +104,13 @@ class SermonPlaybackProgressCoordinator {
   Future<void> saveLocalPosition({
     required String sermonId,
     required Duration position,
+    String? forAccount,
   }) async {
-    await _repository().savePosition(sermonId: sermonId, position: position);
+    await _repository().savePosition(
+      sermonId: sermonId,
+      position: position,
+      forAccount: forAccount,
+    );
     _onProgressChanged?.call(sermonId);
   }
 

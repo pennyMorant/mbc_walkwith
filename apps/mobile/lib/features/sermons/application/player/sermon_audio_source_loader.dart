@@ -76,6 +76,40 @@ class SermonAudioSourceLoader {
     );
   }
 
+  /// The signed-in account changed while [SermonPlaybackState.sermon] was
+  /// loaded. That playback belonged to [previousAccountKey]: pause it, keep
+  /// its position with that account, and unload the source so the next play
+  /// restores the new account's own position.
+  Future<void> releaseForAccountChange(String previousAccountKey) async {
+    final sermon = _state.sermon;
+    if (_state.disposed || sermon == null) {
+      return;
+    }
+    beginSourceSwitch();
+    _scheduler.cancelAll();
+    final position = _state.position;
+    final shouldSave =
+        sermon.hasAudio && !_state.isCompleted && position > Duration.zero;
+    // Marking playback stopped first keeps the engine's pause event from
+    // saving this position under the new account.
+    _state.isPlaying = false;
+    _state.isBuffering = false;
+    _state.isLoadingSource = false;
+    _state.isCompleted = false;
+    _state.loadedUrl = null;
+    _loadingUrl = null;
+    _state.setPosition(Duration.zero);
+    _state.notify();
+    await _engineBinding.engine?.pause();
+    if (shouldSave) {
+      await _progress.saveLocalPosition(
+        sermonId: sermon.id,
+        position: position,
+        forAccount: previousAccountKey,
+      );
+    }
+  }
+
   Future<void> syncAudioSource(
     Sermon sermon, {
     bool reloadSource = false,

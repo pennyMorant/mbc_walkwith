@@ -261,6 +261,10 @@ class SermonPlayerSession extends ChangeNotifier {
     _state.notify();
   }
 
+  /// See [SermonAudioSourceLoader.releaseForAccountChange].
+  Future<void> releaseForAccountChange(String previousAccountKey) =>
+      _source.releaseForAccountChange(previousAccountKey);
+
   Future<void> _saveAndReportProgress({Duration? positionOverride}) async {
     final sermon = _state.sermon;
     if (sermon == null || !sermon.hasAudio) {

@@ -14,11 +14,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'test_database.dart';
 
 Future<(RecordingSermonProgressRepository, AppDatabase)>
-createPlayerTestRepository() async {
+createPlayerTestRepository({Future<String> Function()? accountKey}) async {
   SharedPreferences.setMockInitialValues({});
   final preferences = await SharedPreferences.getInstance();
   final database = AppDatabase(openTestDatabaseConnection());
-  final repository = RecordingSermonProgressRepository(preferences, database);
+  final repository = RecordingSermonProgressRepository(
+    preferences,
+    database,
+    accountKey: accountKey,
+  );
   return (repository, database);
 }
 
@@ -183,15 +187,16 @@ class PausingOnSourceChangeAudioEngine extends FakeSermonAudioEngine {
 class RecordingSermonProgressRepository extends SermonProgressRepository {
   RecordingSermonProgressRepository(
     SharedPreferences preferences,
-    AppDatabase database,
-  ) : super(
-        apiClient: ApiClient(config: _testConfig),
-        localDataSource: SermonsLocalDataSource(database: database),
-        sharedPreferences: preferences,
-        useMockRemoteData: false,
-        accountKey: () async => 'guest',
-        identity: _testProgressIdentity,
-      );
+    AppDatabase database, {
+    Future<String> Function()? accountKey,
+  }) : super(
+         apiClient: ApiClient(config: _testConfig),
+         localDataSource: SermonsLocalDataSource(database: database),
+         sharedPreferences: preferences,
+         useMockRemoteData: false,
+         accountKey: accountKey ?? () async => 'guest',
+         identity: _testProgressIdentity,
+       );
 
   final savedPositions = <SavedPosition>[];
   final clearedSermonIds = <String>[];
@@ -233,10 +238,15 @@ class RecordingSermonProgressRepository extends SermonProgressRepository {
   Future<void> savePosition({
     required String sermonId,
     required Duration position,
+    String? forAccount,
   }) async {
     savedPositions.add(SavedPosition(sermonId, position));
     await _tracked(
-      () => super.savePosition(sermonId: sermonId, position: position),
+      () => super.savePosition(
+        sermonId: sermonId,
+        position: position,
+        forAccount: forAccount,
+      ),
     );
   }
 
