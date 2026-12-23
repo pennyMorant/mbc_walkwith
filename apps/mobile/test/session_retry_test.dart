@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -28,6 +30,28 @@ void main() {
       expect(repository.restoreCalls, 2);
     },
   );
+
+  testWidgets('a retry while the session restores again starts no second '
+      'restore', (tester) async {
+    final repository = _FlakyRestoreRepository();
+    await tester.pumpWidget(_app(repository));
+    await tester.pumpAndSettle();
+    expect(repository.restoreCalls, 1);
+
+    repository
+      ..failing = false
+      ..pending = Completer<void>();
+    await tester.tap(find.text('retry'));
+    await tester.pump();
+    await tester.tap(find.text('retry'));
+    await tester.pump();
+    expect(repository.restoreCalls, 2);
+
+    repository.pending!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('guest list'), findsOneWidget);
+    expect(repository.restoreCalls, 2);
+  });
 
   testWidgets('retrying data does not restore a healthy session again', (
     tester,
@@ -98,9 +122,13 @@ class _FlakyRestoreRepository extends MemberSessionRepository {
   bool failing = true;
   int restoreCalls = 0;
 
+  /// Holds the next restore until completed.
+  Completer<void>? pending;
+
   @override
   Future<({MemberSession? session, bool verified})> restoreSession() async {
     restoreCalls += 1;
+    await pending?.future;
     if (failing) {
       throw const StoredSessionUnreadable('locked');
     }

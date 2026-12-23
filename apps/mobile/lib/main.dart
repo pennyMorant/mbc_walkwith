@@ -10,6 +10,7 @@ import 'core/diagnostics/app_error_handlers.dart';
 import 'core/diagnostics/app_error_reporter.dart';
 import 'core/media/app_media_session.dart';
 import 'core/media/app_media_session_provider.dart';
+import 'core/providers/provider_retry.dart';
 import 'core/storage/application_directories.dart';
 import 'core/storage/shared_preferences_provider.dart';
 import 'features/sermons/data/local/sermon_audio_cache_manager.dart';
@@ -48,6 +49,7 @@ Future<void> main() async {
 
   runApp(
     ProviderScope(
+      retry: appProviderRetry,
       overrides: [
         appConfigProvider.overrideWithValue(appConfig),
         appErrorReporterProvider.overrideWithValue(errorReporter),

@@ -17,7 +17,7 @@ void retryAfterSessionError(WidgetRef ref, ProviderOrFamily provider) {
 /// Restores the session again when the last restore failed, for example
 /// because secure storage could not be read while the device was locked.
 void restoreSessionAgainIfFailed(WidgetRef ref) {
-  if (ref.read(memberSessionProvider).hasError) {
+  if (_restoreFailed(ref)) {
     ref.invalidate(memberSessionProvider);
   }
 }
@@ -29,7 +29,7 @@ void restoreSessionAgainIfFailed(WidgetRef ref) {
 /// Refreshing that data now would only await the failed restore again; every
 /// provider that waits on the session reloads once it is restored.
 Future<void>? restoreSessionForRefresh(WidgetRef ref) {
-  if (!ref.read(memberSessionProvider).hasError) {
+  if (!_restoreFailed(ref)) {
     return null;
   }
   ref.invalidate(memberSessionProvider);
@@ -41,4 +41,11 @@ Future<void>? restoreSessionForRefresh(WidgetRef ref) {
         // shown by the screen; the refresh indicator only has to stop.
         onError: (Object _) {},
       );
+}
+
+/// The last restore failed and none is running: a restore that is running
+/// again still carries the previous error while it loads.
+bool _restoreFailed(WidgetRef ref) {
+  final session = ref.read(memberSessionProvider);
+  return session.hasError && !session.isLoading;
 }

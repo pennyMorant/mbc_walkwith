@@ -38,6 +38,7 @@ import 'package:mbc_walkwith/features/sermons/domain/sermon_list_request.dart';
 import 'package:mbc_walkwith/features/sermons/data/mock_sermon_data.dart'
     as mock_sermons;
 import 'package:go_router/go_router.dart';
+import 'package:mbc_walkwith/features/study/application/reading_plan_checkin_sync.dart';
 import 'package:mbc_walkwith/features/sermons/data/local/sermon_audio_cache_manager.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermons_repository.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/sermons_tab.dart';
@@ -62,12 +63,14 @@ part 'widget_sermon_checks.dart';
 part 'widget_life_checks.dart';
 part 'widget_member_auth_checks.dart';
 part 'widget_reminder_checks.dart';
+part 'widget_checkin_sync_checks.dart';
 
 void main() {
   registerLifeWidgetChecks();
   registerMemberAuthWidgetChecks();
   registerSermonWidgetChecks();
   registerReminderWidgetChecks();
+  registerCheckinSyncWidgetChecks();
 
   testWidgets('shows the core tabs in default locale', (tester) async {
     final harness = await _testApp();

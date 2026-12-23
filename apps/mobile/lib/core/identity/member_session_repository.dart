@@ -8,6 +8,7 @@ import '../storage/session_store.dart';
 import 'member_debug_session.dart';
 import 'member_session_models.dart';
 import 'member_session_response_parser.dart';
+import 'stored_member_session.dart';
 
 export 'member_session_models.dart';
 export 'member_session_notifier.dart';
@@ -40,7 +41,7 @@ class MemberSessionRepository {
       'password': password,
     });
     final session = _responseParser.sessionFromEnvelope(response);
-    await _saveSession(session);
+    await sessionStore.saveMemberSession(session);
     return session;
   }
 
@@ -52,7 +53,7 @@ class MemberSessionRepository {
     });
     final result = _responseParser.firebaseSignInFromEnvelope(response);
     if (result.session case final session?) {
-      await _saveSession(session);
+      await sessionStore.saveMemberSession(session);
     }
     return result;
   }
@@ -89,7 +90,7 @@ class MemberSessionRepository {
     });
     final result = _responseParser.registrationFromEnvelope(response);
     if (result.session case final session?) {
-      await _saveSession(session);
+      await sessionStore.saveMemberSession(session);
     }
     return result;
   }
@@ -107,7 +108,7 @@ class MemberSessionRepository {
     });
     final result = _responseParser.verificationFromEnvelope(response);
     if (result.session case final session?) {
-      await _saveSession(session);
+      await sessionStore.saveMemberSession(session);
     }
     return result;
   }
@@ -185,11 +186,14 @@ class MemberSessionRepository {
         accessToken: accessToken,
         member: freshProfile,
       );
-      await _saveSession(session);
+      // Signed out or switched accounts while this was checked.
+      if (!await sessionStore.saveMemberSessionIfStored(session)) {
+        return null;
+      }
       return session;
     } on ApiError catch (error) {
-      if (_isTerminalSessionError(error)) {
-        await sessionStore.clearSession();
+      if (isTerminalMemberSessionError(error)) {
+        await sessionStore.clearSessionIfStored(accessToken);
         return null;
       }
       if (cached == null) {
@@ -243,7 +247,7 @@ class MemberSessionRepository {
   }
 
   Future<void> persistSession(MemberSession session) {
-    return _saveSession(session);
+    return sessionStore.saveMemberSession(session);
   }
 
   Future<MemberSession> updateProfile(
@@ -272,29 +276,13 @@ class MemberSessionRepository {
       accessToken: session.accessToken,
       member: MemberProfile.fromJson(data['member'] as Map<String, Object?>),
     );
-    await _saveSession(updated);
+    // A sign-out while the profile was saved keeps the member signed out.
+    await sessionStore.saveMemberSessionIfStored(updated);
     return updated;
-  }
-
-  Future<void> _saveSession(MemberSession session) async {
-    await sessionStore.writeAccessToken(session.accessToken);
-    await sessionStore.writeMemberProfileJson(
-      jsonEncode(session.member.toJson()),
-    );
   }
 }
 
 String? _nullableText(String? value) {
   final clean = value?.trim();
   return clean == null || clean.isEmpty ? null : clean;
-}
-
-bool _isTerminalSessionError(ApiError error) {
-  return error.isAuthenticationRequired ||
-      error.isPermissionDenied ||
-      error.hasCode(const {
-        'member_session_invalid',
-        'member_account_inactive',
-        'member_auth_required',
-      });
 }

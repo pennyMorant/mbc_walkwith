@@ -62,8 +62,9 @@ Current user:
   and the stored session is kept: secure storage that cannot be read, for
   example while the device is locked (`StoredSessionUnreadable`, reported),
   or a stored token without a cached profile while the backend cannot be
-  reached. Riverpod retries the failed build, and the App restores again
-  when it resumes. The session
+  reached. Riverpod does not retry it (`retry: null`): while it retries, the
+  session reads as loading and screens would spin instead of showing the
+  error. The App restores again when it resumes. The session
   it holds can carry an older profile than `memberSessionProvider`; widgets
   that show the profile watch `memberSessionProvider`.
 - `currentIdentityProvider` adds this installation's external user id and the
@@ -99,8 +100,9 @@ Current user:
   restore answers. Member-only screens show the restore error and retry by
   invalidating `memberSessionProvider`.
 - `localAccountKeyProvider` (`'guest'` or `'member:<id>'`) partitions local
-  data. It selects the member id from the session directly so a read made
-  right after a sign-in or sign-out already sees the new partition.
+  data. A read in the same synchronous turn as a sign-in or sign-out still
+  sees the previous key, as `currentMemberProvider` does; code that reacts
+  to a session change derives the key from the new session.
 - While `localAccountKeyProvider` reloads for a sign-in or sign-out, its
   value is still the previous account's key. Synchronous readers use
   `settledAccountKey(...)`, which is null while the key is loading or
@@ -173,6 +175,12 @@ Rules:
   `MemberSessionResponseParser`; transport and secure persistence remain owned
   by `MemberSessionRepository`.
 - Do not store member profile JSON in SharedPreferences. The cached profile lives in secure storage next to the token.
+- A response that answers after a sign-out or account switch does not store
+  its session again: verification and profile updates write, and a terminal
+  verification error clears, only while secure storage still holds that
+  response's token (`stored_member_session.dart`).
+- Other App data providers use `appProviderRetry` (`core/providers/`): only
+  a request that may pass on a second try is retried, twice and quickly.
 - Startup does not wait for the network. `restoreSession()` returns the stored
   token with its secure cached profile at once (`verified: false`), and the
   notifier then calls `verifySession()` in the background. A stored token

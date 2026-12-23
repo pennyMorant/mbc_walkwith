@@ -84,6 +84,7 @@ Feature actions（`features/<feature>/application/*_actions.dart`）：
 Provider 生命周期（family）：
 
 - 默认 `autoDispose`：按 id 或请求参数取数据的 family（小组、课程、服事、生活文章详情，按周或按月的生活列表，读经计划详情和天数，阅读进度，章节标注，讲道行的离线下载状态）在最后一个监听者离开后释放，内存里不为每个打开过的 id 各留一份。会员数据的 family 依赖 `currentMemberProvider`、`currentIdentityProvider` 或 `localAccountKeyProvider`，账户切换时随之重建或释放。
+- 失败的 provider 按 `appProviderRetry`（`core/providers/provider_retry.dart`，在 `main.dart` 的 `ProviderScope` 设置）重试：只有可能第二次就成功的请求（无响应、超时、429、5xx、后端标记可重试）快速重试两次，其余失败立即显示，由页面的重试按钮处理。Riverpod 默认对任何 `Exception` 重试 10 次约 40 秒，重试期间状态是加载中，页面会一直转圈。会话恢复（`memberSessionProvider`）完全不自动重试：App 回到前台和各重试按钮会重新恢复。
 - `autoDispose` 的异步 provider 在第一个 `await` 之前取完所有 `ref.watch`。没有监听者的一次性 `ref.read(xProvider(id).future)`，或下拉刷新途中页面关闭，都可能让 provider 在加载中被释放；这时 `await` 之后再用 `ref` 会抛 `UnmountedRefException`，依赖先取好则照常返回结果。
 - 短缓存：圣经书卷（`bibleBookProvider`）和章节经文（`bibleChapterVersesProvider`，含希伯来文对照）调用 `ref.keepAliveFor(bibleReaderCacheWindow)`（`core/providers/provider_cache_window.dart`），最后一个监听者离开后再保留 5 分钟，前后翻章和只读不监听的相邻章节预取不必重新打开内容包。监听者回来时停止计时；没有监听者时 invalidate 立即释放。页面被其他路由盖住或所在 tab 不活动时，flutter_riverpod 暂停它的监听：暂停的监听者不论暂停多久都保留缓存，它离开时（恢复后或直接移除）才重新开始计时。其他 family 需要短缓存时用同一个 helper，并在声明处写明时长的理由。
 - `keepAlive` 只留给键空间小且有界、不按会员区分的数据，声明处写明原因：`bibleBooksProvider`（每个译本一份书卷列表，来自本地内容包）、`biblePeopleProvider` 和 `biblePlacesProvider`（每个译本一份公开参考数据；释放后每次进阅读页都要重新请求 API）。

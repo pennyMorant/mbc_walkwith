@@ -12,9 +12,15 @@ import 'member_session_repository.dart';
 /// Every change to the session goes through [MemberSessionNotifier], so
 /// member-scoped providers that watch this provider rebuild exactly once per
 /// sign-in, profile update, sign-out, or server-side session expiry.
+///
+/// A failed restore is not retried by Riverpod: while it retries, the session
+/// reads as loading, so every screen would spin instead of showing the
+/// restore error and its retry. The App restores again when it resumes and
+/// from every retry button.
 final memberSessionProvider =
     AsyncNotifierProvider<MemberSessionNotifier, MemberSession?>(
       MemberSessionNotifier.new,
+      retry: (_, _) => null,
     );
 
 class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
@@ -23,6 +29,9 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
 
   @override
   FutureOr<MemberSession?> build() async {
+    // `ref` is the element's current one: after the await below a newer
+    // build may own it, so the background check keeps this build's.
+    final buildRef = ref;
     final rejectedTokens = ref
         .watch(apiClientProvider)
         .rejectedAccessTokens
@@ -35,10 +44,9 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
     } catch (error, stack) {
       // A failed restore is an error, never a guest: running as a guest would
       // register this device and save local data for the guest while the
-      // member's session is still stored. Riverpod retries a failed build,
-      // the App restores again when it resumes, and screens retry it through
-      // retryAfterSessionError.
-      ref
+      // member's session is still stored. The App restores again when it
+      // resumes, and screens retry it through retryAfterSessionError.
+      buildRef
           .read(appErrorReporterProvider)
           .reportUnlessExpected(
             error,
@@ -49,7 +57,7 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
     }
     final session = restored.session;
     if (session != null && !restored.verified) {
-      unawaited(_verifyRestored(repository, session));
+      unawaited(_verifyRestored(buildRef, repository, session));
     }
     return session;
   }
@@ -58,10 +66,10 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
   /// confirms it with the backend afterwards, and adopts the canonical
   /// profile or the backend's sign-out.
   Future<void> _verifyRestored(
+    Ref buildRef,
     MemberSessionRepository repository,
     MemberSession cached,
   ) async {
-    final buildRef = ref;
     final errorReporter = ref.read(appErrorReporterProvider);
     final MemberSession? verified;
     try {

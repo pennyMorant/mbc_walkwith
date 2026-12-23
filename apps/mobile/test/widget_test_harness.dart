@@ -3,6 +3,7 @@ part of 'widget_test.dart';
 Future<_TestHarness> _testApp({
   Map<String, Object> sharedPreferencesValues = const {},
   List<Override> providerOverrides = const [],
+  Override? memberSession,
 }) async {
   final prefs = await _testSharedPreferences(sharedPreferencesValues);
   final database = AppDatabase(openTestDatabaseConnection());
@@ -15,7 +16,7 @@ Future<_TestHarness> _testApp({
         sharedPreferencesProvider.overrideWithValue(prefs),
         appDatabaseProvider.overrideWithValue(database),
         appConfigProvider.overrideWithValue(_testAppConfig),
-        memberSessionOverride(null),
+        memberSession ?? memberSessionOverride(null),
         studyRepositoryProvider.overrideWithValue(
           WidgetTestFakeStudyRepository(),
         ),

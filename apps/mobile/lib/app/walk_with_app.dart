@@ -33,7 +33,9 @@ class _WalkWithAppState extends ConsumerState<WalkWithApp>
       unawaited(
         ref.read(pushNotificationsControllerProvider.notifier).start(_router),
       );
-      ref.read(readingPlanCheckinSyncProvider);
+      // Listened, not read: a provider nobody listens to is inactive, and
+      // its listener misses the sign-ins and sign-outs it sends for.
+      ref.listenManual(readingPlanCheckinSyncProvider, (_, _) {});
       _rescheduleReminder();
     });
   }
