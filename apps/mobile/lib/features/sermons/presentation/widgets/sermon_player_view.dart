@@ -6,7 +6,9 @@ import '../../../../theme/app_colors.dart';
 import '../../application/player/sermon_sleep_timer.dart';
 import '../../data/local/sermon_audio_cache_manager.dart';
 import '../../domain/sermon.dart';
-import 'sermon_audio_status_pill.dart';
+import 'sermon_download_audio_button.dart';
+import 'sermon_player_audio_status_pill.dart';
+import 'sermon_sleep_timer_button.dart';
 
 class SermonPlayerView extends StatelessWidget {
   const SermonPlayerView({
@@ -73,16 +75,18 @@ class SermonPlayerView extends StatelessWidget {
               Expanded(
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: SermonAudioStatusPill(
-                    label: _audioStatusLabel(l10n, hasAudio: hasAudio),
-                    icon: _audioStatusIcon(hasAudio: hasAudio),
-                    color: _audioStatusColor(colorScheme, hasAudio: hasAudio),
+                  child: SermonPlayerAudioStatusPill(
+                    hasAudio: hasAudio,
+                    loadedUrl: loadedUrl,
+                    loadError: loadError,
+                    isLoadingSource: isLoadingSource,
+                    downloadState: downloadState,
                   ),
                 ),
               ),
               if (hasAudio && onSleepTimerPressed != null) ...[
                 const SizedBox(width: 4),
-                _SleepTimerButton(
+                SermonSleepTimerButton(
                   state: sleepTimerState,
                   tooltip: l10n.sermonSleepTimerTitle,
                   onPressed: onSleepTimerPressed!,
@@ -90,7 +94,7 @@ class SermonPlayerView extends StatelessWidget {
               ],
               if (hasAudio && onDownloadPressed != null) ...[
                 const SizedBox(width: 2),
-                _DownloadAudioButton(
+                SermonDownloadAudioButton(
                   state: downloadState,
                   downloadTooltip: l10n.sermonOfflineDownloadTooltip,
                   cancelTooltip: l10n.sermonOfflineCancelTooltip,
@@ -194,185 +198,5 @@ class SermonPlayerView extends StatelessWidget {
     return (position.inMilliseconds / duration.inMilliseconds)
         .clamp(0, 1)
         .toDouble();
-  }
-
-  String _audioStatusLabel(AppLocalizations l10n, {required bool hasAudio}) {
-    if (!hasAudio) {
-      return l10n.sermonAudioMissing;
-    }
-    if (loadError != null) {
-      return l10n.sermonAudioUnavailable;
-    }
-    if (isLoadingSource) {
-      return l10n.sermonAudioLoading;
-    }
-    if (downloadState.isDownloaded && loadedUrl != null) {
-      return l10n.sermonAudioOfflineReady;
-    }
-    if (loadedUrl != null) {
-      return l10n.sermonAudioReady;
-    }
-    return l10n.sermonAudioPreparing;
-  }
-
-  IconData _audioStatusIcon({required bool hasAudio}) {
-    if (!hasAudio) {
-      return Icons.volume_off_outlined;
-    }
-    if (loadError != null) {
-      return Icons.error_outline;
-    }
-    if (isLoadingSource) {
-      return Icons.downloading_outlined;
-    }
-    if (downloadState.isDownloaded && loadedUrl != null) {
-      return Icons.offline_pin_rounded;
-    }
-    if (loadedUrl != null) {
-      return Icons.check_circle_outline;
-    }
-    return Icons.schedule_outlined;
-  }
-
-  Color _audioStatusColor(ColorScheme colorScheme, {required bool hasAudio}) {
-    if (!hasAudio) {
-      return colorScheme.onSurfaceVariant;
-    }
-    if (loadError != null) {
-      return colorScheme.error;
-    }
-    if (loadedUrl != null) {
-      return colorScheme.primary;
-    }
-    return colorScheme.tertiary;
-  }
-}
-
-class _SleepTimerButton extends StatelessWidget {
-  const _SleepTimerButton({
-    required this.state,
-    required this.tooltip,
-    required this.onPressed,
-  });
-
-  final SermonSleepTimerState state;
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    if (!state.isActive) {
-      return IconButton(
-        tooltip: tooltip,
-        visualDensity: VisualDensity.compact,
-        onPressed: onPressed,
-        icon: const Icon(Icons.bedtime_outlined, size: 20),
-      );
-    }
-
-    final label = state.mode == SermonSleepTimerMode.endOfSermon
-        ? 'END'
-        : formatDurationClock(state.remaining ?? Duration.zero);
-
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: onPressed,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: colorScheme.primaryContainer,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.bedtime_rounded,
-                  size: 15,
-                  color: colorScheme.onPrimaryContainer,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  label,
-                  style: textTheme.labelSmall?.copyWith(
-                    color: colorScheme.onPrimaryContainer,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DownloadAudioButton extends StatelessWidget {
-  const _DownloadAudioButton({
-    required this.state,
-    required this.downloadTooltip,
-    required this.cancelTooltip,
-    required this.downloadedTooltip,
-    required this.onPressed,
-  });
-
-  final SermonAudioDownloadState state;
-  final String downloadTooltip;
-  final String cancelTooltip;
-  final String downloadedTooltip;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    if (state.isDownloading) {
-      return IconButton(
-        tooltip: cancelTooltip,
-        visualDensity: VisualDensity.compact,
-        onPressed: onPressed,
-        icon: SizedBox(
-          width: 20,
-          height: 20,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              CircularProgressIndicator(
-                value: state.progress > 0 ? state.progress : null,
-                strokeWidth: 2.2,
-              ),
-              Icon(Icons.close, size: 11, color: colorScheme.primary),
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (state.isDownloaded) {
-      return IconButton(
-        tooltip: downloadedTooltip,
-        visualDensity: VisualDensity.compact,
-        onPressed: onPressed,
-        icon: Icon(
-          Icons.download_done_rounded,
-          size: 20,
-          color: colorScheme.primary,
-        ),
-      );
-    }
-
-    return IconButton(
-      tooltip: downloadTooltip,
-      visualDensity: VisualDensity.compact,
-      onPressed: onPressed,
-      icon: const Icon(Icons.download_for_offline_outlined, size: 20),
-    );
   }
 }
