@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/diagnostics/app_error_reporter.dart';
+import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/local_account_key.dart';
 import '../data/study_repository.dart';
 
@@ -13,7 +14,9 @@ final studyAnnotationActionsProvider = Provider<StudyAnnotationActions>(
 /// after the reader has closed.
 ///
 /// These writes never leave the device, so no failure is expected: each one
-/// is reported here and rethrown for the caller to show or skip.
+/// is reported here and rethrown for the caller to show or skip. A write
+/// that waited on a failed session restore is not reported again: the
+/// session owner reported that failure, or skipped it as the network's.
 class StudyAnnotationActions {
   const StudyAnnotationActions(this._ref);
 
@@ -93,7 +96,7 @@ class StudyAnnotationActions {
     try {
       await write();
     } catch (error, stack) {
-      errorReporter.report(error, stack, context: context);
+      errorReporter.reportUnlessExpected(error, stack, context: context);
       rethrow;
     }
   }

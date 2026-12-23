@@ -47,7 +47,7 @@ void main() {
   test('a progress write that fails is reported once per verse and reading '
       'goes on', () async {
     final harness = await _Harness.create([memberSessionOverride(null)]);
-    harness.repository.failure = StateError('database is closed');
+    harness.repository.failure = () => StateError('database is closed');
     await harness.container.read(localAccountKeyProvider.future);
 
     final uncaught = await harness.collectUncaught(() async {
@@ -169,7 +169,10 @@ class _Harness {
 
 class _RecordingStudyRepository implements StudyRepository {
   final saved = <String>[];
-  Object? failure;
+
+  /// Each failing write throws a new error, as storage does: one error
+  /// object is reported once.
+  Object Function()? failure;
 
   @override
   Future<void> saveReadingProgress({
@@ -180,7 +183,7 @@ class _RecordingStudyRepository implements StudyRepository {
   }) async {
     final error = failure;
     if (error != null) {
-      throw error;
+      throw error();
     }
     saved.add('$accountKey $verseId');
   }

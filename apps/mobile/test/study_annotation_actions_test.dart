@@ -73,6 +73,8 @@ void main() {
       actions.saveReadingProgress(bookId: 'jhn', chapter: 3),
       throwsStateError,
     );
+    // A second failure: one error object is reported once.
+    repository.writeError = StateError('database is locked');
     await expectLater(
       actions.saveVerseNote(verseId: 'jhn.3.16', noteText: 'Kept'),
       throwsStateError,
