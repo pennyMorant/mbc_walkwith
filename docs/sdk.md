@@ -34,6 +34,7 @@ bun run check:sdk-boundaries
 - [Auth SDK](sdk/auth.md)
 - [Life SDK](sdk/life.md)
 - [Sermons SDK](sdk/sermons.md)
+- [Admin Sermons SDK](sdk/sermons_admin.md)
 - [Bible SDK](sdk/bible.md)
 - [Giving SDK](sdk/giving.md)
 - [Prayer SDK](sdk/prayer.md)

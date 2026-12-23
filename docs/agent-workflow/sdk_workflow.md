@@ -23,7 +23,7 @@ Then read the matching feature doc:
 
 - auth: `docs/sdk/auth.md`
 - life: `docs/sdk/life.md`
-- sermons: `docs/sdk/sermons.md`
+- sermons: `docs/sdk/sermons.md`, Admin Web: `docs/sdk/sermons_admin.md`
 - bible: `docs/sdk/bible.md`
 - giving: `docs/sdk/giving.md`
 - prayer: `docs/sdk/prayer.md`
