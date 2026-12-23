@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/md3_expressive.dart';
 import '../../../../theme/app_colors.dart';
-import '../../data/reading_plan_reminder_service.dart';
+import '../../application/reading_plan_reminder_controller.dart';
 
 class ReadingPlanReminderCard extends ConsumerWidget {
   const ReadingPlanReminderCard({super.key});
@@ -52,11 +52,15 @@ class ReadingPlanReminderCard extends ConsumerWidget {
                     onTap: () async {
                       final picked = await showTimePicker(
                         context: context,
-                        initialTime: reminder.timeOfDay,
+                        initialTime: TimeOfDay(
+                          hour: reminder.hour,
+                          minute: reminder.minute,
+                        ),
                       );
                       if (picked != null) {
                         await controller.setTime(
-                          time: picked,
+                          hour: picked.hour,
+                          minute: picked.minute,
                           notificationTitle: l10n.readingPlanReminderTitle,
                           notificationBody:
                               l10n.readingPlanReminderNotificationBody,
