@@ -6,6 +6,7 @@ import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/member_auth/application/member_sign_out_coordinator.dart';
+import 'package:mbc_walkwith/features/notifications/application/notification_permission_controller.dart';
 import 'package:mbc_walkwith/features/notifications/application/push_notifications_controller.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_service.dart';
@@ -24,6 +25,7 @@ void main() {
   late ProviderContainer container;
   late PushNotificationInboxRepository inbox;
   late _Permission permission;
+  late _FakePushRepository backend;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({
@@ -31,6 +33,7 @@ void main() {
     });
     final preferences = await SharedPreferences.getInstance();
     permission = _Permission();
+    backend = _FakePushRepository();
     container = ProviderContainer.test(
       overrides: [
         appConfigProvider.overrideWithValue(_testAppConfig),
@@ -41,18 +44,14 @@ void main() {
         pushNotificationPlatformServiceProvider.overrideWithValue(
           _FakePlatformService(),
         ),
-        pushNotificationRepositoryProvider.overrideWithValue(
-          _FakePushRepository(),
-        ),
+        pushNotificationRepositoryProvider.overrideWithValue(backend),
         memberSessionProvider.overrideWith(
           () => _SessionNotifier(Future.value(_firstMember)),
         ),
       ],
     );
     inbox = container.read(pushNotificationInboxRepositoryProvider);
-    await container
-        .read(pushNotificationsControllerProvider.notifier)
-        .start();
+    await container.read(pushNotificationsControllerProvider.notifier).start();
     expect(inbox.registrationOwner, 'member:member-1');
   });
 
@@ -108,6 +107,9 @@ void main() {
       // With notifications turned off the device does not register again,
       // and the backend still sends the member's pushes to it.
       permission.status = status;
+      // The return to the App reads the permission again.
+      await container.read(notificationPermissionProvider.notifier).refresh();
+      await _settle();
       _sessionNotifier(container).adopt(null);
 
       await inbox.recordRemoteMessage(
@@ -118,6 +120,14 @@ void main() {
 
       expect(inbox.listItems(accountKey: 'member:member-1'), isEmpty);
       expect(inbox.listItems(accountKey: 'guest'), isEmpty);
+      if (status.allowsNotifications) {
+        expect(backend.guestUpserts, 1);
+        expect(inbox.registrationOwner, 'guest');
+      } else {
+        // No guest registration, so no account owns the pushes that arrive.
+        expect(backend.guestUpserts, 0);
+        expect(inbox.registrationOwner, isNull);
+      }
     });
   }
 }
@@ -143,7 +153,6 @@ Future<void> _settle() async {
   }
 }
 
-
 class _SessionNotifier extends ControlledMemberSessionNotifier {
   _SessionNotifier(super.restore);
 
@@ -160,10 +169,14 @@ class _FakePushRepository extends PushNotificationRepository {
     required PushDeviceRegistrationPayload payload,
   }) async {}
 
+  int guestUpserts = 0;
+
   @override
   Future<void> upsertGuestDevice({
     required PushDeviceRegistrationPayload payload,
-  }) async {}
+  }) async {
+    guestUpserts += 1;
+  }
 
   @override
   Future<void> revokeCurrentDevice({
