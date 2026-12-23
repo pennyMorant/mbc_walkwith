@@ -33,7 +33,9 @@ This document covers system notification permission, device token registration, 
 - Local notifications and sermon/TTS media notifications are separate capabilities from remote push and must remain usable when Firebase is unavailable.
 - The App requests notification permission once on first launch when native system notifications are supported.
 - Device locale is re-synced on App start, system locale changes, sign-in,
-  sign-out, FCM token refresh, and resume. The backend must treat it as the
+  sign-out, FCM token refresh, and resume. Sign-in, sign-out, and session
+  expiry re-sync because `PushNotificationsController` listens to
+  `memberSessionProvider`; auth screens do not call the sync themselves. The backend must treat it as the
   delivery-language preference for that installation, not as a member profile
   language.
 - The Mine preference Switch reflects system permission. If permission is missing it requests permission; if permission is already granted it opens the native app notification settings so the user can turn it off there.

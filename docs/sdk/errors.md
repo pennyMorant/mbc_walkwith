@@ -17,6 +17,9 @@ Rules:
 - JSON object responses are expected for normal API calls.
 - Network and server errors are converted to `ApiError`.
 - Authenticated member calls use bearer token helpers.
+- A `401` on a request that carried a bearer token is reported on
+  `ApiClient.rejectedAccessTokens`; the member session owner signs out when it
+  is the current token. Feature code does not handle session expiry itself.
 - UI should display user-safe error messages from `ApiError.message`.
 
 ## Admin Transport

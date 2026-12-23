@@ -6,9 +6,32 @@ This document covers member and admin authentication client boundaries.
 
 Primary files:
 
+- `apps/mobile/lib/features/member_auth/data/member_session_notifier.dart`
 - `apps/mobile/lib/features/member_auth/data/member_session_repository.dart`
 - `apps/mobile/lib/features/member_auth/data/member_session_response_parser.dart`
+- `apps/mobile/lib/features/member_auth/application/member_sign_out_coordinator.dart`
 - `apps/mobile/lib/features/member_auth/presentation/`
+
+Session owner:
+
+- `memberSessionProvider` (`MemberSessionNotifier`) is the only in-memory
+  owner of the signed-in session. Sign-in, registration, email verification,
+  federated sign-in, profile updates, password reset, sign-out, and
+  server-side expiry all change the session through it; UI never invalidates
+  the provider to pick up a new session.
+- `MemberSessionNotifier` adopts the session the backend just issued, so a
+  sign-in does not trigger a second `/member/auth/me` restore.
+- `ApiClient.rejectedAccessTokens` reports any bearer token the backend
+  rejected with `401`. When it is the current token, the notifier clears the
+  stored session and the App falls back to guest state; member pages switch
+  to their sign-in view. A rejection for an earlier token is ignored.
+  Credential failures without a bearer token and `403` permission decisions
+  never sign the member out.
+- `MemberSignOutCoordinator` revokes the device push registration while the
+  member token is still valid, then ends the session. Push registration
+  follows `memberSessionProvider`, so the device re-registers as a guest
+  after sign-out and as the member after sign-in without auth screens
+  re-syncing it.
 
 Current sign-in flow:
 
@@ -16,7 +39,7 @@ Current sign-in flow:
 2. `MemberSessionRepository.login()` calls `POST /v1/member/auth/login`.
 3. Backend verifies the member password hash and active member status.
 4. Backend returns access token and member profile for active members.
-5. `MemberSessionRepository` persists the token and offline profile view in secure storage. A legacy SharedPreferences profile is migrated once and removed.
+5. `MemberSessionRepository` persists the token and offline profile view in secure storage, and `MemberSessionNotifier` adopts the issued session.
 6. Feature repositories receive `MemberSession?` when they need member context.
 
 Current registration flow:
@@ -66,6 +89,9 @@ Self profile updates:
 Rules:
 
 - Do not call member endpoints directly from UI.
+- Do not call `MemberSessionRepository` from UI to sign in, sign out, or
+  update the profile; use `memberSessionProvider.notifier` or the sign-out
+  coordinator so the session owner and push registration stay in step.
 - Do not store member tokens outside `MemberSessionRepository`.
 - Keep strict auth envelope and status parsing in
   `MemberSessionResponseParser`; transport and secure persistence remain owned
