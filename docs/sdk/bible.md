@@ -14,6 +14,12 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
 - Reading plan actions (start, status, day check-in with offline queue, queue
   flush, history paging):
   `apps/mobile/lib/features/study/application/reading_plan_actions.dart`
+- Reading plan check-in queue and its final-rejection rule:
+  `apps/mobile/lib/features/study/data/reading_plan_checkin_queue.dart`
+- Queued check-in sending at App start, account change and foreground:
+  `apps/mobile/lib/features/study/application/reading_plan_checkin_sync.dart`
+- Rejected check-in notice (per account, shown once by the reading plans page):
+  `apps/mobile/lib/features/study/application/reading_plan_checkin_notice.dart`
 - Bible verse note DTOs: `apps/mobile/lib/features/study/data/dto/bible_verse_note_dto.dart`
 - Reading plan repository: `apps/mobile/lib/features/study/data/reading_plan_repository.dart`
 - Reading plan DTOs: `apps/mobile/lib/features/study/data/dto/reading_plan_dto.dart`
@@ -87,6 +93,26 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   and locale. Progress writes require a published plan and an assignment that
   is not paused or abandoned.
 - Reading plan progress may use member auth or `X-External-User-Id`; giving, profile, annual statement, and pastoral care must not use external id authorization.
+- A day check-in that cannot be sent waits in a queue partitioned by account
+  (`guest` or `member:<id>`) and is only sent with that account's identity: at
+  App start, when the account changes, when the App returns to the
+  foreground, and when the reading plans page opens or refreshes. Guests and
+  members behave the same. The queue lives in the `SharedPreferences` created
+  in `main.dart`; there is no in-memory fallback.
+- A queued check-in leaves the queue when the server accepts it or rejects it
+  for good: not found (assignment, plan or day), validation failure,
+  permission denied, or state conflict (plan or assignment paused, completed,
+  abandoned or archived). No response, 408, 429, 5xx, errors marked
+  retryable, authentication required, `reading_plan_user_required` and
+  non-API errors keep it queued. The flush result reports how many were sent
+  and which were rejected.
+- A final rejection refreshes the assignment lists so the day shows the
+  server state, and leaves a one-time notice for that account. Flushes can
+  run with no screen open, so the notice waits in application state for the
+  App session until the reading plans page shows and clears it; it is never
+  shown to a different account or while the account is still loading.
+- Completing a day does not queue a final rejection: the action refreshes the
+  assignment lists and reports the error to the screen instead.
 - Reading plan list visibility is based on authenticated member identity, not on
   the mere presence of `X-External-User-Id`; external installations can list
   public plans only.

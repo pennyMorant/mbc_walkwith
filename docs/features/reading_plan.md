@@ -87,7 +87,9 @@ App 可以：
   `canRestart` 时才显示重新开始操作。
 - 根据后端经文引用从本地 Bible 数据读取正文。
 - 调用 TTS 朗读本地经文。
-- 提交个人计划的每日完成 intent。
+- 提交个人计划的每日完成 intent。请求发不出去时，把这次打卡存入按账户分区
+  （访客一份，每个会员一份）的本地队列，并在 App 启动、切换账户、回到前台、
+  打开或下拉刷新“我的 > 读经计划”时用该账户的身份重发。访客和会员行为相同。
 - 从计划进入经文心得、AI 查经或讲道关联。
 
 Study 首页不展示未加入的公开模板。模板发现和主动加入只存在于“我的 > 读经计划”的独立入口，不得重新混入首页；个人创建仍属于后续产品面。
@@ -99,6 +101,7 @@ App 不可以：
 - 把本地临时进度当成后端 source of truth。
 - 将畸形 plan、day、assignment、progress 或 envelope 静默转换为空列表、
   默认状态或未加入状态。
+- 把后端已最终拒绝的打卡继续显示为“本地已完成、等待同步”，或无限重试。
 
 未登录和 external installation identity 的公开列表都只能返回 `public` 计划；
 只有有效会员会话可以在列表中看到 `members` 计划。
@@ -196,6 +199,13 @@ Admin controller 在提交计划、日程或个人分配前冻结目标 `planId`
 - published/archived 内容不能原地修改，必须按状态机退出锁定状态。
 - 首个 assignment 后，影响进度和权限语义的计划结构不能修改。
 - plan 暂停/归档或 assignment paused/abandoned 时拒绝进度写入。
+- 本地队列里的打卡被后端最终拒绝（assignment、plan 或 day 不存在，校验失败，
+  无权限，或状态冲突如暂停、完成、放弃、归档）时移出队列：App 刷新 assignment
+  列表让这一天显示后端状态，并给该账户留一条只提示一次的通知；通知保存在
+  application 层，直到“我的 > 读经计划”页面展示后清除，不会展示给其他账户，
+  账户仍在加载时也不展示。无响应、408、429、5xx、标记 retryable、认证失效和
+  `reading_plan_user_required` 只是暂时失败，打卡保留在队列。
+- 当场完成某天时若后端最终拒绝，不进入队列：刷新 assignment 后提示操作失败。
 - 计划归档后不再接受新分配，已有进度保留。
 - App 收到畸形响应时进入可重试错误态；assignment 未加载成功前不得暴露
   开始计划、阅读当天或完成当天操作。
@@ -214,6 +224,8 @@ Admin controller 在提交计划、日程或个人分配前冻结目标 `planId`
   Study、详情和 Mine sibling surface 不把解析失败当作空数据或未加入。
 - 计划引用可作为 discipleship task reference，但当前不自动创建 Reading Plan assignment。
 - App 验证空模板目录刷新、open assignment 过滤和 self-assignment intent 到 repository 的完整链路。
+- App 验证离线打卡队列：最终拒绝移出队列、刷新 assignment 并只提示一次，暂时
+  失败保留在队列，混合批次分别处理，访客和会员结果一致。
 - 计划创建/更新、日程 upsert 和 Admin 个人分配有审计。
 - Admin 筛选只有明确应用后才改变查询，后台刷新失败保留上次成功数据。
 - Admin 计划、日程和分配命令冻结目标上下文，延迟结果不能覆盖后来选择的计划。
