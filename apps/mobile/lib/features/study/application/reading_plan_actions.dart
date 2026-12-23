@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/api_error.dart';
 import '../../../core/identity/current_identity.dart';
 import '../../../core/identity/local_account_key.dart';
 import '../data/reading_plan_checkin_queue.dart';
@@ -56,20 +57,27 @@ class ReadingPlanActions {
   /// the server rejects it for good, nothing is queued: the plans are
   /// refreshed to the server's state and the error is rethrown. A day the
   /// server already has ([isReadingPlanCheckinAlreadyRecorded]) is completed.
+  ///
+  /// Only an [ApiError] is the server's answer or a request that did not
+  /// reach it. Anything else, such as a response that breaks the contract,
+  /// is not "saved offline": nothing is queued, the plans are refreshed in
+  /// case the server saved the day, and the error is rethrown for the screen
+  /// to show and report.
   Future<ReadingPlanDayCheckin> completeDay({
     required String assignmentId,
     required String dayId,
   }) async {
     final queue = _ref.read(readingPlanCheckinQueueProvider);
     final accountKey = await _accountKey();
+    final identity = await _identity();
     try {
       await _repository.updateDayProgress(
         assignmentId: assignmentId,
         dayId: dayId,
         status: ReadingPlanDayProgressStatus.completed,
-        identity: await _identity(),
+        identity: identity,
       );
-    } catch (error) {
+    } on ApiError catch (error) {
       if (!isReadingPlanCheckinAlreadyRecorded(
         error,
         ReadingPlanDayProgressStatus.completed,
@@ -90,6 +98,9 @@ class ReadingPlanActions {
         );
         return ReadingPlanDayCheckin.queued;
       }
+    } catch (_) {
+      refreshAssignments();
+      rethrow;
     }
     await queue.remove(
       accountKey: accountKey,

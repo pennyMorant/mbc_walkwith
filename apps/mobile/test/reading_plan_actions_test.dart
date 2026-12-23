@@ -279,6 +279,24 @@ void main() {
     expect(isQueued('d1'), isFalse);
   });
 
+  test('a day whose response breaks the contract is not queued', () async {
+    final listsBefore = repository.activeListCalls;
+    repository.errorsByDayId['d1'] = const FormatException(
+      'status has an unsupported value.',
+    );
+
+    await expectLater(
+      actions().completeDay(assignmentId: 'a1', dayId: 'd1'),
+      throwsA(isA<FormatException>()),
+    );
+    await container.read(activeReadingPlanAssignmentsProvider.future);
+
+    expect(isQueued('d1'), isFalse);
+    expect(queue().pendingEntries(), isEmpty);
+    // The server may have saved the day, so the plans show its state.
+    expect(repository.activeListCalls, listsBefore + 1);
+  });
+
   test('a day the server rejects for good is not queued', () async {
     final listsBefore = repository.activeListCalls;
     repository.errorsByDayId['d1'] = _apiError(409, 'state_conflict');
@@ -353,7 +371,13 @@ class _FakeReadingPlanRepository implements ReadingPlanRepository {
     String note = '',
   }) async {
     if (offline) {
-      throw Exception('offline');
+      // What the API client throws when a request gets no response.
+      throw const ApiError(
+        message: 'Network request failed',
+        code: 'network_request_failed',
+        category: 'network',
+        retryable: true,
+      );
     }
     attempts[dayId] = (attempts[dayId] ?? 0) + 1;
     final error = errorsByDayId[dayId];

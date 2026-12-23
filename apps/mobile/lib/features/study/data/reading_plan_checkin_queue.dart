@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/api/api_error.dart';
+import '../../../core/diagnostics/app_error_reporter.dart';
+import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
 import '../domain/reading_plan.dart';
 import 'dto/reading_plan_assignment_dto.dart';
@@ -59,12 +61,16 @@ class PendingReadingPlanCheckin {
 }
 
 class ReadingPlanCheckinQueue {
-  ReadingPlanCheckinQueue({required SharedPreferences preferences})
-    : _preferences = preferences;
+  ReadingPlanCheckinQueue({
+    required SharedPreferences preferences,
+    required AppErrorReporter errorReporter,
+  }) : _preferences = preferences,
+       _errorReporter = errorReporter;
 
   static const storageKey = 'reading_plan_pending_checkins_v1';
 
   final SharedPreferences _preferences;
+  final AppErrorReporter _errorReporter;
 
   List<PendingReadingPlanCheckin> pendingEntries() {
     final raw = _preferences.getString(storageKey);
@@ -150,7 +156,8 @@ class ReadingPlanCheckinQueue {
   /// server accepts it, already has it
   /// ([isReadingPlanCheckinAlreadyRecorded]) or rejects it for good
   /// ([isFinalReadingPlanCheckinRejection]); any other failure keeps it for
-  /// the next attempt.
+  /// the next attempt. A failure that is not the server's answer or the
+  /// network is reported as well.
   Future<ReadingPlanCheckinFlushResult> flush({
     required String accountKey,
     required ReadingPlanRepository repository,
@@ -178,8 +185,15 @@ class ReadingPlanCheckinQueue {
           rejected.add(entry);
         }
         // Any other answer, or none, may pass later and stays queued.
-      } catch (_) {
-        // Anything else stays queued.
+      } catch (error, stack) {
+        // A response that breaks the contract, or a failure in the App. The
+        // server may not have the day, so it stays queued, and the failure
+        // is reported rather than resent in silence.
+        _errorReporter.reportUnlessExpected(
+          error,
+          stack,
+          context: 'sending a queued reading plan check-in',
+        );
       }
     }
     await _removeKeys({...sentKeys, ...rejected.map((entry) => entry.key)});
@@ -231,5 +245,6 @@ PendingReadingPlanCheckin? _readEntry(Map<String, Object?> json) {
 final readingPlanCheckinQueueProvider = Provider<ReadingPlanCheckinQueue>(
   (ref) => ReadingPlanCheckinQueue(
     preferences: ref.watch(sharedPreferencesProvider),
+    errorReporter: ref.watch(appErrorReporterProvider),
   ),
 );

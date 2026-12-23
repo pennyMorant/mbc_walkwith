@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
+import 'package:mbc_walkwith/features/study/data/mock_reading_plan_repository.dart';
+import 'package:mbc_walkwith/features/study/data/reading_plan_checkin_queue.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
 import 'package:mbc_walkwith/features/study/presentation/widgets/reading_plan_detail_sheet.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'member_session_test_support.dart';
 
 void main() {
   testWidgets('reading plan detail scrolls long content at large text', (
@@ -56,6 +61,69 @@ void main() {
     expect(find.text('Read'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a check-in whose response breaks the contract is shown and '
+      'reported, not saved offline', (tester) async {
+    SharedPreferences.setMockInitialValues({'external_user_id': 'ext-test'});
+    final preferences = await SharedPreferences.getInstance();
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    final container = ProviderContainer.test(
+      overrides: [
+        memberSessionOverride(null),
+        sharedPreferencesProvider.overrideWithValue(preferences),
+        appErrorReporterProvider.overrideWithValue(reporter),
+        readingPlanRepositoryProvider.overrideWithValue(
+          _MalformedProgressRepository(),
+        ),
+        activeReadingPlanAssignmentsProvider.overrideWith(
+          (ref) async => [_assignment],
+        ),
+        readingPlanDaysProvider.overrideWith((ref, planId) async => [_day]),
+      ],
+    );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.build(null, Brightness.light),
+          home: Scaffold(
+            body: ReadingPlanDetailSheet(plan: _plan, onOpenReference: (_) {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mark complete'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not update the reading plan. Please try again.'),
+      findsOneWidget,
+    );
+    expect(
+      container.read(readingPlanCheckinQueueProvider).pendingEntries(),
+      isEmpty,
+    );
+    expect(reporter.recentReports.single.context, 'changing a reading plan');
+    expect(reporter.recentReports.single.errorType, 'FormatException');
+  });
+}
+
+/// Answers a check-in with a body the App cannot read.
+class _MalformedProgressRepository extends MockReadingPlanRepository {
+  @override
+  Future<ReadingPlanDayProgress> updateDayProgress({
+    required String assignmentId,
+    required String dayId,
+    required ReadingPlanDayProgressStatus status,
+    required ReadingPlanIdentity identity,
+    String note = '',
+  }) async {
+    throw const FormatException('status has an unsupported value.');
+  }
 }
 
 final _plan = ReadingPlan(

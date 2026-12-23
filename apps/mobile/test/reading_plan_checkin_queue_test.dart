@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_checkin_queue.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_repository_contract.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
@@ -32,7 +33,7 @@ class _FakeReadingPlanRepo implements ReadingPlanRepository {
   }) async {
     await onSend?.call();
     if (failDayIds.contains(dayId)) {
-      throw Exception('offline');
+      throw _offline;
     }
     final error = errorsByDayId[dayId];
     if (error != null) {
@@ -60,7 +61,7 @@ void main() {
     () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
-      final queue = ReadingPlanCheckinQueue(preferences: prefs);
+      final queue = _queue(prefs);
 
       await queue.enqueue(accountKey: 'guest', assignmentId: 'a1', dayId: 'd1');
       await queue.enqueue(accountKey: 'guest', assignmentId: 'a1', dayId: 'd1');
@@ -95,9 +96,7 @@ void main() {
 
   test('only sends the check-ins of the account that queued them', () async {
     SharedPreferences.setMockInitialValues({});
-    final queue = ReadingPlanCheckinQueue(
-      preferences: await SharedPreferences.getInstance(),
-    );
+    final queue = _queue(await SharedPreferences.getInstance());
     await queue.enqueue(
       accountKey: 'member:a',
       assignmentId: 'a1',
@@ -125,9 +124,7 @@ void main() {
 
   test('keeps a check-in queued while a flush is running', () async {
     SharedPreferences.setMockInitialValues({});
-    final queue = ReadingPlanCheckinQueue(
-      preferences: await SharedPreferences.getInstance(),
-    );
+    final queue = _queue(await SharedPreferences.getInstance());
     await queue.enqueue(accountKey: 'guest', assignmentId: 'a1', dayId: 'd1');
     final repository = _FakeReadingPlanRepo(
       onSend: () =>
@@ -147,7 +144,7 @@ void main() {
   test('stores the contract wire name of the day status', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final queue = ReadingPlanCheckinQueue(preferences: prefs);
+    final queue = _queue(prefs);
 
     await queue.enqueue(accountKey: 'guest', assignmentId: 'a1', dayId: 'd1');
 
@@ -178,9 +175,7 @@ void main() {
         {...valid, 'dayId': 'missing'}..remove('status'),
       ]),
     });
-    final queue = ReadingPlanCheckinQueue(
-      preferences: await SharedPreferences.getInstance(),
-    );
+    final queue = _queue(await SharedPreferences.getInstance());
 
     expect(queue.pendingEntries().map((entry) => entry.dayId), ['kept']);
     expect(_pending(queue, 'guest', 'kept'), isTrue);
@@ -205,9 +200,7 @@ void main() {
     for (final accountKey in ['guest', 'member:m1']) {
       test('drops only final rejections for $accountKey', () async {
         SharedPreferences.setMockInitialValues({});
-        final queue = ReadingPlanCheckinQueue(
-          preferences: await SharedPreferences.getInstance(),
-        );
+        final queue = _queue(await SharedPreferences.getInstance());
         for (final dayId in ['sent', 'gone', 'closed', 'offline', 'down']) {
           await queue.enqueue(
             accountKey: accountKey,
@@ -243,6 +236,52 @@ void main() {
       });
     }
   });
+
+  test(
+    'keeps and reports a check-in whose response breaks the contract',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final reporter = LocalAppErrorReporter(logToConsole: false);
+      final queue = _queue(await SharedPreferences.getInstance(), reporter);
+      for (final dayId in ['malformed', 'offline']) {
+        await queue.enqueue(
+          accountKey: 'guest',
+          assignmentId: 'a1',
+          dayId: dayId,
+        );
+      }
+      final repository = _FakeReadingPlanRepo(
+        failDayIds: const {'offline'},
+        errorsByDayId: {
+          'malformed': const FormatException(
+            'status has an unsupported value.',
+          ),
+        },
+      );
+
+      for (var attempt = 1; attempt <= 2; attempt++) {
+        final result = await queue.flush(
+          accountKey: 'guest',
+          repository: repository,
+          identity: _guestIdentity,
+        );
+
+        expect(result.sentCount, 0);
+        expect(result.rejected, isEmpty);
+        expect(
+          queue.pendingEntries().map((entry) => entry.dayId),
+          unorderedEquals(['malformed', 'offline']),
+        );
+        // Each send of the broken response is reported; the network is not.
+        expect(reporter.recentReports, hasLength(attempt));
+        expect(
+          reporter.recentReports.last.context,
+          'sending a queued reading plan check-in',
+        );
+        expect(reporter.recentReports.last.errorType, 'FormatException');
+      }
+    },
+  );
 
   group('isFinalReadingPlanCheckinRejection', () {
     final finalRejections = <String, Object>{
@@ -400,6 +439,24 @@ void main() {
 }
 
 const _guestIdentity = ReadingPlanIdentity(session: null, externalUserId: 'u1');
+
+/// What the API client throws when a request gets no response.
+const _offline = ApiError(
+  message: 'Network request failed',
+  code: 'network_request_failed',
+  category: 'network',
+  retryable: true,
+);
+
+ReadingPlanCheckinQueue _queue(
+  SharedPreferences preferences, [
+  AppErrorReporter? errorReporter,
+]) {
+  return ReadingPlanCheckinQueue(
+    preferences: preferences,
+    errorReporter: errorReporter ?? LocalAppErrorReporter(logToConsole: false),
+  );
+}
 
 ApiError _apiError(
   int statusCode,
