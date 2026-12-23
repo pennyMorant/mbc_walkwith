@@ -11,10 +11,37 @@ export const responseMetaSchema = z
   })
   .catchall(z.unknown());
 
+// The recovery categories the backend sends; docs/core/error_model.md
+// describes each. Features add stable codes, not categories. The AI
+// capability keeps its own provider and budget categories.
+export const apiErrorCategories = [
+  "validation_error",
+  "authentication_required",
+  "permission_denied",
+  "not_found",
+  "state_conflict",
+  "rate_limited",
+  "external_dependency_failed",
+  "configuration_missing",
+  "internal_error",
+  "request_failed",
+  "provider_disabled",
+  "provider_misconfigured",
+  "provider_request_failed",
+  "provider_timeout",
+  "provider_network_failed",
+  "provider_response_invalid",
+  "ai_budget"
+] as const;
+
+export const apiErrorCategorySchema = z.enum(apiErrorCategories);
+
+export type ApiErrorCategory = z.infer<typeof apiErrorCategorySchema>;
+
 export const apiErrorSchema = z.object({
   error: z.object({
     code: z.string(),
-    category: z.string().optional(),
+    category: apiErrorCategorySchema.optional(),
     sourceLayer: z
       .enum([
         "surface",

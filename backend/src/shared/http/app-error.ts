@@ -1,3 +1,5 @@
+import type { ApiErrorCategory } from "@mbc/api-contracts";
+
 export type ErrorSourceLayer =
   | "surface"
   | "feature"
@@ -11,7 +13,7 @@ export type AppErrorOptions = {
   code: string;
   message: string;
   statusCode?: number;
-  category?: string;
+  category: ApiErrorCategory;
   sourceLayer?: ErrorSourceLayer;
   recoverable?: boolean;
   retryable?: boolean;
@@ -26,7 +28,7 @@ export class AppError extends Error {
     this.name = "AppError";
     this.code = options.code;
     this.statusCode = options.statusCode ?? 500;
-    this.category = options.category ?? options.code;
+    this.category = options.category;
     this.sourceLayer = options.sourceLayer ?? "unknown";
     this.recoverable = options.recoverable ?? this.statusCode < 500;
     this.retryable = options.retryable ?? this.statusCode >= 500;
@@ -37,7 +39,7 @@ export class AppError extends Error {
 
   readonly code: string;
   readonly statusCode: number;
-  readonly category: string;
+  readonly category: ApiErrorCategory;
   readonly sourceLayer: ErrorSourceLayer;
   readonly recoverable: boolean;
   readonly retryable: boolean;

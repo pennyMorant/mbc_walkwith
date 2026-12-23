@@ -35,6 +35,7 @@ function fakeAuthService() {
     if (token === brokenToken) {
       throw appError({
         code: "member_session_store_failed",
+        category: "internal_error",
         statusCode: 500,
         message: "Session store unavailable."
       });

@@ -1,4 +1,4 @@
-import { apiErrorSchema } from "@mbc/api-contracts";
+import { apiErrorCategories, apiErrorSchema } from "@mbc/api-contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { buildApp } from "../src/app.js";
@@ -168,5 +168,44 @@ describe("backend error envelope", () => {
     });
     expect(lines.join("")).not.toMatch(/jane/i);
     await app.close();
+  });
+});
+
+describe("error category contract", () => {
+  function errorWithCategory(category: string) {
+    return {
+      error: { code: "some_code", category, message: "Something failed." },
+      requestId: "category-contract"
+    };
+  }
+
+  it("accepts every category the backend sends", () => {
+    for (const category of apiErrorCategories) {
+      expect(
+        apiErrorSchema.safeParse(errorWithCategory(category)).success,
+        category
+      ).toBe(true);
+    }
+  });
+
+  it("rejects a category outside the contract", () => {
+    // Former feature-local values, and the App's own `network`, which the
+    // backend never sends.
+    for (const category of [
+      "validation",
+      "validation_failed",
+      "permission",
+      "conflict",
+      "retry_exhausted",
+      "repository_write_failed",
+      "dependency_failure",
+      "external_failure",
+      "network"
+    ]) {
+      expect(
+        apiErrorSchema.safeParse(errorWithCategory(category)).success,
+        category
+      ).toBe(false);
+    }
   });
 });

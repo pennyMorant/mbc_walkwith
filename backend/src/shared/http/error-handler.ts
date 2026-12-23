@@ -1,3 +1,4 @@
+import type { ApiErrorCategory, ApiErrorEnvelope } from "@mbc/api-contracts";
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { ZodError } from "zod";
 
@@ -30,7 +31,7 @@ function handleRouteNotFound(request: FastifyRequest, reply: FastifyReply) {
       details: {}
     },
     requestId
-  });
+  } satisfies ApiErrorEnvelope);
 }
 
 function handleError(
@@ -73,7 +74,7 @@ function handleError(
       details: isAppError(error) ? error.details : {}
     },
     requestId
-  });
+  } satisfies ApiErrorEnvelope);
 }
 
 function errorCodeForStatus(statusCode: number) {
@@ -92,7 +93,7 @@ function errorCodeForStatus(statusCode: number) {
   return statusCode >= 500 ? "internal_error" : "request_failed";
 }
 
-function errorCategoryForStatus(statusCode: number) {
+function errorCategoryForStatus(statusCode: number): ApiErrorCategory {
   if (statusCode === 400) {
     return "validation_error";
   }

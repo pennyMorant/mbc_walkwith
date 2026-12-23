@@ -1,4 +1,5 @@
 import {
+  apiErrorSchema,
   mediaAssetSchema,
   mediaAssetUsageListResponseSchema
 } from "@mbc/api-contracts";
@@ -79,6 +80,31 @@ describe("media routes", () => {
       });
       expect(response.statusCode).toBe(400);
       expect(response.json().error.code).toBe("media_image_invalid");
+    } finally {
+      await harness.close();
+    }
+  });
+
+  it("answers an unsupported image type as a 415 validation error", async () => {
+    const harness = await buildTestApp();
+    const session = await login(harness.app);
+
+    try {
+      const response = await harness.app.inject({
+        method: "POST",
+        url: "/v1/admin/media/images",
+        headers: {
+          authorization: `Bearer ${session.accessToken}`,
+          "content-type": "image/tiff",
+          "x-file-name": "scan.tiff"
+        },
+        payload: onePixelPng
+      });
+      expect(response.statusCode).toBe(415);
+      expect(apiErrorSchema.parse(response.json()).error).toMatchObject({
+        code: "media_image_unsupported_type",
+        category: "validation_error"
+      });
     } finally {
       await harness.close();
     }
