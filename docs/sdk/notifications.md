@@ -155,15 +155,24 @@ This document covers system notification permission, device token registration, 
   `switchAccount`, when the session settles on another account (sign-in,
   sign-out, expiry, a retried restore), whether or not a screen shows the
   inbox or the device is registered for pushes; the inbox notifier calls it when it resolves an
-  account and when a push arrives for another member.
+  account and when a push arrives for another member while it shows an
+  account.
 - The inbox notifier watches `currentMemberProvider`, so profile edits and
   the startup profile check do not resync it. It watches rather than listens:
   Riverpod pauses the inbox while no screen shows it (the Mine tab badge is
   hidden on other tabs), and a watch rebuilds it before it is read, so it
   never shows the previous account's inbox. While the account is loading it
-  shows no account's inbox. Its handler for recorded pushes keeps running
-  while the inbox is paused, so it reads `state` first: that rebuilds a
-  paused inbox for the current account before the handler uses it.
+  shows no account's inbox. Its handler for recorded pushes reads `state`
+  first, which rebuilds an inbox a session change marked for rebuild, so it
+  never acts for the previous account; while the account is loading it
+  does nothing. While no screen shows the inbox, a session change can also
+  stop the handler until the inbox is read again. So a member's push that
+  arrives after their session ended, while the device is still registered
+  to them (a member upsert already under way lands after the session
+  changed and the guest upsert has not followed yet), can stay on the
+  device until the inbox next resolves its account, which drops it, or the
+  session settles on another account. It is kept under that member's
+  account, so it is never shown to a guest or another member.
   Items live under `push_notification_inbox_items_v2`; the retired
   device-wide `push_notification_inbox_items_v1` key is deleted without
   migration.

@@ -196,7 +196,12 @@ Rules:
   push opened from the system tray after sign-out or an account switch; a
   member's local pushes are deleted when the member signs out, and a push
   that arrives while no registration is confirmed (after the session moves
-  to another account, before the new registration) is not kept.
+  to another account, before the new registration) is not kept. A member
+  registration already under way when the session moves can still land
+  and confirm the member until the next registration; a push for that
+  member in this window is kept under the member's account, never shown to
+  another account, and deleted when the notification center next resolves
+  its account or the session settles on another account.
 
 ## 9. Authentication
 

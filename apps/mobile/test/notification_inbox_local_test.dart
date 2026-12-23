@@ -165,6 +165,40 @@ void main() {
     },
   );
 
+  test('a late push for the signed-out member never shows and is dropped '
+      'once the paused inbox resolves the guest', () async {
+    final container = await _container(
+      session: () => _memberSession,
+      controlled: true,
+    );
+    final inbox = container.read(pushNotificationInboxRepositoryProvider);
+    final badge = container.listen(notificationInboxProvider, (_, _) {});
+    await _waitFor(() => _state(container).isRemote);
+
+    // The Mine tab is hidden and the session expires. A member upsert that
+    // was under way then lands and saves the member as owner, and the
+    // member's push arrives before the guest registration.
+    badge.pause();
+    (container.read(
+      memberSessionProvider.notifier,
+    ) as ControlledMemberSessionNotifier).adopt(null);
+    await _settle();
+    await inbox.saveRegistrationOwner('member:member-1');
+    await inbox.recordRemoteMessage(
+      _push('late-member-push', to: 'member:member-1'),
+    );
+    await _settle();
+
+    badge.resume();
+    await _waitFor(
+      () => !_state(container).isRemote && !_state(container).isSyncing,
+    );
+    expect(_state(container).items, isEmpty);
+    await _waitFor(
+      () => inbox.listItems(accountKey: 'member:member-1').isEmpty,
+    );
+  });
+
   test('shows no account until the member session resolves', () async {
     final session = Completer<MemberSession?>();
     final container = await _container(session: () => session.future);
