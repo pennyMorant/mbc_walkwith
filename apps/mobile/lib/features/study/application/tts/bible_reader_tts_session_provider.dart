@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/media/app_media_session_provider.dart';
-import '../../../core/storage/shared_preferences_provider.dart';
-import '../application/study_annotation_actions.dart';
+import '../../../../core/media/app_media_session_provider.dart';
+import '../../../../core/storage/shared_preferences_provider.dart';
+import '../../domain/bible_tts_rate.dart';
+import '../study_annotation_actions.dart';
 import 'bible_reader_tts_session.dart';
-import 'widgets/bible_tts_bar.dart';
 
 const _ttsRatePreferenceKey = 'reader_tts_rate';
 

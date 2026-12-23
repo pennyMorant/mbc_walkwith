@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../../core/media/app_media_session.dart';
-import '../data/bible_tts_controller.dart';
-import '../domain/bible_translation.dart';
-import '../domain/bible_verse.dart';
+import '../../../../core/media/app_media_session.dart';
+import '../../data/bible_tts_controller.dart';
+import '../../domain/bible_translation.dart';
+import '../../domain/bible_tts_rate.dart';
+import '../../domain/bible_verse.dart';
 import 'bible_tts_media_bridge.dart';
-import 'widgets/bible_tts_bar.dart';
 
 class BibleReaderTtsSession extends ChangeNotifier {
   BibleReaderTtsSession({

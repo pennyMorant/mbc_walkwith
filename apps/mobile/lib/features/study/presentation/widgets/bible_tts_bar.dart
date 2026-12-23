@@ -3,10 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../theme/app_theme.dart';
 import '../../data/bible_tts_controller.dart';
-
-const bibleTtsDefaultRate = 0.48;
-const bibleTtsMinRate = 0.32;
-const bibleTtsMaxRate = 0.72;
+import '../../domain/bible_tts_rate.dart';
 
 class BibleTtsBar extends StatelessWidget {
   const BibleTtsBar({

@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 
-import '../../../core/media/app_media_session.dart';
-import '../data/bible_tts_state.dart';
-import '../domain/bible_translation.dart';
-import '../domain/bible_verse.dart';
+import '../../../../core/media/app_media_session.dart';
+import '../../data/bible_tts_state.dart';
+import '../../domain/bible_translation.dart';
+import '../../domain/bible_verse.dart';
 
 class BibleTtsMediaBridge {
   BibleTtsMediaBridge({
