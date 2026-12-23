@@ -51,7 +51,7 @@ void main() {
     // The member opened Checkout for this gift.
     container
         .read(givingConfirmationPollingProvider.notifier)
-        .checkoutOpened('giving-pending-1');
+        .checkoutOpened('giving-pending-1', memberId: 'member-1');
     var handledCount = 0;
 
     await tester.pumpWidget(

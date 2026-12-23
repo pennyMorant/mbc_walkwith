@@ -109,12 +109,15 @@ This document covers giving, funds, transaction history, annual statements, PDF 
   `GivingCheckoutActions.handleCheckoutReturn`, and clears the one-time route
   value at once. `GivingConfirmationPolling` (application layer, kept for the
   App session) owns the refresh rules: opening Checkout records the session's
-  `transactionId`; any return refreshes canonical history; a finished return
-  then reads the overview again 5, 15 and 30 seconds later and stops as soon
-  as that transaction is no longer pending, the member is signed out, or the
-  three reads ran out. Leaving the page does not stop it; opening another
-  Checkout does. Without a recorded transaction (the App restarted while
-  Checkout was open) it stops once no gift is pending.
+  `transactionId` and the member who gave it; any return refreshes canonical
+  history; a finished return then reads the overview again 5, 15 and 30
+  seconds later and stops as soon as that transaction is no longer pending,
+  that member is no longer the one signed in (sign-out or a switch to another
+  account, whose overview it never reads for the gift), or the three reads
+  ran out. Leaving the page does not stop it; opening another Checkout does.
+  Without a recorded transaction (the App restarted while Checkout was open)
+  it stops once no gift of the member signed in at its first read is
+  pending.
 - The transaction overview and statement list are independent authenticated
   reads and may run concurrently; either request failing keeps the overview in
   an error state.

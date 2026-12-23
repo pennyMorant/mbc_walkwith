@@ -129,8 +129,8 @@ Checkout 创建后可能长期 pending，尤其是异步支付方式。Webhook �
 恢复路径：
 
 - App checkout 返回后刷新交易状态；`checkout=success` 只表示托管流程结束，
-  App 应用层按创建 checkout 时返回的 `transactionId` 在 5、15、30 秒轮询后端
-  canonical state，该交易不再 pending、会友登出或三次读取用完即停止；离开页面不取消轮询。
+  App 应用层按创建 checkout 时返回的 `transactionId` 和发起奉献的会友在 5、15、30 秒轮询后端
+  canonical state，该交易不再 pending、该会友不再是当前登录会友（登出或切换账号，不会用另一个账号的交易记录判断这笔奉献）或三次读取用完即停止；离开页面不取消轮询。
 - Stripe session 创建失败时，后端把已创建的 pending gift 转为 failed。
 - Stripe session 已创建但本地 session id 关联中断时，签名 webhook 使用服务端写入的 transaction id metadata 找回并补齐原交易。
 - webhook 失败可重试。

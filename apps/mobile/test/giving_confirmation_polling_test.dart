@@ -19,7 +19,9 @@ void main() {
     repository = _PollingGivingRepository();
     container = ProviderContainer.test(
       overrides: [
-        memberSessionOverride(_member),
+        memberSessionProvider.overrideWith(
+          () => ControlledMemberSessionNotifier(Future.value(_member)),
+        ),
         givingRepositoryProvider.overrideWithValue(repository),
         externalLinkServiceProvider.overrideWithValue(_OpeningLinkService()),
       ],
@@ -28,6 +30,13 @@ void main() {
 
   GivingCheckoutActions actions() =>
       container.read(givingCheckoutActionsProvider);
+
+  /// Sign-out (null) or a sign-in to another account.
+  void signInAs(MemberSession? next) {
+    (container.read(
+      memberSessionProvider.notifier,
+    ) as ControlledMemberSessionNotifier).adopt(next);
+  }
 
   testWidgets('polls the opened gift until the backend confirms it', (
     tester,
@@ -94,21 +103,65 @@ void main() {
 
     container
         .read(givingConfirmationPollingProvider.notifier)
-        .checkoutOpened('giving-next');
+        .checkoutOpened('giving-next', memberId: 'member-1');
     await tester.pump(const Duration(minutes: 1));
     expect(repository.fetchCount, 1);
+  });
+
+  testWidgets('after an App restart it waits for the pending gifts of the '
+      'member signed in at the first read', (tester) async {
+    // Checkout was open when the App restarted, so no gift was opened.
+    actions().handleCheckoutReturn(GivingCheckoutReturn.finished);
+
+    await tester.pump(const Duration(seconds: 5));
+    expect(repository.fetchedFor, ['member-1']);
+
+    signInAs(_otherMember);
+    await tester.pump(const Duration(minutes: 1));
+    expect(repository.fetchedFor, ['member-1']);
+  });
+
+  testWidgets('signing out stops it at the next read', (tester) async {
+    await actions().startCheckout(fund: _fund, amountCents: 2500);
+    actions().handleCheckoutReturn(GivingCheckoutReturn.finished);
+    await tester.pump(const Duration(seconds: 5));
+    expect(repository.fetchedFor, ['member-1']);
+
+    signInAs(null);
+    await tester.pump(const Duration(seconds: 10));
+    expect(container.read(givingConfirmationPollingProvider), isNull);
+
+    await tester.pump(const Duration(minutes: 1));
+    expect(repository.fetchedFor, ['member-1']);
+  });
+
+  testWidgets("a switch to another account stops it without reading that "
+      "account's gifts", (tester) async {
+    await actions().startCheckout(fund: _fund, amountCents: 2500);
+    actions().handleCheckoutReturn(GivingCheckoutReturn.finished);
+    await tester.pump(const Duration(seconds: 5));
+    expect(repository.fetchedFor, ['member-1']);
+
+    // The gift stays pending for the first member.
+    signInAs(_otherMember);
+    await tester.pump(const Duration(seconds: 10));
+    expect(container.read(givingConfirmationPollingProvider), isNull);
+
+    await tester.pump(const Duration(minutes: 1));
+    expect(repository.fetchedFor, ['member-1']);
   });
 }
 
 class _PollingGivingRepository implements GivingRepository {
-  int fetchCount = 0;
+  final fetchedFor = <String>[];
+  int get fetchCount => fetchedFor.length;
   final statuses = <String, GivingTransactionStatus>{
     'giving-earlier': GivingTransactionStatus.pending,
   };
 
   @override
   Future<GivingOverview> fetchMemberOverview(MemberSession session) async {
-    fetchCount += 1;
+    fetchedFor.add(session.member.id);
     return GivingOverview(
       transactions: [
         for (final entry in statuses.entries)
@@ -180,6 +233,19 @@ const _member = MemberSession(
     id: 'member-1',
     email: 'member@example.com',
     displayName: 'Member',
+    roles: ['member'],
+    appLocale: 'en',
+    fellowshipGroupId: null,
+    notificationSettings: MemberNotificationSettings.defaults,
+  ),
+);
+
+const _otherMember = MemberSession(
+  accessToken: 'member-token-2',
+  member: MemberProfile(
+    id: 'member-2',
+    email: 'member2@example.com',
+    displayName: 'Other Member',
     roles: ['member'],
     appLocale: 'en',
     fellowshipGroupId: null,

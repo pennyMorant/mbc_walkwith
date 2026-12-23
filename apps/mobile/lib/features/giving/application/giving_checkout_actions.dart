@@ -66,7 +66,7 @@ class GivingCheckoutActions {
     if (opened) {
       _ref
           .read(givingConfirmationPollingProvider.notifier)
-          .checkoutOpened(checkout.transactionId);
+          .checkoutOpened(checkout.transactionId, memberId: session.member.id);
       _ref.invalidate(memberGivingOverviewProvider);
     }
     return opened;
