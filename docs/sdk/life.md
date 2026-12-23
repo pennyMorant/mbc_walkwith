@@ -193,7 +193,10 @@ Rules:
   Mine reading plan card. Public prayer requests do not wait on the session
   and only reload. My serving, serving detail, my groups and my courses show
   the restore error themselves and retry by invalidating
-  `memberSessionProvider`. Pull to refresh reloads the data only.
+  `memberSessionProvider`. Pull to refresh on the Life tab and the groups,
+  courses, serving and prayer pages calls `restoreSessionForRefresh` first:
+  after a failed restore it restores the session again instead of refreshing
+  data that would await the same failed restore.
 - A restoring session is neither guest nor member. QR check-in shows loading
   while it restores, the sign-in prompt only for a settled guest, and on a
   failed restore an error whose retry restores the session again. The Life

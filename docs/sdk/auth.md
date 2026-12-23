@@ -89,7 +89,8 @@ Current user:
   public content included, and retrying that data alone awaits the same
   failed restore again. Retry buttons call
   `retryAfterSessionError(ref, provider)` (`shared/utils/session_retry.dart`),
-  which restores the session again when it failed. Member-only screens show
+  which restores the session again when it failed; pull to refresh calls
+  `restoreSessionForRefresh(ref)` first. Member-only screens show
   the restore error and retry by invalidating `memberSessionProvider`.
 - `localAccountKeyProvider` (`'guest'` or `'member:<id>'`) partitions local
   data. It selects the member id from the session directly so a read made

@@ -78,6 +78,10 @@ class _LifeServingPageState extends ConsumerState<LifeServingPage> {
       ),
       body: RefreshIndicator(
         onRefresh: () async {
+          final restore = restoreSessionForRefresh(ref);
+          if (restore != null) {
+            return restore;
+          }
           final futures = <Future<Object?>>[
             ref.refresh(lifePostListProvider(monthRequest).future),
           ];

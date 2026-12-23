@@ -74,6 +74,10 @@ class _LifeGroupsPageState extends ConsumerState<LifeGroupsPage> {
       ),
       body: RefreshIndicator(
         onRefresh: () async {
+          final restore = restoreSessionForRefresh(ref);
+          if (restore != null) {
+            return restore;
+          }
           await Future.wait([
             ref.refresh(ministryGroupsProvider.future),
             ref.refresh(lifePostListProvider(monthRequest).future),

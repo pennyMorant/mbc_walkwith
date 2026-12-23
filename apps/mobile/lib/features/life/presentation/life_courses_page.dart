@@ -73,6 +73,10 @@ class _LifeCoursesPageState extends ConsumerState<LifeCoursesPage> {
       ),
       body: RefreshIndicator(
         onRefresh: () async {
+          final restore = restoreSessionForRefresh(ref);
+          if (restore != null) {
+            return restore;
+          }
           await Future.wait([
             ref.refresh(coursesProvider.future),
             ref.refresh(lifePostListProvider(monthRequest).future),

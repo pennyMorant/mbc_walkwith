@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -65,7 +67,45 @@ void main() {
       });
     }
   }
+
+  for (final screen in _pullToRefreshScreens) {
+    testWidgets('${screen.$1}: pull to refresh recovers a failed restore', (
+      tester,
+    ) async {
+      final session = FlakySessionRestore();
+      await tester.pumpWidget(
+        lifeTestApp(
+          overrides: [session.override, ..._repositories()],
+          home: screen.$2,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(session.restores, 1);
+      expect(find.text('Retry'), findsWidgets);
+
+      session.failing = false;
+      // show() completes with the refresh, which needs frames: don't await.
+      unawaited(
+        tester
+            .state<RefreshIndicatorState>(find.byType(RefreshIndicator).first)
+            .show(),
+      );
+      await tester.pumpAndSettle();
+
+      expect(session.restores, 2);
+      expect(find.text('Retry'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }
+
+const _pullToRefreshScreens = <(String, Widget)>[
+  ('life tab', LifeTab()),
+  ('groups page', LifeGroupsPage()),
+  ('courses page', LifeCoursesPage()),
+  ('serving page', LifeServingPage()),
+  ('prayer page', LifePrayerPage()),
+];
 
 List<Override> _repositories() => [
   appSettingsProvider.overrideWith((ref) async => AppSettings.defaults),

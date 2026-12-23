@@ -159,6 +159,10 @@ Future<void> _refreshLife(
   required LifePostListRequest weekRequest,
   required LifePostListRequest monthRequest,
 }) async {
+  final restore = restoreSessionForRefresh(ref);
+  if (restore != null) {
+    return restore;
+  }
   // Everything that touches `ref` happens before the await: the tab can close
   // (for example on sign-out) before the posts arrive.
   _refreshLifeSupportData(ref);

@@ -21,3 +21,24 @@ void restoreSessionAgainIfFailed(WidgetRef ref) {
     ref.invalidate(memberSessionProvider);
   }
 }
+
+/// Pull to refresh for data that waits on the current member: when the last
+/// restore failed, restores the session again and returns its future, or null
+/// when the session is fine and the caller refreshes its data as usual.
+///
+/// Refreshing that data now would only await the failed restore again; every
+/// provider that waits on the session reloads once it is restored.
+Future<void>? restoreSessionForRefresh(WidgetRef ref) {
+  if (!ref.read(memberSessionProvider).hasError) {
+    return null;
+  }
+  ref.invalidate(memberSessionProvider);
+  return ref
+      .read(memberSessionProvider.future)
+      .then<void>(
+        (_) {},
+        // A restore that fails again is reported by the session owner and
+        // shown by the screen; the refresh indicator only has to stop.
+        onError: (Object _) {},
+      );
+}
