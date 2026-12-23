@@ -95,6 +95,8 @@ The Flutter app now depends on:
 - `firebase_core`
 - `firebase_messaging`
 - `flutter_local_notifications`
+- `flutter_timezone` and `timezone`, for the device time zone of the local
+  daily reading plan reminder
 
 The canonical setup path for this repository is:
 
@@ -118,7 +120,11 @@ Required manual steps:
 3. Make sure the Android application ID and Firebase app match.
 
 The repo already includes the Android 13 notification permission in
-`AndroidManifest.xml`.
+`AndroidManifest.xml`. It also declares what `flutter_local_notifications`
+needs for scheduled local notifications (the daily reading plan reminder):
+`RECEIVE_BOOT_COMPLETED`, `ScheduledNotificationReceiver`, and
+`ScheduledNotificationBootReceiver` for boot and App updates. The reminder
+uses inexact alarms, so the App asks for no exact-alarm permission.
 
 ### iOS
 
@@ -235,5 +241,11 @@ notification source of truth.
   signs out.
 - Sermon deep linking currently routes to the high-level page path only.
 - APNs credentials are still a manual setup step.
+- `ios/Runner/AppDelegate.swift` does not set
+  `UNUserNotificationCenter.current().delegate`, which the
+  `flutter_local_notifications` README's iOS setup asks for. Scheduled local
+  notifications such as the daily reading plan reminder are delivered while
+  the App is in the background; whether they show while the App is open, and
+  whether a tap on one reaches the App, has not been checked on a device.
 - The repository includes a placeholder `lib/firebase_options.dart`; it must be
   replaced by generated FlutterFire configuration before production push works.

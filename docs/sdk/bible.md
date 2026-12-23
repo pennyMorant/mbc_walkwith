@@ -29,6 +29,31 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   the settings model in
   `apps/mobile/lib/features/study/domain/reading_plan_reminder_settings.dart`.
   The reminder is a device setting, not per account.
+  - The scheduler calls `zonedSchedule` with `DateTimeComponents.time` at the
+    next chosen hour:minute in the device's IANA time zone (today while still
+    ahead, otherwise tomorrow; a day whose clock skips that time for
+    daylight saving is passed over), so it repeats at the same wall-clock
+    time across daylight-saving changes. It uses
+    `AndroidScheduleMode.inexactAllowWhileIdle`: no exact-alarm permission.
+  - The device zone comes from
+    `apps/mobile/lib/core/platform/device_time_zone.dart` (`flutter_timezone`
+    plus the full `timezone` database, because iOS still reports older names
+    such as `Asia/Calcutta`). An unknown zone is reported and the reminder is
+    scheduled from the device clock in UTC; it can then be an hour off once
+    after a daylight-saving change, until the next App start.
+  - The scheduler never calls the plugin's `initialize`: the plugin is one
+    object per App and `initialize` replaces the push notification tap
+    handler. Each notification names its own Android icon and iOS
+    presentation.
+  - `ReadingPlanReminderController.rescheduleOnStart` runs once per App start
+    (`WalkWithApp`, after the first frame). A reminder that is on is
+    scheduled again, which brings back a schedule the device dropped and
+    picks up a new time zone; one that is off is left alone. Failures are
+    reported only.
+  - The controller resolves the notification title and body itself, in the
+    language the App shows, through `appLocalizationsResolverProvider`
+    (`apps/mobile/lib/core/platform/platform_localizations.dart`); the card
+    passes no strings.
 - Bible verse note DTOs: `apps/mobile/lib/features/study/data/dto/bible_verse_note_dto.dart`
 - Reading plan repository: `apps/mobile/lib/features/study/data/reading_plan_repository.dart`
 - Reading plan DTOs: `apps/mobile/lib/features/study/data/dto/reading_plan_dto.dart`

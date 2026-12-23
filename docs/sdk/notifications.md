@@ -31,6 +31,13 @@ This document covers system notification permission, device token registration, 
 - System notification permission is owned by Android/iOS settings. App UI must not persist a separate permission boolean.
 - System permission queries and requests must not initialize Firebase or require an FCM token. Firebase availability affects only remote push registration and delivery.
 - Local notifications and sermon/TTS media notifications are separate capabilities from remote push and must remain usable when Firebase is unavailable.
+- `FlutterLocalNotificationsPlugin` is one object per App, and its
+  `initialize` replaces the notification tap handler. Only
+  `PushLocalNotificationPresenter` initializes it. Other local notifications,
+  such as the daily reading plan reminder
+  (`apps/mobile/lib/features/study/data/reading_plan_reminder_service.dart`,
+  see `docs/sdk/bible.md`), schedule without initializing and name their own
+  Android icon and iOS presentation.
 - The App requests notification permission once on first launch when native system notifications are supported.
 - Device locale is re-synced on App start, system locale changes, sign-in,
   sign-out, FCM token refresh, and resume. Sign-in, sign-out, and session
