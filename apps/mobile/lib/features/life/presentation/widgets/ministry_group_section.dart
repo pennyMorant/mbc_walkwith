@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/app_routes.dart';
+import '../../../../core/diagnostics/app_error_reporter.dart';
+import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../application/group_actions.dart';
@@ -90,6 +92,7 @@ class _MinistryGroupSectionState extends ConsumerState<MinistryGroupSection> {
       return;
     }
     setState(() => _submittingGroupId = group.id);
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       await ref.read(groupActionsProvider).apply(group);
       if (!mounted) {
@@ -102,7 +105,12 @@ class _MinistryGroupSectionState extends ConsumerState<MinistryGroupSection> {
           ),
         ),
       );
-    } catch (error) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'applying to a group',
+      );
       if (!mounted) {
         return;
       }
@@ -129,6 +137,7 @@ class _MinistryGroupSectionState extends ConsumerState<MinistryGroupSection> {
       return;
     }
     setState(() => _submittingGroupId = group.id);
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       await ref.read(groupActionsProvider).withdraw(group);
       if (!mounted) {
@@ -141,7 +150,12 @@ class _MinistryGroupSectionState extends ConsumerState<MinistryGroupSection> {
           ),
         ),
       );
-    } catch (error) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'withdrawing a group application',
+      );
       if (!mounted) {
         return;
       }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/diagnostics/app_error_reporter.dart';
+import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../core/identity/current_member.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
@@ -149,6 +151,7 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
       _isSubmitting = true;
       _error = null;
     });
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       await ref
           .read(careActionsProvider)
@@ -159,7 +162,12 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
           SnackBar(content: Text(l10n.careSubmittedMessage)),
         );
       }
-    } catch (error) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'submitting a care request',
+      );
       if (mounted) {
         setState(
           () => _error = error is MemberSignInRequired

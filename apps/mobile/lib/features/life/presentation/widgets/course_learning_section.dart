@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/app_routes.dart';
+import '../../../../core/diagnostics/app_error_reporter.dart';
+import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../application/course_actions.dart';
@@ -87,6 +89,7 @@ class _CourseLearningSectionState extends ConsumerState<CourseLearningSection> {
       return;
     }
     setState(() => _submittingCourseId = course.id);
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       await ref.read(courseActionsProvider).enroll(course.id);
       if (!mounted) {
@@ -99,7 +102,12 @@ class _CourseLearningSectionState extends ConsumerState<CourseLearningSection> {
           ),
         ),
       );
-    } catch (error) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'enrolling in a course',
+      );
       if (!mounted) {
         return;
       }

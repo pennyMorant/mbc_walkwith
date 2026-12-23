@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/diagnostics/app_error_reporter.dart';
+import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
@@ -83,6 +85,7 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
       _isSubmitting = true;
       _errorMessage = null;
     });
+    final errorReporter = ref.read(appErrorReporterProvider);
     await _scannerController.stop();
     try {
       final post = await ref
@@ -95,7 +98,12 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
         _checkedInPost = post;
         _isSubmitting = false;
       });
-    } catch (error) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'checking in to an event with a code',
+      );
       if (!mounted) {
         return;
       }

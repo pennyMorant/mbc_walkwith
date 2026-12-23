@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/diagnostics/app_error_reporter.dart';
+import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
@@ -139,6 +141,7 @@ class _ServingAssignmentDetailPageState
     }
     final l10n = AppLocalizations.of(context)!;
     setState(() => _pendingAction = confirm ? 'confirm' : 'leave');
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       final actions = ref.read(servingActionsProvider);
       if (confirm) {
@@ -149,7 +152,14 @@ class _ServingAssignmentDetailPageState
       _showSuccess(
         confirm ? l10n.servingConfirmSuccess : l10n.servingLeaveSuccess,
       );
-    } catch (error) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: confirm
+            ? 'confirming a serving assignment'
+            : 'requesting leave from a serving assignment',
+      );
       _showError(error);
     } finally {
       if (mounted) {
@@ -164,10 +174,16 @@ class _ServingAssignmentDetailPageState
     }
     final successMessage = AppLocalizations.of(context)!.servingCheckInSuccess;
     setState(() => _pendingAction = 'check_in');
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       await ref.read(servingActionsProvider).checkIn(assignment.id);
       _showSuccess(successMessage);
-    } catch (error) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'checking in to a serving assignment',
+      );
       _showError(error);
     } finally {
       if (mounted) {

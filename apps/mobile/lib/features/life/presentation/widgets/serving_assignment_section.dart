@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/diagnostics/app_error_reporter.dart';
+import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../application/serving_actions.dart';
@@ -98,6 +100,7 @@ class _ServingAssignmentSectionState
             : ServingAssignmentCardPendingAction.requestLeave,
       ),
     );
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       final actions = ref.read(servingActionsProvider);
       if (confirm) {
@@ -117,7 +120,14 @@ class _ServingAssignmentSectionState
           ),
         ),
       );
-    } catch (error) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: confirm
+            ? 'confirming a serving assignment'
+            : 'requesting leave from a serving assignment',
+      );
       if (!mounted) {
         return;
       }

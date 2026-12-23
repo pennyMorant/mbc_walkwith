@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/diagnostics/app_error_reporter.dart';
+import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -170,6 +172,7 @@ class _ServingAvailabilitySheetState
       _validationError = null;
       _isSubmitting = true;
     });
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       await ref
           .read(servingActionsProvider)
@@ -184,7 +187,12 @@ class _ServingAvailabilitySheetState
       if (mounted) {
         Navigator.of(context).pop(true);
       }
-    } catch (error) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'adding serving availability',
+      );
       if (mounted) {
         setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(

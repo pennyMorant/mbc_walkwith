@@ -230,6 +230,7 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
     await _runRegistrationAction(
       pendingAction: EventRegistrationPendingAction.register,
       successMessage: AppLocalizations.of(context)!.eventRegistrationSuccess,
+      reportContext: 'registering for an event',
       action: () => ref
           .read(lifePostActionsProvider)
           .registerForEvent(
@@ -245,6 +246,7 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
       pendingAction: EventRegistrationPendingAction.update,
       successMessage: AppLocalizations.of(context)!
           .eventRegistrationUpdateSuccess,
+      reportContext: 'updating an event registration',
       action: () => ref
           .read(lifePostActionsProvider)
           .updateEventRegistration(
@@ -260,6 +262,7 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
       pendingAction: EventRegistrationPendingAction.cancel,
       successMessage: AppLocalizations.of(context)!
           .eventRegistrationCancelSuccess,
+      reportContext: 'cancelling an event registration',
       action: () => ref
           .read(lifePostActionsProvider)
           .cancelEventRegistration(widget.post.id),
@@ -273,6 +276,7 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
   Future<void> _runRegistrationAction({
     required EventRegistrationPendingAction pendingAction,
     required String successMessage,
+    required String reportContext,
     required Future<LifePost> Function() action,
   }) async {
     if (_pendingRegistrationAction != null) {
@@ -280,6 +284,7 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
     }
 
     setState(() => _pendingRegistrationAction = pendingAction);
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       await action();
       _registrationNoteController.clear();
@@ -288,7 +293,8 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
       }
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(successMessage)));
-    } catch (error) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(error, stack, context: reportContext);
       if (!mounted) {
         return;
       }

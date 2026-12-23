@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/diagnostics/app_error_reporter.dart';
+import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_models.dart';
 import '../../../l10n/app_localizations.dart';
@@ -107,6 +109,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
       group,
       () => ref.read(groupActionsProvider).apply(group),
       AppLocalizations.of(context)!.groupApplicationSubmitSuccess,
+      reportContext: 'applying to a group',
     );
   }
 
@@ -115,25 +118,29 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
       group,
       () => ref.read(groupActionsProvider).withdraw(group),
       AppLocalizations.of(context)!.groupApplicationWithdrawSuccess,
+      reportContext: 'withdrawing a group application',
     );
   }
 
   Future<void> _submit(
     MinistryGroup group,
     Future<void> Function() action,
-    String successMessage,
-  ) async {
+    String successMessage, {
+    required String reportContext,
+  }) async {
     if (_isSubmitting) {
       return;
     }
     setState(() => _isSubmitting = true);
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       await action();
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(successMessage)));
       }
-    } catch (error) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(error, stack, context: reportContext);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

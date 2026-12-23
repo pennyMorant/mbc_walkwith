@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/diagnostics/app_error_reporter.dart';
+import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
@@ -52,6 +54,7 @@ class _CourseDetailPageState extends ConsumerState<CourseDetailPage> {
       return;
     }
     setState(() => _isSubmitting = true);
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       await ref.read(courseActionsProvider).enroll(course.id);
       if (mounted) {
@@ -63,7 +66,12 @@ class _CourseDetailPageState extends ConsumerState<CourseDetailPage> {
           ),
         );
       }
-    } catch (error) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'enrolling in a course',
+      );
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
