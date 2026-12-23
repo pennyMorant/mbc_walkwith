@@ -107,8 +107,10 @@ This document covers system notification permission, device token registration, 
   enums (`push.ts`, `notifications/domain/push_device.dart`) through their
   wires. `PushPermissionStatus.allowsNotifications` (authorized or provisional)
   decides whether the App registers.
-- Device locale is re-synced on App start, system locale changes, sign-in,
-  sign-out, FCM token refresh, and resume. Sign-in, sign-out, and session
+- The registration's locale is the App's content locale (the language it
+  shows, `currentAppContentLocale`: `en`, `es`, `zh-Hans`, `zh-Hant`), re-synced
+  on App start, system locale changes, sign-in, sign-out, FCM token refresh,
+  and resume. Sign-in, sign-out, and session
   expiry re-sync because `PushNotificationsController` listens to
   `memberSessionProvider`; auth screens do not call the sync themselves. The backend must treat it as the
   delivery-language preference for that installation, not as a member profile

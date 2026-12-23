@@ -173,8 +173,9 @@ Password recovery:
 
 Self profile updates:
 
-- `MemberSessionRepository.updateProfile()` is the only App SDK owner for `PATCH /v1/member/profile`.
-- The App may update display name, phone, address, faith/baptism years, joined-church date, emergency contact, and locale.
+- `PATCH /v1/member/profile` has two App SDK owners on `MemberSessionRepository`: `updateProfile()` for the profile form
+  and `MemberAppLocaleUpdate.updateAppLocale` (`core/identity/member_app_locale.dart`) for `appLocale` alone.
+- The App may update display name (required: the form refuses a blank one before sending), phone, address, faith/baptism years, joined-church date, emergency contact, and locale.
 - A profile save sends only the fields the member changed
   (`Map<MemberProfileField, Object?>`, `core/identity/member_profile_field.dart`);
   the request is partial, so the backend keeps every other field and a save

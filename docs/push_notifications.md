@@ -35,10 +35,17 @@ owner, `NotificationPermissionController`, asks for it and reads it; push
 registration and the reading plan reminder follow it (see
 `docs/sdk/notifications.md`).
 
-Each device registration also includes its current App/system locale. The App
-updates that locale at start, after system-language changes, sign-in, sign-out,
-FCM token refresh, and resume. A later localized notification delivery stage
-will group devices by this value; it is not a member-profile preference.
+Each device registration also includes the content locale of the language the
+App shows (`en`, `es`, `zh-Hans` or `zh-Hant`: `currentAppContentLocale` in
+`apps/mobile/lib/core/localization/app_content_locale.dart`), not the raw
+device locale. The App sends it again at start, after system-language changes,
+sign-in, sign-out, FCM token refresh, and resume. The backend groups each
+push's devices by this locale and sends each group the push in its language
+(`groupTargetsByLocale` and `localizedPayload` in
+`backend/src/modules/notifications/notification.service.ts`). A member's inbox
+item is written in the locale of the member's most recently seen device, or in
+the member's `appLocale` when none of their devices is registered. The device
+locale is not a member-profile preference.
 
 ## Backend Setup
 
