@@ -40,7 +40,9 @@ This document covers system notification permission, device token registration, 
   such as the daily reading plan reminder
   (`apps/mobile/lib/features/study/data/reading_plan_reminder_service.dart`,
   see `docs/sdk/bible.md`), schedule without initializing and name their own
-  Android icon and iOS presentation.
+  Android icon and iOS presentation. The reminder reads
+  `systemNotificationPermissionServiceProvider` before it schedules and
+  schedules nothing while notifications are not allowed.
 - Every Android notification uses the launcher's monochrome layer,
   `@drawable/ic_launcher_monochrome`, as its status-bar icon, never the
   adaptive `@mipmap/ic_launcher` (a blob, and Android 8.0 fails to post it):

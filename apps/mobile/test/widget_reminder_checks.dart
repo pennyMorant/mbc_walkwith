@@ -3,12 +3,21 @@ part of 'widget_test.dart';
 /// The App schedules an enabled reading plan reminder again whenever the
 /// device's time zone or language may have changed.
 void registerReminderWidgetChecks() {
-  Future<_RecordingReminderScheduler> startApp(WidgetTester tester) async {
+  Future<_RecordingReminderScheduler> startApp(
+    WidgetTester tester, {
+    FakeNotificationPermissions? permissions,
+    AppErrorReporter? reporter,
+  }) async {
     final scheduler = _RecordingReminderScheduler();
     final harness = await _testApp(
       sharedPreferencesValues: {'reading_plan_reminder_enabled_v1': true},
       providerOverrides: [
         readingPlanReminderSchedulerProvider.overrideWithValue(scheduler),
+        if (reporter != null)
+          appErrorReporterProvider.overrideWithValue(reporter),
+        systemNotificationPermissionServiceProvider.overrideWithValue(
+          permissions ?? FakeNotificationPermissions(),
+        ),
       ],
     );
     addTearDown(harness.close);
@@ -54,6 +63,32 @@ void registerReminderWidgetChecks() {
       '7:30 Daily reading reminder',
       '7:30 Recordatorio diario de lectura',
     ]);
+  });
+
+  testWidgets('a reminder the system blocks is not scheduled or reported on '
+      'start, return or language change', (tester) async {
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    final scheduler = await startApp(
+      tester,
+      permissions: FakeNotificationPermissions(
+        status: PushPermissionStatus.denied,
+      ),
+      reporter: reporter,
+    );
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    tester.platformDispatcher.localesTestValue = const [Locale('es')];
+    await tester.pump();
+
+    expect(scheduler.scheduled, isEmpty);
+    expect(
+      reporter.recentReports.where(
+        (report) => '${report.context}'.contains('reading plan reminder'),
+      ),
+      isEmpty,
+    );
   });
 }
 

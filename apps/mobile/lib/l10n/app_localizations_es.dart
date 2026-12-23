@@ -2397,6 +2397,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Actívalo para recibir un recordatorio diario para tu plan de lectura.';
 
   @override
+  String get readingPlanReminderNotificationsOff =>
+      'Las notificaciones de esta app están desactivadas, así que el recordatorio no llegará.';
+
+  @override
+  String get readingPlanReminderAllowNotificationsAction =>
+      'Activar notificaciones';
+
+  @override
   String get readingPlanReminderNotificationBody =>
       'Es momento de tu lectura bíblica de hoy.';
 

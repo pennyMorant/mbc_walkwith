@@ -17,6 +17,7 @@ class ReadingPlanReminderCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final reminder = ref.watch(readingPlanReminderProvider);
+    final blocked = ref.watch(readingPlanReminderBlockedProvider);
     final controller = ref.read(readingPlanReminderProvider.notifier);
 
     return Material(
@@ -86,6 +87,12 @@ class ReadingPlanReminderCard extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  if (reminder.enabled && blocked)
+                    _NotificationsOffNotice(
+                      onAllow: () => unawaited(
+                        _applyChange(context, controller.allowNotifications()),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -119,5 +126,38 @@ class ReadingPlanReminderCard extends ConsumerWidget {
         ),
       );
     }
+  }
+}
+
+/// The reminder is on, but the system blocks this App's notifications, so
+/// it cannot arrive.
+class _NotificationsOffNotice extends StatelessWidget {
+  const _NotificationsOffNotice({required this.onAllow});
+
+  final VoidCallback onAllow;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.readingPlanReminderNotificationsOff,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.error,
+          ),
+        ),
+        TextButton(
+          style: TextButton.styleFrom(
+            padding: EdgeInsets.zero,
+            visualDensity: VisualDensity.compact,
+          ),
+          onPressed: onAllow,
+          child: Text(l10n.readingPlanReminderAllowNotificationsAction),
+        ),
+      ],
+    );
   }
 }

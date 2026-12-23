@@ -4220,6 +4220,18 @@ abstract class AppLocalizations {
   /// **'开启后，每天定时提醒你完成读经计划。'**
   String get readingPlanReminderDisabledBody;
 
+  /// No description provided for @readingPlanReminderNotificationsOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'本应用的通知已关闭，提醒无法送达。'**
+  String get readingPlanReminderNotificationsOff;
+
+  /// No description provided for @readingPlanReminderAllowNotificationsAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启通知'**
+  String get readingPlanReminderAllowNotificationsAction;
+
   /// No description provided for @readingPlanReminderNotificationBody.
   ///
   /// In zh, this message translates to:

@@ -12,6 +12,7 @@ import 'package:mbc_walkwith/app/walk_with_app.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/settings/app_settings.dart';
 import 'package:mbc_walkwith/core/settings/app_settings_repository.dart';
@@ -43,6 +44,8 @@ import 'package:mbc_walkwith/features/sermons/data/local/sermon_audio_cache_mana
 import 'package:mbc_walkwith/features/sermons/data/sermons_repository.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/sermons_tab.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/widgets/sermon_player_panel.dart';
+import 'package:mbc_walkwith/features/notifications/data/system_notification_permission_service.dart';
+import 'package:mbc_walkwith/features/notifications/domain/push_device.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_reminder_service.dart';
 import 'package:mbc_walkwith/features/study/data/study_repository.dart';
 import 'package:mbc_walkwith/features/study/presentation/widgets/reader_settings_sheet.dart';
@@ -55,6 +58,7 @@ import 'package:mbc_walkwith/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'member_session_test_support.dart';
+import 'notification_permission_test_support.dart';
 import 'test_database.dart';
 import 'widget_test_fakes_study.dart';
 

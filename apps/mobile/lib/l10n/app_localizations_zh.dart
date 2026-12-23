@@ -2181,6 +2181,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readingPlanReminderDisabledBody => '开启后，每天定时提醒你完成读经计划。';
 
   @override
+  String get readingPlanReminderNotificationsOff => '本应用的通知已关闭，提醒无法送达。';
+
+  @override
+  String get readingPlanReminderAllowNotificationsAction => '开启通知';
+
+  @override
   String get readingPlanReminderNotificationBody => '该开始今天的读经计划啦。';
 
   @override
@@ -4373,6 +4379,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get readingPlanReminderDisabledBody => '开启后，每天定时提醒你完成读经计划。';
 
   @override
+  String get readingPlanReminderNotificationsOff => '本应用的通知已关闭，提醒无法送达。';
+
+  @override
+  String get readingPlanReminderAllowNotificationsAction => '开启通知';
+
+  @override
   String get readingPlanReminderNotificationBody => '该开始今天的读经计划啦。';
 
   @override
@@ -6563,6 +6575,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get readingPlanReminderDisabledBody => '開啟後，每天定時提醒你完成讀經計畫。';
+
+  @override
+  String get readingPlanReminderNotificationsOff => '本應用程式的通知已關閉，提醒無法送達。';
+
+  @override
+  String get readingPlanReminderAllowNotificationsAction => '開啟通知';
 
   @override
   String get readingPlanReminderNotificationBody => '該開始今天的讀經計畫了。';

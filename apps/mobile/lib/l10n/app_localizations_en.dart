@@ -2398,6 +2398,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Turn on to receive a gentle daily reminder for your reading plan.';
 
   @override
+  String get readingPlanReminderNotificationsOff =>
+      'Notifications are off for this app, so the reminder can\'t arrive.';
+
+  @override
+  String get readingPlanReminderAllowNotificationsAction =>
+      'Turn on notifications';
+
+  @override
   String get readingPlanReminderNotificationBody =>
       'Time for today\'s Bible reading plan.';
 

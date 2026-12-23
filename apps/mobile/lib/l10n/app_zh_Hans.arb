@@ -1073,6 +1073,8 @@
     }
   },
   "readingPlanReminderDisabledBody": "开启后，每天定时提醒你完成读经计划。",
+  "readingPlanReminderNotificationsOff": "本应用的通知已关闭，提醒无法送达。",
+  "readingPlanReminderAllowNotificationsAction": "开启通知",
   "readingPlanReminderNotificationBody": "该开始今天的读经计划啦。",
   "bibleReferenceOnlyBanner": "原文对照只读模式（旧约 · WLC）",
   "bibleHebrewVersificationNotice": "希伯来文 WLC 诗篇与部分旧约章节的分节编号可能与现代译本略有差异。",

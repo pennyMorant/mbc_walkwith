@@ -6,9 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/platform/platform_localizations.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
+import 'package:mbc_walkwith/features/notifications/data/system_notification_permission_service.dart';
 import 'package:mbc_walkwith/features/study/application/reading_plan_reminder_controller.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_reminder_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'notification_permission_test_support.dart';
 
 /// Device calls land in whatever order the member and the App ask for them;
 /// the device must end up with the member's last choice.
@@ -141,6 +144,9 @@ Future<(ProviderContainer, _GatedScheduler)> _setUp(
   final container = ProviderContainer.test(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
+      systemNotificationPermissionServiceProvider.overrideWithValue(
+        FakeNotificationPermissions(),
+      ),
       appErrorReporterProvider.overrideWithValue(
         LocalAppErrorReporter(logToConsole: false),
       ),

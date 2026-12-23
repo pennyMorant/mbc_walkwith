@@ -1073,6 +1073,8 @@
     }
   },
   "readingPlanReminderDisabledBody": "開啟後，每天定時提醒你完成讀經計畫。",
+  "readingPlanReminderNotificationsOff": "本應用程式的通知已關閉，提醒無法送達。",
+  "readingPlanReminderAllowNotificationsAction": "開啟通知",
   "readingPlanReminderNotificationBody": "該開始今天的讀經計畫了。",
   "bibleReferenceOnlyBanner": "原文對照唯讀模式（舊約 · WLC）",
   "bibleHebrewVersificationNotice": "希伯來文 WLC 詩篇與部分舊約章節的分節編號可能與現代譯本略有差異。",

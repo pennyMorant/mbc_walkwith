@@ -6,11 +6,15 @@ import 'package:mbc_walkwith/app/app_routes.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/platform/platform_localizations.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
+import 'package:mbc_walkwith/features/notifications/data/system_notification_permission_service.dart';
+import 'package:mbc_walkwith/features/notifications/domain/push_device.dart';
 import 'package:mbc_walkwith/features/study/application/reading_plan_reminder_controller.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_reminder_repository.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_reminder_service.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan_reminder_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'notification_permission_test_support.dart';
 
 void main() {
   test('starts off at 07:30 when nothing is saved', () async {
@@ -165,6 +169,93 @@ void main() {
     });
   });
 
+  group('notifications the system blocks', () {
+    test('turning the reminder on schedules nothing, reports nothing and '
+        'says notifications are off', () async {
+      final permissions = FakeNotificationPermissions(
+        status: PushPermissionStatus.denied,
+      );
+      final (container, prefs, scheduler) = await _setUp(
+        {},
+        permissions: permissions,
+      );
+
+      await container
+          .read(readingPlanReminderProvider.notifier)
+          .setEnabled(enabled: true);
+
+      expect(prefs.getBool('reading_plan_reminder_enabled_v1'), isTrue);
+      expect(scheduler.calls, isEmpty);
+      expect(container.read(readingPlanReminderBlockedProvider), isTrue);
+      expect(_reporter(container).recentReports, isEmpty);
+    });
+
+    test('every reschedule stays quiet until they are allowed', () async {
+      final permissions = FakeNotificationPermissions(
+        status: PushPermissionStatus.denied,
+      );
+      final (container, _, scheduler) = await _setUp({
+        'reading_plan_reminder_enabled_v1': true,
+      }, permissions: permissions);
+      final controller = container.read(readingPlanReminderProvider.notifier);
+
+      await controller.rescheduleIfEnabled();
+      await controller.rescheduleIfEnabled();
+
+      expect(scheduler.calls, isEmpty);
+      expect(_reporter(container).recentReports, isEmpty);
+
+      // Back from the system settings with notifications allowed.
+      permissions.status = PushPermissionStatus.authorized;
+      await controller.rescheduleIfEnabled();
+
+      expect(scheduler.calls, ['schedule 7:30 $_englishText']);
+      expect(container.read(readingPlanReminderBlockedProvider), isFalse);
+    });
+
+    test('turning them on from the card asks, then schedules', () async {
+      final permissions = FakeNotificationPermissions(
+        status: PushPermissionStatus.denied,
+        afterRequest: PushPermissionStatus.authorized,
+      );
+      final (container, prefs, scheduler) = await _setUp({
+        'reading_plan_reminder_enabled_v1': true,
+      }, permissions: permissions);
+      final controller = container.read(readingPlanReminderProvider.notifier);
+      await controller.rescheduleIfEnabled();
+
+      await controller.allowNotifications();
+
+      expect(permissions.requestCount, 1);
+      expect(permissions.openSettingsCount, 0);
+      expect(scheduler.calls, ['schedule 7:30 $_englishText']);
+      expect(container.read(readingPlanReminderBlockedProvider), isFalse);
+      // The member asked, so the App's first start does not ask again.
+      expect(
+        prefs.getBool('push_notification_permission_requested_once'),
+        isTrue,
+      );
+    });
+
+    test('turning them on opens the settings once the system no longer '
+        'asks', () async {
+      final permissions = FakeNotificationPermissions(
+        status: PushPermissionStatus.denied,
+      );
+      final (container, _, scheduler) = await _setUp({
+        'reading_plan_reminder_enabled_v1': true,
+      }, permissions: permissions);
+
+      await container
+          .read(readingPlanReminderProvider.notifier)
+          .allowNotifications();
+
+      expect(permissions.openSettingsCount, 1);
+      expect(scheduler.calls, isEmpty);
+      expect(_reporter(container).recentReports, isEmpty);
+    });
+  });
+
   test('missing preferences are not read as a reminder that is off', () {
     final container = ProviderContainer.test();
 
@@ -191,6 +282,7 @@ Future<(ProviderContainer, SharedPreferences, _FakeScheduler)> _setUp(
   Map<String, Object> saved, {
   bool unsaved = false,
   Locale locale = const Locale('en'),
+  FakeNotificationPermissions? permissions,
 }) async {
   SharedPreferences.setMockInitialValues(saved);
   final prefs = await SharedPreferences.getInstance();
@@ -198,6 +290,9 @@ Future<(ProviderContainer, SharedPreferences, _FakeScheduler)> _setUp(
   final container = ProviderContainer.test(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
+      systemNotificationPermissionServiceProvider.overrideWithValue(
+        permissions ?? FakeNotificationPermissions(),
+      ),
       appErrorReporterProvider.overrideWithValue(
         LocalAppErrorReporter(logToConsole: false),
       ),

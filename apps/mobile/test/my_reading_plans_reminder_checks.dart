@@ -58,6 +58,9 @@ void registerReminderChecks() {
           readingPlanReminderSchedulerProvider.overrideWithValue(
             _UnavailableReminderScheduler(),
           ),
+          systemNotificationPermissionServiceProvider.overrideWithValue(
+            FakeNotificationPermissions(),
+          ),
         ],
         child: MaterialApp(
           locale: const Locale('en'),
@@ -77,6 +80,73 @@ void registerReminderChecks() {
       'scheduling the reading plan reminder',
     );
   });
+
+  testWidgets('a reminder the system blocks says notifications are off and '
+      'turns them on', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    final scheduler = _CountingReminderScheduler();
+    final permissions = FakeNotificationPermissions(
+      status: PushPermissionStatus.denied,
+      afterRequest: PushPermissionStatus.authorized,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          appErrorReporterProvider.overrideWithValue(reporter),
+          readingPlanReminderSchedulerProvider.overrideWithValue(scheduler),
+          systemNotificationPermissionServiceProvider.overrideWithValue(
+            permissions,
+          ),
+        ],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: ReadingPlanReminderCard()),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+
+    expect(find.text(_notificationsOff), findsOneWidget);
+    expect(find.text(_actionError), findsNothing);
+    expect(scheduler.scheduleCount, 0);
+    expect(reporter.recentReports, isEmpty);
+
+    await tester.tap(find.text('Turn on notifications'));
+    await tester.pumpAndSettle();
+
+    expect(permissions.requestCount, 1);
+    expect(scheduler.scheduleCount, 1);
+    expect(find.text(_notificationsOff), findsNothing);
+    expect(reporter.recentReports, isEmpty);
+  });
+}
+
+const _notificationsOff =
+    "Notifications are off for this app, so the reminder can't arrive.";
+
+class _CountingReminderScheduler implements ReadingPlanReminderScheduler {
+  int scheduleCount = 0;
+
+  @override
+  Future<void> scheduleDaily({
+    required int hour,
+    required int minute,
+    required String title,
+    required String body,
+    required String payload,
+  }) async {
+    scheduleCount += 1;
+  }
+
+  @override
+  Future<void> cancel() async {}
 }
 
 class _UnavailableReminderScheduler implements ReadingPlanReminderScheduler {

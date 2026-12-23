@@ -84,6 +84,18 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
     language the App shows, through `appLocalizationsResolverProvider`
     (`apps/mobile/lib/core/platform/platform_localizations.dart`); the card
     passes no strings.
+  - Every schedule first reads the system notification permission through
+    `systemNotificationPermissionServiceProvider` (owned by
+    `features/notifications`). While notifications are not allowed (Android
+    13+ denied or switched off, iOS refused or not asked yet) nothing is
+    scheduled: iOS refuses `zonedSchedule` and Android drops the
+    notification. `readingPlanReminderBlockedProvider` turns true, the card
+    says notifications are off, and nothing is reported: it is the member's
+    choice, not a failure. The card's "Turn on notifications" calls
+    `allowNotifications`, which asks through `PushPermissionRequests.askNow`
+    (so the App's first start does not ask again) and otherwise opens the
+    App's notification settings; the next reschedule (return to the
+    foreground) picks the reminder up once they are allowed.
 - Bible verse note DTOs: `apps/mobile/lib/features/study/data/dto/bible_verse_note_dto.dart`
 - Reading plan repository: `apps/mobile/lib/features/study/data/reading_plan_repository.dart`
 - Reading plan DTOs: `apps/mobile/lib/features/study/data/dto/reading_plan_dto.dart`

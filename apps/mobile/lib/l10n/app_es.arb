@@ -1073,6 +1073,8 @@
     }
   },
   "readingPlanReminderDisabledBody": "Actívalo para recibir un recordatorio diario para tu plan de lectura.",
+  "readingPlanReminderNotificationsOff": "Las notificaciones de esta app están desactivadas, así que el recordatorio no llegará.",
+  "readingPlanReminderAllowNotificationsAction": "Activar notificaciones",
   "readingPlanReminderNotificationBody": "Es momento de tu lectura bíblica de hoy.",
   "bibleReferenceOnlyBanner": "Modo de referencia en idioma original (solo lectura · Antiguo Testamento)",
   "bibleHebrewVersificationNotice": "La numeración de versículos del hebreo (WLC) puede variar ligeramente en Salmos y algunos capítulos del Antiguo Testamento.",

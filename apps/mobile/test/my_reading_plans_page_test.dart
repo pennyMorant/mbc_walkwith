@@ -9,6 +9,8 @@ import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dar
 import 'package:mbc_walkwith/core/identity/local_account_key.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
+import 'package:mbc_walkwith/features/notifications/data/system_notification_permission_service.dart';
+import 'package:mbc_walkwith/features/notifications/domain/push_device.dart';
 import 'package:mbc_walkwith/features/study/application/reading_plan_actions.dart';
 import 'package:mbc_walkwith/features/study/application/reading_plan_checkin_notice.dart';
 import 'package:mbc_walkwith/features/study/application/reading_plan_checkin_sync.dart';
@@ -24,6 +26,7 @@ import 'package:mbc_walkwith/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'member_session_test_support.dart';
+import 'notification_permission_test_support.dart';
 
 part 'my_reading_plans_checkin_notice_checks.dart';
 part 'my_reading_plans_reminder_checks.dart';

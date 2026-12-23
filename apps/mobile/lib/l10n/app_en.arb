@@ -1073,6 +1073,8 @@
     }
   },
   "readingPlanReminderDisabledBody": "Turn on to receive a gentle daily reminder for your reading plan.",
+  "readingPlanReminderNotificationsOff": "Notifications are off for this app, so the reminder can't arrive.",
+  "readingPlanReminderAllowNotificationsAction": "Turn on notifications",
   "readingPlanReminderNotificationBody": "Time for today's Bible reading plan.",
   "bibleReferenceOnlyBanner": "Original-language reference mode (read-only · Old Testament)",
   "bibleHebrewVersificationNotice": "Hebrew (WLC) verse numbering can differ slightly in Psalms and some Old Testament chapters.",
