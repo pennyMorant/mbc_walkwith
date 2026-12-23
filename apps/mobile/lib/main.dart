@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/walk_with_app.dart';
 import 'core/media/app_media_session.dart';
 import 'core/media/app_media_session_provider.dart';
 import 'core/storage/shared_preferences_provider.dart';
+import 'features/sermons/data/local/sermon_audio_cache_manager.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,12 +27,19 @@ Future<void> main() async {
   );
 
   final sharedPreferences = await SharedPreferences.getInstance();
+  final sermonAudioCache = SermonAudioCacheManager(
+    rootDirectory: await getApplicationSupportDirectory(),
+  );
+  // Load the offline index in the background; screens that ask before it
+  // finishes wait for it, and a failure is retried on first use.
+  unawaited(sermonAudioCache.ensureInitialized().catchError((Object _) {}));
 
   runApp(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(sharedPreferences),
         appMediaSessionProvider.overrideWithValue(mediaSession),
+        sermonAudioCacheManagerProvider.overrideWithValue(sermonAudioCache),
       ],
       child: WalkWithApp(),
     ),

@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import '../../domain/sermon.dart';
 
@@ -132,19 +131,23 @@ typedef SermonAudioDownloader = Future<void> Function(
   required void Function(int received, int total) onReceiveProgress,
 });
 
+/// Offline copies of sermon audio under `<rootDirectory>/sermon_audio`.
+///
+/// The app creates one manager at startup and calls [ensureInitialized] right
+/// away; every public async method also awaits it, so a failed start is
+/// retried on first use.
 class SermonAudioCacheManager {
   SermonAudioCacheManager({
+    required Directory rootDirectory,
     Dio? dio,
     SermonAudioDownloader? downloader,
-    Future<Directory> Function()? rootDirectoryProvider,
-  }) : _dio = dio ?? Dio(),
-       _downloader = downloader,
-       _rootDirectoryProvider =
-           rootDirectoryProvider ?? getApplicationSupportDirectory;
+  }) : _cacheDir = Directory(p.join(rootDirectory.path, 'sermon_audio')),
+       _dio = dio ?? Dio(),
+       _downloader = downloader;
 
+  final Directory _cacheDir;
   final Dio _dio;
   final SermonAudioDownloader? _downloader;
-  final Future<Directory> Function() _rootDirectoryProvider;
 
   final Map<String, SermonAudioCacheEntry> _entries =
       <String, SermonAudioCacheEntry>{};
@@ -159,9 +162,10 @@ class SermonAudioCacheManager {
 
   bool _initialized = false;
   Future<void>? _initFuture;
-  Directory? _cacheDir;
   bool _disposed = false;
 
+  /// Loads the cache index and removes partial downloads left by an
+  /// interrupted session.
   Future<void> ensureInitialized() {
     if (_initialized) {
       return Future.value();
@@ -176,7 +180,7 @@ class SermonAudioCacheManager {
   }
 
   Future<void> _initializeInternal() async {
-    final dir = await _resolveCacheDir();
+    final dir = _cacheDir;
     if (!await dir.exists()) {
       await dir.create(recursive: true);
     }
@@ -241,10 +245,7 @@ class SermonAudioCacheManager {
     yield* _statsController.stream;
   }
 
-  Future<File?> resolveLocalFile(
-    String sermonId, {
-    String? expectedUrl,
-  }) async {
+  Future<File?> resolveLocalFile(String sermonId, {String? expectedUrl}) async {
     await ensureInitialized();
     final entry = _entries[sermonId];
     if (entry == null) {
@@ -255,8 +256,7 @@ class SermonAudioCacheManager {
         entry.audioUrl != expectedUrl) {
       return null;
     }
-    final dir = await _resolveCacheDir();
-    final file = File(p.join(dir.path, entry.fileName));
+    final file = File(p.join(_cacheDir.path, entry.fileName));
     if (await file.exists() && await file.length() > 0) {
       return file;
     }
@@ -281,10 +281,8 @@ class SermonAudioCacheManager {
         entry.audioUrl != expectedUrl) {
       return const SermonAudioDownloadState.notDownloaded();
     }
-    final dir = _cacheDir;
-    final path = dir == null ? entry.fileName : p.join(dir.path, entry.fileName);
     return SermonAudioDownloadState.downloaded(
-      filePath: path,
+      filePath: p.join(_cacheDir.path, entry.fileName),
       sizeBytes: entry.sizeBytes,
     );
   }
@@ -332,7 +330,7 @@ class SermonAudioCacheManager {
   }
 
   Future<File> _downloadInternal(String sermonId, String audioUrl) async {
-    final dir = await _resolveCacheDir();
+    final dir = _cacheDir;
     if (!await dir.exists()) {
       await dir.create(recursive: true);
     }
@@ -448,8 +446,7 @@ class SermonAudioCacheManager {
     cancelDownload(sermonId);
     final entry = _entries.remove(sermonId);
     if (entry != null) {
-      final dir = await _resolveCacheDir();
-      await _deleteIfExists(File(p.join(dir.path, entry.fileName)));
+      await _deleteIfExists(File(p.join(_cacheDir.path, entry.fileName)));
       await _persistIndex();
     }
     _activeStates.remove(sermonId);
@@ -462,7 +459,7 @@ class SermonAudioCacheManager {
     for (final sermonId in _cancelTokens.keys.toList(growable: false)) {
       cancelDownload(sermonId);
     }
-    final dir = await _resolveCacheDir();
+    final dir = _cacheDir;
     if (await dir.exists()) {
       await for (final entity in dir.list()) {
         if (entity is File) {
@@ -489,19 +486,8 @@ class SermonAudioCacheManager {
     unawaited(_statsController.close());
   }
 
-  Future<Directory> _resolveCacheDir() async {
-    final existing = _cacheDir;
-    if (existing != null) {
-      return existing;
-    }
-    final root = await _rootDirectoryProvider();
-    final dir = Directory(p.join(root.path, 'sermon_audio'));
-    _cacheDir = dir;
-    return dir;
-  }
-
   Future<void> _persistIndex() async {
-    final dir = await _resolveCacheDir();
+    final dir = _cacheDir;
     if (!await dir.exists()) {
       await dir.create(recursive: true);
     }
@@ -545,13 +531,13 @@ class SermonAudioCacheManager {
   }
 }
 
-final sermonAudioCacheManagerProvider = Provider<SermonAudioCacheManager>((
-  ref,
-) {
-  final manager = SermonAudioCacheManager();
-  ref.onDispose(manager.dispose);
-  return manager;
-});
+/// Created in `main.dart`, which resolves the app support directory and
+/// starts loading the cache before the first screen.
+final sermonAudioCacheManagerProvider = Provider<SermonAudioCacheManager>(
+  (ref) => throw UnimplementedError(
+    'SermonAudioCacheManager must be overridden at startup.',
+  ),
+);
 
 typedef SermonAudioDownloadQuery = ({String sermonId, String? audioUrl});
 

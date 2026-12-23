@@ -38,13 +38,43 @@ void main() {
     );
   }
 
+  test('startup loads the index and removes interrupted downloads', () async {
+    final cacheDir = Directory('${tempDir.path}/sermon_audio')..createSync();
+    File('${cacheDir.path}/sermon-1.mp3').writeAsBytesSync(List.filled(64, 1));
+    File('${cacheDir.path}/sermon-2.mp3.part').writeAsBytesSync([1, 2, 3]);
+    File('${cacheDir.path}/index.json').writeAsStringSync(
+      '[{"sermonId":"sermon-1","audioUrl":"http://localhost/audio/sermon-1.mp3",'
+      '"fileName":"sermon-1.mp3","sizeBytes":64,'
+      '"downloadedAt":"2026-12-20T00:00:00Z"}]',
+    );
+
+    final manager = SermonAudioCacheManager(rootDirectory: tempDir);
+    addTearDown(manager.dispose);
+    await manager.ensureInitialized();
+
+    expect(File('${cacheDir.path}/sermon-2.mp3.part').existsSync(), isFalse);
+    expect(manager.currentStats.count, 1);
+    final state = manager.stateFor(
+      'sermon-1',
+      expectedUrl: 'http://localhost/audio/sermon-1.mp3',
+    );
+    expect(state.isDownloaded, isTrue);
+    expect(state.filePath, '${cacheDir.path}/sermon-1.mp3');
+  });
+
   test('downloads, resolves local file, persists index, and deletes', () async {
     final manager = SermonAudioCacheManager(
-      rootDirectoryProvider: () async => tempDir,
+      rootDirectory: tempDir,
       downloader:
-          (url, savePath, {required cancelToken, required onReceiveProgress}) async {
+          (
+            url,
+            savePath, {
+            required cancelToken,
+            required onReceiveProgress,
+          }) async {
             onReceiveProgress(50, 100);
-            await File(savePath).writeAsBytes(List<int>.filled(256, 7), flush: true);
+            await File(savePath)
+                .writeAsBytes(List<int>.filled(256, 7), flush: true);
             onReceiveProgress(100, 100);
           },
     );
@@ -71,9 +101,7 @@ void main() {
     expect(mismatched, isNull);
 
     // Reloading a fresh manager restores the persisted index.
-    final reloaded = SermonAudioCacheManager(
-      rootDirectoryProvider: () async => tempDir,
-    );
+    final reloaded = SermonAudioCacheManager(rootDirectory: tempDir);
     addTearDown(reloaded.dispose);
     final restoredFile = await reloaded.resolveLocalFile(
       sermon.id,
@@ -89,9 +117,14 @@ void main() {
   test('cancels in-flight download and cleans up partial file', () async {
     final started = Completer<void>();
     final manager = SermonAudioCacheManager(
-      rootDirectoryProvider: () async => tempDir,
+      rootDirectory: tempDir,
       downloader:
-          (url, savePath, {required cancelToken, required onReceiveProgress}) async {
+          (
+            url,
+            savePath, {
+            required cancelToken,
+            required onReceiveProgress,
+          }) async {
             await File(savePath).writeAsBytes(const [1, 2, 3], flush: true);
             started.complete();
             await cancelToken.whenCancel;
@@ -118,10 +151,16 @@ void main() {
 
   test('clearAll removes all cached files and resets stats', () async {
     final manager = SermonAudioCacheManager(
-      rootDirectoryProvider: () async => tempDir,
+      rootDirectory: tempDir,
       downloader:
-          (url, savePath, {required cancelToken, required onReceiveProgress}) async {
-            await File(savePath).writeAsBytes(List<int>.filled(128, 3), flush: true);
+          (
+            url,
+            savePath, {
+            required cancelToken,
+            required onReceiveProgress,
+          }) async {
+            await File(savePath)
+                .writeAsBytes(List<int>.filled(128, 3), flush: true);
           },
     );
     addTearDown(manager.dispose);
