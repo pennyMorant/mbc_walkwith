@@ -60,6 +60,9 @@ This document covers giving, funds, transaction history, annual statements, PDF 
 - Mobile financial JSON is parsed by strict DTOs under `data/dto`; malformed
   identities, amounts, states, dates, envelopes, or checkout URLs must fail the
   repository request instead of becoming zero-value domain records.
+- Annual statement `status` is the `GivingStatementStatus` enum. The App offers
+  a statement export only when the backend's `downloadAvailable` is true; it
+  does not derive that from the status. A missing `downloadAvailable` fails.
 - Mobile checkout amounts are converted to integer cents without floating-point
   rounding and must stay within the shared request range of USD 1.00 through
   USD 100,000.00.

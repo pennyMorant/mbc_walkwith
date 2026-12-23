@@ -57,9 +57,9 @@ Rules:
   providers read it from `currentMemberProvider` (see `auth.md`).
 - Registration state comes from `registrationSummary`.
 - UI should treat `myRegistrationStatus` as the source of truth.
-- App domain uses typed registration status and check-in method values; unknown
-  wire values, malformed dates, negative counts, and inconsistent summary state
-  are contract failures instead of being converted to an unregistered state.
+- App domain types post type, registration status and check-in method (`errors.md`);
+  unknown values, bad dates, negative counts, or inconsistent summaries fail the
+  request. Section classification lives in `life/domain/life_post_classification.dart`.
 - Member read state comes from backend `isRead` and `readAt`; the App must not
   derive unread badges from local cache.
 - Opening a member-visible detail may call `markLifePostRead`, which writes

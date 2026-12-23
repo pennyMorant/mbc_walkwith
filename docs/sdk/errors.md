@@ -25,6 +25,21 @@ Rules:
   `http://localhost:3020/v1`; release and profile builds require an https
   `API_BASE_URL` and throw `AppConfigException` at startup without one.
 
+## Mobile Contract Enums
+
+Closed contract values that the App branches on (life post type and the
+serving, discipleship, reading plan assignment, and annual statement statuses)
+are Dart enums in the feature `domain/`.
+
+- The feature DTO declares a `WireEnum` (`apps/mobile/lib/core/api/wire_enum.dart`)
+  whose wire names are an exhaustive `switch`, so the App values stay identical
+  to `packages/api_contracts` and `packages/shared_types`.
+- An unknown, empty, or non-string value throws `FormatException` at the DTO
+  boundary. The request fails visibly; it never becomes a fallback status.
+- Writes serialize from the enum through the same `WireEnum`.
+- Rules such as "awaiting response" or "can pause" are domain getters. Widgets
+  map enums to labels and colors with exhaustive `switch`es and no default.
+
 ## Admin Transport
 
 Primary file:
