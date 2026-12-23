@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../../member_auth/data/member_session_repository.dart';
+import '../../application/serving_actions.dart';
 import '../../data/serving_repository.dart';
 import '../../domain/serving_assignment.dart';
 import '../life_action_error_message.dart';
@@ -101,13 +102,12 @@ class _ServingAssignmentSectionState
       ),
     );
     try {
-      final repository = ref.read(servingRepositoryProvider);
+      final actions = ref.read(servingActionsProvider);
       if (confirm) {
-        await repository.confirm(assignment.id, widget.memberSession);
+        await actions.confirm(assignment.id, widget.memberSession);
       } else {
-        await repository.requestLeave(assignment.id, widget.memberSession);
+        await actions.requestLeave(assignment.id, widget.memberSession);
       }
-      ref.invalidate(servingAssignmentsProvider);
       if (!mounted) {
         return;
       }

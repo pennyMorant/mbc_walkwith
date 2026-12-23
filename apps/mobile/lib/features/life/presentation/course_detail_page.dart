@@ -8,6 +8,7 @@ import '../../../shared/utils/app_formatters.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../member_auth/data/member_session_repository.dart';
+import '../application/course_actions.dart';
 import '../data/course_repository.dart';
 import '../domain/course_learning.dart';
 import 'life_action_error_message.dart';
@@ -60,10 +61,7 @@ class _CourseDetailPageState extends ConsumerState<CourseDetailPage> {
     }
     setState(() => _isSubmitting = true);
     try {
-      await ref.read(courseRepositoryProvider).enroll(course.id, session);
-      ref.invalidate(courseByIdProvider(course.id));
-      ref.invalidate(coursesProvider);
-      ref.invalidate(myCoursesProvider);
+      await ref.read(courseActionsProvider).enroll(course.id, session);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

@@ -6,6 +6,7 @@ import '../../../../app/app_routes.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../../member_auth/data/member_session_repository.dart';
+import '../../application/course_actions.dart';
 import '../../data/course_repository.dart';
 import '../../domain/course_learning.dart';
 import '../life_action_error_message.dart';
@@ -88,10 +89,7 @@ class _CourseLearningSectionState extends ConsumerState<CourseLearningSection> {
     }
     setState(() => _submittingCourseId = course.id);
     try {
-      await ref.read(courseRepositoryProvider).enroll(course.id, memberSession);
-      ref.invalidate(coursesProvider);
-      ref.invalidate(courseByIdProvider(course.id));
-      ref.invalidate(myCoursesProvider);
+      await ref.read(courseActionsProvider).enroll(course.id, memberSession);
       if (!mounted) {
         return;
       }

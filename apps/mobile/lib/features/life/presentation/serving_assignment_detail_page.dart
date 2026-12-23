@@ -10,6 +10,7 @@ import '../../../shared/widgets/app_chip.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../member_auth/data/member_session_repository.dart';
+import '../application/serving_actions.dart';
 import '../data/serving_repository.dart';
 import '../domain/serving_assignment.dart';
 import '../domain/serving_check_in.dart';
@@ -139,13 +140,12 @@ class _ServingAssignmentDetailPageState
     }
     setState(() => _pendingAction = confirm ? 'confirm' : 'leave');
     try {
-      final repository = ref.read(servingRepositoryProvider);
+      final actions = ref.read(servingActionsProvider);
       if (confirm) {
-        await repository.confirm(assignment.id, session);
+        await actions.confirm(assignment.id, session);
       } else {
-        await repository.requestLeave(assignment.id, session);
+        await actions.requestLeave(assignment.id, session);
       }
-      ref.invalidate(servingAssignmentsProvider);
       _showSuccess(
         confirm ? l10n.servingConfirmSuccess : l10n.servingLeaveSuccess,
       );
@@ -169,8 +169,7 @@ class _ServingAssignmentDetailPageState
     }
     setState(() => _pendingAction = 'check_in');
     try {
-      await ref.read(servingRepositoryProvider).checkIn(assignment.id, session);
-      ref.invalidate(servingCheckInsProvider);
+      await ref.read(servingActionsProvider).checkIn(assignment.id, session);
       _showSuccess(successMessage);
     } catch (error) {
       _showError(error);

@@ -6,6 +6,7 @@ import '../../../../app/app_routes.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../../member_auth/data/member_session_repository.dart';
+import '../../application/group_actions.dart';
 import '../../data/group_repository.dart';
 import '../../domain/ministry_group.dart';
 import '../life_action_error_message.dart';
@@ -92,12 +93,7 @@ class _MinistryGroupSectionState extends ConsumerState<MinistryGroupSection> {
     }
     setState(() => _submittingGroupId = group.id);
     try {
-      await ref
-          .read(groupRepositoryProvider)
-          .applyToGroup(group.id, memberSession);
-      ref.invalidate(ministryGroupsProvider);
-      ref.invalidate(ministryGroupByIdProvider(group.id));
-      ref.invalidate(myMinistryGroupsProvider);
+      await ref.read(groupActionsProvider).apply(group, memberSession);
       if (!mounted) {
         return;
       }
@@ -136,12 +132,7 @@ class _MinistryGroupSectionState extends ConsumerState<MinistryGroupSection> {
     }
     setState(() => _submittingGroupId = group.id);
     try {
-      await ref
-          .read(groupRepositoryProvider)
-          .withdrawApplication(group, memberSession);
-      ref.invalidate(ministryGroupsProvider);
-      ref.invalidate(ministryGroupByIdProvider(group.id));
-      ref.invalidate(myMinistryGroupsProvider);
+      await ref.read(groupActionsProvider).withdraw(group, memberSession);
       if (!mounted) {
         return;
       }

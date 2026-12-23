@@ -7,6 +7,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../member_auth/data/member_session_repository.dart';
+import '../application/group_actions.dart';
 import '../data/group_repository.dart';
 import '../domain/ministry_group.dart';
 import '../domain/group_material_assignment.dart';
@@ -94,7 +95,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
     }
     await _submit(
       group,
-      () => ref.read(groupRepositoryProvider).applyToGroup(group.id, session),
+      () => ref.read(groupActionsProvider).apply(group, session),
       AppLocalizations.of(context)!.groupApplicationSubmitSuccess,
     );
   }
@@ -106,8 +107,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
     }
     await _submit(
       group,
-      () =>
-          ref.read(groupRepositoryProvider).withdrawApplication(group, session),
+      () => ref.read(groupActionsProvider).withdraw(group, session),
       AppLocalizations.of(context)!.groupApplicationWithdrawSuccess,
     );
   }
@@ -123,9 +123,6 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
     setState(() => _isSubmitting = true);
     try {
       await action();
-      ref.invalidate(ministryGroupByIdProvider(group.id));
-      ref.invalidate(ministryGroupsProvider);
-      ref.invalidate(myMinistryGroupsProvider);
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(successMessage)));

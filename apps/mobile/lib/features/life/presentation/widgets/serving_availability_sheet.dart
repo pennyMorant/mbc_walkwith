@@ -6,7 +6,7 @@ import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
 import '../../../member_auth/data/member_session_repository.dart';
-import '../../data/serving_repository.dart';
+import '../../application/serving_actions.dart';
 import '../../domain/serving_availability.dart';
 import '../serving_presenters.dart';
 import '../life_action_error_message.dart';
@@ -178,8 +178,8 @@ class _ServingAvailabilitySheetState
     });
     try {
       await ref
-          .read(servingRepositoryProvider)
-          .createAvailability(
+          .read(servingActionsProvider)
+          .addAvailability(
             ServingAvailabilityDraft(
               startsAt: _startsAt,
               endsAt: _endsAt,
@@ -188,7 +188,6 @@ class _ServingAvailabilitySheetState
             ),
             widget.session,
           );
-      ref.invalidate(servingAvailabilityProvider);
       if (mounted) {
         Navigator.of(context).pop(true);
       }
