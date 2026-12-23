@@ -98,7 +98,7 @@ This document covers sermon listing, details, audio playback, transcripts, progr
 - Progress is saved locally with an update timestamp and synchronized through
   `GET/POST /sermons/:sermonId/progress`. The App sends both the valid member
   token when available and its installation `X-External-User-Id`; the backend
-  gives member identity precedence.
+  gives member identity precedence; both come from `currentIdentityProvider`.
 - Local progress persistence emits a lightweight revision signal after save,
   completion clear, or newer remote progress application. Sermon list cards
   observe that signal and re-read the repository-owned position so returning

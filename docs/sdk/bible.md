@@ -68,7 +68,8 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
 - The verse-note query projection depends on both the current member session
   and installation external id. A sign-in, sign-out, or account switch must
   reload note ownership instead of retaining another identity's `isMine` state.
-  `bibleNotesIdentityProvider` resolves that identity once; the verse list and
+  `bibleNotesIdentityProvider` builds that identity from
+  `currentIdentityProvider` once; the verse list and
   the note actions pass it to the repository explicitly, so opening a verse
   loads its notes once and the repository holds no `Ref`.
 - Public verse note response envelopes and DTO fields are parsed strictly.

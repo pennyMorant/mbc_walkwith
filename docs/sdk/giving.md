@@ -23,7 +23,9 @@ This document covers giving, funds, transaction history, annual statements, PDF 
 ## SDK Rules
 
 - Giving is donation/payment processing, not digital in-app purchase.
-- Member giving history requires `MemberSession`.
+- Member giving history requires `MemberSession`. `memberGivingOverviewProvider`
+  reads it from `currentMemberProvider`, so a member never sees the guest view
+  while the session is restoring.
 - Annual statement PDF generation and sharing must be explicit user actions.
 - Annual statement exports come from the backend statement service's exact,
   unpaginated confirmed-gift query. A `statement_stale` response requires

@@ -23,6 +23,9 @@ This document covers event attendance, group ministry, course learning, and serv
   and maps `MinistryGroup` DTOs into App domain objects.
 - Group catalog/detail use optional member identity through `/v1/groups` and
   `/v1/groups/:groupId`; `/v1/me/groups` is the only Mine membership source.
+  Group, course, serving and discipleship providers take that identity from
+  `currentMemberProvider`: they load once after session restore and reload
+  only on sign-in, sign-out or an account switch.
 - Group DTO mapping is strict: malformed envelopes, unknown enums, invalid
   timestamps, negative counts, and capacity overflow fail visibly.
 - Group apply and withdraw actions use `/v1/groups/:groupId/applications` and

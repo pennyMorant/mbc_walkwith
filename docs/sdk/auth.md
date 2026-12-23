@@ -10,6 +10,10 @@ Primary files:
 - `apps/mobile/lib/core/identity/member_session_repository.dart`
 - `apps/mobile/lib/core/identity/member_debug_session.dart`
 - `apps/mobile/lib/core/identity/member_session_response_parser.dart`
+- `apps/mobile/lib/core/identity/current_member.dart`
+- `apps/mobile/lib/core/identity/current_identity.dart`
+- `apps/mobile/lib/core/identity/local_account_key.dart`
+- `apps/mobile/lib/core/identity/external_user_identity_repository.dart`
 - `apps/mobile/lib/features/member_auth/application/member_sign_out_coordinator.dart`
 - `apps/mobile/lib/features/member_auth/presentation/`
 
@@ -34,6 +38,30 @@ Session owner:
   after sign-out and as the member after sign-in without auth screens
   re-syncing it.
 
+Current user:
+
+- Member-scoped data providers and actions resolve who is using the App
+  through `core/identity/`; they do not read `memberSessionProvider` with
+  `maybeWhen` or `.value`, which treats a session that is still restoring as
+  a guest.
+- `currentMemberProvider` is the member session for credentials, or `null`
+  for a guest. It resolves only after session restore finishes and changes
+  only when the access token or member id changes: sign-in, sign-out, account
+  switch, or token expiry. Profile edits and the startup profile check do not
+  refetch member data. A failed restore is an error, not a guest. The session
+  it holds can carry an older profile than `memberSessionProvider`; widgets
+  that show the profile watch `memberSessionProvider`.
+- `currentIdentityProvider` adds this installation's external user id and the
+  account key (`CurrentIdentity`, equal when account key, external user id and
+  token match). Features that also identify guests by device build their own
+  identity types from it: reading plans, church verse notes, sermon progress,
+  sermon discussion responses, and newcomer submissions. Providers that need
+  only member credentials use `currentMemberProvider` and do not depend on the
+  external user id.
+- `localAccountKeyProvider` (`'guest'` or `'member:<id>'`) partitions local
+  data. It selects the member id from the session directly so a read made
+  right after a sign-in or sign-out already sees the new partition.
+
 Current sign-in flow:
 
 1. User enters an email locally and then enters a password on a separate route; the email step never probes the backend.
@@ -41,7 +69,7 @@ Current sign-in flow:
 3. Backend verifies the member password hash and active member status.
 4. Backend returns access token and member profile for active members.
 5. `MemberSessionRepository` persists the token and offline profile view in secure storage, and `MemberSessionNotifier` adopts the issued session.
-6. Feature repositories receive `MemberSession?` when they need member context.
+6. Feature repositories receive `MemberSession?` when they need member context; providers and actions take it from `currentMemberProvider` or `currentIdentityProvider`.
 
 Current registration flow:
 
