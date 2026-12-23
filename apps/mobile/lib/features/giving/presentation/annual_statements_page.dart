@@ -13,6 +13,7 @@ import '../data/giving_repository.dart';
 import 'giving_error_message.dart';
 import 'widgets/annual_statement_card.dart';
 import 'widgets/annual_statement_export_sheet.dart';
+import 'widgets/giving_overview_error_card.dart';
 
 class AnnualStatementsPage extends ConsumerStatefulWidget {
   const AnnualStatementsPage({super.key});
@@ -35,11 +36,10 @@ class _AnnualStatementsPageState extends ConsumerState<AnnualStatementsPage> {
       appBar: SecondaryAppBar(title: l10n.annualStatementsTitle),
       body: overviewAsync.when(
         loading: () => const AppLoadingState(),
-        error: (error, stackTrace) => _StatementsMessageCard(
-          body: givingErrorMessage(
-            error,
-            fallback: l10n.annualStatementLoadError,
-          ),
+        error: (error, stackTrace) => GivingOverviewErrorCard(
+          error: error,
+          title: l10n.annualStatementsTitle,
+          fallback: l10n.annualStatementLoadError,
         ),
         data: (overview) {
           if (overview == null) {

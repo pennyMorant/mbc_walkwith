@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
 import '../../data/discipleship_repository.dart';
@@ -28,9 +29,10 @@ class MineDiscipleshipCard extends ConsumerWidget {
             action: AppButton(
               label: l10n.retryAction,
               icon: Icons.refresh,
-              onPressed: () {
-                ref.invalidate(myDiscipleshipAssignmentsProvider);
-              },
+              onPressed: () => retryAfterSessionError(
+                ref,
+                myDiscipleshipAssignmentsProvider,
+              ),
             ),
           ),
           data: (assignments) {

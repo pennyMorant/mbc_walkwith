@@ -11,9 +11,9 @@ import '../../../shared/widgets/app_message_card.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../data/giving_repository.dart';
 import '../domain/giving_checkout_return.dart';
-import 'giving_error_message.dart';
 import 'widgets/giving_checkout_card.dart';
 import 'widgets/giving_history_cards.dart';
+import 'widgets/giving_overview_error_card.dart';
 
 class GivingHistoryPage extends ConsumerStatefulWidget {
   const GivingHistoryPage({
@@ -126,9 +126,10 @@ class _GivingHistoryPageState extends ConsumerState<GivingHistoryPage> {
       appBar: SecondaryAppBar(title: l10n.givingHistoryTitle),
       body: overviewAsync.when(
         loading: () => const AppLoadingState(),
-        error: (error, stackTrace) => AppMessageCard(
+        error: (error, stackTrace) => GivingOverviewErrorCard(
+          error: error,
           title: l10n.givingTitle,
-          body: givingErrorMessage(error, fallback: l10n.givingLoadError),
+          fallback: l10n.givingLoadError,
         ),
         data: (overview) {
           if (overview == null) {

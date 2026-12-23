@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/notification_inbox_provider.dart';
 import '../application/push_notifications_controller.dart';
@@ -42,7 +43,12 @@ class NotificationCenterPage extends ConsumerWidget {
                     unreadCount: unreadCount,
                     isSyncing: inboxState.isSyncing,
                     hasItems: inboxItems.isNotEmpty,
-                    onRefresh: () => unawaited(inboxNotifier.refresh()),
+                    onRefresh: () {
+                      // The inbox waits for the member session; a failed
+                      // restore is restored again, which rebuilds the inbox.
+                      restoreSessionAgainIfFailed(ref);
+                      unawaited(inboxNotifier.refresh());
+                    },
                     onMarkAllRead: () => unawaited(inboxNotifier.markAllRead()),
                     onClear: () => unawaited(inboxNotifier.clear()),
                   ),
