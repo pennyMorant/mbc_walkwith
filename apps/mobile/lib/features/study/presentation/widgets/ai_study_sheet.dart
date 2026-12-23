@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/ai/ai_locale.dart';
 import '../../../../core/ai/member_ai_request_guard.dart';
 import '../../../../core/ai/member_ai_study_response.dart';
+import '../../../../core/diagnostics/app_error_reporter.dart';
+import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/ai_study_repository.dart';
@@ -84,6 +86,7 @@ class _AiStudySheetState extends ConsumerState<AiStudySheet> {
             reference: _reference,
             verseText: widget.verse.text,
             sessionLoading: sessionAsync.isLoading,
+            sessionRestoreFailed: sessionAsync.hasError,
             signedIn: session != null,
             loading: _loading,
             response: _response,
@@ -103,6 +106,7 @@ class _AiStudySheetState extends ConsumerState<AiStudySheet> {
     }
 
     final serial = _requestGuard.beginRequest();
+    final errorReporter = ref.read(appErrorReporterProvider);
     setState(() {
       _loading = true;
       _error = null;
@@ -131,7 +135,13 @@ class _AiStudySheetState extends ConsumerState<AiStudySheet> {
         _response = response;
         _loading = false;
       });
-    } catch (error) {
+    } catch (error, stack) {
+      // The context names the action only, never the member's question.
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'asking for AI Bible study help',
+      );
       if (!mounted || !_requestGuard.isCurrentRequest(serial)) {
         return;
       }

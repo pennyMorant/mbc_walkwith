@@ -7,6 +7,8 @@ import '../../../../core/ai/ai_locale.dart';
 import '../../../../core/ai/ai_request_contract.dart';
 import '../../../../core/ai/member_ai_request_guard.dart';
 import '../../../../core/ai/member_ai_study_response.dart';
+import '../../../../core/diagnostics/app_error_reporter.dart';
+import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/ai_error_messages.dart';
@@ -14,6 +16,7 @@ import '../../../../shared/widgets/ai_info_panel.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_markdown_body.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
+import '../../../../shared/widgets/session_restore_error_notice.dart';
 import '../../data/sermon_ai_repository.dart';
 import '../../domain/sermon.dart';
 
@@ -107,6 +110,9 @@ class _SermonAiQuestionSheetState extends ConsumerState<SermonAiQuestionSheet> {
               const SizedBox(height: 12),
               if (sessionAsync.isLoading)
                 const LinearProgressIndicator()
+              else if (sessionAsync.hasError)
+                // The member may be signed in: restore, don't ask to sign in.
+                const SessionRestoreErrorNotice()
               else if (session == null)
                 AiInfoPanel(
                   icon: Icons.lock_outline,
@@ -168,6 +174,7 @@ class _SermonAiQuestionSheetState extends ConsumerState<SermonAiQuestionSheet> {
     }
 
     final serial = _requestGuard.beginRequest();
+    final errorReporter = ref.read(appErrorReporterProvider);
     setState(() {
       _loading = true;
       _error = null;
@@ -193,7 +200,13 @@ class _SermonAiQuestionSheetState extends ConsumerState<SermonAiQuestionSheet> {
         _response = response;
         _loading = false;
       });
-    } catch (error) {
+    } catch (error, stack) {
+      // The context names the action only, never the member's question.
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'asking an AI sermon question',
+      );
       if (!mounted || !_requestGuard.isCurrentRequest(serial)) {
         return;
       }

@@ -106,6 +106,11 @@ App repository 应提供：
 
 认证和权限错误继续走现有 auth/error SDK。
 
+App 的 Study/Sermon AI sheet 在会话恢复失败时显示 `SessionRestoreErrorNotice`
+（重试恢复会话），不显示“需要登录”：会友可能已登录。请求失败时 sheet 用
+`reportUnlessExpected` 上报非 `ApiError` 的失败（如畸形响应的
+`FormatException`）；上报 context 只写操作名，不带问题文本。
+
 `ai_rate_limited` 会返回 `retry-after`、`x-ratelimit-limit`、
 `x-ratelimit-remaining` 和 `x-ratelimit-reset` headers。前端应该提示用户稍后重试，不应在本地绕过或重放请求。
 

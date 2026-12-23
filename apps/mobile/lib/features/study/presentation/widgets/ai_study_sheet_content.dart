@@ -8,6 +8,7 @@ import '../../../../shared/widgets/ai_info_panel.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_markdown_body.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
+import '../../../../shared/widgets/session_restore_error_notice.dart';
 
 class AiStudySheetContent extends StatelessWidget {
   const AiStudySheetContent({
@@ -17,6 +18,7 @@ class AiStudySheetContent extends StatelessWidget {
     required this.reference,
     required this.verseText,
     required this.sessionLoading,
+    required this.sessionRestoreFailed,
     required this.signedIn,
     required this.loading,
     required this.response,
@@ -30,6 +32,10 @@ class AiStudySheetContent extends StatelessWidget {
   final String reference;
   final String verseText;
   final bool sessionLoading;
+
+  /// The stored sign-in could not be loaded: the member may be signed in,
+  /// so the sheet offers to restore it rather than asking to sign in.
+  final bool sessionRestoreFailed;
   final bool signedIn;
   final bool loading;
   final MemberAiStudyResponse? response;
@@ -76,6 +82,8 @@ class AiStudySheetContent extends StatelessWidget {
         const SizedBox(height: 12),
         if (sessionLoading)
           const LinearProgressIndicator()
+        else if (sessionRestoreFailed)
+          const SessionRestoreErrorNotice()
         else if (!signedIn)
           AiInfoPanel(
             icon: Icons.lock_outline,

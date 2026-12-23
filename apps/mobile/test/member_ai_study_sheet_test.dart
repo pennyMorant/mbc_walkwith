@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/ai/member_ai_study_response.dart';
+import 'package:mbc_walkwith/core/api/api_error.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_ai_repository.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';
@@ -20,6 +22,8 @@ import 'package:mbc_walkwith/theme/app_theme.dart';
 import 'member_session_test_support.dart';
 
 void main() {
+  _sheetFailureTests();
+
   testWidgets(
     'Bible study waits for an explicit request and renders Markdown',
     (tester) async {
@@ -176,6 +180,137 @@ void main() {
   });
 }
 
+/// The AI study sheet and the sermon question sheet, each with the
+/// repository it asks overridden to fail with [error].
+final _sheets =
+    <
+      ({
+        String name,
+        String submit,
+        String context,
+        Override Function(Object) failing,
+        Widget sheet,
+      })
+    >[
+      (
+        name: 'Bible study',
+        submit: 'Generate study help',
+        context: 'asking for AI Bible study help',
+        failing: (error) =>
+            aiStudyRepositoryProvider.overrideWithValue(_FailingAiStudy(error)),
+        sheet: const AiStudySheet(
+          book: _romans,
+          chapter: 8,
+          verse: _verse,
+          translation: BibleTranslation.web,
+        ),
+      ),
+      (
+        name: 'Sermon Q&A',
+        submit: 'Ask sermon question',
+        context: 'asking an AI sermon question',
+        failing: (error) => sermonAiRepositoryProvider.overrideWithValue(
+          _FailingSermonAi(error),
+        ),
+        sheet: const SermonAiQuestionSheet(sermon: _sermon),
+      ),
+    ];
+
+void _sheetFailureTests() {
+  for (final sheet in _sheets) {
+    testWidgets('${sheet.name} offers to restore a failed session restore '
+        'instead of asking to sign in', (tester) async {
+      var restores = 0;
+      await tester.pumpWidget(
+        _localizedApp(
+          overrides: [
+            memberSessionOverrideWith(() {
+              restores += 1;
+              if (restores == 1) {
+                throw const StoredSessionUnreadable('device locked');
+              }
+              return _session;
+            }),
+            sheet.failing(const ApiError(message: 'unused')),
+          ],
+          child: sheet.sheet,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sign in required'), findsNothing);
+      expect(
+        find.text('Try again to load your account on this device.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(restores, 2);
+      expect(find.text(sheet.submit), findsOneWidget);
+    });
+
+    testWidgets('${sheet.name} reports an answer the App cannot read, '
+        'without the question', (tester) async {
+      final reporter = LocalAppErrorReporter(logToConsole: false);
+      await tester.pumpWidget(
+        _localizedApp(
+          overrides: [
+            appErrorReporterProvider.overrideWithValue(reporter),
+            memberSessionOverride(_session),
+            sheet.failing(
+              // A new error per sheet: each error object is reported once.
+              FormatException('${sheet.name} response task does not match.'),
+            ),
+          ],
+          child: sheet.sheet,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Why did Ruth stay?');
+      await tester.pump();
+      await tester.tap(find.text(sheet.submit));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('AI provider did not respond. Please try again later.'),
+        findsOneWidget,
+      );
+      expect(reporter.recentReports, hasLength(1));
+      final report = reporter.recentReports.single;
+      expect(report.context, sheet.context);
+      expect(report.toLogString(), isNot(contains('Ruth')));
+    });
+
+    testWidgets('${sheet.name} shows the backend\'s refusal without '
+        'reporting it', (tester) async {
+      final reporter = LocalAppErrorReporter(logToConsole: false);
+      await tester.pumpWidget(
+        _localizedApp(
+          overrides: [
+            appErrorReporterProvider.overrideWithValue(reporter),
+            memberSessionOverride(_session),
+            sheet.failing(
+              const ApiError(
+                message: 'Too many AI requests.',
+                code: 'ai_rate_limited',
+                statusCode: 429,
+              ),
+            ),
+          ],
+          child: sheet.sheet,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(sheet.submit));
+      await tester.pumpAndSettle();
+
+      expect(reporter.recentReports, isEmpty);
+    });
+  }
+}
+
 Widget _localizedApp({
   required List<Override> overrides,
   required Widget child,
@@ -189,6 +324,41 @@ Widget _localizedApp({
       home: Scaffold(body: child),
     ),
   );
+}
+
+class _FailingAiStudy implements AiStudyRepository {
+  _FailingAiStudy(this.error);
+
+  final Object error;
+
+  @override
+  Future<MemberAiStudyResponse> createBibleStudyHelp({
+    required MemberSession session,
+    required BibleBook book,
+    required int chapter,
+    required BibleVerse verse,
+    required BibleTranslation translation,
+    required String locale,
+    required String question,
+  }) async {
+    throw error;
+  }
+}
+
+class _FailingSermonAi implements SermonAiRepository {
+  _FailingSermonAi(this.error);
+
+  final Object error;
+
+  @override
+  Future<MemberAiStudyResponse> askSermonQuestion({
+    required MemberSession session,
+    required Sermon sermon,
+    required String question,
+    required String locale,
+  }) async {
+    throw error;
+  }
 }
 
 class _ImmediateAiStudyRepository implements AiStudyRepository {
