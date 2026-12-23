@@ -312,6 +312,8 @@ forbidden
 not_found
 validation_failed
 rate_limited
+admin_auth_rate_limit_exceeded
+anonymous_write_rate_limit_exceeded
 event_capacity_full
 statement_not_ready
 checkout_session_failed

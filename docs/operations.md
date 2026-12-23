@@ -182,6 +182,40 @@ The Docker manager starts PostgreSQL, runs the same Drizzle Kit migrations as a
 one-shot container, then starts API and Web. It does not modify the native
 systemd units, host PostgreSQL, or host Nginx configuration.
 
+## Rate Limit Env
+
+All limits are in-process fixed windows. They use the client IP that Fastify
+resolves through `TRUST_PROXY`; without the proxy allowlist every request
+behind Nginx shares one IP and one bucket.
+
+```sh
+MEMBER_AUTH_RATE_LIMIT_WINDOW_MS=60000
+MEMBER_AUTH_RATE_LIMIT_PER_WINDOW=10
+ADMIN_AUTH_RATE_LIMIT_WINDOW_MS=900000
+ADMIN_AUTH_RATE_LIMIT_PER_IP=20
+ADMIN_AUTH_REFRESH_RATE_LIMIT_PER_IP=120
+ADMIN_AUTH_RATE_LIMIT_PER_ACCOUNT=10
+ANONYMOUS_WRITE_RATE_LIMIT_WINDOW_MS=60000
+ANONYMOUS_WRITE_RATE_LIMIT_PER_WINDOW=20
+ANONYMOUS_WRITE_RATE_LIMIT_PER_IP=120
+```
+
+- Admin login is limited per IP and per normalized email. A successful login
+  clears that email's counter.
+- Admin refresh has its own per-IP ceiling. Each open Admin Web tab refreshes
+  about once per 15-minute access-token lifetime, so staff sharing one office
+  IP need more room than login. Admin Web keeps the session when refresh is
+  rate limited and signs out only when the refresh session is rejected.
+- Anonymous App writes (sermon progress, reading plans, verse notes, discussion
+  responses, newcomer forms) are limited per `x-external-user-id`
+  installation. Requests without one are limited per IP at the same value.
+  Identified installations behind one IP, such as church Wi-Fi on Sunday, share
+  the higher `ANONYMOUS_WRITE_RATE_LIMIT_PER_IP` ceiling. The App reports sermon
+  progress about every 15 seconds, so the default allows roughly 30 concurrent
+  anonymous listeners per IP.
+- Signed-in member requests are not limited by the anonymous write limiter.
+- Set a limit or window to `0` to disable that limiter.
+
 ## Media Storage Env
 
 Local file storage is supported only for development and automated tests:

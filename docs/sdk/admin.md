@@ -30,6 +30,9 @@ This document covers admin Web API helper structure and admin-facing SDK rules.
   refresh operation. This is required because the Backend rotates the refresh
   token; parallel refresh calls must not replay and revoke the same token family.
   After that operation settles, a later `401` may start a new refresh attempt.
+- Only a `400`, `401`, or `403` refresh response clears the stored session. A
+  rate-limited (`429`) or server-failed refresh keeps the session and surfaces
+  a structured `ApiRequestError` so the administrator can retry.
 - A successful refresh updates one validated local session snapshot, notifies the
   canonical Pinia auth store, and clears role-scoped query cache through the store
   subscription. Auth storage changes from another browser tab follow the same

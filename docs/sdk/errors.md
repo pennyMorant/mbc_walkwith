@@ -82,6 +82,11 @@ Admin auth:
 - `admin_session_invalid`: admin access token is invalid, expired, or revoked.
 - `admin_user_inactive`: admin user is disabled or no longer active.
 - `admin_user_email_conflict`: admin user email already exists.
+- `admin_auth_rate_limit_exceeded`: admin login or refresh exceeded its IP or
+  account window (`429`, category `rate_limited`, `nextAction: retry_later`).
+  `evidence` carries `action`, `dimension`, and `retryAfterSeconds`; the
+  response also sets `Retry-After`. Admin Web keeps the stored session when a
+  refresh is rate limited.
 
 Member auth:
 
@@ -90,6 +95,14 @@ Member auth:
 - `member_session_invalid`: member access token is invalid, expired, or revoked.
 - `member_account_inactive`: member account is disabled or no longer active.
 - `member_email_conflict`: member email already exists.
+
+Anonymous writes:
+
+- `anonymous_write_rate_limit_exceeded`: a write without a member session
+  exceeded its per-installation or shared per-IP window (`429`, category
+  `rate_limited`, `nextAction: retry_later`). `evidence` carries `scope` and
+  `dimension`. Background writes such as sermon progress may drop the report
+  and keep local state.
 
 Clients should use `category` and `nextAction` for generic recovery behavior,
 and use these stable codes only when a feature needs more specific copy or
