@@ -94,8 +94,9 @@ class MemberSessionDio {
     _installInterceptor();
   }
 
-  /// A proxy, firewall or captive portal page instead of the backend.
-  MemberSessionDio.page({required int statusCode, required Object body})
+  /// Answers every request with [body]: a proxy, firewall or captive portal
+  /// page, or a malformed backend answer.
+  MemberSessionDio.answer({required int statusCode, required Object body})
     : _statusCode = statusCode,
       _response = body {
     _installInterceptor();

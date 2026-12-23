@@ -179,7 +179,7 @@ Self profile updates:
 
 - `PATCH /v1/member/profile` has two App SDK owners on `MemberSessionRepository`: `updateProfile()` for the profile form
   and `MemberAppLocaleUpdate.updateAppLocale` (`core/identity/member_app_locale.dart`) for `appLocale` alone.
-- The App may update display name (required: the form refuses a blank one before sending), phone, address, faith/baptism years, joined-church date, emergency contact, and locale.
+- The App may update display name (required: the form refuses a blank one before sending), phone, address, faith/baptism years, joined-church date, and emergency contact name and phone (`MemberProfileField`). The language (`appLocale`) is not a profile form field; it follows the App (see below).
 - A profile save sends only the fields the member changed
   (`Map<MemberProfileField, Object?>`, `core/identity/member_profile_field.dart`);
   the request is partial, so the backend keeps every other field and a save
@@ -208,8 +208,11 @@ Rules:
   coordinator so the session owner and push registration stay in step.
 - Do not store member tokens outside `MemberSessionRepository`.
 - Keep strict auth envelope and status parsing in
-  `MemberSessionResponseParser`; transport and secure persistence remain owned
-  by `MemberSessionRepository`.
+  `MemberSessionResponseParser`, including the `{ data: { member } }` answers
+  of the session check, profile saves and language saves
+  (`memberFromEnvelope`): a malformed answer is a `FormatException`, never a
+  `TypeError`. Transport and secure persistence remain owned by
+  `MemberSessionRepository`.
 - Do not store member profile JSON in SharedPreferences. The cached profile lives in secure storage next to the token.
 - Sign-out revokes the token on the backend when it can and then deletes the
   stored session. When secure storage fails to delete it (for example while

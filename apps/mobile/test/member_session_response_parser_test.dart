@@ -45,6 +45,29 @@ void main() {
     expect(result.codeRequest?.resendAfterSeconds, 60);
   });
 
+  test('reads the member of a session check or profile save', () {
+    expect(
+      parser.memberFromEnvelope({
+        'data': {'member': _memberJson},
+      }).id,
+      'member-1',
+    );
+    for (final response in <Map<String, Object?>>[
+      {},
+      {'data': 'saved'},
+      {'data': <String, Object?>{}},
+      {
+        'data': {'member': null},
+      },
+    ]) {
+      expect(
+        () => parser.memberFromEnvelope(response),
+        throwsFormatException,
+        reason: '$response',
+      );
+    }
+  });
+
   test('rejects an unknown registration state', () {
     expect(
       () => parser.registrationFromEnvelope({

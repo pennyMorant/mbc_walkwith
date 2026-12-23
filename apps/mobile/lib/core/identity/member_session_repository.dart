@@ -185,10 +185,7 @@ class MemberSessionRepository {
         '/member/auth/me',
         accessToken,
       );
-      final data = response['data'] as Map<String, Object?>? ?? const {};
-      final freshProfile = MemberProfile.fromJson(
-        data['member'] as Map<String, Object?>,
-      );
+      final freshProfile = _responseParser.memberFromEnvelope(response);
       if (cached != null &&
           cached.accessToken == accessToken &&
           jsonEncode(cached.member.toJson()) ==
@@ -288,10 +285,9 @@ class MemberSessionRepository {
       memberProfileChangesRequest(changes),
       session.accessToken,
     );
-    final data = response['data'] as Map<String, Object?>? ?? const {};
     final updated = MemberSession(
       accessToken: session.accessToken,
-      member: MemberProfile.fromJson(data['member'] as Map<String, Object?>),
+      member: _responseParser.memberFromEnvelope(response),
     );
     // A sign-out while the profile was saved keeps the member signed out.
     await sessionStore.saveMemberSessionIfStored(updated);

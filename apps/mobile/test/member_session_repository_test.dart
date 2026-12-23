@@ -229,15 +229,17 @@ void main() {
   for (final (name, dio) in [
     (
       'a 401 portal page',
-      () => MemberSessionDio.page(statusCode: 401, body: '<html>Wi-Fi</html>'),
+      () =>
+          MemberSessionDio.answer(statusCode: 401, body: '<html>Wi-Fi</html>'),
     ),
     (
       'a 403 firewall page',
-      () => MemberSessionDio.page(statusCode: 403, body: '<html>Denied</html>'),
+      () =>
+          MemberSessionDio.answer(statusCode: 403, body: '<html>Denied</html>'),
     ),
     (
       'a 403 gateway JSON body',
-      () => MemberSessionDio.page(
+      () => MemberSessionDio.answer(
         statusCode: 403,
         body: const {'message': 'Forbidden'},
       ),
@@ -257,6 +259,26 @@ void main() {
       expect(sessionStore.memberProfileJson, isNotNull);
     });
   }
+
+  test('a session check without a member is a FormatException', () async {
+    final sessionStore = FakeSessionStore()..accessToken = 'member-token';
+    final repository = MemberSessionRepository(
+      apiClient: ApiClient(
+        config: normalConfig,
+        dio: MemberSessionDio.answer(
+          statusCode: 200,
+          body: const {'data': <String, Object?>{}},
+        ).instance,
+      ),
+      sessionStore: sessionStore,
+    );
+
+    await expectLater(
+      repository.verifySession('member-token'),
+      throwsFormatException,
+    );
+    expect(sessionStore.accessToken, 'member-token');
+  });
 
   test(
     'loads the canonical profile when only a secured token exists',

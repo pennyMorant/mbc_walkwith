@@ -8,6 +8,7 @@ import '../diagnostics/unexpected_error_reporting.dart';
 import '../localization/app_content_locale.dart';
 import 'member_debug_session.dart';
 import 'member_session_repository.dart';
+import 'member_session_response_parser.dart';
 import 'stored_member_session.dart';
 
 /// The content locale the signed-in member's `appLocale` should hold: the
@@ -86,10 +87,9 @@ extension MemberAppLocaleUpdate on MemberSessionRepository {
     final response = await apiClient.patchJsonMapWithBearer('/member/profile', {
       'appLocale': appLocale,
     }, session.accessToken);
-    final data = response['data'] as Map<String, Object?>? ?? const {};
     final updated = MemberSession(
       accessToken: session.accessToken,
-      member: MemberProfile.fromJson(data['member'] as Map<String, Object?>),
+      member: const MemberSessionResponseParser().memberFromEnvelope(response),
     );
     await sessionStore.saveMemberSessionIfStored(updated);
     return updated;

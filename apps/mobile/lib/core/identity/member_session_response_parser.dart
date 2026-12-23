@@ -7,6 +7,14 @@ class MemberSessionResponseParser {
     return sessionFromData(_envelopeData(response));
   }
 
+  /// The member of a `{ data: { member } }` answer: the session check
+  /// (`/member/auth/me`) and profile saves (`PATCH /member/profile`).
+  MemberProfile memberFromEnvelope(Map<String, Object?> response) {
+    return MemberProfile.fromJson(
+      _requiredMap(_envelopeData(response), 'member'),
+    );
+  }
+
   MemberSession sessionFromData(Map<String, Object?> data) {
     return MemberSession(
       accessToken: _requiredString(data, 'accessToken'),
@@ -81,7 +89,7 @@ class MemberSessionResponseParser {
 }
 
 Map<String, Object?> _envelopeData(Map<String, Object?> response) {
-  return response['data'] as Map<String, Object?>? ?? const {};
+  return _requiredMap(response, 'data');
 }
 
 Map<String, Object?> _requiredMap(Map<String, Object?> json, String key) {

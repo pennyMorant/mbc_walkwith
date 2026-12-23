@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
+import 'package:mbc_walkwith/core/identity/member_app_locale.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 
 import 'member_session_repository_fakes.dart';
@@ -31,6 +32,39 @@ void main() {
       'baptizedYear': null,
     });
   });
+
+  for (final body in <Object>[
+    const {'data': <String, Object?>{}},
+    const {
+      'data': {'member': 'member-1'},
+    },
+    const {'data': 'saved'},
+  ]) {
+    test('a profile or language save answered with $body is a '
+        'FormatException', () async {
+      final sessionStore = FakeSessionStore()..accessToken = 'member-token';
+      final repository = MemberSessionRepository(
+        apiClient: ApiClient(
+          config: normalConfig,
+          dio: MemberSessionDio.answer(statusCode: 200, body: body).instance,
+        ),
+        sessionStore: sessionStore,
+      );
+      final session = cachedSession('member-token');
+
+      await expectLater(
+        repository.updateProfile(session, {
+          MemberProfileField.displayName: 'Member',
+        }),
+        throwsFormatException,
+      );
+      await expectLater(
+        repository.updateAppLocale(session, 'zh-Hans'),
+        throwsFormatException,
+      );
+      expect(sessionStore.memberProfileJson, isNull);
+    });
+  }
 
   // The profile form refuses a blank name before a save, so the display name
   // is never sent empty or as null.
