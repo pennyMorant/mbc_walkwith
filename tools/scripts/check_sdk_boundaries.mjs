@@ -79,6 +79,34 @@ const platformPackages = [
   "share_plus"
 ];
 
+const presentationRepositoryReads = [
+  {
+    file: "features/giving/presentation/annual_statements_page.dart",
+    provider: "givingRepositoryProvider",
+    reason: "one-shot annual statement export preview"
+  },
+  {
+    file: "features/life/presentation/widgets/newcomer_welcome_sheet.dart",
+    provider: "newcomerRepositoryProvider",
+    reason: "one-shot newcomer welcome submission"
+  },
+  {
+    file: "features/sermons/presentation/widgets/sermon_ai_question_sheet.dart",
+    provider: "sermonAiRepositoryProvider",
+    reason: "one-shot AI answer shown in the sheet"
+  },
+  {
+    file: "features/study/presentation/widgets/ai_study_sheet.dart",
+    provider: "aiStudyRepositoryProvider",
+    reason: "one-shot AI answer shown in the sheet"
+  },
+  {
+    file: "features/study/presentation/bible_reader_page.dart",
+    provider: "readerSettingsRepositoryProvider",
+    reason: "scroll offsets saved by the page's scroll session after dispose"
+  }
+];
+
 function mobileFiles(...segments) {
   return walk(path.join(root, "apps/mobile/lib"), (file) => {
     if (!file.endsWith(".dart") || file.endsWith(".g.dart")) {
@@ -100,6 +128,23 @@ function checkFlutterLayerBoundaries() {
     for (const name of platformPackages) {
       if (source.includes(`package:${name}/`)) {
         errors.push(`${file}: Flutter UI must not import ${name}; use a repository or platform service`);
+      }
+    }
+  }
+
+  // UI reaches repositories through providers and feature actions. The
+  // listed reads are one-shot requests whose result only the open sheet or
+  // page shows, or device preferences handed to a widget-owned session.
+  for (const file of mobileFiles(isFeatureLayer("presentation"), isTopLevel("shared"))) {
+    const source = read(file);
+    for (const match of source.matchAll(/\.(?:read|watch)\(\s*([A-Za-z0-9_]+RepositoryProvider)\b/g)) {
+      const allowed = presentationRepositoryReads.some(
+        (entry) => file.endsWith(entry.file) && entry.provider === match[1]
+      );
+      if (!allowed) {
+        errors.push(
+          `${file}: Flutter UI must not read ${match[1]} directly; add a feature action or provider`
+        );
       }
     }
   }
