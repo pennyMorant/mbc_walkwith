@@ -13,6 +13,8 @@ from eBible.org:
   World English Bible.
 - Chinese Union Version, Simplified, source ID `cmn-cu89s`, Public Domain.
 - Chinese Union Version, Traditional, source ID `cmn-cu89t`, Public Domain.
+- Westminster Leningrad Codex (Hebrew Old Testament), source ID `hebwlc`,
+  from the Westminster Hebrew Institute, Philadelphia, Public Domain.
 
 Source URLs, archive hashes, dates, normalization outputs, and preserved
 copyright pages are recorded under `packages/bible_content/sources/<version>/`.

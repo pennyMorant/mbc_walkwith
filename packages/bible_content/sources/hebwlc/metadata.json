@@ -1,0 +1,28 @@
+{
+  "versionId": "hebwlc",
+  "sourceId": "hebwlc",
+  "name": "Westminster Leningrad Codex",
+  "language": "hbo",
+  "languageName": "Hebrew",
+  "bookSet": "39-book Hebrew Old Testament",
+  "format": "USFM",
+  "sourceProvider": "eBible.org",
+  "sourceUrl": "https://www.ebible.org/Scriptures/details.php?id=hebwlc",
+  "downloadUrl": "https://www.ebible.org/Scriptures/hebwlc_usfm.zip",
+  "sourceFilesDate": "2025-05-03",
+  "rawArchive": {
+    "path": "raw/hebwlc_usfm.zip",
+    "sha256": "628bbee3cca4adafaaaba1078b7e4529605a882163de6bbe5b2d3861ccd15869",
+    "fileCount": 43
+  },
+  "license": {
+    "status": "Public Domain",
+    "localHtml": "licenses/copyright.html",
+    "localSummary": "licenses/license.md"
+  },
+  "normalization": {
+    "tool": "packages/bible_content/tools/import_wlc.py",
+    "books": "normalized/books.json",
+    "verses": "normalized/verses.jsonl"
+  }
+}
