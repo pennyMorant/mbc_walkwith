@@ -95,7 +95,7 @@ export async function registerSermonRoutes(
     "/v1/sermons/:sermonId/progress",
     { preHandler: memberPreHandler },
     async (request, reply) => {
-      enforceAnonymousWriteRateLimit(
+      await enforceAnonymousWriteRateLimit(
         request,
         reply,
         anonymousWriteRateLimiter,

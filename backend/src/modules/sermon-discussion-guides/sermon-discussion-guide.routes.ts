@@ -37,7 +37,7 @@ export async function registerSermonDiscussionGuideRoutes(
     "/v1/sermon-discussion-guides/:guideId/responses",
     { preHandler: memberPreHandler },
     async (request, reply) => {
-      enforceAnonymousWriteRateLimit(
+      await enforceAnonymousWriteRateLimit(
         request,
         reply,
         anonymousWriteRateLimiter,

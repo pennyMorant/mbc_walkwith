@@ -36,37 +36,37 @@ export async function registerMemberAuthRoutes(
   });
 
   app.post("/v1/member/auth/register", async (request, reply) => {
-    enforceRateLimit(request, reply, rateLimiter, "register");
+    await enforceRateLimit(request, reply, rateLimiter, "register");
     const body = memberAuthRegisterRequestSchema.parse(request.body);
     return ok(await authService.register(body, tokenContext(request)));
   });
 
   app.post("/v1/member/auth/login", async (request, reply) => {
-    enforceRateLimit(request, reply, rateLimiter, "login");
+    await enforceRateLimit(request, reply, rateLimiter, "login");
     const body = memberAuthLoginRequestSchema.parse(request.body);
     return ok(await authService.login(body, tokenContext(request)));
   });
 
   app.post("/v1/member/auth/firebase", async (request, reply) => {
-    enforceRateLimit(request, reply, rateLimiter, "firebase");
+    await enforceRateLimit(request, reply, rateLimiter, "firebase");
     const body = memberFirebaseAuthRequestSchema.parse(request.body);
     return ok(await authService.signInWithFirebase(body, tokenContext(request)));
   });
 
   app.post("/v1/member/auth/password-reset/request", async (request, reply) => {
-    enforceRateLimit(request, reply, rateLimiter, "password_reset_request");
+    await enforceRateLimit(request, reply, rateLimiter, "password_reset_request");
     const body = memberPasswordResetRequestSchema.parse(request.body);
     return ok(await authService.requestPasswordReset(body, tokenContext(request)));
   });
 
   app.post("/v1/member/auth/password-reset/confirm", async (request, reply) => {
-    enforceRateLimit(request, reply, rateLimiter, "password_reset_confirm");
+    await enforceRateLimit(request, reply, rateLimiter, "password_reset_confirm");
     const body = memberPasswordResetConfirmRequestSchema.parse(request.body);
     return ok(await authService.confirmPasswordReset(body));
   });
 
   app.post("/v1/member/auth/verify-code", async (request, reply) => {
-    enforceRateLimit(request, reply, rateLimiter, "verify_code");
+    await enforceRateLimit(request, reply, rateLimiter, "verify_code");
     const body = memberAuthVerifyCodeRequestSchema.parse(request.body);
     return ok(await authService.verifyCode(body, tokenContext(request)));
   });
@@ -109,7 +109,7 @@ export async function registerMemberAuthRoutes(
   );
 }
 
-function enforceRateLimit(
+async function enforceRateLimit(
   request: FastifyRequest,
   reply: FastifyReply,
   rateLimiter: MemberAuthRateLimiter,
@@ -117,7 +117,7 @@ function enforceRateLimit(
 ) {
   enforceMemberAuthRateLimit(
     reply,
-    rateLimiter.check(action, request.ip ?? "unknown"),
+    await rateLimiter.check(action, request.ip ?? "unknown"),
     action
   );
 }

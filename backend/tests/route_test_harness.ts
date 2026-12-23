@@ -102,6 +102,7 @@ export const testConfig: AppConfig = {
   nodeEnv: "test",
   host: "127.0.0.1",
   port: 0,
+  trustProxy: false,
   publicApiBaseUrl: "http://localhost:3020/v1",
   adminWebOrigin: "http://localhost:5173",
   publicWebOrigin: "http://localhost:5174",

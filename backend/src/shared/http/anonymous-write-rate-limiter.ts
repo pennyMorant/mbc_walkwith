@@ -3,10 +3,11 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { appError } from "./app-error.js";
 import { externalUserIdFromRequest } from "./external-user-id.js";
 import {
-  BoundedFixedWindowRateLimiter,
+  FixedWindowRateLimiter,
   applyRateLimitHeaders,
   type RateLimitDecision
 } from "./rate-limiter.js";
+import type { RateLimitStore } from "./rate_limit_store.js";
 
 export type AnonymousWriteScope =
   | "bible_verse_note"
@@ -25,55 +26,61 @@ export type AnonymousWriteRateLimiterOptions = {
    * above `limit`.
    */
   ipLimit: number;
-  maxBuckets?: number;
+  store: RateLimitStore;
 };
 
 export type AnonymousWriteDimension = "ip" | "external_user";
 
 export class AnonymousWriteRateLimiter {
-  private readonly unidentifiedIpLimiter: BoundedFixedWindowRateLimiter;
-  private readonly sharedIpLimiter: BoundedFixedWindowRateLimiter;
-  private readonly identityLimiter: BoundedFixedWindowRateLimiter;
+  private readonly unidentifiedIpLimiter: FixedWindowRateLimiter;
+  private readonly sharedIpLimiter: FixedWindowRateLimiter;
+  private readonly identityLimiter: FixedWindowRateLimiter;
 
   constructor(options: AnonymousWriteRateLimiterOptions) {
-    this.unidentifiedIpLimiter = new BoundedFixedWindowRateLimiter({
+    this.unidentifiedIpLimiter = new FixedWindowRateLimiter({
+      namespace: "anonymous_write:ip",
       windowMs: options.windowMs,
       limit: options.limit,
-      maxBuckets: options.maxBuckets
+      store: options.store
     });
-    this.sharedIpLimiter = new BoundedFixedWindowRateLimiter({
+    this.sharedIpLimiter = new FixedWindowRateLimiter({
+      namespace: "anonymous_write:shared_ip",
       windowMs: options.windowMs,
       limit: options.ipLimit,
-      maxBuckets: options.maxBuckets
+      store: options.store
     });
-    this.identityLimiter = new BoundedFixedWindowRateLimiter({
+    this.identityLimiter = new FixedWindowRateLimiter({
+      namespace: "anonymous_write:installation",
       windowMs: options.windowMs,
       limit: options.limit,
-      maxBuckets: options.maxBuckets
+      store: options.store
     });
   }
 
-  check(
+  async check(
     scope: AnonymousWriteScope,
     ipAddress: string,
     externalUserId: string | null,
     nowMs = Date.now()
-  ): { decision: RateLimitDecision; dimension: AnonymousWriteDimension } {
+  ): Promise<{ decision: RateLimitDecision; dimension: AnonymousWriteDimension }> {
     if (!externalUserId) {
       return {
-        decision: this.unidentifiedIpLimiter.check(`${scope}:ip:${ipAddress}`, nowMs),
+        decision: await this.unidentifiedIpLimiter.check(
+          `${scope}:${ipAddress}`,
+          nowMs
+        ),
         dimension: "ip"
       };
     }
-    const idDecision = this.identityLimiter.check(
-      `${scope}:ext:${externalUserId}`,
+    const idDecision = await this.identityLimiter.check(
+      `${scope}:${externalUserId}`,
       nowMs
     );
     if (!idDecision.allowed) {
       return { decision: idDecision, dimension: "external_user" };
     }
-    const ipDecision = this.sharedIpLimiter.check(
-      `${scope}:shared-ip:${ipAddress}`,
+    const ipDecision = await this.sharedIpLimiter.check(
+      `${scope}:${ipAddress}`,
       nowMs
     );
     if (!ipDecision.allowed) {
@@ -85,7 +92,7 @@ export class AnonymousWriteRateLimiter {
   }
 }
 
-export function enforceAnonymousWriteRateLimit(
+export async function enforceAnonymousWriteRateLimit(
   request: FastifyRequest,
   reply: FastifyReply,
   limiter: AnonymousWriteRateLimiter | undefined,
@@ -95,7 +102,7 @@ export function enforceAnonymousWriteRateLimit(
     return;
   }
   const externalUserId = externalUserIdFromRequest(request);
-  const result = limiter.check(
+  const result = await limiter.check(
     scope,
     request.ip ?? "unknown",
     externalUserId

@@ -6,24 +6,27 @@ import { InMemoryGivingRepository } from "../src/modules/giving/in-memory-giving
 import { createStripeGivingProvider } from "../src/modules/giving/stripe-giving.provider.js";
 import { AnonymousWriteRateLimiter } from "../src/shared/http/anonymous-write-rate-limiter.js";
 import { externalUserIdFromRequest } from "../src/shared/http/external-user-id.js";
-import { BoundedFixedWindowRateLimiter } from "../src/shared/http/rate-limiter.js";
+import { FixedWindowRateLimiter } from "../src/shared/http/rate-limiter.js";
+import { InMemoryRateLimitStore } from "../src/shared/http/rate_limit_store.js";
 import { buildTestApp, login, testConfig } from "./route_test_harness.js";
 
 describe("P0 underlying architecture hardening", () => {
-  it("enforces bounded bucket capacity in BoundedFixedWindowRateLimiter", () => {
-    const limiter = new BoundedFixedWindowRateLimiter({
+  it("enforces bounded bucket capacity in the in-memory rate limit store", async () => {
+    const store = new InMemoryRateLimitStore({ maxBuckets: 3 });
+    const limiter = new FixedWindowRateLimiter({
+      namespace: "test",
       windowMs: 60_000,
       limit: 5,
-      maxBuckets: 3
+      store
     });
 
-    limiter.check("k1", 1_000);
-    limiter.check("k2", 1_000);
-    limiter.check("k3", 1_000);
-    expect(limiter.bucketCountForTest()).toBe(3);
+    await limiter.check("k1", 1_000);
+    await limiter.check("k2", 1_000);
+    await limiter.check("k3", 1_000);
+    expect(store.bucketCountForTest()).toBe(3);
 
-    limiter.check("k4", 1_000);
-    expect(limiter.bucketCountForTest()).toBe(3);
+    await limiter.check("k4", 1_000);
+    expect(store.bucketCountForTest()).toBe(3);
   });
 
   it("rate-limits admin login by account and records sanitized failure/rate-limit audits", async () => {
@@ -148,17 +151,18 @@ describe("P0 underlying architecture hardening", () => {
     }
   });
 
-  it("lets many identified guests share one IP up to the shared ceiling", () => {
+  it("lets many identified guests share one IP up to the shared ceiling", async () => {
     const limiter = new AnonymousWriteRateLimiter({
       windowMs: 60_000,
       limit: 2,
-      ipLimit: 5
+      ipLimit: 5,
+      store: new InMemoryRateLimitStore()
     });
     const nowMs = 1_000;
     const ip = "203.0.113.10";
 
     for (let guest = 0; guest < 5; guest += 1) {
-      const result = limiter.check(
+      const result = await limiter.check(
         "sermon_progress",
         ip,
         `ext_shared_wifi_guest_${guest}`,
@@ -167,23 +171,24 @@ describe("P0 underlying architecture hardening", () => {
       expect(result.decision.allowed).toBe(true);
     }
     expect(
-      limiter.check("sermon_progress", ip, "ext_shared_wifi_guest_5", nowMs)
+      await limiter.check("sermon_progress", ip, "ext_shared_wifi_guest_5", nowMs)
     ).toMatchObject({ decision: { allowed: false }, dimension: "ip" });
 
     const perGuest = new AnonymousWriteRateLimiter({
       windowMs: 60_000,
       limit: 2,
-      ipLimit: 100
+      ipLimit: 100,
+      store: new InMemoryRateLimitStore()
     });
-    perGuest.check("newcomer", ip, "ext_single_guest_01", nowMs);
-    perGuest.check("newcomer", ip, "ext_single_guest_01", nowMs);
+    await perGuest.check("newcomer", ip, "ext_single_guest_01", nowMs);
+    await perGuest.check("newcomer", ip, "ext_single_guest_01", nowMs);
     expect(
-      perGuest.check("newcomer", ip, "ext_single_guest_01", nowMs)
+      await perGuest.check("newcomer", ip, "ext_single_guest_01", nowMs)
     ).toMatchObject({ decision: { allowed: false }, dimension: "external_user" });
 
-    perGuest.check("newcomer", ip, null, nowMs);
-    perGuest.check("newcomer", ip, null, nowMs);
-    expect(perGuest.check("newcomer", ip, null, nowMs)).toMatchObject({
+    await perGuest.check("newcomer", ip, null, nowMs);
+    await perGuest.check("newcomer", ip, null, nowMs);
+    expect(await perGuest.check("newcomer", ip, null, nowMs)).toMatchObject({
       decision: { allowed: false },
       dimension: "ip"
     });
@@ -239,7 +244,7 @@ describe("P0 underlying architecture hardening", () => {
       service.handleStripeWebhook(Buffer.from(eventPayload), signature)
     ]);
 
-    expect([first.duplicate, second.duplicate].filter(Boolean)).toHaveLength(1);
+    expect([first, second].filter(isDuplicateWebhook)).toHaveLength(1);
     const updated = await repository.getTransactionById(pending.id);
     expect(updated?.status).toBe("succeeded");
 
@@ -361,6 +366,10 @@ describe("P0 underlying architecture hardening", () => {
     }
   });
 });
+
+function isDuplicateWebhook(result: object) {
+  return "duplicate" in result && result.duplicate === true;
+}
 
 function signStripePayload(payload: string, secret: string): string {
   const timestamp = Math.floor(Date.now() / 1000);

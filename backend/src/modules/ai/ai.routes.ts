@@ -120,7 +120,7 @@ export async function registerAiRoutes(
       });
       enforceAiRateLimit(
         reply,
-        rateLimiter.check("admin", request.adminUser!.id),
+        await rateLimiter.check("admin", request.adminUser!.id),
         "admin"
       );
       const draft = await generateWithAudit({
@@ -145,7 +145,7 @@ export async function registerAiRoutes(
       });
       enforceAiRateLimit(
         reply,
-        rateLimiter.check("member", request.member!.id),
+        await rateLimiter.check("member", request.member!.id),
         "member"
       );
       const draft = await generateWithAudit({

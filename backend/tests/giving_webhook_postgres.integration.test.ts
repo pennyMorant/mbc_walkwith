@@ -45,7 +45,7 @@ describeIfDatabase("Stripe webhook Postgres transactions", () => {
       service.handleStripeWebhook(payload, signature)
     ]);
 
-    expect(results.filter((result) => !result.duplicate)).toHaveLength(1);
+    expect(results.filter((result) => !isDuplicateWebhook(result))).toHaveLength(1);
     const updated = await repository.getTransactionById(transactionId);
     expect(updated?.status).toBe("succeeded");
     expect(await providerEventStatus(repository, payload)).toBe("processed");
@@ -75,13 +75,17 @@ describeIfDatabase("Stripe webhook Postgres transactions", () => {
     expect(await providerEventStatus(repository, payload)).toBe("failed");
 
     const retried = await service.handleStripeWebhook(payload, signature);
-    expect(retried.duplicate).toBeFalsy();
+    expect(isDuplicateWebhook(retried)).toBe(false);
     expect((await repository.getTransactionById(transactionId))?.status).toBe(
       "succeeded"
     );
     expect(await providerEventStatus(repository, payload)).toBe("processed");
   });
 });
+
+function isDuplicateWebhook(result: object) {
+  return "duplicate" in result && result.duplicate === true;
+}
 
 function stripeProvider() {
   return createStripeGivingProvider({

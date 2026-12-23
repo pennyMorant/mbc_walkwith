@@ -24,7 +24,7 @@ export async function registerNewcomerRoutes(
   anonymousWriteRateLimiter?: AnonymousWriteRateLimiter
 ) {
   app.post("/v1/newcomers", async (request, reply) => {
-    enforceAnonymousWriteRateLimit(
+    await enforceAnonymousWriteRateLimit(
       request,
       reply,
       anonymousWriteRateLimiter,

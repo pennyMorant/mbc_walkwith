@@ -51,7 +51,7 @@ export async function registerBibleVerseNoteRoutes(
     "/v1/bible/verse-notes",
     { preHandler: optionalMember(memberAuthService) },
     async (request, reply) => {
-      enforceAnonymousWriteRateLimit(
+      await enforceAnonymousWriteRateLimit(
         request,
         reply,
         anonymousWriteRateLimiter,
@@ -69,7 +69,7 @@ export async function registerBibleVerseNoteRoutes(
     "/v1/bible/verse-notes/:noteId",
     { preHandler: optionalMember(memberAuthService) },
     async (request, reply) => {
-      enforceAnonymousWriteRateLimit(
+      await enforceAnonymousWriteRateLimit(
         request,
         reply,
         anonymousWriteRateLimiter,
@@ -86,7 +86,7 @@ export async function registerBibleVerseNoteRoutes(
     "/v1/bible/verse-notes/:noteId",
     { preHandler: optionalMember(memberAuthService) },
     async (request, reply) => {
-      enforceAnonymousWriteRateLimit(
+      await enforceAnonymousWriteRateLimit(
         request,
         reply,
         anonymousWriteRateLimiter,

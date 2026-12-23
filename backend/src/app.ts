@@ -120,6 +120,8 @@ import { PostgresSettingsRepository } from "./modules/settings/postgres-settings
 import { SettingsService } from "./modules/settings/settings.service.js";
 import { PublicLandingMediaUsageProvider } from "./modules/public/public_landing_media_usage.provider.js";
 import { AnonymousWriteRateLimiter } from "./shared/http/anonymous-write-rate-limiter.js";
+import { PostgresRateLimitStore } from "./shared/http/postgres_rate_limit_store.js";
+import { InMemoryRateLimitStore } from "./shared/http/rate_limit_store.js";
 import { registerErrorHandler } from "./shared/http/error-handler.js";
 
 export async function buildApp(config: AppConfig) {
@@ -153,6 +155,15 @@ export async function buildApp(config: AppConfig) {
       await managedDb.close();
     });
   }
+  // One counter store for every limiter, shared by all API processes in
+  // Postgres mode. The in-memory store is per process and used only without a
+  // database (mock-data mode and route tests).
+  const rateLimitStore = db
+    ? new PostgresRateLimitStore(db, {
+        onPruneError: (error) =>
+          app.log.warn({ err: error }, "rate limit bucket cleanup failed")
+      })
+    : new InMemoryRateLimitStore();
   const sermonAudioCleanupRepository = db
     ? new PostgresSermonAudioCleanupRepository(db)
     : new InMemorySermonAudioCleanupRepository();
@@ -184,7 +195,8 @@ export async function buildApp(config: AppConfig) {
     windowMs: config.adminAuthRateLimitWindowMs ?? 900_000,
     ipLimit: config.adminAuthRateLimitPerIp ?? 20,
     refreshIpLimit: config.adminAuthRefreshRateLimitPerIp ?? 120,
-    accountLimit: config.adminAuthRateLimitPerAccount ?? 10
+    accountLimit: config.adminAuthRateLimitPerAccount ?? 10,
+    store: rateLimitStore
   });
   const auditRepository = db
     ? new PostgresAuditRepository(db)
@@ -197,7 +209,8 @@ export async function buildApp(config: AppConfig) {
   const aiRateLimiter = new AiRateLimiter({
     windowMs: config.aiRateLimitWindowMs,
     adminLimit: config.aiAdminRateLimitPerWindow,
-    memberLimit: config.aiMemberRateLimitPerWindow
+    memberLimit: config.aiMemberRateLimitPerWindow,
+    store: rateLimitStore
   });
   const bibleKnowledgeRepository = db
     ? new PostgresBibleKnowledgeRepository(db)
@@ -396,12 +409,14 @@ export async function buildApp(config: AppConfig) {
   );
   const memberAuthRateLimiter = new MemberAuthRateLimiter({
     windowMs: config.memberAuthRateLimitWindowMs,
-    limit: config.memberAuthRateLimitPerWindow
+    limit: config.memberAuthRateLimitPerWindow,
+    store: rateLimitStore
   });
   const anonymousWriteRateLimiter = new AnonymousWriteRateLimiter({
     windowMs: config.anonymousWriteRateLimitWindowMs ?? 60_000,
     limit: config.anonymousWriteRateLimitPerWindow ?? 20,
-    ipLimit: config.anonymousWriteRateLimitPerIp ?? 120
+    ipLimit: config.anonymousWriteRateLimitPerIp ?? 120,
+    store: rateLimitStore
   });
   const pushRepository = db
     ? new PostgresPushRepository(db)

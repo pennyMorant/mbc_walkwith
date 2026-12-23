@@ -1,3 +1,5 @@
+import type { RateLimitStore } from "./rate_limit_store.js";
+
 export type RateLimitDecision = {
   allowed: boolean;
   limit: number;
@@ -6,106 +8,57 @@ export type RateLimitDecision = {
   retryAfterSeconds: number;
 };
 
-export type BoundedRateLimiterOptions = {
+export type FixedWindowRateLimiterOptions = {
+  /** Prefix that keeps this limiter's keys apart from every other limiter in the shared store. */
+  namespace: string;
   windowMs: number;
   limit: number;
-  maxBuckets?: number | undefined;
+  store: RateLimitStore;
 };
 
-type RateLimitBucket = {
-  count: number;
-  resetAtMs: number;
-};
+/**
+ * Fixed-window limiter whose counters live in a {@link RateLimitStore}, so the
+ * same limit holds across every API process that shares the store.
+ */
+export class FixedWindowRateLimiter {
+  constructor(private readonly options: FixedWindowRateLimiterOptions) {}
 
-const defaultMaxBuckets = 10_000;
-
-export class BoundedFixedWindowRateLimiter {
-  private readonly buckets = new Map<string, RateLimitBucket>();
-  private readonly maxBuckets: number;
-  private lastPrunedAtMs = 0;
-
-  constructor(private readonly options: BoundedRateLimiterOptions) {
-    this.maxBuckets = Math.max(options.maxBuckets ?? defaultMaxBuckets, 1);
-  }
-
-  check(key: string, nowMs = Date.now()): RateLimitDecision {
-    const { limit, windowMs } = this.options;
+  async check(key: string, nowMs = Date.now()): Promise<RateLimitDecision> {
+    const { limit, windowMs, store } = this.options;
     if (limit <= 0 || windowMs <= 0) {
       return unlimitedDecision(nowMs, Math.max(windowMs, 0));
     }
 
-    this.pruneExpiredBuckets(nowMs, windowMs);
-    const bucket = this.currentBucket(key, nowMs, windowMs);
-    if (bucket.count >= limit) {
+    const { count, resetAtMs } = await store.consume(
+      this.storeKey(key),
+      { limit, windowMs },
+      nowMs
+    );
+    const resetAt = new Date(resetAtMs).toISOString();
+    if (count > limit) {
       return {
         allowed: false,
         limit,
         remaining: 0,
-        resetAt: new Date(bucket.resetAtMs).toISOString(),
-        retryAfterSeconds: retryAfterSeconds(bucket.resetAtMs, nowMs)
+        resetAt,
+        retryAfterSeconds: retryAfterSeconds(resetAtMs, nowMs)
       };
     }
-
-    bucket.count += 1;
     return {
       allowed: true,
       limit,
-      remaining: Math.max(limit - bucket.count, 0),
-      resetAt: new Date(bucket.resetAtMs).toISOString(),
+      remaining: Math.max(limit - count, 0),
+      resetAt,
       retryAfterSeconds: 0
     };
   }
 
-  reset(key: string) {
-    this.buckets.delete(key);
+  async reset(key: string) {
+    await this.options.store.reset(this.storeKey(key));
   }
 
-  bucketCountForTest(): number {
-    return this.buckets.size;
-  }
-
-  private currentBucket(
-    key: string,
-    nowMs: number,
-    windowMs: number
-  ): RateLimitBucket {
-    const existing = this.buckets.get(key);
-    if (existing && existing.resetAtMs > nowMs) {
-      return existing;
-    }
-    if (existing) {
-      this.buckets.delete(key);
-    }
-
-    if (this.buckets.size >= this.maxBuckets) {
-      this.pruneExpiredBuckets(nowMs, 0);
-    }
-    while (this.buckets.size >= this.maxBuckets) {
-      const oldestKey = this.buckets.keys().next().value;
-      if (oldestKey === undefined) {
-        break;
-      }
-      this.buckets.delete(oldestKey);
-    }
-
-    const bucket: RateLimitBucket = {
-      count: 0,
-      resetAtMs: nowMs + windowMs
-    };
-    this.buckets.set(key, bucket);
-    return bucket;
-  }
-
-  private pruneExpiredBuckets(nowMs: number, minIntervalMs: number) {
-    if (minIntervalMs > 0 && nowMs - this.lastPrunedAtMs < minIntervalMs) {
-      return;
-    }
-    this.lastPrunedAtMs = nowMs;
-    for (const [key, bucket] of this.buckets) {
-      if (bucket.resetAtMs <= nowMs) {
-        this.buckets.delete(key);
-      }
-    }
+  private storeKey(key: string) {
+    return `${this.options.namespace}:${key}`;
   }
 }
 

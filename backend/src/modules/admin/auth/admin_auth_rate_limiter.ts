@@ -1,8 +1,9 @@
 import {
-  BoundedFixedWindowRateLimiter,
+  FixedWindowRateLimiter,
   applyRateLimitHeaders,
   type RateLimitDecision
 } from "../../../shared/http/rate-limiter.js";
+import type { RateLimitStore } from "../../../shared/http/rate_limit_store.js";
 import { adminAuthRateLimitExceeded } from "./admin-auth-errors.js";
 
 export type AdminAuthRateLimitAction = "login" | "refresh";
@@ -13,7 +14,7 @@ export type AdminAuthRateLimiterOptions = {
   ipLimit: number;
   refreshIpLimit: number;
   accountLimit: number;
-  maxBuckets?: number;
+  store: RateLimitStore;
 };
 
 export type AdminAuthRateLimitCheck = {
@@ -22,64 +23,64 @@ export type AdminAuthRateLimitCheck = {
 };
 
 export class AdminAuthRateLimiter {
-  private readonly ipLimiter: BoundedFixedWindowRateLimiter;
-  private readonly refreshIpLimiter: BoundedFixedWindowRateLimiter;
-  private readonly accountLimiter: BoundedFixedWindowRateLimiter;
+  private readonly ipLimiter: FixedWindowRateLimiter;
+  private readonly refreshIpLimiter: FixedWindowRateLimiter;
+  private readonly accountLimiter: FixedWindowRateLimiter;
 
   constructor(options: AdminAuthRateLimiterOptions) {
-    this.ipLimiter = new BoundedFixedWindowRateLimiter({
+    this.ipLimiter = new FixedWindowRateLimiter({
+      namespace: "admin_auth:ip",
       windowMs: options.windowMs,
       limit: options.ipLimit,
-      maxBuckets: options.maxBuckets
+      store: options.store
     });
     // Refresh runs about once per access-token lifetime for every open admin
     // tab, so staff sharing one office IP need a higher ceiling than login.
-    this.refreshIpLimiter = new BoundedFixedWindowRateLimiter({
+    this.refreshIpLimiter = new FixedWindowRateLimiter({
+      namespace: "admin_auth:refresh_ip",
       windowMs: options.windowMs,
       limit: options.refreshIpLimit,
-      maxBuckets: options.maxBuckets
+      store: options.store
     });
-    this.accountLimiter = new BoundedFixedWindowRateLimiter({
+    this.accountLimiter = new FixedWindowRateLimiter({
+      namespace: "admin_auth:account",
       windowMs: options.windowMs,
       limit: options.accountLimit,
-      maxBuckets: options.maxBuckets
+      store: options.store
     });
   }
 
-  checkIp(
+  async checkIp(
     action: AdminAuthRateLimitAction,
     ipAddress: string,
     nowMs = Date.now()
-  ): AdminAuthRateLimitCheck {
+  ): Promise<AdminAuthRateLimitCheck> {
     const limiter = action === "refresh" ? this.refreshIpLimiter : this.ipLimiter;
     return {
       dimension: "ip",
-      decision: limiter.check(`${action}:ip:${ipAddress}`, nowMs)
+      decision: await limiter.check(`${action}:${ipAddress}`, nowMs)
     };
   }
 
-  checkAccount(
+  async checkAccount(
     action: AdminAuthRateLimitAction,
     email: string,
     nowMs = Date.now()
-  ): AdminAuthRateLimitCheck {
+  ): Promise<AdminAuthRateLimitCheck> {
     return {
       dimension: "account",
-      decision: this.accountLimiter.check(
-        accountKey(action, email),
-        nowMs
-      )
+      decision: await this.accountLimiter.check(accountKey(action, email), nowMs)
     };
   }
 
   /** Clears the account counter after a successful sign-in. */
-  resetAccount(action: AdminAuthRateLimitAction, email: string) {
-    this.accountLimiter.reset(accountKey(action, email));
+  async resetAccount(action: AdminAuthRateLimitAction, email: string) {
+    await this.accountLimiter.reset(accountKey(action, email));
   }
 }
 
 function accountKey(action: AdminAuthRateLimitAction, email: string) {
-  return `${action}:account:${email.trim().toLowerCase()}`;
+  return `${action}:${email.trim().toLowerCase()}`;
 }
 
 /** Picks the check that should drive headers: a denial first, else the lowest remaining. */

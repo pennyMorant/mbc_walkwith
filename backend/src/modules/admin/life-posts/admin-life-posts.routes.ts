@@ -72,7 +72,7 @@ export async function registerAdminLifePostRoutes(
       await aiManagementService.assertBudgetForTask("content_translation", {
         inputCharacters: (input.title?.length ?? 0) + (input.body?.length ?? 0)
       });
-      enforceAiRateLimit(reply, aiRateLimiter.check("admin", request.adminUser!.id), "admin");
+      enforceAiRateLimit(reply, await aiRateLimiter.check("admin", request.adminUser!.id), "admin");
       try {
         const translated = await aiService.translateContent(input.targetLocale, {
           ...(input.title ? { title: input.title } : {}),

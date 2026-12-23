@@ -60,7 +60,7 @@ export async function registerReadingPlanRoutes(
     "/v1/reading-plans/:planId/assignments",
     { preHandler: memberPreHandler },
     async (request, reply) => {
-      enforceAnonymousWriteRateLimit(
+      await enforceAnonymousWriteRateLimit(
         request,
         reply,
         anonymousWriteRateLimiter,
@@ -108,7 +108,7 @@ export async function registerReadingPlanRoutes(
     "/v1/reading-plans/assignments/:assignmentId/status",
     { preHandler: memberPreHandler },
     async (request, reply) => {
-      enforceAnonymousWriteRateLimit(
+      await enforceAnonymousWriteRateLimit(
         request,
         reply,
         anonymousWriteRateLimiter,
@@ -132,7 +132,7 @@ export async function registerReadingPlanRoutes(
     "/v1/reading-plans/assignments/:assignmentId/days/:dayId",
     { preHandler: memberPreHandler },
     async (request, reply) => {
-      enforceAnonymousWriteRateLimit(
+      await enforceAnonymousWriteRateLimit(
         request,
         reply,
         anonymousWriteRateLimiter,

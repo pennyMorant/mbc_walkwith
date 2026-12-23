@@ -50,7 +50,7 @@ export async function registerContentLocalizationRoutes(app: FastifyInstance, se
       ),
       providerCalls: contentTranslationChunkCount(source!.sourceFields)
     });
-    enforceAiRateLimit(reply, rateLimiter.check("admin", request.adminUser!.id), "admin");
+    enforceAiRateLimit(reply, await rateLimiter.check("admin", request.adminUser!.id), "admin");
     const localized = await translationService.generate({
       resourceType: params.resourceType,
       resourceId: params.resourceId,

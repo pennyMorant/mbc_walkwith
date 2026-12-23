@@ -33,7 +33,7 @@ export async function registerAdminAuthRoutes(
   app.post("/v1/admin/auth/login", async (request, reply) => {
     const context = tokenContext(request);
     const ipKey = context.ipAddress ?? "unknown";
-    const ipCheck = rateLimiter.checkIp("login", ipKey);
+    const ipCheck = await rateLimiter.checkIp("login", ipKey);
     if (!ipCheck.decision.allowed) {
       await recordAdminAuthAudit(request, auditService, "admin.auth.login_rate_limited", {
         dimension: ipCheck.dimension,
@@ -44,7 +44,7 @@ export async function registerAdminAuthRoutes(
     }
 
     const body = adminLoginRequestSchema.parse(request.body);
-    const accountCheck = rateLimiter.checkAccount("login", body.email);
+    const accountCheck = await rateLimiter.checkAccount("login", body.email);
     if (!accountCheck.decision.allowed) {
       await recordAdminAuthAudit(request, auditService, "admin.auth.login_rate_limited", {
         dimension: accountCheck.dimension,
@@ -61,7 +61,7 @@ export async function registerAdminAuthRoutes(
 
     try {
       const session = await authService.login(body, context);
-      rateLimiter.resetAccount("login", body.email);
+      await rateLimiter.resetAccount("login", body.email);
       setRefreshCookie(reply, session.refreshToken, authService.isProduction);
       return ok(session);
     } catch (error) {
@@ -77,7 +77,7 @@ export async function registerAdminAuthRoutes(
 
   app.post("/v1/admin/auth/refresh", async (request, reply) => {
     const context = tokenContext(request);
-    const ipCheck = rateLimiter.checkIp(
+    const ipCheck = await rateLimiter.checkIp(
       "refresh",
       context.ipAddress ?? "unknown"
     );
