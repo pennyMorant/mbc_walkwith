@@ -53,7 +53,7 @@ class SharedVerseNoteCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            formatDateOnly(context, note.createdAt),
+                            formatDateOnly(context, note.createdAt.toLocal()),
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: colorScheme.onSurfaceVariant),
                           ),

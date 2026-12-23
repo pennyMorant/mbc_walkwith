@@ -1,6 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 
+/// The calendar day of [value] as it stands. Pass an instant from the API
+/// `.toLocal()` so it shows the member's own day; a calendar date parsed
+/// from `YYYY-MM-DD` is already local midnight and must not be shifted.
 String formatDateOnly(BuildContext context, DateTime value) {
   return DateFormat.yMMMd(_localeTag(context)).format(value);
 }

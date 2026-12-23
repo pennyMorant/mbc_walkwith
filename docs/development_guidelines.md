@@ -1348,7 +1348,10 @@ Good reusable boundaries:
 - Database access.
 - Repository interfaces.
 - Loading/error/empty UI states.
-- Date, duration, and money formatters.
+- Date, duration, and money formatters. `formatDateOnly` shows the day of
+  the value it gets: an API instant (parsed as UTC) goes in `.toLocal()` so
+  the member sees their own calendar day; a `YYYY-MM-DD` calendar date is
+  already local midnight and goes in unshifted.
 - App route names and route builders.
 - Section headers, info pills, list cards, bottom sheets.
 

@@ -30,7 +30,8 @@ class ReadingPlanAssignmentCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     final progress = ref.watch(readingPlanProgressProvider(assignment));
-    final eventDate = assignment.endedAt ?? assignment.startedAt;
+    // An instant: shown on the member's own calendar day.
+    final eventDate = (assignment.endedAt ?? assignment.startedAt)?.toLocal();
 
     return Card(
       clipBehavior: Clip.antiAlias,

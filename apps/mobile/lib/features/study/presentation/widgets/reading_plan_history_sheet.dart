@@ -112,7 +112,7 @@ class _HistoryContent extends StatelessWidget {
                   if (assignment.endedAt != null)
                     AppChip(
                       label: l10n.readingPlanEndedOn(
-                        formatDateOnly(context, assignment.endedAt!),
+                        formatDateOnly(context, assignment.endedAt!.toLocal()),
                       ),
                     ),
                 ],
