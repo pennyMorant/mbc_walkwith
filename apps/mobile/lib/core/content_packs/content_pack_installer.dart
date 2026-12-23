@@ -6,11 +6,6 @@ import 'package:path/path.dart' as p;
 
 import 'content_pack_models.dart';
 
-typedef PackChecksumVerifier = bool Function(
-  List<int> compressedBytes,
-  String expectedSha256,
-);
-
 class ContentPackException implements Exception {
   const ContentPackException(this.message);
 
@@ -28,24 +23,17 @@ class ContentPackInstaller {
     required AssetBundle assetBundle,
     required Dio dio,
     required Directory rootDirectory,
-    PackChecksumVerifier? checksumVerifier,
   }) : _assetBundle = assetBundle,
        _dio = dio,
-       _rootDirectory = rootDirectory,
-       _checksumVerifier = checksumVerifier;
+       _rootDirectory = rootDirectory;
 
   final AssetBundle _assetBundle;
   final Dio _dio;
   final Directory _rootDirectory;
-  final PackChecksumVerifier? _checksumVerifier;
 
   /// Installs [descriptor] at [target] from its bundled asset or the first
-  /// download mirror that answers, after checking its checksum and header.
-  Future<File> install(
-    ContentPackDescriptor descriptor,
-    File target, {
-    void Function(int received, int total)? onDownloadProgress,
-  }) async {
+  /// download mirror that answers, after checking its SQLite header.
+  Future<File> install(ContentPackDescriptor descriptor, File target) async {
     await target.parent.create(recursive: true);
 
     final List<int> compressedBytes;
@@ -56,22 +44,10 @@ class ContentPackInstaller {
         byteData.lengthInBytes,
       );
     } else if (descriptor.isDownloadable) {
-      compressedBytes = await _downloadWithFallback(
-        descriptor.downloadUrls,
-        onDownloadProgress: onDownloadProgress,
-      );
+      compressedBytes = await _downloadWithFallback(descriptor.downloadUrls);
     } else {
       throw ContentPackException(
         'Pack ${descriptor.packId} has neither a bundled asset nor download URLs.',
-      );
-    }
-
-    if (descriptor.sha256 != null &&
-        descriptor.sha256!.isNotEmpty &&
-        _checksumVerifier != null &&
-        !_checksumVerifier(compressedBytes, descriptor.sha256!)) {
-      throw ContentPackException(
-        'Checksum verification failed for pack ${descriptor.packId}.',
       );
     }
 
@@ -95,17 +71,13 @@ class ContentPackInstaller {
     return target;
   }
 
-  Future<List<int>> _downloadWithFallback(
-    List<String> urls, {
-    void Function(int received, int total)? onDownloadProgress,
-  }) async {
+  Future<List<int>> _downloadWithFallback(List<String> urls) async {
     Object? lastError;
     for (final url in urls) {
       try {
         final response = await _dio.get<List<int>>(
           url,
           options: Options(responseType: ResponseType.bytes),
-          onReceiveProgress: onDownloadProgress,
         );
         final data = response.data;
         if (data != null && data.isNotEmpty) {
@@ -124,7 +96,7 @@ class ContentPackInstaller {
     ContentPackDescriptor descriptor, {
     required String keepFileName,
   }) async {
-    final dir = await kindDirectory(descriptor.kind);
+    final dir = _kindDirectory(descriptor.kind);
     if (!await dir.exists()) {
       return;
     }
@@ -135,22 +107,23 @@ class ContentPackInstaller {
         if (name.startsWith(prefix) && name != keepFileName) {
           try {
             await entity.delete();
-          } catch (_) {
-            // Ignore cleanup errors for stale files.
+          } on FileSystemException {
+            // The new version is installed; a stale file that stays behind
+            // only takes space and is tried again after the next install.
           }
         }
       }
     }
   }
 
-  Future<Directory> kindDirectory(ContentPackKind kind) async {
+  Directory _kindDirectory(ContentPackKind kind) {
     return Directory(
       p.join(_rootDirectory.path, 'content_packs', kind.storageValue),
     );
   }
 
-  Future<File> packFile(ContentPackDescriptor descriptor) async {
-    final dir = await kindDirectory(descriptor.kind);
+  File packFile(ContentPackDescriptor descriptor) {
+    final dir = _kindDirectory(descriptor.kind);
     final safeVersion = descriptor.version.replaceAll(
       RegExp(r'[^a-zA-Z0-9._-]'),
       '_',
@@ -171,7 +144,8 @@ class ContentPackInstaller {
       } finally {
         await raf.close();
       }
-    } catch (_) {
+    } on FileSystemException {
+      // A file that cannot be read is not a usable pack; it is reinstalled.
       return false;
     }
   }

@@ -4,15 +4,13 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
-import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart' as sqflite;
 
 import '../diagnostics/app_error_reporter.dart';
 import 'content_pack_installer.dart';
 import 'content_pack_models.dart';
 
-export 'content_pack_installer.dart'
-    show ContentPackException, PackChecksumVerifier;
+export 'content_pack_installer.dart' show ContentPackException;
 
 typedef ReadOnlyDatabaseOpener = Future<sqflite.Database> Function(String path);
 
@@ -24,28 +22,24 @@ class ContentPackManager {
     AssetBundle? assetBundle,
     Dio? dio,
     ReadOnlyDatabaseOpener? databaseOpener,
-    PackChecksumVerifier? checksumVerifier,
-    this.bundledManifestAssetPath = 'assets/bible_packs/manifest.json',
     this.maxOpenConnections = 4,
   }) : _errorReporter = errorReporter,
        _assetBundle = assetBundle ?? rootBundle,
-       _dio = dio ?? Dio(),
        _databaseOpener = databaseOpener ?? sqflite.openReadOnlyDatabase {
     _installer = ContentPackInstaller(
       assetBundle: _assetBundle,
-      dio: _dio,
+      dio: dio ?? Dio(),
       rootDirectory: rootDirectory,
-      checksumVerifier: checksumVerifier,
     );
   }
 
   final AppErrorReporter _errorReporter;
   final AssetBundle _assetBundle;
-  final Dio _dio;
   final ReadOnlyDatabaseOpener _databaseOpener;
   late final ContentPackInstaller _installer;
-  final String bundledManifestAssetPath;
   final int maxOpenConnections;
+
+  static const _bundledManifestAssetPath = 'assets/bible_packs/manifest.json';
 
   final LinkedHashMap<String, sqflite.Database> _openPool =
       LinkedHashMap<String, sqflite.Database>();
@@ -59,13 +53,13 @@ class ContentPackManager {
   /// missing or broken one is a build defect: it is reported once and every
   /// lookup fails with the same [ContentPackException], instead of the cause
   /// being swallowed and the Bible finding no packs.
-  Future<void> ensureManifestLoaded() {
+  Future<void> _ensureManifestLoaded() {
     return _manifestLoad ??= _loadBundledManifest();
   }
 
   Future<void> _loadBundledManifest() async {
     try {
-      final raw = await _assetBundle.loadString(bundledManifestAssetPath);
+      final raw = await _assetBundle.loadString(_bundledManifestAssetPath);
       final decoded = jsonDecode(raw);
       if (decoded is! Map) {
         throw const FormatException('The manifest is not a JSON object.');
@@ -82,14 +76,10 @@ class ContentPackManager {
         context: 'loading the bundled content pack manifest',
       );
       throw ContentPackException(
-        'The bundled content pack manifest $bundledManifestAssetPath '
+        'The bundled content pack manifest $_bundledManifestAssetPath '
         'could not be loaded.',
       );
     }
-  }
-
-  void registerDescriptor(ContentPackDescriptor descriptor) {
-    _descriptors[descriptor.packId] = descriptor;
   }
 
   void _registerManifest(ContentPackManifest manifest) {
@@ -98,38 +88,8 @@ class ContentPackManager {
     }
   }
 
-  Future<void> refreshRemoteManifest(List<String> manifestUrls) async {
-    await ensureManifestLoaded();
-    for (final url in manifestUrls) {
-      try {
-        final response = await _dio.get<Object?>(url);
-        final data = response.data;
-        if (data is String) {
-          final decoded = jsonDecode(data);
-          if (decoded is Map) {
-            _registerManifest(
-              ContentPackManifest.fromJson(
-                decoded.map((k, v) => MapEntry(k.toString(), v)),
-              ),
-            );
-            return;
-          }
-        } else if (data is Map) {
-          _registerManifest(
-            ContentPackManifest.fromJson(
-              data.map((k, v) => MapEntry(k.toString(), v)),
-            ),
-          );
-          return;
-        }
-      } catch (_) {
-        // Try next mirror URL.
-      }
-    }
-  }
-
   Future<List<ContentPackDescriptor>> listPacks({ContentPackKind? kind}) async {
-    await ensureManifestLoaded();
+    await _ensureManifestLoaded();
     final values = _descriptors.values;
     if (kind == null) {
       return values.toList(growable: false);
@@ -138,30 +98,18 @@ class ContentPackManager {
   }
 
   Future<ContentPackDescriptor?> getDescriptor(String packId) async {
-    await ensureManifestLoaded();
+    await _ensureManifestLoaded();
     return _descriptors[packId];
   }
 
-  Future<bool> isInstalled(String packId) async {
-    final descriptor = await getDescriptor(packId);
-    if (descriptor == null) {
-      return false;
-    }
-    final target = await _installer.packFile(descriptor);
-    return target.exists();
-  }
-
-  Future<File> ensureInstalled(
-    String packId, {
-    void Function(int received, int total)? onDownloadProgress,
-  }) async {
-    await ensureManifestLoaded();
+  Future<File> ensureInstalled(String packId) async {
+    await _ensureManifestLoaded();
     final descriptor = _descriptors[packId];
     if (descriptor == null) {
       throw ContentPackException('Unknown content pack: $packId');
     }
 
-    final target = await _installer.packFile(descriptor);
+    final target = _installer.packFile(descriptor);
     if (await target.exists() && await _installer.hasValidDatabase(target)) {
       return target;
     }
@@ -171,11 +119,7 @@ class ContentPackManager {
       return existingJob;
     }
 
-    final job = _installer.install(
-      descriptor,
-      target,
-      onDownloadProgress: onDownloadProgress,
-    );
+    final job = _installer.install(descriptor, target);
     _inFlightInstalls[packId] = job;
     try {
       return await job;
@@ -206,27 +150,6 @@ class ContentPackManager {
     }
 
     return db;
-  }
-
-  Future<void> uninstallPack(String packId) async {
-    final openDb = _openPool.remove(packId);
-    if (openDb != null && openDb.isOpen) {
-      await openDb.close();
-    }
-    final descriptor = await getDescriptor(packId);
-    if (descriptor == null) {
-      return;
-    }
-    final dir = await _installer.kindDirectory(descriptor.kind);
-    if (!await dir.exists()) {
-      return;
-    }
-    final prefix = '${descriptor.packId}_v';
-    await for (final entity in dir.list()) {
-      if (entity is File && p.basename(entity.path).startsWith(prefix)) {
-        await entity.delete();
-      }
-    }
   }
 
   Future<void> closeAll() async {

@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../diagnostics/app_error_reporter.dart';
 import '../storage/application_directories.dart';
 import 'content_pack_manager.dart';
-import 'content_pack_models.dart';
 
 final contentPackManagerProvider = Provider<ContentPackManager>((ref) {
   final manager = ContentPackManager(
@@ -19,10 +18,3 @@ final contentPackManagerProvider = Provider<ContentPackManager>((ref) {
   });
   return manager;
 });
-
-final biblePackDescriptorsProvider =
-    FutureProvider<List<ContentPackDescriptor>>((ref) {
-      return ref
-          .watch(contentPackManagerProvider)
-          .listPacks(kind: ContentPackKind.bibleText);
-    });

@@ -1,6 +1,3 @@
-import 'dart:convert';
-import 'dart:ui';
-
 enum ContentPackKind {
   bibleText('bible_text'),
   knowledge('knowledge'),
@@ -39,15 +36,8 @@ enum ContentPackScope {
 }
 
 enum ContentTextDirection {
-  ltr('ltr'),
-  rtl('rtl');
-
-  const ContentTextDirection(this.storageValue);
-
-  final String storageValue;
-
-  TextDirection get uiDirection =>
-      this == ContentTextDirection.rtl ? TextDirection.rtl : TextDirection.ltr;
+  ltr,
+  rtl;
 
   static ContentTextDirection fromStorage(String? value) {
     return value == 'rtl'
@@ -57,63 +47,19 @@ enum ContentTextDirection {
 }
 
 class ContentPackCapabilities {
-  const ContentPackCapabilities({
-    this.read = true,
-    this.search = true,
-    this.annotate = true,
-    this.readingPlan = true,
-    this.referenceOnly = false,
-  });
+  const ContentPackCapabilities({this.referenceOnly = false});
 
-  const ContentPackCapabilities.referenceOnly()
-    : read = true,
-      search = true,
-      annotate = false,
-      readingPlan = false,
-      referenceOnly = true;
+  /// Read-only reference text, such as the Hebrew Old Testament: the reader
+  /// offers no verse tools or annotations for it.
+  const ContentPackCapabilities.referenceOnly() : referenceOnly = true;
 
-  final bool read;
-  final bool search;
-  final bool annotate;
-  final bool readingPlan;
   final bool referenceOnly;
 
-  factory ContentPackCapabilities.fromJson(Map<String, Object?>? json) {
-    if (json == null) {
-      return const ContentPackCapabilities();
-    }
+  factory ContentPackCapabilities.fromJson(Map<String, Object?> json) {
     return ContentPackCapabilities(
-      read: json['read'] as bool? ?? true,
-      search: json['search'] as bool? ?? true,
-      annotate: json['annotate'] as bool? ?? true,
-      readingPlan: json['reading_plan'] as bool? ?? true,
       referenceOnly: json['reference_only'] as bool? ?? false,
     );
   }
-
-  factory ContentPackCapabilities.fromJsonString(String? raw) {
-    if (raw == null || raw.trim().isEmpty) {
-      return const ContentPackCapabilities();
-    }
-    final decoded = jsonDecode(raw);
-    if (decoded is Map<String, Object?>) {
-      return ContentPackCapabilities.fromJson(decoded);
-    }
-    if (decoded is Map) {
-      return ContentPackCapabilities.fromJson(
-        decoded.map((k, v) => MapEntry(k.toString(), v)),
-      );
-    }
-    return const ContentPackCapabilities();
-  }
-
-  Map<String, Object?> toJson() => {
-    'read': read,
-    'search': search,
-    'annotate': annotate,
-    'reading_plan': readingPlan,
-    'reference_only': referenceOnly,
-  };
 }
 
 class ContentPackDescriptor {
@@ -126,14 +72,9 @@ class ContentPackDescriptor {
     required this.abbreviation,
     this.textDirection = ContentTextDirection.ltr,
     this.scope = ContentPackScope.full,
-    this.versification = 'protestant',
     this.capabilities = const ContentPackCapabilities(),
     this.bundledAssetPath,
     this.downloadUrls = const [],
-    this.sha256,
-    this.compressedBytes = 0,
-    this.copyright = 'Public Domain',
-    this.sourceUrl = '',
   });
 
   final String packId;
@@ -144,14 +85,9 @@ class ContentPackDescriptor {
   final String abbreviation;
   final ContentTextDirection textDirection;
   final ContentPackScope scope;
-  final String versification;
   final ContentPackCapabilities capabilities;
   final String? bundledAssetPath;
   final List<String> downloadUrls;
-  final String? sha256;
-  final int compressedBytes;
-  final String copyright;
-  final String sourceUrl;
 
   bool get isBundled =>
       bundledAssetPath != null && bundledAssetPath!.trim().isNotEmpty;
@@ -181,41 +117,17 @@ class ContentPackDescriptor {
         json['text_direction'] as String?,
       ),
       scope: ContentPackScope.fromStorage(json['scope'] as String?),
-      versification: json['versification'] as String? ?? 'protestant',
       capabilities: capabilities,
       bundledAssetPath: json['bundled_asset'] as String?,
       downloadUrls: urls,
-      sha256: json['sha256'] as String?,
-      compressedBytes: (json['compressed_bytes'] as num?)?.toInt() ?? 0,
-      copyright: json['copyright'] as String? ?? 'Public Domain',
-      sourceUrl: json['source_url'] as String? ?? '',
     );
   }
 }
 
 class ContentPackManifest {
-  const ContentPackManifest({
-    required this.schemaVersion,
-    required this.generatedAt,
-    required this.packs,
-  });
+  const ContentPackManifest({required this.packs});
 
-  final int schemaVersion;
-  final String generatedAt;
   final List<ContentPackDescriptor> packs;
-
-  ContentPackDescriptor? findById(String packId) {
-    for (final pack in packs) {
-      if (pack.packId == packId) {
-        return pack;
-      }
-    }
-    return null;
-  }
-
-  List<ContentPackDescriptor> packsByKind(ContentPackKind kind) {
-    return packs.where((pack) => pack.kind == kind).toList(growable: false);
-  }
 
   factory ContentPackManifest.fromJson(Map<String, Object?> json) {
     final rawPacks = json['packs'];
@@ -230,10 +142,6 @@ class ContentPackManifest {
               .where((pack) => pack.packId.isNotEmpty)
               .toList(growable: false)
         : const <ContentPackDescriptor>[];
-    return ContentPackManifest(
-      schemaVersion: (json['schema_version'] as num?)?.toInt() ?? 1,
-      generatedAt: json['generated_at'] as String? ?? '',
-      packs: packs,
-    );
+    return ContentPackManifest(packs: packs);
   }
 }
