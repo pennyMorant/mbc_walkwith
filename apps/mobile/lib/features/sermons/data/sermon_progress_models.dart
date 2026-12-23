@@ -27,10 +27,13 @@ abstract final class SermonProgressThresholds {
 
 class SermonProgressIdentity {
   const SermonProgressIdentity({
+    required this.accountKey,
     required this.externalUserId,
     this.accessToken,
   });
 
+  /// The local data partition of the account these credentials belong to.
+  final String accountKey;
   final String externalUserId;
   final String? accessToken;
 }

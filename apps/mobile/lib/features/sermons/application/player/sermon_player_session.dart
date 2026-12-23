@@ -205,14 +205,18 @@ class SermonPlayerSession extends ChangeNotifier {
     if (loadedUrl != sermon.audioUrl) {
       await _source.syncAudioSource(sermon);
     }
-    if (loadError == null) {
+    final accountKey = _state.accountKey;
+    if (loadError == null && accountKey != null) {
       if (isCompleted) {
         await seekToProgress(0);
       }
       if (_sleepTimer.allowsFullVolume) {
         _restoreVolumeIfNeeded();
       }
-      await _progress.saveRecentPlayedSermonId(sermon.id);
+      await _progress.saveRecentPlayedSermonId(
+        sermon.id,
+        accountKey: accountKey,
+      );
       _onRecentPlayedChanged?.call(sermon.id);
       _scheduler.startProgressReporting(_saveAndReportProgress);
       await _engineBinding.engine?.play();
@@ -261,18 +265,21 @@ class SermonPlayerSession extends ChangeNotifier {
   }
 
   /// See [SermonAudioSourceLoader.releaseForAccountChange].
-  Future<void> releaseForAccountChange(String previousAccountKey) =>
-      _source.releaseForAccountChange(previousAccountKey);
+  Future<void> releaseForAccountChange() => _source.releaseForAccountChange();
 
+  /// Saves and reports for the account that owns the playback; a playback
+  /// without one (released, or not loaded) saves nothing.
   Future<void> _saveAndReportProgress({Duration? positionOverride}) async {
     final sermon = _state.sermon;
-    if (sermon == null || !sermon.hasAudio) {
+    final accountKey = _state.accountKey;
+    if (sermon == null || accountKey == null || !sermon.hasAudio) {
       return;
     }
     await _progress.saveAndReport(
       sermon: sermon,
       position: positionOverride ?? position,
       duration: effectiveDuration(sermon),
+      accountKey: accountKey,
     );
   }
 

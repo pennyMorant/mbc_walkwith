@@ -231,14 +231,21 @@ class _AccountProgressRepository implements SermonProgressRepository {
   double savedSpeed() => 1;
 
   @override
-  Future<SermonLocalProgress> savedLocalProgress(String sermonId) async {
-    await accountKey();
+  Future<SermonLocalProgress> savedLocalProgress(
+    String sermonId, {
+    String? forAccount,
+  }) async {
+    if (forAccount == null) {
+      await accountKey();
+    }
     return const SermonLocalProgress(position: Duration.zero);
   }
 
   @override
-  Future<SermonRemoteProgress?> fetchRemoteProgress(String sermonId) async =>
-      null;
+  Future<SermonRemoteProgress?> fetchRemoteProgress(
+    String sermonId, {
+    required String forAccount,
+  }) async => null;
 
   @override
   String? recentPlayedSermonId(String accountKey) => null;

@@ -27,15 +27,18 @@ void main() {
       sermon: playerTestSermon,
       position: const Duration(minutes: 5),
       duration: playerTestSermon.duration,
+      accountKey: 'guest',
     );
   }
 
   Future<Duration?> syncRemote() {
     return coordinator.syncRemotePosition(
       sermon: playerTestSermon,
+      accountKey: 'guest',
       loadedDuration: playerTestSermon.duration,
       localProgress: const SermonLocalProgress(position: Duration.zero),
       seek: (_) async {},
+      ownsPlayback: () => true,
       shouldApply: () => true,
     );
   }

@@ -58,8 +58,10 @@ class SermonAudioSourceLoader {
     final previousDuration = previous == null
         ? Duration.zero
         : _state.effectiveDuration(previous);
+    final accountKey = _state.accountKey;
     final shouldSave =
         previous != null &&
+        accountKey != null &&
         previous.hasAudio &&
         (_state.loadedUrl == previous.audioUrl ||
             previousPosition > Duration.zero);
@@ -73,25 +75,33 @@ class SermonAudioSourceLoader {
       sermon: previous,
       position: previousPosition,
       duration: previousDuration,
+      accountKey: accountKey,
     );
   }
 
   /// The signed-in account changed while [SermonPlaybackState.sermon] was
-  /// loaded. That playback belonged to [previousAccountKey]: pause it, keep
-  /// its position with that account, and unload the source so the next play
-  /// restores the new account's own position.
-  Future<void> releaseForAccountChange(String previousAccountKey) async {
+  /// loaded or loading. That playback belongs to the account that loaded it:
+  /// pause it, keep its position with that account, and unload the source so
+  /// the next play restores the new account's own position.
+  ///
+  /// The playback loses its owner before the engine pauses, so nothing it
+  /// still reports (the paused position, a debounced save) is saved after
+  /// this, for either account.
+  Future<void> releaseForAccountChange() async {
     final sermon = _state.sermon;
     if (_state.disposed || sermon == null) {
       return;
     }
     beginSourceSwitch();
     _scheduler.cancelAll();
+    final owner = _state.accountKey;
     final position = _state.position;
     final shouldSave =
-        sermon.hasAudio && !_state.isCompleted && position > Duration.zero;
-    // Marking playback stopped first keeps the engine's pause event from
-    // saving this position under the new account.
+        owner != null &&
+        sermon.hasAudio &&
+        !_state.isCompleted &&
+        position > Duration.zero;
+    _state.accountKey = null;
     _state.isPlaying = false;
     _state.isBuffering = false;
     _state.isLoadingSource = false;
@@ -105,7 +115,7 @@ class SermonAudioSourceLoader {
       await _progress.saveLocalPosition(
         sermonId: sermon.id,
         position: position,
-        forAccount: previousAccountKey,
+        accountKey: owner,
       );
     }
   }
@@ -118,6 +128,7 @@ class SermonAudioSourceLoader {
     if (audioUrl == null || audioUrl.isEmpty) {
       _loadVersion++;
       _loadingUrl = null;
+      _state.accountKey = null;
       _state.loadedUrl = null;
       _state.loadError = null;
       _state.setPosition(Duration.zero);
@@ -140,6 +151,8 @@ class SermonAudioSourceLoader {
     final loadVersion = ++_loadVersion;
     final seekVersionAtLoad = _userSeekVersion;
     _loadingUrl = audioUrl;
+    // The source belongs to an account again once that account is known.
+    _state.accountKey = null;
     _state.isLoadingSource = true;
     _state.loadError = null;
     _state.setPosition(Duration.zero);
@@ -155,8 +168,16 @@ class SermonAudioSourceLoader {
       if (!_isCurrentLoad(loadVersion, sermon.id, audioUrl)) {
         return;
       }
+      // Fails while the session restore fails: the account is unknown, so
+      // the sermon shows its retry and nothing is saved for anyone.
+      final accountKey = await _progress.currentAccountKey();
+      if (!_isCurrentLoad(loadVersion, sermon.id, audioUrl)) {
+        return;
+      }
+      _state.accountKey = accountKey;
       final localRestore = await _progress.restoreLocalPosition(
         sermon: sermon,
+        accountKey: accountKey,
         loadedDuration: loadedDuration,
         seek: engine.seek,
       );
@@ -175,6 +196,7 @@ class SermonAudioSourceLoader {
       unawaited(
         _syncRemotePositionInBackground(
           sermon: sermon,
+          accountKey: accountKey,
           audioUrl: audioUrl,
           loadVersion: loadVersion,
           seekVersionAtLoad: seekVersionAtLoad,
@@ -202,6 +224,7 @@ class SermonAudioSourceLoader {
 
   Future<void> _syncRemotePositionInBackground({
     required Sermon sermon,
+    required String accountKey,
     required String audioUrl,
     required int loadVersion,
     required int seekVersionAtLoad,
@@ -211,9 +234,11 @@ class SermonAudioSourceLoader {
   }) async {
     final syncedPosition = await _progress.syncRemotePosition(
       sermon: sermon,
+      accountKey: accountKey,
       loadedDuration: loadedDuration,
       localProgress: localProgress,
       seek: engine.seek,
+      ownsPlayback: () => _state.accountKey == accountKey,
       shouldApply: () =>
           _isCurrentLoad(loadVersion, sermon.id, audioUrl) &&
           _userSeekVersion == seekVersionAtLoad &&

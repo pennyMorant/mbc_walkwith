@@ -226,7 +226,10 @@ class RecordingSermonProgressRepository extends SermonProgressRepository {
   Object? fetchError;
 
   @override
-  Future<SermonRemoteProgress?> fetchRemoteProgress(String sermonId) async {
+  Future<SermonRemoteProgress?> fetchRemoteProgress(
+    String sermonId, {
+    required String forAccount,
+  }) async {
     final error = fetchError;
     if (error != null) {
       throw error;
@@ -251,16 +254,18 @@ class RecordingSermonProgressRepository extends SermonProgressRepository {
   }
 
   @override
-  Future<void> clearPosition(String sermonId) async {
+  Future<void> clearPosition(String sermonId, {String? forAccount}) async {
     clearedSermonIds.add(sermonId);
-    await _tracked(() => super.clearPosition(sermonId));
+    await _tracked(() => super.clearPosition(sermonId, forAccount: forAccount));
   }
 
+  /// Records every report the player makes, for whichever account.
   @override
   Future<void> reportProgress({
     required String sermonId,
     required Duration position,
     required bool completed,
+    required String forAccount,
   }) async {
     reports.add(ProgressReport(sermonId, position, completed));
     final error = reportError;
@@ -322,6 +327,7 @@ const _testConfig = AppConfig(
 
 Future<SermonProgressIdentity> _testProgressIdentity() async {
   return const SermonProgressIdentity(
+    accountKey: 'guest',
     externalUserId: 'ext_player_session_test',
   );
 }

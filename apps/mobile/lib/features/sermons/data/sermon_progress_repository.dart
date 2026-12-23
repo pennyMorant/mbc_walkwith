@@ -22,6 +22,7 @@ final sermonProgressRepositoryProvider = Provider<SermonProgressRepository>((
     identity: () async {
       final identity = await ref.read(currentIdentityProvider.future);
       return SermonProgressIdentity(
+        accountKey: identity.accountKey,
         externalUserId: identity.externalUserId,
         accessToken: identity.accessToken,
       );
@@ -63,9 +64,13 @@ class SermonProgressRepository {
   final Future<String> Function() accountKey;
   final Future<SermonProgressIdentity> Function() identity;
 
-  Future<SermonLocalProgress> savedLocalProgress(String sermonId) async {
+  /// Reads the current account's progress, or [forAccount]'s.
+  Future<SermonLocalProgress> savedLocalProgress(
+    String sermonId, {
+    String? forAccount,
+  }) async {
     return localDataSource.fetchProgress(
-      accountKey: await accountKey(),
+      accountKey: forAccount ?? await accountKey(),
       sermonId: sermonId,
     );
   }
@@ -114,8 +119,8 @@ class SermonProgressRepository {
     await sharedPreferences.setDouble(_speedKey, nextSpeed);
   }
 
-  /// Saves to the current account, or to [forAccount] when playback that
-  /// another account started is being put away.
+  /// Saves to the current account, or to [forAccount]: the player saves to
+  /// the account that started the playback.
   Future<void> savePosition({
     required String sermonId,
     required Duration position,
@@ -129,17 +134,22 @@ class SermonProgressRepository {
     );
   }
 
-  Future<void> clearPosition(String sermonId) async {
+  Future<void> clearPosition(String sermonId, {String? forAccount}) async {
     await localDataSource.clearProgressPosition(
-      accountKey: await accountKey(),
+      accountKey: forAccount ?? await accountKey(),
       sermonId: sermonId,
       updatedAt: DateTime.now().toUtc(),
     );
   }
 
-  Future<void> applyRemoteProgress(SermonRemoteProgress progress) async {
+  /// Keeps server progress fetched for [forAccount] in that account's
+  /// partition, whoever uses the App when the reply arrives.
+  Future<void> applyRemoteProgress(
+    SermonRemoteProgress progress, {
+    required String forAccount,
+  }) async {
     await localDataSource.upsertProgress(
-      accountKey: await accountKey(),
+      accountKey: forAccount,
       sermonId: progress.sermonId,
       positionSeconds: progress.completed ? 0 : progress.position.inSeconds,
       updatedAt: progress.updatedAt,
@@ -156,22 +166,32 @@ class SermonProgressRepository {
     return value;
   }
 
-  Future<void> saveRecentPlayedSermonId(String sermonId) async {
+  Future<void> saveRecentPlayedSermonId(
+    String sermonId, {
+    String? forAccount,
+  }) async {
     await sharedPreferences.setString(
-      '$_recentPlayedSermonKey:${await accountKey()}',
+      '$_recentPlayedSermonKey:${forAccount ?? await accountKey()}',
       sermonId,
     );
   }
 
+  /// Reports [forAccount]'s position. Nothing is sent once another account
+  /// uses the App: its credentials must not carry this progress, and the
+  /// earlier account's token may already be revoked.
   Future<void> reportProgress({
     required String sermonId,
     required Duration position,
     required bool completed,
+    required String forAccount,
   }) async {
     if (useMockRemoteData) {
       return;
     }
     final progressIdentity = await identity();
+    if (progressIdentity.accountKey != forAccount) {
+      return;
+    }
     final encodedSermonId = Uri.encodeComponent(sermonId);
     final response = await apiClient.postJsonMapWithIdentity(
       '/sermons/$encodedSermonId/progress',
@@ -182,11 +202,19 @@ class SermonProgressRepository {
     _progressForSermonFromEnvelope(response, sermonId);
   }
 
-  Future<SermonRemoteProgress?> fetchRemoteProgress(String sermonId) async {
+  /// [forAccount]'s server progress, or null when there is none or another
+  /// account uses the App by the time the request would be sent.
+  Future<SermonRemoteProgress?> fetchRemoteProgress(
+    String sermonId, {
+    required String forAccount,
+  }) async {
     if (useMockRemoteData) {
       return null;
     }
     final progressIdentity = await identity();
+    if (progressIdentity.accountKey != forAccount) {
+      return null;
+    }
     final encodedSermonId = Uri.encodeComponent(sermonId);
     final response = await apiClient.getJsonMapWithIdentity(
       '/sermons/$encodedSermonId/progress',

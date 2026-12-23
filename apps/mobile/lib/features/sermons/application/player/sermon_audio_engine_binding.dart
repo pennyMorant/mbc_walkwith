@@ -53,6 +53,12 @@ class SermonAudioEngineBinding {
     _subscriptions.bind(
       engine: engine,
       onPosition: (nextPosition) {
+        // Without an owner the audio is released or not loaded yet: its
+        // positions, such as the one just_audio reports for the pause that
+        // releases it, are neither shown nor saved.
+        if (_state.accountKey == null) {
+          return;
+        }
         _state.setPosition(nextPosition);
         _schedulePositionSave(nextPosition);
       },
@@ -72,13 +78,18 @@ class SermonAudioEngineBinding {
 
   void _schedulePositionSave(Duration nextPosition) {
     final sermon = _state.sermon;
-    if (sermon == null || !sermon.hasAudio || _state.isCompleted) {
+    final accountKey = _state.accountKey;
+    if (sermon == null ||
+        accountKey == null ||
+        !sermon.hasAudio ||
+        _state.isCompleted) {
       return;
     }
     _scheduler.schedulePositionSave(
       () => _progress.saveLocalPosition(
         sermonId: sermon.id,
         position: nextPosition,
+        accountKey: accountKey,
       ),
     );
   }

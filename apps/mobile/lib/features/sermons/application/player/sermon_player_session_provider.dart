@@ -50,7 +50,7 @@ final sermonPlayerSessionProvider = Provider<SermonPlayerSession>((ref) {
     final before = previous?.value;
     final after = next.value;
     if (before != null && after != null && before != after) {
-      unawaited(session.releaseForAccountChange(before));
+      unawaited(session.releaseForAccountChange());
     }
   });
   ref.onDispose(session.dispose);

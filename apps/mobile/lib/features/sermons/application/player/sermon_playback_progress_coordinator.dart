@@ -9,6 +9,9 @@ import '../../data/sermon_progress_models.dart';
 import '../../data/sermon_progress_repository.dart';
 import '../../domain/sermon.dart';
 
+/// Reads and writes a sermon's playback progress for the account that started
+/// the playback: every read, save and report names that account, so nothing
+/// lands with whoever uses the App by the time it runs.
 class SermonPlaybackProgressCoordinator {
   const SermonPlaybackProgressCoordinator({
     required SermonProgressRepository Function() repository,
@@ -36,18 +39,21 @@ class SermonPlaybackProgressCoordinator {
 
   Future<void> saveSpeed(double speed) => _repository().saveSpeed(speed);
 
-  Future<Duration> savedPosition(String sermonId) {
-    return _repository().savedPosition(sermonId);
-  }
+  /// The account using the App now, which a new playback belongs to.
+  Future<String> currentAccountKey() => _repository().accountKey();
 
   Future<({Duration? restoredPosition, SermonLocalProgress localProgress})>
   restoreLocalPosition({
     required Sermon sermon,
+    required String accountKey,
     required Duration? loadedDuration,
     required Future<void> Function(Duration position) seek,
   }) async {
     final repository = _repository();
-    final localProgress = await repository.savedLocalProgress(sermon.id);
+    final localProgress = await repository.savedLocalProgress(
+      sermon.id,
+      forAccount: accountKey,
+    );
     final restoreDuration = loadedDuration ?? sermon.duration;
     if (!SermonProgressThresholds.hasResumableProgress(
       duration: restoreDuration,
@@ -62,17 +68,26 @@ class SermonPlaybackProgressCoordinator {
     );
   }
 
+  /// Applies [accountKey]'s server progress when it is newer than the local
+  /// one. It is kept locally only while [ownsPlayback] says that account still
+  /// owns the playback, so a reply that arrives after an account change is
+  /// not written at all; [shouldApply] decides whether the player moves to it.
   Future<Duration?> syncRemotePosition({
     required Sermon sermon,
+    required String accountKey,
     required Duration? loadedDuration,
     required SermonLocalProgress localProgress,
     required Future<void> Function(Duration position) seek,
+    required bool Function() ownsPlayback,
     required bool Function() shouldApply,
   }) async {
     final repository = _repository();
     SermonRemoteProgress? remoteProgress;
     try {
-      remoteProgress = await repository.fetchRemoteProgress(sermon.id);
+      remoteProgress = await repository.fetchRemoteProgress(
+        sermon.id,
+        forAccount: accountKey,
+      );
     } on ApiError {
       // Playback recovery remains available when progress sync is offline.
       return null;
@@ -93,11 +108,14 @@ class SermonPlaybackProgressCoordinator {
     final isRemoteNewer =
         localProgress.updatedAt == null ||
         remoteProgress.updatedAt.isAfter(localProgress.updatedAt!);
-    if (!isRemoteNewer) {
+    if (!isRemoteNewer || !ownsPlayback()) {
       return null;
     }
 
-    await repository.applyRemoteProgress(remoteProgress);
+    await repository.applyRemoteProgress(
+      remoteProgress,
+      forAccount: accountKey,
+    );
     _onProgressChanged?.call(sermon.id);
 
     if (!shouldApply()) {
@@ -126,24 +144,31 @@ class SermonPlaybackProgressCoordinator {
   Future<void> saveLocalPosition({
     required String sermonId,
     required Duration position,
-    String? forAccount,
+    required String accountKey,
   }) async {
     await _repository().savePosition(
       sermonId: sermonId,
       position: position,
-      forAccount: forAccount,
+      forAccount: accountKey,
     );
     _onProgressChanged?.call(sermonId);
   }
 
-  Future<void> saveRecentPlayedSermonId(String sermonId) {
-    return _repository().saveRecentPlayedSermonId(sermonId);
+  Future<void> saveRecentPlayedSermonId(
+    String sermonId, {
+    required String accountKey,
+  }) {
+    return _repository().saveRecentPlayedSermonId(
+      sermonId,
+      forAccount: accountKey,
+    );
   }
 
   Future<void> saveAndReport({
     required Sermon sermon,
     required Duration position,
     required Duration duration,
+    required String accountKey,
   }) async {
     if (!sermon.hasAudio) {
       return;
@@ -153,11 +178,13 @@ class SermonPlaybackProgressCoordinator {
       sermonId: sermon.id,
       position: position,
       completed: completed,
+      accountKey: accountKey,
     );
     await _reportProgress(
       sermonId: sermon.id,
       position: position,
       completed: completed,
+      accountKey: accountKey,
     );
   }
 
@@ -165,6 +192,7 @@ class SermonPlaybackProgressCoordinator {
     required Sermon sermon,
     required Duration position,
     required Duration duration,
+    required String accountKey,
   }) async {
     if (!sermon.hasAudio) {
       return;
@@ -174,12 +202,14 @@ class SermonPlaybackProgressCoordinator {
       sermonId: sermon.id,
       position: position,
       completed: completed,
+      accountKey: accountKey,
     );
     unawaited(
       _reportProgress(
         sermonId: sermon.id,
         position: position,
         completed: completed,
+        accountKey: accountKey,
       ),
     );
   }
@@ -188,12 +218,17 @@ class SermonPlaybackProgressCoordinator {
     required String sermonId,
     required Duration position,
     required bool completed,
+    required String accountKey,
   }) async {
     final repository = _repository();
     if (completed) {
-      await repository.clearPosition(sermonId);
+      await repository.clearPosition(sermonId, forAccount: accountKey);
     } else {
-      await repository.savePosition(sermonId: sermonId, position: position);
+      await repository.savePosition(
+        sermonId: sermonId,
+        position: position,
+        forAccount: accountKey,
+      );
     }
     _onProgressChanged?.call(sermonId);
   }
@@ -202,12 +237,14 @@ class SermonPlaybackProgressCoordinator {
     required String sermonId,
     required Duration position,
     required bool completed,
+    required String accountKey,
   }) async {
     try {
       await _repository().reportProgress(
         sermonId: sermonId,
         position: position,
         completed: completed,
+        forAccount: accountKey,
       );
     } catch (error, stack) {
       // Local progress is already saved and the next report sends the latest

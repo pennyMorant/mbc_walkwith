@@ -20,7 +20,8 @@ class _FakeSermonProgressRepository implements SermonProgressRepository {
   ApiClient get apiClient => throw UnimplementedError();
 
   @override
-  Future<String> Function() get accountKey => throw UnimplementedError();
+  Future<String> Function() get accountKey =>
+      () async => 'guest';
 
   @override
   Future<SermonProgressIdentity> Function() get identity =>
@@ -36,14 +37,19 @@ class _FakeSermonProgressRepository implements SermonProgressRepository {
   bool get useMockRemoteData => true;
 
   @override
-  Future<void> applyRemoteProgress(SermonRemoteProgress progress) async {}
+  Future<void> applyRemoteProgress(
+    SermonRemoteProgress progress, {
+    required String forAccount,
+  }) async {}
 
   @override
-  Future<void> clearPosition(String sermonId) async {}
+  Future<void> clearPosition(String sermonId, {String? forAccount}) async {}
 
   @override
-  Future<SermonRemoteProgress?> fetchRemoteProgress(String sermonId) async =>
-      null;
+  Future<SermonRemoteProgress?> fetchRemoteProgress(
+    String sermonId, {
+    required String forAccount,
+  }) async => null;
 
   @override
   String? recentPlayedSermonId(String accountKey) => _recentId;
@@ -53,6 +59,7 @@ class _FakeSermonProgressRepository implements SermonProgressRepository {
     required String sermonId,
     required Duration position,
     required bool completed,
+    required String forAccount,
   }) async {}
 
   @override
@@ -63,7 +70,10 @@ class _FakeSermonProgressRepository implements SermonProgressRepository {
   }) async {}
 
   @override
-  Future<void> saveRecentPlayedSermonId(String sermonId) async {
+  Future<void> saveRecentPlayedSermonId(
+    String sermonId, {
+    String? forAccount,
+  }) async {
     _recentId = sermonId;
   }
 
@@ -73,7 +83,10 @@ class _FakeSermonProgressRepository implements SermonProgressRepository {
   }
 
   @override
-  Future<SermonLocalProgress> savedLocalProgress(String sermonId) async =>
+  Future<SermonLocalProgress> savedLocalProgress(
+    String sermonId, {
+    String? forAccount,
+  }) async =>
       const SermonLocalProgress(position: Duration.zero, updatedAt: null);
 
   @override

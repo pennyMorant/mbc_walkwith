@@ -91,11 +91,21 @@ This document covers sermon listing, details, audio playback, transcripts, progr
   (`account_key`; the recent sermon under `sermon_recent_played_id:<account>`)
   so a different person signing in on the device does not resume or see
   someone else's listening.
-- Playback belongs to the account that started it. When the account changes
-  mid-playback, the player session pauses, saves the position to the previous
-  account (`savePosition(forAccount:)`) and unloads the source. That position
-  is not reported to the backend, because the previous token may already be
-  revoked.
+- Playback belongs to the account that started it: the account signed in
+  when the source loaded (`SermonPlaybackState.accountKey`). Every local
+  read and save, the recently played sermon, and each server report and
+  fetch name that account (`forAccount:`), whoever uses the App by the time
+  they run. A report or fetch is not sent once the current identity is
+  another account, because its credentials must not carry this progress and
+  the previous token may already be revoked. Server progress is written
+  locally only while its account still owns the playback, so a reply that
+  arrives after an account change is dropped.
+- When the account changes mid-playback, the player session drops the
+  playback's owner before it pauses the engine, saves the position to that
+  owner and unloads the source. Without an owner the session ignores the
+  engine's positions (just_audio reports one for that pause) and saves
+  nothing, not even on dispose; the next play loads the new account's own
+  position.
 - Progress is saved locally with an update timestamp and synchronized through
   `GET/POST /sermons/:sermonId/progress`. The App sends both the valid member
   token when available and its installation `X-External-User-Id`; the backend

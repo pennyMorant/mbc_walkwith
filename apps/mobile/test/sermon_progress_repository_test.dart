@@ -164,6 +164,7 @@ void main() {
       sermonId: 'sermon-1',
       position: const Duration(minutes: 3, seconds: 20),
       completed: false,
+      forAccount: 'guest',
     );
 
     expect(dio.requests, isEmpty);
@@ -178,6 +179,7 @@ void main() {
       sermonId: 'church/recorded sermon',
       position: const Duration(minutes: 7),
       completed: false,
+      forAccount: 'member:test',
     );
 
     expect(dio.requests, hasLength(1));
@@ -201,12 +203,36 @@ void main() {
     final (repository, database) = await _remoteRepository(dio);
     addTearDown(database.close);
 
-    final progress = await repository.fetchRemoteProgress('sermon-1');
+    final progress = await repository.fetchRemoteProgress(
+      'sermon-1',
+      forAccount: 'member:test',
+    );
 
     expect(progress?.position, const Duration(minutes: 7));
     expect(progress?.completed, isFalse);
     expect(dio.requests.single.method, 'GET');
     expect(dio.requests.single.headers['authorization'], 'Bearer test-token');
+  });
+
+  test('progress of an account that left is neither sent nor fetched with '
+      'the next account', () async {
+    final dio = _RecordingDio();
+    final (repository, database) = await _remoteRepository(dio);
+    addTearDown(database.close);
+
+    await repository.reportProgress(
+      sermonId: 'sermon-1',
+      position: const Duration(minutes: 7),
+      completed: false,
+      forAccount: 'member:previous',
+    );
+    final progress = await repository.fetchRemoteProgress(
+      'sermon-1',
+      forAccount: 'member:previous',
+    );
+
+    expect(progress, isNull);
+    expect(dio.requests, isEmpty);
   });
 }
 
@@ -307,6 +333,7 @@ class _RecordedRequest {
 
 Future<SermonProgressIdentity> _testProgressIdentity() async {
   return const SermonProgressIdentity(
+    accountKey: 'member:test',
     externalUserId: 'ext_test_sermon_progress',
     accessToken: 'test-token',
   );

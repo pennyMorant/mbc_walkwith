@@ -20,6 +20,12 @@ class SermonPlaybackState {
   double speed = 1;
   bool disposed = false;
 
+  /// The account the loaded audio belongs to: it was signed in when the
+  /// source loaded, and every position saved or reported goes to it. Null
+  /// while no source is loaded for a known account, and after an account
+  /// change released the playback, so nothing from it is saved any more.
+  String? accountKey;
+
   Duration duration = Duration.zero;
   String? loadedUrl;
   String? loadError;
