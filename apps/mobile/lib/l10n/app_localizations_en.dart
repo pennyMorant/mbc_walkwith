@@ -2360,6 +2360,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Offline sermon audio cleared.';
 
   @override
+  String get sermonOfflineCacheClearFailed =>
+      'Could not clear offline sermon audio. Please try again.';
+
+  @override
   String readingPlanSessionProgressLabel(
     int dayNumber,
     int currentPart,

@@ -2359,6 +2359,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Se limpió la caché de audios de sermones.';
 
   @override
+  String get sermonOfflineCacheClearFailed =>
+      'No se pudo limpiar el audio sin conexión. Inténtalo de nuevo.';
+
+  @override
   String readingPlanSessionProgressLabel(
     int dayNumber,
     int currentPart,

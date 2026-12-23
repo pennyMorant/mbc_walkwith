@@ -7,6 +7,7 @@ import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../domain/sermon.dart';
 import 'sermon_audio_cache_models.dart';
 import 'sermon_audio_cache_store.dart';
+import 'sermon_audio_downloads.dart';
 import 'sermon_audio_transfer.dart';
 
 export 'sermon_audio_cache_models.dart';
@@ -24,23 +25,21 @@ class SermonAudioCacheManager {
     required AppErrorReporter errorReporter,
     Dio? dio,
     SermonAudioDownloader? downloader,
-  }) : _errorReporter = errorReporter,
-       _store = SermonAudioCacheStore(
+  }) : _store = SermonAudioCacheStore(
          rootDirectory: rootDirectory,
          errorReporter: errorReporter,
-       ),
-       _transfer = SermonAudioTransfer(
-         dio: dio ?? Dio(),
-         downloader: downloader,
-       );
+       ) {
+    _downloads = SermonAudioDownloads(
+      store: _store,
+      transfer: SermonAudioTransfer(dio: dio ?? Dio(), downloader: downloader),
+      errorReporter: errorReporter,
+      onChanged: _emitChange,
+      onStatsChanged: _emitStats,
+    );
+  }
 
-  final AppErrorReporter _errorReporter;
   final SermonAudioCacheStore _store;
-  final SermonAudioTransfer _transfer;
-
-  final _activeStates = <String, SermonAudioDownloadState>{};
-  final _cancelTokens = <String, CancelToken>{};
-  final _inFlightDownloads = <String, Future<File>>{};
+  late final SermonAudioDownloads _downloads;
   final _changesController = StreamController<String>.broadcast();
   final _statsController = StreamController<SermonAudioCacheStats>.broadcast();
 
@@ -91,7 +90,7 @@ class SermonAudioCacheManager {
   }
 
   SermonAudioDownloadState stateFor(String sermonId, {String? expectedUrl}) {
-    final active = _activeStates[sermonId];
+    final active = _downloads.stateFor(sermonId);
     if (active != null) {
       return active;
     }
@@ -133,120 +132,12 @@ class SermonAudioCacheManager {
       return existingFile;
     }
 
-    final inFlight = _inFlightDownloads[sermon.id];
-    if (inFlight != null) {
-      return inFlight;
-    }
-
-    final future = _downloadInternal(sermon.id, audioUrl);
-    _inFlightDownloads[sermon.id] = future;
-    try {
-      return await future;
-    } finally {
-      _inFlightDownloads.remove(sermon.id);
-    }
+    return _downloads.download(sermon.id, audioUrl);
   }
 
-  Future<File> _downloadInternal(String sermonId, String audioUrl) async {
-    await _store.ensureDirectory();
-
-    final fileName = _store.fileNameFor(sermonId, audioUrl);
-    final targetFile = _store.fileFor(fileName);
-    final partFile = File('${targetFile.path}.part');
-    final cancelToken = CancelToken();
-    _cancelTokens[sermonId] = cancelToken;
-    _activeStates[sermonId] = const SermonAudioDownloadState.downloading(0);
-    _emitChange(sermonId);
-
-    try {
-      var lastProgress = -1.0;
-      void handleProgress(int received, int total) {
-        final progress = total > 0 ? (received / total).clamp(0.0, 0.99) : 0.0;
-        if ((progress - lastProgress).abs() >= 0.02 || lastProgress < 0) {
-          lastProgress = progress;
-          _activeStates[sermonId] = SermonAudioDownloadState.downloading(
-            progress,
-          );
-          _emitChange(sermonId);
-        }
-      }
-
-      await _transfer.fetch(
-        audioUrl,
-        partFile.path,
-        cancelToken: cancelToken,
-        onReceiveProgress: handleProgress,
-      );
-
-      if (cancelToken.isCancelled) {
-        await _store.deleteIfExists(partFile);
-        _activeStates.remove(sermonId);
-        _emitChange(sermonId);
-        throw DioException.requestCancelled(
-          requestOptions: RequestOptions(path: audioUrl),
-          reason: 'Download cancelled',
-        );
-      }
-
-      final length = await partFile.length();
-      if (length <= 0) {
-        await _store.deleteIfExists(partFile);
-        throw const FileSystemException('Downloaded audio file is empty.');
-      }
-
-      await _store.installFile(
-        sermonId,
-        fileName: fileName,
-        partFile: partFile,
-      );
-
-      _store.put(
-        SermonAudioCacheEntry(
-          sermonId: sermonId,
-          audioUrl: audioUrl,
-          fileName: fileName,
-          sizeBytes: length,
-          downloadedAt: DateTime.now().toUtc(),
-        ),
-      );
-      _activeStates.remove(sermonId);
-      await _store.persist();
-      _emitChange(sermonId);
-      _emitStats();
-      return targetFile;
-    } on DioException catch (error) {
-      await _store.deleteIfExists(partFile);
-      if (CancelToken.isCancel(error) || cancelToken.isCancelled) {
-        _activeStates.remove(sermonId);
-      } else {
-        _activeStates[sermonId] = SermonAudioDownloadState.failed(
-          error.message ?? 'Download failed',
-        );
-      }
-      _emitChange(sermonId);
-      rethrow;
-    } catch (error, stack) {
-      // Not the network: the device storage or the App failed.
-      _errorReporter.report(error, stack, context: 'downloading sermon audio');
-      await _store.deleteIfExists(partFile);
-      _activeStates[sermonId] = SermonAudioDownloadState.failed(
-        error.toString(),
-      );
-      _emitChange(sermonId);
-      rethrow;
-    } finally {
-      _cancelTokens.remove(sermonId);
-    }
-  }
-
-  void cancelDownload(String sermonId) {
-    final token = _cancelTokens.remove(sermonId);
-    if (token != null && !token.isCancelled) {
-      token.cancel('Cancelled by user');
-    }
-    _activeStates.remove(sermonId);
-    _emitChange(sermonId);
-  }
+  /// Stops [sermonId]'s running download; it fails as cancelled
+  /// (`isSermonAudioDownloadCancelled`).
+  void cancelDownload(String sermonId) => _downloads.cancel(sermonId);
 
   Future<void> delete(String sermonId) async {
     await ensureInitialized();
@@ -256,19 +147,15 @@ class SermonAudioCacheManager {
       await _store.deleteIfExists(_store.fileFor(entry.fileName));
       await _store.persist();
     }
-    _activeStates.remove(sermonId);
     _emitChange(sermonId);
     _emitStats();
   }
 
   Future<void> clearAll() async {
     await ensureInitialized();
-    for (final sermonId in _cancelTokens.keys.toList(growable: false)) {
-      cancelDownload(sermonId);
-    }
+    _downloads.cancelAll();
     await _store.deleteAllFiles();
     _store.clear();
-    _activeStates.clear();
     await _store.persist();
     _emitChange('*');
     _emitStats();
@@ -276,12 +163,7 @@ class SermonAudioCacheManager {
 
   void dispose() {
     _disposed = true;
-    for (final token in _cancelTokens.values) {
-      if (!token.isCancelled) {
-        token.cancel('Disposed');
-      }
-    }
-    _cancelTokens.clear();
+    _downloads.dispose();
     unawaited(_changesController.close());
     unawaited(_statsController.close());
   }

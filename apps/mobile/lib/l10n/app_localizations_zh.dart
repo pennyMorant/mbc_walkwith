@@ -2147,6 +2147,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sermonOfflineCacheClearedMessage => '已清空讲道离线音频缓存。';
 
   @override
+  String get sermonOfflineCacheClearFailed => '离线音频清空失败，请稍后重试。';
+
+  @override
   String readingPlanSessionProgressLabel(
     int dayNumber,
     int currentPart,
@@ -4349,6 +4352,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get sermonOfflineCacheClearedMessage => '已清空讲道离线音频缓存。';
 
   @override
+  String get sermonOfflineCacheClearFailed => '离线音频清空失败，请稍后重试。';
+
+  @override
   String readingPlanSessionProgressLabel(
     int dayNumber,
     int currentPart,
@@ -6549,6 +6555,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sermonOfflineCacheClearedMessage => '已清空講道離線音訊快取。';
+
+  @override
+  String get sermonOfflineCacheClearFailed => '離線音訊清空失敗，請稍後重試。';
 
   @override
   String readingPlanSessionProgressLabel(

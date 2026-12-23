@@ -16,7 +16,9 @@
 - Audio engine：`apps/mobile/lib/features/sermons/data/player/sermon_audio_engine.dart`
 - Offline audio cache：`apps/mobile/lib/features/sermons/data/local/sermon_audio_cache_manager.dart`（`main.dart` 启动时创建并加载索引）
 - Offline audio cache store：`apps/mobile/lib/features/sermons/data/local/sermon_audio_cache_store.dart`
+- Offline audio downloads in progress：`apps/mobile/lib/features/sermons/data/local/sermon_audio_downloads.dart`
 - Offline audio download：`apps/mobile/lib/features/sermons/data/local/sermon_audio_transfer.dart`
+- Offline audio actions（播放面板和“我的 > 偏好设置”共用）：`apps/mobile/lib/features/sermons/application/sermon_offline_audio_actions.dart`
 - Playback session：`apps/mobile/lib/features/sermons/application/player/sermon_player_session.dart`
 - Playback state：`apps/mobile/lib/features/sermons/application/player/sermon_playback_state.dart`
 - Engine binding：`apps/mobile/lib/features/sermons/application/player/sermon_audio_engine_binding.dart`

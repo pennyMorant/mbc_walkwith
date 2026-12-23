@@ -1044,6 +1044,7 @@
   "sermonOfflineCacheClearTitle": "清空讲道离线缓存？",
   "sermonOfflineCacheClearConfirm": "这将删除本设备上所有已下载的讲道音频文件。",
   "sermonOfflineCacheClearedMessage": "已清空讲道离线音频缓存。",
+  "sermonOfflineCacheClearFailed": "离线音频清空失败，请稍后重试。",
   "readingPlanSessionProgressLabel": "第 {dayNumber} 天 · 第 {currentPart}/{totalParts} 段",
   "@readingPlanSessionProgressLabel": {
     "placeholders": {

@@ -4162,6 +4162,12 @@ abstract class AppLocalizations {
   /// **'已清空讲道离线音频缓存。'**
   String get sermonOfflineCacheClearedMessage;
 
+  /// No description provided for @sermonOfflineCacheClearFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线音频清空失败，请稍后重试。'**
+  String get sermonOfflineCacheClearFailed;
+
   /// No description provided for @readingPlanSessionProgressLabel.
   ///
   /// In zh, this message translates to:

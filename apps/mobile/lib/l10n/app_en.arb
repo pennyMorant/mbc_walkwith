@@ -1044,6 +1044,7 @@
   "sermonOfflineCacheClearTitle": "Clear offline sermon audio?",
   "sermonOfflineCacheClearConfirm": "This removes all downloaded sermon audio files from this device.",
   "sermonOfflineCacheClearedMessage": "Offline sermon audio cleared.",
+  "sermonOfflineCacheClearFailed": "Could not clear offline sermon audio. Please try again.",
   "readingPlanSessionProgressLabel": "Day {dayNumber} · Passage {currentPart}/{totalParts}",
   "@readingPlanSessionProgressLabel": {
     "placeholders": {

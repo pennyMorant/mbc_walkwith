@@ -1,0 +1,172 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+
+import '../../../../core/diagnostics/app_error_reporter.dart';
+import 'sermon_audio_cache_models.dart';
+import 'sermon_audio_cache_store.dart';
+import 'sermon_audio_transfer.dart';
+
+/// The sermon audio downloads that are running or failed in this App
+/// session: their progress, how to cancel them, and the one request per
+/// sermon a second download joins. A finished download is installed in the
+/// [SermonAudioCacheStore]; `SermonAudioCacheManager` owns everything else.
+class SermonAudioDownloads {
+  SermonAudioDownloads({
+    required SermonAudioCacheStore store,
+    required SermonAudioTransfer transfer,
+    required AppErrorReporter errorReporter,
+    required void Function(String sermonId) onChanged,
+    required void Function() onStatsChanged,
+  }) : _store = store,
+       _transfer = transfer,
+       _errorReporter = errorReporter,
+       _onChanged = onChanged,
+       _onStatsChanged = onStatsChanged;
+
+  final SermonAudioCacheStore _store;
+  final SermonAudioTransfer _transfer;
+  final AppErrorReporter _errorReporter;
+  final void Function(String sermonId) _onChanged;
+  final void Function() _onStatsChanged;
+
+  final _states = <String, SermonAudioDownloadState>{};
+  final _cancelTokens = <String, CancelToken>{};
+  final _inFlight = <String, Future<File>>{};
+
+  /// The state of [sermonId]'s download while it runs or after it failed;
+  /// null when there is none.
+  SermonAudioDownloadState? stateFor(String sermonId) => _states[sermonId];
+
+  /// Downloads [audioUrl] into the cache. A call while [sermonId]'s download
+  /// runs joins it.
+  Future<File> download(String sermonId, String audioUrl) async {
+    final inFlight = _inFlight[sermonId];
+    if (inFlight != null) {
+      return inFlight;
+    }
+    final future = _download(sermonId, audioUrl);
+    _inFlight[sermonId] = future;
+    try {
+      return await future;
+    } finally {
+      _inFlight.remove(sermonId);
+    }
+  }
+
+  /// Stops [sermonId]'s download; it fails with Dio's cancelled-request
+  /// error (`isSermonAudioDownloadCancelled`).
+  void cancel(String sermonId) {
+    final token = _cancelTokens.remove(sermonId);
+    if (token != null && !token.isCancelled) {
+      token.cancel('Cancelled by user');
+    }
+    _states.remove(sermonId);
+    _onChanged(sermonId);
+  }
+
+  /// Cancels every running download and forgets the failed ones.
+  void cancelAll() {
+    for (final sermonId in _cancelTokens.keys.toList(growable: false)) {
+      cancel(sermonId);
+    }
+    _states.clear();
+  }
+
+  void dispose() {
+    for (final token in _cancelTokens.values) {
+      if (!token.isCancelled) {
+        token.cancel('Disposed');
+      }
+    }
+    _cancelTokens.clear();
+  }
+
+  Future<File> _download(String sermonId, String audioUrl) async {
+    await _store.ensureDirectory();
+
+    final fileName = _store.fileNameFor(sermonId, audioUrl);
+    final targetFile = _store.fileFor(fileName);
+    final partFile = File('${targetFile.path}.part');
+    final cancelToken = CancelToken();
+    _cancelTokens[sermonId] = cancelToken;
+    _states[sermonId] = const SermonAudioDownloadState.downloading(0);
+    _onChanged(sermonId);
+
+    try {
+      var lastProgress = -1.0;
+      void handleProgress(int received, int total) {
+        final progress = total > 0 ? (received / total).clamp(0.0, 0.99) : 0.0;
+        if ((progress - lastProgress).abs() >= 0.02 || lastProgress < 0) {
+          lastProgress = progress;
+          _states[sermonId] = SermonAudioDownloadState.downloading(progress);
+          _onChanged(sermonId);
+        }
+      }
+
+      await _transfer.fetch(
+        audioUrl,
+        partFile.path,
+        cancelToken: cancelToken,
+        onReceiveProgress: handleProgress,
+      );
+
+      if (cancelToken.isCancelled) {
+        await _store.deleteIfExists(partFile);
+        _states.remove(sermonId);
+        _onChanged(sermonId);
+        throw DioException.requestCancelled(
+          requestOptions: RequestOptions(path: audioUrl),
+          reason: 'Download cancelled',
+        );
+      }
+
+      final length = await partFile.length();
+      if (length <= 0) {
+        await _store.deleteIfExists(partFile);
+        throw const FileSystemException('Downloaded audio file is empty.');
+      }
+
+      await _store.installFile(
+        sermonId,
+        fileName: fileName,
+        partFile: partFile,
+      );
+
+      _store.put(
+        SermonAudioCacheEntry(
+          sermonId: sermonId,
+          audioUrl: audioUrl,
+          fileName: fileName,
+          sizeBytes: length,
+          downloadedAt: DateTime.now().toUtc(),
+        ),
+      );
+      _states.remove(sermonId);
+      await _store.persist();
+      _onChanged(sermonId);
+      _onStatsChanged();
+      return targetFile;
+    } on DioException catch (error) {
+      await _store.deleteIfExists(partFile);
+      if (CancelToken.isCancel(error) || cancelToken.isCancelled) {
+        _states.remove(sermonId);
+      } else {
+        _states[sermonId] = SermonAudioDownloadState.failed(
+          error.message ?? 'Download failed',
+        );
+      }
+      _onChanged(sermonId);
+      rethrow;
+    } catch (error, stack) {
+      // Not the network: the device storage or the App failed.
+      _errorReporter.report(error, stack, context: 'downloading sermon audio');
+      await _store.deleteIfExists(partFile);
+      _states[sermonId] = SermonAudioDownloadState.failed(error.toString());
+      _onChanged(sermonId);
+      rethrow;
+    } finally {
+      _cancelTokens.remove(sermonId);
+    }
+  }
+}

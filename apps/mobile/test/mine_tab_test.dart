@@ -238,6 +238,52 @@ void main() {
     expect(cache.cleared, isTrue);
   });
 
+  testWidgets('offline audio that cannot be cleared is reported and the '
+      'member is told', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    final cache = _ClearRecordingAudioCache()
+      ..clearError = const FileSystemException('sermon_audio is read-only');
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          appErrorReporterProvider.overrideWithValue(reporter),
+          sermonAudioCacheManagerProvider.overrideWithValue(cache),
+          sermonAudioCacheStatsProvider.overrideWith(
+            (ref) => Stream.value(
+              const SermonAudioCacheStats(count: 1, totalBytes: 1024),
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.build(null, Brightness.light),
+          home: const MineSettingsPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Clear'), 240);
+    await tester.ensureVisible(find.text('Clear'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Clear'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not clear offline sermon audio. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.text('Offline sermon audio cleared.'), findsNothing);
+    expect(reporter.recentReports.map((report) => report.context), [
+      'clearing offline sermon audio',
+    ]);
+  });
+
   testWidgets('mine settings and about secondary pages render details', (
     tester,
   ) async {
@@ -292,9 +338,14 @@ class _ClearRecordingAudioCache extends SermonAudioCacheManager {
       );
 
   bool cleared = false;
+  Object? clearError;
 
   @override
   Future<void> clearAll() async {
+    final error = clearError;
+    if (error != null) {
+      throw error;
+    }
     cleared = true;
   }
 }

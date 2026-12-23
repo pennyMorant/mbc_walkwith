@@ -14,6 +14,7 @@ import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/theme_provider.dart';
 import '../../notifications/application/push_notifications_controller.dart';
+import '../../sermons/application/sermon_offline_audio_actions.dart';
 import '../../sermons/data/local/sermon_audio_cache_manager.dart';
 import '../../study/application/current_bible_translation_provider.dart';
 import '../../study/application/reader_assist_settings_provider.dart';
@@ -100,7 +101,7 @@ class MineSettingsPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     // Read before the dialog: the page can close while it is open, and its
     // ref is unusable after that.
-    final cache = ref.read(sermonAudioCacheManagerProvider);
+    final actions = ref.read(sermonOfflineAudioActionsProvider);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -119,10 +120,16 @@ class MineSettingsPage extends ConsumerWidget {
       ),
     );
     if (confirmed == true) {
-      await cache.clearAll();
+      final cleared = await actions.clearAll();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.sermonOfflineCacheClearedMessage)),
+          SnackBar(
+            content: Text(
+              cleared
+                  ? l10n.sermonOfflineCacheClearedMessage
+                  : l10n.sermonOfflineCacheClearFailed,
+            ),
+          ),
         );
       }
     }

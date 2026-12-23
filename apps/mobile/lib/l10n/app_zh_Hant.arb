@@ -1044,6 +1044,7 @@
   "sermonOfflineCacheClearTitle": "清空講道離線快取？",
   "sermonOfflineCacheClearConfirm": "這將刪除本裝置上所有已下載的講道音訊檔案。",
   "sermonOfflineCacheClearedMessage": "已清空講道離線音訊快取。",
+  "sermonOfflineCacheClearFailed": "離線音訊清空失敗，請稍後重試。",
   "readingPlanSessionProgressLabel": "第 {dayNumber} 天 · 第 {currentPart}/{totalParts} 段",
   "@readingPlanSessionProgressLabel": {
     "placeholders": {

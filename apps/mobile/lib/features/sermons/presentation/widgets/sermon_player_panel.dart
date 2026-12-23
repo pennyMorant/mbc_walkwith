@@ -3,13 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/diagnostics/app_error_reporter.dart';
-import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../application/player/sermon_player_session.dart';
 import '../../application/player/sermon_player_session_provider.dart';
 import '../../application/player/sermon_sleep_timer.dart';
+import '../../application/sermon_offline_audio_actions.dart';
 import '../../data/local/sermon_audio_cache_manager.dart';
 import '../../domain/sermon.dart';
 import 'sermon_player_view.dart';
@@ -135,10 +134,10 @@ class _SermonPlayerPanelState extends ConsumerState<SermonPlayerPanel> {
     SermonAudioDownloadState downloadState,
   ) async {
     final l10n = AppLocalizations.of(context)!;
-    final cacheManager = ref.read(sermonAudioCacheManagerProvider);
+    final actions = ref.read(sermonOfflineAudioActionsProvider);
 
     if (downloadState.isDownloading) {
-      cacheManager.cancelDownload(widget.sermon.id);
+      actions.cancelDownload(widget.sermon.id);
       return;
     }
 
@@ -160,58 +159,35 @@ class _SermonPlayerPanelState extends ConsumerState<SermonPlayerPanel> {
           ],
         ),
       );
-      if (confirmed == true) {
-        await _deleteDownload(cacheManager, l10n);
+      if (confirmed == true &&
+          !await actions.delete(widget.sermon.id) &&
+          mounted) {
+        _showMessage(l10n.sermonOfflineDeleteFailed);
       }
       return;
     }
 
-    try {
-      await cacheManager.download(widget.sermon);
-      if (!mounted) {
-        return;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.sermonOfflineDownloadedMessage)),
-      );
-      if (_session.loadError != null) {
-        unawaited(_retryLoad());
-      }
-    } catch (error) {
-      // A download the member cancelled already shows as not downloaded.
-      // The cache manager reported a failure that was not the network; here
-      // the member is told the download did not finish.
-      if (!mounted || isSermonAudioDownloadCancelled(error)) {
-        return;
-      }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.sermonOfflineDownloadFailed)));
+    final result = await actions.download(widget.sermon);
+    if (!mounted) {
+      return;
+    }
+    switch (result) {
+      case SermonOfflineDownloadResult.downloaded:
+        _showMessage(l10n.sermonOfflineDownloadedMessage);
+        if (_session.loadError != null) {
+          unawaited(_retryLoad());
+        }
+      case SermonOfflineDownloadResult.cancelled:
+        // A cancelled download already shows as not downloaded.
+        break;
+      case SermonOfflineDownloadResult.failed:
+        _showMessage(l10n.sermonOfflineDownloadFailed);
     }
   }
 
-  /// Removing the file and the index entry only touches device storage, so
-  /// a failure is reported; the cache already reported a failed index load.
-  Future<void> _deleteDownload(
-    SermonAudioCacheManager cacheManager,
-    AppLocalizations l10n,
-  ) async {
-    final errorReporter = ref.read(appErrorReporterProvider);
-    try {
-      await cacheManager.delete(widget.sermon.id);
-    } catch (error, stack) {
-      errorReporter.reportUnlessExpected(
-        error,
-        stack,
-        context: 'removing offline sermon audio',
-      );
-      if (!mounted) {
-        return;
-      }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.sermonOfflineDeleteFailed)));
-    }
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _handleSessionChanged() {

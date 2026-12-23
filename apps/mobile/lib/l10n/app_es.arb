@@ -1044,6 +1044,7 @@
   "sermonOfflineCacheClearTitle": "¿Limpiar audios sin conexión?",
   "sermonOfflineCacheClearConfirm": "Esto elimina todos los audios de sermones descargados de este dispositivo.",
   "sermonOfflineCacheClearedMessage": "Se limpió la caché de audios de sermones.",
+  "sermonOfflineCacheClearFailed": "No se pudo limpiar el audio sin conexión. Inténtalo de nuevo.",
   "readingPlanSessionProgressLabel": "Día {dayNumber} · Pasaje {currentPart}/{totalParts}",
   "@readingPlanSessionProgressLabel": {
     "placeholders": {
