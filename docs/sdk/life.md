@@ -193,8 +193,11 @@ Rules:
   Mine reading plan card. Public prayer requests do not wait on the session
   and only reload. My serving, serving detail, my groups and my courses show
   the restore error themselves and retry by invalidating
-  `memberSessionProvider`. Pull to refresh on the Life tab and the groups,
-  courses, serving and prayer pages calls `restoreSessionForRefresh` first:
+  `memberSessionProvider`. Serving detail reads its assignment from the
+  schedule list (there is no detail endpoint), so its retry reloads
+  `servingAssignmentsProvider`, also when the list lacks the assignment.
+  Pull to refresh on the Life tab and the groups, courses, serving and
+  prayer pages calls `restoreSessionForRefresh` first:
   after a failed restore it restores the session again instead of refreshing
   data that would await the same failed restore.
 - A restoring session is neither guest nor member. QR check-in shows loading

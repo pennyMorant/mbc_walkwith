@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/life/data/serving_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/serving_assignment.dart';
@@ -12,6 +13,7 @@ import 'package:mbc_walkwith/features/life/presentation/serving_assignment_detai
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'life_test_fakes.dart';
 import 'member_session_test_support.dart';
 
 void main() {
@@ -113,6 +115,55 @@ void main() {
     );
     expect(find.text('Sunday worship usher'), findsNothing);
   });
+
+  for (final (failure, firstSchedule) in [
+    ('fails to load', null),
+    ('lacks the assignment', <ServingAssignment>[]),
+  ]) {
+    testWidgets('serving detail retry reloads a schedule that $failure', (
+      tester,
+    ) async {
+      final repository = _ScheduleServingRepository([
+        firstSchedule,
+        [lifeTestAssignment],
+      ]);
+      await tester.pumpWidget(
+        lifeTestApp(
+          overrides: [
+            memberSessionOverride(lifeTestMember),
+            servingRepositoryProvider.overrideWithValue(repository),
+          ],
+          home: const ServingAssignmentDetailPage(assignmentId: 'assignment-1'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Retry'), findsOneWidget);
+
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(repository.loads, 2);
+      expect(find.text('Retry'), findsNothing);
+      expect(find.text('Sunday worship usher'), findsOneWidget);
+    });
+  }
+}
+
+/// Answers each schedule load with the next entry; null fails offline.
+class _ScheduleServingRepository extends FakeServingRepository {
+  _ScheduleServingRepository(this._schedules);
+
+  final List<List<ServingAssignment>?> _schedules;
+  int loads = 0;
+
+  @override
+  Future<List<ServingAssignment>> getAssignments(MemberSession session) async {
+    final schedule = _schedules[loads++];
+    if (schedule == null) {
+      throw const ApiError(message: 'Network request failed');
+    }
+    return schedule;
+  }
 }
 
 class _TestServingRepository implements ServingRepository {

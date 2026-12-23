@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -64,10 +63,11 @@ class _ServingAssignmentDetailPageState
           final checkInsAsync = ref.watch(servingCheckInsProvider);
           return assignmentAsync.when(
             loading: () => const AppLoadingState(),
+            // The assignment is read from the schedule list, so retry
+            // reloads the list; reloading the assignment alone would await
+            // the same failed list again.
             error: (error, stackTrace) => LifeErrorView(
-              onRetry: () => ref.invalidate(
-                servingAssignmentByIdProvider(widget.assignmentId),
-              ),
+              onRetry: () => ref.invalidate(servingAssignmentsProvider),
             ),
             data: (assignment) => checkInsAsync.when(
               loading: () => const AppLoadingState(),

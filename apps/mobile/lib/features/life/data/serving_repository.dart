@@ -32,6 +32,9 @@ final servingAssignmentsProvider = FutureProvider<List<ServingAssignment>>((
   return ref.watch(servingRepositoryProvider).getAssignments(session);
 });
 
+/// One assignment from [servingAssignmentsProvider]; there is no detail
+/// endpoint. It fails with the list, or when the list does not contain it,
+/// so screens retry by reloading the list.
 final servingAssignmentByIdProvider = FutureProvider.autoDispose
     .family<ServingAssignment, String>((ref, assignmentId) async {
       final assignments = await ref.watch(servingAssignmentsProvider.future);
