@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +14,7 @@ import '../../../shared/widgets/app_chip.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/period_picker_button.dart';
 import '../../shell/widgets/shell_app_bar.dart';
+import '../application/member_participation_provider.dart';
 import '../data/care_repository.dart';
 import '../data/course_repository.dart';
 import '../data/group_repository.dart';
@@ -114,14 +114,15 @@ class _LifeTabState extends ConsumerState<LifeTab> {
           publicPrayerRequestsAsync: const AsyncData([]),
           memberPrayerRequestsAsync: const AsyncData([]),
           memberSession: memberSession,
-          // Hub subtitles reuse support data only after its subpage loaded
-          // it; the Life landing never fetches group/course/serving/care
-          // collections itself.
+          // The member's own counts come from the same participation as
+          // Mine. Open counts reuse the group and course catalogs only after
+          // their subpage loaded them; the Life landing never fetches those
+          // catalogs or care requests itself.
+          participation: memberSession != null
+              ? ref.watch(memberParticipationProvider).value
+              : null,
           groupsAsync: _watchIfLoaded(ministryGroupsProvider),
           coursesAsync: _watchIfLoaded(coursesProvider),
-          servingAsync: memberSession != null
-              ? _watchIfLoaded(servingAssignmentsProvider)
-              : const AsyncData([]),
           careRequestsAsync: memberSession != null
               ? _watchIfLoaded(careRequestsProvider)
               : const AsyncData([]),
@@ -185,6 +186,8 @@ void _refreshLifeSupportData(WidgetRef ref) {
   ref.invalidate(memberPrayerRequestsProvider);
   ref.invalidate(ministryGroupsProvider);
   ref.invalidate(coursesProvider);
+  ref.invalidate(myMinistryGroupsProvider);
+  ref.invalidate(myCoursesProvider);
   ref.invalidate(servingAssignmentsProvider);
   ref.invalidate(careRequestsProvider);
 }

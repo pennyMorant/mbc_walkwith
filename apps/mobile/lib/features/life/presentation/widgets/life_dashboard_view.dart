@@ -9,9 +9,9 @@ import '../../../../shared/widgets/section_header.dart';
 import '../../domain/care_request.dart';
 import '../../domain/course_learning.dart';
 import '../../domain/life_post.dart';
+import '../../domain/member_participation.dart';
 import '../../domain/ministry_group.dart';
 import '../../domain/prayer_request.dart';
-import '../../domain/serving_assignment.dart';
 import 'life_dashboard_post_buckets.dart';
 import 'life_dashboard_tab_bar.dart';
 import 'life_dashboard_tab_views.dart';
@@ -36,7 +36,7 @@ class LifeDashboardView extends StatefulWidget {
     required this.memberSession,
     required this.groupsAsync,
     required this.coursesAsync,
-    required this.servingAsync,
+    required this.participation,
     required this.careRequestsAsync,
     required this.memberSessionResolved,
     this.onOpenHubDestination,
@@ -56,7 +56,10 @@ class LifeDashboardView extends StatefulWidget {
   final MemberSession? memberSession;
   final AsyncValue<List<MinistryGroup>> groupsAsync;
   final AsyncValue<List<CourseLearning>> coursesAsync;
-  final AsyncValue<List<ServingAssignment>> servingAsync;
+
+  /// The signed-in member's groups, courses and serving; null for a guest or
+  /// until it loads.
+  final MemberParticipation? participation;
   final AsyncValue<List<CareRequest>> careRequestsAsync;
   final bool memberSessionResolved;
   final ValueChanged<LifeHubDestination>? onOpenHubDestination;
@@ -118,9 +121,9 @@ class _LifeDashboardViewState extends State<LifeDashboardView>
       l10n,
       memberSession: memberSession,
       prayerEnabled: widget.prayerEnabled,
+      participation: widget.participation,
       groupsAsync: widget.groupsAsync,
       coursesAsync: widget.coursesAsync,
-      servingAsync: widget.servingAsync,
       careRequestsAsync: widget.careRequestsAsync,
     );
 

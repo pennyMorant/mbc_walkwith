@@ -14,12 +14,7 @@ import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_unread_count_badge.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../discipleship/presentation/widgets/mine_discipleship_card.dart';
-import '../../life/data/course_repository.dart';
-import '../../life/data/group_repository.dart';
-import '../../life/data/serving_repository.dart';
-import '../../life/domain/course_learning.dart';
-import '../../life/domain/ministry_group.dart';
-import '../../life/domain/serving_assignment.dart';
+import '../../life/application/member_participation_provider.dart';
 import '../../notifications/application/notification_inbox_provider.dart';
 import '../../shell/widgets/shell_app_bar.dart';
 import 'widgets/member_session_card.dart';
@@ -45,15 +40,9 @@ class MineTab extends ConsumerWidget {
           orElse: () => AppSettings.unavailable,
         );
     // Avoid watching member-only endpoints while logged out.
-    final groupsAsync = memberSession != null
-        ? ref.watch(myMinistryGroupsProvider)
-        : const AsyncData<List<MinistryGroup>>([]);
-    final coursesAsync = memberSession != null
-        ? ref.watch(myCoursesProvider)
-        : const AsyncData<List<CourseLearning>>([]);
-    final servingAsync = memberSession != null
-        ? ref.watch(servingAssignmentsProvider)
-        : const AsyncData<List<ServingAssignment>>([]);
+    final participation = memberSession != null
+        ? ref.watch(memberParticipationProvider).value
+        : null;
 
     final serviceEntries = <_MineServiceEntry>[
       _MineServiceEntry(
@@ -93,14 +82,7 @@ class MineTab extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
         children: [
           if (memberSession != null || isGuest)
-            MemberSessionCard(
-              session: memberSession,
-              settings: settings,
-              groupsAsync: groupsAsync,
-              coursesAsync: coursesAsync,
-              servingAsync: servingAsync,
-              showParticipationChips: false,
-            )
+            MemberSessionCard(session: memberSession, settings: settings)
           // A retry restores the session again; it shows as restoring, and
           // tapping again while it runs never starts it over.
           else if (memberSessionAsync.hasError && !memberSessionAsync.isLoading)
@@ -122,14 +104,7 @@ class MineTab extends ConsumerWidget {
             ),
           if (memberSession != null) ...[
             const SizedBox(height: 14),
-            MineParticipationBento(
-              primaryGroupName: _primaryGroupName(
-                memberSession.member,
-                groupsAsync,
-              ),
-              coursesCount: _activeCourseCount(coursesAsync),
-              servingCount: _servingCount(servingAsync),
-            ),
+            MineParticipationBento(participation: participation),
           ],
           const SizedBox(height: 14),
           const MineReadingPlanCard(),
@@ -237,39 +212,4 @@ class _MineServiceRow extends StatelessWidget {
       ),
     );
   }
-}
-
-String? _primaryGroupName(
-  MemberProfile member,
-  AsyncValue<List<MinistryGroup>> groupsAsync,
-) {
-  final groups = groupsAsync.maybeWhen(
-    data: (groups) => groups,
-    orElse: () => const <MinistryGroup>[],
-  );
-  final direct = groups.where((group) => group.id == member.fellowshipGroupId);
-  if (direct.isNotEmpty) {
-    return direct.first.name;
-  }
-  final active = groups.where((group) => group.isMember);
-  return active.isEmpty ? member.fellowshipGroupId : active.first.name;
-}
-
-int _activeCourseCount(AsyncValue<List<CourseLearning>> coursesAsync) {
-  return coursesAsync
-      .maybeWhen(
-        data: (courses) => courses,
-        orElse: () => const <CourseLearning>[],
-      )
-      .where((course) => !course.isEnrollmentCancelled)
-      .length;
-}
-
-int _servingCount(AsyncValue<List<ServingAssignment>> servingAsync) {
-  return servingAsync
-      .maybeWhen(
-        data: (items) => items,
-        orElse: () => const <ServingAssignment>[],
-      )
-      .length;
 }

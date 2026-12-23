@@ -44,7 +44,7 @@ void registerLifeWidgetChecks() {
               memberSession: null,
               groupsAsync: const AsyncData([]),
               coursesAsync: const AsyncData([]),
-              servingAsync: const AsyncData([]),
+              participation: null,
               careRequestsAsync: const AsyncData([]),
               memberSessionResolved: true,
             ),

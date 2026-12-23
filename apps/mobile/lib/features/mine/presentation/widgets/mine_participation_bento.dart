@@ -4,24 +4,23 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/app_routes.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/md3_expressive.dart';
+import '../../../life/domain/member_participation.dart';
 import 'mine_bento_tile.dart';
 
+/// The member's groups, courses and serving, counted by
+/// [MemberParticipation] like the Life hub.
 class MineParticipationBento extends StatelessWidget {
-  const MineParticipationBento({
-    super.key,
-    required this.primaryGroupName,
-    required this.coursesCount,
-    required this.servingCount,
-  });
+  const MineParticipationBento({super.key, required this.participation});
 
-  final String? primaryGroupName;
-  final int coursesCount;
-  final int servingCount;
+  /// Null until it loads, or when it could not: the tiles then show no count
+  /// rather than "no group" or zero.
+  final MemberParticipation? participation;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
+    final mine = participation;
 
     return Column(
       children: [
@@ -32,7 +31,9 @@ class MineParticipationBento extends StatelessWidget {
               Expanded(
                 child: MineBentoTile(
                   title: l10n.groupMyGroupsTitle,
-                  subtitle: primaryGroupName ?? l10n.memberNoGroupLabel,
+                  subtitle: mine == null
+                      ? _unknown
+                      : mine.primaryGroupName ?? l10n.memberNoGroupLabel,
                   icon: Icons.groups_outlined,
                   badgeBg: colorScheme.primary,
                   badgeFg: colorScheme.onPrimary,
@@ -51,7 +52,9 @@ class MineParticipationBento extends StatelessWidget {
               Expanded(
                 child: MineBentoTile(
                   title: l10n.courseMyCoursesTitle,
-                  subtitle: l10n.mineLifeCoursesCountLabel(coursesCount),
+                  subtitle: mine == null
+                      ? _unknown
+                      : l10n.mineLifeCoursesCountLabel(mine.courseCount),
                   icon: Icons.school_outlined,
                   badgeBg: colorScheme.secondaryContainer,
                   badgeFg: colorScheme.onSecondaryContainer,
@@ -77,7 +80,9 @@ class MineParticipationBento extends StatelessWidget {
               Expanded(
                 child: MineBentoTile(
                   title: l10n.servingTitle,
-                  subtitle: l10n.mineLifeServingCountLabel(servingCount),
+                  subtitle: mine == null
+                      ? _unknown
+                      : l10n.mineLifeServingCountLabel(mine.servingCount),
                   icon: Icons.volunteer_activism_outlined,
                   badgeBg: colorScheme.tertiaryContainer,
                   badgeFg: colorScheme.onTertiaryContainer,
@@ -119,3 +124,5 @@ class MineParticipationBento extends StatelessWidget {
     );
   }
 }
+
+const _unknown = '—';

@@ -252,7 +252,7 @@ Widget _dashboardApp({
       memberSession: memberSession,
       groupsAsync: const AsyncData([]),
       coursesAsync: const AsyncData([]),
-      servingAsync: const AsyncData([]),
+      participation: null,
       careRequestsAsync: const AsyncData([]),
       memberSessionResolved: memberSessionResolved,
       onOpenHubDestination: onOpenHubDestination,

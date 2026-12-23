@@ -224,10 +224,14 @@ class FakeLifeRepository extends LifeRepository {
 class FakeGroupRepository extends GroupRepository {
   FakeGroupRepository({
     this.groups = const [],
+    this.myGroups = const [],
     this.writeError = lifeWriteError,
   });
 
   final List<MinistryGroup> groups;
+
+  /// `/me/groups`.
+  final List<MinistryGroup> myGroups;
   final Object writeError;
 
   @override
@@ -241,7 +245,7 @@ class FakeGroupRepository extends GroupRepository {
 
   @override
   Future<List<MinistryGroup>> getMyGroups(MemberSession session) async =>
-      const [];
+      myGroups;
 
   @override
   Future<List<GroupMaterialAssignment>> getMaterialAssignments(
@@ -266,10 +270,14 @@ class FakeGroupRepository extends GroupRepository {
 class FakeCourseRepository implements CourseRepository {
   FakeCourseRepository({
     this.courses = const [],
+    this.myCourses = const [],
     this.writeError = lifeWriteError,
   });
 
   final List<CourseLearning> courses;
+
+  /// `/me/courses`.
+  final List<CourseLearning> myCourses;
   final Object writeError;
 
   @override
@@ -284,7 +292,7 @@ class FakeCourseRepository implements CourseRepository {
 
   @override
   Future<List<CourseLearning>> getMyCourses(MemberSession session) async =>
-      const [];
+      myCourses;
 
   @override
   Future<void> enroll(

@@ -57,6 +57,13 @@ Rules:
 - Public users can see public life content.
 - Member-visible reads take the member from `currentMemberProvider`; Life,
   group, course and serving actions resolve it when they run (see `auth.md`).
+- The member's own participation (`memberParticipationProvider` in
+  `life/application/`, `MemberParticipation` in `life/domain/`) is built from
+  `/me/groups`, `/me/courses` and `/me/serving-assignments`. The Life hub and
+  Mine take every participation count from it: active or leader groups,
+  courses whose enrollment is not cancelled, serving assignments that are not
+  cancelled. Neither counts from a catalog page, and neither shows the
+  profile's `fellowshipGroupId`.
 - Registration state comes from `registrationSummary`.
 - UI should treat `myRegistrationStatus` as the source of truth.
 - Which registration controls show comes from the `LifePost` and

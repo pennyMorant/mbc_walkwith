@@ -40,7 +40,7 @@
 
 ## App Surface Boundary
 
-App Life 向未登录访客展示公开课程目录和详情；登录会员可以提交报名 intent。App Mine 的课程数量和“我的课程”页面直接读取 `/me/courses`，不从公开目录推算历史报名。App 不决定报名和出勤最终状态。
+App Life 向未登录访客展示公开课程目录和详情；登录会员可以提交报名 intent。App Mine 和 Life 生活中心的课程数量、“我的课程”页面都直接读取 `/me/courses`（`memberParticipationProvider`：报名未取消的课程都计入），不从公开目录推算历史报名。App 不决定报名和出勤最终状态。
 
 App 课程目录和普通详情只展示 `open` 与 `in_progress` 课程；`draft`、`closed`、`completed`、`archived` 不进入目录。已报名会员可以继续从“我的课程”打开自己的历史课程详情，用于查看结课进度和课次记录。
 

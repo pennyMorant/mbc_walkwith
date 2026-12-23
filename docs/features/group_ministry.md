@@ -49,8 +49,12 @@ v2 小组长工作台的出席、关怀提醒、小组通知和材料分配状�
 App 展示公开/会员可见小组、详情、我的小组和申请状态。访客可读取
 `public` 小组，提交申请和撤回申请必须登录。App 不展示超出权限的成员资料。
 Life 页展示可见小组并提交/撤回加入申请；小组卡片进入公开详情，Mine 的
-小组 chip 进入 `/mine/groups`，并只从 `/v1/me/groups` 读取 canonical
-membership。访客打开 public 详情后，执行申请时进入登录流程。
+“我的小组”卡片进入 `/mine/groups`，并只从 `/v1/me/groups` 读取 canonical
+membership。Life 生活中心和 Mine 的小组、课程、服事数量都来自同一个
+`memberParticipationProvider`（`/me/groups`、`/me/courses`、
+`/me/serving-assignments`），按同一条规则计数；App 从不显示会员资料的
+`fellowshipGroupId`，小组名取自 `/me/groups`。访客打开 public 详情后，执行
+申请时进入登录流程。
 
 v2 中，小组长可以在 App 或后续轻量 surface 中查看本小组任务、记录出席和提交关怀提醒。普通成员只能看到自己的小组、材料和允许范围内的通知。当前代码阶段已先接入 Admin 材料分配和出席记录基础 API；小组长 App 工作台需要成员 leader 管理链路补齐后再开放。
 

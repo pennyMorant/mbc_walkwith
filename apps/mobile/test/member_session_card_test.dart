@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/settings/app_settings.dart';
-import 'package:mbc_walkwith/features/life/domain/course_learning.dart';
-import 'package:mbc_walkwith/features/life/domain/ministry_group.dart';
-import 'package:mbc_walkwith/features/life/domain/serving_assignment.dart';
 import 'package:mbc_walkwith/features/mine/presentation/widgets/member_session_card.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/shared/widgets/app_button.dart';
@@ -22,9 +18,6 @@ void main() {
         child: const MemberSessionCard(
           session: _session,
           settings: AppSettings.defaults,
-          groupsAsync: AsyncData(_groups),
-          coursesAsync: AsyncData(_courses),
-          servingAsync: AsyncData(_serving),
         ),
       ),
     );
@@ -35,12 +28,9 @@ void main() {
     expect(find.text('Miembro'), findsOneWidget);
     expect(find.text('active'), findsNothing);
     expect(find.text('member'), findsNothing);
-    expect(
-      find.text('Grupo de compañerismo con un nombre largo'),
-      findsOneWidget,
-    );
-    expect(find.text('1 clase'), findsOneWidget);
-    expect(find.text('2 clases'), findsNothing);
+    // The group ID projection is never shown; Mine's participation tiles
+    // show the member's groups.
+    expect(find.text('group-1'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -54,9 +44,6 @@ void main() {
         child: const MemberSessionCard(
           session: null,
           settings: AppSettings.defaults,
-          groupsAsync: AsyncData(<MinistryGroup>[]),
-          coursesAsync: AsyncData(<CourseLearning>[]),
-          servingAsync: AsyncData(<ServingAssignment>[]),
         ),
       ),
     );
@@ -102,57 +89,3 @@ const _session = MemberSession(
     notificationSettings: MemberNotificationSettings.defaults,
   ),
 );
-
-const _groups = <MinistryGroup>[
-  MinistryGroup(
-    id: 'group-1',
-    name: 'Grupo de compañerismo con un nombre largo',
-    description: '',
-    meetingTime: '',
-    location: '',
-    leaderName: '',
-    visibility: VisibilityLevel.members,
-    status: MinistryGroupStatus.active,
-    capacity: null,
-    memberCount: 1,
-    myApplicationId: null,
-    myApplicationStatus: null,
-    myMembershipStatus: GroupMembershipStatus.active,
-  ),
-];
-
-const _courses = <CourseLearning>[
-  CourseLearning(
-    id: 'course-enrolled',
-    title: 'Fundamentos',
-    description: '',
-    teacherName: '',
-    location: '',
-    scheduleText: '',
-    visibility: VisibilityLevel.members,
-    status: CourseStatus.open,
-    capacity: null,
-    enrolledCount: 1,
-    lessonCount: 1,
-    myEnrollmentStatus: CourseEnrollmentStatus.enrolled,
-    myCompletedLessonCount: 0,
-    lessons: [],
-  ),
-  CourseLearning(
-    id: 'course-cancelled',
-    title: 'Discipulado',
-    description: '',
-    teacherName: '',
-    location: '',
-    scheduleText: '',
-    visibility: VisibilityLevel.members,
-    status: CourseStatus.open,
-    capacity: null,
-    enrolledCount: 1,
-    lessonCount: 1,
-    myEnrollmentStatus: CourseEnrollmentStatus.cancelled,
-    myCompletedLessonCount: 0,
-    lessons: [],
-  ),
-];
-const _serving = <ServingAssignment>[];
