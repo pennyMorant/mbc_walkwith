@@ -123,10 +123,22 @@ import { AnonymousWriteRateLimiter } from "./shared/http/anonymous-write-rate-li
 import { PostgresRateLimitStore } from "./shared/http/postgres_rate_limit_store.js";
 import { InMemoryRateLimitStore } from "./shared/http/rate_limit_store.js";
 import { registerErrorHandler } from "./shared/http/error-handler.js";
+import {
+  appLoggerOptions,
+  type LogStream
+} from "./shared/http/request_logging.js";
 
-export async function buildApp(config: AppConfig) {
+export type BuildAppOptions = {
+  // Where log lines go instead of stdout; tests pass one to read them.
+  logStream?: LogStream;
+};
+
+export async function buildApp(
+  config: AppConfig,
+  options: BuildAppOptions = {}
+) {
   const app = Fastify({
-    logger: config.nodeEnv === "test" ? false : true,
+    logger: appLoggerOptions(config.nodeEnv, options.logStream),
     requestIdHeader: "x-request-id",
     trustProxy: config.trustProxy
   });

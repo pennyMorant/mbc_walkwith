@@ -106,6 +106,7 @@ Never log:
 - Prayer bodies.
 - Private note content.
 - Full raw AI prompts.
+- Query strings, such as member names or emails typed into admin search.
 
 Safe to log:
 
@@ -115,6 +116,10 @@ Safe to log:
 - Latency.
 - Error code.
 - Non-sensitive entity ID where needed.
+
+The backend request log (`backend/src/shared/http/request_logging.ts`) records
+the method, the path without its query string, the request id, the status
+code and the latency. It records no headers, so no tokens.
 
 ## 5. Admin and Audit
 
