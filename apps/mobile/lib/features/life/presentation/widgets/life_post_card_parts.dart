@@ -72,13 +72,15 @@ bool lifePostShouldShowScheduleInCard(LifePost post) {
       lifePostIsServingLike(post);
 }
 
-String? lifePostVisibilityLabel(AppLocalizations l10n, String visibility) {
+String? lifePostVisibilityLabel(
+  AppLocalizations l10n,
+  VisibilityLevel visibility,
+) {
   return switch (visibility) {
-    'public' => null,
-    'members' => l10n.lifePostVisibilityMembers,
-    'group' => l10n.lifePostVisibilityGroup,
-    'private' => l10n.lifePostVisibilityPrivate,
-    _ => l10n.commonVisibilityUnknownLabel,
+    VisibilityLevel.public => null,
+    VisibilityLevel.members => l10n.lifePostVisibilityMembers,
+    VisibilityLevel.group => l10n.lifePostVisibilityGroup,
+    VisibilityLevel.private => l10n.lifePostVisibilityPrivate,
   };
 }
 

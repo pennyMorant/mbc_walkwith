@@ -74,7 +74,7 @@ class MockLifeRemoteDataSource extends LifeRemoteDataSource {
     _registrations[postId] = _MockRegistration(
       partySize: partySize,
       note: note,
-      status: 'confirmed',
+      status: EventRegistrationStatus.confirmed,
     );
     final post = await fetchLifePostById(postId, accessToken: accessToken);
     if (post == null) {
@@ -97,7 +97,7 @@ class MockLifeRemoteDataSource extends LifeRemoteDataSource {
     _registrations[postId] = _MockRegistration(
       partySize: partySize,
       note: note,
-      status: 'confirmed',
+      status: EventRegistrationStatus.confirmed,
     );
     final post = await fetchLifePostById(postId, accessToken: accessToken);
     if (post == null) {
@@ -133,9 +133,9 @@ class MockLifeRemoteDataSource extends LifeRemoteDataSource {
     _registrations[postId] = _MockRegistration(
       partySize: registration.partySize,
       note: registration.note,
-      status: 'checked_in',
+      status: EventRegistrationStatus.checkedIn,
       checkedInAt: DateTime.now(),
-      checkInMethod: 'member_self',
+      checkInMethod: EventCheckInMethod.memberSelf,
     );
     final post = await fetchLifePostById(postId, accessToken: accessToken);
     if (post == null) {
@@ -158,9 +158,9 @@ class MockLifeRemoteDataSource extends LifeRemoteDataSource {
     _registrations[postId] = _MockRegistration(
       partySize: registration.partySize,
       note: registration.note,
-      status: 'checked_in',
+      status: EventRegistrationStatus.checkedIn,
       checkedInAt: DateTime.now(),
-      checkInMethod: 'onsite_qr',
+      checkInMethod: EventCheckInMethod.onsiteQr,
     );
     final post = await fetchLifePostById(postId, accessToken: accessToken);
     if (post == null) {
@@ -183,12 +183,6 @@ bool _matchesRequest(LifePost post, LifePostListRequest request) {
       return false;
     }
   }
-  final type = request.type?.trim();
-  if (type != null &&
-      type.isNotEmpty &&
-      lifePostTypeWire.wireName(post.type) != type) {
-    return false;
-  }
   return dateRangeTouches(
     startsAt: post.startsAt ?? post.updatedAt,
     endsAt: post.endsAt,
@@ -198,13 +192,14 @@ bool _matchesRequest(LifePost post, LifePostListRequest request) {
 }
 
 bool _isVisibleForAccessToken(LifePost post, String? accessToken) {
-  if (post.status != 'published') {
+  if (post.status != LifePostStatus.published) {
     return false;
   }
-  if (post.visibility == 'public') {
-    return true;
-  }
-  return accessToken != null && post.visibility == 'members';
+  return switch (post.visibility) {
+    VisibilityLevel.public => true,
+    VisibilityLevel.members => accessToken != null,
+    VisibilityLevel.group || VisibilityLevel.private => false,
+  };
 }
 
 class _MockRegistration {
@@ -217,10 +212,10 @@ class _MockRegistration {
   });
 
   final int partySize;
-  final String status;
+  final EventRegistrationStatus status;
   final String? note;
   final DateTime? checkedInAt;
-  final String? checkInMethod;
+  final EventCheckInMethod? checkInMethod;
 }
 
 LifePostDto _toDto(
@@ -233,6 +228,8 @@ LifePostDto _toDto(
   final registeredCount = baseRegisteredCount + partySize;
   final updatedAt =
       post.updatedAt ?? post.startsAt ?? DateTime.utc(2026, 5, 1, 17);
+  final registrationStatus = registration?.status;
+  final checkInMethod = registration?.checkInMethod;
   return LifePostDto.fromJson({
     'id': post.id,
     'type': lifePostTypeWire.wireName(post.type),
@@ -242,8 +239,8 @@ LifePostDto _toDto(
     'iconName': post.iconName,
     'startsAt': post.startsAt?.toIso8601String(),
     'endsAt': post.endsAt?.toIso8601String(),
-    'visibility': post.visibility,
-    'status': post.status,
+    'visibility': visibilityLevelWire.wireName(post.visibility),
+    'status': lifePostStatusWire.wireName(post.status),
     'imageUrl': post.imageUrl,
     'sort': post.sort,
     'ctaLabel': post.ctaLabel,
@@ -263,11 +260,15 @@ LifePostDto _toDto(
       'remainingCount': post.registrationCapacity == null
           ? null
           : post.registrationCapacity! - registeredCount,
-      'myRegistrationStatus': registration?.status,
+      'myRegistrationStatus': registrationStatus == null
+          ? null
+          : eventRegistrationStatusWire.wireName(registrationStatus),
       'myPartySize': registration?.partySize,
       'myNote': registration?.note,
       'myCheckedInAt': registration?.checkedInAt?.toIso8601String(),
-      'myCheckInMethod': registration?.checkInMethod,
+      'myCheckInMethod': checkInMethod == null
+          ? null
+          : eventCheckInMethodWire.wireName(checkInMethod),
     },
   });
 }

@@ -1,3 +1,7 @@
+import 'visibility_level.dart';
+
+export 'visibility_level.dart';
+
 /// The closed set of life post types in the shared contract
 /// (`lifePostTypes` in `packages/shared_types`).
 enum LifePostType {
@@ -18,8 +22,13 @@ enum LifePostType {
       this == LifePostType.weeklyBulletin || this == LifePostType.sunday;
 }
 
+/// `lifePostStatuses` in `packages/shared_types`.
+enum LifePostStatus { draft, needsReview, published, archived }
+
+/// `eventRegistrationStatusSchema` in `packages/api_contracts`.
 enum EventRegistrationStatus { confirmed, cancelled, checkedIn, absent }
 
+/// `eventRegistrationCheckInMethodSchema` in `packages/api_contracts`.
 enum EventCheckInMethod { memberSelf, onsiteQr, adminManual }
 
 class LifePost {
@@ -32,8 +41,8 @@ class LifePost {
     required this.iconName,
     this.startsAt,
     this.endsAt,
-    this.visibility = 'public',
-    this.status = 'published',
+    this.visibility = VisibilityLevel.public,
+    this.status = LifePostStatus.published,
     this.imageUrl,
     this.sort = 0,
     this.ctaLabel,
@@ -57,8 +66,8 @@ class LifePost {
   final String iconName;
   final DateTime? startsAt;
   final DateTime? endsAt;
-  final String visibility;
-  final String status;
+  final VisibilityLevel visibility;
+  final LifePostStatus status;
   final String? imageUrl;
   final int sort;
   final String? ctaLabel;

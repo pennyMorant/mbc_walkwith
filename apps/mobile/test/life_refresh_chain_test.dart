@@ -304,6 +304,6 @@ LifePost _post(String id, String title) {
     meta: '',
     iconName: 'campaign',
     startsAt: DateTime.utc(2026, 6, 27, 17),
-    status: 'published',
+    status: LifePostStatus.published,
   );
 }

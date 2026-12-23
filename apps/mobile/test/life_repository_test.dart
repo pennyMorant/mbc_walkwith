@@ -136,7 +136,7 @@ void main() {
 
     expect(posts, hasLength(1));
     expect(posts.single.id, 'cached-life-post');
-    expect(posts.single.visibility, 'public');
+    expect(posts.single.visibility, VisibilityLevel.public);
     expect(posts.single.sort, 100);
     expect(posts.single.ctaUrl, 'https://example.com/fellowship');
   });
@@ -312,13 +312,16 @@ void main() {
     expect(remoteDataSource.lastMarkedReadPostId, 'cached-life-post');
   });
 
-  test('does not expose cached member-only life posts after logout', () async {
+  test('shows cached life posts offline only to who may see them', () async {
     final database = AppDatabase(openTestDatabaseConnection());
     addTearDown(database.close);
     final localDataSource = LifeLocalDataSource(database: database);
     await localDataSource.replaceLifePosts([
-      _cachedLifePostDto,
-      _cachedLifePostDto.copyWith(id: 'members-only', visibility: 'members'),
+      for (final visibility in VisibilityLevel.values)
+        _cachedLifePostDto.copyWith(
+          id: visibility.name,
+          visibility: visibility,
+        ),
     ]);
     final repository = CachedLifeRepository(
       remoteDataSource: _FailingLifeRemoteDataSource(),
@@ -326,11 +329,21 @@ void main() {
       errorReporter: LocalAppErrorReporter(logToConsole: false),
     );
 
-    final posts = await repository.getLifePosts();
-    final detail = await repository.getLifePostById('members-only');
+    final guestPosts = await repository.getLifePosts();
+    final memberPosts = await repository.getLifePosts(session: _memberSession);
 
-    expect(posts.map((post) => post.id), isNot(contains('members-only')));
-    expect(detail, isNull);
+    expect(guestPosts.map((post) => post.id), ['public']);
+    expect(
+      memberPosts.map((post) => post.id),
+      unorderedEquals(['public', 'members']),
+    );
+    expect(await repository.getLifePostById('members'), isNull);
+    for (final id in ['group', 'private']) {
+      expect(
+        await repository.getLifePostById(id, session: _memberSession),
+        isNull,
+      );
+    }
   });
 
   test('does not expose cached unpublished life posts offline', () async {
@@ -339,7 +352,10 @@ void main() {
     final localDataSource = LifeLocalDataSource(database: database);
     await localDataSource.replaceLifePosts([
       _cachedLifePostDto,
-      _cachedLifePostDto.copyWith(id: 'draft-post', status: 'draft'),
+      _cachedLifePostDto.copyWith(
+        id: 'draft-post',
+        status: LifePostStatus.draft,
+      ),
     ]);
     final repository = CachedLifeRepository(
       remoteDataSource: _FailingLifeRemoteDataSource(),
@@ -500,14 +516,14 @@ void main() {
       body: 'Stored for offline church life.',
       meta: 'Friday 7:30 PM',
       iconName: 'groups',
-      visibility: 'public',
-      status: 'published',
+      visibility: VisibilityLevel.public,
+      status: LifePostStatus.published,
       registrationEnabled: true,
       registrationMaxPartySize: 4,
       registrationSummary: EventRegistrationSummaryDto(
         enabled: true,
         registeredCount: 2,
-        myRegistrationStatus: 'confirmed',
+        myRegistrationStatus: EventRegistrationStatus.confirmed,
         myPartySize: 2,
         myNote: 'Need two seats.',
       ),

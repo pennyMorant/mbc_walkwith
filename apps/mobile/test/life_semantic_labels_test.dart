@@ -62,26 +62,34 @@ void main() {
     expect(find.text('Cancelled Path'), findsNothing);
   });
 
-  testWidgets('life post visibility labels distinguish public and unknown', (
+  testWidgets('life post visibility labels hide only public posts', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        child: _localizedApp(
-          child: ListView(
-            children: const [
-              LifePostCard(post: _publicPost),
-              LifePostCard(post: _unknownVisibilityPost),
-            ],
+    const labels = {
+      VisibilityLevel.public: null,
+      VisibilityLevel.members: 'Members',
+      VisibilityLevel.group: 'Group',
+      VisibilityLevel.private: 'Private',
+    };
+    expect(labels.keys, unorderedEquals(VisibilityLevel.values));
+
+    for (final entry in labels.entries) {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: _localizedApp(
+            child: LifePostCard(post: _postWithVisibility(entry.key)),
           ),
         ),
-      ),
-    );
+      );
 
-    expect(find.text('Unknown visibility'), findsOneWidget);
-    expect(find.text('Private'), findsNothing);
-    expect(find.text('Members'), findsNothing);
-    expect(find.text('Group'), findsNothing);
+      for (final label in labels.values.nonNulls) {
+        expect(
+          find.text(label),
+          label == entry.value ? findsOneWidget : findsNothing,
+          reason: '${entry.key.name} shows $label',
+        );
+      }
+    }
   });
 }
 
@@ -132,22 +140,14 @@ DiscipleshipAssignment _discipleshipAssignment({
   );
 }
 
-const _publicPost = LifePost(
-  id: 'life_public_visibility',
-  type: LifePostType.announcement,
-  title: 'Church update',
-  body: 'Welcome to worship.',
-  meta: '',
-  iconName: 'church',
-  visibility: 'public',
-);
-
-const _unknownVisibilityPost = LifePost(
-  id: 'life_unknown_visibility',
-  type: LifePostType.announcement,
-  title: 'Care team update',
-  body: 'Please read this update.',
-  meta: '',
-  iconName: 'church',
-  visibility: 'regional',
-);
+LifePost _postWithVisibility(VisibilityLevel visibility) {
+  return LifePost(
+    id: 'life_${visibility.name}_visibility',
+    type: LifePostType.announcement,
+    title: 'Church update',
+    body: 'Welcome to worship.',
+    meta: '',
+    iconName: 'church',
+    visibility: visibility,
+  );
+}

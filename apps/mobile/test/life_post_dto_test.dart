@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/features/life/data/dto/life_post_dto.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 
+import 'wire_enum_checks.dart';
+
 void main() {
   test('rejects unsupported life post type', () {
     for (final type in ['custom', 'Event', '', null, 3]) {
@@ -36,6 +38,101 @@ void main() {
       }).toDomain();
       expect(post.type, entry.value);
       expect(lifePostTypeWire.wireName(entry.value), entry.key);
+    }
+  });
+
+  test('maps every contract status and visibility to the domain enum', () {
+    const statuses = {
+      'draft': LifePostStatus.draft,
+      'needs_review': LifePostStatus.needsReview,
+      'published': LifePostStatus.published,
+      'archived': LifePostStatus.archived,
+    };
+    const visibilities = {
+      'public': VisibilityLevel.public,
+      'members': VisibilityLevel.members,
+      'group': VisibilityLevel.group,
+      'private': VisibilityLevel.private,
+    };
+    expectWireContract(lifePostStatusWire, statuses);
+    expectWireContract(visibilityLevelWire, visibilities);
+
+    for (final entry in statuses.entries) {
+      final json = {..._validLifePostJson(), 'status': entry.key};
+      expect(LifePostDto.fromJson(json).toDomain().status, entry.value);
+    }
+    for (final entry in visibilities.entries) {
+      final json = {..._validLifePostJson(), 'visibility': entry.key};
+      expect(LifePostDto.fromJson(json).toDomain().visibility, entry.value);
+    }
+  });
+
+  test('rejects a status or visibility outside the contract', () {
+    for (final key in ['status', 'visibility']) {
+      expectRejectsInvalidWireValues(
+        (value) => LifePostDto.fromJson({..._validLifePostJson(), key: value}),
+      );
+      expect(
+        () => LifePostDto.fromJson(_validLifePostJson()..remove(key)),
+        throwsFormatException,
+        reason: 'missing $key',
+      );
+    }
+  });
+
+  test('maps every registration status and check-in method', () {
+    const statuses = {
+      'confirmed': EventRegistrationStatus.confirmed,
+      'cancelled': EventRegistrationStatus.cancelled,
+      'checked_in': EventRegistrationStatus.checkedIn,
+      'absent': EventRegistrationStatus.absent,
+    };
+    const methods = {
+      'member_self': EventCheckInMethod.memberSelf,
+      'onsite_qr': EventCheckInMethod.onsiteQr,
+      'admin_manual': EventCheckInMethod.adminManual,
+    };
+    expectWireContract(eventRegistrationStatusWire, statuses);
+    expectWireContract(eventCheckInMethodWire, methods);
+
+    for (final entry in statuses.entries) {
+      final json = _validLifePostJson();
+      _summary(json)['myRegistrationStatus'] = entry.key;
+      if (entry.value != EventRegistrationStatus.checkedIn) {
+        _summary(json)
+          ..['myCheckedInAt'] = null
+          ..['myCheckInMethod'] = null;
+      }
+      final summary = LifePostDto.fromJson(json).toDomain().registrationSummary;
+      expect(summary?.myRegistrationStatus, entry.value);
+    }
+    for (final entry in methods.entries) {
+      final json = _validLifePostJson();
+      _summary(json)['myCheckInMethod'] = entry.key;
+      final summary = LifePostDto.fromJson(json).toDomain().registrationSummary;
+      expect(summary?.myCheckInMethod, entry.value);
+    }
+  });
+
+  test('reads no registration as null and rejects values outside the '
+      'contract', () {
+    final json = _validLifePostJson();
+    _summary(json)
+      ..['myRegistrationStatus'] = null
+      ..['myPartySize'] = null
+      ..['myNote'] = null
+      ..['myCheckedInAt'] = null
+      ..['myCheckInMethod'] = null;
+    final summary = LifePostDto.fromJson(json).toDomain().registrationSummary;
+    expect(summary?.myRegistrationStatus, isNull);
+    expect(summary?.myCheckInMethod, isNull);
+
+    for (final key in ['myRegistrationStatus', 'myCheckInMethod']) {
+      expectRejectsInvalidWireValues((value) {
+        final json = _validLifePostJson();
+        _summary(json)[key] = value;
+        return LifePostDto.fromJson(json);
+      }, nullable: true);
     }
   });
 

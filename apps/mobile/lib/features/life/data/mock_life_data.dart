@@ -40,7 +40,7 @@ final List<LifePost> lifePosts = [
     body: '为暑期短宣、病痛中的肢体、以及新一季儿童事工同工招募祷告。',
     meta: '成员可见',
     iconName: 'prayer',
-    visibility: 'members',
+    visibility: VisibilityLevel.members,
   ),
   LifePost(
     id: 'mock-life-giving',

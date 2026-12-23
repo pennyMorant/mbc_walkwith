@@ -273,12 +273,12 @@ bool _isAuthoritativeLifePostMiss(ApiError error) {
 }
 
 bool _isVisibleForSession(LifePostDto? post, MemberSession? session) {
-  if (post == null || post.status != 'published') {
+  if (post == null || post.status != LifePostStatus.published) {
     return false;
   }
-  final visibility = post.visibility;
-  if (visibility == null || visibility == 'public') {
-    return true;
-  }
-  return session != null && visibility == 'members';
+  return switch (post.visibility) {
+    VisibilityLevel.public => true,
+    VisibilityLevel.members => session != null,
+    VisibilityLevel.group || VisibilityLevel.private => false,
+  };
 }

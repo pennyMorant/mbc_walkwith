@@ -29,4 +29,10 @@ class WireEnum<T extends Enum> {
     }
     return parse(value, field: key);
   }
+
+  /// Reads the optional [key] of [json]: null when it is missing or null,
+  /// otherwise one of [values].
+  T? readNullable(Map<String, Object?> json, String key) {
+    return json[key] == null ? null : read(json, key);
+  }
 }

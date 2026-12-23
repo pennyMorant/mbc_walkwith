@@ -2,11 +2,10 @@ import '../../../../core/api/wire_enum.dart';
 import '../../domain/life_post.dart';
 import 'event_registration_summary_dto.dart';
 import 'life_post_json_reader.dart';
+import 'visibility_level_wire.dart';
 
 export 'event_registration_summary_dto.dart';
-
-const _lifePostVisibilities = {'public', 'members', 'group', 'private'};
-const _lifePostStatuses = {'draft', 'needs_review', 'published', 'archived'};
+export 'visibility_level_wire.dart';
 
 /// Wire values of `lifePostTypes` in `packages/shared_types`.
 const lifePostTypeWire = WireEnum(LifePostType.values, _lifePostTypeWireName);
@@ -25,6 +24,19 @@ String _lifePostTypeWireName(LifePostType type) => switch (type) {
   LifePostType.giving => 'giving',
 };
 
+/// Wire values of `lifePostStatuses` in `packages/shared_types`.
+const lifePostStatusWire = WireEnum(
+  LifePostStatus.values,
+  _lifePostStatusWireName,
+);
+
+String _lifePostStatusWireName(LifePostStatus status) => switch (status) {
+  LifePostStatus.draft => 'draft',
+  LifePostStatus.needsReview => 'needs_review',
+  LifePostStatus.published => 'published',
+  LifePostStatus.archived => 'archived',
+};
+
 class LifePostDto {
   const LifePostDto({
     required this.id,
@@ -35,8 +47,8 @@ class LifePostDto {
     required this.iconName,
     this.startsAt,
     this.endsAt,
-    this.visibility,
-    this.status = 'published',
+    this.visibility = VisibilityLevel.public,
+    this.status = LifePostStatus.published,
     this.imageUrl,
     this.sort = 0,
     this.ctaLabel,
@@ -60,8 +72,8 @@ class LifePostDto {
   final String iconName;
   final String? startsAt;
   final String? endsAt;
-  final String? visibility;
-  final String status;
+  final VisibilityLevel visibility;
+  final LifePostStatus status;
   final String? imageUrl;
   final int sort;
   final String? ctaLabel;
@@ -101,8 +113,8 @@ class LifePostDto {
       iconName: readLifePostString(json, 'iconName', allowEmpty: false),
       startsAt: readNullableLifePostIsoDateTime(json, 'startsAt'),
       endsAt: readNullableLifePostIsoDateTime(json, 'endsAt'),
-      visibility: readLifePostEnum(json, 'visibility', _lifePostVisibilities),
-      status: readLifePostEnum(json, 'status', _lifePostStatuses),
+      visibility: visibilityLevelWire.read(json, 'visibility'),
+      status: lifePostStatusWire.read(json, 'status'),
       imageUrl: readNullableLifePostString(json, 'imageUrl'),
       sort: readLifePostInt(json, 'sort', minimum: 0, maximum: 100),
       ctaLabel: readNullableLifePostString(json, 'ctaLabel'),
@@ -140,7 +152,7 @@ class LifePostDto {
       iconName: iconName,
       startsAt: _dateFromString(startsAt),
       endsAt: _dateFromString(endsAt),
-      visibility: visibility ?? 'public',
+      visibility: visibility,
       status: status,
       imageUrl: imageUrl,
       sort: sort,
@@ -167,8 +179,8 @@ class LifePostDto {
     String? iconName,
     String? startsAt,
     String? endsAt,
-    String? visibility,
-    String? status,
+    VisibilityLevel? visibility,
+    LifePostStatus? status,
     String? imageUrl,
     int? sort,
     String? ctaLabel,

@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
 import 'package:mbc_walkwith/features/life/data/dto/life_post_dto.dart';
@@ -21,8 +22,8 @@ void main() {
         body: 'Join us for prayer.',
         meta: 'Wednesday 7 PM',
         iconName: 'prayer',
-        visibility: 'public',
-        status: 'published',
+        visibility: VisibilityLevel.public,
+        status: LifePostStatus.published,
         sort: 100,
         ctaLabel: '报名参加',
         ctaUrl: 'https://example.com/register',
@@ -34,13 +35,13 @@ void main() {
     expect(posts, hasLength(1));
     expect(posts.single.meta, 'Wednesday 7 PM');
     expect(posts.single.iconName, 'prayer');
-    expect(posts.single.status, 'published');
+    expect(posts.single.status, LifePostStatus.published);
     expect(posts.single.sort, 100);
     expect(posts.single.ctaLabel, '报名参加');
     expect(posts.single.ctaUrl, 'https://example.com/register');
   });
 
-  test('life post cache stores the contract type and filters by it', () async {
+  test('life post cache stores the contract type and searches by it', () async {
     final database = AppDatabase(openTestDatabaseConnection());
     addTearDown(database.close);
     final dataSource = LifeLocalDataSource(database: database);
@@ -54,15 +55,12 @@ void main() {
           body: 'Cached life post.',
           meta: '',
           iconName: 'church',
-          visibility: 'public',
+          visibility: VisibilityLevel.public,
         ),
     ]);
 
     final rows = await database.select(database.localLifePosts).get();
     final all = await dataSource.fetchLifePosts();
-    final filtered = await dataSource.fetchLifePosts(
-      request: const LifePostListRequest(type: 'weekly_bulletin'),
-    );
     final searched = await dataSource.fetchLifePosts(
       request: const LifePostListRequest(query: 'serving'),
     );
@@ -72,8 +70,81 @@ void main() {
       LifePostType.weeklyBulletin,
       LifePostType.serving,
     });
-    expect(filtered.map((post) => post.id), ['cached-weeklyBulletin']);
     expect(searched.map((post) => post.id), ['cached-serving']);
+  });
+
+  test('life post cache stores status and visibility wire names', () async {
+    final database = AppDatabase(openTestDatabaseConnection());
+    addTearDown(database.close);
+    final dataSource = LifeLocalDataSource(database: database);
+
+    await dataSource.replaceLifePosts([
+      for (final (index, visibility) in VisibilityLevel.values.indexed)
+        LifePostDto(
+          id: 'cached-${visibility.name}',
+          type: LifePostType.announcement,
+          title: 'Cached ${visibility.name}',
+          body: 'Cached life post.',
+          meta: '',
+          iconName: 'church',
+          visibility: visibility,
+          status: LifePostStatus.values[index],
+        ),
+    ]);
+
+    final rows = await database.select(database.localLifePosts).get();
+    final posts = await dataSource.fetchLifePosts(
+      request: const LifePostListRequest(loadAll: true),
+    );
+
+    expect(
+      {for (final row in rows) row.id: (row.visibility, row.status)},
+      {
+        'cached-public': ('public', 'draft'),
+        'cached-members': ('members', 'needs_review'),
+        'cached-group': ('group', 'published'),
+        'cached-private': ('private', 'archived'),
+      },
+    );
+    expect(
+      {for (final post in posts) post.id: (post.visibility, post.status)},
+      {
+        'cached-public': (VisibilityLevel.public, LifePostStatus.draft),
+        'cached-members': (VisibilityLevel.members, LifePostStatus.needsReview),
+        'cached-group': (VisibilityLevel.group, LifePostStatus.published),
+        'cached-private': (VisibilityLevel.private, LifePostStatus.archived),
+      },
+    );
+  });
+
+  test('a cached row outside the contract fails to read', () async {
+    final database = AppDatabase(openTestDatabaseConnection());
+    addTearDown(database.close);
+    final dataSource = LifeLocalDataSource(database: database);
+
+    for (final (id, visibility, status) in [
+      ('bad-visibility', 'regional', 'published'),
+      ('bad-status', 'public', 'requires_review'),
+    ]) {
+      await database
+          .into(database.localLifePosts)
+          .insert(
+            LocalLifePostsCompanion.insert(
+              id: id,
+              type: 'announcement',
+              title: 'Damaged row',
+              body: '',
+              visibility: visibility,
+              status: Value(status),
+              updatedAt: DateTime.utc(2026, 6, 1),
+            ),
+          );
+      await expectLater(
+        dataSource.fetchLifePostById(id),
+        throwsFormatException,
+        reason: id,
+      );
+    }
   });
 
   test('life post cache includes a point event at the range start', () async {
@@ -91,7 +162,7 @@ void main() {
         meta: '',
         iconName: 'event',
         startsAt: boundary,
-        visibility: 'public',
+        visibility: VisibilityLevel.public,
       ),
     ]);
 

@@ -37,30 +37,6 @@ String? readNullableLifePostString(Map<String, Object?> json, String key) {
   return value;
 }
 
-String readLifePostEnum(
-  Map<String, Object?> json,
-  String key,
-  Set<String> values,
-) {
-  final value = readLifePostString(json, key, allowEmpty: false);
-  if (!values.contains(value)) {
-    throw FormatException('$key has an unsupported value.');
-  }
-  return value;
-}
-
-String? readNullableLifePostEnum(
-  Map<String, Object?> json,
-  String key,
-  Set<String> values,
-) {
-  final value = readNullableLifePostString(json, key);
-  if (value != null && !values.contains(value)) {
-    throw FormatException('$key has an unsupported value.');
-  }
-  return value;
-}
-
 bool readLifePostBool(Map<String, Object?> json, String key) {
   final value = json[key];
   if (value is! bool) {

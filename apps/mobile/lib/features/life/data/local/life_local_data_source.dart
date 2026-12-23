@@ -72,8 +72,8 @@ class LifeLocalDataSource {
       iconName: Value(post.iconName),
       startsAt: Value(_dateFromString(post.startsAt)),
       endsAt: Value(_dateFromString(post.endsAt)),
-      visibility: post.visibility ?? 'public',
-      status: Value(post.status),
+      visibility: visibilityLevelWire.wireName(post.visibility),
+      status: Value(lifePostStatusWire.wireName(post.status)),
       imageUrl: Value(post.imageUrl),
       sort: Value(post.sort),
       ctaLabel: Value(post.ctaLabel),
@@ -100,8 +100,8 @@ LifePostDto _postFromRow(LocalLifePost post) {
     iconName: post.iconName,
     startsAt: startsAt,
     endsAt: post.endsAt?.toIso8601String(),
-    visibility: post.visibility,
-    status: post.status,
+    visibility: visibilityLevelWire.parse(post.visibility, field: 'visibility'),
+    status: lifePostStatusWire.parse(post.status, field: 'status'),
     imageUrl: post.imageUrl,
     sort: post.sort,
     ctaLabel: post.ctaLabel,
@@ -131,13 +131,6 @@ bool _matchesRequest(LifePostDto post, LifePostListRequest request) {
     if (!haystack.contains(query)) {
       return false;
     }
-  }
-
-  final type = request.type?.trim();
-  if (type != null &&
-      type.isNotEmpty &&
-      lifePostTypeWire.wireName(post.type) != type) {
-    return false;
   }
 
   return dateRangeTouches(

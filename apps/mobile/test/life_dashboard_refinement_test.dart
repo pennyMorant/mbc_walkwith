@@ -160,7 +160,7 @@ void main() {
                   'Una tarde para compartir, orar y conocer a otras familias.',
               meta: '',
               iconName: 'groups',
-              visibility: 'members',
+              visibility: VisibilityLevel.members,
               registrationEnabled: true,
               startsAt: DateTime.utc(2026, 10, 25, 17),
             ),
