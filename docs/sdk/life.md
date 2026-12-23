@@ -85,8 +85,12 @@ Rules:
   projections (`LifePostActions`), so remaining spots stay current.
 - Detail fetches must treat backend 404, `event_not_found`, or `life_post_not_found` as authoritative: delete local cached detail and return empty rather than exposing stale hidden or archived content.
 - Network-only detail failures may fall back to cached content after local visibility checks.
-- Persistent SQLite life cache stores content only and never stores
-  member-specific registration state. Canonical member responses are retained
+- Persistent SQLite life cache stores content and each post's registration
+  settings (`registrationEnabled`, capacity, deadline, allow cancellation, max
+  party size), which are the same for everyone, so offline sections and event
+  classification do not depend on what is in memory. It never stores the
+  `registrationSummary` (spots taken or member-specific registration state);
+  an offline copy has none. Canonical member responses are retained
   in a process-memory cache partitioned by member ID, so a refresh failure after
   register/update/cancel/check-in can reuse the latest response without exposing
   it to another signed-in member. A registration response always replaces the

@@ -113,7 +113,7 @@ Sensitive exceptions require explicit design review and encryption.
 
 ## 4. Local Tables
 
-Drift tables (schema 19):
+Drift tables (schema 20):
 
 ```text
 local_sermons
@@ -121,7 +121,7 @@ local_sermon_outlines
 local_sermon_topics
 local_sermon_references
 local_sermon_progress   per account
-local_life_posts
+local_life_posts        content and registration settings, no member state
 reading_progress        per account
 study_notes             per account
 study_bookmarks         per account

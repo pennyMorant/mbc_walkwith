@@ -26,7 +26,7 @@ void main() {
         .customSelect('PRAGMA user_version')
         .getSingle()
         .then((row) => row.data.values.single);
-    expect(version, 19);
+    expect(version, 20);
 
     final tables = await _tableNames(database);
     expect(tables, isNot(contains('local_bible_books')));
@@ -52,6 +52,18 @@ void main() {
     ]) {
       expect(await _columnNames(database, table), contains('account_key'));
     }
+
+    // The Life content cache keeps each post's registration settings.
+    expect(
+      await _columnNames(database, 'local_life_posts'),
+      containsAll({
+        'registration_enabled',
+        'registration_capacity',
+        'registration_deadline',
+        'registration_allow_cancellation',
+        'registration_max_party_size',
+      }),
+    );
 
     // Cached sermons are dropped with the old schema and refetched.
     expect(await database.select(database.localSermons).get(), isEmpty);

@@ -9,16 +9,19 @@ import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/data/local/life_local_data_source.dart';
 import 'package:mbc_walkwith/features/life/data/remote/life_remote_data_source.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
+import 'package:mbc_walkwith/features/life/domain/life_post_classification.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post_list_request.dart';
+import 'package:mbc_walkwith/features/life/presentation/life_post_detail_page.dart';
 import 'package:mbc_walkwith/features/life/presentation/my_event_registrations_page.dart';
 
 import 'life_test_fakes.dart';
 import 'member_session_test_support.dart';
 import 'test_database.dart';
 
-/// The offline Life cache holds content only. When the backend cannot be
-/// reached it stands in for content, never for what the member did, and an
-/// empty cache never reads as "nothing published".
+/// The offline Life cache holds content and registration settings only.
+/// When the backend cannot be reached it stands in for content, never for
+/// what the member did, and an empty cache never reads as "nothing
+/// published".
 void main() {
   late AppDatabase database;
   late LifeLocalDataSource local;
@@ -110,7 +113,89 @@ void main() {
 
     expect(await online.getLatestBulletin(request: _thisWeek), isNull);
   });
+
+  test('registration settings come from the content cache for every reader, '
+      'so offline sections do not depend on what is in memory', () async {
+    const feed = LifePostListRequest(limit: 100, loadAll: true);
+    await repository(_Remote(posts: [_registrableAnnouncement]))
+        .getLifePosts(session: lifeTestMember, request: feed);
+
+    // A new repository is the next App start: nothing is in memory.
+    final offline = repository(_Remote(offline: true));
+    for (final session in [null, lifeTestMember]) {
+      final post = (await offline.getLifePosts(
+        session: session,
+        request: feed,
+      )).single;
+      expect(lifePostIsEventLike(post), isTrue, reason: '$session');
+      expect(post.registrationEnabled, isTrue);
+      expect(post.registrationCapacity, 30);
+      expect(
+        post.registrationDeadline?.toUtc(),
+        DateTime.utc(2026, 12, 26, 18),
+      );
+      expect(post.registrationAllowCancellation, isFalse);
+      expect(post.registrationMaxPartySize, 3);
+      // Spots and the member's registration are never cached.
+      expect(post.registrationSummary, isNull);
+    }
+  });
+
+  testWidgets('an offline post detail says the registration status is not '
+      'available instead of offering registration', (tester) async {
+    await tester.runAsync(
+      () => repository(_Remote(posts: [_registrableAnnouncement])).getLifePosts(
+        session: lifeTestMember,
+        request: const LifePostListRequest(loadAll: true),
+      ),
+    );
+    await tester.pumpWidget(
+      lifeTestApp(
+        overrides: [
+          memberSessionOverride(lifeTestMember),
+          lifeRepositoryProvider.overrideWithValue(
+            repository(_Remote(offline: true)),
+          ),
+        ],
+        home: const LifePostDetailPage(postId: 'announce-1'),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+    }
+
+    expect(find.text('Event registration'), findsOneWidget);
+    expect(find.textContaining('not available offline'), findsOneWidget);
+    expect(find.text('Register'), findsNothing);
+  });
 }
+
+const _registrableAnnouncement = LifePostDto(
+  id: 'announce-1',
+  type: LifePostType.announcement,
+  title: 'Retreat sign-up',
+  body: 'Sign up for the retreat.',
+  meta: '',
+  iconName: 'event',
+  startsAt: '2026-12-27T18:00:00.000Z',
+  updatedAt: '2026-12-01T18:00:00.000Z',
+  registrationEnabled: true,
+  registrationCapacity: 30,
+  registrationDeadline: '2026-12-26T18:00:00.000Z',
+  registrationAllowCancellation: false,
+  registrationMaxPartySize: 3,
+  registrationSummary: EventRegistrationSummaryDto(
+    enabled: true,
+    capacity: 30,
+    registeredCount: 2,
+    remainingCount: 28,
+    myRegistrationStatus: EventRegistrationStatus.confirmed,
+    myPartySize: 2,
+    myNote: 'Vegetarian',
+  ),
+  isRead: true,
+);
 
 const _registrations = LifePostListRequest(
   limit: 100,

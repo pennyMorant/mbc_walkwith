@@ -2500,6 +2500,68 @@ class $LocalLifePostsTable extends LocalLifePosts
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _registrationEnabledMeta =
+      const VerificationMeta('registrationEnabled');
+  @override
+  late final GeneratedColumn<bool> registrationEnabled = GeneratedColumn<bool>(
+    'registration_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("registration_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _registrationCapacityMeta =
+      const VerificationMeta('registrationCapacity');
+  @override
+  late final GeneratedColumn<int> registrationCapacity = GeneratedColumn<int>(
+    'registration_capacity',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _registrationDeadlineMeta =
+      const VerificationMeta('registrationDeadline');
+  @override
+  late final GeneratedColumn<DateTime> registrationDeadline =
+      GeneratedColumn<DateTime>(
+        'registration_deadline',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _registrationAllowCancellationMeta =
+      const VerificationMeta('registrationAllowCancellation');
+  @override
+  late final GeneratedColumn<bool> registrationAllowCancellation =
+      GeneratedColumn<bool>(
+        'registration_allow_cancellation',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("registration_allow_cancellation" IN (0, 1))',
+        ),
+        defaultValue: const Constant(true),
+      );
+  static const VerificationMeta _registrationMaxPartySizeMeta =
+      const VerificationMeta('registrationMaxPartySize');
+  @override
+  late final GeneratedColumn<int> registrationMaxPartySize =
+      GeneratedColumn<int>(
+        'registration_max_party_size',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(1),
+      );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -2527,6 +2589,11 @@ class $LocalLifePostsTable extends LocalLifePosts
     sort,
     ctaLabel,
     ctaUrl,
+    registrationEnabled,
+    registrationCapacity,
+    registrationDeadline,
+    registrationAllowCancellation,
+    registrationMaxPartySize,
     updatedAt,
   ];
   @override
@@ -2632,6 +2699,51 @@ class $LocalLifePostsTable extends LocalLifePosts
         ctaUrl.isAcceptableOrUnknown(data['cta_url']!, _ctaUrlMeta),
       );
     }
+    if (data.containsKey('registration_enabled')) {
+      context.handle(
+        _registrationEnabledMeta,
+        registrationEnabled.isAcceptableOrUnknown(
+          data['registration_enabled']!,
+          _registrationEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('registration_capacity')) {
+      context.handle(
+        _registrationCapacityMeta,
+        registrationCapacity.isAcceptableOrUnknown(
+          data['registration_capacity']!,
+          _registrationCapacityMeta,
+        ),
+      );
+    }
+    if (data.containsKey('registration_deadline')) {
+      context.handle(
+        _registrationDeadlineMeta,
+        registrationDeadline.isAcceptableOrUnknown(
+          data['registration_deadline']!,
+          _registrationDeadlineMeta,
+        ),
+      );
+    }
+    if (data.containsKey('registration_allow_cancellation')) {
+      context.handle(
+        _registrationAllowCancellationMeta,
+        registrationAllowCancellation.isAcceptableOrUnknown(
+          data['registration_allow_cancellation']!,
+          _registrationAllowCancellationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('registration_max_party_size')) {
+      context.handle(
+        _registrationMaxPartySizeMeta,
+        registrationMaxPartySize.isAcceptableOrUnknown(
+          data['registration_max_party_size']!,
+          _registrationMaxPartySizeMeta,
+        ),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -2705,6 +2817,26 @@ class $LocalLifePostsTable extends LocalLifePosts
         DriftSqlType.string,
         data['${effectivePrefix}cta_url'],
       ),
+      registrationEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}registration_enabled'],
+      )!,
+      registrationCapacity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}registration_capacity'],
+      ),
+      registrationDeadline: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}registration_deadline'],
+      ),
+      registrationAllowCancellation: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}registration_allow_cancellation'],
+      )!,
+      registrationMaxPartySize: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}registration_max_party_size'],
+      )!,
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
@@ -2733,6 +2865,11 @@ class LocalLifePost extends DataClass implements Insertable<LocalLifePost> {
   final int sort;
   final String? ctaLabel;
   final String? ctaUrl;
+  final bool registrationEnabled;
+  final int? registrationCapacity;
+  final DateTime? registrationDeadline;
+  final bool registrationAllowCancellation;
+  final int registrationMaxPartySize;
   final DateTime updatedAt;
   const LocalLifePost({
     required this.id,
@@ -2749,6 +2886,11 @@ class LocalLifePost extends DataClass implements Insertable<LocalLifePost> {
     required this.sort,
     this.ctaLabel,
     this.ctaUrl,
+    required this.registrationEnabled,
+    this.registrationCapacity,
+    this.registrationDeadline,
+    required this.registrationAllowCancellation,
+    required this.registrationMaxPartySize,
     required this.updatedAt,
   });
   @override
@@ -2778,6 +2920,19 @@ class LocalLifePost extends DataClass implements Insertable<LocalLifePost> {
     if (!nullToAbsent || ctaUrl != null) {
       map['cta_url'] = Variable<String>(ctaUrl);
     }
+    map['registration_enabled'] = Variable<bool>(registrationEnabled);
+    if (!nullToAbsent || registrationCapacity != null) {
+      map['registration_capacity'] = Variable<int>(registrationCapacity);
+    }
+    if (!nullToAbsent || registrationDeadline != null) {
+      map['registration_deadline'] = Variable<DateTime>(registrationDeadline);
+    }
+    map['registration_allow_cancellation'] = Variable<bool>(
+      registrationAllowCancellation,
+    );
+    map['registration_max_party_size'] = Variable<int>(
+      registrationMaxPartySize,
+    );
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
@@ -2808,6 +2963,15 @@ class LocalLifePost extends DataClass implements Insertable<LocalLifePost> {
       ctaUrl: ctaUrl == null && nullToAbsent
           ? const Value.absent()
           : Value(ctaUrl),
+      registrationEnabled: Value(registrationEnabled),
+      registrationCapacity: registrationCapacity == null && nullToAbsent
+          ? const Value.absent()
+          : Value(registrationCapacity),
+      registrationDeadline: registrationDeadline == null && nullToAbsent
+          ? const Value.absent()
+          : Value(registrationDeadline),
+      registrationAllowCancellation: Value(registrationAllowCancellation),
+      registrationMaxPartySize: Value(registrationMaxPartySize),
       updatedAt: Value(updatedAt),
     );
   }
@@ -2832,6 +2996,21 @@ class LocalLifePost extends DataClass implements Insertable<LocalLifePost> {
       sort: serializer.fromJson<int>(json['sort']),
       ctaLabel: serializer.fromJson<String?>(json['ctaLabel']),
       ctaUrl: serializer.fromJson<String?>(json['ctaUrl']),
+      registrationEnabled: serializer.fromJson<bool>(
+        json['registrationEnabled'],
+      ),
+      registrationCapacity: serializer.fromJson<int?>(
+        json['registrationCapacity'],
+      ),
+      registrationDeadline: serializer.fromJson<DateTime?>(
+        json['registrationDeadline'],
+      ),
+      registrationAllowCancellation: serializer.fromJson<bool>(
+        json['registrationAllowCancellation'],
+      ),
+      registrationMaxPartySize: serializer.fromJson<int>(
+        json['registrationMaxPartySize'],
+      ),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
@@ -2853,6 +3032,17 @@ class LocalLifePost extends DataClass implements Insertable<LocalLifePost> {
       'sort': serializer.toJson<int>(sort),
       'ctaLabel': serializer.toJson<String?>(ctaLabel),
       'ctaUrl': serializer.toJson<String?>(ctaUrl),
+      'registrationEnabled': serializer.toJson<bool>(registrationEnabled),
+      'registrationCapacity': serializer.toJson<int?>(registrationCapacity),
+      'registrationDeadline': serializer.toJson<DateTime?>(
+        registrationDeadline,
+      ),
+      'registrationAllowCancellation': serializer.toJson<bool>(
+        registrationAllowCancellation,
+      ),
+      'registrationMaxPartySize': serializer.toJson<int>(
+        registrationMaxPartySize,
+      ),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
@@ -2872,6 +3062,11 @@ class LocalLifePost extends DataClass implements Insertable<LocalLifePost> {
     int? sort,
     Value<String?> ctaLabel = const Value.absent(),
     Value<String?> ctaUrl = const Value.absent(),
+    bool? registrationEnabled,
+    Value<int?> registrationCapacity = const Value.absent(),
+    Value<DateTime?> registrationDeadline = const Value.absent(),
+    bool? registrationAllowCancellation,
+    int? registrationMaxPartySize,
     DateTime? updatedAt,
   }) => LocalLifePost(
     id: id ?? this.id,
@@ -2888,6 +3083,17 @@ class LocalLifePost extends DataClass implements Insertable<LocalLifePost> {
     sort: sort ?? this.sort,
     ctaLabel: ctaLabel.present ? ctaLabel.value : this.ctaLabel,
     ctaUrl: ctaUrl.present ? ctaUrl.value : this.ctaUrl,
+    registrationEnabled: registrationEnabled ?? this.registrationEnabled,
+    registrationCapacity: registrationCapacity.present
+        ? registrationCapacity.value
+        : this.registrationCapacity,
+    registrationDeadline: registrationDeadline.present
+        ? registrationDeadline.value
+        : this.registrationDeadline,
+    registrationAllowCancellation:
+        registrationAllowCancellation ?? this.registrationAllowCancellation,
+    registrationMaxPartySize:
+        registrationMaxPartySize ?? this.registrationMaxPartySize,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   LocalLifePost copyWithCompanion(LocalLifePostsCompanion data) {
@@ -2908,6 +3114,21 @@ class LocalLifePost extends DataClass implements Insertable<LocalLifePost> {
       sort: data.sort.present ? data.sort.value : this.sort,
       ctaLabel: data.ctaLabel.present ? data.ctaLabel.value : this.ctaLabel,
       ctaUrl: data.ctaUrl.present ? data.ctaUrl.value : this.ctaUrl,
+      registrationEnabled: data.registrationEnabled.present
+          ? data.registrationEnabled.value
+          : this.registrationEnabled,
+      registrationCapacity: data.registrationCapacity.present
+          ? data.registrationCapacity.value
+          : this.registrationCapacity,
+      registrationDeadline: data.registrationDeadline.present
+          ? data.registrationDeadline.value
+          : this.registrationDeadline,
+      registrationAllowCancellation: data.registrationAllowCancellation.present
+          ? data.registrationAllowCancellation.value
+          : this.registrationAllowCancellation,
+      registrationMaxPartySize: data.registrationMaxPartySize.present
+          ? data.registrationMaxPartySize.value
+          : this.registrationMaxPartySize,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -2929,6 +3150,13 @@ class LocalLifePost extends DataClass implements Insertable<LocalLifePost> {
           ..write('sort: $sort, ')
           ..write('ctaLabel: $ctaLabel, ')
           ..write('ctaUrl: $ctaUrl, ')
+          ..write('registrationEnabled: $registrationEnabled, ')
+          ..write('registrationCapacity: $registrationCapacity, ')
+          ..write('registrationDeadline: $registrationDeadline, ')
+          ..write(
+            'registrationAllowCancellation: $registrationAllowCancellation, ',
+          )
+          ..write('registrationMaxPartySize: $registrationMaxPartySize, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -2950,6 +3178,11 @@ class LocalLifePost extends DataClass implements Insertable<LocalLifePost> {
     sort,
     ctaLabel,
     ctaUrl,
+    registrationEnabled,
+    registrationCapacity,
+    registrationDeadline,
+    registrationAllowCancellation,
+    registrationMaxPartySize,
     updatedAt,
   );
   @override
@@ -2970,6 +3203,12 @@ class LocalLifePost extends DataClass implements Insertable<LocalLifePost> {
           other.sort == this.sort &&
           other.ctaLabel == this.ctaLabel &&
           other.ctaUrl == this.ctaUrl &&
+          other.registrationEnabled == this.registrationEnabled &&
+          other.registrationCapacity == this.registrationCapacity &&
+          other.registrationDeadline == this.registrationDeadline &&
+          other.registrationAllowCancellation ==
+              this.registrationAllowCancellation &&
+          other.registrationMaxPartySize == this.registrationMaxPartySize &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -2988,6 +3227,11 @@ class LocalLifePostsCompanion extends UpdateCompanion<LocalLifePost> {
   final Value<int> sort;
   final Value<String?> ctaLabel;
   final Value<String?> ctaUrl;
+  final Value<bool> registrationEnabled;
+  final Value<int?> registrationCapacity;
+  final Value<DateTime?> registrationDeadline;
+  final Value<bool> registrationAllowCancellation;
+  final Value<int> registrationMaxPartySize;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const LocalLifePostsCompanion({
@@ -3005,6 +3249,11 @@ class LocalLifePostsCompanion extends UpdateCompanion<LocalLifePost> {
     this.sort = const Value.absent(),
     this.ctaLabel = const Value.absent(),
     this.ctaUrl = const Value.absent(),
+    this.registrationEnabled = const Value.absent(),
+    this.registrationCapacity = const Value.absent(),
+    this.registrationDeadline = const Value.absent(),
+    this.registrationAllowCancellation = const Value.absent(),
+    this.registrationMaxPartySize = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -3023,6 +3272,11 @@ class LocalLifePostsCompanion extends UpdateCompanion<LocalLifePost> {
     this.sort = const Value.absent(),
     this.ctaLabel = const Value.absent(),
     this.ctaUrl = const Value.absent(),
+    this.registrationEnabled = const Value.absent(),
+    this.registrationCapacity = const Value.absent(),
+    this.registrationDeadline = const Value.absent(),
+    this.registrationAllowCancellation = const Value.absent(),
+    this.registrationMaxPartySize = const Value.absent(),
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -3046,6 +3300,11 @@ class LocalLifePostsCompanion extends UpdateCompanion<LocalLifePost> {
     Expression<int>? sort,
     Expression<String>? ctaLabel,
     Expression<String>? ctaUrl,
+    Expression<bool>? registrationEnabled,
+    Expression<int>? registrationCapacity,
+    Expression<DateTime>? registrationDeadline,
+    Expression<bool>? registrationAllowCancellation,
+    Expression<int>? registrationMaxPartySize,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
@@ -3064,6 +3323,16 @@ class LocalLifePostsCompanion extends UpdateCompanion<LocalLifePost> {
       if (sort != null) 'sort': sort,
       if (ctaLabel != null) 'cta_label': ctaLabel,
       if (ctaUrl != null) 'cta_url': ctaUrl,
+      if (registrationEnabled != null)
+        'registration_enabled': registrationEnabled,
+      if (registrationCapacity != null)
+        'registration_capacity': registrationCapacity,
+      if (registrationDeadline != null)
+        'registration_deadline': registrationDeadline,
+      if (registrationAllowCancellation != null)
+        'registration_allow_cancellation': registrationAllowCancellation,
+      if (registrationMaxPartySize != null)
+        'registration_max_party_size': registrationMaxPartySize,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -3084,6 +3353,11 @@ class LocalLifePostsCompanion extends UpdateCompanion<LocalLifePost> {
     Value<int>? sort,
     Value<String?>? ctaLabel,
     Value<String?>? ctaUrl,
+    Value<bool>? registrationEnabled,
+    Value<int?>? registrationCapacity,
+    Value<DateTime?>? registrationDeadline,
+    Value<bool>? registrationAllowCancellation,
+    Value<int>? registrationMaxPartySize,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
@@ -3102,6 +3376,13 @@ class LocalLifePostsCompanion extends UpdateCompanion<LocalLifePost> {
       sort: sort ?? this.sort,
       ctaLabel: ctaLabel ?? this.ctaLabel,
       ctaUrl: ctaUrl ?? this.ctaUrl,
+      registrationEnabled: registrationEnabled ?? this.registrationEnabled,
+      registrationCapacity: registrationCapacity ?? this.registrationCapacity,
+      registrationDeadline: registrationDeadline ?? this.registrationDeadline,
+      registrationAllowCancellation:
+          registrationAllowCancellation ?? this.registrationAllowCancellation,
+      registrationMaxPartySize:
+          registrationMaxPartySize ?? this.registrationMaxPartySize,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -3152,6 +3433,27 @@ class LocalLifePostsCompanion extends UpdateCompanion<LocalLifePost> {
     if (ctaUrl.present) {
       map['cta_url'] = Variable<String>(ctaUrl.value);
     }
+    if (registrationEnabled.present) {
+      map['registration_enabled'] = Variable<bool>(registrationEnabled.value);
+    }
+    if (registrationCapacity.present) {
+      map['registration_capacity'] = Variable<int>(registrationCapacity.value);
+    }
+    if (registrationDeadline.present) {
+      map['registration_deadline'] = Variable<DateTime>(
+        registrationDeadline.value,
+      );
+    }
+    if (registrationAllowCancellation.present) {
+      map['registration_allow_cancellation'] = Variable<bool>(
+        registrationAllowCancellation.value,
+      );
+    }
+    if (registrationMaxPartySize.present) {
+      map['registration_max_party_size'] = Variable<int>(
+        registrationMaxPartySize.value,
+      );
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
@@ -3178,6 +3480,13 @@ class LocalLifePostsCompanion extends UpdateCompanion<LocalLifePost> {
           ..write('sort: $sort, ')
           ..write('ctaLabel: $ctaLabel, ')
           ..write('ctaUrl: $ctaUrl, ')
+          ..write('registrationEnabled: $registrationEnabled, ')
+          ..write('registrationCapacity: $registrationCapacity, ')
+          ..write('registrationDeadline: $registrationDeadline, ')
+          ..write(
+            'registrationAllowCancellation: $registrationAllowCancellation, ',
+          )
+          ..write('registrationMaxPartySize: $registrationMaxPartySize, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -6199,6 +6508,11 @@ typedef $$LocalLifePostsTableCreateCompanionBuilder =
       Value<int> sort,
       Value<String?> ctaLabel,
       Value<String?> ctaUrl,
+      Value<bool> registrationEnabled,
+      Value<int?> registrationCapacity,
+      Value<DateTime?> registrationDeadline,
+      Value<bool> registrationAllowCancellation,
+      Value<int> registrationMaxPartySize,
       required DateTime updatedAt,
       Value<int> rowid,
     });
@@ -6218,6 +6532,11 @@ typedef $$LocalLifePostsTableUpdateCompanionBuilder =
       Value<int> sort,
       Value<String?> ctaLabel,
       Value<String?> ctaUrl,
+      Value<bool> registrationEnabled,
+      Value<int?> registrationCapacity,
+      Value<DateTime?> registrationDeadline,
+      Value<bool> registrationAllowCancellation,
+      Value<int> registrationMaxPartySize,
       Value<DateTime> updatedAt,
       Value<int> rowid,
     });
@@ -6298,6 +6617,31 @@ class $$LocalLifePostsTableFilterComposer
 
   ColumnFilters<String> get ctaUrl => $composableBuilder(
     column: $table.ctaUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get registrationEnabled => $composableBuilder(
+    column: $table.registrationEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get registrationCapacity => $composableBuilder(
+    column: $table.registrationCapacity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get registrationDeadline => $composableBuilder(
+    column: $table.registrationDeadline,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get registrationAllowCancellation => $composableBuilder(
+    column: $table.registrationAllowCancellation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get registrationMaxPartySize => $composableBuilder(
+    column: $table.registrationMaxPartySize,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6386,6 +6730,31 @@ class $$LocalLifePostsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get registrationEnabled => $composableBuilder(
+    column: $table.registrationEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get registrationCapacity => $composableBuilder(
+    column: $table.registrationCapacity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get registrationDeadline => $composableBuilder(
+    column: $table.registrationDeadline,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get registrationAllowCancellation => $composableBuilder(
+    column: $table.registrationAllowCancellation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get registrationMaxPartySize => $composableBuilder(
+    column: $table.registrationMaxPartySize,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -6445,6 +6814,31 @@ class $$LocalLifePostsTableAnnotationComposer
   GeneratedColumn<String> get ctaUrl =>
       $composableBuilder(column: $table.ctaUrl, builder: (column) => column);
 
+  GeneratedColumn<bool> get registrationEnabled => $composableBuilder(
+    column: $table.registrationEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get registrationCapacity => $composableBuilder(
+    column: $table.registrationCapacity,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get registrationDeadline => $composableBuilder(
+    column: $table.registrationDeadline,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get registrationAllowCancellation => $composableBuilder(
+    column: $table.registrationAllowCancellation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get registrationMaxPartySize => $composableBuilder(
+    column: $table.registrationMaxPartySize,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
@@ -6496,6 +6890,12 @@ class $$LocalLifePostsTableTableManager
                 Value<int> sort = const Value.absent(),
                 Value<String?> ctaLabel = const Value.absent(),
                 Value<String?> ctaUrl = const Value.absent(),
+                Value<bool> registrationEnabled = const Value.absent(),
+                Value<int?> registrationCapacity = const Value.absent(),
+                Value<DateTime?> registrationDeadline = const Value.absent(),
+                Value<bool> registrationAllowCancellation =
+                    const Value.absent(),
+                Value<int> registrationMaxPartySize = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LocalLifePostsCompanion(
@@ -6513,6 +6913,11 @@ class $$LocalLifePostsTableTableManager
                 sort: sort,
                 ctaLabel: ctaLabel,
                 ctaUrl: ctaUrl,
+                registrationEnabled: registrationEnabled,
+                registrationCapacity: registrationCapacity,
+                registrationDeadline: registrationDeadline,
+                registrationAllowCancellation: registrationAllowCancellation,
+                registrationMaxPartySize: registrationMaxPartySize,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -6532,6 +6937,12 @@ class $$LocalLifePostsTableTableManager
                 Value<int> sort = const Value.absent(),
                 Value<String?> ctaLabel = const Value.absent(),
                 Value<String?> ctaUrl = const Value.absent(),
+                Value<bool> registrationEnabled = const Value.absent(),
+                Value<int?> registrationCapacity = const Value.absent(),
+                Value<DateTime?> registrationDeadline = const Value.absent(),
+                Value<bool> registrationAllowCancellation =
+                    const Value.absent(),
+                Value<int> registrationMaxPartySize = const Value.absent(),
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => LocalLifePostsCompanion.insert(
@@ -6549,6 +6960,11 @@ class $$LocalLifePostsTableTableManager
                 sort: sort,
                 ctaLabel: ctaLabel,
                 ctaUrl: ctaUrl,
+                registrationEnabled: registrationEnabled,
+                registrationCapacity: registrationCapacity,
+                registrationDeadline: registrationDeadline,
+                registrationAllowCancellation: registrationAllowCancellation,
+                registrationMaxPartySize: registrationMaxPartySize,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),

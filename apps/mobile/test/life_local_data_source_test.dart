@@ -41,6 +41,56 @@ void main() {
     expect(posts.single.ctaUrl, 'https://example.com/register');
   });
 
+  test('life post cache keeps registration settings but no registration '
+      'summary', () async {
+    final database = AppDatabase(openTestDatabaseConnection());
+    addTearDown(database.close);
+    final dataSource = LifeLocalDataSource(database: database);
+
+    await dataSource.upsertLifePost(
+      const LifePostDto(
+        id: 'retreat',
+        type: LifePostType.announcement,
+        title: 'Retreat',
+        body: '',
+        meta: '',
+        iconName: 'event',
+        registrationEnabled: true,
+        registrationCapacity: 30,
+        registrationDeadline: '2026-12-26T18:00:00.000Z',
+        registrationAllowCancellation: false,
+        registrationMaxPartySize: 4,
+        registrationSummary: EventRegistrationSummaryDto(
+          enabled: true,
+          capacity: 30,
+          registeredCount: 3,
+          remainingCount: 27,
+          myRegistrationStatus: EventRegistrationStatus.confirmed,
+          myPartySize: 3,
+          myNote: 'Private note',
+        ),
+      ),
+    );
+
+    final post = (await dataSource.fetchLifePostById('retreat'))!;
+    expect(post.registrationEnabled, isTrue);
+    expect(post.registrationCapacity, 30);
+    expect(
+      DateTime.parse(post.registrationDeadline!).toUtc(),
+      DateTime.utc(2026, 12, 26, 18),
+    );
+    expect(post.registrationAllowCancellation, isFalse);
+    expect(post.registrationMaxPartySize, 4);
+    expect(post.registrationSummary, isNull);
+    final columns = await database
+        .customSelect('PRAGMA table_info(local_life_posts)')
+        .get();
+    expect(
+      columns.map((row) => row.data['name']),
+      isNot(anyOf(contains('my_note'), contains('my_registration_status'))),
+    );
+  });
+
   test('life post cache stores the contract type and searches by it', () async {
     final database = AppDatabase(openTestDatabaseConnection());
     addTearDown(database.close);

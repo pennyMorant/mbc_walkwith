@@ -814,6 +814,11 @@ local_life_posts
   ends_at text nullable
   visibility text
   image_url text nullable
+  registration_enabled boolean
+  registration_capacity integer nullable
+  registration_deadline text nullable
+  registration_allow_cancellation boolean
+  registration_max_party_size integer
   updated_at text
 
 reading_progress

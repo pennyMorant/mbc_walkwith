@@ -5,6 +5,9 @@ import '../../../../shared/utils/date_period.dart';
 import '../../domain/life_post_list_request.dart';
 import '../dto/life_post_dto.dart';
 
+/// The offline Life content cache. It keeps each post's content and its
+/// registration settings, which are the same for everyone, but never a
+/// registration summary: spots and member state stay online-only.
 class LifeLocalDataSource {
   const LifeLocalDataSource({required this.database});
 
@@ -78,6 +81,11 @@ class LifeLocalDataSource {
       sort: Value(post.sort),
       ctaLabel: Value(post.ctaLabel),
       ctaUrl: Value(post.ctaUrl),
+      registrationEnabled: Value(post.registrationEnabled),
+      registrationCapacity: Value(post.registrationCapacity),
+      registrationDeadline: Value(_dateFromString(post.registrationDeadline)),
+      registrationAllowCancellation: Value(post.registrationAllowCancellation),
+      registrationMaxPartySize: Value(post.registrationMaxPartySize),
       updatedAt: _dateFromString(post.updatedAt) ?? fallbackUpdatedAt,
     );
     await database
@@ -106,6 +114,13 @@ LifePostDto _postFromRow(LocalLifePost post) {
     sort: post.sort,
     ctaLabel: post.ctaLabel,
     ctaUrl: post.ctaUrl,
+    registrationEnabled: post.registrationEnabled,
+    registrationCapacity: post.registrationCapacity,
+    registrationDeadline: post.registrationDeadline?.toIso8601String(),
+    registrationAllowCancellation: post.registrationAllowCancellation,
+    registrationMaxPartySize: post.registrationMaxPartySize,
+    // No registration summary: spots and the member's registration are only
+    // known online.
     updatedAt: post.updatedAt.toIso8601String(),
     isRead: true,
   );
