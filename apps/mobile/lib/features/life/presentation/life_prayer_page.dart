@@ -8,6 +8,7 @@ import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/app_settings_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
+import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../data/care_repository.dart';
@@ -165,8 +166,10 @@ class _LifePrayerPageState extends ConsumerState<LifePrayerPage> {
             if (activeSegment != _LifePrayerSegment.care && prayerEnabled)
               LifePostFeedSliver(
                 postsAsync: prayerPostsAsync,
-                onRetry: () =>
-                    ref.invalidate(lifePostListProvider(monthRequest)),
+                onRetry: () => retryAfterSessionError(
+                  ref,
+                  lifePostListProvider(monthRequest),
+                ),
                 emptyBody: '',
                 showEmpty: false,
                 compactBody: true,

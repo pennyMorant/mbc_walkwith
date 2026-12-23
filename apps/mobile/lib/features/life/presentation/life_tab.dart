@@ -9,6 +9,7 @@ import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/app_settings_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
+import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_chip.dart';
 import '../../../shared/widgets/period_picker_button.dart';
 import '../../shell/widgets/shell_app_bar.dart';
@@ -100,11 +101,13 @@ class _LifeTabState extends ConsumerState<LifeTab> {
           selectedTab: _selectedTab,
           onTabChanged: _changeTab,
           onRetryWeekPosts: () =>
-              ref.invalidate(lifePostListProvider(weekRequest)),
+              retryAfterSessionError(ref, lifePostListProvider(weekRequest)),
           onRetryMonthPosts: () =>
-              ref.invalidate(lifePostListProvider(monthRequest)),
-          onRetryHero: () =>
-              ref.invalidate(latestLifeBulletinProvider(weekRequest)),
+              retryAfterSessionError(ref, lifePostListProvider(monthRequest)),
+          onRetryHero: () => retryAfterSessionError(
+            ref,
+            latestLifeBulletinProvider(weekRequest),
+          ),
           prayerEnabled: settings.prayerEnabled,
           publicPrayerRequestsAsync: const AsyncData([]),
           memberPrayerRequestsAsync: const AsyncData([]),

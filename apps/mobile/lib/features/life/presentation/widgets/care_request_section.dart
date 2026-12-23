@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../data/care_repository.dart';
 import '../../domain/care_request.dart';
@@ -33,7 +34,7 @@ class CareRequestSection extends ConsumerWidget {
         title: l10n.careTitle,
         body: l10n.lifeSectionLoadError,
         action: TextButton.icon(
-          onPressed: () => ref.invalidate(careRequestsProvider),
+          onPressed: () => retryAfterSessionError(ref, careRequestsProvider),
           icon: const Icon(Icons.refresh),
           label: Text(l10n.retryAction),
         ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../data/life_repository.dart';
 import '../domain/life_post.dart';
@@ -25,8 +26,10 @@ class MyEventRegistrationsPage extends ConsumerWidget {
       body: postsAsync.when(
         loading: () => const LifeLoadingView(),
         error: (error, stackTrace) => LifeErrorView(
-          onRetry: () =>
-              ref.invalidate(lifePostListProvider(_myRegistrationRequest)),
+          onRetry: () => retryAfterSessionError(
+            ref,
+            lifePostListProvider(_myRegistrationRequest),
+          ),
         ),
         data: (posts) {
           final registrations = posts.where(_isRegistered).toList()

@@ -1,0 +1,203 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dart';
+import 'package:mbc_walkwith/core/settings/app_settings.dart';
+import 'package:mbc_walkwith/core/settings/app_settings_repository.dart';
+import 'package:mbc_walkwith/features/life/data/care_repository.dart';
+import 'package:mbc_walkwith/features/life/data/course_repository.dart';
+import 'package:mbc_walkwith/features/life/data/group_repository.dart';
+import 'package:mbc_walkwith/features/life/data/life_repository.dart';
+import 'package:mbc_walkwith/features/life/data/prayer_repository.dart';
+import 'package:mbc_walkwith/features/life/data/serving_repository.dart';
+import 'package:mbc_walkwith/features/life/presentation/course_detail_page.dart';
+import 'package:mbc_walkwith/features/life/presentation/group_detail_page.dart';
+import 'package:mbc_walkwith/features/life/presentation/life_courses_page.dart';
+import 'package:mbc_walkwith/features/life/presentation/life_groups_page.dart';
+import 'package:mbc_walkwith/features/life/presentation/life_post_detail_page.dart';
+import 'package:mbc_walkwith/features/life/presentation/life_post_detail_sheet.dart';
+import 'package:mbc_walkwith/features/life/presentation/life_prayer_page.dart';
+import 'package:mbc_walkwith/features/life/presentation/life_serving_page.dart';
+import 'package:mbc_walkwith/features/life/presentation/life_tab.dart';
+import 'package:mbc_walkwith/features/life/presentation/my_event_registrations_page.dart';
+import 'package:mbc_walkwith/features/life/presentation/widgets/care_request_section.dart';
+import 'package:mbc_walkwith/features/life/presentation/widgets/course_learning_section.dart';
+import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_tab_bar.dart';
+import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_tab_views.dart';
+import 'package:mbc_walkwith/features/life/presentation/widgets/life_post_feed_sliver.dart';
+import 'package:mbc_walkwith/features/life/presentation/widgets/life_sunday_hero_state_view.dart';
+import 'package:mbc_walkwith/features/life/presentation/widgets/ministry_group_section.dart';
+import 'package:mbc_walkwith/features/life/presentation/widgets/prayer_request_section.dart';
+import 'package:mbc_walkwith/features/life/presentation/widgets/serving_assignment_section.dart';
+import 'package:mbc_walkwith/features/mine/presentation/widgets/mine_reading_plan_card.dart';
+import 'package:mbc_walkwith/features/study/data/mock_reading_plan_repository.dart';
+import 'package:mbc_walkwith/features/study/data/reading_plan_repository.dart';
+
+import 'life_test_fakes.dart';
+
+/// Life data waits on the session restore, public feeds included. When the
+/// restore failed, reloading the data alone awaits the same failed restore
+/// again, so every Life retry restores the session again first.
+void main() {
+  for (final screen in _screens) {
+    for (final retry in screen.retries) {
+      testWidgets('${screen.name}: ${retry.name} recovers a failed restore', (
+        tester,
+      ) async {
+        final session = FlakySessionRestore();
+        await tester.pumpWidget(
+          lifeTestApp(
+            overrides: [session.override, ..._repositories()],
+            home: screen.home,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await retry.open?.call(tester);
+        expect(retry.button(), findsOneWidget);
+
+        session.failing = false;
+        await tester.tap(retry.button());
+        await tester.pumpAndSettle();
+
+        expect(session.restores, 2);
+        expect(retry.button(), findsNothing);
+      });
+    }
+  }
+}
+
+List<Override> _repositories() => [
+  appSettingsProvider.overrideWith((ref) async => AppSettings.defaults),
+  lifeRepositoryProvider.overrideWithValue(
+    FakeLifeRepository(posts: [lifeEventPost()]),
+  ),
+  groupRepositoryProvider.overrideWithValue(
+    FakeGroupRepository(groups: [lifeTestGroup()]),
+  ),
+  courseRepositoryProvider.overrideWithValue(
+    FakeCourseRepository(courses: [lifeTestCourse]),
+  ),
+  servingRepositoryProvider.overrideWithValue(FakeServingRepository()),
+  careRepositoryProvider.overrideWithValue(FakeCareRepository()),
+  prayerRepositoryProvider.overrideWithValue(FakePrayerRepository()),
+  externalUserIdProvider.overrideWith((ref) async => 'ext-test'),
+  readingPlanRepositoryProvider.overrideWithValue(MockReadingPlanRepository()),
+];
+
+class _Screen {
+  const _Screen(this.name, this.home, this.retries);
+
+  final String name;
+  final Widget home;
+  final List<_Retry> retries;
+}
+
+class _Retry {
+  const _Retry(this.name, this.button, {this.open});
+
+  final String name;
+  final Finder Function() button;
+  final Future<void> Function(WidgetTester tester)? open;
+}
+
+Finder Function() _retryIn(Type section) =>
+    () =>
+        find.descendant(of: find.byType(section), matching: find.text('Retry'));
+
+Finder _retry() => find.text('Retry');
+
+final _screens = [
+  _Screen('life tab', const LifeTab(), [
+    _Retry('week feed', _retryIn(LifeWeekTabView)),
+    _Retry('Sunday hero', _retryIn(LifeSundayHeroStateView)),
+    _Retry(
+      'events feed',
+      _retryIn(LifeEventsTabView),
+      open: (tester) async {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(LifeDashboardBentoTabBar),
+            matching: find.text('Events'),
+          ),
+        );
+        await tester.pumpAndSettle();
+      },
+    ),
+  ]),
+  const _Screen('life post detail', LifePostDetailPage(postId: 'event-1'), [
+    _Retry('page', _retry),
+  ]),
+  const _Screen(
+    'life post sheet',
+    Scaffold(body: LifePostDetailSheet(postId: 'event-1')),
+    [_Retry('sheet', _retry)],
+  ),
+  const _Screen('my event registrations', MyEventRegistrationsPage(), [
+    _Retry('page', _retry),
+  ]),
+  const _Screen('group detail', GroupDetailPage(groupId: 'group-1'), [
+    _Retry('page', _retry),
+  ]),
+  const _Screen('course detail', CourseDetailPage(courseId: 'course-1'), [
+    _Retry('page', _retry),
+  ]),
+  _Screen('groups page', const LifeGroupsPage(), [
+    _Retry('post feed', _retryIn(LifePostFeedSliver)),
+    _Retry('group list', _retryIn(MinistryGroupSection)),
+  ]),
+  _Screen('courses page', const LifeCoursesPage(), [
+    _Retry('post feed', _retryIn(LifePostFeedSliver)),
+    _Retry('course list', _retryIn(CourseLearningSection)),
+  ]),
+  _Screen('serving page', const LifeServingPage(), [
+    _Retry('post feed', _retryIn(LifePostFeedSliver)),
+  ]),
+  _Screen('prayer page', const LifePrayerPage(), [
+    _Retry('post feed', _retryIn(LifePostFeedSliver)),
+  ]),
+  // Member sections stay on screen with the member's data while it reloads.
+  _Screen(
+    'serving section',
+    _Watching(
+      (ref) => ServingAssignmentSection(
+        assignmentsAsync: ref.watch(servingAssignmentsProvider),
+      ),
+    ),
+    [_Retry('list', _retry)],
+  ),
+  _Screen(
+    'care section',
+    _Watching(
+      (ref) =>
+          CareRequestSection(requestsAsync: ref.watch(careRequestsProvider)),
+    ),
+    [_Retry('list', _retry)],
+  ),
+  _Screen(
+    'prayer section',
+    _Watching(
+      (ref) => PrayerRequestSection(
+        publicPrayerRequestsAsync: const AsyncData([]),
+        memberPrayerRequestsAsync: ref.watch(memberPrayerRequestsProvider),
+        memberSession: lifeTestMember,
+      ),
+    ),
+    [_Retry('list', _retry)],
+  ),
+  const _Screen('mine reading plans', Scaffold(body: MineReadingPlanCard()), [
+    _Retry('card', _retry),
+  ]),
+];
+
+/// A section fed by the provider [section] watches, as its page feeds it.
+class _Watching extends ConsumerWidget {
+  const _Watching(this.section);
+
+  final Widget Function(WidgetRef ref) section;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(body: SingleChildScrollView(child: section(ref)));
+  }
+}

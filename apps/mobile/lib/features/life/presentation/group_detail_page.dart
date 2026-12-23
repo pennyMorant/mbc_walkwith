@@ -9,6 +9,7 @@ import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_models.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
+import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/group_actions.dart';
@@ -41,8 +42,10 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
       body: groupAsync.when(
         loading: () => const AppLoadingState(),
         error: (error, stackTrace) => LifeErrorView(
-          onRetry: () =>
-              ref.invalidate(ministryGroupByIdProvider(widget.groupId)),
+          onRetry: () => retryAfterSessionError(
+            ref,
+            ministryGroupByIdProvider(widget.groupId),
+          ),
         ),
         data: (group) {
           final materialsAsync = group.isMember

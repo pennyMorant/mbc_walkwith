@@ -8,6 +8,7 @@ import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
+import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/course_actions.dart';
@@ -38,7 +39,8 @@ class _CourseDetailPageState extends ConsumerState<CourseDetailPage> {
       body: courseAsync.when(
         loading: () => const AppLoadingState(),
         error: (error, stackTrace) => LifeErrorView(
-          onRetry: () => ref.invalidate(courseByIdProvider(widget.courseId)),
+          onRetry: () =>
+              retryAfterSessionError(ref, courseByIdProvider(widget.courseId)),
         ),
         data: (course) => _CourseDetailContent(
           course: course,

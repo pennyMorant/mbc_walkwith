@@ -6,6 +6,7 @@ import '../../../app/app_routes.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
+import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../data/life_repository.dart';
 import '../data/serving_repository.dart';
@@ -129,7 +130,10 @@ class _LifeServingPageState extends ConsumerState<LifeServingPage> {
             ],
             LifePostFeedSliver(
               postsAsync: servingPostsAsync,
-              onRetry: () => ref.invalidate(lifePostListProvider(monthRequest)),
+              onRetry: () => retryAfterSessionError(
+                ref,
+                lifePostListProvider(monthRequest),
+              ),
               emptyBody: '',
               showEmpty: false,
               compactBody: true,

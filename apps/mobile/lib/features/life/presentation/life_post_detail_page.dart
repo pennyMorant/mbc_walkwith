@@ -9,6 +9,7 @@ import '../../../core/identity/current_member.dart';
 import '../../../core/platform/external_link_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
+import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_markdown_body.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/life_post_actions.dart';
@@ -30,19 +31,16 @@ class LifePostDetailPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final postAsync = ref.watch(lifePostByIdProvider(postId));
+    void retry() => retryAfterSessionError(ref, lifePostByIdProvider(postId));
 
     return Scaffold(
       appBar: SecondaryAppBar(title: '', onBack: () => _goBack(context)),
       body: postAsync.when(
         loading: () => const LifeLoadingView(),
-        error: (error, stackTrace) => LifeErrorView(
-          onRetry: () => ref.invalidate(lifePostByIdProvider(postId)),
-        ),
+        error: (error, stackTrace) => LifeErrorView(onRetry: retry),
         data: (post) {
           if (post == null) {
-            return LifeErrorView(
-              onRetry: () => ref.invalidate(lifePostByIdProvider(postId)),
-            );
+            return LifeErrorView(onRetry: retry);
           }
           return LifePostDetailContent(post: post);
         },

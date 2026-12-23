@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared/utils/session_retry.dart';
 import '../data/life_repository.dart';
 import 'life_post_detail_page.dart';
 import 'widgets/life_error_view.dart';
@@ -34,20 +35,15 @@ class LifePostDetailSheet extends ConsumerWidget {
       maxChildSize: 0.85,
       builder: (context, scrollController) {
         final postAsync = ref.watch(lifePostByIdProvider(postId));
+        void retry() =>
+            retryAfterSessionError(ref, lifePostByIdProvider(postId));
         return postAsync.when(
           loading: () => const _SheetStateContainer(child: LifeLoadingView()),
-          error: (error, stackTrace) => _SheetStateContainer(
-            child: LifeErrorView(
-              onRetry: () => ref.invalidate(lifePostByIdProvider(postId)),
-            ),
-          ),
+          error: (error, stackTrace) =>
+              _SheetStateContainer(child: LifeErrorView(onRetry: retry)),
           data: (post) {
             if (post == null) {
-              return _SheetStateContainer(
-                child: LifeErrorView(
-                  onRetry: () => ref.invalidate(lifePostByIdProvider(postId)),
-                ),
-              );
+              return _SheetStateContainer(child: LifeErrorView(onRetry: retry));
             }
             return LifePostDetailContent(
               post: post,

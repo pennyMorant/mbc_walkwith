@@ -6,6 +6,7 @@ import '../../../../app/app_routes.dart';
 import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../application/course_actions.dart';
 import '../../data/course_repository.dart';
@@ -49,7 +50,7 @@ class _CourseLearningSectionState extends ConsumerState<CourseLearningSection> {
         title: l10n.coursesTitle,
         body: l10n.lifeSectionLoadError,
         action: TextButton.icon(
-          onPressed: () => ref.invalidate(coursesProvider),
+          onPressed: () => retryAfterSessionError(ref, coursesProvider),
           icon: const Icon(Icons.refresh),
           label: Text(l10n.retryAction),
         ),

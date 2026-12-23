@@ -6,6 +6,7 @@ import '../../../../app/app_routes.dart';
 import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../application/group_actions.dart';
 import '../../data/group_repository.dart';
@@ -49,7 +50,7 @@ class _MinistryGroupSectionState extends ConsumerState<MinistryGroupSection> {
         title: l10n.groupsTitle,
         body: l10n.lifeSectionLoadError,
         action: TextButton.icon(
-          onPressed: () => ref.invalidate(ministryGroupsProvider),
+          onPressed: () => retryAfterSessionError(ref, ministryGroupsProvider),
           icon: const Icon(Icons.refresh),
           label: Text(l10n.retryAction),
         ),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/app_routes.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
 import '../../../study/data/reading_plan_repository.dart';
@@ -26,7 +27,8 @@ class MineReadingPlanCard extends ConsumerWidget {
           action: AppButton(
             label: l10n.retryAction,
             icon: Icons.refresh,
-            onPressed: () => ref.invalidate(myReadingPlanAssignmentsProvider),
+            onPressed: () =>
+                retryAfterSessionError(ref, myReadingPlanAssignmentsProvider),
           ),
         ),
       ),

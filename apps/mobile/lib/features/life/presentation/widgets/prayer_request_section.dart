@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../data/prayer_repository.dart';
 import '../../domain/prayer_request.dart';
@@ -56,10 +57,7 @@ class PrayerRequestSection extends ConsumerWidget {
         title: l10n.prayerTitle,
         body: l10n.lifeSectionLoadError,
         action: TextButton.icon(
-          onPressed: () {
-            ref.invalidate(publicPrayerRequestsProvider);
-            ref.invalidate(memberPrayerRequestsProvider);
-          },
+          onPressed: () => _retry(ref),
           icon: const Icon(Icons.refresh),
           label: Text(l10n.retryAction),
         ),
@@ -87,12 +85,7 @@ class PrayerRequestSection extends ConsumerWidget {
             const SizedBox(height: 12),
           ],
           if (hasPartialError) ...[
-            _PrayerPartialErrorNotice(
-              onRetry: () {
-                ref.invalidate(publicPrayerRequestsProvider);
-                ref.invalidate(memberPrayerRequestsProvider);
-              },
-            ),
+            _PrayerPartialErrorNotice(onRetry: () => _retry(ref)),
             const SizedBox(height: 12),
           ],
           for (final request in dedupedRequests) ...[
@@ -143,6 +136,12 @@ class _PrayerPartialErrorNotice extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Public requests do not wait on the session; the member's own do.
+void _retry(WidgetRef ref) {
+  ref.invalidate(publicPrayerRequestsProvider);
+  retryAfterSessionError(ref, memberPrayerRequestsProvider);
 }
 
 List<PrayerRequest> _dedupeRequests(List<PrayerRequest> requests) {
