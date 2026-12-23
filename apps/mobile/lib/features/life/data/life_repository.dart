@@ -36,15 +36,11 @@ final lifeRepositoryProvider = Provider<LifeRepository>((ref) {
   );
 });
 
-final lifePostListProvider =
-    FutureProvider.family<List<LifePost>, LifePostListRequest>((
-      ref,
-      request,
-    ) async {
+final lifePostListProvider = FutureProvider.autoDispose
+    .family<List<LifePost>, LifePostListRequest>((ref, request) async {
+      final repository = ref.watch(lifeRepositoryProvider);
       final session = await ref.watch(currentMemberProvider.future);
-      return ref
-          .watch(lifeRepositoryProvider)
-          .getLifePosts(session: session, request: request);
+      return repository.getLifePosts(session: session, request: request);
     });
 
 final lifePostsProvider = FutureProvider<List<LifePost>>((ref) async {
@@ -52,20 +48,16 @@ final lifePostsProvider = FutureProvider<List<LifePost>>((ref) async {
   return ref.watch(lifeRepositoryProvider).getLifePosts(session: session);
 });
 
-final latestLifeBulletinProvider =
-    FutureProvider.family<LifePost?, LifePostListRequest>((ref, request) async {
+final latestLifeBulletinProvider = FutureProvider.autoDispose
+    .family<LifePost?, LifePostListRequest>((ref, request) async {
+      final repository = ref.watch(lifeRepositoryProvider);
       final session = await ref.watch(currentMemberProvider.future);
-      return ref
-          .watch(lifeRepositoryProvider)
-          .getLatestBulletin(session: session, request: request);
+      return repository.getLatestBulletin(session: session, request: request);
     });
 
-final lifePostByIdProvider = FutureProvider.family<LifePost?, String>((
-  ref,
-  postId,
-) async {
-  final session = await ref.watch(currentMemberProvider.future);
-  return ref
-      .watch(lifeRepositoryProvider)
-      .getLifePostById(postId, session: session);
-});
+final lifePostByIdProvider = FutureProvider.autoDispose
+    .family<LifePost?, String>((ref, postId) async {
+      final repository = ref.watch(lifeRepositoryProvider);
+      final session = await ref.watch(currentMemberProvider.future);
+      return repository.getLifePostById(postId, session: session);
+    });

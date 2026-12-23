@@ -26,8 +26,3 @@ final biblePackDescriptorsProvider =
           .watch(contentPackManagerProvider)
           .listPacks(kind: ContentPackKind.bibleText);
     });
-
-final contentPackDescriptorProvider =
-    FutureProvider.family<ContentPackDescriptor?, String>((ref, packId) {
-      return ref.watch(contentPackManagerProvider).getDescriptor(packId);
-    });

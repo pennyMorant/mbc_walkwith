@@ -20,13 +20,12 @@ final coursesProvider = FutureProvider<List<CourseLearning>>((ref) async {
   return ref.watch(courseRepositoryProvider).getCourses(session);
 });
 
-final courseByIdProvider = FutureProvider.family<CourseLearning, String>((
-  ref,
-  courseId,
-) async {
-  final session = await ref.watch(currentMemberProvider.future);
-  return ref.watch(courseRepositoryProvider).getCourse(courseId, session);
-});
+final courseByIdProvider = FutureProvider.autoDispose
+    .family<CourseLearning, String>((ref, courseId) async {
+      final repository = ref.watch(courseRepositoryProvider);
+      final session = await ref.watch(currentMemberProvider.future);
+      return repository.getCourse(courseId, session);
+    });
 
 final myCoursesProvider = FutureProvider<List<CourseLearning>>((ref) async {
   final session = await ref.watch(currentMemberProvider.future);

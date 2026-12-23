@@ -32,8 +32,8 @@ final servingAssignmentsProvider = FutureProvider<List<ServingAssignment>>((
   return ref.watch(servingRepositoryProvider).getAssignments(session);
 });
 
-final servingAssignmentByIdProvider =
-    FutureProvider.family<ServingAssignment, String>((ref, assignmentId) async {
+final servingAssignmentByIdProvider = FutureProvider.autoDispose
+    .family<ServingAssignment, String>((ref, assignmentId) async {
       final assignments = await ref.watch(servingAssignmentsProvider.future);
       return assignments.firstWhere(
         (assignment) => assignment.id == assignmentId,

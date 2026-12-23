@@ -22,13 +22,12 @@ final ministryGroupsProvider = FutureProvider<List<MinistryGroup>>((ref) async {
   return ref.watch(groupRepositoryProvider).getGroups(session);
 });
 
-final ministryGroupByIdProvider = FutureProvider.family<MinistryGroup, String>((
-  ref,
-  groupId,
-) async {
-  final session = await ref.watch(currentMemberProvider.future);
-  return ref.watch(groupRepositoryProvider).getGroup(groupId, session);
-});
+final ministryGroupByIdProvider = FutureProvider.autoDispose
+    .family<MinistryGroup, String>((ref, groupId) async {
+      final repository = ref.watch(groupRepositoryProvider);
+      final session = await ref.watch(currentMemberProvider.future);
+      return repository.getGroup(groupId, session);
+    });
 
 final myMinistryGroupsProvider = FutureProvider<List<MinistryGroup>>((
   ref,
@@ -40,16 +39,12 @@ final myMinistryGroupsProvider = FutureProvider<List<MinistryGroup>>((
   return ref.watch(groupRepositoryProvider).getMyGroups(session);
 });
 
-final groupMaterialAssignmentsProvider =
-    FutureProvider.family<List<GroupMaterialAssignment>, String>((
-      ref,
-      groupId,
-    ) async {
+final groupMaterialAssignmentsProvider = FutureProvider.autoDispose
+    .family<List<GroupMaterialAssignment>, String>((ref, groupId) async {
+      final repository = ref.watch(groupRepositoryProvider);
       final session = await ref.watch(currentMemberProvider.future);
       if (session == null) return const [];
-      return ref
-          .watch(groupRepositoryProvider)
-          .getMaterialAssignments(groupId, session);
+      return repository.getMaterialAssignments(groupId, session);
     });
 
 abstract class GroupRepository {

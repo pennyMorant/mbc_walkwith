@@ -55,23 +55,18 @@ final readingPlanHistoryProvider = FutureProvider<ReadingPlanAssignmentPage>((
       .listMyAssignments(identity, scope: 'history', limit: 20);
 });
 
-final readingPlanAssignmentDetailProvider =
-    FutureProvider.family<ReadingPlanAssignmentDetail, String>((
-      ref,
-      assignmentId,
-    ) async {
+final readingPlanAssignmentDetailProvider = FutureProvider.autoDispose
+    .family<ReadingPlanAssignmentDetail, String>((ref, assignmentId) async {
+      final repository = ref.watch(readingPlanRepositoryProvider);
       final identity = await readReadingPlanIdentity(ref);
-      return ref
-          .watch(readingPlanRepositoryProvider)
-          .getAssignmentDetail(assignmentId, identity);
+      return repository.getAssignmentDetail(assignmentId, identity);
     });
 
-final readingPlanDaysProvider =
-    FutureProvider.family<List<ReadingPlanDay>, String>((ref, planId) async {
+final readingPlanDaysProvider = FutureProvider.autoDispose
+    .family<List<ReadingPlanDay>, String>((ref, planId) async {
+      final repository = ref.watch(readingPlanRepositoryProvider);
       final identity = await readReadingPlanIdentity(ref);
-      return ref
-          .watch(readingPlanRepositoryProvider)
-          .listPlanDays(planId, identity);
+      return repository.listPlanDays(planId, identity);
     });
 
 class ApiReadingPlanRepository implements ReadingPlanRepository {
