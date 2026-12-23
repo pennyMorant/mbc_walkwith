@@ -47,16 +47,22 @@ final sermonSavedPositionStreamProvider = StreamProvider.autoDispose
 
 final sermonSavedPositionProvider = Provider.autoDispose
     .family<Duration, String>((ref, sermonId) {
-      return ref
-              .watch(sermonSavedPositionStreamProvider(sermonId))
-              .value ??
+      return ref.watch(sermonSavedPositionStreamProvider(sermonId)).value ??
           Duration.zero;
     });
 
+/// The sermon the current account last started playing; it follows the
+/// account when the member signs in or out.
 class RecentPlayedSermonIdNotifier extends Notifier<String?> {
   @override
   String? build() {
-    return ref.watch(sermonProgressRepositoryProvider).recentPlayedSermonId();
+    final accountKey = ref.watch(localAccountKeyProvider).value;
+    if (accountKey == null) {
+      return null;
+    }
+    return ref
+        .watch(sermonProgressRepositoryProvider)
+        .recentPlayedSermonId(accountKey);
   }
 
   void setCurrent(String sermonId) {
@@ -163,8 +169,10 @@ class SermonProgressRepository {
     );
   }
 
-  String? recentPlayedSermonId() {
-    final value = sharedPreferences.getString(_recentPlayedSermonKey);
+  String? recentPlayedSermonId(String accountKey) {
+    final value = sharedPreferences.getString(
+      '$_recentPlayedSermonKey:$accountKey',
+    );
     if (value == null || value.trim().isEmpty) {
       return null;
     }
@@ -172,7 +180,10 @@ class SermonProgressRepository {
   }
 
   Future<void> saveRecentPlayedSermonId(String sermonId) async {
-    await sharedPreferences.setString(_recentPlayedSermonKey, sermonId);
+    await sharedPreferences.setString(
+      '$_recentPlayedSermonKey:${await accountKey()}',
+      sermonId,
+    );
   }
 
   Future<void> reportProgress({

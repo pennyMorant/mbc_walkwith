@@ -128,7 +128,7 @@ void main() {
     await flushAsync();
 
     expect(recentSermonId, playerTestSermon.id);
-    expect(repository.recentPlayedSermonId(), playerTestSermon.id);
+    expect(repository.recentPlayedSermonId('guest'), playerTestSermon.id);
   });
 
   test('notifies listeners after local playback progress changes', () async {

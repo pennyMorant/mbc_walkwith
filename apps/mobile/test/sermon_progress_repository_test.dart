@@ -1,13 +1,17 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
+import 'package:mbc_walkwith/features/member_auth/data/local_account_key.dart';
+import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
 import 'package:mbc_walkwith/features/sermons/data/local/sermons_local_data_source.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_progress_models.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_progress_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'member_session_test_support.dart';
 import 'test_database.dart';
 
 void main() {
@@ -32,6 +36,52 @@ void main() {
       await repository.savedPosition('sermon-1'),
       const Duration(minutes: 10),
     );
+  });
+
+  test('the recently played sermon is kept per account', () async {
+    var account = 'member:a';
+    final (repository, database) = await _mockRepository(
+      accountKey: () async => account,
+    );
+    addTearDown(database.close);
+    await repository.saveRecentPlayedSermonId('sermon-1');
+
+    expect(repository.recentPlayedSermonId('member:a'), 'sermon-1');
+    expect(repository.recentPlayedSermonId('member:b'), isNull);
+    expect(repository.recentPlayedSermonId('guest'), isNull);
+
+    account = 'guest';
+    await repository.saveRecentPlayedSermonId('sermon-2');
+    expect(repository.recentPlayedSermonId('guest'), 'sermon-2');
+    expect(repository.recentPlayedSermonId('member:a'), 'sermon-1');
+  });
+
+  test('the recent sermon shown follows the signed-in account', () async {
+    final (repository, database) = await _mockRepository(
+      accountKey: () async => 'member:member-1',
+    );
+    addTearDown(database.close);
+    await repository.saveRecentPlayedSermonId('sermon-1');
+    MemberSession? session = _memberSession;
+    final container = ProviderContainer.test(
+      overrides: [
+        memberSessionOverrideWith(() => session),
+        sermonProgressRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    container.listen(recentPlayedSermonIdProvider, (_, _) {});
+    await container.read(localAccountKeyProvider.future);
+    expect(container.read(recentPlayedSermonIdProvider), 'sermon-1');
+
+    session = null;
+    container.invalidate(memberSessionProvider);
+    await container.read(memberSessionProvider.future);
+    for (var turn = 0; turn < 20; turn += 1) {
+      if (container.read(localAccountKeyProvider).value == 'guest') break;
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(container.read(localAccountKeyProvider).value, 'guest');
+    expect(container.read(recentPlayedSermonIdProvider), isNull);
   });
 
   test('calculates saved sermon progress from stored position', () async {
@@ -225,4 +275,17 @@ Future<SermonProgressIdentity> _testProgressIdentity() async {
 const _testAppConfig = AppConfig(
   apiBaseUrl: 'http://localhost:3020/v1',
   useMockRemoteData: true,
+);
+
+const _memberSession = MemberSession(
+  accessToken: 'token-1',
+  member: MemberProfile(
+    id: 'member-1',
+    email: 'one@example.com',
+    displayName: 'One',
+    roles: ['member'],
+    appLocale: 'en',
+    fellowshipGroupId: null,
+    notificationSettings: MemberNotificationSettings.defaults,
+  ),
 );

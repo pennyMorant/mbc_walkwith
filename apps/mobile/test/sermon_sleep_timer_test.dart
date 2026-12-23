@@ -45,7 +45,7 @@ class _FakeSermonProgressRepository implements SermonProgressRepository {
       null;
 
   @override
-  String? recentPlayedSermonId() => _recentId;
+  String? recentPlayedSermonId(String accountKey) => _recentId;
 
   @override
   Future<void> reportProgress({
