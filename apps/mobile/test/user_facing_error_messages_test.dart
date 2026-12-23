@@ -149,6 +149,29 @@ void main() {
     );
   });
 
+  test('an AI provider that failed to answer shows the provider copy', () {
+    for (final category in [
+      'provider_request_failed',
+      'provider_timeout',
+      'provider_network_failed',
+      'provider_response_invalid',
+    ]) {
+      expect(
+        aiUserFacingErrorMessage(
+          l10n,
+          ApiError(
+            message: 'Upstream returned 502 from the model endpoint.',
+            statusCode: 502,
+            code: 'ai_provider_request_failed',
+            category: category,
+            sourceLayer: 'external',
+          ),
+        ),
+        l10n.aiStudyProviderFailed,
+      );
+    }
+  });
+
   test('AI API errors keep mapped user-facing messages', () {
     expect(
       aiUserFacingErrorMessage(

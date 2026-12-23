@@ -12,10 +12,20 @@ String aiUserFacingErrorMessage(AppLocalizations l10n, Object error) {
     if (error.isAuthenticationRequired) {
       return l10n.aiStudySignInBody;
     }
-    if (error.isCapabilityFailure) {
+    if (error.isCapabilityFailure ||
+        _providerFailureCategories.contains(error.category)) {
       return l10n.aiStudyProviderFailed;
     }
     return error.userMessage ?? l10n.aiStudyProviderFailed;
   }
   return l10n.aiStudyProviderFailed;
 }
+
+/// The AI provider failed to answer (`sourceLayer: external`, so not a
+/// capability failure); the backend's message for these is developer text.
+const _providerFailureCategories = {
+  'provider_request_failed',
+  'provider_timeout',
+  'provider_network_failed',
+  'provider_response_invalid',
+};

@@ -69,7 +69,9 @@ App 的 `ApiError` 和 admin Web 的 `ApiRequestError` 用 `isNotFound`、
 （502、504，`sourceLayer: external`）和 `ai_budget`（429，token 额度用完，
 `sourceLayer: capability`）。客户端的 `isCapabilityFailure` 认
 `sourceLayer: capability` 或 `external_dependency_failed`，不认
-`sourceLayer: external` 的四个 provider 类别；provider 未配置由 `code` 判断。
+`sourceLayer: external` 的四个 provider 类别；App 的 AI 文案
+（`ai_error_messages.dart`）把这四个类别也显示为"AI 服务没有响应"，
+provider 未配置由 `code` 判断。
 
 不是 `AppError` 的错误（Fastify 自身的请求错误、未处理的异常）由
 `backend/src/shared/http/error-handler.ts` 按状态码给出 code 和类别：
