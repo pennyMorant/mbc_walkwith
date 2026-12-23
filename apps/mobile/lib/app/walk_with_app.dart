@@ -15,6 +15,7 @@ import '../features/study/application/reading_plan_reminder_controller.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_provider.dart';
+import 'app_location_opening.dart';
 import 'app_router.dart';
 
 class WalkWithApp extends ConsumerStatefulWidget {
@@ -96,7 +97,11 @@ class _WalkWithAppState extends ConsumerState<WalkWithApp>
   }
 
   void _startNotificationOpener() {
-    unawaited(ref.read(notificationOpenerProvider).start(_router.go));
+    unawaited(
+      ref
+          .read(notificationOpenerProvider)
+          .start((route) => openAppLocation(_router, route)),
+    );
   }
 
   void _rescheduleReminder() {

@@ -16,13 +16,15 @@ final notificationOpenerProvider = Provider<NotificationOpener>((ref) {
 });
 
 /// The one handler for tapped notifications: the reading plan reminder, a
-/// push shown while the App was open, and a push opened from the system
-/// tray, including the ones that launch the App.
+/// push shown while the App was open, a push opened from the system tray,
+/// including the ones that launch the App, and an item of the notification
+/// inbox.
 ///
 /// Each opens the screen its route names when a notification may open it
 /// (`openableNotificationRoute`), otherwise the first tab. `WalkWithApp`
-/// starts it at App start, without Firebase; the push controller hands it
-/// the pushes Firebase opens.
+/// starts it at App start, without Firebase, with `openAppLocation`: a tab is
+/// gone to and any other screen pushed over the current one. The push
+/// controller hands it the pushes Firebase opens.
 class NotificationOpener {
   NotificationOpener({
     required LocalNotifications notifications,
@@ -32,19 +34,19 @@ class NotificationOpener {
 
   final LocalNotifications _notifications;
   final AppErrorReporter _reporter;
-  void Function(String route)? _go;
+  void Function(String route)? _navigate;
   String? _waiting;
   StreamSubscription<String>? _taps;
   bool _launchRead = false;
 
-  /// Opens tapped notifications with [go] from now on, starts local
+  /// Opens tapped notifications with [navigate] from now on, starts local
   /// notifications, and opens the local notification that launched the App.
   /// A later call starts local notifications again if their start failed.
-  Future<void> start(void Function(String route) go) async {
-    _go = go;
+  Future<void> start(void Function(String route) navigate) async {
+    _navigate = navigate;
     if (_waiting case final route?) {
       _waiting = null;
-      go(route);
+      navigate(route);
     }
     _taps ??= _notifications.taps.listen(open);
     try {
@@ -67,12 +69,12 @@ class NotificationOpener {
   /// [start] the last one waits for it.
   void open(String? route) {
     final target = openableNotificationRoute(route);
-    final go = _go;
-    if (go == null) {
+    final navigate = _navigate;
+    if (navigate == null) {
       _waiting = target;
       return;
     }
-    go(target);
+    navigate(target);
   }
 
   void dispose() {

@@ -50,15 +50,18 @@ This document covers system notification permission, device token registration, 
   iOS presentation, with the route to open as the payload.
 - Every tapped notification goes through `NotificationOpener`
   (`notifications/application/notification_opener.dart`): local
-  notification taps, the local notification that launched the App, and
-  pushes Firebase opens from the system tray (including its cold-start
-  initial message), which the push controller hands it. It opens the route
-  when a notification may open it (`openableNotificationRoute`) and the first
-  tab otherwise. `WalkWithApp` starts it after the first frame with
-  `GoRouter.go`, and again on each return to the App, which retries a failed
-  start; the launch notification is opened once. A failed start is reported
-  (`starting local notifications`). A push opened before the start waits
-  for it.
+  notification taps, the local notification that launched the App, pushes
+  Firebase opens from the system tray (including its cold-start initial
+  message), which the push controller hands it, and items tapped in the
+  notification center. It opens the route when a notification may open it
+  (`openableNotificationRoute`) and the first tab otherwise. `WalkWithApp`
+  starts it after the first frame with `openAppLocation`
+  (`app/app_location_opening.dart`), and again on each return to the App,
+  which retries a failed start; the launch notification is opened once. A
+  tab is gone to, because the shell that holds the tabs is never pushed a
+  second time; any other screen is pushed over the current one, so back
+  returns to it. A failed start is reported (`starting local
+  notifications`). A push opened before the start waits for it.
 - Every Android notification uses the launcher's monochrome layer,
   `@drawable/ic_launcher_monochrome`, as its status-bar icon, never the
   adaptive `@mipmap/ic_launcher` (a blob, and Android 8.0 fails to post it):

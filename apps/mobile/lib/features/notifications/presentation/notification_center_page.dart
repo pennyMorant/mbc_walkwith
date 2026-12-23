@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/notification_inbox_provider.dart';
+import '../application/notification_opener.dart';
 import '../domain/notification_type.dart';
 import '../domain/push_notification_inbox_item.dart';
 import 'notification_error_message.dart';
@@ -97,7 +97,9 @@ class NotificationCenterPage extends ConsumerWidget {
                                 await inboxNotifier.markRead(item.id);
                                 final route = item.targetRoute;
                                 if (route != null && context.mounted) {
-                                  context.push(route);
+                                  ref
+                                      .read(notificationOpenerProvider)
+                                      .open(route);
                                 }
                               },
                       ),

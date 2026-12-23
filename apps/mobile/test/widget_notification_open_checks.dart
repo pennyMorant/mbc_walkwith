@@ -52,4 +52,76 @@ void registerNotificationOpenWidgetChecks() {
     expect(find.text('Bible'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
+
+  group('a tap on an inbox item', () {
+    Future<GoRouter> openInboxFromMine(
+      WidgetTester tester,
+      Map<String, Object?> push,
+    ) async {
+      final harness = await _testApp(
+        sharedPreferencesValues: {
+          'push_notification_inbox_items_v2': [
+            jsonEncode({...push, 'accountKey': 'guest'}),
+          ],
+        },
+        providerOverrides: [
+          localNotificationsProvider.overrideWithValue(
+            LocalNotifications(plugin: FakeLocalNotificationsPlugin()),
+          ),
+        ],
+      );
+      addTearDown(harness.close);
+      await tester.runAsync(harness.seedBible);
+      await tester.pumpWidget(harness.widget);
+      await _pumpUntilFound(tester, find.text('Mine'));
+      await tester.tap(find.text('Mine'));
+      final inboxEntry = find.text('Recent notifications').hitTestable();
+      await _pumpUntilFound(tester, inboxEntry);
+      await tester.tap(inboxEntry.first);
+      await _pumpUntilFound(tester, find.text(push['title']! as String));
+      return GoRouter.of(tester.element(find.byType(NotificationCenterPage)));
+    }
+
+    testWidgets('a prayer update opens the Life tab', (tester) async {
+      final router = await openInboxFromMine(tester, {
+        'id': 'inbox-prayer',
+        'type': 'prayer_update_published',
+        'title': 'Prayer update',
+        'body': 'A synthetic prayer update.',
+        'route': '/life',
+        'receivedAt': '2026-07-14T12:00:00.000Z',
+        'data': {'type': 'prayer_update_published'},
+      });
+
+      await tester.tap(find.text('Prayer update'));
+      await _pumpUntilFound(tester, find.byType(LifeTab));
+      // The inbox's exit transition.
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(tester.takeException(), isNull);
+      expect(router.state.uri.path, AppRoutePaths.life);
+      expect(find.byType(NotificationCenterPage), findsNothing);
+    });
+
+    testWidgets('a sermon opens over the inbox', (tester) async {
+      final sermonId = mock_sermons.sermons.first.id;
+      final router = await openInboxFromMine(tester, {
+        'id': 'inbox-sermon',
+        'type': 'sermon_published',
+        'title': 'New sermon',
+        'body': 'A synthetic sermon.',
+        'route': '/sermons',
+        'receivedAt': '2026-07-14T12:00:00.000Z',
+        'data': {'type': 'sermon_published', 'sermonId': sermonId},
+      });
+
+      await tester.tap(find.text('New sermon'));
+      await _pumpUntilFound(tester, find.byType(SermonDetailPage));
+
+      expect(tester.takeException(), isNull);
+      expect(router.state.uri.path, '/sermons/$sermonId');
+      // Back returns to the inbox.
+      expect(router.canPop(), isTrue);
+    });
+  });
 }
