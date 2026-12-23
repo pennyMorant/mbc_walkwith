@@ -98,6 +98,23 @@ void main() {
       '2. With God',
     ]);
     expect(session.isActivePassage(bookId: 'rom', chapter: 8), isTrue);
+    expect(
+      session.isActivePassage(
+        bookId: 'rom',
+        chapter: 8,
+        source: BibleReadingSource.personal,
+      ),
+      isTrue,
+    );
+    // The same chapter opened as a plan day is not this reading.
+    expect(
+      session.isActivePassage(
+        bookId: 'rom',
+        chapter: 8,
+        source: BibleReadingSource.readingPlan,
+      ),
+      isFalse,
+    );
     session.dispose();
   });
 

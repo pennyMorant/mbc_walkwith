@@ -177,9 +177,11 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
 - Whether reading counts as the member's own progress is one input, the
   `BibleReadingSource` the reader route was opened with (`source=plan` or a
   `ReadingPlanSessionContext` means `readingPlan`, anything else
-  `personal`). The reader passes it to every TTS `play`/`moveBy`, and both
-  the page (opening a chapter) and TTS (each verse) record through
-  `BibleReadingProgressRecorder`
+  `personal`). The reader passes it to every TTS `play`/`moveBy`; a reader
+  that opens stops reading aloud unless it shows the same chapter for the
+  same source, so personal reading aloud does not go on recording while a
+  plan day of that chapter is open. Both the page (opening a chapter) and
+  TTS (each verse) record through `BibleReadingProgressRecorder`
   (`apps/mobile/lib/features/study/application/bible_reading_progress_recorder.dart`),
   which records only personal reading. Reading a plan day, on screen or
   aloud, never moves "continue reading"; the plan keeps its own progress

@@ -73,10 +73,13 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       readingSource: widget.readingSource,
     )..addListener(_handleSessionStateChanged);
     _ttsSession = ref.read(bibleReaderTtsSessionProvider);
+    // Reading aloud goes on only for this chapter read for the same reason:
+    // a plan day must not keep recording the member's own reading.
     if (_ttsSession.hasActivePassage &&
         !_ttsSession.isActivePassage(
           bookId: widget.bookId,
           chapter: widget.chapter,
+          source: widget.readingSource,
         )) {
       unawaited(_ttsSession.stop());
     }

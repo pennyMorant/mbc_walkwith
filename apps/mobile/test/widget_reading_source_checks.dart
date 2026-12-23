@@ -94,6 +94,55 @@ void registerReadingSourceWidgetChecks() {
     expect(find.text('完成今日打卡'), findsOneWidget);
   });
 
+  testWidgets('opening a plan day stops the member reading the same chapter '
+      'aloud', (tester) async {
+    final engine = WidgetTestTtsEngine();
+    final harness = await _localizedApp(
+      locale: const Locale('zh'),
+      providerOverrides: [
+        bibleTtsEngineFactoryProvider.overrideWithValue(() => engine),
+      ],
+    );
+    addTearDown(harness.close);
+
+    await tester.pumpWidget(harness.widget);
+    final continueCard = find.byKey(const ValueKey('study-continue-reading'));
+    await _pumpUntilFound(tester, continueCard);
+    final container = ProviderScope.containerOf(tester.element(continueCard));
+    final tts = container.read(bibleReaderTtsSessionProvider);
+
+    // The member reads Genesis 1 aloud as their own reading.
+    unawaited(
+      tts.play(
+        verses: const [
+          BibleVerse(id: 'gen.1.1', number: 1, text: '起初， 神创造天地。'),
+          BibleVerse(id: 'gen.1.19', number: 19, text: '有晚上，有早晨，是第四日。'),
+        ],
+        translation: testCuvsTranslation,
+        bookId: 'gen',
+        bookName: '创世记',
+        chapter: 1,
+        source: BibleReadingSource.personal,
+      ),
+    );
+    await tester.pump();
+    expect(tts.state.status, BibleTtsStatus.speaking);
+
+    // A plan day opens the same chapter: its reading is not the member's.
+    unawaited(
+      GoRouter.of(tester.element(continueCard)).pushNamed(
+        AppRouteNames.studyReader,
+        pathParameters: {'bookId': 'gen', 'chapter': '1'},
+        queryParameters: {'source': 'plan'},
+      ),
+    );
+    await _pumpUntilFound(tester, find.textContaining('起初， 神创造天地'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(tts.state.status, BibleTtsStatus.stopped);
+    expect(engine.spoken, hasLength(1));
+  });
+
   testWidgets('a plan day keeps no scroll position for the chapter; '
       'personal reading does', (tester) async {
     final harness = await _localizedApp(locale: const Locale('zh'));

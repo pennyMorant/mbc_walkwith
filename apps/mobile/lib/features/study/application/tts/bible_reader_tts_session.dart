@@ -63,8 +63,18 @@ class BibleReaderTtsSession extends ChangeNotifier {
 
   bool get hasActivePassage => _active != null;
 
-  bool isActivePassage({required String bookId, required int chapter}) {
-    return _active?.bookId == bookId && _active?.chapter == chapter;
+  /// Whether [bookId] [chapter] is the passage being read aloud and, when
+  /// [source] is given, read for that reason.
+  bool isActivePassage({
+    required String bookId,
+    required int chapter,
+    BibleReadingSource? source,
+  }) {
+    final active = _active;
+    return active != null &&
+        active.bookId == bookId &&
+        active.chapter == chapter &&
+        (source == null || active.source == source);
   }
 
   Future<void> restoreSavedRate(double? savedRate) async {

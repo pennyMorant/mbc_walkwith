@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:mbc_walkwith/features/study/data/bible_catalog_new_testament.dart';
 import 'package:mbc_walkwith/features/study/data/bible_catalog_old_testament.dart';
+import 'package:mbc_walkwith/features/study/data/bible_tts_engine.dart';
 import 'package:mbc_walkwith/features/study/data/study_repository.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_book.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_search_result.dart';
@@ -215,3 +218,43 @@ final _psalm119Simplified = [
       text: '第$number节：你的话是我脚前的灯，是我路上的光。',
     ),
 ];
+
+/// A system voice that reads each verse until [stop]: reading aloud stays on
+/// its first verse while a test looks at it.
+class WidgetTestTtsEngine implements TtsPlaybackEngine {
+  final spoken = <String>[];
+  Completer<Object?>? _speech;
+
+  @override
+  Future<Object?> speak(String text) {
+    spoken.add(text);
+    return (_speech = Completer<Object?>()).future;
+  }
+
+  @override
+  Future<void> stop() async {
+    _speech?.complete(0);
+    _speech = null;
+  }
+
+  @override
+  Future<void> prepareForBackgroundPlayback() async {}
+
+  @override
+  Future<void> awaitSpeakCompletion(bool enabled) async {}
+
+  @override
+  Future<void> pause() async {}
+
+  @override
+  Future<Object?> setLanguage(String languageCode) async => 1;
+
+  @override
+  Future<void> setPitch(double pitch) async {}
+
+  @override
+  Future<void> setSpeechRate(double rate) async {}
+
+  @override
+  Future<void> setVolume(double volume) async {}
+}

@@ -44,6 +44,8 @@ import 'package:mbc_walkwith/features/sermons/data/mock_sermon_data.dart'
     as mock_sermons;
 import 'package:go_router/go_router.dart';
 import 'package:mbc_walkwith/features/study/application/reading_plan_checkin_sync.dart';
+import 'package:mbc_walkwith/features/study/application/tts/bible_reader_tts_session_provider.dart';
+import 'package:mbc_walkwith/features/study/data/bible_tts_state.dart';
 import 'package:mbc_walkwith/features/sermons/data/local/sermon_audio_cache_manager.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermons_repository.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/sermon_detail_page.dart';
@@ -57,6 +59,8 @@ import 'package:mbc_walkwith/features/study/data/reading_plan_reminder_service.d
 import 'package:mbc_walkwith/features/study/data/reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/study/data/reader_settings_repository.dart';
 import 'package:mbc_walkwith/features/study/data/study_repository.dart';
+import 'package:mbc_walkwith/features/study/domain/bible_reading_source.dart';
+import 'package:mbc_walkwith/features/study/domain/bible_verse.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan_session.dart';
 import 'package:mbc_walkwith/features/study/presentation/my_reading_plans_page.dart';
@@ -70,6 +74,7 @@ import 'package:mbc_walkwith/theme/app_colors.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'bible_translation_fixtures.dart';
 import 'local_notifications_test_support.dart';
 import 'member_session_test_support.dart';
 import 'notification_permission_test_support.dart';
