@@ -49,18 +49,6 @@ bool readingPlanBool(Map<String, Object?> json, String key) {
   return value;
 }
 
-String readingPlanEnum(
-  Map<String, Object?> json,
-  String key,
-  Set<String> supported,
-) {
-  final value = readingPlanString(json, key);
-  if (!supported.contains(value)) {
-    throw FormatException('$key is not supported.');
-  }
-  return value;
-}
-
 int readingPlanPositiveInt(Map<String, Object?> json, String key) {
   final value = json[key];
   if (value is! int || value <= 0) {

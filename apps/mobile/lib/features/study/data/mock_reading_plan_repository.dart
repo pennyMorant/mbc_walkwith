@@ -40,9 +40,11 @@ class MockReadingPlanRepository implements ReadingPlanRepository {
       planTitle: plan.title,
       planDurationDays: plan.durationDays,
       attemptNumber: attemptNumber,
-      userType: identity.session == null ? 'external' : 'member',
+      userType: identity.session == null
+          ? ReadingPlanUserType.external
+          : ReadingPlanUserType.member,
       userId: identity.session?.member.id ?? identity.externalUserId,
-      sourceType: 'self',
+      sourceType: ReadingPlanAssignmentSourceType.self,
       sourceId: null,
       status: ReadingPlanAssignmentStatus.active,
       startedAt: DateTime.now().toUtc(),
@@ -119,8 +121,7 @@ class MockReadingPlanRepository implements ReadingPlanRepository {
       days: _daysFor(assignment.planId),
       canRestart:
           _mockPlans.any(
-            (plan) =>
-                plan.id == assignment.planId && plan.status == 'published',
+            (plan) => plan.id == assignment.planId && plan.isPublished,
           ) &&
           !_assignments.values.any(
             (item) => item.planId == assignment.planId && item.isOpen,
@@ -164,7 +165,7 @@ class MockReadingPlanRepository implements ReadingPlanRepository {
   Future<ReadingPlanDayProgress> updateDayProgress({
     required String assignmentId,
     required String dayId,
-    required String status,
+    required ReadingPlanDayProgressStatus status,
     required ReadingPlanIdentity identity,
     String note = '',
   }) async {
@@ -176,7 +177,9 @@ class MockReadingPlanRepository implements ReadingPlanRepository {
       dayId: dayId,
       status: status,
       note: note,
-      completedAt: status == 'completed' ? DateTime.now().toUtc() : null,
+      completedAt: status == ReadingPlanDayProgressStatus.completed
+          ? DateTime.now().toUtc()
+          : null,
       updatedAt: DateTime.now().toUtc(),
     );
     current.add(progress);
@@ -193,8 +196,8 @@ final _mockPlans = [
     id: 'mock_gospel_plan',
     title: 'Gospel of John in One Week',
     description: 'A steady seven-day reading plan through selected passages.',
-    status: 'published',
-    visibility: 'public',
+    status: ReadingPlanStatus.published,
+    visibility: ReadingPlanVisibility.public,
     locale: 'en',
     durationDays: 7,
     createdAt: DateTime.utc(2026, 6, 1),

@@ -2,10 +2,6 @@ import '../../../../core/api/wire_enum.dart';
 import '../../domain/reading_plan.dart';
 import 'reading_plan_json_reader.dart';
 
-const _progressStatuses = {'available', 'completed', 'missed'};
-const _userTypes = {'member', 'external'};
-const _sourceTypes = {'self', 'admin', 'group', 'course', 'discipleship'};
-
 const readingPlanAssignmentStatusWire = WireEnum(
   ReadingPlanAssignmentStatus.values,
   _assignmentStatusWireName,
@@ -18,6 +14,42 @@ String _assignmentStatusWireName(ReadingPlanAssignmentStatus status) =>
       ReadingPlanAssignmentStatus.completed => 'completed',
       ReadingPlanAssignmentStatus.paused => 'paused',
       ReadingPlanAssignmentStatus.abandoned => 'abandoned',
+    };
+
+const readingPlanDayProgressStatusWire = WireEnum(
+  ReadingPlanDayProgressStatus.values,
+  _dayProgressStatusWireName,
+);
+
+String _dayProgressStatusWireName(ReadingPlanDayProgressStatus status) =>
+    switch (status) {
+      ReadingPlanDayProgressStatus.available => 'available',
+      ReadingPlanDayProgressStatus.completed => 'completed',
+      ReadingPlanDayProgressStatus.missed => 'missed',
+    };
+
+const readingPlanUserTypeWire = WireEnum(
+  ReadingPlanUserType.values,
+  _userTypeWireName,
+);
+
+String _userTypeWireName(ReadingPlanUserType type) => switch (type) {
+  ReadingPlanUserType.member => 'member',
+  ReadingPlanUserType.external => 'external',
+};
+
+const readingPlanAssignmentSourceTypeWire = WireEnum(
+  ReadingPlanAssignmentSourceType.values,
+  _sourceTypeWireName,
+);
+
+String _sourceTypeWireName(ReadingPlanAssignmentSourceType type) =>
+    switch (type) {
+      ReadingPlanAssignmentSourceType.self => 'self',
+      ReadingPlanAssignmentSourceType.admin => 'admin',
+      ReadingPlanAssignmentSourceType.group => 'group',
+      ReadingPlanAssignmentSourceType.course => 'course',
+      ReadingPlanAssignmentSourceType.discipleship => 'discipleship',
     };
 
 class ReadingPlanDayProgressDto {
@@ -36,7 +68,7 @@ class ReadingPlanDayProgressDto {
       id: readingPlanString(json, 'id'),
       assignmentId: readingPlanString(json, 'assignmentId'),
       dayId: readingPlanString(json, 'dayId'),
-      status: readingPlanEnum(json, 'status', _progressStatuses),
+      status: readingPlanDayProgressStatusWire.read(json, 'status'),
       note: readingPlanString(json, 'note', allowEmpty: true),
       completedAt: readingPlanNullableDateTime(json, 'completedAt'),
       updatedAt: readingPlanDateTime(json, 'updatedAt'),
@@ -46,7 +78,7 @@ class ReadingPlanDayProgressDto {
   final String id;
   final String assignmentId;
   final String dayId;
-  final String status;
+  final ReadingPlanDayProgressStatus status;
   final String note;
   final DateTime? completedAt;
   final DateTime? updatedAt;
@@ -91,9 +123,9 @@ class ReadingPlanAssignmentDto {
       planTitle: readingPlanString(json, 'planTitle'),
       planDurationDays: readingPlanPositiveInt(json, 'planDurationDays'),
       attemptNumber: readingPlanPositiveInt(json, 'attemptNumber'),
-      userType: readingPlanEnum(json, 'userType', _userTypes),
+      userType: readingPlanUserTypeWire.read(json, 'userType'),
       userId: readingPlanString(json, 'userId'),
-      sourceType: readingPlanEnum(json, 'sourceType', _sourceTypes),
+      sourceType: readingPlanAssignmentSourceTypeWire.read(json, 'sourceType'),
       sourceId: readingPlanNullableString(json, 'sourceId'),
       status: readingPlanAssignmentStatusWire.read(json, 'status'),
       startedAt: readingPlanNullableDateTime(json, 'startedAt'),
@@ -113,9 +145,9 @@ class ReadingPlanAssignmentDto {
   final String planTitle;
   final int planDurationDays;
   final int attemptNumber;
-  final String userType;
+  final ReadingPlanUserType userType;
   final String userId;
-  final String sourceType;
+  final ReadingPlanAssignmentSourceType sourceType;
   final String? sourceId;
   final ReadingPlanAssignmentStatus status;
   final DateTime? startedAt;

@@ -348,7 +348,7 @@ class _FakeReadingPlanRepository implements ReadingPlanRepository {
   Future<ReadingPlanDayProgress> updateDayProgress({
     required String assignmentId,
     required String dayId,
-    required String status,
+    required ReadingPlanDayProgressStatus status,
     required ReadingPlanIdentity identity,
     String note = '',
   }) async {

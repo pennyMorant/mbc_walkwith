@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/api/api_error.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
+import '../domain/reading_plan.dart';
+import 'dto/reading_plan_assignment_dto.dart';
 import 'reading_plan_repository_contract.dart';
 
 /// A day check-in that could not be sent yet. It belongs to the account that
@@ -19,12 +21,14 @@ class PendingReadingPlanCheckin {
     required this.queuedAt,
   });
 
+  /// Throws [FormatException] when the stored status is not a wire value of
+  /// `readingPlanDayProgressStatusSchema`.
   factory PendingReadingPlanCheckin.fromJson(Map<String, Object?> json) {
     return PendingReadingPlanCheckin(
       accountKey: (json['accountKey'] ?? '').toString(),
       assignmentId: (json['assignmentId'] ?? '').toString(),
       dayId: (json['dayId'] ?? '').toString(),
-      status: (json['status'] ?? 'completed').toString(),
+      status: readingPlanDayProgressStatusWire.read(json, 'status'),
       note: (json['note'] ?? '').toString(),
       queuedAt:
           DateTime.tryParse((json['queuedAt'] ?? '').toString()) ??
@@ -35,17 +39,17 @@ class PendingReadingPlanCheckin {
   final String accountKey;
   final String assignmentId;
   final String dayId;
-  final String status;
+  final ReadingPlanDayProgressStatus status;
   final String note;
   final DateTime queuedAt;
 
-  String get key => '$accountKey::$assignmentId::$dayId';
+  String get key => _checkinKey(accountKey, assignmentId, dayId);
 
   Map<String, Object?> toJson() => {
     'accountKey': accountKey,
     'assignmentId': assignmentId,
     'dayId': dayId,
-    'status': status,
+    'status': readingPlanDayProgressStatusWire.wireName(status),
     'note': note,
     'queuedAt': queuedAt.toUtc().toIso8601String(),
   };
@@ -72,10 +76,11 @@ class ReadingPlanCheckinQueue {
       final items = <PendingReadingPlanCheckin>[];
       for (final entry in decoded) {
         if (entry is Map) {
-          final parsed = PendingReadingPlanCheckin.fromJson(
+          final parsed = _readEntry(
             entry.map((k, v) => MapEntry(k.toString(), v)),
           );
-          if (parsed.accountKey.isNotEmpty &&
+          if (parsed != null &&
+              parsed.accountKey.isNotEmpty &&
               parsed.assignmentId.isNotEmpty &&
               parsed.dayId.isNotEmpty) {
             items.add(parsed);
@@ -99,7 +104,7 @@ class ReadingPlanCheckinQueue {
       if (item.accountKey == accountKey &&
           item.assignmentId == assignmentId &&
           item.dayId == dayId &&
-          item.status == 'completed') {
+          item.status == ReadingPlanDayProgressStatus.completed) {
         return true;
       }
     }
@@ -110,7 +115,8 @@ class ReadingPlanCheckinQueue {
     required String accountKey,
     required String assignmentId,
     required String dayId,
-    String status = 'completed',
+    ReadingPlanDayProgressStatus status =
+        ReadingPlanDayProgressStatus.completed,
     String note = '',
   }) async {
     final map = <String, PendingReadingPlanCheckin>{
@@ -133,15 +139,7 @@ class ReadingPlanCheckinQueue {
     required String assignmentId,
     required String dayId,
   }) async {
-    final key = PendingReadingPlanCheckin(
-      accountKey: accountKey,
-      assignmentId: assignmentId,
-      dayId: dayId,
-      status: '',
-      note: '',
-      queuedAt: DateTime.utc(0),
-    ).key;
-    await _removeKeys({key});
+    await _removeKeys({_checkinKey(accountKey, assignmentId, dayId)});
   }
 
   /// Sends [accountKey]'s queued check-ins with that account's [identity].
@@ -205,6 +203,20 @@ class ReadingPlanCheckinQueue {
       entries.map((e) => e.toJson()).toList(growable: false),
     );
     await _preferences.setString(storageKey, encoded);
+  }
+}
+
+String _checkinKey(String accountKey, String assignmentId, String dayId) =>
+    '$accountKey::$assignmentId::$dayId';
+
+/// The queue stores only what this code wrote, so an entry whose status is
+/// not a contract value is damaged. It is dropped on its own; the other
+/// entries stay queued.
+PendingReadingPlanCheckin? _readEntry(Map<String, Object?> json) {
+  try {
+    return PendingReadingPlanCheckin.fromJson(json);
+  } on FormatException {
+    return null;
   }
 }
 

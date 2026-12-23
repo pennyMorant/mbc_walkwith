@@ -25,6 +25,12 @@ class ScriptureReference {
   }
 }
 
+/// `readingPlanStatusSchema` in `packages/api_contracts`.
+enum ReadingPlanStatus { draft, published, paused, archived }
+
+/// `readingPlanVisibilitySchema` in `packages/api_contracts`.
+enum ReadingPlanVisibility { public, members }
+
 class ReadingPlan {
   const ReadingPlan({
     required this.id,
@@ -41,12 +47,14 @@ class ReadingPlan {
   final String id;
   final String title;
   final String description;
-  final String status;
-  final String visibility;
+  final ReadingPlanStatus status;
+  final ReadingPlanVisibility visibility;
   final String locale;
   final int durationDays;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+
+  bool get isPublished => status == ReadingPlanStatus.published;
 }
 
 class ReadingPlanDay {
@@ -71,6 +79,9 @@ class ReadingPlanDay {
   final DateTime? updatedAt;
 }
 
+/// `readingPlanDayProgressStatusSchema` in `packages/api_contracts`.
+enum ReadingPlanDayProgressStatus { available, completed, missed }
+
 class ReadingPlanDayProgress {
   const ReadingPlanDayProgress({
     required this.id,
@@ -85,12 +96,12 @@ class ReadingPlanDayProgress {
   final String id;
   final String assignmentId;
   final String dayId;
-  final String status;
+  final ReadingPlanDayProgressStatus status;
   final String note;
   final DateTime? completedAt;
   final DateTime? updatedAt;
 
-  bool get isCompleted => status == 'completed';
+  bool get isCompleted => status == ReadingPlanDayProgressStatus.completed;
 }
 
 /// `readingPlanAssignmentStatusSchema` in `packages/api_contracts`.
@@ -100,6 +111,19 @@ enum ReadingPlanAssignmentStatus {
   completed,
   paused,
   abandoned,
+}
+
+/// `readingPlanUserTypeSchema` in `packages/api_contracts`: a signed-in
+/// member or a guest installation.
+enum ReadingPlanUserType { member, external }
+
+/// `readingPlanAssignmentSourceTypeSchema` in `packages/api_contracts`.
+enum ReadingPlanAssignmentSourceType {
+  self,
+  admin,
+  group,
+  course,
+  discipleship,
 }
 
 class ReadingPlanAssignment {
@@ -127,9 +151,9 @@ class ReadingPlanAssignment {
   final String planTitle;
   final int planDurationDays;
   final int attemptNumber;
-  final String userType;
+  final ReadingPlanUserType userType;
   final String userId;
-  final String sourceType;
+  final ReadingPlanAssignmentSourceType sourceType;
   final String? sourceId;
   final ReadingPlanAssignmentStatus status;
   final DateTime? startedAt;

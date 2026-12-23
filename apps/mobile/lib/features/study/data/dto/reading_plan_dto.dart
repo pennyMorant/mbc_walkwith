@@ -1,8 +1,29 @@
+import '../../../../core/api/wire_enum.dart';
 import '../../domain/reading_plan.dart';
 import 'reading_plan_json_reader.dart';
 
-const _planStatuses = {'draft', 'published', 'paused', 'archived'};
-const _planVisibilities = {'public', 'members'};
+const readingPlanStatusWire = WireEnum(
+  ReadingPlanStatus.values,
+  _planStatusWireName,
+);
+
+String _planStatusWireName(ReadingPlanStatus status) => switch (status) {
+  ReadingPlanStatus.draft => 'draft',
+  ReadingPlanStatus.published => 'published',
+  ReadingPlanStatus.paused => 'paused',
+  ReadingPlanStatus.archived => 'archived',
+};
+
+const readingPlanVisibilityWire = WireEnum(
+  ReadingPlanVisibility.values,
+  _planVisibilityWireName,
+);
+
+String _planVisibilityWireName(ReadingPlanVisibility visibility) =>
+    switch (visibility) {
+      ReadingPlanVisibility.public => 'public',
+      ReadingPlanVisibility.members => 'members',
+    };
 
 class ScriptureReferenceDto {
   const ScriptureReferenceDto({
@@ -62,8 +83,8 @@ class ReadingPlanDto {
       id: readingPlanString(json, 'id'),
       title: readingPlanString(json, 'title'),
       description: readingPlanString(json, 'description', allowEmpty: true),
-      status: readingPlanEnum(json, 'status', _planStatuses),
-      visibility: readingPlanEnum(json, 'visibility', _planVisibilities),
+      status: readingPlanStatusWire.read(json, 'status'),
+      visibility: readingPlanVisibilityWire.read(json, 'visibility'),
       locale: readingPlanString(json, 'locale'),
       durationDays: readingPlanPositiveInt(json, 'durationDays'),
       createdAt: readingPlanDateTime(json, 'createdAt'),
@@ -74,8 +95,8 @@ class ReadingPlanDto {
   final String id;
   final String title;
   final String description;
-  final String status;
-  final String visibility;
+  final ReadingPlanStatus status;
+  final ReadingPlanVisibility visibility;
   final String locale;
   final int durationDays;
   final DateTime? createdAt;

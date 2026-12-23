@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,7 +26,7 @@ class _FakeReadingPlanRepo implements ReadingPlanRepository {
   Future<ReadingPlanDayProgress> updateDayProgress({
     required String assignmentId,
     required String dayId,
-    required String status,
+    required ReadingPlanDayProgressStatus status,
     required ReadingPlanIdentity identity,
     String note = '',
   }) async {
@@ -36,7 +38,7 @@ class _FakeReadingPlanRepo implements ReadingPlanRepository {
     if (error != null) {
       throw error;
     }
-    syncedKeys.add('$assignmentId::$dayId::$status');
+    syncedKeys.add('$assignmentId::$dayId::${status.name}');
     return ReadingPlanDayProgress(
       id: 'prog-$dayId',
       assignmentId: assignmentId,
@@ -140,6 +142,48 @@ void main() {
 
     expect(_pending(queue, 'guest', 'd1'), isFalse);
     expect(_pending(queue, 'guest', 'd2'), isTrue);
+  });
+
+  test('stores the contract wire name of the day status', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final queue = ReadingPlanCheckinQueue(preferences: prefs);
+
+    await queue.enqueue(accountKey: 'guest', assignmentId: 'a1', dayId: 'd1');
+
+    final stored = jsonDecode(
+      prefs.getString(ReadingPlanCheckinQueue.storageKey)!,
+    );
+    expect((stored as List).single, containsPair('status', 'completed'));
+    expect(
+      queue.pendingEntries().single.status,
+      ReadingPlanDayProgressStatus.completed,
+    );
+  });
+
+  test('drops only stored entries without a contract day status', () async {
+    final valid = {
+      'accountKey': 'guest',
+      'assignmentId': 'a1',
+      'dayId': 'kept',
+      'status': 'completed',
+      'note': '',
+      'queuedAt': '2026-01-01T00:00:00.000Z',
+    };
+    SharedPreferences.setMockInitialValues({
+      ReadingPlanCheckinQueue.storageKey: jsonEncode([
+        valid,
+        for (final status in ['done', 'COMPLETED', '', null, 1])
+          {...valid, 'dayId': 'bad-$status', 'status': status},
+        {...valid, 'dayId': 'missing'}..remove('status'),
+      ]),
+    });
+    final queue = ReadingPlanCheckinQueue(
+      preferences: await SharedPreferences.getInstance(),
+    );
+
+    expect(queue.pendingEntries().map((entry) => entry.dayId), ['kept']);
+    expect(_pending(queue, 'guest', 'kept'), isTrue);
   });
 
   test('needs the SharedPreferences set up at startup', () {

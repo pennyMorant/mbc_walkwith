@@ -48,7 +48,7 @@ void main() {
     final progress = await repository.updateDayProgress(
       assignmentId: assignment.id,
       dayId: 'day_1',
-      status: 'completed',
+      status: ReadingPlanDayProgressStatus.completed,
       identity: _identity,
     );
 

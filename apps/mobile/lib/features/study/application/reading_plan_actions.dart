@@ -62,7 +62,7 @@ class ReadingPlanActions {
       await _repository.updateDayProgress(
         assignmentId: assignmentId,
         dayId: dayId,
-        status: 'completed',
+        status: ReadingPlanDayProgressStatus.completed,
         identity: await _identity(),
       );
     } catch (error) {

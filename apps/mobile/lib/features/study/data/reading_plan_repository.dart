@@ -79,7 +79,10 @@ class ApiReadingPlanRepository implements ReadingPlanRepository {
     ReadingPlanIdentity identity,
   ) async {
     final response = await apiClient.getJsonMapWithIdentity(
-      _pathWithQuery('/reading-plans', {'limit': '500', 'status': 'published'}),
+      _pathWithQuery('/reading-plans', {
+        'limit': '500',
+        'status': readingPlanStatusWire.wireName(ReadingPlanStatus.published),
+      }),
       accessToken: identity.accessToken,
       externalUserId: identity.externalUserId,
     );
@@ -193,13 +196,16 @@ class ApiReadingPlanRepository implements ReadingPlanRepository {
   Future<ReadingPlanDayProgress> updateDayProgress({
     required String assignmentId,
     required String dayId,
-    required String status,
+    required ReadingPlanDayProgressStatus status,
     required ReadingPlanIdentity identity,
     String note = '',
   }) async {
     final response = await apiClient.patchJsonMapWithIdentity(
       '/reading-plans/assignments/$assignmentId/days/$dayId',
-      {'status': status, 'note': note},
+      {
+        'status': readingPlanDayProgressStatusWire.wireName(status),
+        'note': note,
+      },
       accessToken: identity.accessToken,
       externalUserId: identity.externalUserId,
     );

@@ -64,8 +64,8 @@ final _plan = ReadingPlan(
   description:
       'A carefully prepared reading plan with enough detail to wrap across '
       'several lines when the reader uses a larger accessibility font size.',
-  status: 'published',
-  visibility: 'public',
+  status: ReadingPlanStatus.published,
+  visibility: ReadingPlanVisibility.public,
   locale: 'en',
   durationDays: 7,
   createdAt: DateTime.utc(2026, 9, 1),
@@ -78,9 +78,9 @@ final _assignment = ReadingPlanAssignment(
   planTitle: _plan.title,
   planDurationDays: _plan.durationDays,
   attemptNumber: 1,
-  userType: 'external',
+  userType: ReadingPlanUserType.external,
   userId: 'ext-test',
-  sourceType: 'self',
+  sourceType: ReadingPlanAssignmentSourceType.self,
   sourceId: null,
   status: ReadingPlanAssignmentStatus.active,
   startedAt: DateTime.utc(2026, 9, 1),
