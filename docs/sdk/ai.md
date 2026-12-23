@@ -79,9 +79,10 @@ App repository 应提供：
   其他 resourceType。
 - 两类 member task 都必须发送非空问题，`bible_study_help` 还必须发送非空
   reference；共享 API contract 在 transport 边界执行该校验。
-- 响应必须严格验证 `data` envelope、预期 task、provider、非空 Markdown、
-  safetyNotice、usage 和 latency；畸形响应抛出 `FormatException`，不能补空字符串、
-  `disabled` 或 `unknown` 默认值。
+- 响应严格验证 App 使用的字段：`data` envelope、预期 task、非空 Markdown 和
+  safetyNotice；畸形时抛出 `FormatException`，不能补空字符串或默认值。provider、
+  model、usage 和 latency 只供后端和 Admin 观察，App 不展示也不读取：后端新增
+  provider 或改动这些字段不能让每个 AI 回答失败。
 - App title/reference 上限为 200 字符、问题上限为 1000 字符、正文上限为
   12000 字符、每个 context value 上限为 3000 字符、resource id 上限为 120
   字符；locale 只接受 `zh-Hans`、`zh-Hant`、`en`、`es`。这些约束与共享 API

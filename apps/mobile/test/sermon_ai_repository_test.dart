@@ -51,7 +51,6 @@ void main() {
     );
 
     expect(response.markdown, 'Sermon answer');
-    expect(response.provider, 'openai');
     expect(requests, hasLength(1));
 
     final request = requests.single;

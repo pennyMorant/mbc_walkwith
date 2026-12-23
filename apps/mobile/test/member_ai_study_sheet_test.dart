@@ -429,21 +429,13 @@ class _PendingSermonAiRepository implements SermonAiRepository {
 const _response = MemberAiStudyResponse(
   task: 'bible_study_help',
   markdown: '## Generated heading\n\n- First point',
-  provider: 'openai',
-  model: 'test-model',
   safetyNotice: 'Localized safety notice.',
-  usage: AiTokenUsage(inputTokens: 4, outputTokens: 5, totalTokens: 9),
-  latencyMs: 42,
 );
 
 const _sermonResponse = MemberAiStudyResponse(
   task: 'sermon_qa',
   markdown: '## Generated heading\n\n- First point',
-  provider: 'openai',
-  model: 'test-model',
   safetyNotice: 'Localized safety notice.',
-  usage: AiTokenUsage(inputTokens: 4, outputTokens: 5, totalTokens: 9),
-  latencyMs: 42,
 );
 
 const _session = MemberSession(

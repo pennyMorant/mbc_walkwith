@@ -100,15 +100,7 @@ class MockAiStudyRepository implements AiStudyRepository {
           '- 先观察经文本身的关键词。\n'
           '- 再结合上下文理解作者的重点。\n'
           '- 重要神学或牧养问题仍应和教会牧者确认。',
-      provider: 'disabled',
-      model: 'mock',
       safetyNotice: 'AI study help is for reflection only.',
-      usage: AiTokenUsage(
-        inputTokens: null,
-        outputTokens: null,
-        totalTokens: null,
-      ),
-      latencyMs: 180,
     );
   }
 }

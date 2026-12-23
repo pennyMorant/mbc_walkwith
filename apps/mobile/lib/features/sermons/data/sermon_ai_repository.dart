@@ -82,15 +82,7 @@ class MockSermonAiRepository implements SermonAiRepository {
           '- 回答只基于讲道摘要、文稿、大纲和经文引用。\n'
           '- 如果上下文不足，AI 应提示需要补充信息。\n'
           '- 重要牧养问题仍应咨询教会牧者。',
-      provider: 'disabled',
-      model: 'mock',
       safetyNotice: 'AI sermon help is for reflection only.',
-      usage: const AiTokenUsage(
-        inputTokens: null,
-        outputTokens: null,
-        totalTokens: null,
-      ),
-      latencyMs: 180,
     );
   }
 }

@@ -5,7 +5,7 @@ import 'package:mbc_walkwith/core/ai/ai_request_contract.dart';
 import 'package:mbc_walkwith/core/ai/member_ai_study_response.dart';
 
 void main() {
-  test('parses the complete member AI response contract', () {
+  test('parses the member AI response contract', () {
     final response = MemberAiStudyResponse.fromEnvelope(
       _validEnvelope,
       expectedTask: 'bible_study_help',
@@ -13,11 +13,38 @@ void main() {
 
     expect(response.task, 'bible_study_help');
     expect(response.markdown, '## Study help');
-    expect(response.provider, 'openai');
-    expect(response.usage.totalTokens, 12);
+    expect(response.safetyNotice, 'Study help does not replace pastoral care.');
   });
 
-  test('rejects mismatched tasks and malformed usage', () {
+  test('an answer from a provider the App does not know still shows', () {
+    // The App shows only the Markdown and the safety notice; a provider,
+    // model, usage or latency the backend adds or changes must not fail it.
+    final response = MemberAiStudyResponse.fromEnvelope({
+      'data': {
+        ..._validData,
+        'provider': 'synthetic_future_provider',
+        'model': 42,
+        'usage': {'inputTokens': -1, 'cachedTokens': 3},
+        'latencyMs': null,
+      },
+    }, expectedTask: 'bible_study_help');
+
+    expect(response.markdown, '## Study help');
+
+    final withoutMetadata = Map<String, Object?>.of(_validData)
+      ..remove('provider')
+      ..remove('model')
+      ..remove('usage')
+      ..remove('latencyMs');
+    expect(
+      MemberAiStudyResponse.fromEnvelope({
+        'data': withoutMetadata,
+      }, expectedTask: 'bible_study_help').safetyNotice,
+      'Study help does not replace pastoral care.',
+    );
+  });
+
+  test('rejects a mismatched task and the fields the App shows', () {
     expect(
       () => MemberAiStudyResponse.fromEnvelope(
         _validEnvelope,
@@ -25,12 +52,20 @@ void main() {
       ),
       throwsA(isA<FormatException>()),
     );
+    for (final field in ['task', 'markdown', 'safetyNotice']) {
+      for (final value in <Object?>[null, '  ', 7]) {
+        expect(
+          () => MemberAiStudyResponse.fromEnvelope({
+            'data': {..._validData, field: value},
+          }, expectedTask: 'bible_study_help'),
+          throwsA(isA<FormatException>()),
+          reason: '$field: $value',
+        );
+      }
+    }
     expect(
       () => MemberAiStudyResponse.fromEnvelope({
-        'data': {
-          ..._validData,
-          'usage': {'inputTokens': -1, 'outputTokens': 5, 'totalTokens': 12},
-        },
+        'data': 'not an object',
       }, expectedTask: 'bible_study_help'),
       throwsA(isA<FormatException>()),
     );
