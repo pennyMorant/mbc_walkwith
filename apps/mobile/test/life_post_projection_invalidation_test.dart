@@ -111,7 +111,7 @@ class _RegistrationPageState extends ConsumerState<_RegistrationPage> {
           FilledButton(
             onPressed: () => ref
                 .read(lifePostActionsProvider)
-                .registerForEvent(_post.id, _session, partySize: 1),
+                .registerForEvent(_post.id, partySize: 1),
             child: const Text('Register'),
           ),
           TextButton(
@@ -138,8 +138,7 @@ class _ProjectionHarness extends ConsumerWidget {
     return Scaffold(
       body: Center(
         child: FilledButton(
-          onPressed: () =>
-              ref.read(lifePostActionsProvider).markRead(_post, _session),
+          onPressed: () => ref.read(lifePostActionsProvider).markRead(_post),
           child: const Text('Mark read'),
         ),
       ),

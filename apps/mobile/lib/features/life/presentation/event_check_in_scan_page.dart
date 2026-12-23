@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../app/app_routes.dart';
-import '../../../core/identity/member_session_repository.dart';
+import '../../../core/identity/current_member.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/life_post_actions.dart';
@@ -37,16 +37,15 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final session = ref
-        .watch(memberSessionProvider)
-        .maybeWhen(data: (session) => session, orElse: () => null);
+    // Only chooses the view; the check-in action resolves the member.
+    final isSignedIn = ref.watch(currentMemberProvider).value != null;
 
     return Scaffold(
       appBar: SecondaryAppBar(
         title: l10n.eventCheckInScanTitle,
         onBack: () => _goBack(context),
       ),
-      body: session == null
+      body: !isSignedIn
           ? _SignInRequiredView(
               onSignIn: () => context.pushNamed(AppRouteNames.memberLoginEmail),
             )
@@ -55,7 +54,7 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
               controller: _scannerController,
               isSubmitting: _isSubmitting,
               errorMessage: _errorMessage,
-              onDetect: (capture) => _handleScan(capture, session),
+              onDetect: _handleScan,
             )
           : _CheckInSuccessView(
               post: _checkedInPost!,
@@ -68,10 +67,7 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
     );
   }
 
-  Future<void> _handleScan(
-    BarcodeCapture capture,
-    MemberSession session,
-  ) async {
+  Future<void> _handleScan(BarcodeCapture capture) async {
     if (_isSubmitting || _checkedInPost != null) {
       return;
     }
@@ -91,7 +87,7 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
     try {
       final post = await ref
           .read(lifePostActionsProvider)
-          .checkInWithCode(code, session);
+          .checkInWithCode(code);
       if (!mounted) {
         return;
       }

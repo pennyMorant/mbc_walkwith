@@ -45,6 +45,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a prayer sent while the session restores goes as the member', (
+    tester,
+  ) async {
+    final restore = Completer<MemberSession?>();
+    final repository = _PendingPrayerRepository();
+    await tester.pumpWidget(
+      _testApp(
+        overrides: [
+          prayerRepositoryProvider.overrideWithValue(repository),
+          memberSessionProvider.overrideWith(
+            () => ControlledMemberSessionNotifier(restore.future),
+          ),
+        ],
+        child: const PrayerRequestSheet(),
+      ),
+    );
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'Prayer title');
+    await tester.enterText(fields.at(1), 'Please pray for this request.');
+    await tester.enterText(fields.at(2), 'Visitor');
+    await tester.tap(find.text('Submit'));
+    await tester.pump();
+    expect(repository.submitCount, 0);
+
+    restore.complete(_memberSession);
+    await tester.pump();
+
+    expect(repository.submitCount, 1);
+    expect(repository.lastSessionToken, 'member-token');
+    expect(repository.lastSubmitterName, isNull);
+    repository.pending.completeError(StateError('test failure'));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('care submission ignores rapid duplicate taps', (tester) async {
     final repository = _PendingCareRepository();
     await tester.pumpWidget(
@@ -148,6 +183,8 @@ Widget _testApp({
 class _PendingPrayerRepository implements PrayerRepository {
   final pending = Completer<PrayerRequest>();
   int submitCount = 0;
+  String? lastSessionToken;
+  String? lastSubmitterName;
 
   @override
   Future<List<PrayerRequest>> fetchMemberRequests(
@@ -166,6 +203,8 @@ class _PendingPrayerRepository implements PrayerRepository {
     MemberSession? session,
   }) {
     submitCount += 1;
+    lastSessionToken = session?.accessToken;
+    lastSubmitterName = submitterName;
     return pending.future;
   }
 }

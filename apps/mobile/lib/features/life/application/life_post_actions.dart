@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../data/life_repository.dart';
 import '../domain/life_post.dart';
@@ -8,9 +9,10 @@ final lifePostActionsProvider = Provider<LifePostActions>(
   (ref) => LifePostActions(ref),
 );
 
-/// Member intents on a Life post. Each action sends the request and then
-/// refreshes every visible projection of the post, even if the screen that
-/// started it has already closed.
+/// Member intents on a Life post. Each action resolves the signed-in member
+/// when it runs (after session restore; [MemberSignInRequired] for a guest),
+/// sends the request and then refreshes every visible projection of the
+/// post, even if the screen that started it has already closed.
 class LifePostActions {
   const LifePostActions(this._ref);
 
@@ -18,18 +20,19 @@ class LifePostActions {
 
   LifeRepository get _repository => _ref.read(lifeRepositoryProvider);
 
-  Future<LifePost> markRead(LifePost post, MemberSession session) {
-    return _refreshAfter(_repository.markLifePostRead(post.id, session));
+  Future<LifePost> markRead(LifePost post) {
+    return _asMember(
+      (session) => _repository.markLifePostRead(post.id, session),
+    );
   }
 
   Future<LifePost> registerForEvent(
-    String postId,
-    MemberSession session, {
+    String postId, {
     required int partySize,
     String? note,
   }) {
-    return _refreshAfter(
-      _repository.registerForEvent(
+    return _asMember(
+      (session) => _repository.registerForEvent(
         postId,
         session,
         partySize: partySize,
@@ -39,13 +42,12 @@ class LifePostActions {
   }
 
   Future<LifePost> updateEventRegistration(
-    String postId,
-    MemberSession session, {
+    String postId, {
     required int partySize,
     String? note,
   }) {
-    return _refreshAfter(
-      _repository.updateEventRegistration(
+    return _asMember(
+      (session) => _repository.updateEventRegistration(
         postId,
         session,
         partySize: partySize,
@@ -54,16 +56,15 @@ class LifePostActions {
     );
   }
 
-  Future<LifePost> cancelEventRegistration(
-    String postId,
-    MemberSession session,
-  ) {
-    return _refreshAfter(_repository.cancelEventRegistration(postId, session));
+  Future<LifePost> cancelEventRegistration(String postId) {
+    return _asMember(
+      (session) => _repository.cancelEventRegistration(postId, session),
+    );
   }
 
-  Future<LifePost> checkInWithCode(String code, MemberSession session) {
-    return _refreshAfter(
-      _repository.checkInEventRegistrationWithCode(code, session),
+  Future<LifePost> checkInWithCode(String code) {
+    return _asMember(
+      (session) => _repository.checkInEventRegistrationWithCode(code, session),
     );
   }
 
@@ -78,8 +79,10 @@ class LifePostActions {
     }
   }
 
-  Future<LifePost> _refreshAfter(Future<LifePost> request) async {
-    final post = await request;
+  Future<LifePost> _asMember(
+    Future<LifePost> Function(MemberSession session) request,
+  ) async {
+    final post = await request(await requireCurrentMember(_ref));
     refreshProjections(postId: post.id);
     return post;
   }

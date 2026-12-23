@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/identity/member_session_repository.dart';
+import '../../../core/identity/current_member.dart';
 import '../data/prayer_repository.dart';
 
 final prayerActionsProvider = Provider<PrayerActions>(
@@ -14,20 +14,23 @@ class PrayerActions {
 
   final Ref _ref;
 
+  /// Sends the request as whoever uses the App when it is submitted. It
+  /// waits for session restore, so a member is never sent as a guest;
+  /// [submitterName] is used only for a guest.
   Future<void> submit({
     required String title,
     required String body,
     required String visibility,
     String? submitterName,
-    MemberSession? session,
   }) async {
+    final session = await _ref.read(currentMemberProvider.future);
     await _ref
         .read(prayerRepositoryProvider)
         .submitRequest(
           title: title,
           body: body,
           visibility: visibility,
-          submitterName: submitterName,
+          submitterName: session == null ? submitterName : null,
           session: session,
         );
     _ref.invalidate(publicPrayerRequestsProvider);

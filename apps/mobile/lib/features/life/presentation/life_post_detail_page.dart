@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
-import '../../../core/identity/member_session_repository.dart';
+import '../../../core/identity/current_member.dart';
 import '../../../core/platform/external_link_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
@@ -114,11 +114,10 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     final post = widget.post;
-    final memberSession = ref
-        .watch(memberSessionProvider)
-        .maybeWhen(data: (session) => session, orElse: () => null);
+    // Only chooses the controls; each action resolves the member it runs as.
+    final isSignedIn = ref.watch(currentMemberProvider).value != null;
     final detailDateLabel = _detailDateLabel(context, post);
-    _scheduleMarkRead(memberSession, post);
+    _scheduleMarkRead(isSignedIn, post);
 
     return CustomScrollView(
       controller: widget.scrollController,
@@ -186,19 +185,13 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
               child: EventRegistrationCard(
                 post: post,
                 pendingAction: _pendingRegistrationAction,
-                isSignedIn: memberSession != null,
+                isSignedIn: isSignedIn,
                 onSignIn: () =>
                     context.pushNamed(AppRouteNames.memberLoginEmail),
-                onRegister: memberSession == null
-                    ? null
-                    : () => _registerForEvent(memberSession),
-                onUpdate: memberSession == null
-                    ? null
-                    : () => _updateEventRegistration(memberSession),
-                onCancel: memberSession == null
-                    ? null
-                    : () => _cancelEventRegistration(memberSession),
-                onCheckIn: memberSession == null ? null : _openCheckInScanner,
+                onRegister: isSignedIn ? _registerForEvent : null,
+                onUpdate: isSignedIn ? _updateEventRegistration : null,
+                onCancel: isSignedIn ? _cancelEventRegistration : null,
+                onCheckIn: isSignedIn ? _openCheckInScanner : null,
                 noteController: _registrationNoteController,
                 partySize: _registrationPartySize,
                 onPartySizeChanged: (value) {
@@ -231,7 +224,7 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
     );
   }
 
-  Future<void> _registerForEvent(MemberSession session) async {
+  Future<void> _registerForEvent() async {
     await _runRegistrationAction(
       pendingAction: EventRegistrationPendingAction.register,
       successMessage: AppLocalizations.of(context)!.eventRegistrationSuccess,
@@ -239,14 +232,13 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
           .read(lifePostActionsProvider)
           .registerForEvent(
             widget.post.id,
-            session,
             partySize: _registrationPartySize,
             note: _registrationNoteController.text,
           ),
     );
   }
 
-  Future<void> _updateEventRegistration(MemberSession session) async {
+  Future<void> _updateEventRegistration() async {
     await _runRegistrationAction(
       pendingAction: EventRegistrationPendingAction.update,
       successMessage: AppLocalizations.of(context)!
@@ -255,21 +247,20 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
           .read(lifePostActionsProvider)
           .updateEventRegistration(
             widget.post.id,
-            session,
             partySize: _registrationPartySize,
             note: _registrationNoteController.text,
           ),
     );
   }
 
-  Future<void> _cancelEventRegistration(MemberSession session) async {
+  Future<void> _cancelEventRegistration() async {
     await _runRegistrationAction(
       pendingAction: EventRegistrationPendingAction.cancel,
       successMessage: AppLocalizations.of(context)!
           .eventRegistrationCancelSuccess,
       action: () => ref
           .read(lifePostActionsProvider)
-          .cancelEventRegistration(widget.post.id, session),
+          .cancelEventRegistration(widget.post.id),
     );
   }
 
@@ -320,8 +311,8 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
     _registrationNoteController.text = summary?.myNote ?? "";
   }
 
-  void _scheduleMarkRead(MemberSession? session, LifePost post) {
-    if (session == null || post.isRead) {
+  void _scheduleMarkRead(bool isSignedIn, LifePost post) {
+    if (!isSignedIn || post.isRead) {
       return;
     }
     final readKey = _markReadKey(post);
@@ -335,7 +326,7 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
       }
       var didMarkRead = false;
       try {
-        await ref.read(lifePostActionsProvider).markRead(post, session);
+        await ref.read(lifePostActionsProvider).markRead(post);
         didMarkRead = true;
       } catch (_) {
         // Read state is server-owned. A failed write should not interrupt reading.

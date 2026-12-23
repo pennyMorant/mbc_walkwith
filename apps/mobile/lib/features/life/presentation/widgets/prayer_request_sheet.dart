@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/identity/member_session_repository.dart';
+import '../../../../core/identity/current_member.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -43,9 +43,8 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
-    final session = ref
-        .watch(memberSessionProvider)
-        .maybeWhen(data: (session) => session, orElse: () => null);
+    // Only chooses the form; the action resolves who submits.
+    final isMember = ref.watch(currentMemberProvider).value != null;
 
     return AppBottomSheetScaffold(
       child: Column(
@@ -59,9 +58,7 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
           ),
           const SizedBox(height: 12),
           Text(
-            session == null
-                ? l10n.prayerGuestSubmitBody
-                : l10n.prayerMemberSubmitBody,
+            isMember ? l10n.prayerMemberSubmitBody : l10n.prayerGuestSubmitBody,
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(color: colorScheme.onSurfaceVariant),
           ),
@@ -81,7 +78,7 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
             textInputAction: TextInputAction.newline,
             hintText: l10n.prayerBodyLabel,
           ),
-          if (session == null) ...[
+          if (!isMember) ...[
             const SizedBox(height: 10),
             AppFilledTextField(
               controller: _nameController,
@@ -98,7 +95,7 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
                 icon: const Icon(Icons.lock_outline),
                 label: Text(l10n.prayerVisibilityPrivate),
               ),
-              if (session != null)
+              if (isMember)
                 ButtonSegment(
                   value: 'members',
                   icon: const Icon(Icons.groups_outlined),
@@ -159,17 +156,13 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
       _error = null;
     });
     try {
-      final session = ref
-          .read(memberSessionProvider)
-          .maybeWhen(data: (session) => session, orElse: () => null);
       await ref
           .read(prayerActionsProvider)
           .submit(
             title: title,
             body: body,
             visibility: _visibility,
-            submitterName: session == null ? _nameController.text.trim() : null,
-            session: session,
+            submitterName: _nameController.text.trim(),
           );
       if (mounted) {
         navigator.pop();

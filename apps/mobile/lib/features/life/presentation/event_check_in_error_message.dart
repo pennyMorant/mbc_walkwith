@@ -1,7 +1,11 @@
 import '../../../core/api/api_error.dart';
+import '../../../core/identity/current_member.dart';
 import '../../../l10n/app_localizations.dart';
 
 String eventCheckInErrorMessage(AppLocalizations l10n, Object error) {
+  if (error is MemberSignInRequired) {
+    return l10n.eventRegistrationSignInBody;
+  }
   if (error is! ApiError) {
     return l10n.eventRegistrationUnavailable;
   }

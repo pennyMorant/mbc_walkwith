@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/api/api_error.dart';
-import '../../../../core/identity/member_session_repository.dart';
+import '../../../../core/identity/current_member.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -42,9 +41,8 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
-    final session = ref
-        .watch(memberSessionProvider)
-        .maybeWhen(data: (session) => session, orElse: () => null);
+    // Only enables the form; the action resolves who submits.
+    final isMember = ref.watch(currentMemberProvider).value != null;
 
     return AppBottomSheetScaffold(
       child: Column(
@@ -58,21 +56,21 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
           ),
           const SizedBox(height: 12),
           Text(
-            session == null ? l10n.careSignInRequired : l10n.careSubmitBody,
+            isMember ? l10n.careSubmitBody : l10n.careSignInRequired,
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(color: colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 18),
           AppFilledTextField(
             controller: _titleController,
-            enabled: session != null && !_isSubmitting,
+            enabled: isMember && !_isSubmitting,
             textInputAction: TextInputAction.next,
             hintText: l10n.careTitleLabel,
           ),
           const SizedBox(height: 10),
           AppFilledTextField(
             controller: _bodyController,
-            enabled: session != null && !_isSubmitting,
+            enabled: isMember && !_isSubmitting,
             minLines: 4,
             maxLines: 7,
             textInputAction: TextInputAction.newline,
@@ -100,7 +98,7 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
                 child: Text(l10n.carePrivacyAdminRestricted),
               ),
             ],
-            onChanged: session == null || _isSubmitting
+            onChanged: !isMember || _isSubmitting
                 ? null
                 : (value) {
                     if (value != null) {
@@ -125,7 +123,7 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
             variant: AppButtonVariant.filled,
             loading: _isSubmitting,
             expanded: true,
-            onPressed: session == null ? null : _submit,
+            onPressed: isMember ? _submit : null,
           ),
         ],
       ),
@@ -151,20 +149,9 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
       _error = null;
     });
     try {
-      final session = ref
-          .read(memberSessionProvider)
-          .maybeWhen(data: (session) => session, orElse: () => null);
-      if (session == null) {
-        throw ApiError(message: l10n.careSignInRequired);
-      }
       await ref
           .read(careActionsProvider)
-          .submit(
-            session: session,
-            title: title,
-            body: body,
-            privacyLevel: _privacyLevel,
-          );
+          .submit(title: title, body: body, privacyLevel: _privacyLevel);
       if (mounted) {
         navigator.pop();
         messenger.showSnackBar(
@@ -174,10 +161,9 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
     } catch (error) {
       if (mounted) {
         setState(
-          () => _error = lifeActionErrorMessage(
-            error,
-            fallback: l10n.lifeActionError,
-          ),
+          () => _error = error is MemberSignInRequired
+              ? l10n.careSignInRequired
+              : lifeActionErrorMessage(error, fallback: l10n.lifeActionError),
         );
       }
     } finally {

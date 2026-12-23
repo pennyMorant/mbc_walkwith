@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/identity/member_session_repository.dart';
+import '../../../core/identity/current_member.dart';
 import '../data/care_repository.dart';
 
 final careActionsProvider = Provider<CareActions>((ref) => CareActions(ref));
@@ -11,12 +11,14 @@ class CareActions {
 
   final Ref _ref;
 
+  /// Sends the request as the member signed in when it is submitted, after
+  /// session restore. Throws [MemberSignInRequired] for a guest.
   Future<void> submit({
-    required MemberSession session,
     required String title,
     required String body,
     required String privacyLevel,
   }) async {
+    final session = await requireCurrentMember(_ref);
     await _ref
         .read(careRepositoryProvider)
         .submitRequest(
