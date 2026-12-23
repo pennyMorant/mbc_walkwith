@@ -6,11 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/current_bible_translation_provider.dart';
-import '../application/study_annotation_actions.dart';
+import '../application/bible_reading_progress_recorder.dart';
 import '../application/tts/bible_reader_tts_session.dart';
 import '../application/tts/bible_reader_tts_session_provider.dart';
 import '../data/reader_settings_repository.dart';
 import '../data/study_repository.dart';
+import '../domain/bible_reading_source.dart';
 import '../domain/reading_plan_session.dart';
 import 'bible_book_display.dart';
 import 'bible_chapter_prefetcher.dart';
@@ -32,7 +33,7 @@ class BibleReaderPage extends ConsumerStatefulWidget {
     required this.chapter,
     required this.restoreScrollOffset,
     this.targetVerseId,
-    this.recordReadingProgress = true,
+    this.readingSource = BibleReadingSource.personal,
     this.readingPlanTitle,
     this.readingPlanSession,
   });
@@ -41,7 +42,7 @@ class BibleReaderPage extends ConsumerStatefulWidget {
   final int chapter;
   final bool restoreScrollOffset;
   final String? targetVerseId;
-  final bool recordReadingProgress;
+  final BibleReadingSource readingSource;
   final String? readingPlanTitle;
   final ReadingPlanSessionContext? readingPlanSession;
 
@@ -79,9 +80,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       unawaited(_ttsSession.stop());
     }
     _ttsSession.addListener(_handleSessionStateChanged);
-    if (widget.recordReadingProgress) {
-      _recordReadingProgress();
-    }
+    _recordChapterOpened();
   }
 
   @override
@@ -91,7 +90,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
         oldWidget.chapter != widget.chapter ||
         oldWidget.restoreScrollOffset != widget.restoreScrollOffset ||
         oldWidget.targetVerseId != widget.targetVerseId ||
-        oldWidget.recordReadingProgress != widget.recordReadingProgress ||
+        oldWidget.readingSource != widget.readingSource ||
         oldWidget.readingPlanSession?.dayId !=
             widget.readingPlanSession?.dayId) {
       unawaited(_ttsSession.stop());
@@ -101,9 +100,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
           widget.readingPlanSession?.dayId) {
         _completedPlanDayLocally = false;
       }
-      if (widget.recordReadingProgress) {
-        _recordReadingProgress();
-      }
+      _recordChapterOpened();
     }
   }
 
@@ -152,7 +149,8 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       chapter: widget.chapter,
     );
 
-    final isPlanSession = !widget.recordReadingProgress;
+    final isPlanSession =
+        widget.readingSource == BibleReadingSource.readingPlan;
     final planBannerTitle =
         (widget.readingPlanTitle != null &&
             widget.readingPlanTitle!.trim().isNotEmpty)
@@ -292,6 +290,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
                             useEnglishNames: translation.usesEnglishNames,
                           ),
                           chapter: widget.chapter,
+                          source: widget.readingSource,
                           firstVisibleVerseIndex: _scrollSession
                               .firstVisibleVerseIndex(verses),
                         ),
@@ -307,6 +306,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
                             useEnglishNames: translation.usesEnglishNames,
                           ),
                           chapter: widget.chapter,
+                          source: widget.readingSource,
                         ),
                         onNextTts: () => _ttsSession.moveBy(
                           delta: 1,
@@ -318,6 +318,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
                             useEnglishNames: translation.usesEnglishNames,
                           ),
                           chapter: widget.chapter,
+                          source: widget.readingSource,
                         ),
                         onTtsRateChanged: (rate) {
                           unawaited(_ttsSession.updateRate(rate));
@@ -364,7 +365,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
     return BibleReaderNavigation(
       context: context,
       bookId: widget.bookId,
-      recordReadingProgress: widget.recordReadingProgress,
+      readingSource: widget.readingSource,
       readingPlanTitle: widget.readingPlanTitle,
       readingPlanSession: widget.readingPlanSession,
     );
@@ -401,7 +402,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
   }
 
   Future<void> _closeReaderAfterSaving() async {
-    if (widget.recordReadingProgress) {
+    if (widget.readingSource.countsAsPersonalProgress) {
       await _scrollSession.saveCurrentScrollOffset();
     }
     if (!mounted) {
@@ -411,19 +412,17 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
     _navigation.leaveReader();
   }
 
-  void _recordReadingProgress() {
-    unawaited(_saveReadingProgress());
-  }
-
-  Future<void> _saveReadingProgress() async {
-    try {
-      await ref
-          .read(studyAnnotationActionsProvider)
-          .saveReadingProgress(bookId: widget.bookId, chapter: widget.chapter);
-    } catch (_) {
-      // The action already reported it. Auxiliary progress must not keep the
-      // member from the Bible text, so the reader stays as it is.
-    }
+  /// Personal reading moves "continue reading"; a plan day does not.
+  void _recordChapterOpened() {
+    unawaited(
+      ref
+          .read(bibleReadingProgressRecorderProvider)
+          .record(
+            source: widget.readingSource,
+            bookId: widget.bookId,
+            chapter: widget.chapter,
+          ),
+    );
   }
 
   void _handleSessionStateChanged() {

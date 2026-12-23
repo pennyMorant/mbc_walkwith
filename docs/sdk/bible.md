@@ -154,12 +154,24 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
 - The TTS voice follows the language of the pack being read
   (`BibleTranslation.localeCode`, mapped to a system voice by
   `BibleTtsEngineSetup.speechLanguageFor`), never the App's language.
-- TTS records each verse it starts as reading progress for the account using
-  the App when the verse starts (`settledAccountKey`, passed to
-  `StudyAnnotationActions.saveReadingProgress` as `forAccount`). While a
+- TTS records each verse of personal reading it starts as reading progress
+  for the account using the App when the verse starts (`settledAccountKey`,
+  passed through the recorder to `StudyAnnotationActions.saveReadingProgress`
+  as `forAccount`). While a
   sign-in or sign-out still loads the next account, or the session restore
   fails, the verse is not recorded. A write that fails is reported once by
   the action and reading goes on.
+- Whether reading counts as the member's own progress is one input, the
+  `BibleReadingSource` the reader route was opened with (`source=plan` or a
+  `ReadingPlanSessionContext` means `readingPlan`, anything else
+  `personal`). The reader passes it to every TTS `play`/`moveBy`, and both
+  the page (opening a chapter) and TTS (each verse) record through
+  `BibleReadingProgressRecorder`
+  (`apps/mobile/lib/features/study/application/bible_reading_progress_recorder.dart`),
+  which records only personal reading. Reading a plan day, on screen or
+  aloud, never moves "continue reading"; the plan keeps its own progress
+  through day check-ins. The scroll position is likewise saved only for
+  personal reading.
 - Reading aloud belongs to the account that started it, as sermon playback
   does: when another account settles, `bibleReaderTtsSessionProvider` stops
   it, so the old session records no verses for the new account.

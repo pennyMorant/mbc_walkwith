@@ -4,20 +4,35 @@ import 'package:flutter/foundation.dart';
 
 import '../../../../core/media/app_media_session.dart';
 import '../../data/bible_tts_controller.dart';
+import '../../domain/bible_reading_source.dart';
 import '../../domain/bible_translation.dart';
 import '../../domain/bible_tts_rate.dart';
 import '../../domain/bible_verse.dart';
 import 'bible_tts_media_bridge.dart';
 
+/// The passage being read aloud, and why the reader opened it.
+typedef _ActivePassage = ({
+  BibleTranslation translation,
+  String bookId,
+  String bookName,
+  int chapter,
+  List<BibleVerse> verses,
+  BibleReadingSource source,
+});
+
+/// Records a verse that started; the callee decides by [source] whether it
+/// counts as the member's own reading progress.
+typedef BibleTtsVerseRecorder = Future<void> Function({
+  required String bookId,
+  required int chapter,
+  required BibleTtsVerse verse,
+  required BibleReadingSource source,
+});
+
 class BibleReaderTtsSession extends ChangeNotifier {
   BibleReaderTtsSession({
     required Future<void> Function(double rate) saveRate,
-    required Future<void> Function({
-      required String bookId,
-      required int chapter,
-      required BibleTtsVerse verse,
-    })
-    recordVerseProgress,
+    required BibleTtsVerseRecorder recordVerseProgress,
     double initialRate = bibleTtsDefaultRate,
     TtsPlaybackEngineFactory? engineFactory,
     AppMediaSession? mediaSession,
@@ -39,26 +54,17 @@ class BibleReaderTtsSession extends ChangeNotifier {
   }
 
   final Future<void> Function(double rate) _saveRate;
-  final Future<void> Function({
-    required String bookId,
-    required int chapter,
-    required BibleTtsVerse verse,
-  })
-  _recordVerseProgress;
+  final BibleTtsVerseRecorder _recordVerseProgress;
   late final BibleTtsController _controller;
   late final BibleTtsMediaBridge _mediaBridge;
   BibleTtsState state;
   bool _disposed = false;
-  String? _activeBookId;
-  int? _activeChapter;
-  String? _activeBookName;
-  BibleTranslation? _activeTranslation;
-  List<BibleVerse> _activeVerses = const [];
+  _ActivePassage? _active;
 
-  bool get hasActivePassage => _activeBookId != null && _activeChapter != null;
+  bool get hasActivePassage => _active != null;
 
   bool isActivePassage({required String bookId, required int chapter}) {
-    return _activeBookId == bookId && _activeChapter == chapter;
+    return _active?.bookId == bookId && _active?.chapter == chapter;
   }
 
   Future<void> restoreSavedRate(double? savedRate) async {
@@ -105,6 +111,7 @@ class BibleReaderTtsSession extends ChangeNotifier {
     required String bookId,
     required String bookName,
     required int chapter,
+    required BibleReadingSource source,
     int? firstVisibleVerseIndex,
   }) async {
     if (verses.isEmpty) {
@@ -128,14 +135,14 @@ class BibleReaderTtsSession extends ChangeNotifier {
             BibleTtsStatus.speaking => state.currentVerseIndex ?? 0,
           };
     await _runTtsAction(
-      () => _speakFromIndex(
-        verses: verses,
+      () => _speakFromIndex((
         translation: translation,
         bookId: bookId,
         bookName: bookName,
         chapter: chapter,
-        startIndex: startIndex,
-      ),
+        verses: verses,
+        source: source,
+      ), startIndex),
     );
   }
 
@@ -157,22 +164,28 @@ class BibleReaderTtsSession extends ChangeNotifier {
     required String bookId,
     required String bookName,
     required int chapter,
+    required BibleReadingSource source,
   }) async {
     if (verses.isEmpty) {
       return;
     }
+    await _moveWithin((
+      translation: translation,
+      bookId: bookId,
+      bookName: bookName,
+      chapter: chapter,
+      verses: verses,
+      source: source,
+    ), delta);
+  }
+
+  Future<void> _moveWithin(_ActivePassage passage, int delta) async {
     final currentIndex = state.currentVerseIndex ?? 0;
-    final nextIndex = (currentIndex + delta).clamp(0, verses.length - 1);
-    await _runTtsAction(
-      () => _speakFromIndex(
-        verses: verses,
-        translation: translation,
-        bookId: bookId,
-        bookName: bookName,
-        chapter: chapter,
-        startIndex: nextIndex,
-      ),
+    final nextIndex = (currentIndex + delta).clamp(
+      0,
+      passage.verses.length - 1,
     );
+    await _runTtsAction(() => _speakFromIndex(passage, nextIndex));
   }
 
   @override
@@ -183,19 +196,10 @@ class BibleReaderTtsSession extends ChangeNotifier {
     super.dispose();
   }
 
-  Future<void> _speakFromIndex({
-    required List<BibleVerse> verses,
-    required BibleTranslation translation,
-    required String bookId,
-    required String bookName,
-    required int chapter,
-    required int startIndex,
-  }) async {
-    _activeBookId = bookId;
-    _activeChapter = chapter;
-    _activeBookName = bookName;
-    _activeTranslation = translation;
-    _activeVerses = verses;
+  Future<void> _speakFromIndex(_ActivePassage passage, int startIndex) async {
+    _active = passage;
+    final (:translation, :bookId, :bookName, :chapter, :verses, :source) =
+        passage;
     final safeIndex = startIndex.clamp(0, verses.length - 1).toInt();
     final activated = await _mediaBridge.activate(
       translation: translation,
@@ -218,7 +222,12 @@ class BibleReaderTtsSession extends ChangeNotifier {
       onVerseStarted: (verse, index) {
         // Runs while the verse is read; the callback handles its failures.
         unawaited(
-          _recordVerseProgress(bookId: bookId, chapter: chapter, verse: verse),
+          _recordVerseProgress(
+            bookId: bookId,
+            chapter: chapter,
+            verse: verse,
+            source: source,
+          ),
         );
       },
     );
@@ -245,52 +254,22 @@ class BibleReaderTtsSession extends ChangeNotifier {
   }
 
   Future<void> _playFromMediaControls() async {
-    final translation = _activeTranslation;
-    final bookId = _activeBookId;
-    final bookName = _activeBookName;
-    final chapter = _activeChapter;
-    if (translation == null ||
-        bookId == null ||
-        bookName == null ||
-        chapter == null ||
-        _activeVerses.isEmpty) {
+    final passage = _active;
+    if (passage == null || passage.verses.isEmpty) {
       return;
     }
     final index = (state.currentVerseIndex ?? 0).clamp(
       0,
-      _activeVerses.length - 1,
+      passage.verses.length - 1,
     );
-    await _runTtsAction(
-      () => _speakFromIndex(
-        verses: _activeVerses,
-        translation: translation,
-        bookId: bookId,
-        bookName: bookName,
-        chapter: chapter,
-        startIndex: index,
-      ),
-    );
+    await _runTtsAction(() => _speakFromIndex(passage, index));
   }
 
   Future<void> _moveFromMediaControls(int delta) async {
-    final translation = _activeTranslation;
-    final bookId = _activeBookId;
-    final bookName = _activeBookName;
-    final chapter = _activeChapter;
-    if (translation == null ||
-        bookId == null ||
-        bookName == null ||
-        chapter == null ||
-        _activeVerses.isEmpty) {
+    final passage = _active;
+    if (passage == null || passage.verses.isEmpty) {
       return;
     }
-    await moveBy(
-      delta: delta,
-      verses: _activeVerses,
-      translation: translation,
-      bookId: bookId,
-      bookName: bookName,
-      chapter: chapter,
-    );
+    await _moveWithin(passage, delta);
   }
 }

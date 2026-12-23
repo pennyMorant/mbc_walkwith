@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/media/app_media_session.dart';
 import 'package:mbc_walkwith/features/study/application/tts/bible_reader_tts_session.dart';
 import 'package:mbc_walkwith/features/study/data/bible_tts_controller.dart';
+import 'package:mbc_walkwith/features/study/domain/bible_reading_source.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_tts_rate.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_verse.dart';
 import 'package:mbc_walkwith/features/study/presentation/widgets/bible_tts_bar.dart';
@@ -22,6 +23,7 @@ void main() {
       await session.play(
         verses: _verses,
         translation: testWebTranslation,
+        source: BibleReadingSource.personal,
         bookId: 'john',
         bookName: 'John',
         chapter: 1,
@@ -42,6 +44,7 @@ void main() {
     await session.play(
       verses: _verses,
       translation: testWebTranslation,
+      source: BibleReadingSource.personal,
       bookId: 'john',
       bookName: 'John',
       chapter: 1,
@@ -54,6 +57,7 @@ void main() {
     await session.play(
       verses: _verses,
       translation: testWebTranslation,
+      source: BibleReadingSource.personal,
       bookId: 'john',
       bookName: 'John',
       chapter: 1,
@@ -72,6 +76,7 @@ void main() {
     await session.play(
       verses: _verses,
       translation: testWebTranslation,
+      source: BibleReadingSource.personal,
       bookId: 'john',
       bookName: 'John',
       chapter: 1,
@@ -80,6 +85,7 @@ void main() {
     await session.play(
       verses: _verses,
       translation: testWebTranslation,
+      source: BibleReadingSource.personal,
       bookId: 'rom',
       bookName: 'Romans',
       chapter: 8,
@@ -105,6 +111,7 @@ void main() {
       final playback = session.play(
         verses: _verses,
         translation: testWebTranslation,
+        source: BibleReadingSource.personal,
         bookId: 'john',
         bookName: 'John',
         chapter: 1,
@@ -139,6 +146,7 @@ void main() {
         required bookId,
         required chapter,
         required verse,
+        required source,
       }) async {},
       engineFactory: () => engines[engineIndex++],
       mediaSession: mediaSession,
@@ -147,6 +155,7 @@ void main() {
     final firstPlayback = session.play(
       verses: _verses,
       translation: testWebTranslation,
+      source: BibleReadingSource.personal,
       bookId: 'john',
       bookName: 'John',
       chapter: 1,
@@ -162,6 +171,7 @@ void main() {
     await session.play(
       verses: _verses,
       translation: testWebTranslation,
+      source: BibleReadingSource.personal,
       bookId: 'john',
       bookName: 'John',
       chapter: 1,
@@ -248,6 +258,7 @@ BibleReaderTtsSession _session({
       required bookId,
       required chapter,
       required verse,
+      required source,
     }) async {},
     engineFactory: () => engine,
     mediaSession: mediaSession,

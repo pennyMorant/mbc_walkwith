@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../features/sermons/domain/sermon.dart';
+import '../domain/bible_reading_source.dart';
 import '../domain/reading_plan_session.dart';
 
 /// Route changes made from the Bible reader: another chapter, a sermon
@@ -11,14 +12,16 @@ class BibleReaderNavigation {
   const BibleReaderNavigation({
     required this.context,
     required this.bookId,
-    required this.recordReadingProgress,
+    required this.readingSource,
     required this.readingPlanTitle,
     required this.readingPlanSession,
   });
 
   final BuildContext context;
   final String bookId;
-  final bool recordReadingProgress;
+  final BibleReadingSource readingSource;
+
+  bool get _isPlan => readingSource == BibleReadingSource.readingPlan;
   final String? readingPlanTitle;
   final ReadingPlanSessionContext? readingPlanSession;
 
@@ -27,10 +30,8 @@ class BibleReaderNavigation {
       AppRouteNames.studyReader,
       pathParameters: {'bookId': bookId, 'chapter': '$chapter'},
       queryParameters: {
-        if (!recordReadingProgress) 'source': 'plan',
-        if (!recordReadingProgress &&
-            readingPlanTitle != null &&
-            readingPlanTitle!.isNotEmpty)
+        if (_isPlan) 'source': 'plan',
+        if (_isPlan && readingPlanTitle != null && readingPlanTitle!.isNotEmpty)
           'planTitle': readingPlanTitle!,
       },
       extra: readingPlanSession,

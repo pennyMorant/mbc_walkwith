@@ -11,6 +11,7 @@ import 'package:mbc_walkwith/features/study/application/tts/bible_reader_tts_ses
 import 'package:mbc_walkwith/features/study/application/tts/bible_reader_tts_session_provider.dart';
 import 'package:mbc_walkwith/features/study/data/bible_tts_controller.dart';
 import 'package:mbc_walkwith/features/study/data/study_repository.dart';
+import 'package:mbc_walkwith/features/study/domain/bible_reading_source.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_verse.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -61,6 +62,26 @@ void main() {
       harness.reporter.recentReports.map((report) => report.context),
       List.filled(3, 'saving reading progress'),
     );
+  });
+
+  test('reading a plan day aloud does not move continue reading', () async {
+    final harness = await _Harness.create([memberSessionOverride(null)]);
+    await harness.container.read(localAccountKeyProvider.future);
+
+    await harness.play(_verses, source: BibleReadingSource.readingPlan);
+    await _settle();
+
+    expect(harness.engine.spoken, hasLength(3));
+    expect(harness.repository.saved, isEmpty);
+
+    // The same passage read as the member's own reading is recorded.
+    await harness.play(_verses);
+    await _settle();
+    expect(harness.repository.saved, [
+      'guest john.1.1',
+      'guest john.1.2',
+      'guest john.1.3',
+    ]);
   });
 
   test('another account signing in stops reading aloud and records nothing '
@@ -149,10 +170,14 @@ class _Harness {
     return _Harness._(container, repository, engine, reporter);
   }
 
-  Future<void> play(List<BibleVerse> verses) {
+  Future<void> play(
+    List<BibleVerse> verses, {
+    BibleReadingSource source = BibleReadingSource.personal,
+  }) {
     return session.play(
       verses: verses,
       translation: testWebTranslation,
+      source: source,
       bookId: 'john',
       bookName: 'John',
       chapter: 1,

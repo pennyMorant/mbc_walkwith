@@ -6,8 +6,9 @@ import '../../../../core/identity/local_account_key.dart';
 import '../../../../core/media/app_media_session_provider.dart';
 import '../../data/bible_tts_controller.dart';
 import '../../data/reader_settings_repository.dart';
+import '../../domain/bible_reading_source.dart';
 import '../../domain/bible_tts_rate.dart';
-import '../study_annotation_actions.dart';
+import '../bible_reading_progress_recorder.dart';
 import 'bible_reader_tts_session.dart';
 
 /// Creates the platform TTS engine; tests replace it with a fake engine.
@@ -17,32 +18,30 @@ final bibleTtsEngineFactoryProvider = Provider<TtsPlaybackEngineFactory>(
 
 final bibleReaderTtsSessionProvider = Provider<BibleReaderTtsSession>((ref) {
   final readerSettings = ref.read(readerSettingsRepositoryProvider);
-  final annotationActions = ref.read(studyAnnotationActionsProvider);
+  final progressRecorder = ref.read(bibleReadingProgressRecorderProvider);
 
   // A verse counts for the account using the App when it starts, once that
   // account is known: not while a sign-in or sign-out still loads the next
   // account, and not while the session restore fails, which its owner
-  // reports.
+  // reports. Whether it counts at all is the recorder's rule: reading a plan
+  // day aloud does not move "continue reading".
   Future<void> recordVerseProgress({
     required String bookId,
     required int chapter,
     required BibleTtsVerse verse,
+    required BibleReadingSource source,
   }) async {
     final accountKey = settledAccountKey(ref.read(localAccountKeyProvider));
     if (accountKey == null) {
       return;
     }
-    try {
-      await annotationActions.saveReadingProgress(
-        bookId: bookId,
-        chapter: chapter,
-        verseId: verse.id,
-        forAccount: accountKey,
-      );
-    } catch (_) {
-      // The action already reported it. Progress is auxiliary, so reading
-      // aloud goes on.
-    }
+    await progressRecorder.record(
+      source: source,
+      bookId: bookId,
+      chapter: chapter,
+      verseId: verse.id,
+      forAccount: accountKey,
+    );
   }
 
   final session = BibleReaderTtsSession(
