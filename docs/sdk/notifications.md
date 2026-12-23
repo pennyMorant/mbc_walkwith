@@ -5,6 +5,7 @@ This document covers system notification permission, device token registration, 
 ## Mobile Files
 
 - Device permission controller: `apps/mobile/lib/features/notifications/application/push_notifications_controller.dart`
+- Device registration (backend registration and inbox owner, moved together): `apps/mobile/lib/features/notifications/application/push_device_registrar.dart`
 - Native system permission adapter: `apps/mobile/lib/features/notifications/data/system_notification_permission_service.dart`
 - Firebase push adapter: `apps/mobile/lib/features/notifications/data/push_notification_platform_service.dart`
 - Notification center page: `apps/mobile/lib/features/notifications/presentation/notification_center_page.dart`

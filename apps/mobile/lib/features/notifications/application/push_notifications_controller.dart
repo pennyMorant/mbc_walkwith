@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,7 +13,7 @@ import '../data/push_notification_inbox_repository.dart';
 import '../data/push_notification_platform_service.dart';
 import '../data/push_notification_repository.dart';
 import '../data/system_notification_permission_service.dart';
-import '../domain/push_device.dart';
+import 'push_device_registrar.dart';
 import 'push_notifications_state.dart';
 import 'push_permission_requests.dart';
 import 'push_registration_queue.dart';
@@ -35,9 +34,6 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
   /// Guest and member upserts and the member revoke, in order.
   late final _registrations = PushRegistrationQueue(isOpen: () => ref.mounted);
 
-  PushNotificationRepository get _pushNotificationRepository =>
-      ref.read(pushNotificationRepositoryProvider);
-
   PushNotificationInboxRepository get _inboxRepository =>
       ref.read(pushNotificationInboxRepositoryProvider);
 
@@ -50,6 +46,12 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     _platformServiceInstance = created;
     return created;
   }
+
+  PushDeviceRegistrar get _registrar => PushDeviceRegistrar(
+    backend: ref.read(pushNotificationRepositoryProvider),
+    inbox: _inboxRepository,
+    platform: _platformService,
+  );
 
   PushPermissionRequests get _permissionRequests => PushPermissionRequests(
     permissions: _permissionService,
@@ -217,13 +219,7 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
   }
 
   Future<void> _revokeDevice(MemberSession session) async {
-    // From here until the device registers as a guest, a push may still be
-    // the member's, so the inbox keeps none.
-    await _inboxRepository.saveRegistrationOwner(null);
-    await _pushNotificationRepository.revokeCurrentDevice(
-      session: session,
-      installationId: await _platformService.installationId(),
-    );
+    await _registrar.revoke(session);
     state = state.copyWith(isRegistered: false);
   }
 
@@ -254,35 +250,16 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
       return;
     }
 
-    final payload = PushDeviceRegistrationPayload(
-      installationId: await _platformService.installationId(),
-      platform: _platformService.devicePlatform(),
-      provider: PushDeviceProvider.fcm,
+    final registrar = _registrar;
+    final payload = await registrar.payload(
       pushToken: pushToken,
       permissionStatus: permissionStatus,
-      locale: PlatformDispatcher.instance.locale.toLanguageTag(),
     );
     // A failed restore throws and skips registration: the backend and the
     // inbox keep the last owner rather than moving a member's pushes to a
     // guest. An unreadable stored session is already a guest upstream.
     final session = await ref.read(currentMemberProvider.future);
-    final owner = localAccountKeyFor(session?.member.id);
-    final inbox = _inboxRepository;
-    if (inbox.registrationOwner != owner) {
-      // Until the backend confirms the move, a push may be the old owner's.
-      await inbox.saveRegistrationOwner(null);
-    }
-    if (session == null) {
-      await _pushNotificationRepository.upsertGuestDevice(payload: payload);
-    } else {
-      await _pushNotificationRepository.upsertCurrentDevice(
-        session: session,
-        payload: payload,
-      );
-    }
-    // Saved even if the session changed meanwhile: the backend now holds this
-    // registration, so its pushes belong to [owner] until the next one lands.
-    await inbox.saveRegistrationOwner(owner);
+    await registrar.register(session, payload);
     state = state.copyWith(isRegistered: true, clearError: true);
   }
 }
