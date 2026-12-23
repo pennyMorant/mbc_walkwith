@@ -6,13 +6,16 @@ import '../../../core/config/app_config.dart';
 import '../../../core/identity/external_user_identity_repository.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
 import '../../member_auth/data/member_session_repository.dart';
+import 'local/sermons_local_data_source.dart';
 import 'sermon_progress_models.dart';
+import 'sermons_repository.dart';
 
 final sermonProgressRepositoryProvider = Provider<SermonProgressRepository>((
   ref,
 ) {
   return SermonProgressRepository(
     apiClient: ref.watch(apiClientProvider),
+    localDataSource: ref.watch(sermonsLocalDataSourceProvider),
     sharedPreferences: ref.watch(sharedPreferencesProvider),
     useMockRemoteData: ref.watch(appConfigProvider).useMockRemoteData,
     identity: () async {
@@ -31,27 +34,20 @@ final recentPlayedSermonIdProvider =
       RecentPlayedSermonIdNotifier.new,
     );
 
-final sermonProgressRevisionProvider =
-    NotifierProvider<SermonProgressRevisionNotifier, int>(
-      SermonProgressRevisionNotifier.new,
-    );
+final sermonSavedPositionStreamProvider = StreamProvider.autoDispose
+    .family<Duration, String>((ref, sermonId) {
+      return ref
+          .watch(sermonProgressRepositoryProvider)
+          .watchSavedPosition(sermonId);
+    });
 
-final sermonSavedPositionProvider = Provider.family<Duration, String>((
-  ref,
-  sermonId,
-) {
-  ref.watch(sermonProgressRevisionProvider);
-  return ref.watch(sermonProgressRepositoryProvider).savedPosition(sermonId);
-});
-
-class SermonProgressRevisionNotifier extends Notifier<int> {
-  @override
-  int build() => 0;
-
-  void markChanged() {
-    state++;
-  }
-}
+final sermonSavedPositionProvider = Provider.autoDispose
+    .family<Duration, String>((ref, sermonId) {
+      return ref
+              .watch(sermonSavedPositionStreamProvider(sermonId))
+              .value ??
+          Duration.zero;
+    });
 
 class RecentPlayedSermonIdNotifier extends Notifier<String?> {
   @override
@@ -67,45 +63,45 @@ class RecentPlayedSermonIdNotifier extends Notifier<String?> {
 class SermonProgressRepository {
   const SermonProgressRepository({
     required this.apiClient,
+    required this.localDataSource,
     required this.sharedPreferences,
     required this.useMockRemoteData,
     required this.identity,
   });
 
   final ApiClient apiClient;
+  final SermonsLocalDataSource localDataSource;
   final SharedPreferences sharedPreferences;
   final bool useMockRemoteData;
   final Future<SermonProgressIdentity> Function() identity;
 
-  SermonLocalProgress savedLocalProgress(String sermonId) {
-    final seconds = sharedPreferences.getInt(_positionKey(sermonId)) ?? 0;
-    final updatedAtMilliseconds = sharedPreferences.getInt(
-      _positionUpdatedAtKey(sermonId),
-    );
-    return SermonLocalProgress(
-      position: Duration(seconds: seconds),
-      updatedAt: updatedAtMilliseconds == null
-          ? null
-          : DateTime.fromMillisecondsSinceEpoch(
-              updatedAtMilliseconds,
-              isUtc: true,
-            ),
-    );
+  Future<SermonLocalProgress> savedLocalProgress(String sermonId) {
+    return localDataSource.fetchProgress(sermonId);
   }
 
-  Duration savedPosition(String sermonId) {
-    return savedLocalProgress(sermonId).position;
+  Future<Duration> savedPosition(String sermonId) async {
+    return (await savedLocalProgress(sermonId)).position;
   }
 
-  double savedProgress({required String sermonId, required Duration duration}) {
+  Stream<Duration> watchSavedPosition(String sermonId) {
+    return localDataSource.watchProgress(sermonId);
+  }
+
+  Future<double> savedProgress({
+    required String sermonId,
+    required Duration duration,
+  }) async {
     if (duration.inSeconds <= 0) {
       return 0;
     }
-    final position = savedPosition(sermonId);
+    final position = await savedPosition(sermonId);
     if (position <= Duration.zero) {
       return 0;
     }
-    if (position >= duration - const Duration(seconds: 15)) {
+    if (SermonProgressThresholds.isCompleted(
+      duration: duration,
+      position: position,
+    )) {
       return 0;
     }
     return (position.inMilliseconds / duration.inMilliseconds)
@@ -115,37 +111,39 @@ class SermonProgressRepository {
 
   double savedSpeed() {
     final speed = sharedPreferences.getDouble(_speedKey) ?? 1;
-    return _allowedSpeeds.contains(speed) ? speed : 1;
+    return SermonProgressThresholds.allowedSpeeds.contains(speed) ? speed : 1;
   }
 
   Future<void> saveSpeed(double speed) async {
-    final double nextSpeed = _allowedSpeeds.contains(speed) ? speed : 1;
+    final double nextSpeed =
+        SermonProgressThresholds.allowedSpeeds.contains(speed) ? speed : 1;
     await sharedPreferences.setDouble(_speedKey, nextSpeed);
   }
 
   Future<void> savePosition({
     required String sermonId,
     required Duration position,
-  }) async {
-    await sharedPreferences.setInt(_positionKey(sermonId), position.inSeconds);
-    await _savePositionUpdatedAt(sermonId, DateTime.now().toUtc());
+  }) {
+    return localDataSource.upsertProgress(
+      sermonId: sermonId,
+      positionSeconds: position.inSeconds,
+      updatedAt: DateTime.now().toUtc(),
+    );
   }
 
-  Future<void> clearPosition(String sermonId) async {
-    await sharedPreferences.remove(_positionKey(sermonId));
-    await _savePositionUpdatedAt(sermonId, DateTime.now().toUtc());
+  Future<void> clearPosition(String sermonId) {
+    return localDataSource.clearProgressPosition(
+      sermonId: sermonId,
+      updatedAt: DateTime.now().toUtc(),
+    );
   }
 
-  Future<void> applyRemoteProgress(SermonRemoteProgress progress) async {
-    if (progress.completed) {
-      await sharedPreferences.remove(_positionKey(progress.sermonId));
-    } else {
-      await sharedPreferences.setInt(
-        _positionKey(progress.sermonId),
-        progress.position.inSeconds,
-      );
-    }
-    await _savePositionUpdatedAt(progress.sermonId, progress.updatedAt);
+  Future<void> applyRemoteProgress(SermonRemoteProgress progress) {
+    return localDataSource.upsertProgress(
+      sermonId: progress.sermonId,
+      positionSeconds: progress.completed ? 0 : progress.position.inSeconds,
+      updatedAt: progress.updatedAt,
+    );
   }
 
   String? recentPlayedSermonId() {
@@ -192,13 +190,6 @@ class SermonProgressRepository {
     );
     return _progressForSermonFromEnvelope(response, sermonId);
   }
-
-  Future<void> _savePositionUpdatedAt(String sermonId, DateTime updatedAt) {
-    return sharedPreferences.setInt(
-      _positionUpdatedAtKey(sermonId),
-      updatedAt.toUtc().millisecondsSinceEpoch,
-    );
-  }
 }
 
 SermonRemoteProgress? _progressFromEnvelope(Map<String, Object?> envelope) {
@@ -223,10 +214,5 @@ SermonRemoteProgress? _progressForSermonFromEnvelope(
   return progress;
 }
 
-String _positionKey(String sermonId) => 'sermon_progress_seconds_$sermonId';
-String _positionUpdatedAtKey(String sermonId) =>
-    'sermon_progress_updated_at_$sermonId';
-
 const _speedKey = 'sermon_playback_speed';
 const _recentPlayedSermonKey = 'sermon_recent_played_id';
-const _allowedSpeeds = <double>[1, 1.25, 1.5, 2];

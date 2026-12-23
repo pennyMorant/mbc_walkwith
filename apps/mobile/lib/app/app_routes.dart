@@ -7,6 +7,10 @@ class AppRouteNames {
   static const sermons = 'sermons';
   static const sermonDetail = 'sermonDetail';
   static const life = 'life';
+  static const lifeGroups = 'lifeGroups';
+  static const lifeCourses = 'lifeCourses';
+  static const lifeServing = 'lifeServing';
+  static const lifePrayer = 'lifePrayer';
   static const lifePostDetail = 'lifePostDetail';
   static const groupDetail = 'groupDetail';
   static const courseDetail = 'courseDetail';
@@ -27,6 +31,8 @@ class AppRouteNames {
   static const myEventRegistrations = 'myEventRegistrations';
   static const givingHistory = 'givingHistory';
   static const annualStatements = 'annualStatements';
+  static const mineSettings = 'mineSettings';
+  static const mineAbout = 'mineAbout';
 }
 
 class AppRoutePaths {
@@ -38,6 +44,10 @@ class AppRoutePaths {
   static const sermons = '/sermons';
   static const sermonDetail = '/sermons/:sermonId';
   static const life = '/life';
+  static const lifeGroups = '/life/groups';
+  static const lifeCourses = '/life/courses';
+  static const lifeServing = '/life/serving';
+  static const lifePrayer = '/life/prayer';
   static const lifePostDetail = '/life/posts/:postId';
   static const groupDetail = '/life/groups/:groupId';
   static const courseDetail = '/life/courses/:courseId';
@@ -58,4 +68,6 @@ class AppRoutePaths {
   static const myEventRegistrations = '/mine/event-registrations';
   static const givingHistory = '/mine/giving';
   static const annualStatements = '/mine/giving/statements';
+  static const mineSettings = '/mine/settings';
+  static const mineAbout = '/mine/about';
 }

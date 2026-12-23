@@ -9,9 +9,12 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/filled_text_field.dart';
 import '../data/member_session_repository.dart';
 import 'member_auth_error_message.dart';
+import 'widgets/member_auth_account_row.dart';
 import 'widgets/member_auth_inline_error.dart';
 import 'widgets/member_auth_page_layout.dart';
 import 'widgets/member_password_field.dart';
+
+final _recoveryEmailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
 class MemberPasswordRecoveryPage extends ConsumerStatefulWidget {
   const MemberPasswordRecoveryPage({super.key, this.email});
@@ -49,71 +52,105 @@ class _MemberPasswordRecoveryPageState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final request = _request;
-    return MemberAuthPageLayout(
-      title: l10n.memberPasswordResetTitle,
-      body: request == null
-          ? l10n.memberPasswordResetRequestBody
-          : l10n.memberPasswordResetCodeBody,
-      children: [
-        if (request == null)
-          AppFilledTextField(
-            controller: _emailController,
-            enabled: !_loading,
-            autofillHints: const [AutofillHints.email],
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.done,
-            hintText: l10n.memberEmailLabel,
-            prefixIcon: const Icon(Icons.mail_outline),
-            onSubmitted: (_) => _requestCode(),
-          ),
-        if (request != null) ...[
-          AppFilledTextField(
-            controller: _codeController,
-            enabled: !_loading,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.next,
-            hintText: l10n.memberCodeLabel,
-            prefixIcon: const Icon(Icons.pin_outlined),
-          ),
-          const SizedBox(height: 12),
-          MemberPasswordField(
-            controller: _passwordController,
-            enabled: !_loading,
-            autofillHints: const [AutofillHints.newPassword],
-            textInputAction: TextInputAction.done,
-            hintText: l10n.memberPasswordLabel,
-            onSubmitted: (_) => _confirm(request),
-          ),
-          if (kDebugMode && request.devCode != null) ...[
-            const SizedBox(height: 8),
-            Text('Dev code: ${request.devCode}'),
+    return PopScope(
+      canPop: !_loading,
+      child: MemberAuthPageLayout(
+        title: l10n.memberPasswordResetTitle,
+        body: request == null
+            ? l10n.memberPasswordResetRequestBody
+            : l10n.memberPasswordResetCodeBody,
+        eyebrow: l10n.appTitle,
+        stepLabel: request == null ? '1 / 2' : '2 / 2',
+        children: [
+          if (request == null)
+            AppFilledTextField(
+              controller: _emailController,
+              enabled: !_loading,
+              autofillHints: const [AutofillHints.email],
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.done,
+              hintText: l10n.memberEmailLabel,
+              prefixIcon: const Icon(Icons.mail_outline),
+              onChanged: (_) => _clearError(),
+              onSubmitted: (_) => _requestCode(),
+            ),
+          if (request != null) ...[
+            MemberAuthAccountRow(
+              email: _emailController.text.trim().toLowerCase(),
+              actionLabel: l10n.memberChangeEmailAction,
+              onPressed: _loading
+                  ? null
+                  : () => setState(() {
+                      _request = null;
+                      _codeController.clear();
+                      _error = null;
+                    }),
+            ),
+            const SizedBox(height: 16),
+            AppFilledTextField(
+              controller: _codeController,
+              enabled: !_loading,
+              autofocus: true,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.next,
+              hintText: l10n.memberCodeLabel,
+              prefixIcon: const Icon(Icons.pin_outlined),
+              onChanged: (_) => _clearError(),
+            ),
+            const SizedBox(height: 12),
+            MemberPasswordField(
+              controller: _passwordController,
+              enabled: !_loading,
+              autofillHints: const [AutofillHints.newPassword],
+              textInputAction: TextInputAction.done,
+              hintText: l10n.memberPasswordLabel,
+              onChanged: (_) => _clearError(),
+              onSubmitted: (_) => _confirm(request),
+            ),
+            if (kDebugMode && request.devCode != null) ...[
+              const SizedBox(height: 8),
+              Text('Dev code: ${request.devCode}'),
+            ],
           ],
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            MemberAuthInlineError(message: _error!),
+          ],
+          const SizedBox(height: 18),
+          AppButton(
+            label: request == null
+                ? l10n.memberNextAction
+                : l10n.memberPasswordResetAction,
+            variant: AppButtonVariant.filled,
+            shape: AppButtonShape.stadium,
+            minHeight: 52,
+            loading: _loading,
+            expanded: true,
+            onPressed: _loading
+                ? null
+                : request == null
+                ? _requestCode
+                : () => _confirm(request),
+          ),
         ],
-        if (_error != null) ...[
-          const SizedBox(height: 8),
-          MemberAuthInlineError(message: _error!),
-        ],
-        const SizedBox(height: 16),
-        AppButton(
-          label: request == null
-              ? l10n.memberNextAction
-              : l10n.memberPasswordResetAction,
-          variant: AppButtonVariant.filled,
-          minHeight: 52,
-          loading: _loading,
-          expanded: true,
-          onPressed: _loading
-              ? null
-              : request == null
-              ? _requestCode
-              : () => _confirm(request),
-        ),
-      ],
+      ),
     );
   }
 
+  void _clearError() {
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+  }
+
   Future<void> _requestCode() async {
-    final requestError = AppLocalizations.of(context)!.memberAuthRequestError;
+    final l10n = AppLocalizations.of(context)!;
+    final email = _emailController.text.trim().toLowerCase();
+    if (!_recoveryEmailPattern.hasMatch(email)) {
+      setState(() => _error = l10n.memberInvalidEmail);
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
@@ -121,12 +158,15 @@ class _MemberPasswordRecoveryPageState
     try {
       final result = await ref
           .read(memberSessionRepositoryProvider)
-          .requestPasswordReset(email: _emailController.text);
+          .requestPasswordReset(email: email);
       if (mounted) setState(() => _request = result);
     } catch (error) {
       if (mounted) {
         setState(
-          () => _error = memberAuthErrorMessage(error, fallback: requestError),
+          () => _error = memberAuthErrorMessage(
+            error,
+            fallback: l10n.memberAuthRequestError,
+          ),
         );
       }
     } finally {
@@ -135,7 +175,17 @@ class _MemberPasswordRecoveryPageState
   }
 
   Future<void> _confirm(MemberCodeRequestResult request) async {
-    final requestError = AppLocalizations.of(context)!.memberAuthRequestError;
+    final l10n = AppLocalizations.of(context)!;
+    final code = _codeController.text.trim();
+    final password = _passwordController.text;
+    if (code.isEmpty) {
+      setState(() => _error = l10n.memberCodeLabel);
+      return;
+    }
+    if (password.isEmpty) {
+      setState(() => _error = l10n.memberPasswordLabel);
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
@@ -145,25 +195,27 @@ class _MemberPasswordRecoveryPageState
           .read(memberSessionRepositoryProvider)
           .confirmPasswordReset(
             challengeId: request.challengeId,
-            code: _codeController.text,
-            password: _passwordController.text,
+            code: code,
+            password: password,
           );
       await ref.read(memberSessionRepositoryProvider).clearLocalSession();
       ref.invalidate(memberSessionProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)!.memberPasswordResetComplete,
-            ),
-          ),
+          SnackBar(content: Text(l10n.memberPasswordResetComplete)),
         );
-        context.goNamed(AppRouteNames.memberLoginEmail);
+        context.goNamed(
+          AppRouteNames.memberLoginEmail,
+          extra: _emailController.text.trim().toLowerCase(),
+        );
       }
     } catch (error) {
       if (mounted) {
         setState(
-          () => _error = memberAuthErrorMessage(error, fallback: requestError),
+          () => _error = memberAuthErrorMessage(
+            error,
+            fallback: l10n.memberAuthRequestError,
+          ),
         );
       }
     } finally {

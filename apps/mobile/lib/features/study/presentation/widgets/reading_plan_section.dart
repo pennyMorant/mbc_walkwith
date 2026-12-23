@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../theme/app_colors.dart';
+import '../../../mine/presentation/reading_plan_navigation.dart';
 import '../../data/reading_plan_repository.dart';
 import '../../domain/reading_plan.dart';
 import 'reading_plan_card.dart';
@@ -97,11 +98,15 @@ class ReadingPlanSection extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       showDragHandle: false,
-      builder: (context) {
+      builder: (sheetContext) {
         return ReadingPlanDetailSheet(
           plan: plan,
+          onOpenSession: (session) {
+            Navigator.of(sheetContext).pop();
+            openReadingPlanSessionInReader(context, session);
+          },
           onOpenReference: (reference) {
-            Navigator.of(context).pop();
+            Navigator.of(sheetContext).pop();
             onOpenReference(reference);
           },
         );

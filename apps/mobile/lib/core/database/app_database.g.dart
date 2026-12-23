@@ -3,2223 +3,6 @@
 part of 'app_database.dart';
 
 // ignore_for_file: type=lint
-class $LocalBibleBooksTable extends LocalBibleBooks
-    with TableInfo<$LocalBibleBooksTable, LocalBibleBook> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $LocalBibleBooksTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _testamentMeta = const VerificationMeta(
-    'testament',
-  );
-  @override
-  late final GeneratedColumn<String> testament = GeneratedColumn<String>(
-    'testament',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _categoryMeta = const VerificationMeta(
-    'category',
-  );
-  @override
-  late final GeneratedColumn<String> category = GeneratedColumn<String>(
-    'category',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(''),
-  );
-  static const VerificationMeta _nameZhMeta = const VerificationMeta('nameZh');
-  @override
-  late final GeneratedColumn<String> nameZh = GeneratedColumn<String>(
-    'name_zh',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _nameZhHantMeta = const VerificationMeta(
-    'nameZhHant',
-  );
-  @override
-  late final GeneratedColumn<String> nameZhHant = GeneratedColumn<String>(
-    'name_zh_hant',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(''),
-  );
-  static const VerificationMeta _nameEnMeta = const VerificationMeta('nameEn');
-  @override
-  late final GeneratedColumn<String> nameEn = GeneratedColumn<String>(
-    'name_en',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _abbreviationZhMeta = const VerificationMeta(
-    'abbreviationZh',
-  );
-  @override
-  late final GeneratedColumn<String> abbreviationZh = GeneratedColumn<String>(
-    'abbreviation_zh',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(''),
-  );
-  static const VerificationMeta _abbreviationZhHantMeta =
-      const VerificationMeta('abbreviationZhHant');
-  @override
-  late final GeneratedColumn<String> abbreviationZhHant =
-      GeneratedColumn<String>(
-        'abbreviation_zh_hant',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-        defaultValue: const Constant(''),
-      );
-  static const VerificationMeta _abbreviationEnMeta = const VerificationMeta(
-    'abbreviationEn',
-  );
-  @override
-  late final GeneratedColumn<String> abbreviationEn = GeneratedColumn<String>(
-    'abbreviation_en',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(''),
-  );
-  static const VerificationMeta _chapterCountMeta = const VerificationMeta(
-    'chapterCount',
-  );
-  @override
-  late final GeneratedColumn<int> chapterCount = GeneratedColumn<int>(
-    'chapter_count',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
-    'sortOrder',
-  );
-  @override
-  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
-    'sort_order',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
-    'updated_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    testament,
-    category,
-    nameZh,
-    nameZhHant,
-    nameEn,
-    abbreviationZh,
-    abbreviationZhHant,
-    abbreviationEn,
-    chapterCount,
-    sortOrder,
-    updatedAt,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'local_bible_books';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalBibleBook> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
-    }
-    if (data.containsKey('testament')) {
-      context.handle(
-        _testamentMeta,
-        testament.isAcceptableOrUnknown(data['testament']!, _testamentMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_testamentMeta);
-    }
-    if (data.containsKey('category')) {
-      context.handle(
-        _categoryMeta,
-        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
-      );
-    }
-    if (data.containsKey('name_zh')) {
-      context.handle(
-        _nameZhMeta,
-        nameZh.isAcceptableOrUnknown(data['name_zh']!, _nameZhMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_nameZhMeta);
-    }
-    if (data.containsKey('name_zh_hant')) {
-      context.handle(
-        _nameZhHantMeta,
-        nameZhHant.isAcceptableOrUnknown(
-          data['name_zh_hant']!,
-          _nameZhHantMeta,
-        ),
-      );
-    }
-    if (data.containsKey('name_en')) {
-      context.handle(
-        _nameEnMeta,
-        nameEn.isAcceptableOrUnknown(data['name_en']!, _nameEnMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_nameEnMeta);
-    }
-    if (data.containsKey('abbreviation_zh')) {
-      context.handle(
-        _abbreviationZhMeta,
-        abbreviationZh.isAcceptableOrUnknown(
-          data['abbreviation_zh']!,
-          _abbreviationZhMeta,
-        ),
-      );
-    }
-    if (data.containsKey('abbreviation_zh_hant')) {
-      context.handle(
-        _abbreviationZhHantMeta,
-        abbreviationZhHant.isAcceptableOrUnknown(
-          data['abbreviation_zh_hant']!,
-          _abbreviationZhHantMeta,
-        ),
-      );
-    }
-    if (data.containsKey('abbreviation_en')) {
-      context.handle(
-        _abbreviationEnMeta,
-        abbreviationEn.isAcceptableOrUnknown(
-          data['abbreviation_en']!,
-          _abbreviationEnMeta,
-        ),
-      );
-    }
-    if (data.containsKey('chapter_count')) {
-      context.handle(
-        _chapterCountMeta,
-        chapterCount.isAcceptableOrUnknown(
-          data['chapter_count']!,
-          _chapterCountMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_chapterCountMeta);
-    }
-    if (data.containsKey('sort_order')) {
-      context.handle(
-        _sortOrderMeta,
-        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_sortOrderMeta);
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_updatedAtMeta);
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  LocalBibleBook map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return LocalBibleBook(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      testament: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}testament'],
-      )!,
-      category: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}category'],
-      )!,
-      nameZh: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name_zh'],
-      )!,
-      nameZhHant: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name_zh_hant'],
-      )!,
-      nameEn: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name_en'],
-      )!,
-      abbreviationZh: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}abbreviation_zh'],
-      )!,
-      abbreviationZhHant: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}abbreviation_zh_hant'],
-      )!,
-      abbreviationEn: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}abbreviation_en'],
-      )!,
-      chapterCount: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}chapter_count'],
-      )!,
-      sortOrder: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}sort_order'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-    );
-  }
-
-  @override
-  $LocalBibleBooksTable createAlias(String alias) {
-    return $LocalBibleBooksTable(attachedDatabase, alias);
-  }
-}
-
-class LocalBibleBook extends DataClass implements Insertable<LocalBibleBook> {
-  final String id;
-  final String testament;
-  final String category;
-  final String nameZh;
-  final String nameZhHant;
-  final String nameEn;
-  final String abbreviationZh;
-  final String abbreviationZhHant;
-  final String abbreviationEn;
-  final int chapterCount;
-  final int sortOrder;
-  final DateTime updatedAt;
-  const LocalBibleBook({
-    required this.id,
-    required this.testament,
-    required this.category,
-    required this.nameZh,
-    required this.nameZhHant,
-    required this.nameEn,
-    required this.abbreviationZh,
-    required this.abbreviationZhHant,
-    required this.abbreviationEn,
-    required this.chapterCount,
-    required this.sortOrder,
-    required this.updatedAt,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    map['testament'] = Variable<String>(testament);
-    map['category'] = Variable<String>(category);
-    map['name_zh'] = Variable<String>(nameZh);
-    map['name_zh_hant'] = Variable<String>(nameZhHant);
-    map['name_en'] = Variable<String>(nameEn);
-    map['abbreviation_zh'] = Variable<String>(abbreviationZh);
-    map['abbreviation_zh_hant'] = Variable<String>(abbreviationZhHant);
-    map['abbreviation_en'] = Variable<String>(abbreviationEn);
-    map['chapter_count'] = Variable<int>(chapterCount);
-    map['sort_order'] = Variable<int>(sortOrder);
-    map['updated_at'] = Variable<DateTime>(updatedAt);
-    return map;
-  }
-
-  LocalBibleBooksCompanion toCompanion(bool nullToAbsent) {
-    return LocalBibleBooksCompanion(
-      id: Value(id),
-      testament: Value(testament),
-      category: Value(category),
-      nameZh: Value(nameZh),
-      nameZhHant: Value(nameZhHant),
-      nameEn: Value(nameEn),
-      abbreviationZh: Value(abbreviationZh),
-      abbreviationZhHant: Value(abbreviationZhHant),
-      abbreviationEn: Value(abbreviationEn),
-      chapterCount: Value(chapterCount),
-      sortOrder: Value(sortOrder),
-      updatedAt: Value(updatedAt),
-    );
-  }
-
-  factory LocalBibleBook.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return LocalBibleBook(
-      id: serializer.fromJson<String>(json['id']),
-      testament: serializer.fromJson<String>(json['testament']),
-      category: serializer.fromJson<String>(json['category']),
-      nameZh: serializer.fromJson<String>(json['nameZh']),
-      nameZhHant: serializer.fromJson<String>(json['nameZhHant']),
-      nameEn: serializer.fromJson<String>(json['nameEn']),
-      abbreviationZh: serializer.fromJson<String>(json['abbreviationZh']),
-      abbreviationZhHant: serializer.fromJson<String>(
-        json['abbreviationZhHant'],
-      ),
-      abbreviationEn: serializer.fromJson<String>(json['abbreviationEn']),
-      chapterCount: serializer.fromJson<int>(json['chapterCount']),
-      sortOrder: serializer.fromJson<int>(json['sortOrder']),
-      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'testament': serializer.toJson<String>(testament),
-      'category': serializer.toJson<String>(category),
-      'nameZh': serializer.toJson<String>(nameZh),
-      'nameZhHant': serializer.toJson<String>(nameZhHant),
-      'nameEn': serializer.toJson<String>(nameEn),
-      'abbreviationZh': serializer.toJson<String>(abbreviationZh),
-      'abbreviationZhHant': serializer.toJson<String>(abbreviationZhHant),
-      'abbreviationEn': serializer.toJson<String>(abbreviationEn),
-      'chapterCount': serializer.toJson<int>(chapterCount),
-      'sortOrder': serializer.toJson<int>(sortOrder),
-      'updatedAt': serializer.toJson<DateTime>(updatedAt),
-    };
-  }
-
-  LocalBibleBook copyWith({
-    String? id,
-    String? testament,
-    String? category,
-    String? nameZh,
-    String? nameZhHant,
-    String? nameEn,
-    String? abbreviationZh,
-    String? abbreviationZhHant,
-    String? abbreviationEn,
-    int? chapterCount,
-    int? sortOrder,
-    DateTime? updatedAt,
-  }) => LocalBibleBook(
-    id: id ?? this.id,
-    testament: testament ?? this.testament,
-    category: category ?? this.category,
-    nameZh: nameZh ?? this.nameZh,
-    nameZhHant: nameZhHant ?? this.nameZhHant,
-    nameEn: nameEn ?? this.nameEn,
-    abbreviationZh: abbreviationZh ?? this.abbreviationZh,
-    abbreviationZhHant: abbreviationZhHant ?? this.abbreviationZhHant,
-    abbreviationEn: abbreviationEn ?? this.abbreviationEn,
-    chapterCount: chapterCount ?? this.chapterCount,
-    sortOrder: sortOrder ?? this.sortOrder,
-    updatedAt: updatedAt ?? this.updatedAt,
-  );
-  LocalBibleBook copyWithCompanion(LocalBibleBooksCompanion data) {
-    return LocalBibleBook(
-      id: data.id.present ? data.id.value : this.id,
-      testament: data.testament.present ? data.testament.value : this.testament,
-      category: data.category.present ? data.category.value : this.category,
-      nameZh: data.nameZh.present ? data.nameZh.value : this.nameZh,
-      nameZhHant: data.nameZhHant.present
-          ? data.nameZhHant.value
-          : this.nameZhHant,
-      nameEn: data.nameEn.present ? data.nameEn.value : this.nameEn,
-      abbreviationZh: data.abbreviationZh.present
-          ? data.abbreviationZh.value
-          : this.abbreviationZh,
-      abbreviationZhHant: data.abbreviationZhHant.present
-          ? data.abbreviationZhHant.value
-          : this.abbreviationZhHant,
-      abbreviationEn: data.abbreviationEn.present
-          ? data.abbreviationEn.value
-          : this.abbreviationEn,
-      chapterCount: data.chapterCount.present
-          ? data.chapterCount.value
-          : this.chapterCount,
-      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('LocalBibleBook(')
-          ..write('id: $id, ')
-          ..write('testament: $testament, ')
-          ..write('category: $category, ')
-          ..write('nameZh: $nameZh, ')
-          ..write('nameZhHant: $nameZhHant, ')
-          ..write('nameEn: $nameEn, ')
-          ..write('abbreviationZh: $abbreviationZh, ')
-          ..write('abbreviationZhHant: $abbreviationZhHant, ')
-          ..write('abbreviationEn: $abbreviationEn, ')
-          ..write('chapterCount: $chapterCount, ')
-          ..write('sortOrder: $sortOrder, ')
-          ..write('updatedAt: $updatedAt')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    testament,
-    category,
-    nameZh,
-    nameZhHant,
-    nameEn,
-    abbreviationZh,
-    abbreviationZhHant,
-    abbreviationEn,
-    chapterCount,
-    sortOrder,
-    updatedAt,
-  );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is LocalBibleBook &&
-          other.id == this.id &&
-          other.testament == this.testament &&
-          other.category == this.category &&
-          other.nameZh == this.nameZh &&
-          other.nameZhHant == this.nameZhHant &&
-          other.nameEn == this.nameEn &&
-          other.abbreviationZh == this.abbreviationZh &&
-          other.abbreviationZhHant == this.abbreviationZhHant &&
-          other.abbreviationEn == this.abbreviationEn &&
-          other.chapterCount == this.chapterCount &&
-          other.sortOrder == this.sortOrder &&
-          other.updatedAt == this.updatedAt);
-}
-
-class LocalBibleBooksCompanion extends UpdateCompanion<LocalBibleBook> {
-  final Value<String> id;
-  final Value<String> testament;
-  final Value<String> category;
-  final Value<String> nameZh;
-  final Value<String> nameZhHant;
-  final Value<String> nameEn;
-  final Value<String> abbreviationZh;
-  final Value<String> abbreviationZhHant;
-  final Value<String> abbreviationEn;
-  final Value<int> chapterCount;
-  final Value<int> sortOrder;
-  final Value<DateTime> updatedAt;
-  final Value<int> rowid;
-  const LocalBibleBooksCompanion({
-    this.id = const Value.absent(),
-    this.testament = const Value.absent(),
-    this.category = const Value.absent(),
-    this.nameZh = const Value.absent(),
-    this.nameZhHant = const Value.absent(),
-    this.nameEn = const Value.absent(),
-    this.abbreviationZh = const Value.absent(),
-    this.abbreviationZhHant = const Value.absent(),
-    this.abbreviationEn = const Value.absent(),
-    this.chapterCount = const Value.absent(),
-    this.sortOrder = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  LocalBibleBooksCompanion.insert({
-    required String id,
-    required String testament,
-    this.category = const Value.absent(),
-    required String nameZh,
-    this.nameZhHant = const Value.absent(),
-    required String nameEn,
-    this.abbreviationZh = const Value.absent(),
-    this.abbreviationZhHant = const Value.absent(),
-    this.abbreviationEn = const Value.absent(),
-    required int chapterCount,
-    required int sortOrder,
-    required DateTime updatedAt,
-    this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       testament = Value(testament),
-       nameZh = Value(nameZh),
-       nameEn = Value(nameEn),
-       chapterCount = Value(chapterCount),
-       sortOrder = Value(sortOrder),
-       updatedAt = Value(updatedAt);
-  static Insertable<LocalBibleBook> custom({
-    Expression<String>? id,
-    Expression<String>? testament,
-    Expression<String>? category,
-    Expression<String>? nameZh,
-    Expression<String>? nameZhHant,
-    Expression<String>? nameEn,
-    Expression<String>? abbreviationZh,
-    Expression<String>? abbreviationZhHant,
-    Expression<String>? abbreviationEn,
-    Expression<int>? chapterCount,
-    Expression<int>? sortOrder,
-    Expression<DateTime>? updatedAt,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (testament != null) 'testament': testament,
-      if (category != null) 'category': category,
-      if (nameZh != null) 'name_zh': nameZh,
-      if (nameZhHant != null) 'name_zh_hant': nameZhHant,
-      if (nameEn != null) 'name_en': nameEn,
-      if (abbreviationZh != null) 'abbreviation_zh': abbreviationZh,
-      if (abbreviationZhHant != null)
-        'abbreviation_zh_hant': abbreviationZhHant,
-      if (abbreviationEn != null) 'abbreviation_en': abbreviationEn,
-      if (chapterCount != null) 'chapter_count': chapterCount,
-      if (sortOrder != null) 'sort_order': sortOrder,
-      if (updatedAt != null) 'updated_at': updatedAt,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  LocalBibleBooksCompanion copyWith({
-    Value<String>? id,
-    Value<String>? testament,
-    Value<String>? category,
-    Value<String>? nameZh,
-    Value<String>? nameZhHant,
-    Value<String>? nameEn,
-    Value<String>? abbreviationZh,
-    Value<String>? abbreviationZhHant,
-    Value<String>? abbreviationEn,
-    Value<int>? chapterCount,
-    Value<int>? sortOrder,
-    Value<DateTime>? updatedAt,
-    Value<int>? rowid,
-  }) {
-    return LocalBibleBooksCompanion(
-      id: id ?? this.id,
-      testament: testament ?? this.testament,
-      category: category ?? this.category,
-      nameZh: nameZh ?? this.nameZh,
-      nameZhHant: nameZhHant ?? this.nameZhHant,
-      nameEn: nameEn ?? this.nameEn,
-      abbreviationZh: abbreviationZh ?? this.abbreviationZh,
-      abbreviationZhHant: abbreviationZhHant ?? this.abbreviationZhHant,
-      abbreviationEn: abbreviationEn ?? this.abbreviationEn,
-      chapterCount: chapterCount ?? this.chapterCount,
-      sortOrder: sortOrder ?? this.sortOrder,
-      updatedAt: updatedAt ?? this.updatedAt,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
-    }
-    if (testament.present) {
-      map['testament'] = Variable<String>(testament.value);
-    }
-    if (category.present) {
-      map['category'] = Variable<String>(category.value);
-    }
-    if (nameZh.present) {
-      map['name_zh'] = Variable<String>(nameZh.value);
-    }
-    if (nameZhHant.present) {
-      map['name_zh_hant'] = Variable<String>(nameZhHant.value);
-    }
-    if (nameEn.present) {
-      map['name_en'] = Variable<String>(nameEn.value);
-    }
-    if (abbreviationZh.present) {
-      map['abbreviation_zh'] = Variable<String>(abbreviationZh.value);
-    }
-    if (abbreviationZhHant.present) {
-      map['abbreviation_zh_hant'] = Variable<String>(abbreviationZhHant.value);
-    }
-    if (abbreviationEn.present) {
-      map['abbreviation_en'] = Variable<String>(abbreviationEn.value);
-    }
-    if (chapterCount.present) {
-      map['chapter_count'] = Variable<int>(chapterCount.value);
-    }
-    if (sortOrder.present) {
-      map['sort_order'] = Variable<int>(sortOrder.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<DateTime>(updatedAt.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('LocalBibleBooksCompanion(')
-          ..write('id: $id, ')
-          ..write('testament: $testament, ')
-          ..write('category: $category, ')
-          ..write('nameZh: $nameZh, ')
-          ..write('nameZhHant: $nameZhHant, ')
-          ..write('nameEn: $nameEn, ')
-          ..write('abbreviationZh: $abbreviationZh, ')
-          ..write('abbreviationZhHant: $abbreviationZhHant, ')
-          ..write('abbreviationEn: $abbreviationEn, ')
-          ..write('chapterCount: $chapterCount, ')
-          ..write('sortOrder: $sortOrder, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $LocalBibleTranslationsTable extends LocalBibleTranslations
-    with TableInfo<$LocalBibleTranslationsTable, LocalBibleTranslation> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $LocalBibleTranslationsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _localeCodeMeta = const VerificationMeta(
-    'localeCode',
-  );
-  @override
-  late final GeneratedColumn<String> localeCode = GeneratedColumn<String>(
-    'locale_code',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
-  @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _abbreviationMeta = const VerificationMeta(
-    'abbreviation',
-  );
-  @override
-  late final GeneratedColumn<String> abbreviation = GeneratedColumn<String>(
-    'abbreviation',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _copyrightStatusMeta = const VerificationMeta(
-    'copyrightStatus',
-  );
-  @override
-  late final GeneratedColumn<String> copyrightStatus = GeneratedColumn<String>(
-    'copyright_status',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _sourceUrlMeta = const VerificationMeta(
-    'sourceUrl',
-  );
-  @override
-  late final GeneratedColumn<String> sourceUrl = GeneratedColumn<String>(
-    'source_url',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
-    'updated_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    localeCode,
-    name,
-    abbreviation,
-    copyrightStatus,
-    sourceUrl,
-    updatedAt,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'local_bible_translations';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalBibleTranslation> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
-    }
-    if (data.containsKey('locale_code')) {
-      context.handle(
-        _localeCodeMeta,
-        localeCode.isAcceptableOrUnknown(data['locale_code']!, _localeCodeMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_localeCodeMeta);
-    }
-    if (data.containsKey('name')) {
-      context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_nameMeta);
-    }
-    if (data.containsKey('abbreviation')) {
-      context.handle(
-        _abbreviationMeta,
-        abbreviation.isAcceptableOrUnknown(
-          data['abbreviation']!,
-          _abbreviationMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_abbreviationMeta);
-    }
-    if (data.containsKey('copyright_status')) {
-      context.handle(
-        _copyrightStatusMeta,
-        copyrightStatus.isAcceptableOrUnknown(
-          data['copyright_status']!,
-          _copyrightStatusMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_copyrightStatusMeta);
-    }
-    if (data.containsKey('source_url')) {
-      context.handle(
-        _sourceUrlMeta,
-        sourceUrl.isAcceptableOrUnknown(data['source_url']!, _sourceUrlMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_sourceUrlMeta);
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_updatedAtMeta);
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  LocalBibleTranslation map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return LocalBibleTranslation(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      localeCode: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}locale_code'],
-      )!,
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
-      abbreviation: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}abbreviation'],
-      )!,
-      copyrightStatus: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}copyright_status'],
-      )!,
-      sourceUrl: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}source_url'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-    );
-  }
-
-  @override
-  $LocalBibleTranslationsTable createAlias(String alias) {
-    return $LocalBibleTranslationsTable(attachedDatabase, alias);
-  }
-}
-
-class LocalBibleTranslation extends DataClass
-    implements Insertable<LocalBibleTranslation> {
-  final String id;
-  final String localeCode;
-  final String name;
-  final String abbreviation;
-  final String copyrightStatus;
-  final String sourceUrl;
-  final DateTime updatedAt;
-  const LocalBibleTranslation({
-    required this.id,
-    required this.localeCode,
-    required this.name,
-    required this.abbreviation,
-    required this.copyrightStatus,
-    required this.sourceUrl,
-    required this.updatedAt,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    map['locale_code'] = Variable<String>(localeCode);
-    map['name'] = Variable<String>(name);
-    map['abbreviation'] = Variable<String>(abbreviation);
-    map['copyright_status'] = Variable<String>(copyrightStatus);
-    map['source_url'] = Variable<String>(sourceUrl);
-    map['updated_at'] = Variable<DateTime>(updatedAt);
-    return map;
-  }
-
-  LocalBibleTranslationsCompanion toCompanion(bool nullToAbsent) {
-    return LocalBibleTranslationsCompanion(
-      id: Value(id),
-      localeCode: Value(localeCode),
-      name: Value(name),
-      abbreviation: Value(abbreviation),
-      copyrightStatus: Value(copyrightStatus),
-      sourceUrl: Value(sourceUrl),
-      updatedAt: Value(updatedAt),
-    );
-  }
-
-  factory LocalBibleTranslation.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return LocalBibleTranslation(
-      id: serializer.fromJson<String>(json['id']),
-      localeCode: serializer.fromJson<String>(json['localeCode']),
-      name: serializer.fromJson<String>(json['name']),
-      abbreviation: serializer.fromJson<String>(json['abbreviation']),
-      copyrightStatus: serializer.fromJson<String>(json['copyrightStatus']),
-      sourceUrl: serializer.fromJson<String>(json['sourceUrl']),
-      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'localeCode': serializer.toJson<String>(localeCode),
-      'name': serializer.toJson<String>(name),
-      'abbreviation': serializer.toJson<String>(abbreviation),
-      'copyrightStatus': serializer.toJson<String>(copyrightStatus),
-      'sourceUrl': serializer.toJson<String>(sourceUrl),
-      'updatedAt': serializer.toJson<DateTime>(updatedAt),
-    };
-  }
-
-  LocalBibleTranslation copyWith({
-    String? id,
-    String? localeCode,
-    String? name,
-    String? abbreviation,
-    String? copyrightStatus,
-    String? sourceUrl,
-    DateTime? updatedAt,
-  }) => LocalBibleTranslation(
-    id: id ?? this.id,
-    localeCode: localeCode ?? this.localeCode,
-    name: name ?? this.name,
-    abbreviation: abbreviation ?? this.abbreviation,
-    copyrightStatus: copyrightStatus ?? this.copyrightStatus,
-    sourceUrl: sourceUrl ?? this.sourceUrl,
-    updatedAt: updatedAt ?? this.updatedAt,
-  );
-  LocalBibleTranslation copyWithCompanion(
-    LocalBibleTranslationsCompanion data,
-  ) {
-    return LocalBibleTranslation(
-      id: data.id.present ? data.id.value : this.id,
-      localeCode: data.localeCode.present
-          ? data.localeCode.value
-          : this.localeCode,
-      name: data.name.present ? data.name.value : this.name,
-      abbreviation: data.abbreviation.present
-          ? data.abbreviation.value
-          : this.abbreviation,
-      copyrightStatus: data.copyrightStatus.present
-          ? data.copyrightStatus.value
-          : this.copyrightStatus,
-      sourceUrl: data.sourceUrl.present ? data.sourceUrl.value : this.sourceUrl,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('LocalBibleTranslation(')
-          ..write('id: $id, ')
-          ..write('localeCode: $localeCode, ')
-          ..write('name: $name, ')
-          ..write('abbreviation: $abbreviation, ')
-          ..write('copyrightStatus: $copyrightStatus, ')
-          ..write('sourceUrl: $sourceUrl, ')
-          ..write('updatedAt: $updatedAt')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    localeCode,
-    name,
-    abbreviation,
-    copyrightStatus,
-    sourceUrl,
-    updatedAt,
-  );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is LocalBibleTranslation &&
-          other.id == this.id &&
-          other.localeCode == this.localeCode &&
-          other.name == this.name &&
-          other.abbreviation == this.abbreviation &&
-          other.copyrightStatus == this.copyrightStatus &&
-          other.sourceUrl == this.sourceUrl &&
-          other.updatedAt == this.updatedAt);
-}
-
-class LocalBibleTranslationsCompanion
-    extends UpdateCompanion<LocalBibleTranslation> {
-  final Value<String> id;
-  final Value<String> localeCode;
-  final Value<String> name;
-  final Value<String> abbreviation;
-  final Value<String> copyrightStatus;
-  final Value<String> sourceUrl;
-  final Value<DateTime> updatedAt;
-  final Value<int> rowid;
-  const LocalBibleTranslationsCompanion({
-    this.id = const Value.absent(),
-    this.localeCode = const Value.absent(),
-    this.name = const Value.absent(),
-    this.abbreviation = const Value.absent(),
-    this.copyrightStatus = const Value.absent(),
-    this.sourceUrl = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  LocalBibleTranslationsCompanion.insert({
-    required String id,
-    required String localeCode,
-    required String name,
-    required String abbreviation,
-    required String copyrightStatus,
-    required String sourceUrl,
-    required DateTime updatedAt,
-    this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       localeCode = Value(localeCode),
-       name = Value(name),
-       abbreviation = Value(abbreviation),
-       copyrightStatus = Value(copyrightStatus),
-       sourceUrl = Value(sourceUrl),
-       updatedAt = Value(updatedAt);
-  static Insertable<LocalBibleTranslation> custom({
-    Expression<String>? id,
-    Expression<String>? localeCode,
-    Expression<String>? name,
-    Expression<String>? abbreviation,
-    Expression<String>? copyrightStatus,
-    Expression<String>? sourceUrl,
-    Expression<DateTime>? updatedAt,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (localeCode != null) 'locale_code': localeCode,
-      if (name != null) 'name': name,
-      if (abbreviation != null) 'abbreviation': abbreviation,
-      if (copyrightStatus != null) 'copyright_status': copyrightStatus,
-      if (sourceUrl != null) 'source_url': sourceUrl,
-      if (updatedAt != null) 'updated_at': updatedAt,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  LocalBibleTranslationsCompanion copyWith({
-    Value<String>? id,
-    Value<String>? localeCode,
-    Value<String>? name,
-    Value<String>? abbreviation,
-    Value<String>? copyrightStatus,
-    Value<String>? sourceUrl,
-    Value<DateTime>? updatedAt,
-    Value<int>? rowid,
-  }) {
-    return LocalBibleTranslationsCompanion(
-      id: id ?? this.id,
-      localeCode: localeCode ?? this.localeCode,
-      name: name ?? this.name,
-      abbreviation: abbreviation ?? this.abbreviation,
-      copyrightStatus: copyrightStatus ?? this.copyrightStatus,
-      sourceUrl: sourceUrl ?? this.sourceUrl,
-      updatedAt: updatedAt ?? this.updatedAt,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
-    }
-    if (localeCode.present) {
-      map['locale_code'] = Variable<String>(localeCode.value);
-    }
-    if (name.present) {
-      map['name'] = Variable<String>(name.value);
-    }
-    if (abbreviation.present) {
-      map['abbreviation'] = Variable<String>(abbreviation.value);
-    }
-    if (copyrightStatus.present) {
-      map['copyright_status'] = Variable<String>(copyrightStatus.value);
-    }
-    if (sourceUrl.present) {
-      map['source_url'] = Variable<String>(sourceUrl.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<DateTime>(updatedAt.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('LocalBibleTranslationsCompanion(')
-          ..write('id: $id, ')
-          ..write('localeCode: $localeCode, ')
-          ..write('name: $name, ')
-          ..write('abbreviation: $abbreviation, ')
-          ..write('copyrightStatus: $copyrightStatus, ')
-          ..write('sourceUrl: $sourceUrl, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $LocalBibleVersesTable extends LocalBibleVerses
-    with TableInfo<$LocalBibleVersesTable, LocalBibleVerse> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $LocalBibleVersesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
-  @override
-  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
-    'book_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES local_bible_books (id)',
-    ),
-  );
-  static const VerificationMeta _chapterMeta = const VerificationMeta(
-    'chapter',
-  );
-  @override
-  late final GeneratedColumn<int> chapter = GeneratedColumn<int>(
-    'chapter',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _verseMeta = const VerificationMeta('verse');
-  @override
-  late final GeneratedColumn<int> verse = GeneratedColumn<int>(
-    'verse',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _textZhMeta = const VerificationMeta('textZh');
-  @override
-  late final GeneratedColumn<String> textZh = GeneratedColumn<String>(
-    'text_zh',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _textEnMeta = const VerificationMeta('textEn');
-  @override
-  late final GeneratedColumn<String> textEn = GeneratedColumn<String>(
-    'text_en',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _hasLexiconMeta = const VerificationMeta(
-    'hasLexicon',
-  );
-  @override
-  late final GeneratedColumn<bool> hasLexicon = GeneratedColumn<bool>(
-    'has_lexicon',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("has_lexicon" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
-    'updated_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    bookId,
-    chapter,
-    verse,
-    textZh,
-    textEn,
-    hasLexicon,
-    updatedAt,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'local_bible_verses';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalBibleVerse> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
-    }
-    if (data.containsKey('book_id')) {
-      context.handle(
-        _bookIdMeta,
-        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_bookIdMeta);
-    }
-    if (data.containsKey('chapter')) {
-      context.handle(
-        _chapterMeta,
-        chapter.isAcceptableOrUnknown(data['chapter']!, _chapterMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_chapterMeta);
-    }
-    if (data.containsKey('verse')) {
-      context.handle(
-        _verseMeta,
-        verse.isAcceptableOrUnknown(data['verse']!, _verseMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_verseMeta);
-    }
-    if (data.containsKey('text_zh')) {
-      context.handle(
-        _textZhMeta,
-        textZh.isAcceptableOrUnknown(data['text_zh']!, _textZhMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_textZhMeta);
-    }
-    if (data.containsKey('text_en')) {
-      context.handle(
-        _textEnMeta,
-        textEn.isAcceptableOrUnknown(data['text_en']!, _textEnMeta),
-      );
-    }
-    if (data.containsKey('has_lexicon')) {
-      context.handle(
-        _hasLexiconMeta,
-        hasLexicon.isAcceptableOrUnknown(data['has_lexicon']!, _hasLexiconMeta),
-      );
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_updatedAtMeta);
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  LocalBibleVerse map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return LocalBibleVerse(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      bookId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}book_id'],
-      )!,
-      chapter: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}chapter'],
-      )!,
-      verse: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}verse'],
-      )!,
-      textZh: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}text_zh'],
-      )!,
-      textEn: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}text_en'],
-      ),
-      hasLexicon: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}has_lexicon'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-    );
-  }
-
-  @override
-  $LocalBibleVersesTable createAlias(String alias) {
-    return $LocalBibleVersesTable(attachedDatabase, alias);
-  }
-}
-
-class LocalBibleVerse extends DataClass implements Insertable<LocalBibleVerse> {
-  final String id;
-  final String bookId;
-  final int chapter;
-  final int verse;
-  final String textZh;
-  final String? textEn;
-  final bool hasLexicon;
-  final DateTime updatedAt;
-  const LocalBibleVerse({
-    required this.id,
-    required this.bookId,
-    required this.chapter,
-    required this.verse,
-    required this.textZh,
-    this.textEn,
-    required this.hasLexicon,
-    required this.updatedAt,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    map['book_id'] = Variable<String>(bookId);
-    map['chapter'] = Variable<int>(chapter);
-    map['verse'] = Variable<int>(verse);
-    map['text_zh'] = Variable<String>(textZh);
-    if (!nullToAbsent || textEn != null) {
-      map['text_en'] = Variable<String>(textEn);
-    }
-    map['has_lexicon'] = Variable<bool>(hasLexicon);
-    map['updated_at'] = Variable<DateTime>(updatedAt);
-    return map;
-  }
-
-  LocalBibleVersesCompanion toCompanion(bool nullToAbsent) {
-    return LocalBibleVersesCompanion(
-      id: Value(id),
-      bookId: Value(bookId),
-      chapter: Value(chapter),
-      verse: Value(verse),
-      textZh: Value(textZh),
-      textEn: textEn == null && nullToAbsent
-          ? const Value.absent()
-          : Value(textEn),
-      hasLexicon: Value(hasLexicon),
-      updatedAt: Value(updatedAt),
-    );
-  }
-
-  factory LocalBibleVerse.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return LocalBibleVerse(
-      id: serializer.fromJson<String>(json['id']),
-      bookId: serializer.fromJson<String>(json['bookId']),
-      chapter: serializer.fromJson<int>(json['chapter']),
-      verse: serializer.fromJson<int>(json['verse']),
-      textZh: serializer.fromJson<String>(json['textZh']),
-      textEn: serializer.fromJson<String?>(json['textEn']),
-      hasLexicon: serializer.fromJson<bool>(json['hasLexicon']),
-      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'bookId': serializer.toJson<String>(bookId),
-      'chapter': serializer.toJson<int>(chapter),
-      'verse': serializer.toJson<int>(verse),
-      'textZh': serializer.toJson<String>(textZh),
-      'textEn': serializer.toJson<String?>(textEn),
-      'hasLexicon': serializer.toJson<bool>(hasLexicon),
-      'updatedAt': serializer.toJson<DateTime>(updatedAt),
-    };
-  }
-
-  LocalBibleVerse copyWith({
-    String? id,
-    String? bookId,
-    int? chapter,
-    int? verse,
-    String? textZh,
-    Value<String?> textEn = const Value.absent(),
-    bool? hasLexicon,
-    DateTime? updatedAt,
-  }) => LocalBibleVerse(
-    id: id ?? this.id,
-    bookId: bookId ?? this.bookId,
-    chapter: chapter ?? this.chapter,
-    verse: verse ?? this.verse,
-    textZh: textZh ?? this.textZh,
-    textEn: textEn.present ? textEn.value : this.textEn,
-    hasLexicon: hasLexicon ?? this.hasLexicon,
-    updatedAt: updatedAt ?? this.updatedAt,
-  );
-  LocalBibleVerse copyWithCompanion(LocalBibleVersesCompanion data) {
-    return LocalBibleVerse(
-      id: data.id.present ? data.id.value : this.id,
-      bookId: data.bookId.present ? data.bookId.value : this.bookId,
-      chapter: data.chapter.present ? data.chapter.value : this.chapter,
-      verse: data.verse.present ? data.verse.value : this.verse,
-      textZh: data.textZh.present ? data.textZh.value : this.textZh,
-      textEn: data.textEn.present ? data.textEn.value : this.textEn,
-      hasLexicon: data.hasLexicon.present
-          ? data.hasLexicon.value
-          : this.hasLexicon,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('LocalBibleVerse(')
-          ..write('id: $id, ')
-          ..write('bookId: $bookId, ')
-          ..write('chapter: $chapter, ')
-          ..write('verse: $verse, ')
-          ..write('textZh: $textZh, ')
-          ..write('textEn: $textEn, ')
-          ..write('hasLexicon: $hasLexicon, ')
-          ..write('updatedAt: $updatedAt')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    bookId,
-    chapter,
-    verse,
-    textZh,
-    textEn,
-    hasLexicon,
-    updatedAt,
-  );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is LocalBibleVerse &&
-          other.id == this.id &&
-          other.bookId == this.bookId &&
-          other.chapter == this.chapter &&
-          other.verse == this.verse &&
-          other.textZh == this.textZh &&
-          other.textEn == this.textEn &&
-          other.hasLexicon == this.hasLexicon &&
-          other.updatedAt == this.updatedAt);
-}
-
-class LocalBibleVersesCompanion extends UpdateCompanion<LocalBibleVerse> {
-  final Value<String> id;
-  final Value<String> bookId;
-  final Value<int> chapter;
-  final Value<int> verse;
-  final Value<String> textZh;
-  final Value<String?> textEn;
-  final Value<bool> hasLexicon;
-  final Value<DateTime> updatedAt;
-  final Value<int> rowid;
-  const LocalBibleVersesCompanion({
-    this.id = const Value.absent(),
-    this.bookId = const Value.absent(),
-    this.chapter = const Value.absent(),
-    this.verse = const Value.absent(),
-    this.textZh = const Value.absent(),
-    this.textEn = const Value.absent(),
-    this.hasLexicon = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  LocalBibleVersesCompanion.insert({
-    required String id,
-    required String bookId,
-    required int chapter,
-    required int verse,
-    required String textZh,
-    this.textEn = const Value.absent(),
-    this.hasLexicon = const Value.absent(),
-    required DateTime updatedAt,
-    this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       bookId = Value(bookId),
-       chapter = Value(chapter),
-       verse = Value(verse),
-       textZh = Value(textZh),
-       updatedAt = Value(updatedAt);
-  static Insertable<LocalBibleVerse> custom({
-    Expression<String>? id,
-    Expression<String>? bookId,
-    Expression<int>? chapter,
-    Expression<int>? verse,
-    Expression<String>? textZh,
-    Expression<String>? textEn,
-    Expression<bool>? hasLexicon,
-    Expression<DateTime>? updatedAt,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (bookId != null) 'book_id': bookId,
-      if (chapter != null) 'chapter': chapter,
-      if (verse != null) 'verse': verse,
-      if (textZh != null) 'text_zh': textZh,
-      if (textEn != null) 'text_en': textEn,
-      if (hasLexicon != null) 'has_lexicon': hasLexicon,
-      if (updatedAt != null) 'updated_at': updatedAt,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  LocalBibleVersesCompanion copyWith({
-    Value<String>? id,
-    Value<String>? bookId,
-    Value<int>? chapter,
-    Value<int>? verse,
-    Value<String>? textZh,
-    Value<String?>? textEn,
-    Value<bool>? hasLexicon,
-    Value<DateTime>? updatedAt,
-    Value<int>? rowid,
-  }) {
-    return LocalBibleVersesCompanion(
-      id: id ?? this.id,
-      bookId: bookId ?? this.bookId,
-      chapter: chapter ?? this.chapter,
-      verse: verse ?? this.verse,
-      textZh: textZh ?? this.textZh,
-      textEn: textEn ?? this.textEn,
-      hasLexicon: hasLexicon ?? this.hasLexicon,
-      updatedAt: updatedAt ?? this.updatedAt,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
-    }
-    if (bookId.present) {
-      map['book_id'] = Variable<String>(bookId.value);
-    }
-    if (chapter.present) {
-      map['chapter'] = Variable<int>(chapter.value);
-    }
-    if (verse.present) {
-      map['verse'] = Variable<int>(verse.value);
-    }
-    if (textZh.present) {
-      map['text_zh'] = Variable<String>(textZh.value);
-    }
-    if (textEn.present) {
-      map['text_en'] = Variable<String>(textEn.value);
-    }
-    if (hasLexicon.present) {
-      map['has_lexicon'] = Variable<bool>(hasLexicon.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<DateTime>(updatedAt.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('LocalBibleVersesCompanion(')
-          ..write('id: $id, ')
-          ..write('bookId: $bookId, ')
-          ..write('chapter: $chapter, ')
-          ..write('verse: $verse, ')
-          ..write('textZh: $textZh, ')
-          ..write('textEn: $textEn, ')
-          ..write('hasLexicon: $hasLexicon, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $LocalBibleVerseTextsTable extends LocalBibleVerseTexts
-    with TableInfo<$LocalBibleVerseTextsTable, LocalBibleVerseText> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $LocalBibleVerseTextsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _versionIdMeta = const VerificationMeta(
-    'versionId',
-  );
-  @override
-  late final GeneratedColumn<String> versionId = GeneratedColumn<String>(
-    'version_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _verseIdMeta = const VerificationMeta(
-    'verseId',
-  );
-  @override
-  late final GeneratedColumn<String> verseId = GeneratedColumn<String>(
-    'verse_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
-  @override
-  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
-    'book_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _chapterMeta = const VerificationMeta(
-    'chapter',
-  );
-  @override
-  late final GeneratedColumn<int> chapter = GeneratedColumn<int>(
-    'chapter',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _verseMeta = const VerificationMeta('verse');
-  @override
-  late final GeneratedColumn<int> verse = GeneratedColumn<int>(
-    'verse',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _verseTextMeta = const VerificationMeta(
-    'verseText',
-  );
-  @override
-  late final GeneratedColumn<String> verseText = GeneratedColumn<String>(
-    'text',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
-    'updated_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    versionId,
-    verseId,
-    bookId,
-    chapter,
-    verse,
-    verseText,
-    updatedAt,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'local_bible_verse_texts';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<LocalBibleVerseText> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
-    }
-    if (data.containsKey('version_id')) {
-      context.handle(
-        _versionIdMeta,
-        versionId.isAcceptableOrUnknown(data['version_id']!, _versionIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_versionIdMeta);
-    }
-    if (data.containsKey('verse_id')) {
-      context.handle(
-        _verseIdMeta,
-        verseId.isAcceptableOrUnknown(data['verse_id']!, _verseIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_verseIdMeta);
-    }
-    if (data.containsKey('book_id')) {
-      context.handle(
-        _bookIdMeta,
-        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_bookIdMeta);
-    }
-    if (data.containsKey('chapter')) {
-      context.handle(
-        _chapterMeta,
-        chapter.isAcceptableOrUnknown(data['chapter']!, _chapterMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_chapterMeta);
-    }
-    if (data.containsKey('verse')) {
-      context.handle(
-        _verseMeta,
-        verse.isAcceptableOrUnknown(data['verse']!, _verseMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_verseMeta);
-    }
-    if (data.containsKey('text')) {
-      context.handle(
-        _verseTextMeta,
-        verseText.isAcceptableOrUnknown(data['text']!, _verseTextMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_verseTextMeta);
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_updatedAtMeta);
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  LocalBibleVerseText map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return LocalBibleVerseText(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      versionId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}version_id'],
-      )!,
-      verseId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}verse_id'],
-      )!,
-      bookId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}book_id'],
-      )!,
-      chapter: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}chapter'],
-      )!,
-      verse: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}verse'],
-      )!,
-      verseText: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}text'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-    );
-  }
-
-  @override
-  $LocalBibleVerseTextsTable createAlias(String alias) {
-    return $LocalBibleVerseTextsTable(attachedDatabase, alias);
-  }
-}
-
-class LocalBibleVerseText extends DataClass
-    implements Insertable<LocalBibleVerseText> {
-  final String id;
-  final String versionId;
-  final String verseId;
-  final String bookId;
-  final int chapter;
-  final int verse;
-  final String verseText;
-  final DateTime updatedAt;
-  const LocalBibleVerseText({
-    required this.id,
-    required this.versionId,
-    required this.verseId,
-    required this.bookId,
-    required this.chapter,
-    required this.verse,
-    required this.verseText,
-    required this.updatedAt,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    map['version_id'] = Variable<String>(versionId);
-    map['verse_id'] = Variable<String>(verseId);
-    map['book_id'] = Variable<String>(bookId);
-    map['chapter'] = Variable<int>(chapter);
-    map['verse'] = Variable<int>(verse);
-    map['text'] = Variable<String>(verseText);
-    map['updated_at'] = Variable<DateTime>(updatedAt);
-    return map;
-  }
-
-  LocalBibleVerseTextsCompanion toCompanion(bool nullToAbsent) {
-    return LocalBibleVerseTextsCompanion(
-      id: Value(id),
-      versionId: Value(versionId),
-      verseId: Value(verseId),
-      bookId: Value(bookId),
-      chapter: Value(chapter),
-      verse: Value(verse),
-      verseText: Value(verseText),
-      updatedAt: Value(updatedAt),
-    );
-  }
-
-  factory LocalBibleVerseText.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return LocalBibleVerseText(
-      id: serializer.fromJson<String>(json['id']),
-      versionId: serializer.fromJson<String>(json['versionId']),
-      verseId: serializer.fromJson<String>(json['verseId']),
-      bookId: serializer.fromJson<String>(json['bookId']),
-      chapter: serializer.fromJson<int>(json['chapter']),
-      verse: serializer.fromJson<int>(json['verse']),
-      verseText: serializer.fromJson<String>(json['verseText']),
-      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'versionId': serializer.toJson<String>(versionId),
-      'verseId': serializer.toJson<String>(verseId),
-      'bookId': serializer.toJson<String>(bookId),
-      'chapter': serializer.toJson<int>(chapter),
-      'verse': serializer.toJson<int>(verse),
-      'verseText': serializer.toJson<String>(verseText),
-      'updatedAt': serializer.toJson<DateTime>(updatedAt),
-    };
-  }
-
-  LocalBibleVerseText copyWith({
-    String? id,
-    String? versionId,
-    String? verseId,
-    String? bookId,
-    int? chapter,
-    int? verse,
-    String? verseText,
-    DateTime? updatedAt,
-  }) => LocalBibleVerseText(
-    id: id ?? this.id,
-    versionId: versionId ?? this.versionId,
-    verseId: verseId ?? this.verseId,
-    bookId: bookId ?? this.bookId,
-    chapter: chapter ?? this.chapter,
-    verse: verse ?? this.verse,
-    verseText: verseText ?? this.verseText,
-    updatedAt: updatedAt ?? this.updatedAt,
-  );
-  LocalBibleVerseText copyWithCompanion(LocalBibleVerseTextsCompanion data) {
-    return LocalBibleVerseText(
-      id: data.id.present ? data.id.value : this.id,
-      versionId: data.versionId.present ? data.versionId.value : this.versionId,
-      verseId: data.verseId.present ? data.verseId.value : this.verseId,
-      bookId: data.bookId.present ? data.bookId.value : this.bookId,
-      chapter: data.chapter.present ? data.chapter.value : this.chapter,
-      verse: data.verse.present ? data.verse.value : this.verse,
-      verseText: data.verseText.present ? data.verseText.value : this.verseText,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('LocalBibleVerseText(')
-          ..write('id: $id, ')
-          ..write('versionId: $versionId, ')
-          ..write('verseId: $verseId, ')
-          ..write('bookId: $bookId, ')
-          ..write('chapter: $chapter, ')
-          ..write('verse: $verse, ')
-          ..write('verseText: $verseText, ')
-          ..write('updatedAt: $updatedAt')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    versionId,
-    verseId,
-    bookId,
-    chapter,
-    verse,
-    verseText,
-    updatedAt,
-  );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is LocalBibleVerseText &&
-          other.id == this.id &&
-          other.versionId == this.versionId &&
-          other.verseId == this.verseId &&
-          other.bookId == this.bookId &&
-          other.chapter == this.chapter &&
-          other.verse == this.verse &&
-          other.verseText == this.verseText &&
-          other.updatedAt == this.updatedAt);
-}
-
-class LocalBibleVerseTextsCompanion
-    extends UpdateCompanion<LocalBibleVerseText> {
-  final Value<String> id;
-  final Value<String> versionId;
-  final Value<String> verseId;
-  final Value<String> bookId;
-  final Value<int> chapter;
-  final Value<int> verse;
-  final Value<String> verseText;
-  final Value<DateTime> updatedAt;
-  final Value<int> rowid;
-  const LocalBibleVerseTextsCompanion({
-    this.id = const Value.absent(),
-    this.versionId = const Value.absent(),
-    this.verseId = const Value.absent(),
-    this.bookId = const Value.absent(),
-    this.chapter = const Value.absent(),
-    this.verse = const Value.absent(),
-    this.verseText = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  LocalBibleVerseTextsCompanion.insert({
-    required String id,
-    required String versionId,
-    required String verseId,
-    required String bookId,
-    required int chapter,
-    required int verse,
-    required String verseText,
-    required DateTime updatedAt,
-    this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       versionId = Value(versionId),
-       verseId = Value(verseId),
-       bookId = Value(bookId),
-       chapter = Value(chapter),
-       verse = Value(verse),
-       verseText = Value(verseText),
-       updatedAt = Value(updatedAt);
-  static Insertable<LocalBibleVerseText> custom({
-    Expression<String>? id,
-    Expression<String>? versionId,
-    Expression<String>? verseId,
-    Expression<String>? bookId,
-    Expression<int>? chapter,
-    Expression<int>? verse,
-    Expression<String>? verseText,
-    Expression<DateTime>? updatedAt,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (versionId != null) 'version_id': versionId,
-      if (verseId != null) 'verse_id': verseId,
-      if (bookId != null) 'book_id': bookId,
-      if (chapter != null) 'chapter': chapter,
-      if (verse != null) 'verse': verse,
-      if (verseText != null) 'text': verseText,
-      if (updatedAt != null) 'updated_at': updatedAt,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  LocalBibleVerseTextsCompanion copyWith({
-    Value<String>? id,
-    Value<String>? versionId,
-    Value<String>? verseId,
-    Value<String>? bookId,
-    Value<int>? chapter,
-    Value<int>? verse,
-    Value<String>? verseText,
-    Value<DateTime>? updatedAt,
-    Value<int>? rowid,
-  }) {
-    return LocalBibleVerseTextsCompanion(
-      id: id ?? this.id,
-      versionId: versionId ?? this.versionId,
-      verseId: verseId ?? this.verseId,
-      bookId: bookId ?? this.bookId,
-      chapter: chapter ?? this.chapter,
-      verse: verse ?? this.verse,
-      verseText: verseText ?? this.verseText,
-      updatedAt: updatedAt ?? this.updatedAt,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
-    }
-    if (versionId.present) {
-      map['version_id'] = Variable<String>(versionId.value);
-    }
-    if (verseId.present) {
-      map['verse_id'] = Variable<String>(verseId.value);
-    }
-    if (bookId.present) {
-      map['book_id'] = Variable<String>(bookId.value);
-    }
-    if (chapter.present) {
-      map['chapter'] = Variable<int>(chapter.value);
-    }
-    if (verse.present) {
-      map['verse'] = Variable<int>(verse.value);
-    }
-    if (verseText.present) {
-      map['text'] = Variable<String>(verseText.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<DateTime>(updatedAt.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('LocalBibleVerseTextsCompanion(')
-          ..write('id: $id, ')
-          ..write('versionId: $versionId, ')
-          ..write('verseId: $verseId, ')
-          ..write('bookId: $bookId, ')
-          ..write('chapter: $chapter, ')
-          ..write('verse: $verse, ')
-          ..write('verseText: $verseText, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
 class $LocalSermonsTable extends LocalSermons
     with TableInfo<$LocalSermonsTable, LocalSermon> {
   @override
@@ -4236,6 +2019,287 @@ class LocalSermonReferencesCompanion
   }
 }
 
+class $LocalSermonProgressTable extends LocalSermonProgress
+    with TableInfo<$LocalSermonProgressTable, LocalSermonProgressEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalSermonProgressTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _sermonIdMeta = const VerificationMeta(
+    'sermonId',
+  );
+  @override
+  late final GeneratedColumn<String> sermonId = GeneratedColumn<String>(
+    'sermon_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionSecondsMeta = const VerificationMeta(
+    'positionSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> positionSeconds = GeneratedColumn<int>(
+    'position_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [sermonId, positionSeconds, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_sermon_progress';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LocalSermonProgressEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('sermon_id')) {
+      context.handle(
+        _sermonIdMeta,
+        sermonId.isAcceptableOrUnknown(data['sermon_id']!, _sermonIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sermonIdMeta);
+    }
+    if (data.containsKey('position_seconds')) {
+      context.handle(
+        _positionSecondsMeta,
+        positionSeconds.isAcceptableOrUnknown(
+          data['position_seconds']!,
+          _positionSecondsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_positionSecondsMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {sermonId};
+  @override
+  LocalSermonProgressEntry map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalSermonProgressEntry(
+      sermonId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sermon_id'],
+      )!,
+      positionSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position_seconds'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LocalSermonProgressTable createAlias(String alias) {
+    return $LocalSermonProgressTable(attachedDatabase, alias);
+  }
+}
+
+class LocalSermonProgressEntry extends DataClass
+    implements Insertable<LocalSermonProgressEntry> {
+  final String sermonId;
+  final int positionSeconds;
+  final DateTime updatedAt;
+  const LocalSermonProgressEntry({
+    required this.sermonId,
+    required this.positionSeconds,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['sermon_id'] = Variable<String>(sermonId);
+    map['position_seconds'] = Variable<int>(positionSeconds);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  LocalSermonProgressCompanion toCompanion(bool nullToAbsent) {
+    return LocalSermonProgressCompanion(
+      sermonId: Value(sermonId),
+      positionSeconds: Value(positionSeconds),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory LocalSermonProgressEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalSermonProgressEntry(
+      sermonId: serializer.fromJson<String>(json['sermonId']),
+      positionSeconds: serializer.fromJson<int>(json['positionSeconds']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'sermonId': serializer.toJson<String>(sermonId),
+      'positionSeconds': serializer.toJson<int>(positionSeconds),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  LocalSermonProgressEntry copyWith({
+    String? sermonId,
+    int? positionSeconds,
+    DateTime? updatedAt,
+  }) => LocalSermonProgressEntry(
+    sermonId: sermonId ?? this.sermonId,
+    positionSeconds: positionSeconds ?? this.positionSeconds,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  LocalSermonProgressEntry copyWithCompanion(
+    LocalSermonProgressCompanion data,
+  ) {
+    return LocalSermonProgressEntry(
+      sermonId: data.sermonId.present ? data.sermonId.value : this.sermonId,
+      positionSeconds: data.positionSeconds.present
+          ? data.positionSeconds.value
+          : this.positionSeconds,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalSermonProgressEntry(')
+          ..write('sermonId: $sermonId, ')
+          ..write('positionSeconds: $positionSeconds, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(sermonId, positionSeconds, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalSermonProgressEntry &&
+          other.sermonId == this.sermonId &&
+          other.positionSeconds == this.positionSeconds &&
+          other.updatedAt == this.updatedAt);
+}
+
+class LocalSermonProgressCompanion
+    extends UpdateCompanion<LocalSermonProgressEntry> {
+  final Value<String> sermonId;
+  final Value<int> positionSeconds;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const LocalSermonProgressCompanion({
+    this.sermonId = const Value.absent(),
+    this.positionSeconds = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalSermonProgressCompanion.insert({
+    required String sermonId,
+    required int positionSeconds,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : sermonId = Value(sermonId),
+       positionSeconds = Value(positionSeconds),
+       updatedAt = Value(updatedAt);
+  static Insertable<LocalSermonProgressEntry> custom({
+    Expression<String>? sermonId,
+    Expression<int>? positionSeconds,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (sermonId != null) 'sermon_id': sermonId,
+      if (positionSeconds != null) 'position_seconds': positionSeconds,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalSermonProgressCompanion copyWith({
+    Value<String>? sermonId,
+    Value<int>? positionSeconds,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return LocalSermonProgressCompanion(
+      sermonId: sermonId ?? this.sermonId,
+      positionSeconds: positionSeconds ?? this.positionSeconds,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (sermonId.present) {
+      map['sermon_id'] = Variable<String>(sermonId.value);
+    }
+    if (positionSeconds.present) {
+      map['position_seconds'] = Variable<int>(positionSeconds.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalSermonProgressCompanion(')
+          ..write('sermonId: $sermonId, ')
+          ..write('positionSeconds: $positionSeconds, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $LocalLifePostsTable extends LocalLifePosts
     with TableInfo<$LocalLifePostsTable, LocalLifePost> {
   @override
@@ -5090,9 +3154,6 @@ class $ReadingProgressTable extends ReadingProgress
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES local_bible_books (id)',
-    ),
   );
   static const VerificationMeta _chapterMeta = const VerificationMeta(
     'chapter',
@@ -6785,16 +4846,6 @@ class SyncQueueCompanion extends UpdateCompanion<SyncQueueData> {
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
-  late final $LocalBibleBooksTable localBibleBooks = $LocalBibleBooksTable(
-    this,
-  );
-  late final $LocalBibleTranslationsTable localBibleTranslations =
-      $LocalBibleTranslationsTable(this);
-  late final $LocalBibleVersesTable localBibleVerses = $LocalBibleVersesTable(
-    this,
-  );
-  late final $LocalBibleVerseTextsTable localBibleVerseTexts =
-      $LocalBibleVerseTextsTable(this);
   late final $LocalSermonsTable localSermons = $LocalSermonsTable(this);
   late final $LocalSermonTopicsTable localSermonTopics =
       $LocalSermonTopicsTable(this);
@@ -6802,6 +4853,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $LocalSermonOutlinesTable(this);
   late final $LocalSermonReferencesTable localSermonReferences =
       $LocalSermonReferencesTable(this);
+  late final $LocalSermonProgressTable localSermonProgress =
+      $LocalSermonProgressTable(this);
   late final $LocalLifePostsTable localLifePosts = $LocalLifePostsTable(this);
   late final $ReadingProgressTable readingProgress = $ReadingProgressTable(
     this,
@@ -6814,14 +4867,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
-    localBibleBooks,
-    localBibleTranslations,
-    localBibleVerses,
-    localBibleVerseTexts,
     localSermons,
     localSermonTopics,
     localSermonOutlines,
     localSermonReferences,
+    localSermonProgress,
     localLifePosts,
     readingProgress,
     studyNotes,
@@ -6830,1503 +4880,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   ];
 }
 
-typedef $$LocalBibleBooksTableCreateCompanionBuilder =
-    LocalBibleBooksCompanion Function({
-      required String id,
-      required String testament,
-      Value<String> category,
-      required String nameZh,
-      Value<String> nameZhHant,
-      required String nameEn,
-      Value<String> abbreviationZh,
-      Value<String> abbreviationZhHant,
-      Value<String> abbreviationEn,
-      required int chapterCount,
-      required int sortOrder,
-      required DateTime updatedAt,
-      Value<int> rowid,
-    });
-typedef $$LocalBibleBooksTableUpdateCompanionBuilder =
-    LocalBibleBooksCompanion Function({
-      Value<String> id,
-      Value<String> testament,
-      Value<String> category,
-      Value<String> nameZh,
-      Value<String> nameZhHant,
-      Value<String> nameEn,
-      Value<String> abbreviationZh,
-      Value<String> abbreviationZhHant,
-      Value<String> abbreviationEn,
-      Value<int> chapterCount,
-      Value<int> sortOrder,
-      Value<DateTime> updatedAt,
-      Value<int> rowid,
-    });
-
-final class $$LocalBibleBooksTableReferences
-    extends
-        BaseReferences<_$AppDatabase, $LocalBibleBooksTable, LocalBibleBook> {
-  $$LocalBibleBooksTableReferences(
-    super.$_db,
-    super.$_table,
-    super.$_typedResult,
-  );
-
-  static MultiTypedResultKey<$LocalBibleVersesTable, List<LocalBibleVerse>>
-  _localBibleVersesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.localBibleVerses,
-    aliasName: 'local_bible_books__id__local_bible_verses__book_id',
-  );
-
-  $$LocalBibleVersesTableProcessedTableManager get localBibleVersesRefs {
-    final manager = $$LocalBibleVersesTableTableManager(
-      $_db,
-      $_db.localBibleVerses,
-    ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(
-      _localBibleVersesRefsTable($_db),
-    );
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$ReadingProgressTable, List<ReadingProgressData>>
-  _readingProgressRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.readingProgress,
-    aliasName: 'local_bible_books__id__reading_progress__book_id',
-  );
-
-  $$ReadingProgressTableProcessedTableManager get readingProgressRefs {
-    final manager = $$ReadingProgressTableTableManager(
-      $_db,
-      $_db.readingProgress,
-    ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(
-      _readingProgressRefsTable($_db),
-    );
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-}
-
-class $$LocalBibleBooksTableFilterComposer
-    extends Composer<_$AppDatabase, $LocalBibleBooksTable> {
-  $$LocalBibleBooksTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get testament => $composableBuilder(
-    column: $table.testament,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get category => $composableBuilder(
-    column: $table.category,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get nameZh => $composableBuilder(
-    column: $table.nameZh,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get nameZhHant => $composableBuilder(
-    column: $table.nameZhHant,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get nameEn => $composableBuilder(
-    column: $table.nameEn,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get abbreviationZh => $composableBuilder(
-    column: $table.abbreviationZh,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get abbreviationZhHant => $composableBuilder(
-    column: $table.abbreviationZhHant,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get abbreviationEn => $composableBuilder(
-    column: $table.abbreviationEn,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get chapterCount => $composableBuilder(
-    column: $table.chapterCount,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get sortOrder => $composableBuilder(
-    column: $table.sortOrder,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  Expression<bool> localBibleVersesRefs(
-    Expression<bool> Function($$LocalBibleVersesTableFilterComposer f) f,
-  ) {
-    final $$LocalBibleVersesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.localBibleVerses,
-      getReferencedColumn: (t) => t.bookId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$LocalBibleVersesTableFilterComposer(
-            $db: $db,
-            $table: $db.localBibleVerses,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> readingProgressRefs(
-    Expression<bool> Function($$ReadingProgressTableFilterComposer f) f,
-  ) {
-    final $$ReadingProgressTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.readingProgress,
-      getReferencedColumn: (t) => t.bookId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ReadingProgressTableFilterComposer(
-            $db: $db,
-            $table: $db.readingProgress,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$LocalBibleBooksTableOrderingComposer
-    extends Composer<_$AppDatabase, $LocalBibleBooksTable> {
-  $$LocalBibleBooksTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get testament => $composableBuilder(
-    column: $table.testament,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get category => $composableBuilder(
-    column: $table.category,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get nameZh => $composableBuilder(
-    column: $table.nameZh,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get nameZhHant => $composableBuilder(
-    column: $table.nameZhHant,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get nameEn => $composableBuilder(
-    column: $table.nameEn,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get abbreviationZh => $composableBuilder(
-    column: $table.abbreviationZh,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get abbreviationZhHant => $composableBuilder(
-    column: $table.abbreviationZhHant,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get abbreviationEn => $composableBuilder(
-    column: $table.abbreviationEn,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get chapterCount => $composableBuilder(
-    column: $table.chapterCount,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get sortOrder => $composableBuilder(
-    column: $table.sortOrder,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $$LocalBibleBooksTableAnnotationComposer
-    extends Composer<_$AppDatabase, $LocalBibleBooksTable> {
-  $$LocalBibleBooksTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get testament =>
-      $composableBuilder(column: $table.testament, builder: (column) => column);
-
-  GeneratedColumn<String> get category =>
-      $composableBuilder(column: $table.category, builder: (column) => column);
-
-  GeneratedColumn<String> get nameZh =>
-      $composableBuilder(column: $table.nameZh, builder: (column) => column);
-
-  GeneratedColumn<String> get nameZhHant => $composableBuilder(
-    column: $table.nameZhHant,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get nameEn =>
-      $composableBuilder(column: $table.nameEn, builder: (column) => column);
-
-  GeneratedColumn<String> get abbreviationZh => $composableBuilder(
-    column: $table.abbreviationZh,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get abbreviationZhHant => $composableBuilder(
-    column: $table.abbreviationZhHant,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get abbreviationEn => $composableBuilder(
-    column: $table.abbreviationEn,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get chapterCount => $composableBuilder(
-    column: $table.chapterCount,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get sortOrder =>
-      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  Expression<T> localBibleVersesRefs<T extends Object>(
-    Expression<T> Function($$LocalBibleVersesTableAnnotationComposer a) f,
-  ) {
-    final $$LocalBibleVersesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.localBibleVerses,
-      getReferencedColumn: (t) => t.bookId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$LocalBibleVersesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.localBibleVerses,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<T> readingProgressRefs<T extends Object>(
-    Expression<T> Function($$ReadingProgressTableAnnotationComposer a) f,
-  ) {
-    final $$ReadingProgressTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.readingProgress,
-      getReferencedColumn: (t) => t.bookId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ReadingProgressTableAnnotationComposer(
-            $db: $db,
-            $table: $db.readingProgress,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$LocalBibleBooksTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $LocalBibleBooksTable,
-          LocalBibleBook,
-          $$LocalBibleBooksTableFilterComposer,
-          $$LocalBibleBooksTableOrderingComposer,
-          $$LocalBibleBooksTableAnnotationComposer,
-          $$LocalBibleBooksTableCreateCompanionBuilder,
-          $$LocalBibleBooksTableUpdateCompanionBuilder,
-          (LocalBibleBook, $$LocalBibleBooksTableReferences),
-          LocalBibleBook,
-          PrefetchHooks Function({
-            bool localBibleVersesRefs,
-            bool readingProgressRefs,
-          })
-        > {
-  $$LocalBibleBooksTableTableManager(
-    _$AppDatabase db,
-    $LocalBibleBooksTable table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$LocalBibleBooksTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$LocalBibleBooksTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$LocalBibleBooksTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> testament = const Value.absent(),
-                Value<String> category = const Value.absent(),
-                Value<String> nameZh = const Value.absent(),
-                Value<String> nameZhHant = const Value.absent(),
-                Value<String> nameEn = const Value.absent(),
-                Value<String> abbreviationZh = const Value.absent(),
-                Value<String> abbreviationZhHant = const Value.absent(),
-                Value<String> abbreviationEn = const Value.absent(),
-                Value<int> chapterCount = const Value.absent(),
-                Value<int> sortOrder = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalBibleBooksCompanion(
-                id: id,
-                testament: testament,
-                category: category,
-                nameZh: nameZh,
-                nameZhHant: nameZhHant,
-                nameEn: nameEn,
-                abbreviationZh: abbreviationZh,
-                abbreviationZhHant: abbreviationZhHant,
-                abbreviationEn: abbreviationEn,
-                chapterCount: chapterCount,
-                sortOrder: sortOrder,
-                updatedAt: updatedAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String testament,
-                Value<String> category = const Value.absent(),
-                required String nameZh,
-                Value<String> nameZhHant = const Value.absent(),
-                required String nameEn,
-                Value<String> abbreviationZh = const Value.absent(),
-                Value<String> abbreviationZhHant = const Value.absent(),
-                Value<String> abbreviationEn = const Value.absent(),
-                required int chapterCount,
-                required int sortOrder,
-                required DateTime updatedAt,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalBibleBooksCompanion.insert(
-                id: id,
-                testament: testament,
-                category: category,
-                nameZh: nameZh,
-                nameZhHant: nameZhHant,
-                nameEn: nameEn,
-                abbreviationZh: abbreviationZh,
-                abbreviationZhHant: abbreviationZhHant,
-                abbreviationEn: abbreviationEn,
-                chapterCount: chapterCount,
-                sortOrder: sortOrder,
-                updatedAt: updatedAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$LocalBibleBooksTable, LocalBibleBook>(table),
-                  $$LocalBibleBooksTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback:
-              ({localBibleVersesRefs = false, readingProgressRefs = false}) {
-                return PrefetchHooks(
-                  db: db,
-                  explicitlyWatchedTables: [
-                    if (localBibleVersesRefs) db.localBibleVerses,
-                    if (readingProgressRefs) db.readingProgress,
-                  ],
-                  addJoins: null,
-                  getPrefetchedDataCallback: (items) async {
-                    return [
-                      if (localBibleVersesRefs)
-                        await $_getPrefetchedData<
-                          LocalBibleBook,
-                          $LocalBibleBooksTable,
-                          LocalBibleVerse
-                        >(
-                          currentTable: table,
-                          referencedTable: $$LocalBibleBooksTableReferences
-                              ._localBibleVersesRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$LocalBibleBooksTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).localBibleVersesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.bookId == item.id,
-                              ),
-                          typedResults: items,
-                        ),
-                      if (readingProgressRefs)
-                        await $_getPrefetchedData<
-                          LocalBibleBook,
-                          $LocalBibleBooksTable,
-                          ReadingProgressData
-                        >(
-                          currentTable: table,
-                          referencedTable: $$LocalBibleBooksTableReferences
-                              ._readingProgressRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$LocalBibleBooksTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).readingProgressRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.bookId == item.id,
-                              ),
-                          typedResults: items,
-                        ),
-                    ];
-                  },
-                );
-              },
-        ),
-      );
-}
-
-typedef $$LocalBibleBooksTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $LocalBibleBooksTable,
-      LocalBibleBook,
-      $$LocalBibleBooksTableFilterComposer,
-      $$LocalBibleBooksTableOrderingComposer,
-      $$LocalBibleBooksTableAnnotationComposer,
-      $$LocalBibleBooksTableCreateCompanionBuilder,
-      $$LocalBibleBooksTableUpdateCompanionBuilder,
-      (LocalBibleBook, $$LocalBibleBooksTableReferences),
-      LocalBibleBook,
-      PrefetchHooks Function({
-        bool localBibleVersesRefs,
-        bool readingProgressRefs,
-      })
-    >;
-typedef $$LocalBibleTranslationsTableCreateCompanionBuilder =
-    LocalBibleTranslationsCompanion Function({
-      required String id,
-      required String localeCode,
-      required String name,
-      required String abbreviation,
-      required String copyrightStatus,
-      required String sourceUrl,
-      required DateTime updatedAt,
-      Value<int> rowid,
-    });
-typedef $$LocalBibleTranslationsTableUpdateCompanionBuilder =
-    LocalBibleTranslationsCompanion Function({
-      Value<String> id,
-      Value<String> localeCode,
-      Value<String> name,
-      Value<String> abbreviation,
-      Value<String> copyrightStatus,
-      Value<String> sourceUrl,
-      Value<DateTime> updatedAt,
-      Value<int> rowid,
-    });
-
-class $$LocalBibleTranslationsTableFilterComposer
-    extends Composer<_$AppDatabase, $LocalBibleTranslationsTable> {
-  $$LocalBibleTranslationsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get localeCode => $composableBuilder(
-    column: $table.localeCode,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get abbreviation => $composableBuilder(
-    column: $table.abbreviation,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get copyrightStatus => $composableBuilder(
-    column: $table.copyrightStatus,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get sourceUrl => $composableBuilder(
-    column: $table.sourceUrl,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $$LocalBibleTranslationsTableOrderingComposer
-    extends Composer<_$AppDatabase, $LocalBibleTranslationsTable> {
-  $$LocalBibleTranslationsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get localeCode => $composableBuilder(
-    column: $table.localeCode,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get abbreviation => $composableBuilder(
-    column: $table.abbreviation,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get copyrightStatus => $composableBuilder(
-    column: $table.copyrightStatus,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get sourceUrl => $composableBuilder(
-    column: $table.sourceUrl,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $$LocalBibleTranslationsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $LocalBibleTranslationsTable> {
-  $$LocalBibleTranslationsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get localeCode => $composableBuilder(
-    column: $table.localeCode,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
-
-  GeneratedColumn<String> get abbreviation => $composableBuilder(
-    column: $table.abbreviation,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get copyrightStatus => $composableBuilder(
-    column: $table.copyrightStatus,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get sourceUrl =>
-      $composableBuilder(column: $table.sourceUrl, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-}
-
-class $$LocalBibleTranslationsTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $LocalBibleTranslationsTable,
-          LocalBibleTranslation,
-          $$LocalBibleTranslationsTableFilterComposer,
-          $$LocalBibleTranslationsTableOrderingComposer,
-          $$LocalBibleTranslationsTableAnnotationComposer,
-          $$LocalBibleTranslationsTableCreateCompanionBuilder,
-          $$LocalBibleTranslationsTableUpdateCompanionBuilder,
-          (
-            LocalBibleTranslation,
-            BaseReferences<
-              _$AppDatabase,
-              $LocalBibleTranslationsTable,
-              LocalBibleTranslation
-            >,
-          ),
-          LocalBibleTranslation,
-          PrefetchHooks Function()
-        > {
-  $$LocalBibleTranslationsTableTableManager(
-    _$AppDatabase db,
-    $LocalBibleTranslationsTable table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$LocalBibleTranslationsTableFilterComposer(
-                $db: db,
-                $table: table,
-              ),
-          createOrderingComposer: () =>
-              $$LocalBibleTranslationsTableOrderingComposer(
-                $db: db,
-                $table: table,
-              ),
-          createComputedFieldComposer: () =>
-              $$LocalBibleTranslationsTableAnnotationComposer(
-                $db: db,
-                $table: table,
-              ),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> localeCode = const Value.absent(),
-                Value<String> name = const Value.absent(),
-                Value<String> abbreviation = const Value.absent(),
-                Value<String> copyrightStatus = const Value.absent(),
-                Value<String> sourceUrl = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalBibleTranslationsCompanion(
-                id: id,
-                localeCode: localeCode,
-                name: name,
-                abbreviation: abbreviation,
-                copyrightStatus: copyrightStatus,
-                sourceUrl: sourceUrl,
-                updatedAt: updatedAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String localeCode,
-                required String name,
-                required String abbreviation,
-                required String copyrightStatus,
-                required String sourceUrl,
-                required DateTime updatedAt,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalBibleTranslationsCompanion.insert(
-                id: id,
-                localeCode: localeCode,
-                name: name,
-                abbreviation: abbreviation,
-                copyrightStatus: copyrightStatus,
-                sourceUrl: sourceUrl,
-                updatedAt: updatedAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<
-                    $LocalBibleTranslationsTable,
-                    LocalBibleTranslation
-                  >(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $LocalBibleTranslationsTable,
-                    LocalBibleTranslation
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $$LocalBibleTranslationsTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $LocalBibleTranslationsTable,
-      LocalBibleTranslation,
-      $$LocalBibleTranslationsTableFilterComposer,
-      $$LocalBibleTranslationsTableOrderingComposer,
-      $$LocalBibleTranslationsTableAnnotationComposer,
-      $$LocalBibleTranslationsTableCreateCompanionBuilder,
-      $$LocalBibleTranslationsTableUpdateCompanionBuilder,
-      (
-        LocalBibleTranslation,
-        BaseReferences<
-          _$AppDatabase,
-          $LocalBibleTranslationsTable,
-          LocalBibleTranslation
-        >,
-      ),
-      LocalBibleTranslation,
-      PrefetchHooks Function()
-    >;
-typedef $$LocalBibleVersesTableCreateCompanionBuilder =
-    LocalBibleVersesCompanion Function({
-      required String id,
-      required String bookId,
-      required int chapter,
-      required int verse,
-      required String textZh,
-      Value<String?> textEn,
-      Value<bool> hasLexicon,
-      required DateTime updatedAt,
-      Value<int> rowid,
-    });
-typedef $$LocalBibleVersesTableUpdateCompanionBuilder =
-    LocalBibleVersesCompanion Function({
-      Value<String> id,
-      Value<String> bookId,
-      Value<int> chapter,
-      Value<int> verse,
-      Value<String> textZh,
-      Value<String?> textEn,
-      Value<bool> hasLexicon,
-      Value<DateTime> updatedAt,
-      Value<int> rowid,
-    });
-
-final class $$LocalBibleVersesTableReferences
-    extends
-        BaseReferences<_$AppDatabase, $LocalBibleVersesTable, LocalBibleVerse> {
-  $$LocalBibleVersesTableReferences(
-    super.$_db,
-    super.$_table,
-    super.$_typedResult,
-  );
-
-  static $LocalBibleBooksTable _bookIdTable(_$AppDatabase db) => db
-      .localBibleBooks
-      .createAlias('local_bible_verses__book_id__local_bible_books__id');
-
-  $$LocalBibleBooksTableProcessedTableManager get bookId {
-    final $_column = $_itemColumn<String>('book_id')!;
-
-    final manager = $$LocalBibleBooksTableTableManager(
-      $_db,
-      $_db.localBibleBooks,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_bookIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-}
-
-class $$LocalBibleVersesTableFilterComposer
-    extends Composer<_$AppDatabase, $LocalBibleVersesTable> {
-  $$LocalBibleVersesTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get chapter => $composableBuilder(
-    column: $table.chapter,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get verse => $composableBuilder(
-    column: $table.verse,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get textZh => $composableBuilder(
-    column: $table.textZh,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get textEn => $composableBuilder(
-    column: $table.textEn,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get hasLexicon => $composableBuilder(
-    column: $table.hasLexicon,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  $$LocalBibleBooksTableFilterComposer get bookId {
-    final $$LocalBibleBooksTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.bookId,
-      referencedTable: $db.localBibleBooks,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$LocalBibleBooksTableFilterComposer(
-            $db: $db,
-            $table: $db.localBibleBooks,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$LocalBibleVersesTableOrderingComposer
-    extends Composer<_$AppDatabase, $LocalBibleVersesTable> {
-  $$LocalBibleVersesTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get chapter => $composableBuilder(
-    column: $table.chapter,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get verse => $composableBuilder(
-    column: $table.verse,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get textZh => $composableBuilder(
-    column: $table.textZh,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get textEn => $composableBuilder(
-    column: $table.textEn,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get hasLexicon => $composableBuilder(
-    column: $table.hasLexicon,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  $$LocalBibleBooksTableOrderingComposer get bookId {
-    final $$LocalBibleBooksTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.bookId,
-      referencedTable: $db.localBibleBooks,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$LocalBibleBooksTableOrderingComposer(
-            $db: $db,
-            $table: $db.localBibleBooks,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$LocalBibleVersesTableAnnotationComposer
-    extends Composer<_$AppDatabase, $LocalBibleVersesTable> {
-  $$LocalBibleVersesTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<int> get chapter =>
-      $composableBuilder(column: $table.chapter, builder: (column) => column);
-
-  GeneratedColumn<int> get verse =>
-      $composableBuilder(column: $table.verse, builder: (column) => column);
-
-  GeneratedColumn<String> get textZh =>
-      $composableBuilder(column: $table.textZh, builder: (column) => column);
-
-  GeneratedColumn<String> get textEn =>
-      $composableBuilder(column: $table.textEn, builder: (column) => column);
-
-  GeneratedColumn<bool> get hasLexicon => $composableBuilder(
-    column: $table.hasLexicon,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<DateTime> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  $$LocalBibleBooksTableAnnotationComposer get bookId {
-    final $$LocalBibleBooksTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.bookId,
-      referencedTable: $db.localBibleBooks,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$LocalBibleBooksTableAnnotationComposer(
-            $db: $db,
-            $table: $db.localBibleBooks,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$LocalBibleVersesTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $LocalBibleVersesTable,
-          LocalBibleVerse,
-          $$LocalBibleVersesTableFilterComposer,
-          $$LocalBibleVersesTableOrderingComposer,
-          $$LocalBibleVersesTableAnnotationComposer,
-          $$LocalBibleVersesTableCreateCompanionBuilder,
-          $$LocalBibleVersesTableUpdateCompanionBuilder,
-          (LocalBibleVerse, $$LocalBibleVersesTableReferences),
-          LocalBibleVerse,
-          PrefetchHooks Function({bool bookId})
-        > {
-  $$LocalBibleVersesTableTableManager(
-    _$AppDatabase db,
-    $LocalBibleVersesTable table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$LocalBibleVersesTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$LocalBibleVersesTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$LocalBibleVersesTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> bookId = const Value.absent(),
-                Value<int> chapter = const Value.absent(),
-                Value<int> verse = const Value.absent(),
-                Value<String> textZh = const Value.absent(),
-                Value<String?> textEn = const Value.absent(),
-                Value<bool> hasLexicon = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalBibleVersesCompanion(
-                id: id,
-                bookId: bookId,
-                chapter: chapter,
-                verse: verse,
-                textZh: textZh,
-                textEn: textEn,
-                hasLexicon: hasLexicon,
-                updatedAt: updatedAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String bookId,
-                required int chapter,
-                required int verse,
-                required String textZh,
-                Value<String?> textEn = const Value.absent(),
-                Value<bool> hasLexicon = const Value.absent(),
-                required DateTime updatedAt,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalBibleVersesCompanion.insert(
-                id: id,
-                bookId: bookId,
-                chapter: chapter,
-                verse: verse,
-                textZh: textZh,
-                textEn: textEn,
-                hasLexicon: hasLexicon,
-                updatedAt: updatedAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$LocalBibleVersesTable, LocalBibleVerse>(table),
-                  $$LocalBibleVersesTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: ({bookId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (bookId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.bookId,
-                        referencedTable: $$LocalBibleVersesTableReferences
-                            ._bookIdTable(db),
-                        referencedColumn: $$LocalBibleVersesTableReferences
-                            ._bookIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-
-                    return state;
-                  },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $$LocalBibleVersesTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $LocalBibleVersesTable,
-      LocalBibleVerse,
-      $$LocalBibleVersesTableFilterComposer,
-      $$LocalBibleVersesTableOrderingComposer,
-      $$LocalBibleVersesTableAnnotationComposer,
-      $$LocalBibleVersesTableCreateCompanionBuilder,
-      $$LocalBibleVersesTableUpdateCompanionBuilder,
-      (LocalBibleVerse, $$LocalBibleVersesTableReferences),
-      LocalBibleVerse,
-      PrefetchHooks Function({bool bookId})
-    >;
-typedef $$LocalBibleVerseTextsTableCreateCompanionBuilder =
-    LocalBibleVerseTextsCompanion Function({
-      required String id,
-      required String versionId,
-      required String verseId,
-      required String bookId,
-      required int chapter,
-      required int verse,
-      required String verseText,
-      required DateTime updatedAt,
-      Value<int> rowid,
-    });
-typedef $$LocalBibleVerseTextsTableUpdateCompanionBuilder =
-    LocalBibleVerseTextsCompanion Function({
-      Value<String> id,
-      Value<String> versionId,
-      Value<String> verseId,
-      Value<String> bookId,
-      Value<int> chapter,
-      Value<int> verse,
-      Value<String> verseText,
-      Value<DateTime> updatedAt,
-      Value<int> rowid,
-    });
-
-class $$LocalBibleVerseTextsTableFilterComposer
-    extends Composer<_$AppDatabase, $LocalBibleVerseTextsTable> {
-  $$LocalBibleVerseTextsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get versionId => $composableBuilder(
-    column: $table.versionId,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get verseId => $composableBuilder(
-    column: $table.verseId,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get bookId => $composableBuilder(
-    column: $table.bookId,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get chapter => $composableBuilder(
-    column: $table.chapter,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get verse => $composableBuilder(
-    column: $table.verse,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get verseText => $composableBuilder(
-    column: $table.verseText,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $$LocalBibleVerseTextsTableOrderingComposer
-    extends Composer<_$AppDatabase, $LocalBibleVerseTextsTable> {
-  $$LocalBibleVerseTextsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get versionId => $composableBuilder(
-    column: $table.versionId,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get verseId => $composableBuilder(
-    column: $table.verseId,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get bookId => $composableBuilder(
-    column: $table.bookId,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get chapter => $composableBuilder(
-    column: $table.chapter,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get verse => $composableBuilder(
-    column: $table.verse,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get verseText => $composableBuilder(
-    column: $table.verseText,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $$LocalBibleVerseTextsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $LocalBibleVerseTextsTable> {
-  $$LocalBibleVerseTextsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get versionId =>
-      $composableBuilder(column: $table.versionId, builder: (column) => column);
-
-  GeneratedColumn<String> get verseId =>
-      $composableBuilder(column: $table.verseId, builder: (column) => column);
-
-  GeneratedColumn<String> get bookId =>
-      $composableBuilder(column: $table.bookId, builder: (column) => column);
-
-  GeneratedColumn<int> get chapter =>
-      $composableBuilder(column: $table.chapter, builder: (column) => column);
-
-  GeneratedColumn<int> get verse =>
-      $composableBuilder(column: $table.verse, builder: (column) => column);
-
-  GeneratedColumn<String> get verseText =>
-      $composableBuilder(column: $table.verseText, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-}
-
-class $$LocalBibleVerseTextsTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $LocalBibleVerseTextsTable,
-          LocalBibleVerseText,
-          $$LocalBibleVerseTextsTableFilterComposer,
-          $$LocalBibleVerseTextsTableOrderingComposer,
-          $$LocalBibleVerseTextsTableAnnotationComposer,
-          $$LocalBibleVerseTextsTableCreateCompanionBuilder,
-          $$LocalBibleVerseTextsTableUpdateCompanionBuilder,
-          (
-            LocalBibleVerseText,
-            BaseReferences<
-              _$AppDatabase,
-              $LocalBibleVerseTextsTable,
-              LocalBibleVerseText
-            >,
-          ),
-          LocalBibleVerseText,
-          PrefetchHooks Function()
-        > {
-  $$LocalBibleVerseTextsTableTableManager(
-    _$AppDatabase db,
-    $LocalBibleVerseTextsTable table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$LocalBibleVerseTextsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$LocalBibleVerseTextsTableOrderingComposer(
-                $db: db,
-                $table: table,
-              ),
-          createComputedFieldComposer: () =>
-              $$LocalBibleVerseTextsTableAnnotationComposer(
-                $db: db,
-                $table: table,
-              ),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> versionId = const Value.absent(),
-                Value<String> verseId = const Value.absent(),
-                Value<String> bookId = const Value.absent(),
-                Value<int> chapter = const Value.absent(),
-                Value<int> verse = const Value.absent(),
-                Value<String> verseText = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => LocalBibleVerseTextsCompanion(
-                id: id,
-                versionId: versionId,
-                verseId: verseId,
-                bookId: bookId,
-                chapter: chapter,
-                verse: verse,
-                verseText: verseText,
-                updatedAt: updatedAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String versionId,
-                required String verseId,
-                required String bookId,
-                required int chapter,
-                required int verse,
-                required String verseText,
-                required DateTime updatedAt,
-                Value<int> rowid = const Value.absent(),
-              }) => LocalBibleVerseTextsCompanion.insert(
-                id: id,
-                versionId: versionId,
-                verseId: verseId,
-                bookId: bookId,
-                chapter: chapter,
-                verse: verse,
-                verseText: verseText,
-                updatedAt: updatedAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$LocalBibleVerseTextsTable, LocalBibleVerseText>(
-                    table,
-                  ),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $LocalBibleVerseTextsTable,
-                    LocalBibleVerseText
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $$LocalBibleVerseTextsTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $LocalBibleVerseTextsTable,
-      LocalBibleVerseText,
-      $$LocalBibleVerseTextsTableFilterComposer,
-      $$LocalBibleVerseTextsTableOrderingComposer,
-      $$LocalBibleVerseTextsTableAnnotationComposer,
-      $$LocalBibleVerseTextsTableCreateCompanionBuilder,
-      $$LocalBibleVerseTextsTableUpdateCompanionBuilder,
-      (
-        LocalBibleVerseText,
-        BaseReferences<
-          _$AppDatabase,
-          $LocalBibleVerseTextsTable,
-          LocalBibleVerseText
-        >,
-      ),
-      LocalBibleVerseText,
-      PrefetchHooks Function()
-    >;
 typedef $$LocalSermonsTableCreateCompanionBuilder =
     LocalSermonsCompanion Function({
       required String id,
@@ -10058,6 +6611,198 @@ typedef $$LocalSermonReferencesTableProcessedTableManager =
       LocalSermonReference,
       PrefetchHooks Function({bool sermonId})
     >;
+typedef $$LocalSermonProgressTableCreateCompanionBuilder =
+    LocalSermonProgressCompanion Function({
+      required String sermonId,
+      required int positionSeconds,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$LocalSermonProgressTableUpdateCompanionBuilder =
+    LocalSermonProgressCompanion Function({
+      Value<String> sermonId,
+      Value<int> positionSeconds,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$LocalSermonProgressTableFilterComposer
+    extends Composer<_$AppDatabase, $LocalSermonProgressTable> {
+  $$LocalSermonProgressTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get sermonId => $composableBuilder(
+    column: $table.sermonId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get positionSeconds => $composableBuilder(
+    column: $table.positionSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LocalSermonProgressTableOrderingComposer
+    extends Composer<_$AppDatabase, $LocalSermonProgressTable> {
+  $$LocalSermonProgressTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get sermonId => $composableBuilder(
+    column: $table.sermonId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get positionSeconds => $composableBuilder(
+    column: $table.positionSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LocalSermonProgressTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LocalSermonProgressTable> {
+  $$LocalSermonProgressTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get sermonId =>
+      $composableBuilder(column: $table.sermonId, builder: (column) => column);
+
+  GeneratedColumn<int> get positionSeconds => $composableBuilder(
+    column: $table.positionSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$LocalSermonProgressTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LocalSermonProgressTable,
+          LocalSermonProgressEntry,
+          $$LocalSermonProgressTableFilterComposer,
+          $$LocalSermonProgressTableOrderingComposer,
+          $$LocalSermonProgressTableAnnotationComposer,
+          $$LocalSermonProgressTableCreateCompanionBuilder,
+          $$LocalSermonProgressTableUpdateCompanionBuilder,
+          (
+            LocalSermonProgressEntry,
+            BaseReferences<
+              _$AppDatabase,
+              $LocalSermonProgressTable,
+              LocalSermonProgressEntry
+            >,
+          ),
+          LocalSermonProgressEntry,
+          PrefetchHooks Function()
+        > {
+  $$LocalSermonProgressTableTableManager(
+    _$AppDatabase db,
+    $LocalSermonProgressTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LocalSermonProgressTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LocalSermonProgressTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$LocalSermonProgressTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> sermonId = const Value.absent(),
+                Value<int> positionSeconds = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LocalSermonProgressCompanion(
+                sermonId: sermonId,
+                positionSeconds: positionSeconds,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String sermonId,
+                required int positionSeconds,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => LocalSermonProgressCompanion.insert(
+                sermonId: sermonId,
+                positionSeconds: positionSeconds,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $LocalSermonProgressTable,
+                    LocalSermonProgressEntry
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $LocalSermonProgressTable,
+                    LocalSermonProgressEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LocalSermonProgressTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LocalSermonProgressTable,
+      LocalSermonProgressEntry,
+      $$LocalSermonProgressTableFilterComposer,
+      $$LocalSermonProgressTableOrderingComposer,
+      $$LocalSermonProgressTableAnnotationComposer,
+      $$LocalSermonProgressTableCreateCompanionBuilder,
+      $$LocalSermonProgressTableUpdateCompanionBuilder,
+      (
+        LocalSermonProgressEntry,
+        BaseReferences<
+          _$AppDatabase,
+          $LocalSermonProgressTable,
+          LocalSermonProgressEntry
+        >,
+      ),
+      LocalSermonProgressEntry,
+      PrefetchHooks Function()
+    >;
 typedef $$LocalLifePostsTableCreateCompanionBuilder =
     LocalLifePostsCompanion Function({
       required String id,
@@ -10480,38 +7225,6 @@ typedef $$ReadingProgressTableUpdateCompanionBuilder =
       Value<int> rowid,
     });
 
-final class $$ReadingProgressTableReferences
-    extends
-        BaseReferences<
-          _$AppDatabase,
-          $ReadingProgressTable,
-          ReadingProgressData
-        > {
-  $$ReadingProgressTableReferences(
-    super.$_db,
-    super.$_table,
-    super.$_typedResult,
-  );
-
-  static $LocalBibleBooksTable _bookIdTable(_$AppDatabase db) => db
-      .localBibleBooks
-      .createAlias('reading_progress__book_id__local_bible_books__id');
-
-  $$LocalBibleBooksTableProcessedTableManager get bookId {
-    final $_column = $_itemColumn<String>('book_id')!;
-
-    final manager = $$LocalBibleBooksTableTableManager(
-      $_db,
-      $_db.localBibleBooks,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_bookIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-}
-
 class $$ReadingProgressTableFilterComposer
     extends Composer<_$AppDatabase, $ReadingProgressTable> {
   $$ReadingProgressTableFilterComposer({
@@ -10523,6 +7236,11 @@ class $$ReadingProgressTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bookId => $composableBuilder(
+    column: $table.bookId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10540,29 +7258,6 @@ class $$ReadingProgressTableFilterComposer
     column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
-
-  $$LocalBibleBooksTableFilterComposer get bookId {
-    final $$LocalBibleBooksTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.bookId,
-      referencedTable: $db.localBibleBooks,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$LocalBibleBooksTableFilterComposer(
-            $db: $db,
-            $table: $db.localBibleBooks,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
 }
 
 class $$ReadingProgressTableOrderingComposer
@@ -10576,6 +7271,11 @@ class $$ReadingProgressTableOrderingComposer
   });
   ColumnOrderings<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bookId => $composableBuilder(
+    column: $table.bookId,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -10593,29 +7293,6 @@ class $$ReadingProgressTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
-
-  $$LocalBibleBooksTableOrderingComposer get bookId {
-    final $$LocalBibleBooksTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.bookId,
-      referencedTable: $db.localBibleBooks,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$LocalBibleBooksTableOrderingComposer(
-            $db: $db,
-            $table: $db.localBibleBooks,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
 }
 
 class $$ReadingProgressTableAnnotationComposer
@@ -10630,6 +7307,9 @@ class $$ReadingProgressTableAnnotationComposer
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
+  GeneratedColumn<String> get bookId =>
+      $composableBuilder(column: $table.bookId, builder: (column) => column);
+
   GeneratedColumn<int> get chapter =>
       $composableBuilder(column: $table.chapter, builder: (column) => column);
 
@@ -10638,29 +7318,6 @@ class $$ReadingProgressTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  $$LocalBibleBooksTableAnnotationComposer get bookId {
-    final $$LocalBibleBooksTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.bookId,
-      referencedTable: $db.localBibleBooks,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$LocalBibleBooksTableAnnotationComposer(
-            $db: $db,
-            $table: $db.localBibleBooks,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
 }
 
 class $$ReadingProgressTableTableManager
@@ -10674,9 +7331,16 @@ class $$ReadingProgressTableTableManager
           $$ReadingProgressTableAnnotationComposer,
           $$ReadingProgressTableCreateCompanionBuilder,
           $$ReadingProgressTableUpdateCompanionBuilder,
-          (ReadingProgressData, $$ReadingProgressTableReferences),
+          (
+            ReadingProgressData,
+            BaseReferences<
+              _$AppDatabase,
+              $ReadingProgressTable,
+              ReadingProgressData
+            >,
+          ),
           ReadingProgressData,
-          PrefetchHooks Function({bool bookId})
+          PrefetchHooks Function()
         > {
   $$ReadingProgressTableTableManager(
     _$AppDatabase db,
@@ -10729,49 +7393,15 @@ class $$ReadingProgressTableTableManager
                   e.readTable<$ReadingProgressTable, ReadingProgressData>(
                     table,
                   ),
-                  $$ReadingProgressTableReferences(db, table, e),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ReadingProgressTable,
+                    ReadingProgressData
+                  >(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({bookId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (bookId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.bookId,
-                        referencedTable: $$ReadingProgressTableReferences
-                            ._bookIdTable(db),
-                        referencedColumn: $$ReadingProgressTableReferences
-                            ._bookIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-
-                    return state;
-                  },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
+          prefetchHooksCallback: null,
         ),
       );
 }
@@ -10786,9 +7416,16 @@ typedef $$ReadingProgressTableProcessedTableManager =
       $$ReadingProgressTableAnnotationComposer,
       $$ReadingProgressTableCreateCompanionBuilder,
       $$ReadingProgressTableUpdateCompanionBuilder,
-      (ReadingProgressData, $$ReadingProgressTableReferences),
+      (
+        ReadingProgressData,
+        BaseReferences<
+          _$AppDatabase,
+          $ReadingProgressTable,
+          ReadingProgressData
+        >,
+      ),
       ReadingProgressData,
-      PrefetchHooks Function({bool bookId})
+      PrefetchHooks Function()
     >;
 typedef $$StudyNotesTableCreateCompanionBuilder = StudyNotesCompanion Function({
   required String id,
@@ -11517,17 +8154,6 @@ typedef $$SyncQueueTableProcessedTableManager =
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
-  $$LocalBibleBooksTableTableManager get localBibleBooks =>
-      $$LocalBibleBooksTableTableManager(_db, _db.localBibleBooks);
-  $$LocalBibleTranslationsTableTableManager get localBibleTranslations =>
-      $$LocalBibleTranslationsTableTableManager(
-        _db,
-        _db.localBibleTranslations,
-      );
-  $$LocalBibleVersesTableTableManager get localBibleVerses =>
-      $$LocalBibleVersesTableTableManager(_db, _db.localBibleVerses);
-  $$LocalBibleVerseTextsTableTableManager get localBibleVerseTexts =>
-      $$LocalBibleVerseTextsTableTableManager(_db, _db.localBibleVerseTexts);
   $$LocalSermonsTableTableManager get localSermons =>
       $$LocalSermonsTableTableManager(_db, _db.localSermons);
   $$LocalSermonTopicsTableTableManager get localSermonTopics =>
@@ -11536,6 +8162,8 @@ class $AppDatabaseManager {
       $$LocalSermonOutlinesTableTableManager(_db, _db.localSermonOutlines);
   $$LocalSermonReferencesTableTableManager get localSermonReferences =>
       $$LocalSermonReferencesTableTableManager(_db, _db.localSermonReferences);
+  $$LocalSermonProgressTableTableManager get localSermonProgress =>
+      $$LocalSermonProgressTableTableManager(_db, _db.localSermonProgress);
   $$LocalLifePostsTableTableManager get localLifePosts =>
       $$LocalLifePostsTableTableManager(_db, _db.localLifePosts);
   $$ReadingProgressTableTableManager get readingProgress =>

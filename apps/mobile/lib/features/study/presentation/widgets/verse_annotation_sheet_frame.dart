@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/md3_expressive.dart';
 import 'verse_annotation_header.dart';
 
 class VerseAnnotationSheetFrame extends StatelessWidget {
@@ -56,10 +57,16 @@ class VerseAnnotationSheetFrame extends StatelessWidget {
                     onOpenLexicon: onOpenLexicon,
                   ),
                   const SizedBox(height: 12),
-                  TabBar(
-                    tabs: [
-                      Tab(text: l10n.verseNotesMyNotesTab),
-                      Tab(text: l10n.verseNotesChurchNotesTab),
+                  Md3ExpressiveBentoTabControllerBar(
+                    items: [
+                      Md3ExpressiveBentoTabItem(
+                        value: 0,
+                        label: l10n.verseNotesMyNotesTab,
+                      ),
+                      Md3ExpressiveBentoTabItem(
+                        value: 1,
+                        label: l10n.verseNotesChurchNotesTab,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),

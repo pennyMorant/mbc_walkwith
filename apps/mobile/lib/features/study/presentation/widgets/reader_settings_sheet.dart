@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../reader_assist_settings_provider.dart';
 
-class ReaderSettingsSheet extends StatefulWidget {
+class ReaderSettingsSheet extends ConsumerStatefulWidget {
   const ReaderSettingsSheet({
     super.key,
     required this.readerScale,
@@ -13,10 +15,11 @@ class ReaderSettingsSheet extends StatefulWidget {
   final ValueChanged<double> onReaderScaleChanged;
 
   @override
-  State<ReaderSettingsSheet> createState() => _ReaderSettingsSheetState();
+  ConsumerState<ReaderSettingsSheet> createState() =>
+      _ReaderSettingsSheetState();
 }
 
-class _ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
+class _ReaderSettingsSheetState extends ConsumerState<ReaderSettingsSheet> {
   late double _readerScale;
 
   @override
@@ -28,6 +31,7 @@ class _ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final assistSettings = ref.watch(readerAssistSettingsProvider);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
@@ -61,6 +65,19 @@ class _ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 8),
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            secondary: const Icon(Icons.translate_rounded),
+            title: Text(l10n.bibleHebrewParallelTitle),
+            subtitle: Text(l10n.bibleHebrewParallelSubtitle),
+            value: assistSettings.showHebrewParallel,
+            onChanged: (enabled) {
+              ref
+                  .read(readerAssistSettingsProvider.notifier)
+                  .updateHebrewParallel(enabled);
+            },
           ),
           const SizedBox(height: 8),
         ],

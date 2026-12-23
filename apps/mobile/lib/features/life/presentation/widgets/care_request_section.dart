@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/app_skeleton.dart';
 import '../../data/care_repository.dart';
 import '../../domain/care_request.dart';
 import 'care_request_card.dart';
@@ -21,9 +22,9 @@ class CareRequestSection extends ConsumerWidget {
     );
 
     if (requestsAsync.isLoading) {
-      return const Padding(
+      return const AppSkeletonCardList(
+        itemCount: 2,
         padding: EdgeInsets.fromLTRB(20, 0, 20, 16),
-        child: LinearProgressIndicator(),
       );
     }
 

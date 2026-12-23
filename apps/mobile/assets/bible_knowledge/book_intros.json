@@ -1,0 +1,398 @@
+{
+  "gen": {
+    "zh_Hans": "记载神创造天地万物、人类堕落与应许，以及亚伯拉罕等先祖信心的起头。",
+    "zh_Hant": "記載神創造天地萬物、人類墮落與應許，以及亞伯拉罕等先祖信心的起頭。",
+    "en": "Records God's creation of the world, humanity's fall, and the covenant beginnings with Abraham's family.",
+    "es": "Relata la creación del mundo, la caída humana y el inicio del pacto con los patriarcas."
+  },
+  "exo": {
+    "zh_Hans": "记述神借摩西领以色列人出埃及为奴之地，在西奈山立约并建造会幕。",
+    "zh_Hant": "記述神藉摩西領以色列人出埃及為奴之地，在西奈山立約並建造會幕。",
+    "en": "Tells how God delivered Israel from Egypt through Moses, gave the Law at Sinai, and dwelt among them.",
+    "es": "Narra la liberación de Israel de Egipto por medio de Moisés, el pacto en el Sinaí y el tabernáculo."
+  },
+  "lev": {
+    "zh_Hans": "阐明献祭、洁净与圣洁生活的律例，教导神的子民如何亲近圣洁的神。",
+    "zh_Hant": "闡明獻祭、潔淨與聖潔生活的律例，教導神的子民如何親近聖潔的神。",
+    "en": "Sets out laws for worship, sacrifice, and holiness so God's people can draw near to a holy God.",
+    "es": "Expone las leyes de adoración, sacrificios y santidad para acercarse a un Dios santo."
+  },
+  "num": {
+    "zh_Hans": "记载以色列人在旷野漂流四十年的考验、神信实的供应与新一辈进迦南的预备。",
+    "zh_Hant": "記載以色列人在曠野漂流四十年的考驗、神信實的供應與新一輩進迦南的預備。",
+    "en": "Follows Israel's forty years in the wilderness, contrasting human unbelief with God's faithful provision.",
+    "es": "Sigue los cuarenta años de Israel en el desierto, mostrando la fidelidad de Dios pese a la incredulidad."
+  },
+  "deu": {
+    "zh_Hans": "摩西临终前向新一代重申律法与圣约，呼召以色列人尽心爱神、谨守遵行。",
+    "zh_Hant": "摩西臨終前向新一代重申律法與聖約，呼召以色列人盡心愛神、謹守遵行。",
+    "en": "Moses' farewell addresses renewing the covenant and calling a new generation to love and obey God.",
+    "es": "Discursos de despedida de Moisés renovando el pacto y llamando a amar y obedecer a Dios."
+  },
+  "jos": {
+    "zh_Hans": "记述约书亚率领以色列人过约旦河、得应许之地，并呼吁全家专心事奉耶和华。",
+    "zh_Hant": "記述約書亞率領以色列人過約旦河、得應許之地，並呼籲全家專心事奉耶和華。",
+    "en": "Chronicles Israel's entry into the Promised Land under Joshua and the call to serve the Lord faithfully.",
+    "es": "Relata la entrada a la Tierra Prometida bajo Josué y el llamado a servir fielmente al Señor."
+  },
+  "jdg": {
+    "zh_Hans": "展现以色列人偏离神、受欺压、呼求并蒙士师拯救的循环，显明人需要真正的王。",
+    "zh_Hant": "展現以色列人偏離神、受欺壓、呼求並蒙士師拯救的循環，顯明人需要真正的王。",
+    "en": "Portrays Israel's cycle of rebellion, oppression, and deliverance through judges, showing their need for a righteous king.",
+    "es": "Muestra el ciclo de rebelión y liberación de Israel mediante jueces, revelando la necesidad de un rey justo."
+  },
+  "rut": {
+    "zh_Hans": "外邦女子路得凭忠信跟随婆母拿俄米，蒙波阿斯赎回，成为大卫王的先祖。",
+    "zh_Hant": "外邦女子路得憑忠信跟隨婆母拿俄米，蒙波阿斯贖回，成為大衛王的先祖。",
+    "en": "A quiet story of loyalty and redemption as Ruth cares for Naomi and enters King David's lineage.",
+    "es": "Historia de lealtad y redención en la que Rut cuida de Noemí y entra en el linaje del rey David."
+  },
+  "1sa": {
+    "zh_Hans": "记载先知撒母耳兴起、以色列立扫罗为王，以及神拣选合祂心意的大卫。",
+    "zh_Hant": "記載先知撒母耳興起、以色列立掃羅為王，以及神揀選合祂心意的大衛。",
+    "en": "Traces Israel's transition from judges to monarchy through Samuel, King Saul, and the anointing of David.",
+    "es": "Narra la transición de los jueces a la monarquía con Samuel, el rey Saúl y la elección de David."
+  },
+  "2sa": {
+    "zh_Hans": "记述大卫作王的兴盛、神与他立永约，也诚实记载他的软弱、悔改与家庭管教。",
+    "zh_Hant": "記述大衛作王的興盛、神與他立永約，也誠實記載他的軟弱、悔改與家庭管教。",
+    "en": "Recounts David's reign, God's everlasting covenant with him, and the costly lessons of sin and repentance.",
+    "es": "Relata el reinado de David, el pacto eterno de Dios con él y las consecuencias del pecado y el arrepentimiento."
+  },
+  "1ki": {
+    "zh_Hans": "从所罗门建圣殿的荣耀到王国分裂为南北两国，并以以利亚在迦密山见证真神。",
+    "zh_Hant": "從所羅門建聖殿的榮耀到王國分裂為南北兩國，並以以利亞在迦密山見證真神。",
+    "en": "Covers Solomon's temple and wisdom, the kingdom's division, and Elijah's bold stand for the true God.",
+    "es": "Abarca la sabiduría y el templo de Salomón, la división del reino y el testimonio firme de Elías."
+  },
+  "2ki": {
+    "zh_Hans": "续写以利沙的事奉与南北诸王的兴衰，最终因屡次背约而先后被掳亚述与巴比伦。",
+    "zh_Hant": "續寫以利沙的事奉與南北諸王的興衰，最終因屢次背約而先後被擄亞述與巴比倫。",
+    "en": "Continues through Elisha's ministry and the decline of Israel and Judah into Assyrian and Babylonian exile.",
+    "es": "Continúa con el ministerio de Eliseo y la caída de Israel y Judá hacia el exilio en Asiria y Babilonia."
+  },
+  "1ch": {
+    "zh_Hans": "从家谱回溯神的子民历史，聚焦大卫安放约柜、筹建圣殿与建立敬拜制度。",
+    "zh_Hant": "從家譜回溯神的子民歷史，聚焦大衛安放約櫃、籌建聖殿與建立敬拜制度。",
+    "en": "Retells Israel's story from Adam through David, emphasizing covenant worship and preparations for the temple.",
+    "es": "Repasa la historia desde Adán hasta David, destacando la adoración del pacto y la preparación del templo."
+  },
+  "2ch": {
+    "zh_Hans": "记载所罗门建殿与犹大诸王的复兴与衰落，最终以古列诏书宣告归回重建的盼望。",
+    "zh_Hant": "記載所羅門建殿與猶大諸王的復興與衰落，最終以古列詔書宣告歸回重建的盼望。",
+    "en": "Follows Solomon's temple and Judah's kings, ending with Cyrus' decree of hope for return and rebuilding.",
+    "es": "Sigue el templo de Salomón y a los reyes de Judá, cerrando con el decreto de Ciro y la esperanza del regreso."
+  },
+  "ezr": {
+    "zh_Hans": "记述被掳余民分批回归耶路撒冷，重建圣殿并在以斯拉教导下重整律法与信仰。",
+    "zh_Hant": "記述被擄餘民分批回歸耶路撒冷，重建聖殿並在以斯拉教導下重整律法與信仰。",
+    "en": "Records the exiles' return to Jerusalem, the rebuilding of the temple, and Ezra's renewal of God's Law.",
+    "es": "Relata el regreso de los exiliados a Jerusalén, la reconstrucción del templo y la reforma espiritual de Esdras."
+  },
+  "neh": {
+    "zh_Hans": "尼希米凭祷告与勇气带领百姓在五十二天内重修耶路撒冷城墙，并更新立约。",
+    "zh_Hant": "尼希米憑禱告與勇氣帶領百姓在五十二天內重修耶路撒冷城牆，並更新立約。",
+    "en": "Nehemiah leads the prayerful rebuilding of Jerusalem's walls and guides the people in covenant renewal.",
+    "es": "Nehemías lidera con oración la reconstrucción de las murallas de Jerusalén y la renovación del pacto."
+  },
+  "est": {
+    "zh_Hans": "虽未明提神名，却处处显明神隐秘的护理：借王后以斯帖的勇气拯救全族免于灭绝。",
+    "zh_Hant": "雖未明提神名，卻處處顯明神隱秘的護理：藉王后以斯帖的勇氣拯救全族免於滅絕。",
+    "en": "Reveals God's unseen providence as Queen Esther risks her life to save the Jewish people in Persia.",
+    "es": "Muestra la providencia oculta de Dios cuando la reina Ester arriesga su vida para salvar a su pueblo."
+  },
+  "job": {
+    "zh_Hans": "借义人约伯经历突如其来的苦难与对话，引导人在难测的苦痛中信靠全能的主。",
+    "zh_Hant": "藉義人約伯經歷突如其來的苦難與對話，引導人在難測的苦痛中信靠全能的主。",
+    "en": "Explores faithful trust amid unexplained suffering as Job wrestles with loss and encounters the Almighty.",
+    "es": "Explora la fe en medio del sufrimiento inexplicable mientras Job enfrenta el dolor y se encuentra con Dios."
+  },
+  "psa": {
+    "zh_Hans": "以色列人的敬拜与祷告诗集，涵盖赞美、哀告、悔罪、感恩与默想神的话语。",
+    "zh_Hant": "以色列人的敬拜與禱告詩集，涵蓋讚美、哀告、悔罪、感恩與默想神的話語。",
+    "en": "Israel's prayer and songbook expressing praise, lament, repentance, gratitude, and trust in God.",
+    "es": "El himnario y libro de oraciones de Israel, lleno de alabanza, lamento, gratitud y confianza en Dios."
+  },
+  "pro": {
+    "zh_Hans": "以「敬畏耶和华是知识的开端」为纲领，教导日常生活、言语、家庭与处世的智慧。",
+    "zh_Hant": "以「敬畏耶和華是知識的開端」為綱領，教導日常生活、言語、家庭與處世的智慧。",
+    "en": "Practical wisdom for speech, work, family, and character rooted in the fear of the Lord.",
+    "es": "Sabiduría práctica para la vida diaria, la familia y el carácter, arraigada en el temor del Señor."
+  },
+  "ecc": {
+    "zh_Hans": "传道者反思日光之下劳碌与虚空，提醒人珍惜当下恩赐、敬畏神并谨守祂的诫命。",
+    "zh_Hant": "傳道者反思日光之下勞碌與虛空，提醒人珍惜當下恩賜、敬畏神並謹守祂的誡命。",
+    "en": "Reflects honestly on life's fleeting pursuits under the sun, concluding that true meaning is fearing God.",
+    "es": "Reflexiona sobre la fugacidad de la vida bajo el sol y concluye que el sentido está en temer a Dios."
+  },
+  "sng": {
+    "zh_Hans": "歌颂婚姻与忠贞爱情的优美诗歌，也常被用来默想神与子民之间深挚的爱。",
+    "zh_Hant": "歌頌婚姻與忠貞愛情的優美詩歌，也常被用來默想神與子民之間深摯的愛。",
+    "en": "A poetic celebration of faithful love and marriage that also reflects the depth of covenant devotion.",
+    "es": "Poema que celebra el amor fiel y el matrimonio, reflejando también la profundidad del amor de Dios."
+  },
+  "isa": {
+    "zh_Hans": "先知以赛亚宣告圣洁神的审判与安慰，并清晰预言受苦仆人弥赛亚与新天新地。",
+    "zh_Hant": "先知以賽亞宣告聖潔神的審判與安慰，並清晰預言受苦僕人彌賽亞與新天新地。",
+    "en": "Proclaims both judgment and comfort, foretelling the Suffering Servant Messiah and God's renewed creation.",
+    "es": "Anuncia juicio y consuelo, profetizando al Mesías siervo sufriente y la renovación de toda la creación."
+  },
+  "jer": {
+    "zh_Hans": "「流泪先知」耶利米在亡国前夕呼唤悔改，并宣告神必与子民立下铭刻于心的新约。",
+    "zh_Hant": "「流淚先知」耶利米在亡國前夕呼喚悔改，並宣告神必與子民立下銘刻於心的新約。",
+    "en": "The weeping prophet warns Judah before exile and promises a new covenant written on the heart.",
+    "es": "El profeta llorón advierte a Judá antes del exilio y promete un nuevo pacto escrito en el corazón."
+  },
+  "lam": {
+    "zh_Hans": "耶路撒冷倾覆后的五首哀歌，在极深悲痛中仍仰望耶和华每早晨都是新的慈爱。",
+    "zh_Hant": "耶路撒冷傾覆後的五首哀歌，在極深悲痛中仍仰望耶和華每早晨都是新的慈愛。",
+    "en": "Five laments over Jerusalem's fall that cling to God's mercies, new every morning.",
+    "es": "Cinco lamentos por la caída de Jerusalén que se aferran a la misericordia nueva de Dios cada mañana."
+  },
+  "ezk": {
+    "zh_Hans": "被掳巴比伦的先知以西结见神荣耀的异象，宣告枯骨复生与神同在的新圣殿盼望。",
+    "zh_Hant": "被擄巴比倫的先知以西結見神榮耀的異象，宣告枯骨復生與神同在的新聖殿盼望。",
+    "en": "Visions in Babylonian exile promising new hearts, the valley of dry bones revived, and God's restored presence.",
+    "es": "Visiones en el exilio que prometen un corazón nuevo, vida a los huesos secos y la presencia restaurada de Dios."
+  },
+  "dan": {
+    "zh_Hans": "但以理和三友在异邦持守信仰见证神的主权，并借异象揭示列国兴衰与神永恒的国。",
+    "zh_Hant": "但以理和三友在異邦持守信仰見證神的主權，並藉異象揭示列國興衰與神永恆的國。",
+    "en": "Stories of courageous faithfulness in exile paired with visions of God's everlasting kingdom over all nations.",
+    "es": "Ejemplos de fidelidad valiente en el exilio junto con visiones del reino eterno de Dios sobre las naciones."
+  },
+  "hos": {
+    "zh_Hans": "先知何西阿以自身婚姻为喻，深刻显明神对背道子民不离不弃、呼唤归回的慈爱。",
+    "zh_Hant": "先知何西阿以自身婚姻為喻，深刻顯明神對背道子民不離不棄、呼喚歸回的慈愛。",
+    "en": "Uses Hosea's marriage to portray God's unfailing, pursuing love for an unfaithful people.",
+    "es": "Usa el matrimonio de Oseas para mostrar el amor fiel e incansable de Dios hacia un pueblo infiel."
+  },
+  "jol": {
+    "zh_Hans": "借蝗灾呼召百姓撕裂心肠归向神，并应许末后的日子神要将圣灵浇灌凡有血气的。",
+    "zh_Hant": "藉蝗災呼召百姓撕裂心腸歸向神，並應許末後的日子神要將聖靈澆灌凡有血氣的。",
+    "en": "Calls the nation to heartfelt repentance amid a locust plague and promises the outpouring of God's Spirit.",
+    "es": "Llama al arrepentimiento sincero ante una plaga de langostas y promete el derramamiento del Espíritu."
+  },
+  "amo": {
+    "zh_Hans": "牧人先知阿摩司直斥虚伪敬拜与欺压穷人，呼唤「惟愿公平如大水滚滚」。",
+    "zh_Hant": "牧人先知阿摩司直斥虛偽敬拜與欺壓窮人，呼喚「惟願公平如大水滾滾」。",
+    "en": "The shepherd prophet confronts empty worship and injustice, calling for justice to roll down like waters.",
+    "es": "El profeta pastor denuncia la adoración vacía y la injusticia, clamando por justicia como un río constante."
+  },
+  "oba": {
+    "zh_Hans": "旧约最短的一卷书，宣告傲慢欺压弟兄的以东必受审判，神的国必最终掌权。",
+    "zh_Hant": "舊約最短的一卷書，宣告傲慢欺壓弟兄的以東必受審判，神的國必最終掌權。",
+    "en": "The shortest Old Testament book, declaring judgment on Edom's pride and the triumph of God's kingdom.",
+    "es": "El libro más breve del Antiguo Testamento; anuncia el juicio sobre el orgullo de Edom y el reino de Dios."
+  },
+  "jon": {
+    "zh_Hans": "逃避呼召的先知约拿经大鱼管教前往尼尼微，显明神满有怜悯、愿万人悔改得救。",
+    "zh_Hant": "逃避呼召的先知約拿經大魚管教前往尼尼微，顯明神滿有憐憫、願萬人悔改得救。",
+    "en": "A reluctant prophet sent to Nineveh discovers the boundless compassion of God toward all nations.",
+    "es": "Un profeta reacio enviado a Nínive descubre la compasión sin límites de Dios hacia todas las naciones."
+  },
+  "mic": {
+    "zh_Hans": "先知弥迦指责权贵不公，预言救主降生伯利恒，并总结神要人「行公义，好怜悯，存谦卑的心」。",
+    "zh_Hant": "先知彌迦指責權貴不公，預言救主降生伯利恆，並總結神要人「行公義，好憐憫，存謙卑的心」。",
+    "en": "Foretells the Messiah's birth in Bethlehem and calls believers to do justice, love mercy, and walk humbly.",
+    "es": "Profetiza el nacimiento del Mesías en Belén y llama a practicar la justicia, amar la misericordia y caminar humildemente."
+  },
+  "nam": {
+    "zh_Hans": "宣告残暴的亚述京城尼尼微必遭倾覆，安慰受压迫的神子民：耶和华是患难时的保障。",
+    "zh_Hant": "宣告殘暴的亞述京城尼尼微必遭傾覆，安慰受壓迫的神子民：耶和華是患難時的保障。",
+    "en": "Announces the downfall of brutal Nineveh, comforting God's people that the Lord is a stronghold in trouble.",
+    "es": "Anuncia la caída de la cruel Nínive y consuela al pueblo recordando que el Señor es refugio en la angustia."
+  },
+  "hab": {
+    "zh_Hans": "先知哈巴谷向神坦诚发问为何恶人亨通，最终学会「义人必因信得生」并在缺乏中仍欢欣。",
+    "zh_Hant": "先知哈巴谷向神坦誠發問為何惡人亨通，最終學會「義人必因信得生」並在缺乏中仍歡欣。",
+    "en": "Habakkuk brings honest questions about evil to God and learns that the righteous live by faith and joy.",
+    "es": "Habacuc lleva sus preguntas sinceras sobre el mal a Dios y aprende que el justo vivirá por su fe."
+  },
+  "zep": {
+    "zh_Hans": "宣告「耶和华的日子」临近的警戒，同时以神在子民中间默然爱你、因你喜乐的应许作结。",
+    "zh_Hant": "宣告「耶和華的日子」臨近的警戒，同時以神在子民中間默然愛你、因你喜樂的應許作結。",
+    "en": "Warns of the coming Day of the Lord yet closes with God rejoicing over His restored people with singing.",
+    "es": "Advierte sobre el Día del Señor y concluye con la promesa de un Dios que se regocija cantando por su pueblo."
+  },
+  "hag": {
+    "zh_Hans": "归回百姓只顾建造自己房屋时，先知哈该鼓励他们把神放在首位，同心重启重建圣殿。",
+    "zh_Hant": "歸回百姓只顧建造自己房屋時，先知哈該鼓勵他們把神放在首位，同心重啟重建聖殿。",
+    "en": "Encourages returned exiles to put God first and resume rebuilding the temple with the promise of His presence.",
+    "es": "Anima a los repatriados a poner a Dios primero y reanudar la reconstrucción del templo con su presencia."
+  },
+  "zec": {
+    "zh_Hans": "借夜间异象激励归回者重建圣殿，并多处预言谦和骑驴进城的弥赛亚君王。",
+    "zh_Hant": "藉夜間異象激勵歸回者重建聖殿，並多處預言謙和騎驢進城的彌賽亞君王。",
+    "en": "Encourages the temple builders through vivid visions and rich prophecies of the coming humble Messiah King.",
+    "es": "Motiva a reconstruir el templo mediante visiones y ricas profecías sobre el Mesías Rey que vendrá humilde."
+  },
+  "mal": {
+    "zh_Hans": "旧约最后一卷书，责备敷衍的敬拜与不忠，应许先锋开路、公义的日头即将显现。",
+    "zh_Hant": "舊約最後一卷書，責備敷衍的敬拜與不忠，應許先鋒開路、公義的日頭即將顯現。",
+    "en": "The final Old Testament book challenges half-hearted worship and promises the messenger before the Sun of Righteousness.",
+    "es": "Último libro del Antiguo Testamento; confronta la adoración tibia y promete al mensajero antes del Mesías."
+  },
+  "mat": {
+    "zh_Hans": "见证耶稣是应验旧约预言的弥赛亚君王，详录登山宝训、天国比喻与大使命。",
+    "zh_Hant": "見證耶穌是應驗舊約預言的彌賽亞君王，詳錄登山寶訓、天國比喻與大使命。",
+    "en": "Presents Jesus as the promised Messiah King, featuring the Sermon on the Mount and the Great Commission.",
+    "es": "Presenta a Jesús como el Mesías Rey prometido, incluyendo el Sermón del Monte y la Gran Comisión."
+  },
+  "mrk": {
+    "zh_Hans": "节奏紧凑明快，着重描绘耶稣作为谦卑服事、舍命作赎价的仆人与神儿子。",
+    "zh_Hant": "節奏緊湊明快，著重描繪耶穌作為謙卑服事、捨命作贖價的僕人與神兒子。",
+    "en": "A fast-paced Gospel highlighting Jesus' active ministry as the Servant who gave His life as a ransom.",
+    "es": "Evangelio ágil que destaca a Jesús como el Siervo activo que entregó su vida en rescate por muchos."
+  },
+  "luk": {
+    "zh_Hans": "医生路加详尽考证写成，凸显耶稣对穷人、外邦人、妇女与失丧者的温柔怜悯。",
+    "zh_Hant": "醫生路加詳盡考證寫成，凸顯耶穌對窮人、外邦人、婦女與失喪者的溫柔憐憫。",
+    "en": "Carefully researched by Luke the physician, emphasizing Jesus' compassion for the poor, outsiders, and the lost.",
+    "es": "Investigado con cuidado por Lucas, resalta la compasión de Jesús por los pobres, marginados y perdidos."
+  },
+  "jhn": {
+    "zh_Hans": "借七个神迹与七句「我是」宣告，见证耶稣是道成肉身的神儿子，叫信祂的人得永生。",
+    "zh_Hant": "藉七個神蹟與七句「我是」宣告，見證耶穌是道成肉身的神兒子，叫信祂的人得永生。",
+    "en": "Through seven signs and 'I Am' sayings, reveals Jesus as the divine Son of God so readers may believe and live.",
+    "es": "Mediante siete señales y declaraciones 'Yo soy', revela a Jesús como el Hijo de Dios para dar vida eterna."
+  },
+  "act": {
+    "zh_Hans": "记述耶稣升天、五旬节圣灵降临，福音借彼得与保罗从耶路撒冷一路传到罗马。",
+    "zh_Hant": "記述耶穌升天、五旬節聖靈降臨，福音藉彼得與保羅從耶路撒冷一路傳到羅馬。",
+    "en": "Follows the Spirit-empowered birth and growth of the early church from Jerusalem to Rome.",
+    "es": "Relata el nacimiento y la expansión de la iglesia primitiva impulsada por el Espíritu desde Jerusalén hasta Roma."
+  },
+  "rom": {
+    "zh_Hans": "保罗致罗马教会的书信，系统阐明因信称义、圣灵里的生命与基督徒的日常伦理。",
+    "zh_Hant": "保羅致羅馬教會的書信，系統闡明因信稱義、聖靈裡的生命與基督徒的日常倫理。",
+    "en": "Paul's clearest exposition of the gospel: justification by faith, life in the Spirit, and practical Christian living.",
+    "es": "La exposición más clara de Pablo sobre el evangelio: justificación por fe, vida en el Espíritu y ética cristiana."
+  },
+  "1co": {
+    "zh_Hans": "保罗针对哥林多教会的分争、伦理与恩赐问题作出牧养劝勉，并写下著名的爱的颂歌。",
+    "zh_Hant": "保羅針對哥林多教會的分爭、倫理與恩賜問題作出牧養勸勉，並寫下著名的愛的頌歌。",
+    "en": "Paul addresses divisions, morality, spiritual gifts, and resurrection in Corinth, centered on Christlike love.",
+    "es": "Pablo aborda divisiones, ética, dones espirituales y la resurrección en Corinto, con el amor como centro."
+  },
+  "2co": {
+    "zh_Hans": "保罗敞开心扉分享使徒职分中的苦难与安慰，见证神的恩典在人的软弱上显得完全。",
+    "zh_Hant": "保羅敞開心扉分享使徒職分中的苦難與安慰，見證神的恩典在人的軟弱上顯得完全。",
+    "en": "Paul's heartfelt defense of ministry, showing how God's grace and power are made perfect in weakness.",
+    "es": "Carta íntima de Pablo sobre el ministerio, mostrando que la gracia y el poder de Dios se perfeccionan en la debilidad."
+  },
+  "gal": {
+    "zh_Hans": "保罗捍卫纯正福音，阐明人得救全凭信靠基督而非守律法，勉励顺着圣灵结出果子。",
+    "zh_Hant": "保羅捍衛純正福音，闡明人得救全憑信靠基督而非守律法，勉勵順著聖靈結出果子。",
+    "en": "Defends true freedom in Christ—saved by grace through faith, not works of the law—and walking by the Spirit.",
+    "es": "Defiende la libertad en Cristo: salvación por gracia mediante la fe, no por obras de la ley, caminando en el Espíritu."
+  },
+  "eph": {
+    "zh_Hans": "揭示信徒在基督里的丰盛福气与教会的合一，并教导家庭关系与穿戴神的全副军装。",
+    "zh_Hant": "揭示信徒在基督裡的豐盛福氣與教會的合一，並教導家庭關係與穿戴神的全副軍裝。",
+    "en": "Celebrates our blessings and unity in Christ, then applies them to daily walk, family, and spiritual armor.",
+    "es": "Celebra las bendiciones y la unidad en Cristo, aplicándolas a la vida diaria, la familia y la armadura de Dios."
+  },
+  "php": {
+    "zh_Hans": "保罗在狱中写成的「喜乐书信」，勉励效法基督的谦卑，靠主在任何境遇中常常喜乐。",
+    "zh_Hant": "保羅在獄中寫成的「喜樂書信」，勉勵效法基督的謙卑，靠主在任何境遇中常常喜樂。",
+    "en": "Written from prison, overflows with joy, gratitude, and encouragement to share the humble mind of Christ.",
+    "es": "Escrita desde la prisión, rebosa gozo y gratitud, animando a imitar la humildad de Cristo en toda circunstancia."
+  },
+  "col": {
+    "zh_Hans": "高举基督是万有之首、神本性一切的丰盛，提醒信徒在祂里面扎根建造、不被异端迷惑。",
+    "zh_Hant": "高舉基督是萬有之首、神本性一切的豐盛，提醒信徒在祂裡面扎根建造、不被異端迷惑。",
+    "en": "Exalts the supremacy and sufficiency of Christ above every power, calling believers to stay rooted in Him.",
+    "es": "Exalta la supremacía y suficiencia de Cristo sobre todo poder, llamando a permanecer arraigados en Él."
+  },
+  "1th": {
+    "zh_Hans": "保罗称赞年轻教会在患难中的信心与爱心，并借主必再来的应许彼此安慰、警醒预备。",
+    "zh_Hant": "保羅稱讚年輕教會在患難中的信心與愛心，並藉主必再來的應許彼此安慰、警醒預備。",
+    "en": "Encourages a young church standing firm in affliction and comforts them with the hope of Christ's return.",
+    "es": "Anima a una iglesia joven firme en la aflicción y la consuela con la esperanza del regreso de Cristo."
+  },
+  "2th": {
+    "zh_Hans": "澄清关于主再来的误解，坚固受逼迫的圣徒，劝勉信徒殷勤作工、行善不可丧志。",
+    "zh_Hant": "澄清關於主再來的誤解，堅固受逼迫的聖徒，勸勉信徒殷勤作工、行善不可喪志。",
+    "en": "Clarifies teaching on the Day of the Lord, strengthens persecuted believers, and urges steady, faithful work.",
+    "es": "Aclara la enseñanza sobre el Día del Señor, fortalece a los perseguidos y exhorta al trabajo constante."
+  },
+  "1ti": {
+    "zh_Hans": "保罗写给年轻同工提摩太的牧养指南，教导如何持守真道、治理教会与按立长老执事。",
+    "zh_Hant": "保羅寫給年輕同工提摩太的牧養指南，教導如何持守真道、治理教會與按立長老執事。",
+    "en": "Paul's pastoral guidance to Timothy on sound teaching, godly leadership, worship, and caring for the church.",
+    "es": "Guía pastoral de Pablo a Timoteo sobre sana doctrina, liderazgo piadoso, adoración y cuidado de la iglesia."
+  },
+  "2ti": {
+    "zh_Hans": "保罗殉道前的最后遗书，深情托付提摩太刚强传道、持守圣经真道，打那美好的仗。",
+    "zh_Hant": "保羅殉道前的最後遺書，深情託付提摩太剛強傳道、持守聖經真道，打那美好的仗。",
+    "en": "Paul's final letter before martyrdom, urging Timothy to guard the gospel, endure hardship, and preach the Word.",
+    "es": "Última carta de Pablo antes de su martirio, exhortando a Timoteo a guardar el evangelio y predicar la Palabra."
+  },
+  "tit": {
+    "zh_Hans": "保罗指导提多在克里特岛设立长老、健全教会秩序，使纯正教义结出美好善行的见证。",
+    "zh_Hant": "保羅指導提多在克里特島設立長老、健全教會秩序，使純正教義結出美好善行的見證。",
+    "en": "Instructions to Titus on appointing elders in Crete and showing how sound doctrine produces good works.",
+    "es": "Instrucciones a Tito para nombrar ancianos en Creta y mostrar cómo la sana doctrina produce buenas obras."
+  },
+  "phm": {
+    "zh_Hans": "保罗温情代求的一封短函，劝腓利门在主里以弟兄之爱接纳归信基督的逃奴阿尼西母。",
+    "zh_Hant": "保羅溫情代求的一封短函，勸腓利門在主裡以弟兄之愛接納歸信基督的逃奴阿尼西母。",
+    "en": "A brief, tender appeal asking Philemon to welcome back his runaway slave Onesimus as a beloved brother.",
+    "es": "Breve y afectuosa súplica a Filemón para recibir a Onésimo no ya como esclavo, sino como hermano amado."
+  },
+  "heb": {
+    "zh_Hans": "阐明基督超越天使、摩西与旧约献祭，是我们的大祭司，勉励信徒存心忍耐、仰望耶稣。",
+    "zh_Hant": "闡明基督超越天使、摩西與舊約獻祭，是我們的大祭司，勉勵信徒存心忍耐、仰望耶穌。",
+    "en": "Shows Jesus as our supreme High Priest and better covenant, urging believers to persevere with eyes on Him.",
+    "es": "Muestra a Jesús como sumo sacerdote supremo y mejor pacto, animando a perseverar con los ojos puestos en Él."
+  },
+  "jas": {
+    "zh_Hans": "被称为「新约箴言」，强调真信心必有行为相伴，具体教导如何面对试炼、勒住舌头与关怀弱势。",
+    "zh_Hant": "被稱為「新約箴言」，強調真信心必有行為相伴，具體教導如何面對試煉、勒住舌頭與關懷弱勢。",
+    "en": "Practical wisdom showing that genuine faith acts in love, endures trials, tames the tongue, and cares for the needy.",
+    "es": "Sabiduría práctica que enseña que la fe genuina obra con amor, resiste pruebas, domina la lengua y sirve al necesitado."
+  },
+  "1pe": {
+    "zh_Hans": "彼得写给分散受苦信徒的鼓励信，以活泼的盼望坚固他们在试炼中持守圣洁、荣耀真神。",
+    "zh_Hant": "彼得寫給分散受苦信徒的鼓勵信，以活潑的盼望堅固他們在試煉中持守聖潔、榮耀真神。",
+    "en": "Peter encourages scattered believers facing suffering to stand firm in living hope and holy witness.",
+    "es": "Pedro anima a creyentes dispersos que sufren a mantenerse firmes en una esperanza viva y testimonio santo."
+  },
+  "2pe": {
+    "zh_Hans": "彼得临终劝勉信徒在恩典与认识主上长进，警防假师傅，在盼望新天新地中敬虔度日。",
+    "zh_Hant": "彼得臨終勸勉信徒在恩典與認識主上長進，警防假師傅，在盼望新天新地中敬虔度日。",
+    "en": "Urges believers to grow in grace, guard against false teachers, and live godly lives awaiting Christ's return.",
+    "es": "Exhorta a crecer en gracia, cuidarse de falsos maestros y vivir en santidad esperando el regreso de Cristo."
+  },
+  "1jn": {
+    "zh_Hans": "使徒约翰借「神就是光、神就是爱」坚固救恩确据，劝勉信徒彼此相爱、在真理中同行。",
+    "zh_Hant": "使徒約翰藉「神就是光、神就是愛」堅固救恩確據，勸勉信徒彼此相愛、在真理中同行。",
+    "en": "Assures believers of eternal life in Christ and calls them to walk in God's light, truth, and mutual love.",
+    "es": "Asegura la vida eterna en Cristo y llama a caminar en la luz, la verdad y el amor mutuo de Dios."
+  },
+  "2jn": {
+    "zh_Hans": "劝勉教会既要在爱心与真理中彼此相爱，也要明辨拒绝否认基督道成肉身的假教师。",
+    "zh_Hant": "勸勉教會既要在愛心與真理中彼此相愛，也要明辨拒絕否認基督道成肉身的假教師。",
+    "en": "Balances walking in love with discerning truth, warning against deceivers who deny Christ came in the flesh.",
+    "es": "Equilibra el amor con el discernimiento de la verdad, advirtiendo contra quienes niegan la encarnación de Cristo."
+  },
+  "3jn": {
+    "zh_Hans": "称赞该犹忠心接待宣教同工，提醒教会效法善行、同心为真理作工。",
+    "zh_Hant": "稱讚該猶忠心接待宣教同工，提醒教會效法善行、同心為真理作工。",
+    "en": "Commends Gaius for generous hospitality to gospel workers and urges believers to imitate what is good.",
+    "es": "Elogia a Gayo por su hospitalidad generosa hacia los obreros del evangelio y exhorta a imitar lo bueno."
+  },
+  "jud": {
+    "zh_Hans": "简短有力的劝勉，呼召圣徒为从前一次交付的真道竭力争辩，保守自己在神的爱中。",
+    "zh_Hant": "簡短有力的勸勉，呼召聖徒為從前一次交付的真道竭力爭辯，保守自己在神的愛中。",
+    "en": "A brief, urgent call to contend for the faith, stay anchored in God's love, and show mercy to those who doubt.",
+    "es": "Llamado breve y urgente a defender la fe entregada, permanecer en el amor de Dios y tener misericordia."
+  },
+  "rev": {
+    "zh_Hans": "使徒约翰在拔摩海岛所见启示，见证被杀羔羊终必得胜、神擦去一切眼泪与新耶路撒冷降临。",
+    "zh_Hant": "使徒約翰在拔摩海島所見啟示，見證被殺羔羊終必得勝、神擦去一切眼淚與新耶路撒冷降臨。",
+    "en": "John's vision of the victorious Lamb, strengthening suffering believers with the promise of a new heaven and earth.",
+    "es": "Visión de Juan sobre el Cordero victorioso que fortalece a los creyentes con la promesa de cielos nuevos y tierra nueva."
+  }
+}

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/features/mine/presentation/widgets/reading_plan_collection_states.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
-import 'package:mbc_walkwith/shared/widgets/app_button.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
 void main() {
@@ -25,7 +24,15 @@ void main() {
       tester.element(find.byType(ReadingPlanCollectionErrorState)),
     )!;
     expect(find.text(l10n.readingPlanLoadErrorBody), findsOneWidget);
-    expect(find.byType(AppButton), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.text(l10n.retryAction),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is ButtonStyleButton,
+        ),
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.text(l10n.retryAction));

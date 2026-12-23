@@ -266,11 +266,29 @@
   "readingPlanPausedLabel": "已暂停",
   "readingPlanAbandonedLabel": "已结束",
   "readingPlanAttemptLabel": "第 {attempt} 次",
-  "@readingPlanAttemptLabel": {"placeholders": {"attempt": {"type": "int"}}},
+  "@readingPlanAttemptLabel": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      }
+    }
+  },
   "readingPlanStartedOn": "开始于 {date}",
-  "@readingPlanStartedOn": {"placeholders": {"date": {"type": "String"}}},
+  "@readingPlanStartedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "readingPlanEndedOn": "结束于 {date}",
-  "@readingPlanEndedOn": {"placeholders": {"date": {"type": "String"}}},
+  "@readingPlanEndedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "readingPlanHistoryDetailTitle": "计划详情",
   "readingPlanNoteLabel": "笔记",
   "readingPlanRestartedMessage": "新的读经计划已开始。",
@@ -496,7 +514,7 @@
   "notificationsTooltip": "通知",
   "notificationsPageTitle": "通知",
   "notificationInboxTitle": "最近通知",
-  "myEventRegistrationsTitle": "我的活动报名",
+  "myEventRegistrationsTitle": "我的报名",
   "myEventRegistrationsEmpty": "已报名的活动会显示在这里。",
   "groupMaterialsTitle": "小组学习资料",
   "groupMaterialsEmpty": "目前还没有分配学习资料。",
@@ -556,7 +574,6 @@
   "lifePostActionOpen": "打开链接",
   "lifePostActionOpenError": "暂时无法打开这个链接，请重试。",
   "lifePostScheduleTbd": "时间待定",
-  "myEventRegistrationsTitle": "我的报名",
   "groupsTitle": "小组与团契",
   "groupsEmptyBody": "目前暂无可加入的小组或团契。",
   "groupApplyAction": "申请加入",
@@ -955,5 +972,85 @@
   "discipleshipStatusBlocked": "受阻",
   "discipleshipStatusCompleted": "已完成",
   "discipleshipStatusPaused": "已暂停",
-  "discipleshipStatusCancelled": "已取消"
+  "discipleshipStatusCancelled": "已取消",
+  "lifeHubTitle": "教会参与",
+  "lifeFilterAll": "全部",
+  "lifeGroupsFilterOpen": "开放申请",
+  "lifeCoursesContinueTitle": "继续学习",
+  "lifeCoursesFilterInProgress": "正在学习",
+  "lifeServingSummaryPending": "待确认",
+  "lifeServingSummaryConfirmed": "已确认",
+  "lifeRelatedUpdatesTitle": "相关动态",
+  "cancelAction": "取消",
+  "deleteAction": "删除",
+  "clearAction": "清理",
+  "sermonSleepTimerTitle": "睡眠定时",
+  "sermonSleepTimerOff": "关闭",
+  "sermonSleepTimerMinutes": "{minutes} 分钟",
+  "@sermonSleepTimerMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sermonSleepTimerEndOfSermon": "本篇讲道结束",
+  "sermonOfflineDownloadTooltip": "下载离线音频",
+  "sermonOfflineCancelTooltip": "取消下载",
+  "sermonOfflineDeleteTooltip": "删除离线音频",
+  "sermonOfflineDeleteTitle": "删除离线音频？",
+  "sermonOfflineDeleteConfirm": "这将从本设备删除已下载的讲道音频，之后可随时重新下载。",
+  "sermonOfflineDownloadedMessage": "讲道音频已保存到本机，可离线收听。",
+  "sermonOfflineDownloadFailed": "讲道音频下载失败，请稍后重试。",
+  "sermonAudioOfflineReady": "已离线保存",
+  "sermonOfflineCacheTitle": "讲道离线音频缓存",
+  "sermonOfflineCacheEmpty": "暂未下载任何讲道音频。",
+  "sermonOfflineCacheSummary": "已下载 {count} 篇 · 共 {size}",
+  "@sermonOfflineCacheSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sermonOfflineCacheClearTitle": "清空讲道离线缓存？",
+  "sermonOfflineCacheClearConfirm": "这将删除本设备上所有已下载的讲道音频文件。",
+  "sermonOfflineCacheClearedMessage": "已清空讲道离线音频缓存。",
+  "readingPlanSessionProgressLabel": "第 {dayNumber} 天 · 第 {currentPart}/{totalParts} 段",
+  "@readingPlanSessionProgressLabel": {
+    "placeholders": {
+      "dayNumber": {
+        "type": "int"
+      },
+      "currentPart": {
+        "type": "int"
+      },
+      "totalParts": {
+        "type": "int"
+      }
+    }
+  },
+  "readingPlanNextPassageAction": "下一段",
+  "readingPlanCompleteTodayAction": "完成今日打卡",
+  "readingPlanCompletedBadge": "已完成",
+  "readingPlanDayCompletedMessage": "今日读经已完成打卡。",
+  "readingPlanCheckinQueuedMessage": "已暂存到本地，恢复网络后将自动同步。",
+  "readingPlanReminderTitle": "每日读经提醒",
+  "readingPlanReminderTimeLabel": "每天 {time} 提醒读经",
+  "@readingPlanReminderTimeLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "readingPlanReminderDisabledBody": "开启后，每天定时提醒你完成读经计划。",
+  "readingPlanReminderNotificationBody": "该开始今天的读经计划啦。",
+  "bibleReferenceOnlyBanner": "原文对照只读模式（旧约 · WLC）",
+  "bibleHebrewVersificationNotice": "希伯来文 WLC 诗篇与部分旧约章节的分节编号可能与现代译本略有差异。",
+  "bibleHebrewParallelTitle": "旧约希伯来文逐节对照（WLC）",
+  "bibleHebrewParallelSubtitle": "在旧约经文下方显示公共领域 WLC 希伯来文原文。"
 }

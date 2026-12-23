@@ -155,6 +155,7 @@ void main() {
       ),
     );
 
+    await tester.ensureVisible(find.text('Apply to join'));
     await tester.tap(find.text('Apply to join'));
     await tester.pump();
     expect(find.text(_friendlyFailure), findsOneWidget);
@@ -164,6 +165,7 @@ void main() {
         .hideCurrentSnackBar();
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Enroll'));
     await tester.tap(find.text('Enroll'));
     await tester.pump();
     expect(find.text(_friendlyFailure), findsOneWidget);
@@ -173,6 +175,7 @@ void main() {
         .hideCurrentSnackBar();
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Confirm'));
     await tester.tap(find.text('Confirm'));
     await tester.pump();
     expect(find.text(_friendlyFailure), findsOneWidget);

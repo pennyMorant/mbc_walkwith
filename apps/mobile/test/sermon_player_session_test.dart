@@ -4,20 +4,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
+import 'package:mbc_walkwith/core/database/app_database.dart';
+import 'package:mbc_walkwith/features/sermons/data/local/sermons_local_data_source.dart';
 import 'package:mbc_walkwith/features/sermons/data/player/sermon_audio_engine.dart';
 import 'package:mbc_walkwith/features/sermons/data/player/sermon_player_session.dart';
-import 'package:mbc_walkwith/features/sermons/data/sermon_progress_repository.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_progress_models.dart';
+import 'package:mbc_walkwith/features/sermons/data/sermon_progress_repository.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'test_database.dart';
 
 void main() {
   test(
     'reports completion from native playback state and can replay',
     () async {
-      SharedPreferences.setMockInitialValues({});
-      final preferences = await SharedPreferences.getInstance();
-      final repository = _RecordingSermonProgressRepository(preferences);
+      final (repository, database) = await _createRepo();
+      addTearDown(() => _closeWhenIdle(repository, database));
       final engine = _FakeSermonAudioEngine();
       final session = SermonPlayerSession(
         repository: () => repository,
@@ -43,7 +46,9 @@ void main() {
           isCompleted: true,
         ),
       );
-      await _flushAsync();
+      await _waitFor(
+        () => repository.reports.any((report) => report.completed),
+      );
 
       expect(session.isCompleted, isTrue);
       expect(session.position, _sermon.duration);
@@ -51,7 +56,7 @@ void main() {
       expect(repository.reports.last.completed, isTrue);
 
       await session.togglePlayback();
-      await _flushAsync();
+      await _waitFor(() => engine.playCount == 2);
 
       expect(engine.seekCalls.last, Duration.zero);
       expect(engine.playCount, 2);
@@ -59,9 +64,8 @@ void main() {
   );
 
   test('saves progress when native media controls pause playback', () async {
-    SharedPreferences.setMockInitialValues({});
-    final preferences = await SharedPreferences.getInstance();
-    final repository = _RecordingSermonProgressRepository(preferences);
+    final (repository, database) = await _createRepo();
+    addTearDown(() => _closeWhenIdle(repository, database));
     final engine = _FakeSermonAudioEngine();
     final session = SermonPlayerSession(
       repository: () => repository,
@@ -82,7 +86,10 @@ void main() {
         isCompleted: false,
       ),
     );
-    await _flushAsync();
+    await _waitFor(
+      () =>
+          repository.reports.any((report) => report.position == pausedPosition),
+    );
 
     expect(repository.savedPositions.last.position, pausedPosition);
     expect(repository.reports.last.position, pausedPosition);
@@ -90,9 +97,8 @@ void main() {
   });
 
   test('records recently played sermon when playback starts', () async {
-    SharedPreferences.setMockInitialValues({});
-    final preferences = await SharedPreferences.getInstance();
-    final repository = _RecordingSermonProgressRepository(preferences);
+    final (repository, database) = await _createRepo();
+    addTearDown(() => _closeWhenIdle(repository, database));
     final engine = _FakeSermonAudioEngine();
     String? recentSermonId;
     final session = SermonPlayerSession(
@@ -111,9 +117,8 @@ void main() {
   });
 
   test('notifies listeners after local playback progress changes', () async {
-    SharedPreferences.setMockInitialValues({});
-    final preferences = await SharedPreferences.getInstance();
-    final repository = _RecordingSermonProgressRepository(preferences);
+    final (repository, database) = await _createRepo();
+    addTearDown(() => _closeWhenIdle(repository, database));
     final engine = _FakeSermonAudioEngine();
     final changedSermonIds = <String>[];
     final session = SermonPlayerSession(
@@ -136,13 +141,40 @@ void main() {
     await _flushAsync();
 
     expect(changedSermonIds, contains(_sermon.id));
-    expect(repository.savedPosition(_sermon.id), const Duration(minutes: 6));
+    expect(
+      await repository.savedPosition(_sermon.id),
+      const Duration(minutes: 6),
+    );
+  });
+
+  test('position ticks update positionNotifier without notifying session listeners', () async {
+    final (repository, database) = await _createRepo();
+    addTearDown(() => _closeWhenIdle(repository, database));
+    final engine = _FakeSermonAudioEngine();
+    final session = SermonPlayerSession(
+      repository: () => repository,
+      audioEngineFactory: () => engine,
+    );
+    addTearDown(session.dispose);
+
+    await session.update(sermon: _sermon, speed: 1);
+    var structuralNotifications = 0;
+    var positionNotifications = 0;
+    session.addListener(() => structuralNotifications++);
+    session.positionNotifier.addListener(() => positionNotifications++);
+
+    engine.emitPosition(const Duration(seconds: 12));
+    engine.emitPosition(const Duration(seconds: 13));
+    await _flushAsync();
+
+    expect(structuralNotifications, 0);
+    expect(positionNotifications, 2);
+    expect(session.position, const Duration(seconds: 13));
   });
 
   test('loads the next sermon when switching during source loading', () async {
-    SharedPreferences.setMockInitialValues({});
-    final preferences = await SharedPreferences.getInstance();
-    final repository = _RecordingSermonProgressRepository(preferences);
+    final (repository, database) = await _createRepo();
+    addTearDown(() => _closeWhenIdle(repository, database));
     final engine = _BlockingSermonAudioEngine();
     final session = SermonPlayerSession(
       repository: () => repository,
@@ -178,9 +210,8 @@ void main() {
   });
 
   test('keeps source-switch progress owned by the previous sermon', () async {
-    SharedPreferences.setMockInitialValues({});
-    final preferences = await SharedPreferences.getInstance();
-    final repository = _RecordingSermonProgressRepository(preferences);
+    final (repository, database) = await _createRepo();
+    addTearDown(() => _closeWhenIdle(repository, database));
     final engine = _PausingOnSourceChangeAudioEngine();
     final session = SermonPlayerSession(
       repository: () => repository,
@@ -194,7 +225,9 @@ void main() {
     await _flushAsync();
 
     await session.update(sermon: _secondSermon, speed: 1);
-    await _flushAsync();
+    await _waitFor(
+      () => repository.reports.any((report) => report.sermonId == _sermon.id),
+    );
 
     expect(repository.savedPositions.last.sermonId, _sermon.id);
     expect(repository.savedPositions.last.position, const Duration(minutes: 8));
@@ -205,39 +238,46 @@ void main() {
     );
   });
 
-  test('restores newer server progress over stale local progress', () async {
-    SharedPreferences.setMockInitialValues({});
-    final preferences = await SharedPreferences.getInstance();
-    final repository = _RecordingSermonProgressRepository(preferences);
-    await repository.savePosition(
-      sermonId: _sermon.id,
-      position: const Duration(minutes: 2),
-    );
-    repository.remoteProgress = SermonRemoteProgress(
-      sermonId: _sermon.id,
-      position: const Duration(minutes: 10),
-      completed: false,
-      updatedAt: DateTime.now().toUtc().add(const Duration(minutes: 1)),
-    );
-    final engine = _FakeSermonAudioEngine();
-    final session = SermonPlayerSession(
-      repository: () => repository,
-      audioEngineFactory: () => engine,
-    );
-    addTearDown(session.dispose);
+  test(
+    'restores newer server progress asynchronously over stale local progress',
+    () async {
+      final (repository, database) = await _createRepo();
+      addTearDown(() => _closeWhenIdle(repository, database));
+      await repository.savePosition(
+        sermonId: _sermon.id,
+        position: const Duration(minutes: 2),
+      );
+      repository.remoteProgress = SermonRemoteProgress(
+        sermonId: _sermon.id,
+        position: const Duration(minutes: 10),
+        completed: false,
+        updatedAt: DateTime.now().toUtc().add(const Duration(minutes: 1)),
+      );
+      final engine = _FakeSermonAudioEngine();
+      final session = SermonPlayerSession(
+        repository: () => repository,
+        audioEngineFactory: () => engine,
+      );
+      addTearDown(session.dispose);
 
-    await session.update(sermon: _sermon, speed: 1);
+      await session.update(sermon: _sermon, speed: 1);
+      await _waitFor(
+        () => engine.seekCalls.contains(const Duration(minutes: 10)),
+      );
 
-    expect(engine.seekCalls.last, const Duration(minutes: 10));
-    expect(repository.savedPosition(_sermon.id), const Duration(minutes: 10));
-  });
+      expect(engine.seekCalls.last, const Duration(minutes: 10));
+      expect(
+        await repository.savedPosition(_sermon.id),
+        const Duration(minutes: 10),
+      );
+    },
+  );
 
   test(
-    'restores local progress when remote progress API is unavailable',
+    'restores local progress immediately even when remote progress API fails',
     () async {
-      SharedPreferences.setMockInitialValues({});
-      final preferences = await SharedPreferences.getInstance();
-      final repository = _RecordingSermonProgressRepository(preferences);
+      final (repository, database) = await _createRepo();
+      addTearDown(() => _closeWhenIdle(repository, database));
       await repository.savePosition(
         sermonId: _sermon.id,
         position: const Duration(minutes: 4),
@@ -251,35 +291,48 @@ void main() {
       addTearDown(session.dispose);
 
       await session.update(sermon: _sermon, speed: 1);
+      await _waitFor(
+        () => engine.seekCalls.contains(const Duration(minutes: 4)),
+      );
 
       expect(engine.seekCalls.last, const Duration(minutes: 4));
       expect(session.loadError, isNull);
       expect(session.loadedUrl, _sermon.audioUrl);
     },
   );
+}
 
-  test('does not hide malformed remote playback progress', () async {
-    SharedPreferences.setMockInitialValues({});
-    final preferences = await SharedPreferences.getInstance();
-    final repository = _RecordingSermonProgressRepository(preferences);
-    await repository.savePosition(
-      sermonId: _sermon.id,
-      position: const Duration(minutes: 4),
-    );
-    repository.fetchError = const FormatException('malformed progress');
-    final engine = _FakeSermonAudioEngine();
-    final session = SermonPlayerSession(
-      repository: () => repository,
-      audioEngineFactory: () => engine,
-    );
-    addTearDown(session.dispose);
+Future<(_RecordingSermonProgressRepository, AppDatabase)> _createRepo() async {
+  SharedPreferences.setMockInitialValues({});
+  final preferences = await SharedPreferences.getInstance();
+  final database = AppDatabase(openTestDatabaseConnection());
+  final repository = _RecordingSermonProgressRepository(preferences, database);
+  return (repository, database);
+}
 
-    await session.update(sermon: _sermon, speed: 1);
+/// Local progress now lives in Drift, so saves and restores complete on real
+/// database I/O rather than within a couple of microtask turns.
+Future<void> _waitFor(
+  bool Function() condition, {
+  Duration timeout = const Duration(seconds: 2),
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (!condition()) {
+    if (DateTime.now().isAfter(deadline)) {
+      fail('Timed out waiting for asynchronous playback work.');
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+  }
+}
 
-    expect(engine.seekCalls, isEmpty);
-    expect(session.loadError, 'unavailable');
-    expect(session.loadedUrl, isNull);
-  });
+/// `SermonPlayerSession.dispose` intentionally fires a final unawaited save.
+/// Close the test database only after that write has finished.
+Future<void> _closeWhenIdle(
+  _RecordingSermonProgressRepository repository,
+  AppDatabase database,
+) async {
+  await repository.idle();
+  await database.close();
 }
 
 Future<void> _flushAsync() async {
@@ -416,9 +469,12 @@ class _PausingOnSourceChangeAudioEngine extends _FakeSermonAudioEngine {
 }
 
 class _RecordingSermonProgressRepository extends SermonProgressRepository {
-  _RecordingSermonProgressRepository(SharedPreferences preferences)
-    : super(
+  _RecordingSermonProgressRepository(
+    SharedPreferences preferences,
+    AppDatabase database,
+  ) : super(
         apiClient: ApiClient(config: _testConfig),
+        localDataSource: SermonsLocalDataSource(database: database),
         sharedPreferences: preferences,
         useMockRemoteData: false,
         identity: _testProgressIdentity,
@@ -428,6 +484,27 @@ class _RecordingSermonProgressRepository extends SermonProgressRepository {
   final clearedSermonIds = <String>[];
   final reports = <_ProgressReport>[];
   SermonRemoteProgress? remoteProgress;
+  int _pendingWrites = 0;
+
+  Future<T> _tracked<T>(Future<T> Function() write) async {
+    _pendingWrites += 1;
+    try {
+      return await write();
+    } finally {
+      _pendingWrites -= 1;
+    }
+  }
+
+  /// Waits until no local progress write is in flight, letting already
+  /// scheduled callbacks start their writes first.
+  Future<void> idle() async {
+    var quietTurns = 0;
+    while (quietTurns < 3) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      quietTurns = _pendingWrites == 0 ? quietTurns + 1 : 0;
+    }
+  }
+
   Object? fetchError;
 
   @override
@@ -445,13 +522,15 @@ class _RecordingSermonProgressRepository extends SermonProgressRepository {
     required Duration position,
   }) async {
     savedPositions.add(_SavedPosition(sermonId, position));
-    await super.savePosition(sermonId: sermonId, position: position);
+    await _tracked(
+      () => super.savePosition(sermonId: sermonId, position: position),
+    );
   }
 
   @override
   Future<void> clearPosition(String sermonId) async {
     clearedSermonIds.add(sermonId);
-    await super.clearPosition(sermonId);
+    await _tracked(() => super.clearPosition(sermonId));
   }
 
   @override

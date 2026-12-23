@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/settings/app_text_scale_provider.dart';
-import '../../../../l10n/app_localizations.dart';
 import '../../../life/presentation/push_notifications_controller.dart';
 import '../../../study/domain/bible_translation.dart';
 import '../../../study/presentation/reader_assist_settings_provider.dart';
@@ -43,16 +42,13 @@ class PreferenceSettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _CardTitle(icon: Icons.tune, title: l10n.preferencesTitle),
-            const SizedBox(height: 16),
+            // The hosting MineSettingsPage app bar already titles this card.
             PreferenceAppearanceControl(
               themeMode: themeMode,
               onChanged: onThemeModeChanged,
@@ -83,28 +79,6 @@ class PreferenceSettingsCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _CardTitle extends StatelessWidget {
-  const _CardTitle({required this.icon, required this.title});
-
-  final IconData icon;
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon),
-        const SizedBox(width: 10),
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w800),
-        ),
-      ],
     );
   }
 }

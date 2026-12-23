@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
+import 'package:sqflite/sqflite.dart' as sqflite;
 
+import '../../../core/content_packs/content_pack_manager.dart';
 import '../../../core/database/app_database.dart';
 import '../domain/bible_book.dart';
 import '../domain/bible_search_result.dart';
@@ -7,7 +9,6 @@ import '../domain/bible_translation.dart';
 import '../domain/bible_verse.dart';
 import '../domain/study_annotation.dart';
 import 'local/bible_search_ranker.dart';
-import 'local/bible_seed_importer.dart';
 import 'local/study_annotation_store.dart';
 import 'local/study_row_mappers.dart';
 import 'study_repository_contract.dart';
@@ -15,40 +16,73 @@ import 'study_repository_contract.dart';
 class LocalStudyRepository implements StudyRepository {
   const LocalStudyRepository({
     required this.database,
-    required this.seedImporter,
+    required this.contentPackManager,
   });
 
   final AppDatabase database;
-  final BibleSeedImporter seedImporter;
+  final ContentPackManager contentPackManager;
 
   StudyAnnotationStore get _annotationStore => StudyAnnotationStore(database);
 
+  Future<sqflite.Database> _openPack(String translationId) async {
+    final descriptor = await contentPackManager.getDescriptor(translationId);
+    if (descriptor != null) {
+      return contentPackManager.openReadOnly(descriptor.packId);
+    }
+    // Fall back to default bundled packs if a requested pack (e.g. rvr1909 before upload)
+    // is not yet present in the manifest.
+    for (final fallbackId in const [
+      'cuvs',
+      'web',
+      'cuvt',
+    ]) {
+      final fallback = await contentPackManager.getDescriptor(fallbackId);
+      if (fallback != null) {
+        return contentPackManager.openReadOnly(fallback.packId);
+      }
+    }
+    throw StateError('No Bible content packs are available.');
+  }
+
   @override
   Future<List<BibleBook>> getBibleBooks(String translationId) async {
-    await seedImporter.ensureMetadataSeeded();
-    final query = database.select(database.localBibleBooks)
-      ..orderBy([(book) => OrderingTerm.asc(book.sortOrder)]);
-    final rows = await query.get();
-    return rows.map((row) => bookFromLocalRow(row, translationId)).toList();
+    final packDb = await _openPack(translationId);
+    final rows = await packDb.query('books', orderBy: 'sort_order ASC');
+    return rows.map(bookFromPackRow).toList(growable: false);
   }
 
   @override
   Future<BibleBook> getBibleBook(String bookId, String translationId) async {
-    await seedImporter.ensureMetadataSeeded();
-    final query = database.select(database.localBibleBooks)
-      ..where((book) => book.id.equals(bookId));
-    final row = await query.getSingleOrNull();
-    if (row != null) {
-      return bookFromLocalRow(row, translationId);
+    final packDb = await _openPack(translationId);
+    final rows = await packDb.query(
+      'books',
+      where: 'id = ?',
+      whereArgs: [bookId],
+      limit: 1,
+    );
+    if (rows.isNotEmpty) {
+      return bookFromPackRow(rows.first);
     }
 
-    final fallbackQuery = database.select(database.localBibleBooks)
-      ..where((book) => book.id.equals('rom'));
-    final fallback = await fallbackQuery.getSingleOrNull();
-    if (fallback == null) {
-      throw StateError('Bible seed data is not available.');
+    final romRows = await packDb.query(
+      'books',
+      where: 'id = ?',
+      whereArgs: ['rom'],
+      limit: 1,
+    );
+    if (romRows.isNotEmpty) {
+      return bookFromPackRow(romRows.first);
     }
-    return bookFromLocalRow(fallback, translationId);
+
+    final firstRows = await packDb.query(
+      'books',
+      orderBy: 'sort_order ASC',
+      limit: 1,
+    );
+    if (firstRows.isEmpty) {
+      throw StateError('Bible content pack "$translationId" contains no books.');
+    }
+    return bookFromPackRow(firstRows.first);
   }
 
   @override
@@ -57,19 +91,20 @@ class LocalStudyRepository implements StudyRepository {
     int chapter,
     String translationId,
   ) async {
-    await seedImporter.ensureVerseTextsSeeded(translationId);
-    final query = database.select(database.localBibleVerseTexts)
-      ..where((verse) => verse.versionId.equals(translationId))
-      ..where((verse) => verse.bookId.equals(bookId))
-      ..where((verse) => verse.chapter.equals(chapter))
-      ..orderBy([(verse) => OrderingTerm.asc(verse.verse)]);
-    final rows = await query.get();
-    return rows.map(verseFromLocalRow).toList();
+    final packDb = await _openPack(translationId);
+    final rows = await packDb.query(
+      'verses',
+      columns: const ['id', 'verse', 'text'],
+      where: 'book_id = ? AND chapter = ?',
+      whereArgs: [bookId, chapter],
+      orderBy: 'verse ASC',
+    );
+    return rows.map(verseFromPackRow).toList(growable: false);
   }
 
   @override
   Future<List<BibleVerse>> getCurrentChapter() {
-    return getChapterVerses('rom', 8, BibleTranslation.web.id);
+    return getChapterVerses('rom', 8, BibleTranslation.cuvs.id);
   }
 
   @override
@@ -83,44 +118,47 @@ class LocalStudyRepository implements StudyRepository {
       return const [];
     }
 
-    await seedImporter.ensureVerseTextsSeeded(translationId);
-
-    final booksQuery = database.select(database.localBibleBooks)
-      ..orderBy([(book) => OrderingTerm.asc(book.sortOrder)]);
-    final bookRows = await booksQuery.get();
+    final packDb = await _openPack(translationId);
+    final bookRows = await packDb.query('books', orderBy: 'sort_order ASC');
     final booksById = {
-      for (final row in bookRows) row.id: bookFromLocalRow(row, translationId),
+      for (final row in bookRows)
+        row['id'] as String: bookFromPackRow(row),
     };
 
-    final verseQuery = database.select(database.localBibleVerseTexts)
-      ..where((verse) => verse.versionId.equals(translationId));
-    final verseRows = await verseQuery.get();
     final tokens = searchTokens(query);
-    final scored = <BibleSearchResult>[];
+    final candidateRows = await _querySearchCandidates(
+      packDb: packDb,
+      normalizedQuery: normalizedQuery,
+      tokens: tokens,
+      candidateLimit: limit * 6,
+    );
 
-    for (final row in verseRows) {
+    final scored = <BibleSearchResult>[];
+    for (final row in candidateRows) {
+      final verseText = row['text'] as String? ?? '';
       final score = scoreBibleSearchResult(
         normalizedQuery: normalizedQuery,
         tokens: tokens,
-        verseText: row.verseText,
+        verseText: verseText,
       );
       if (score <= 0) {
         continue;
       }
 
-      final book = booksById[row.bookId];
+      final bookId = row['book_id'] as String? ?? '';
+      final book = booksById[bookId];
       if (book == null) {
         continue;
       }
 
       scored.add(
         BibleSearchResult(
-          verseId: row.verseId,
-          bookId: row.bookId,
+          verseId: row['id'] as String? ?? '',
+          bookId: bookId,
           bookName: book.nameZh,
-          chapter: row.chapter,
-          verse: row.verse,
-          text: row.verseText,
+          chapter: (row['chapter'] as num?)?.toInt() ?? 0,
+          verse: (row['verse'] as num?)?.toInt() ?? 0,
+          text: verseText,
           score: score,
           bookSortOrder: book.sortOrder,
         ),
@@ -146,9 +184,96 @@ class LocalStudyRepository implements StudyRepository {
     return scored.take(limit).toList(growable: false);
   }
 
+  Future<List<Map<String, Object?>>> _querySearchCandidates({
+    required sqflite.Database packDb,
+    required String normalizedQuery,
+    required List<String> tokens,
+    required int candidateLimit,
+  }) async {
+    final metaRows = await packDb.query(
+      'meta',
+      columns: const ['value'],
+      where: 'key = ?',
+      whereArgs: const ['has_fts5'],
+      limit: 1,
+    );
+    final hasFts5 =
+        metaRows.isNotEmpty && metaRows.first['value']?.toString() == '1';
+
+    if (hasFts5 && tokens.isNotEmpty) {
+      final ftsExpr = tokens
+          .map((token) => '"${token.replaceAll('"', '""')}"*')
+          .join(' AND ');
+      try {
+        final rows = await packDb.rawQuery(
+          '''
+          SELECT v.id, v.book_id, v.chapter, v.verse, v.text
+          FROM verses_fts f
+          JOIN verses v ON v.rowid = f.rowid
+          WHERE verses_fts MATCH ?
+          LIMIT ?
+          ''',
+          [ftsExpr, candidateLimit],
+        );
+        if (rows.isNotEmpty) {
+          return rows;
+        }
+      } catch (_) {
+        // Fall through to SQL LIKE search if FTS query syntax fails.
+      }
+    }
+
+    final whereClauses = <String>[];
+    final whereArgs = <Object?>[];
+    if (tokens.length > 1) {
+      for (final token in tokens) {
+        whereClauses.add('text LIKE ?');
+        whereArgs.add('%$token%');
+      }
+    } else {
+      whereClauses.add('text LIKE ?');
+      whereArgs.add('%$normalizedQuery%');
+    }
+
+    final directMatches = await packDb.query(
+      'verses',
+      columns: const ['id', 'book_id', 'chapter', 'verse', 'text'],
+      where: whereClauses.join(' AND '),
+      whereArgs: whereArgs,
+      limit: candidateLimit,
+    );
+    if (directMatches.length >= candidateLimit || normalizedQuery.length < 3) {
+      return directMatches;
+    }
+
+    // Fallback for fuzzy CJK/phrase queries (e.g. "万事互相效力" matching "万事都互相效力"):
+    // query by leading/trailing 2-char anchors so ranker can score ordered coverage.
+    final head = normalizedQuery.substring(0, 2);
+    final tail = normalizedQuery.substring(normalizedQuery.length - 2);
+    final fuzzyMatches = await packDb.query(
+      'verses',
+      columns: const ['id', 'book_id', 'chapter', 'verse', 'text'],
+      where: 'text LIKE ? AND text LIKE ?',
+      whereArgs: ['%$head%', '%$tail%'],
+      limit: candidateLimit,
+    );
+    if (fuzzyMatches.isEmpty) {
+      return directMatches;
+    }
+
+    final seenIds = <String>{};
+    final merged = <Map<String, Object?>>[];
+    for (final row in [...directMatches, ...fuzzyMatches]) {
+      final id = row['id'] as String?;
+      if (id != null && seenIds.add(id)) {
+        merged.add(row);
+      }
+    }
+    return merged;
+  }
+
   @override
   Future<ReadingProgressEntry> getReadingProgress(String translationId) async {
-    await seedImporter.ensureMetadataSeeded();
     final query = database.select(database.readingProgress)
       ..where((progress) => progress.id.equals('current'))
       ..limit(1);
@@ -170,7 +295,6 @@ class LocalStudyRepository implements StudyRepository {
     required int chapter,
     String? verseId,
   }) async {
-    await seedImporter.ensureMetadataSeeded();
     await database
         .into(database.readingProgress)
         .insertOnConflictUpdate(

@@ -1996,6 +1996,148 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get discipleshipStatusCancelled => '已取消';
+
+  @override
+  String get lifeHubTitle => '教会参与';
+
+  @override
+  String get lifeFilterAll => '全部';
+
+  @override
+  String get lifeGroupsFilterOpen => '开放申请';
+
+  @override
+  String get lifeCoursesContinueTitle => '继续学习';
+
+  @override
+  String get lifeCoursesFilterInProgress => '正在学习';
+
+  @override
+  String get lifeServingSummaryPending => '待确认';
+
+  @override
+  String get lifeServingSummaryConfirmed => '已确认';
+
+  @override
+  String get lifeRelatedUpdatesTitle => '相关动态';
+
+  @override
+  String get cancelAction => '取消';
+
+  @override
+  String get deleteAction => '删除';
+
+  @override
+  String get clearAction => '清理';
+
+  @override
+  String get sermonSleepTimerTitle => '睡眠定时';
+
+  @override
+  String get sermonSleepTimerOff => '关闭';
+
+  @override
+  String sermonSleepTimerMinutes(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String get sermonSleepTimerEndOfSermon => '本篇讲道结束';
+
+  @override
+  String get sermonOfflineDownloadTooltip => '下载离线音频';
+
+  @override
+  String get sermonOfflineCancelTooltip => '取消下载';
+
+  @override
+  String get sermonOfflineDeleteTooltip => '删除离线音频';
+
+  @override
+  String get sermonOfflineDeleteTitle => '删除离线音频？';
+
+  @override
+  String get sermonOfflineDeleteConfirm => '这将从本设备删除已下载的讲道音频，之后可随时重新下载。';
+
+  @override
+  String get sermonOfflineDownloadedMessage => '讲道音频已保存到本机，可离线收听。';
+
+  @override
+  String get sermonOfflineDownloadFailed => '讲道音频下载失败，请稍后重试。';
+
+  @override
+  String get sermonAudioOfflineReady => '已离线保存';
+
+  @override
+  String get sermonOfflineCacheTitle => '讲道离线音频缓存';
+
+  @override
+  String get sermonOfflineCacheEmpty => '暂未下载任何讲道音频。';
+
+  @override
+  String sermonOfflineCacheSummary(int count, String size) {
+    return '已下载 $count 篇 · 共 $size';
+  }
+
+  @override
+  String get sermonOfflineCacheClearTitle => '清空讲道离线缓存？';
+
+  @override
+  String get sermonOfflineCacheClearConfirm => '这将删除本设备上所有已下载的讲道音频文件。';
+
+  @override
+  String get sermonOfflineCacheClearedMessage => '已清空讲道离线音频缓存。';
+
+  @override
+  String readingPlanSessionProgressLabel(
+    int dayNumber,
+    int currentPart,
+    int totalParts,
+  ) {
+    return '第 $dayNumber 天 · 第 $currentPart/$totalParts 段';
+  }
+
+  @override
+  String get readingPlanNextPassageAction => '下一段';
+
+  @override
+  String get readingPlanCompleteTodayAction => '完成今日打卡';
+
+  @override
+  String get readingPlanCompletedBadge => '已完成';
+
+  @override
+  String get readingPlanDayCompletedMessage => '今日读经已完成打卡。';
+
+  @override
+  String get readingPlanCheckinQueuedMessage => '已暂存到本地，恢复网络后将自动同步。';
+
+  @override
+  String get readingPlanReminderTitle => '每日读经提醒';
+
+  @override
+  String readingPlanReminderTimeLabel(String time) {
+    return '每天 $time 提醒读经';
+  }
+
+  @override
+  String get readingPlanReminderDisabledBody => '开启后，每天定时提醒你完成读经计划。';
+
+  @override
+  String get readingPlanReminderNotificationBody => '该开始今天的读经计划啦。';
+
+  @override
+  String get bibleReferenceOnlyBanner => '原文对照只读模式（旧约 · WLC）';
+
+  @override
+  String get bibleHebrewVersificationNotice =>
+      '希伯来文 WLC 诗篇与部分旧约章节的分节编号可能与现代译本略有差异。';
+
+  @override
+  String get bibleHebrewParallelTitle => '旧约希伯来文逐节对照（WLC）';
+
+  @override
+  String get bibleHebrewParallelSubtitle => '在旧约经文下方显示公共领域 WLC 希伯来文原文。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -3989,6 +4131,148 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get discipleshipStatusCancelled => '已取消';
+
+  @override
+  String get lifeHubTitle => '教会参与';
+
+  @override
+  String get lifeFilterAll => '全部';
+
+  @override
+  String get lifeGroupsFilterOpen => '开放申请';
+
+  @override
+  String get lifeCoursesContinueTitle => '继续学习';
+
+  @override
+  String get lifeCoursesFilterInProgress => '正在学习';
+
+  @override
+  String get lifeServingSummaryPending => '待确认';
+
+  @override
+  String get lifeServingSummaryConfirmed => '已确认';
+
+  @override
+  String get lifeRelatedUpdatesTitle => '相关动态';
+
+  @override
+  String get cancelAction => '取消';
+
+  @override
+  String get deleteAction => '删除';
+
+  @override
+  String get clearAction => '清理';
+
+  @override
+  String get sermonSleepTimerTitle => '睡眠定时';
+
+  @override
+  String get sermonSleepTimerOff => '关闭';
+
+  @override
+  String sermonSleepTimerMinutes(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String get sermonSleepTimerEndOfSermon => '本篇讲道结束';
+
+  @override
+  String get sermonOfflineDownloadTooltip => '下载离线音频';
+
+  @override
+  String get sermonOfflineCancelTooltip => '取消下载';
+
+  @override
+  String get sermonOfflineDeleteTooltip => '删除离线音频';
+
+  @override
+  String get sermonOfflineDeleteTitle => '删除离线音频？';
+
+  @override
+  String get sermonOfflineDeleteConfirm => '这将从本设备删除已下载的讲道音频，之后可随时重新下载。';
+
+  @override
+  String get sermonOfflineDownloadedMessage => '讲道音频已保存到本机，可离线收听。';
+
+  @override
+  String get sermonOfflineDownloadFailed => '讲道音频下载失败，请稍后重试。';
+
+  @override
+  String get sermonAudioOfflineReady => '已离线保存';
+
+  @override
+  String get sermonOfflineCacheTitle => '讲道离线音频缓存';
+
+  @override
+  String get sermonOfflineCacheEmpty => '暂未下载任何讲道音频。';
+
+  @override
+  String sermonOfflineCacheSummary(int count, String size) {
+    return '已下载 $count 篇 · 共 $size';
+  }
+
+  @override
+  String get sermonOfflineCacheClearTitle => '清空讲道离线缓存？';
+
+  @override
+  String get sermonOfflineCacheClearConfirm => '这将删除本设备上所有已下载的讲道音频文件。';
+
+  @override
+  String get sermonOfflineCacheClearedMessage => '已清空讲道离线音频缓存。';
+
+  @override
+  String readingPlanSessionProgressLabel(
+    int dayNumber,
+    int currentPart,
+    int totalParts,
+  ) {
+    return '第 $dayNumber 天 · 第 $currentPart/$totalParts 段';
+  }
+
+  @override
+  String get readingPlanNextPassageAction => '下一段';
+
+  @override
+  String get readingPlanCompleteTodayAction => '完成今日打卡';
+
+  @override
+  String get readingPlanCompletedBadge => '已完成';
+
+  @override
+  String get readingPlanDayCompletedMessage => '今日读经已完成打卡。';
+
+  @override
+  String get readingPlanCheckinQueuedMessage => '已暂存到本地，恢复网络后将自动同步。';
+
+  @override
+  String get readingPlanReminderTitle => '每日读经提醒';
+
+  @override
+  String readingPlanReminderTimeLabel(String time) {
+    return '每天 $time 提醒读经';
+  }
+
+  @override
+  String get readingPlanReminderDisabledBody => '开启后，每天定时提醒你完成读经计划。';
+
+  @override
+  String get readingPlanReminderNotificationBody => '该开始今天的读经计划啦。';
+
+  @override
+  String get bibleReferenceOnlyBanner => '原文对照只读模式（旧约 · WLC）';
+
+  @override
+  String get bibleHebrewVersificationNotice =>
+      '希伯来文 WLC 诗篇与部分旧约章节的分节编号可能与现代译本略有差异。';
+
+  @override
+  String get bibleHebrewParallelTitle => '旧约希伯来文逐节对照（WLC）';
+
+  @override
+  String get bibleHebrewParallelSubtitle => '在旧约经文下方显示公共领域 WLC 希伯来文原文。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -5982,4 +6266,146 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get discipleshipStatusCancelled => '已取消';
+
+  @override
+  String get lifeHubTitle => '教會參與';
+
+  @override
+  String get lifeFilterAll => '全部';
+
+  @override
+  String get lifeGroupsFilterOpen => '開放申請';
+
+  @override
+  String get lifeCoursesContinueTitle => '繼續學習';
+
+  @override
+  String get lifeCoursesFilterInProgress => '正在學習';
+
+  @override
+  String get lifeServingSummaryPending => '待確認';
+
+  @override
+  String get lifeServingSummaryConfirmed => '已確認';
+
+  @override
+  String get lifeRelatedUpdatesTitle => '相關動態';
+
+  @override
+  String get cancelAction => '取消';
+
+  @override
+  String get deleteAction => '刪除';
+
+  @override
+  String get clearAction => '清理';
+
+  @override
+  String get sermonSleepTimerTitle => '睡眠定時';
+
+  @override
+  String get sermonSleepTimerOff => '關閉';
+
+  @override
+  String sermonSleepTimerMinutes(int minutes) {
+    return '$minutes 分鐘';
+  }
+
+  @override
+  String get sermonSleepTimerEndOfSermon => '本篇講道結束';
+
+  @override
+  String get sermonOfflineDownloadTooltip => '下載離線音訊';
+
+  @override
+  String get sermonOfflineCancelTooltip => '取消下載';
+
+  @override
+  String get sermonOfflineDeleteTooltip => '刪除離線音訊';
+
+  @override
+  String get sermonOfflineDeleteTitle => '刪除離線音訊？';
+
+  @override
+  String get sermonOfflineDeleteConfirm => '這將從本裝置刪除已下載的講道音訊，之後可隨時重新下載。';
+
+  @override
+  String get sermonOfflineDownloadedMessage => '講道音訊已儲存至本機，可離線收聽。';
+
+  @override
+  String get sermonOfflineDownloadFailed => '講道音訊下載失敗，請稍後重試。';
+
+  @override
+  String get sermonAudioOfflineReady => '已離線儲存';
+
+  @override
+  String get sermonOfflineCacheTitle => '講道離線音訊快取';
+
+  @override
+  String get sermonOfflineCacheEmpty => '尚未下載任何講道音訊。';
+
+  @override
+  String sermonOfflineCacheSummary(int count, String size) {
+    return '已下載 $count 篇 · 共 $size';
+  }
+
+  @override
+  String get sermonOfflineCacheClearTitle => '清空講道離線快取？';
+
+  @override
+  String get sermonOfflineCacheClearConfirm => '這將刪除本裝置上所有已下載的講道音訊檔案。';
+
+  @override
+  String get sermonOfflineCacheClearedMessage => '已清空講道離線音訊快取。';
+
+  @override
+  String readingPlanSessionProgressLabel(
+    int dayNumber,
+    int currentPart,
+    int totalParts,
+  ) {
+    return '第 $dayNumber 天 · 第 $currentPart/$totalParts 段';
+  }
+
+  @override
+  String get readingPlanNextPassageAction => '下一段';
+
+  @override
+  String get readingPlanCompleteTodayAction => '完成今日打卡';
+
+  @override
+  String get readingPlanCompletedBadge => '已完成';
+
+  @override
+  String get readingPlanDayCompletedMessage => '今日讀經已完成打卡。';
+
+  @override
+  String get readingPlanCheckinQueuedMessage => '已暫存至本機，恢復網路後將自動同步。';
+
+  @override
+  String get readingPlanReminderTitle => '每日讀經提醒';
+
+  @override
+  String readingPlanReminderTimeLabel(String time) {
+    return '每天 $time 提醒讀經';
+  }
+
+  @override
+  String get readingPlanReminderDisabledBody => '開啟後，每天定時提醒你完成讀經計畫。';
+
+  @override
+  String get readingPlanReminderNotificationBody => '該開始今天的讀經計畫了。';
+
+  @override
+  String get bibleReferenceOnlyBanner => '原文對照唯讀模式（舊約 · WLC）';
+
+  @override
+  String get bibleHebrewVersificationNotice =>
+      '希伯來文 WLC 詩篇與部分舊約章節的分節編號可能與現代譯本略有差異。';
+
+  @override
+  String get bibleHebrewParallelTitle => '舊約希伯來文逐節對照（WLC）';
+
+  @override
+  String get bibleHebrewParallelSubtitle => '在舊約經文下方顯示公共領域 WLC 希伯來文原文。';
 }

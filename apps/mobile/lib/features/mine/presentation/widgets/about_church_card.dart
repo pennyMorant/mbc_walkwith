@@ -35,23 +35,7 @@ class AboutChurchCard extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(6, 10, 6, 6),
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
-              child: Row(
-                children: [
-                  const Icon(Icons.info_outline),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      l10n.aboutTitle,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            // The hosting MineAboutPage app bar already titles this card.
             _AboutTile(
               icon: Icons.church_outlined,
               title: l10n.aboutChurchTitle,

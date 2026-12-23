@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/app_skeleton.dart';
 import '../../../member_auth/data/member_session_repository.dart';
 import '../../data/prayer_repository.dart';
 import '../../domain/prayer_request.dart';
@@ -44,9 +45,9 @@ class PrayerRequestSection extends ConsumerWidget {
         (memberSession != null && memberPrayerRequestsAsync.hasError);
 
     if (isLoading && dedupedRequests.isEmpty) {
-      return const Padding(
+      return const AppSkeletonCardList(
+        itemCount: 2,
         padding: EdgeInsets.fromLTRB(20, 0, 20, 16),
-        child: LinearProgressIndicator(),
       );
     }
 

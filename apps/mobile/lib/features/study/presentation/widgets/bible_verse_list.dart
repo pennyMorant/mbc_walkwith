@@ -15,6 +15,9 @@ class BibleVerseList extends StatelessWidget {
     required this.verseKey,
     required this.onExplainVerse,
     required this.onOpenVerseTools,
+    this.isRtl = false,
+    this.isReferenceOnly = false,
+    this.parallelHebrewByVerseNumber = const <int, String>{},
   });
 
   final List<BibleVerse> verses;
@@ -25,6 +28,9 @@ class BibleVerseList extends StatelessWidget {
   final GlobalKey Function(String verseId) verseKey;
   final ValueChanged<BibleVerse>? onExplainVerse;
   final ValueChanged<BibleVerse> onOpenVerseTools;
+  final bool isRtl;
+  final bool isReferenceOnly;
+  final Map<int, String> parallelHebrewByVerseNumber;
 
   @override
   Widget build(BuildContext context) {
@@ -39,11 +45,16 @@ class BibleVerseList extends StatelessWidget {
               isHighlighted:
                   verse.id == highlightedVerseId ||
                   verse.id == currentTtsVerseId,
+              isRtl: isRtl,
+              isReferenceOnly: isReferenceOnly,
+              parallelHebrewText: parallelHebrewByVerseNumber[verse.number],
               annotation: annotations[verse.id],
-              onExplain: onExplainVerse == null
+              onExplain: isReferenceOnly || onExplainVerse == null
                   ? null
                   : () => onExplainVerse!(verse),
-              onOpenTools: () => onOpenVerseTools(verse),
+              onOpenTools: isReferenceOnly
+                  ? null
+                  : () => onOpenVerseTools(verse),
             ),
           ),
           const SizedBox(height: 4),

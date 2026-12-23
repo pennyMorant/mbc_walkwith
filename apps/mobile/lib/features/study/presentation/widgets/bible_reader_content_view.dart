@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/app_localizations.dart';
 import '../../../sermons/domain/sermon.dart';
 import '../../data/bible_tts_controller.dart';
 import '../../domain/bible_book.dart';
@@ -38,6 +39,8 @@ class BibleReaderContentView extends StatelessWidget {
     required this.onOpenVerseTools,
     required this.onSermonReferenceSelected,
     required this.onChapterSelected,
+    this.parallelHebrewByVerseNumber = const <int, String>{},
+    this.hasHebrewVersificationMismatch = false,
   });
 
   final String bookId;
@@ -62,9 +65,14 @@ class BibleReaderContentView extends StatelessWidget {
   final ValueChanged<BibleVerse> onOpenVerseTools;
   final ValueChanged<SermonReference> onSermonReferenceSelected;
   final ValueChanged<int> onChapterSelected;
+  final Map<int, String> parallelHebrewByVerseNumber;
+  final bool hasHebrewVersificationMismatch;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+
     return CustomScrollView(
       key: ValueKey('reader-content-$bookId-$chapter'),
       controller: scrollController,
@@ -78,7 +86,31 @@ class BibleReaderContentView extends StatelessWidget {
             relatedSermonCount: recommendedSermons.length,
           ),
         ),
-        if (verses.isNotEmpty)
+        if (translation.isReferenceOnly)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: _ReaderNoticePill(
+                icon: Icons.menu_book_outlined,
+                message: l10n.bibleReferenceOnlyBanner,
+                backgroundColor: colorScheme.secondaryContainer,
+                foregroundColor: colorScheme.onSecondaryContainer,
+              ),
+            ),
+          ),
+        if (hasHebrewVersificationMismatch)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: _ReaderNoticePill(
+                icon: Icons.info_outline_rounded,
+                message: l10n.bibleHebrewVersificationNotice,
+                backgroundColor: colorScheme.surfaceContainerHighest,
+                foregroundColor: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        if (verses.isNotEmpty && !translation.isReferenceOnly)
           SliverToBoxAdapter(
             child: BibleTtsBar(
               status: ttsState.status,
@@ -107,6 +139,9 @@ class BibleReaderContentView extends StatelessWidget {
               currentTtsVerseId: ttsState.currentVerseId,
               annotations: annotations,
               verseKey: verseKey,
+              isRtl: translation.isRtl,
+              isReferenceOnly: translation.isReferenceOnly,
+              parallelHebrewByVerseNumber: parallelHebrewByVerseNumber,
               onExplainVerse: null,
               onOpenVerseTools: onOpenVerseTools,
             ),
@@ -127,6 +162,48 @@ class BibleReaderContentView extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ReaderNoticePill extends StatelessWidget {
+  const _ReaderNoticePill({
+    required this.icon,
+    required this.message,
+    required this.backgroundColor,
+    required this.foregroundColor,
+  });
+
+  final IconData icon;
+  final String message;
+  final Color backgroundColor;
+  final Color foregroundColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: foregroundColor),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                message,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: foregroundColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

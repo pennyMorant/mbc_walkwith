@@ -12,36 +12,51 @@ class CareRequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final (statusBg, statusFg) = _statusColors(colorScheme, request.status);
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              request.title,
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w800),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    request.title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                AppChip(
+                  label: _statusLabel(l10n, request.status),
+                  selected: true,
+                  selectedBackgroundColor: statusBg,
+                  selectedForegroundColor: statusFg,
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Text(
               request.body,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                height: 1.45,
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                AppChip(
-                  label: _statusLabel(l10n, request.status),
-                  selected: true,
-                ),
                 AppChip(
                   label: _privacyLabel(l10n, request.privacyLevel),
                   icon: _privacyIcon(request.privacyLevel),
@@ -55,6 +70,9 @@ class CareRequestCard extends StatelessWidget {
                   AppChip(
                     label: _followUpLabel(context, request),
                     icon: Icons.event_outlined,
+                    selected: true,
+                    selectedBackgroundColor: colorScheme.tertiaryContainer,
+                    selectedForegroundColor: colorScheme.onTertiaryContainer,
                   ),
               ],
             ),
@@ -63,6 +81,24 @@ class CareRequestCard extends StatelessWidget {
       ),
     );
   }
+}
+
+(Color, Color) _statusColors(ColorScheme colorScheme, String status) {
+  return switch (status) {
+    'submitted' => (
+      colorScheme.tertiaryContainer,
+      colorScheme.onTertiaryContainer,
+    ),
+    'assigned' || 'in_progress' => (
+      colorScheme.primaryContainer,
+      colorScheme.onPrimaryContainer,
+    ),
+    'resolved' => (
+      colorScheme.secondaryContainer,
+      colorScheme.onSecondaryContainer,
+    ),
+    _ => (colorScheme.surfaceContainerHighest, colorScheme.onSurfaceVariant),
+  };
 }
 
 String _statusLabel(AppLocalizations l10n, String status) {

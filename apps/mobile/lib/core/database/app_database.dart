@@ -2,7 +2,6 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'connection/database_connection.dart';
-import 'tables/local_bible_tables.dart';
 import 'tables/local_life_tables.dart';
 import 'tables/local_sermon_tables.dart';
 import 'tables/local_study_tables.dart';
@@ -18,14 +17,11 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
 
 @DriftDatabase(
   tables: [
-    LocalBibleBooks,
-    LocalBibleTranslations,
-    LocalBibleVerses,
-    LocalBibleVerseTexts,
     LocalSermons,
     LocalSermonTopics,
     LocalSermonOutlines,
     LocalSermonReferences,
+    LocalSermonProgress,
     LocalLifePosts,
     ReadingProgress,
     StudyNotes,
@@ -38,7 +34,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? openDatabaseConnection());
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration {
@@ -51,175 +47,22 @@ class AppDatabase extends _$AppDatabase {
         await _createPerformanceIndexes();
       },
       onUpgrade: (migrator, from, to) async {
-        if (from < 2) {
-          await _addColumnIfMissing(
-            migrator,
-            localBibleBooks,
-            localBibleBooks.category,
+        if (from < 18) {
+          await customStatement(
+            'DROP INDEX IF EXISTS idx_local_bible_verses_book_chapter',
           );
-          await _addColumnIfMissing(
-            migrator,
-            localBibleBooks,
-            localBibleBooks.abbreviationZh,
+          await customStatement(
+            'DROP INDEX IF EXISTS idx_local_bible_verse_texts_lookup',
           );
-          await _addColumnIfMissing(
-            migrator,
-            localBibleBooks,
-            localBibleBooks.abbreviationEn,
-          );
-        }
-        if (from < 3) {
-          await _addColumnIfMissing(
-            migrator,
-            localBibleBooks,
-            localBibleBooks.nameZhHant,
-          );
-          await _addColumnIfMissing(
-            migrator,
-            localBibleBooks,
-            localBibleBooks.abbreviationZhHant,
-          );
-          await _createTableIfMissing(migrator, localBibleTranslations);
-          await _createTableIfMissing(migrator, localBibleVerseTexts);
-        }
-        if (from < 4) {
+          await customStatement('DROP TABLE IF EXISTS local_bible_verse_texts');
+          await customStatement('DROP TABLE IF EXISTS local_bible_verses');
+          await customStatement('DROP TABLE IF EXISTS local_bible_translations');
+          await customStatement('DROP TABLE IF EXISTS local_bible_books');
+          await _createTableIfMissing(migrator, localSermonProgress);
           await _createPerformanceIndexes();
-        }
-        if (from < 5) {
-          await _createTableIfMissing(migrator, studyBookmarks);
-          await _createStudyAnnotationIndexes();
-        }
-        if (from < 6) {
-          await _addColumnIfMissing(
-            migrator,
-            localSermons,
-            localSermons.transcriptText,
-          );
-          await _addColumnIfMissing(
-            migrator,
-            localSermons,
-            localSermons.transcriptSource,
-          );
-          await _addColumnIfMissing(
-            migrator,
-            localSermons,
-            localSermons.transcriptUpdatedAt,
-          );
-        }
-        if (from < 7) {
-          await _addColumnIfMissing(
-            migrator,
-            localLifePosts,
-            localLifePosts.meta,
-          );
-          await _addColumnIfMissing(
-            migrator,
-            localLifePosts,
-            localLifePosts.iconName,
-          );
-        }
-        if (from < 8) {
-          await _addColumnIfMissing(
-            migrator,
-            localLifePosts,
-            localLifePosts.startsAt,
-          );
-          await _addColumnIfMissing(
-            migrator,
-            localLifePosts,
-            localLifePosts.endsAt,
-          );
-          await _addColumnIfMissing(
-            migrator,
-            localLifePosts,
-            localLifePosts.imageUrl,
-          );
-        }
-        if (from < 10) {
-          await _addColumnIfMissing(
-            migrator,
-            localLifePosts,
-            localLifePosts.ctaLabel,
-          );
-          await _addColumnIfMissing(
-            migrator,
-            localLifePosts,
-            localLifePosts.ctaUrl,
-          );
-        }
-        if (from < 11) {
-          await _addColumnIfMissing(
-            migrator,
-            localLifePosts,
-            localLifePosts.status,
-          );
-        }
-        if (from < 12) {
-          await _clearLocalBibleSeedData();
-        }
-        if (from < 13) {
-          await _addColumnIfMissing(
-            migrator,
-            localLifePosts,
-            localLifePosts.sort,
-          );
-        }
-        if (from < 14) {
-          await _addColumnIfMissing(
-            migrator,
-            localSermons,
-            localSermons.thumbnailUrl,
-          );
-        }
-        if (from < 15) {
-          await _createTableIfMissing(migrator, localSermonTopics);
-        }
-        if (from < 16) {
-          await _renameColumnIfPresent(
-            'local_life_posts',
-            'display_weight',
-            'sort',
-          );
-          await _renameColumnIfPresent(
-            'local_sermon_outlines',
-            'sort_order',
-            'sort',
-          );
-          await _renameColumnIfPresent(
-            'local_sermon_topics',
-            'sort_order',
-            'sort',
-          );
-          await customStatement(
-            'DROP INDEX IF EXISTS idx_local_life_posts_weight_starts_at',
-          );
-        }
-        if (from < 17) {
-          await customStatement('DELETE FROM local_sermon_outlines');
-          await customStatement('DELETE FROM local_sermon_topics');
-          await _renameColumnIfPresent(
-            'local_sermon_outlines',
-            'sort',
-            'position',
-          );
-          await _renameColumnIfPresent(
-            'local_sermon_topics',
-            'sort',
-            'position',
-          );
-          await customStatement(
-            'DROP INDEX IF EXISTS idx_local_sermon_outlines_sermon_sort',
-          );
         }
       },
     );
-  }
-
-  Future<void> _clearLocalBibleSeedData() async {
-    await delete(localBibleVerseTexts).go();
-    await delete(localBibleTranslations).go();
-    await delete(localBibleVerses).go();
-    await delete(localBibleBooks).go();
   }
 
   Future<void> _createTableIfMissing(Migrator migrator, TableInfo table) async {
@@ -227,17 +70,6 @@ class AppDatabase extends _$AppDatabase {
       return;
     }
     await migrator.createTable(table);
-  }
-
-  Future<void> _addColumnIfMissing(
-    Migrator migrator,
-    TableInfo table,
-    GeneratedColumn column,
-  ) async {
-    if (await _columnExists(table, column)) {
-      return;
-    }
-    await migrator.addColumn(table, column);
   }
 
   Future<bool> _tableExists(TableInfo table) async {
@@ -251,48 +83,18 @@ class AppDatabase extends _$AppDatabase {
     return result != null;
   }
 
-  Future<bool> _columnExists(TableInfo table, GeneratedColumn column) async {
-    final rows = await customSelect(
-      'PRAGMA table_info(${_quoteIdentifier(table.actualTableName)})',
-    ).get();
-    return rows.any((row) => row.data['name'] == column.$name);
-  }
-
-  Future<void> _renameColumnIfPresent(
-    String tableName,
-    String oldName,
-    String newName,
-  ) async {
-    final rows = await customSelect(
-      'PRAGMA table_info(${_quoteIdentifier(tableName)})',
-    ).get();
-    final names = rows.map((row) => row.data['name']).toSet();
-    if (!names.contains(oldName) || names.contains(newName)) {
-      return;
-    }
-    await customStatement(
-      'ALTER TABLE ${_quoteIdentifier(tableName)} '
-      'RENAME COLUMN ${_quoteIdentifier(oldName)} '
-      'TO ${_quoteIdentifier(newName)}',
-    );
-  }
-
-  String _quoteIdentifier(String identifier) {
-    return '"${identifier.replaceAll('"', '""')}"';
-  }
-
   Future<void> _createPerformanceIndexes() async {
-    await customStatement(
-      'CREATE INDEX IF NOT EXISTS idx_local_bible_verses_book_chapter '
-      'ON local_bible_verses(book_id, chapter)',
-    );
-    await customStatement(
-      'CREATE INDEX IF NOT EXISTS idx_local_bible_verse_texts_lookup '
-      'ON local_bible_verse_texts(version_id, book_id, chapter, verse)',
-    );
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_local_sermons_sermon_date '
       'ON local_sermons(sermon_date)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_local_sermons_speaker '
+      'ON local_sermons(speaker)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_local_sermons_series '
+      'ON local_sermons(series)',
     );
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_local_sermon_outlines_sermon_position '
@@ -305,6 +107,10 @@ class AppDatabase extends _$AppDatabase {
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_local_sermon_references_verse_id '
       'ON local_sermon_references(verse_id)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_local_sermon_progress_updated_at '
+      'ON local_sermon_progress(updated_at)',
     );
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_local_life_posts_sort_starts_at '

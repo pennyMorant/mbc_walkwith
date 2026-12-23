@@ -37,18 +37,17 @@ import 'package:mbc_walkwith/features/sermons/domain/sermon_discovery_facets.dar
 import 'package:mbc_walkwith/features/sermons/domain/sermon_list_request.dart';
 import 'package:mbc_walkwith/features/sermons/data/mock_sermon_data.dart'
     as mock_sermons;
+import 'package:mbc_walkwith/features/sermons/data/local/sermon_audio_cache_manager.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermons_repository.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/sermons_tab.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/widgets/sermon_player_panel.dart';
 import 'package:mbc_walkwith/features/study/data/bible_catalog_new_testament.dart';
 import 'package:mbc_walkwith/features/study/data/bible_catalog_old_testament.dart';
-import 'package:mbc_walkwith/features/study/data/local/bible_seed_importer.dart';
 import 'package:mbc_walkwith/features/study/data/study_repository.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_book.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_search_result.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_verse.dart';
 import 'package:mbc_walkwith/features/study/domain/study_annotation.dart';
-import 'package:mbc_walkwith/features/study/presentation/widgets/continue_reading_card.dart';
 import 'package:mbc_walkwith/features/study/presentation/widgets/reader_settings_sheet.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/shared/utils/date_period.dart';
@@ -221,7 +220,13 @@ void main() {
       bookName: '罗马书',
       chapterCountLabel: '16 章',
     );
-    expect(find.text('16 章'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('16 章'),
+      ),
+      findsOneWidget,
+    );
 
     final sheet = tester.widget<BottomSheet>(find.byType(BottomSheet));
     final sheetContext = tester.element(find.byType(BottomSheet));
@@ -341,8 +346,11 @@ void main() {
     await tester.pumpWidget(harness.widget);
     await _pumpUntilFound(tester, find.text('读经'));
 
-    await tester.tap(find.byTooltip('搜索经文'));
-    await _pumpUntilFound(tester, find.text('搜索经文'));
+    // Search is a quick tile on the Study home rather than an app bar icon.
+    await _pumpUntilFound(tester, find.byKey(const ValueKey('study-content')));
+    await _scrollUntilFound(tester, find.text('搜索经文'));
+    await tester.tap(find.text('搜索经文').hitTestable().first);
+    await _pumpUntilFound(tester, find.byType(TextField));
     expect(find.text('搜索经文'), findsWidgets);
 
     await tester.enterText(find.byType(TextField), '万事互相效力');
@@ -414,10 +422,16 @@ void main() {
       await _scrollUntilFound(tester, find.text('旧约'), maxDrags: 8);
     }
     await tester.tap(find.text('旧约').hitTestable().first);
-    await tester.pump(const Duration(milliseconds: 260));
-    await _scrollUntilFound(tester, find.text('创世记'), maxDrags: 30);
+    // The testament switch animates; book rows accept taps once it settles.
+    await _pumpUntilFound(tester, find.text('创世记').hitTestable());
     await tester.tap(find.text('创世记').hitTestable().first);
-    await _pumpUntilFound(tester, find.text('50 章'));
+    await _pumpUntilFound(
+      tester,
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('50 章'),
+      ),
+    );
     await _tapChapterButton(tester, '1');
     await _pumpUntilFound(tester, find.textContaining('起初， 神创造天地'));
     expect(find.byType(NavigationBar).hitTestable(), findsNothing);
@@ -429,7 +443,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
     await _scrollToTop(tester);
     final restoredCardTitle = find.descendant(
-      of: find.byType(ContinueReadingCard),
+      of: find.byKey(const ValueKey('study-continue-reading')),
       matching: find.text('创世记 1'),
     );
     await _pumpUntilFound(tester, restoredCardTitle);
@@ -448,17 +462,21 @@ void main() {
     tester,
   ) async {
     var changedScale = 1.0;
+    final prefs = await _testSharedPreferences();
     await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('zh'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: ReaderSettingsSheet(
-            readerScale: changedScale,
-            onReaderScaleChanged: (value) {
-              changedScale = value;
-            },
+      ProviderScope(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: ReaderSettingsSheet(
+              readerScale: changedScale,
+              onReaderScaleChanged: (value) {
+                changedScale = value;
+              },
+            ),
           ),
         ),
       ),

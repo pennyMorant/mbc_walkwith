@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_loading_state.dart';
+import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../life/data/course_repository.dart';
 import '../../life/domain/course_learning.dart';
@@ -65,14 +65,16 @@ class _MyCoursesList extends ConsumerWidget {
         onRefresh: () => ref.refresh(myCoursesProvider.future),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
           children: [
             if (courses.isEmpty)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Text(l10n.courseMyCoursesEmptyBody),
-                ),
+              Md3ExpressiveEmptyCard(
+                icon: Icons.school_outlined,
+                title: l10n.courseMyCoursesTitle,
+                body: l10n.courseMyCoursesEmptyBody,
+                actionLabel: l10n.lifeTabCourses,
+                badgeShape: Md3ExpressiveBadgeShape.squircle,
+                onAction: () => context.pushNamed(AppRouteNames.lifeCourses),
               )
             else
               for (final course in courses) ...[
@@ -103,25 +105,16 @@ class _GuestCoursesView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.courseSignInToViewMineBody),
-                const SizedBox(height: 12),
-                AppButton(
-                  onPressed: onSignIn,
-                  icon: Icons.login,
-                  label: l10n.memberSignInAction,
-                  variant: AppButtonVariant.filled,
-                ),
-              ],
-            ),
-          ),
+        Md3ExpressiveEmptyCard(
+          icon: Icons.school_outlined,
+          title: l10n.courseMyCoursesTitle,
+          body: l10n.courseSignInToViewMineBody,
+          actionLabel: l10n.memberSignInAction,
+          actionIcon: Icons.login_rounded,
+          badgeShape: Md3ExpressiveBadgeShape.squircle,
+          onAction: onSignIn,
         ),
       ],
     );

@@ -4,6 +4,7 @@ import '../../../../core/database/app_database.dart';
 import '../../domain/sermon_list_request.dart';
 import '../dto/sermon_discovery_facets_dto.dart';
 import '../dto/sermon_dto.dart';
+import '../sermon_progress_models.dart';
 import 'sermon_cache_mapper.dart';
 import 'sermon_cache_writer.dart';
 
@@ -15,16 +16,70 @@ class SermonsLocalDataSource {
   Future<List<SermonDto>> fetchSermons({
     SermonListRequest request = const SermonListRequest(),
   }) async {
+    final cleanTopic = request.topic?.trim().toLowerCase();
+    Set<String>? topicSermonIds;
+    if (cleanTopic != null && cleanTopic.isNotEmpty) {
+      final topicRows = await (database.selectOnly(database.localSermonTopics)
+            ..addColumns([database.localSermonTopics.sermonId])
+            ..where(
+              database.localSermonTopics.topic.lower().equals(cleanTopic),
+            ))
+          .get();
+      topicSermonIds = topicRows
+          .map((row) => row.read(database.localSermonTopics.sermonId))
+          .whereType<String>()
+          .toSet();
+      if (topicSermonIds.isEmpty) {
+        return const [];
+      }
+    }
+
     final sermonQuery = database.select(database.localSermons)
+      ..where((sermon) {
+        Expression<bool> predicate = const Constant(true);
+        if (request.from != null) {
+          predicate =
+              predicate &
+              sermon.sermonDate.isBiggerOrEqualValue(request.from!.toUtc());
+        }
+        if (request.to != null) {
+          predicate =
+              predicate &
+              sermon.sermonDate.isSmallerThanValue(request.to!.toUtc());
+        }
+        final cleanSpeaker = request.speaker?.trim().toLowerCase();
+        if (cleanSpeaker != null && cleanSpeaker.isNotEmpty) {
+          predicate = predicate & sermon.speaker.lower().equals(cleanSpeaker);
+        }
+        final cleanSeries = request.series?.trim().toLowerCase();
+        if (cleanSeries != null && cleanSeries.isNotEmpty) {
+          predicate = predicate & sermon.series.lower().equals(cleanSeries);
+        }
+        if (topicSermonIds != null) {
+          predicate = predicate & sermon.id.isIn(topicSermonIds);
+        }
+        return predicate;
+      })
       ..orderBy([(sermon) => OrderingTerm.desc(sermon.sermonDate)]);
+
+    final cleanQuery = request.query?.trim().toLowerCase();
+    final hasTextQuery = cleanQuery != null && cleanQuery.isNotEmpty;
+    if (!hasTextQuery) {
+      sermonQuery.limit(request.limit, offset: request.offset);
+    }
+
     final sermons = await sermonQuery.get();
     if (sermons.isEmpty) {
       return const [];
     }
     final mapped = await _loadSermons(sermons);
+    if (!hasTextQuery) {
+      return mapped;
+    }
 
     return mapped
         .where((sermon) => matchesCachedSermon(sermon, request))
+        .skip(request.offset)
         .take(request.limit)
         .toList(growable: false);
   }
@@ -59,9 +114,34 @@ class SermonsLocalDataSource {
   }
 
   Future<SermonDiscoveryFacetsDto> fetchDiscoveryFacets() async {
-    final rows = await database.select(database.localSermons).get();
-    final sermons = await _loadSermons(rows);
-    return cachedSermonFacets(sermons);
+    final speakerRows = await (database.selectOnly(
+      database.localSermons,
+      distinct: true,
+    )..addColumns([database.localSermons.speaker])).get();
+    final seriesRows = await (database.selectOnly(
+      database.localSermons,
+      distinct: true,
+    )..addColumns([database.localSermons.series])).get();
+    final topicRows = await (database.selectOnly(
+      database.localSermonTopics,
+      distinct: true,
+    )..addColumns([database.localSermonTopics.topic])).get();
+
+    final speakers = _cleanSorted(
+      speakerRows.map((row) => row.read(database.localSermons.speaker)),
+    );
+    final series = _cleanSorted(
+      seriesRows.map((row) => row.read(database.localSermons.series)),
+    );
+    final topics = _cleanSorted(
+      topicRows.map((row) => row.read(database.localSermonTopics.topic)),
+    );
+
+    return SermonDiscoveryFacetsDto(
+      speakers: speakers,
+      series: series,
+      topics: topics,
+    );
   }
 
   Future<List<SermonDto>> fetchRecommendedSermons({
@@ -70,11 +150,33 @@ class SermonsLocalDataSource {
     String? verseId,
     int limit = 3,
   }) async {
-    final rows = await (database.select(
-      database.localSermons,
-    )..orderBy([(sermon) => OrderingTerm.desc(sermon.sermonDate)])).get();
-    final sermons = await _loadSermons(rows);
     final prefix = '$bookId.$chapter.';
+    final matchedRefRows = await (database.selectOnly(
+      database.localSermonReferences,
+      distinct: true,
+    )
+          ..addColumns([database.localSermonReferences.sermonId])
+          ..where(
+            verseId != null && verseId.isNotEmpty
+                ? database.localSermonReferences.verseId.equals(verseId) |
+                      database.localSermonReferences.verseId.like('$prefix%')
+                : database.localSermonReferences.verseId.like('$prefix%'),
+          ))
+        .get();
+    final sermonIds = matchedRefRows
+        .map((row) => row.read(database.localSermonReferences.sermonId))
+        .whereType<String>()
+        .toList(growable: false);
+    if (sermonIds.isEmpty) {
+      return const [];
+    }
+
+    final rows =
+        await (database.select(database.localSermons)
+              ..where((sermon) => sermon.id.isIn(sermonIds))
+              ..orderBy([(sermon) => OrderingTerm.desc(sermon.sermonDate)]))
+            .get();
+    final sermons = await _loadSermons(rows);
     final scored =
         sermons
             .map(
@@ -105,8 +207,66 @@ class SermonsLocalDataSource {
     DateTime? reconcileFrom,
     DateTime? reconcileTo,
   }) {
-    return SermonCacheWriter(database: database)
-        .save(sermons, reconcileFrom: reconcileFrom, reconcileTo: reconcileTo);
+    return SermonCacheWriter(database: database).save(
+      sermons,
+      reconcileFrom: reconcileFrom,
+      reconcileTo: reconcileTo,
+    );
+  }
+
+  Future<SermonLocalProgress> fetchProgress(String sermonId) async {
+    final row =
+        await (database.select(database.localSermonProgress)
+              ..where((progress) => progress.sermonId.equals(sermonId))
+              ..limit(1))
+            .getSingleOrNull();
+    if (row == null) {
+      return const SermonLocalProgress(position: Duration.zero);
+    }
+    return SermonLocalProgress(
+      position: Duration(seconds: row.positionSeconds),
+      updatedAt: row.updatedAt.toUtc(),
+    );
+  }
+
+  Stream<Duration> watchProgress(String sermonId) {
+    return (database.select(database.localSermonProgress)
+          ..where((progress) => progress.sermonId.equals(sermonId))
+          ..limit(1))
+        .watchSingleOrNull()
+        .map(
+          (row) => row == null
+              ? Duration.zero
+              : Duration(seconds: row.positionSeconds),
+        )
+        .distinct();
+  }
+
+  Future<void> upsertProgress({
+    required String sermonId,
+    required int positionSeconds,
+    required DateTime updatedAt,
+  }) async {
+    await database
+        .into(database.localSermonProgress)
+        .insertOnConflictUpdate(
+          LocalSermonProgressCompanion.insert(
+            sermonId: sermonId,
+            positionSeconds: positionSeconds < 0 ? 0 : positionSeconds,
+            updatedAt: updatedAt.toUtc(),
+          ),
+        );
+  }
+
+  Future<void> clearProgressPosition({
+    required String sermonId,
+    required DateTime updatedAt,
+  }) async {
+    await upsertProgress(
+      sermonId: sermonId,
+      positionSeconds: 0,
+      updatedAt: updatedAt,
+    );
   }
 
   Future<List<SermonDto>> _loadSermons(List<LocalSermon> sermons) async {
@@ -135,4 +295,16 @@ class SermonsLocalDataSource {
   Future<SermonDto> _loadSermon(LocalSermon sermon) async {
     return (await _loadSermons([sermon])).single;
   }
+}
+
+List<String> _cleanSorted(Iterable<String?> values) {
+  final result =
+      values
+          .whereType<String>()
+          .map((value) => value.trim())
+          .where((value) => value.isNotEmpty)
+          .toSet()
+          .toList()
+        ..sort();
+  return result;
 }

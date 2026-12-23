@@ -53,3 +53,13 @@ class LocalSermonReferences extends Table {
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
+
+@DataClassName('LocalSermonProgressEntry')
+class LocalSermonProgress extends Table {
+  TextColumn get sermonId => text()();
+  IntColumn get positionSeconds => integer()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {sermonId};
+}

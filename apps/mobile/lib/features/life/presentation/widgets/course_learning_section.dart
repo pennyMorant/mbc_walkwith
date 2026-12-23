@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/app_routes.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/app_skeleton.dart';
 import '../../../member_auth/data/member_session_repository.dart';
 import '../../data/course_repository.dart';
 import '../../domain/course_learning.dart';
@@ -33,9 +34,9 @@ class _CourseLearningSectionState extends ConsumerState<CourseLearningSection> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     if (widget.coursesAsync.isLoading) {
-      return const Padding(
+      return const AppSkeletonCardList(
+        itemCount: 2,
         padding: EdgeInsets.fromLTRB(20, 0, 20, 16),
-        child: LinearProgressIndicator(),
       );
     }
     if (widget.coursesAsync.hasError) {

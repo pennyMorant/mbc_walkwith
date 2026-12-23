@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/app_routes.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/md3_expressive.dart';
+import '../../../../theme/app_colors.dart';
 import '../../../member_auth/data/member_session_repository.dart';
 import '../../domain/life_post.dart';
 import '../life_post_detail_presentation.dart';
@@ -177,10 +179,14 @@ class LifeMemberSignInCard extends StatelessWidget {
     return LifeEmptyTabCard(
       title: l10n.memberOptionalSignInTitle,
       body: l10n.lifeTabMemberSignInBody,
-      action: TextButton.icon(
+      icon: Icons.person_outline_rounded,
+      action: FilledButton.tonal(
         onPressed: () => context.goNamed(AppRouteNames.mine),
-        icon: const Icon(Icons.person_outline),
-        label: Text(l10n.tabMine),
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 36),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+        ),
+        child: Text(l10n.tabMine),
       ),
     );
   }
@@ -192,37 +198,83 @@ class LifeEmptyTabCard extends StatelessWidget {
     required this.body,
     this.title,
     this.action,
+    this.icon = Icons.event_note_outlined,
+    this.compact = false,
+    this.actionLabel,
+    this.onAction,
   });
 
   final String? title;
   final String body;
   final Widget? action;
+  final IconData icon;
+  final bool compact;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    if (action == null) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+        child: Md3ExpressiveEmptyCard(
+          icon: icon,
+          title: title ?? body,
+          body: title == null ? '' : body,
+          actionLabel: actionLabel,
+          onAction: onAction,
+          compact: compact,
+        ),
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-      child: Card(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colorScheme.tintedCardColor,
+          borderRadius: BorderRadius.circular(Md3ExpressiveTokens.outerRadius),
+          border: Border.all(color: colorScheme.subtleOutline),
+        ),
         child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.all(16),
+          child: Row(
             children: [
-              if (title != null) ...[
-                Text(
-                  title!,
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 8),
-              ],
-              Text(
-                body,
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: colorScheme.onSurfaceVariant),
+              Md3ExpressiveIconBadge(
+                icon: icon,
+                backgroundColor: colorScheme.secondaryContainer,
+                foregroundColor: colorScheme.onSecondaryContainer,
+                size: 42,
+                iconSize: 20,
               ),
-              if (action != null) ...[const SizedBox(height: 12), action!],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (title != null) ...[
+                      Text(
+                        title!,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                    ],
+                    Text(
+                      body,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              action!,
             ],
           ),
         ),

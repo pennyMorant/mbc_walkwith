@@ -266,11 +266,29 @@
   "readingPlanPausedLabel": "En pausa",
   "readingPlanAbandonedLabel": "Finalizado",
   "readingPlanAttemptLabel": "Intento {attempt}",
-  "@readingPlanAttemptLabel": {"placeholders": {"attempt": {"type": "int"}}},
+  "@readingPlanAttemptLabel": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      }
+    }
+  },
   "readingPlanStartedOn": "Comenzado el {date}",
-  "@readingPlanStartedOn": {"placeholders": {"date": {"type": "String"}}},
+  "@readingPlanStartedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "readingPlanEndedOn": "Finalizado el {date}",
-  "@readingPlanEndedOn": {"placeholders": {"date": {"type": "String"}}},
+  "@readingPlanEndedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "readingPlanHistoryDetailTitle": "Detalles del plan",
   "readingPlanNoteLabel": "Nota",
   "readingPlanRestartedMessage": "Se inició un nuevo intento del plan de lectura.",
@@ -496,7 +514,7 @@
   "notificationsTooltip": "Notificaciones",
   "notificationsPageTitle": "Notificaciones",
   "notificationInboxTitle": "Notificaciones recientes",
-  "myEventRegistrationsTitle": "Mis inscripciones a eventos",
+  "myEventRegistrationsTitle": "Mis inscripciones",
   "myEventRegistrationsEmpty": "Tus inscripciones a eventos aparecerán aquí.",
   "groupMaterialsTitle": "Materiales de aprendizaje del grupo",
   "groupMaterialsEmpty": "Aún no se han asignado materiales de aprendizaje.",
@@ -556,7 +574,6 @@
   "lifePostActionOpen": "Abrir",
   "lifePostActionOpenError": "No se pudo abrir este enlace. Inténtalo de nuevo.",
   "lifePostScheduleTbd": "Horario por definir",
-  "myEventRegistrationsTitle": "Mis inscripciones",
   "groupsTitle": "Grupos",
   "groupsEmptyBody": "No hay grupos disponibles ahora.",
   "groupApplyAction": "Solicitar unirse",
@@ -955,5 +972,85 @@
   "discipleshipStatusBlocked": "Bloqueado",
   "discipleshipStatusCompleted": "Completado",
   "discipleshipStatusPaused": "Pausado",
-  "discipleshipStatusCancelled": "Cancelado"
+  "discipleshipStatusCancelled": "Cancelado",
+  "lifeHubTitle": "Vida y ministerios",
+  "lifeFilterAll": "Todo",
+  "lifeGroupsFilterOpen": "Abiertos",
+  "lifeCoursesContinueTitle": "Seguir aprendiendo",
+  "lifeCoursesFilterInProgress": "En curso",
+  "lifeServingSummaryPending": "Pendientes",
+  "lifeServingSummaryConfirmed": "Confirmados",
+  "lifeRelatedUpdatesTitle": "Avisos relacionados",
+  "cancelAction": "Cancelar",
+  "deleteAction": "Eliminar",
+  "clearAction": "Limpiar",
+  "sermonSleepTimerTitle": "Temporizador",
+  "sermonSleepTimerOff": "Desactivado",
+  "sermonSleepTimerMinutes": "{minutes} min",
+  "@sermonSleepTimerMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sermonSleepTimerEndOfSermon": "Fin del sermón",
+  "sermonOfflineDownloadTooltip": "Descargar para escuchar sin conexión",
+  "sermonOfflineCancelTooltip": "Cancelar descarga",
+  "sermonOfflineDeleteTooltip": "Eliminar audio sin conexión",
+  "sermonOfflineDeleteTitle": "¿Eliminar audio sin conexión?",
+  "sermonOfflineDeleteConfirm": "Esto elimina el audio descargado de este dispositivo. Puedes descargarlo de nuevo más tarde.",
+  "sermonOfflineDownloadedMessage": "Audio del sermón guardado para escuchar sin conexión.",
+  "sermonOfflineDownloadFailed": "No se pudo descargar el audio del sermón. Inténtalo de nuevo.",
+  "sermonAudioOfflineReady": "Guardado sin conexión",
+  "sermonOfflineCacheTitle": "Audio de sermones sin conexión",
+  "sermonOfflineCacheEmpty": "Aún no hay audios de sermones descargados.",
+  "sermonOfflineCacheSummary": "{count, plural, =1{1 sermón · {size}} other{{count} sermones · {size}}}",
+  "@sermonOfflineCacheSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sermonOfflineCacheClearTitle": "¿Limpiar audios sin conexión?",
+  "sermonOfflineCacheClearConfirm": "Esto elimina todos los audios de sermones descargados de este dispositivo.",
+  "sermonOfflineCacheClearedMessage": "Se limpió la caché de audios de sermones.",
+  "readingPlanSessionProgressLabel": "Día {dayNumber} · Pasaje {currentPart}/{totalParts}",
+  "@readingPlanSessionProgressLabel": {
+    "placeholders": {
+      "dayNumber": {
+        "type": "int"
+      },
+      "currentPart": {
+        "type": "int"
+      },
+      "totalParts": {
+        "type": "int"
+      }
+    }
+  },
+  "readingPlanNextPassageAction": "Siguiente pasaje",
+  "readingPlanCompleteTodayAction": "Completar hoy",
+  "readingPlanCompletedBadge": "Listo",
+  "readingPlanDayCompletedMessage": "La lectura de hoy quedó marcada como completada.",
+  "readingPlanCheckinQueuedMessage": "Guardado sin conexión. Se sincronizará cuando vuelvas a tener internet.",
+  "readingPlanReminderTitle": "Recordatorio diario de lectura",
+  "readingPlanReminderTimeLabel": "Te recuerda todos los días a las {time}",
+  "@readingPlanReminderTimeLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "readingPlanReminderDisabledBody": "Actívalo para recibir un recordatorio diario para tu plan de lectura.",
+  "readingPlanReminderNotificationBody": "Es momento de tu lectura bíblica de hoy.",
+  "bibleReferenceOnlyBanner": "Modo de referencia en idioma original (solo lectura · Antiguo Testamento)",
+  "bibleHebrewVersificationNotice": "La numeración de versículos del hebreo (WLC) puede variar ligeramente en Salmos y algunos capítulos del Antiguo Testamento.",
+  "bibleHebrewParallelTitle": "Hebreo paralelo del Antiguo Testamento (WLC)",
+  "bibleHebrewParallelSubtitle": "Muestra el texto hebreo Westminster Leningrad Codex debajo de los versículos del Antiguo Testamento."
 }

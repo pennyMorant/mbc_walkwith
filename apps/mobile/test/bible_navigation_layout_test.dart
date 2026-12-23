@@ -28,6 +28,7 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
 
       final title = find.text(_songOfSolomon.nameEn);
       final count = find.byType(AppChip).first;
@@ -38,6 +39,21 @@ void main() {
       expect(
         tester.widget<AppButton>(find.widgetWithText(AppButton, '3')).selected,
         isTrue,
+      );
+      // Confirm legacy bottom Read button and divider are removed (only chapter buttons remain).
+      expect(
+        find.byType(FilledButton),
+        findsNWidgets(_songOfSolomon.chapterCount),
+      );
+      expect(find.byType(Divider), findsNothing);
+      // Confirm book intro card renders below the chapter grid.
+      final introIcon = find.byIcon(Icons.menu_book_outlined);
+      expect(introIcon, findsOneWidget);
+      expect(
+        tester.getTopLeft(introIcon).dy,
+        greaterThanOrEqualTo(
+          tester.getBottomLeft(find.byType(GridView)).dy,
+        ),
       );
       expect(tester.takeException(), isNull);
     },
@@ -74,14 +90,12 @@ void main() {
       tester.getTopLeft(count).dy,
       greaterThan(tester.getBottomLeft(title).dy),
     );
-    expect(
-      tester
-          .widget<AppButton>(
-            find.widgetWithText(AppButton, _songOfSolomon.nameEn),
-          )
-          .selected,
-      isTrue,
+    final bookTile = find.text(_songOfSolomon.nameEn);
+    expect(bookTile, findsOneWidget);
+    final selectedSemantics = tester.widgetList<Semantics>(
+      find.ancestor(of: bookTile, matching: find.byType(Semantics)),
     );
+    expect(selectedSemantics.any((s) => s.properties.selected == true), isTrue);
     expect(tester.takeException(), isNull);
   });
 }

@@ -47,6 +47,17 @@ class SermonCacheWriter {
   }
 
   Future<void> _upsertSermon(SermonDto sermon, DateTime now) async {
+    final existing =
+        await (database.select(database.localSermons)
+              ..where((row) => row.id.equals(sermon.id))
+              ..limit(1))
+            .getSingleOrNull();
+    final transcriptText = sermon.transcript?.text ?? existing?.transcriptText;
+    final transcriptSource =
+        sermon.transcript?.source ?? existing?.transcriptSource;
+    final transcriptUpdatedAt =
+        sermon.transcript?.updatedAt ?? existing?.transcriptUpdatedAt;
+
     await _deleteSermonChildren([sermon.id]);
     await database
         .into(database.localSermons)
@@ -60,9 +71,9 @@ class SermonCacheWriter {
             primaryReference: Value(sermon.primaryReference),
             durationSeconds: sermon.durationSeconds,
             summary: Value(sermon.summary),
-            transcriptText: Value(sermon.transcript?.text),
-            transcriptSource: Value(sermon.transcript?.source),
-            transcriptUpdatedAt: Value(sermon.transcript?.updatedAt),
+            transcriptText: Value(transcriptText),
+            transcriptSource: Value(transcriptSource),
+            transcriptUpdatedAt: Value(transcriptUpdatedAt),
             audioUrl: Value(sermon.audioUrl),
             audioUrlExpiresAt: const Value(null),
             thumbnailUrl: Value(sermon.thumbnailUrl),

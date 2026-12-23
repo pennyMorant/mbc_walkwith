@@ -2179,4 +2179,166 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get discipleshipStatusCancelled => 'Cancelado';
+
+  @override
+  String get lifeHubTitle => 'Vida y ministerios';
+
+  @override
+  String get lifeFilterAll => 'Todo';
+
+  @override
+  String get lifeGroupsFilterOpen => 'Abiertos';
+
+  @override
+  String get lifeCoursesContinueTitle => 'Seguir aprendiendo';
+
+  @override
+  String get lifeCoursesFilterInProgress => 'En curso';
+
+  @override
+  String get lifeServingSummaryPending => 'Pendientes';
+
+  @override
+  String get lifeServingSummaryConfirmed => 'Confirmados';
+
+  @override
+  String get lifeRelatedUpdatesTitle => 'Avisos relacionados';
+
+  @override
+  String get cancelAction => 'Cancelar';
+
+  @override
+  String get deleteAction => 'Eliminar';
+
+  @override
+  String get clearAction => 'Limpiar';
+
+  @override
+  String get sermonSleepTimerTitle => 'Temporizador';
+
+  @override
+  String get sermonSleepTimerOff => 'Desactivado';
+
+  @override
+  String sermonSleepTimerMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get sermonSleepTimerEndOfSermon => 'Fin del sermón';
+
+  @override
+  String get sermonOfflineDownloadTooltip =>
+      'Descargar para escuchar sin conexión';
+
+  @override
+  String get sermonOfflineCancelTooltip => 'Cancelar descarga';
+
+  @override
+  String get sermonOfflineDeleteTooltip => 'Eliminar audio sin conexión';
+
+  @override
+  String get sermonOfflineDeleteTitle => '¿Eliminar audio sin conexión?';
+
+  @override
+  String get sermonOfflineDeleteConfirm =>
+      'Esto elimina el audio descargado de este dispositivo. Puedes descargarlo de nuevo más tarde.';
+
+  @override
+  String get sermonOfflineDownloadedMessage =>
+      'Audio del sermón guardado para escuchar sin conexión.';
+
+  @override
+  String get sermonOfflineDownloadFailed =>
+      'No se pudo descargar el audio del sermón. Inténtalo de nuevo.';
+
+  @override
+  String get sermonAudioOfflineReady => 'Guardado sin conexión';
+
+  @override
+  String get sermonOfflineCacheTitle => 'Audio de sermones sin conexión';
+
+  @override
+  String get sermonOfflineCacheEmpty =>
+      'Aún no hay audios de sermones descargados.';
+
+  @override
+  String sermonOfflineCacheSummary(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sermones · $size',
+      one: '1 sermón · $size',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sermonOfflineCacheClearTitle => '¿Limpiar audios sin conexión?';
+
+  @override
+  String get sermonOfflineCacheClearConfirm =>
+      'Esto elimina todos los audios de sermones descargados de este dispositivo.';
+
+  @override
+  String get sermonOfflineCacheClearedMessage =>
+      'Se limpió la caché de audios de sermones.';
+
+  @override
+  String readingPlanSessionProgressLabel(
+    int dayNumber,
+    int currentPart,
+    int totalParts,
+  ) {
+    return 'Día $dayNumber · Pasaje $currentPart/$totalParts';
+  }
+
+  @override
+  String get readingPlanNextPassageAction => 'Siguiente pasaje';
+
+  @override
+  String get readingPlanCompleteTodayAction => 'Completar hoy';
+
+  @override
+  String get readingPlanCompletedBadge => 'Listo';
+
+  @override
+  String get readingPlanDayCompletedMessage =>
+      'La lectura de hoy quedó marcada como completada.';
+
+  @override
+  String get readingPlanCheckinQueuedMessage =>
+      'Guardado sin conexión. Se sincronizará cuando vuelvas a tener internet.';
+
+  @override
+  String get readingPlanReminderTitle => 'Recordatorio diario de lectura';
+
+  @override
+  String readingPlanReminderTimeLabel(String time) {
+    return 'Te recuerda todos los días a las $time';
+  }
+
+  @override
+  String get readingPlanReminderDisabledBody =>
+      'Actívalo para recibir un recordatorio diario para tu plan de lectura.';
+
+  @override
+  String get readingPlanReminderNotificationBody =>
+      'Es momento de tu lectura bíblica de hoy.';
+
+  @override
+  String get bibleReferenceOnlyBanner =>
+      'Modo de referencia en idioma original (solo lectura · Antiguo Testamento)';
+
+  @override
+  String get bibleHebrewVersificationNotice =>
+      'La numeración de versículos del hebreo (WLC) puede variar ligeramente en Salmos y algunos capítulos del Antiguo Testamento.';
+
+  @override
+  String get bibleHebrewParallelTitle =>
+      'Hebreo paralelo del Antiguo Testamento (WLC)';
+
+  @override
+  String get bibleHebrewParallelSubtitle =>
+      'Muestra el texto hebreo Westminster Leningrad Codex debajo de los versículos del Antiguo Testamento.';
 }

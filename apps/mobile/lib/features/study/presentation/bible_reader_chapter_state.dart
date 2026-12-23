@@ -30,6 +30,8 @@ class BibleReaderChapterState {
     required this.readerAssistSettings,
     required this.chapterPeople,
     required this.chapterPlaces,
+    this.parallelHebrewByVerseNumber = const <int, String>{},
+    this.hasHebrewVersificationMismatch = false,
   });
 
   final BibleTranslation translation;
@@ -43,6 +45,8 @@ class BibleReaderChapterState {
   final ReaderAssistSettings readerAssistSettings;
   final List<BiblePerson> chapterPeople;
   final List<BiblePlace> chapterPlaces;
+  final Map<int, String> parallelHebrewByVerseNumber;
+  final bool hasHebrewVersificationMismatch;
 
   static BibleReaderChapterState watch({
     required WidgetRef ref,
@@ -67,12 +71,14 @@ class BibleReaderChapterState {
     );
     final book = ref.watch(bibleBookProvider(bookRequest));
     final verses = ref.watch(bibleChapterVersesProvider(chapterRequest));
-    final annotations = ref
-        .watch(studyAnnotationsProvider(annotationsRequest))
-        .maybeWhen(
-          data: (value) => value,
-          orElse: () => const <String, StudyVerseAnnotation>{},
-        );
+    final annotations = translation.isReferenceOnly
+        ? const <String, StudyVerseAnnotation>{}
+        : ref
+              .watch(studyAnnotationsProvider(annotationsRequest))
+              .maybeWhen(
+                data: (value) => value,
+                orElse: () => const <String, StudyVerseAnnotation>{},
+              );
     final recommendedSermons = ref
         .watch(
           recommendedSermonsProvider(
@@ -85,7 +91,7 @@ class BibleReaderChapterState {
         )
         .maybeWhen(data: (value) => value, orElse: () => const <Sermon>[]);
     final settings = ref.watch(readerAssistSettingsProvider);
-    final people = settings.showChapterPeople
+    final people = settings.showChapterPeople && !translation.isReferenceOnly
         ? ref
               .watch(biblePeopleProvider(translation.id))
               .maybeWhen(
@@ -93,7 +99,7 @@ class BibleReaderChapterState {
                 orElse: () => const <BiblePerson>[],
               )
         : const <BiblePerson>[];
-    final places = settings.showChapterPlaces
+    final places = settings.showChapterPlaces && !translation.isReferenceOnly
         ? ref
               .watch(biblePlacesProvider(translation.id))
               .maybeWhen(
@@ -101,6 +107,44 @@ class BibleReaderChapterState {
                 orElse: () => const <BiblePlace>[],
               )
         : const <BiblePlace>[];
+
+    final isOldTestament = book.maybeWhen(
+      data: (value) => value.testament == BibleTestament.old,
+      orElse: () => false,
+    );
+    final hebrewVerses =
+        settings.showHebrewParallel &&
+            !translation.isReferenceOnly &&
+            isOldTestament
+        ? ref
+              .watch(
+                bibleChapterVersesProvider(
+                  BibleChapterRequest(
+                    bookId: bookId,
+                    chapter: chapter,
+                    translationId: BibleTranslation.hebwlc.id,
+                  ),
+                ),
+              )
+              .maybeWhen(
+                data: (value) => value,
+                orElse: () => const <BibleVerse>[],
+              )
+        : const <BibleVerse>[];
+
+    final parallelHebrew = hebrewVerses.isEmpty
+        ? const <int, String>{}
+        : <int, String>{
+            for (final v in hebrewVerses) v.number: v.text,
+          };
+    final primaryCount = verses.maybeWhen(
+      data: (value) => value.length,
+      orElse: () => 0,
+    );
+    final hasHebrewVersificationMismatch =
+        hebrewVerses.isNotEmpty &&
+        primaryCount > 0 &&
+        hebrewVerses.length != primaryCount;
 
     return BibleReaderChapterState(
       translation: translation,
@@ -126,6 +170,8 @@ class BibleReaderChapterState {
               orElse: () => const <BiblePlace>[],
             )
           : const <BiblePlace>[],
+      parallelHebrewByVerseNumber: parallelHebrew,
+      hasHebrewVersificationMismatch: hasHebrewVersificationMismatch,
     );
   }
 }

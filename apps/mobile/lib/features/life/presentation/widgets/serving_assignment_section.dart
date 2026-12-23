@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/app_skeleton.dart';
 import '../../../member_auth/data/member_session_repository.dart';
 import '../../data/serving_repository.dart';
 import '../../domain/serving_assignment.dart';
@@ -35,9 +36,9 @@ class _ServingAssignmentSectionState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     if (widget.assignmentsAsync.isLoading) {
-      return const Padding(
+      return const AppSkeletonCardList(
+        itemCount: 2,
         padding: EdgeInsets.fromLTRB(20, 0, 20, 16),
-        child: LinearProgressIndicator(),
       );
     }
     if (widget.assignmentsAsync.hasError) {

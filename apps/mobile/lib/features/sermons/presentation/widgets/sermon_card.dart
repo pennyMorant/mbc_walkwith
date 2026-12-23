@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/app_formatters.dart';
-import '../../../../shared/widgets/app_chip.dart';
+import '../../../../shared/widgets/md3_expressive.dart';
+import '../../../../theme/app_colors.dart';
 import '../../domain/sermon.dart';
 
 class SermonCard extends StatelessWidget {
@@ -12,121 +12,147 @@ class SermonCard extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.savedPosition = Duration.zero,
+    this.isDownloaded = false,
+    this.borderRadius,
   });
 
   final Sermon sermon;
   final bool selected;
   final VoidCallback onTap;
   final Duration savedPosition;
+  final bool isDownloaded;
+  final BorderRadius? borderRadius;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final summary = plainTextPreview(sermon.summary, maxLength: 92);
     final date = _formattedDate(context);
+    final radius =
+        borderRadius ?? BorderRadius.circular(Md3ExpressiveTokens.outerRadius);
+    final metaParts = <String>[
+      if (date != null) date,
+      if (sermon.speaker.trim().isNotEmpty) sermon.speaker.trim(),
+      if (sermon.duration > Duration.zero) formatDurationClock(sermon.duration),
+    ];
+    final onSurface = selected
+        ? colorScheme.onSecondaryContainer
+        : colorScheme.onSurface;
+    final onVariant = selected
+        ? colorScheme.onSecondaryContainer.withValues(alpha: 0.78)
+        : colorScheme.onSurfaceVariant;
 
-    return Card(
-      color: selected ? colorScheme.secondaryContainer : null,
+    return Material(
+      color: selected
+          ? colorScheme.secondaryContainer
+          : colorScheme.tintedCardColor,
+      borderRadius: radius,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
+        borderRadius: radius,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+          padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (sermon.primaryReference.trim().isNotEmpty)
-                    AppChip(
-                      label: sermon.primaryReference,
-                      icon: Icons.menu_book_outlined,
-                      selected: true,
-                    ),
-                  if (sermon.series.trim().isNotEmpty)
-                    AppChip(label: sermon.series, icon: Icons.bookmark_outline),
-                  if (date != null)
-                    AppChip(label: date, icon: Icons.event_outlined),
-                  if (sermon.duration > Duration.zero)
-                    AppChip(
-                      label: formatDurationClock(sermon.duration),
-                      icon: Icons.schedule_outlined,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 13),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (sermon.primaryReference.trim().isNotEmpty) ...[
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? colorScheme.primary.withValues(alpha: 0.14)
+                            : colorScheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 3,
+                        ),
+                        child: Text(
+                          sermon.primaryReference.trim(),
+                          style: textTheme.labelSmall?.copyWith(
+                            color: colorScheme.onSecondaryContainer,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   Expanded(
                     child: Text(
-                      sermon.title,
-                      style: textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: selected
-                            ? colorScheme.onSecondaryContainer
-                            : colorScheme.onSurface,
+                      metaParts.join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: sermon.primaryReference.trim().isNotEmpty
+                          ? TextAlign.end
+                          : TextAlign.start,
+                      style: textTheme.labelMedium?.copyWith(
+                        color: onVariant,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  IconButton.filledTonal(
-                    tooltip: l10n.sermonOpenDetailAction,
-                    onPressed: onTap,
-                    icon: const Icon(Icons.chevron_right_rounded),
-                  ),
+                  if (isDownloaded) ...[
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.offline_pin_rounded,
+                      size: 15,
+                      color: selected
+                          ? colorScheme.onSecondaryContainer
+                          : colorScheme.primary,
+                    ),
+                  ],
                 ],
               ),
-              const SizedBox(height: 5),
+              const SizedBox(height: 10),
               Text(
-                sermon.speaker,
-                style: textTheme.bodyMedium?.copyWith(
-                  color: selected
-                      ? colorScheme.onSecondaryContainer.withValues(alpha: 0.78)
-                      : colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
+                sermon.title,
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: onSurface,
+                  height: 1.28,
                 ),
               ),
               if (summary.isNotEmpty) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Text(
                   summary,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.bodyMedium?.copyWith(
-                    color: selected
-                        ? colorScheme.onSecondaryContainer.withValues(
-                            alpha: 0.82,
-                          )
-                        : colorScheme.onSurfaceVariant,
-                    height: 1.35,
+                    color: onVariant,
+                    height: 1.4,
                   ),
                 ),
               ],
               if (_hasSavedProgress) ...[
                 const SizedBox(height: 12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(99),
-                  child: LinearProgressIndicator(
-                    value:
-                        savedPosition.inMilliseconds /
-                        sermon.duration.inMilliseconds,
-                    minHeight: 4,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  formatDurationClock(savedPosition),
-                  style: textTheme.labelMedium?.copyWith(
-                    color: selected
-                        ? colorScheme.onSecondaryContainer
-                        : colorScheme.primary,
-                    fontWeight: FontWeight.w800,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Md3ExpressiveProgressBar(
+                        value:
+                            savedPosition.inMilliseconds /
+                            sermon.duration.inMilliseconds,
+                        height: 5,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      '${formatDurationClock(savedPosition)} / ${formatDurationClock(sermon.duration)}',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: selected
+                            ? colorScheme.onSecondaryContainer
+                            : colorScheme.primary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ],

@@ -48,7 +48,7 @@ dependencies:
   path_provider: ^2.1.6
   riverpod_annotation: ^4.0.7
   shared_preferences: ^2.5.5
-  app_settings: ^7.0.0
+  app_settings: ^9.1.0
   audio_service: ^0.18.19
   just_audio: ^0.10.6
   audio_session: ^0.2.4
@@ -100,14 +100,14 @@ flutter:
 
   # To add assets to your application, add an assets section, like this:
   assets:
-    - assets/bible/web/books.json
-    - assets/bible/web/verses.jsonl
-    - assets/bible/cuvs/books.json
-    - assets/bible/cuvs/verses.jsonl
-    - assets/bible/cuvt/books.json
-    - assets/bible/cuvt/verses.jsonl
+    - assets/bible_packs/manifest.json
+    - assets/bible_packs/cuvs.db.gz
+    - assets/bible_packs/cuvt.db.gz
+    - assets/bible_packs/web.db.gz
+    - assets/bible_packs/hebwlc.db.gz
     - assets/bible_knowledge/people.json
     - assets/bible_knowledge/places.json
+    - assets/bible_knowledge/book_intros.json
     - assets/sermons/default_sermon_artwork.png
     - android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
   #   - images/a_dot_burr.jpeg

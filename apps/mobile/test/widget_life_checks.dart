@@ -321,7 +321,14 @@ void registerLifeWidgetChecks() {
       ),
     );
 
-    await _pumpUntilFound(tester, find.text('退修会报名'));
+    // The Sunday hero and ministry hub sit above the weekly feed, so bring
+    // the registered event into view before checking its summary.
+    await _pumpUntilFound(tester, find.text('本周主日崇拜'));
+    await tester.scrollUntilVisible(
+      find.text('退修会报名'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
 
     expect(find.text('退修会报名'), findsWidgets);
     expect(find.textContaining('3 人'), findsOneWidget);

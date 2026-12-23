@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/app_routes.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/section_header.dart';
 import '../../../member_auth/data/member_session_repository.dart';
 import '../../domain/care_request.dart';
 import '../../domain/course_learning.dart';
@@ -11,9 +14,9 @@ import '../../domain/prayer_request.dart';
 import '../../domain/serving_assignment.dart';
 import 'life_dashboard_tab_bar.dart';
 import 'life_dashboard_tab_views.dart';
+import 'life_ministry_hub_grid.dart';
 import 'life_post_classification.dart';
 import 'life_post_read_state.dart';
-import 'life_prayer_tab_view.dart';
 import 'life_sunday_hero_state_view.dart';
 
 class LifeDashboardView extends StatefulWidget {
@@ -36,6 +39,7 @@ class LifeDashboardView extends StatefulWidget {
     required this.servingAsync,
     required this.careRequestsAsync,
     required this.memberSessionResolved,
+    this.onOpenHubDestination,
   });
 
   final AsyncValue<List<LifePost>> weekPostsAsync;
@@ -55,6 +59,7 @@ class LifeDashboardView extends StatefulWidget {
   final AsyncValue<List<ServingAssignment>> servingAsync;
   final AsyncValue<List<CareRequest>> careRequestsAsync;
   final bool memberSessionResolved;
+  final ValueChanged<LifeHubDestination>? onOpenHubDestination;
 
   @override
   State<LifeDashboardView> createState() => _LifeDashboardViewState();
@@ -116,31 +121,35 @@ class _LifeDashboardViewState extends State<LifeDashboardView>
           !lifePostIsServingLike(post) &&
           !lifePostIsPrayerLike(post),
     );
-    final groupPostsAsync = _categoryPosts(
-      widget.monthPostsAsync,
-      heroPost: heroPost,
-      matches: lifePostIsGroupLike,
-    );
-    final coursePostsAsync = _categoryPosts(
-      widget.monthPostsAsync,
-      heroPost: heroPost,
-      matches: lifePostIsCourseLike,
-    );
-    final servingPostsAsync = _categoryPosts(
-      widget.monthPostsAsync,
-      heroPost: heroPost,
-      matches: lifePostIsServingLike,
-    );
-    final prayerPostsAsync = _categoryPosts(
-      widget.monthPostsAsync,
-      heroPost: heroPost,
-      matches: lifePostIsPrayerLike,
-    );
+    final groupPosts =
+        _categoryPosts(
+          widget.monthPostsAsync,
+          heroPost: heroPost,
+          matches: lifePostIsGroupLike,
+        ).value ??
+        const <LifePost>[];
+    final coursePosts =
+        _categoryPosts(
+          widget.monthPostsAsync,
+          heroPost: heroPost,
+          matches: lifePostIsCourseLike,
+        ).value ??
+        const <LifePost>[];
+    final servingPosts =
+        _categoryPosts(
+          widget.monthPostsAsync,
+          heroPost: heroPost,
+          matches: lifePostIsServingLike,
+        ).value ??
+        const <LifePost>[];
+    final prayerPosts =
+        _categoryPosts(
+          widget.monthPostsAsync,
+          heroPost: heroPost,
+          matches: lifePostIsPrayerLike,
+        ).value ??
+        const <LifePost>[];
     final eventPosts = eventPostsAsync.value ?? const <LifePost>[];
-    final groupPosts = groupPostsAsync.value ?? const <LifePost>[];
-    final coursePosts = coursePostsAsync.value ?? const <LifePost>[];
-    final servingPosts = servingPostsAsync.value ?? const <LifePost>[];
-    final prayerPosts = prayerPostsAsync.value ?? const <LifePost>[];
     final memberSession = widget.memberSession;
     final showUnreadBadges = memberSession != null;
     final unreadCounts = <LifeDashboardTab, int>{
@@ -152,30 +161,33 @@ class _LifeDashboardViewState extends State<LifeDashboardView>
         eventPosts,
         enabled: showUnreadBadges,
       ),
-      LifeDashboardTab.groups: lifePostUnreadCount(
+    };
+    final hubUnreadCounts = <LifeHubDestination, int>{
+      LifeHubDestination.groups: lifePostUnreadCount(
         groupPosts,
         enabled: showUnreadBadges,
       ),
-      LifeDashboardTab.courses: lifePostUnreadCount(
+      LifeHubDestination.courses: lifePostUnreadCount(
         coursePosts,
         enabled: showUnreadBadges,
       ),
-      LifeDashboardTab.serving: lifePostUnreadCount(
+      LifeHubDestination.serving: lifePostUnreadCount(
         servingPosts,
         enabled: showUnreadBadges,
       ),
-      LifeDashboardTab.prayer: lifePostUnreadCount(
+      LifeHubDestination.prayer: lifePostUnreadCount(
         prayerPosts,
         enabled: showUnreadBadges,
       ),
     };
+    final hubSubtitles = _buildHubSubtitles(l10n, memberSession: memberSession);
 
     return NestedScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       headerSliverBuilder: (context, innerBoxIsScrolled) => [
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: LifeSundayHeroStateView(
               postAsync: widget.heroPostAsync,
               showUnreadBadge: showUnreadBadges,
@@ -183,31 +195,30 @@ class _LifeDashboardViewState extends State<LifeDashboardView>
             ),
           ),
         ),
+        SliverToBoxAdapter(
+          child: SectionHeader(
+            title: l10n.lifeHubTitle,
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: LifeMinistryHubGrid(
+              subtitles: hubSubtitles,
+              unreadCounts: hubUnreadCounts,
+              isGuest: memberSession == null,
+              onSelect: (destination) => _openHub(context, destination),
+            ),
+          ),
+        ),
         SliverPersistentHeader(
           pinned: true,
           delegate: LifeDashboardTabBarHeader(
-            tabBar: TabBar(
+            textScale: MediaQuery.textScalerOf(context).scale(1),
+            tabBar: LifeDashboardBentoTabBar(
               controller: _tabController,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              padding: EdgeInsets.zero,
-              labelStyle: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
-              unselectedLabelStyle: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-              ),
-              tabs: [
-                for (final tab in LifeDashboardTab.values)
-                  Tab(
-                    child: LifeDashboardTabLabel(
-                      label: tab.label(l10n),
-                      unreadCount: unreadCounts[tab] ?? 0,
-                    ),
-                  ),
-              ],
+              unreadCounts: unreadCounts,
             ),
           ),
         ),
@@ -221,52 +232,84 @@ class _LifeDashboardViewState extends State<LifeDashboardView>
             showNewcomerAction:
                 widget.memberSessionResolved && memberSession == null,
             showUnreadBadges: showUnreadBadges,
+            onSwitchToEvents: () => widget.onTabChanged(LifeDashboardTab.events),
           ),
           LifeEventsTabView(
             postsAsync: eventPostsAsync,
             onRetry: widget.onRetryMonthPosts,
             showUnreadBadges: showUnreadBadges,
-          ),
-          LifeGroupsTabView(
-            postsAsync: groupPostsAsync,
-            onRetryPosts: widget.onRetryMonthPosts,
-            groupsAsync: widget.groupsAsync,
-            memberSession: memberSession,
-            showMemberSignInCard:
-                widget.memberSessionResolved && memberSession == null,
-            showUnreadBadges: showUnreadBadges,
-          ),
-          LifeCoursesTabView(
-            postsAsync: coursePostsAsync,
-            onRetryPosts: widget.onRetryMonthPosts,
-            coursesAsync: widget.coursesAsync,
-            memberSession: memberSession,
-            showMemberSignInCard:
-                widget.memberSessionResolved && memberSession == null,
-            showUnreadBadges: showUnreadBadges,
-          ),
-          LifeServingTabView(
-            postsAsync: servingPostsAsync,
-            onRetryPosts: widget.onRetryMonthPosts,
-            servingAsync: widget.servingAsync,
-            memberSession: memberSession,
-            showMemberSignInCard:
-                widget.memberSessionResolved && memberSession == null,
-            showUnreadBadges: showUnreadBadges,
-          ),
-          LifePrayerTabView(
-            postsAsync: prayerPostsAsync,
-            onRetryPosts: widget.onRetryMonthPosts,
-            prayerEnabled: widget.prayerEnabled,
-            publicPrayerRequestsAsync: widget.publicPrayerRequestsAsync,
-            memberPrayerRequestsAsync: widget.memberPrayerRequestsAsync,
-            memberSession: widget.memberSession,
-            careRequestsAsync: widget.careRequestsAsync,
-            showUnreadBadges: showUnreadBadges,
+            onSwitchToWeek: () => widget.onTabChanged(LifeDashboardTab.week),
           ),
         ],
       ),
     );
+  }
+
+  Map<LifeHubDestination, String> _buildHubSubtitles(
+    AppLocalizations l10n, {
+    required MemberSession? memberSession,
+  }) {
+    final groups = widget.groupsAsync.value ?? const <MinistryGroup>[];
+    final myGroupsCount = groups.where((g) => g.isMember).length;
+    final openGroupsCount = groups.where((g) => g.canApply).length;
+    final groupsSubtitle = memberSession != null && myGroupsCount > 0
+        ? '${l10n.groupMyGroupsTitle} · $myGroupsCount'
+        : openGroupsCount > 0
+        ? '${l10n.lifeGroupsFilterOpen} · $openGroupsCount'
+        : l10n.groupsTitle;
+
+    final courses = widget.coursesAsync.value ?? const <CourseLearning>[];
+    final enrolledCoursesCount = courses.where((c) => c.isEnrolled).length;
+    final openCoursesCount = courses.where((c) => c.canEnroll).length;
+    final coursesSubtitle = memberSession != null && enrolledCoursesCount > 0
+        ? l10n.mineLifeCoursesCountLabel(enrolledCoursesCount)
+        : openCoursesCount > 0
+        ? '${l10n.courseStatusOpen} · $openCoursesCount'
+        : l10n.coursesTitle;
+
+    final assignments =
+        widget.servingAsync.value ?? const <ServingAssignment>[];
+    final pendingServingCount = assignments
+        .where((a) => a.status == 'scheduled')
+        .length;
+    final servingSubtitle = memberSession == null
+        ? l10n.servingTitle
+        : pendingServingCount > 0
+        ? '${l10n.lifeServingSummaryPending} · $pendingServingCount'
+        : assignments.isNotEmpty
+        ? l10n.mineLifeServingCountLabel(assignments.length)
+        : l10n.servingTitle;
+
+    final careRequests =
+        widget.careRequestsAsync.value ?? const <CareRequest>[];
+    final activeCareCount = careRequests.where((c) => c.isActive).length;
+    final prayerSubtitle = !widget.prayerEnabled
+        ? l10n.careTitle
+        : memberSession != null && activeCareCount > 0
+        ? '${l10n.careTitle} · $activeCareCount'
+        : '${l10n.prayerTitle} · ${l10n.careTitle}';
+
+    return {
+      LifeHubDestination.groups: groupsSubtitle,
+      LifeHubDestination.courses: coursesSubtitle,
+      LifeHubDestination.serving: servingSubtitle,
+      LifeHubDestination.prayer: prayerSubtitle,
+    };
+  }
+
+  void _openHub(BuildContext context, LifeHubDestination destination) {
+    final handler = widget.onOpenHubDestination;
+    if (handler != null) {
+      handler(destination);
+      return;
+    }
+    final routeName = switch (destination) {
+      LifeHubDestination.groups => AppRouteNames.lifeGroups,
+      LifeHubDestination.courses => AppRouteNames.lifeCourses,
+      LifeHubDestination.serving => AppRouteNames.lifeServing,
+      LifeHubDestination.prayer => AppRouteNames.lifePrayer,
+    };
+    context.pushNamed(routeName);
   }
 }
 

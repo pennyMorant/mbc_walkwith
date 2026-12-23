@@ -1,10 +1,8 @@
 import 'package:drift/drift.dart';
 
-import 'local_bible_tables.dart';
-
 class ReadingProgress extends Table {
   TextColumn get id => text()();
-  TextColumn get bookId => text().references(LocalBibleBooks, #id)();
+  TextColumn get bookId => text()();
   IntColumn get chapter => integer()();
   TextColumn get verseId => text().nullable()();
   DateTimeColumn get updatedAt => dateTime()();

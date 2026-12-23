@@ -2182,4 +2182,163 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get discipleshipStatusCancelled => 'Cancelled';
+
+  @override
+  String get lifeHubTitle => 'Church ministry';
+
+  @override
+  String get lifeFilterAll => 'All';
+
+  @override
+  String get lifeGroupsFilterOpen => 'Open';
+
+  @override
+  String get lifeCoursesContinueTitle => 'Continue learning';
+
+  @override
+  String get lifeCoursesFilterInProgress => 'In progress';
+
+  @override
+  String get lifeServingSummaryPending => 'Pending';
+
+  @override
+  String get lifeServingSummaryConfirmed => 'Confirmed';
+
+  @override
+  String get lifeRelatedUpdatesTitle => 'Related updates';
+
+  @override
+  String get cancelAction => 'Cancel';
+
+  @override
+  String get deleteAction => 'Delete';
+
+  @override
+  String get clearAction => 'Clear';
+
+  @override
+  String get sermonSleepTimerTitle => 'Sleep timer';
+
+  @override
+  String get sermonSleepTimerOff => 'Off';
+
+  @override
+  String sermonSleepTimerMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get sermonSleepTimerEndOfSermon => 'End of sermon';
+
+  @override
+  String get sermonOfflineDownloadTooltip => 'Download for offline listening';
+
+  @override
+  String get sermonOfflineCancelTooltip => 'Cancel download';
+
+  @override
+  String get sermonOfflineDeleteTooltip => 'Remove offline audio';
+
+  @override
+  String get sermonOfflineDeleteTitle => 'Remove offline audio?';
+
+  @override
+  String get sermonOfflineDeleteConfirm =>
+      'This removes the downloaded audio file from this device. You can download it again later.';
+
+  @override
+  String get sermonOfflineDownloadedMessage =>
+      'Sermon audio saved for offline listening.';
+
+  @override
+  String get sermonOfflineDownloadFailed =>
+      'Could not download sermon audio. Please try again.';
+
+  @override
+  String get sermonAudioOfflineReady => 'Saved offline';
+
+  @override
+  String get sermonOfflineCacheTitle => 'Offline sermon audio';
+
+  @override
+  String get sermonOfflineCacheEmpty => 'No sermon audio downloaded yet.';
+
+  @override
+  String sermonOfflineCacheSummary(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sermons · $size',
+      one: '1 sermon · $size',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sermonOfflineCacheClearTitle => 'Clear offline sermon audio?';
+
+  @override
+  String get sermonOfflineCacheClearConfirm =>
+      'This removes all downloaded sermon audio files from this device.';
+
+  @override
+  String get sermonOfflineCacheClearedMessage =>
+      'Offline sermon audio cleared.';
+
+  @override
+  String readingPlanSessionProgressLabel(
+    int dayNumber,
+    int currentPart,
+    int totalParts,
+  ) {
+    return 'Day $dayNumber · Passage $currentPart/$totalParts';
+  }
+
+  @override
+  String get readingPlanNextPassageAction => 'Next passage';
+
+  @override
+  String get readingPlanCompleteTodayAction => 'Complete today';
+
+  @override
+  String get readingPlanCompletedBadge => 'Done';
+
+  @override
+  String get readingPlanDayCompletedMessage =>
+      'Today\'s reading is marked complete.';
+
+  @override
+  String get readingPlanCheckinQueuedMessage =>
+      'Saved offline. It will sync when you\'re back online.';
+
+  @override
+  String get readingPlanReminderTitle => 'Daily reading reminder';
+
+  @override
+  String readingPlanReminderTimeLabel(String time) {
+    return 'Reminds you daily at $time';
+  }
+
+  @override
+  String get readingPlanReminderDisabledBody =>
+      'Turn on to receive a gentle daily reminder for your reading plan.';
+
+  @override
+  String get readingPlanReminderNotificationBody =>
+      'Time for today\'s Bible reading plan.';
+
+  @override
+  String get bibleReferenceOnlyBanner =>
+      'Original-language reference mode (read-only · Old Testament)';
+
+  @override
+  String get bibleHebrewVersificationNotice =>
+      'Hebrew (WLC) verse numbering can differ slightly in Psalms and some Old Testament chapters.';
+
+  @override
+  String get bibleHebrewParallelTitle => 'Old Testament Hebrew parallel (WLC)';
+
+  @override
+  String get bibleHebrewParallelSubtitle =>
+      'Show Westminster Leningrad Codex Hebrew text beneath Old Testament verses.';
 }

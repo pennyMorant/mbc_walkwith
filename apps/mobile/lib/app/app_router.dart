@@ -3,6 +3,10 @@ import 'package:go_router/go_router.dart';
 
 import '../features/life/domain/giving_checkout_return.dart';
 import '../features/life/presentation/life_tab.dart';
+import '../features/life/presentation/life_courses_page.dart';
+import '../features/life/presentation/life_groups_page.dart';
+import '../features/life/presentation/life_prayer_page.dart';
+import '../features/life/presentation/life_serving_page.dart';
 import '../features/life/presentation/annual_statements_page.dart';
 import '../features/life/presentation/course_detail_page.dart';
 import '../features/life/presentation/event_check_in_scan_page.dart';
@@ -20,6 +24,8 @@ import '../features/member_auth/presentation/member_login_email_page.dart';
 import '../features/member_auth/presentation/member_login_password_page.dart';
 import '../features/member_auth/presentation/member_password_recovery_page.dart';
 import '../features/member_auth/presentation/member_registration_page.dart';
+import '../features/mine/presentation/mine_about_page.dart';
+import '../features/mine/presentation/mine_settings_page.dart';
 import '../features/mine/presentation/mine_tab.dart';
 import '../features/mine/presentation/my_groups_page.dart';
 import '../features/mine/presentation/my_courses_page.dart';
@@ -27,6 +33,7 @@ import '../features/mine/presentation/my_reading_plans_page.dart';
 import '../features/sermons/presentation/sermon_detail_page.dart';
 import '../features/sermons/presentation/sermons_tab.dart';
 import '../features/shell/shell_page.dart';
+import '../features/study/domain/reading_plan_session.dart';
 import '../features/study/presentation/bible_reader_page.dart';
 import '../features/study/presentation/bible_search_page.dart';
 import '../features/study/presentation/study_tab.dart';
@@ -86,8 +93,10 @@ GoRouter createAppRouter() {
         parentNavigatorKey: _rootNavigatorKey,
         path: AppRoutePaths.memberLoginEmail,
         name: AppRouteNames.memberLoginEmail,
-        pageBuilder: (context, state) =>
-            _authPage(state, const MemberLoginEmailPage()),
+        pageBuilder: (context, state) => _authPage(
+          state,
+          MemberLoginEmailPage(initialEmail: state.extra as String?),
+        ),
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
@@ -148,12 +157,23 @@ GoRouter createAppRouter() {
                 chapter: chapter,
                 verse: state.uri.queryParameters['verse'],
               );
+          final source = state.uri.queryParameters['source'];
+          final planTitle = state.uri.queryParameters['planTitle'];
+          final planSession = state.extra is ReadingPlanSessionContext
+              ? state.extra as ReadingPlanSessionContext
+              : null;
+          final isPlanSource = source == 'plan' || planSession != null;
 
           return BibleReaderPage(
             bookId: bookId,
             chapter: chapter,
             restoreScrollOffset: restoreScrollOffset,
             targetVerseId: targetVerseId,
+            recordReadingProgress: !isPlanSource,
+            readingPlanTitle: isPlanSource
+                ? (planSession?.planTitle ?? planTitle)
+                : null,
+            readingPlanSession: planSession,
           );
         },
       ),
@@ -165,6 +185,30 @@ GoRouter createAppRouter() {
           final sermonId = state.pathParameters['sermonId'] ?? '';
           return SermonDetailPage(sermonId: sermonId);
         },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutePaths.lifeGroups,
+        name: AppRouteNames.lifeGroups,
+        builder: (context, state) => const LifeGroupsPage(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutePaths.lifeCourses,
+        name: AppRouteNames.lifeCourses,
+        builder: (context, state) => const LifeCoursesPage(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutePaths.lifeServing,
+        name: AppRouteNames.lifeServing,
+        builder: (context, state) => const LifeServingPage(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutePaths.lifePrayer,
+        name: AppRouteNames.lifePrayer,
+        builder: (context, state) => const LifePrayerPage(),
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
@@ -274,6 +318,18 @@ GoRouter createAppRouter() {
         path: AppRoutePaths.annualStatements,
         name: AppRouteNames.annualStatements,
         builder: (context, state) => const AnnualStatementsPage(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutePaths.mineSettings,
+        name: AppRouteNames.mineSettings,
+        builder: (context, state) => const MineSettingsPage(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutePaths.mineAbout,
+        name: AppRouteNames.mineAbout,
+        builder: (context, state) => const MineAboutPage(),
       ),
     ],
   );

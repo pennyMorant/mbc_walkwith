@@ -13,6 +13,7 @@ class MemberPasswordField extends StatefulWidget {
     this.autofocus = false,
     this.textInputAction,
     this.autofillHints,
+    this.onChanged,
     this.onSubmitted,
   });
 
@@ -23,6 +24,7 @@ class MemberPasswordField extends StatefulWidget {
   final bool autofocus;
   final TextInputAction? textInputAction;
   final Iterable<String>? autofillHints;
+  final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
 
   @override
@@ -57,6 +59,7 @@ class _MemberPasswordFieldState extends State<MemberPasswordField> {
       autofocus: widget.autofocus,
       textInputAction: widget.textInputAction,
       autofillHints: widget.autofillHints,
+      onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
     );
   }

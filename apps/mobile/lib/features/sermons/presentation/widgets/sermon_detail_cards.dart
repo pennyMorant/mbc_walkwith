@@ -2,59 +2,95 @@ import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/app_formatters.dart';
-import '../../../../shared/widgets/app_chip.dart';
+import '../../../../shared/widgets/md3_expressive.dart';
+import '../../../../theme/app_colors.dart';
 import '../../domain/sermon.dart';
 
 class SermonHeaderCard extends StatelessWidget {
-  const SermonHeaderCard({super.key, required this.sermon});
+  const SermonHeaderCard({
+    super.key,
+    required this.sermon,
+    this.borderRadius,
+  });
 
   final Sermon sermon;
+  final BorderRadius? borderRadius;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final date = _formattedDate(context, sermon.date);
+    final radius =
+        borderRadius ?? BorderRadius.circular(Md3ExpressiveTokens.outerRadius);
+    final metaParts = <String>[
+      if (sermon.series.trim().isNotEmpty) sermon.series.trim(),
+      if (date != null) date,
+      if (sermon.duration > Duration.zero) formatDurationClock(sermon.duration),
+    ];
 
-    return Card(
+    return Material(
+      color: colorScheme.tintedCardColor,
+      borderRadius: radius,
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            Row(
               children: [
-                if (sermon.primaryReference.trim().isNotEmpty)
-                  AppChip(
-                    label: sermon.primaryReference,
-                    icon: Icons.menu_book_outlined,
-                    selected: true,
+                if (sermon.primaryReference.trim().isNotEmpty) ...[
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colorScheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        sermon.primaryReference.trim(),
+                        style: textTheme.labelSmall?.copyWith(
+                          color: colorScheme.onSecondaryContainer,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                   ),
-                if (sermon.series.trim().isNotEmpty)
-                  AppChip(label: sermon.series, icon: Icons.bookmark_outline),
-                if (date != null)
-                  AppChip(label: date, icon: Icons.event_outlined),
-                if (sermon.duration > Duration.zero)
-                  AppChip(
-                    label: formatDurationClock(sermon.duration),
-                    icon: Icons.schedule_outlined,
+                  const SizedBox(width: 8),
+                ],
+                if (metaParts.isNotEmpty)
+                  Expanded(
+                    child: Text(
+                      metaParts.join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: sermon.primaryReference.trim().isNotEmpty
+                          ? TextAlign.end
+                          : TextAlign.start,
+                      style: textTheme.labelMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Text(
               sermon.title,
               style: textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w800,
+                height: 1.25,
               ),
             ),
             if (sermon.speaker.trim().isNotEmpty) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
                 sermon.speaker,
-                style: textTheme.bodyLarge?.copyWith(
+                style: textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w700,
                 ),

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
+import '../../../../shared/widgets/md3_expressive.dart';
+import '../../../../theme/app_colors.dart';
 import '../../domain/life_post.dart';
 import 'life_sunday_hero_card.dart';
 
@@ -64,24 +66,56 @@ class _SundayHeroErrorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Card(
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colorScheme.tintedCardColor,
+        borderRadius: BorderRadius.circular(Md3ExpressiveTokens.outerRadius),
+        border: Border.all(color: colorScheme.subtleOutline),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
           children: [
-            Text(
-              l10n.weeklyBulletinTitle,
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800),
+            Md3ExpressiveIconBadge(
+              icon: Icons.error_outline_rounded,
+              backgroundColor: colorScheme.errorContainer,
+              foregroundColor: colorScheme.onErrorContainer,
+              shape: Md3ExpressiveBadgeShape.squircle,
+              size: 40,
+              iconSize: 20,
             ),
-            const SizedBox(height: 8),
-            Text(l10n.lifeSectionLoadError),
-            const SizedBox(height: 12),
-            TextButton.icon(
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.weeklyBulletinTitle,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.lifeSectionLoadError,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton.tonal(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
-              label: Text(l10n.retryAction),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 36),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+              ),
+              child: Text(l10n.retryAction),
             ),
           ],
         ),

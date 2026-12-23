@@ -153,7 +153,7 @@ void main() {
       find.text('Start a plan from Study to keep your progress here.'),
       findsNothing,
     );
-    expect(find.text('Open Study'), findsNothing);
+    expect(find.text('Find plans'), findsNothing);
   });
 
   testWidgets('mine card keeps an entry when no personal plans exist', (
@@ -176,7 +176,7 @@ void main() {
 
     expect(find.text('My reading plans'), findsOneWidget);
     expect(find.byType(Card), findsOneWidget);
-    expect(find.text('Open Study'), findsOneWidget);
+    expect(find.text('Find plans'), findsOneWidget);
     expect(planReads, 0);
   });
 }

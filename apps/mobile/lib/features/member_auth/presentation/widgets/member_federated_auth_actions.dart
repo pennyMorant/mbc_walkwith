@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/api/api_error.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_button.dart';
-import 'member_auth_inline_error.dart';
 import '../../application/member_federated_auth_coordinator.dart';
 import '../../data/member_federated_auth_service.dart';
+import 'member_auth_inline_error.dart';
 
 class MemberFederatedAuthActions extends ConsumerStatefulWidget {
   const MemberFederatedAuthActions({super.key, required this.onSignedIn});
@@ -30,6 +30,9 @@ class _MemberFederatedAuthActionsState
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -40,29 +43,53 @@ class _MemberFederatedAuthActionsState
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text(
                 l10n.memberAuthAlternative,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
             const Expanded(child: Divider()),
           ],
         ),
-        const SizedBox(height: 16),
-        _FederatedButton(
-          label: l10n.memberContinueWithGoogle,
-          icon: Icons.g_mobiledata_rounded,
-          loading: _loadingProvider == MemberFederatedProvider.google,
-          enabled: _loadingProvider == null,
-          onPressed: () => _authenticate(MemberFederatedProvider.google),
-        ),
-        const SizedBox(height: 12),
-        _FederatedButton(
-          label: l10n.memberContinueWithApple,
-          icon: Icons.apple,
-          loading: _loadingProvider == MemberFederatedProvider.apple,
-          enabled: _loadingProvider == null,
-          onPressed: () => _authenticate(MemberFederatedProvider.apple),
+        const SizedBox(height: 14),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final textScale = MediaQuery.textScalerOf(context).scale(1);
+            final stack = constraints.maxWidth < 300 || textScale > 1.2;
+            final googleButton = _FederatedButton(
+              label: l10n.memberContinueWithGoogle,
+              icon: Icons.g_mobiledata_rounded,
+              loading: _loadingProvider == MemberFederatedProvider.google,
+              enabled: _loadingProvider == null,
+              onPressed: () => _authenticate(MemberFederatedProvider.google),
+            );
+            final appleButton = _FederatedButton(
+              label: l10n.memberContinueWithApple,
+              icon: Icons.apple,
+              loading: _loadingProvider == MemberFederatedProvider.apple,
+              enabled: _loadingProvider == null,
+              onPressed: () => _authenticate(MemberFederatedProvider.apple),
+            );
+
+            if (stack) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  googleButton,
+                  const SizedBox(height: 10),
+                  appleButton,
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: googleButton),
+                const SizedBox(width: 10),
+                Expanded(child: appleButton),
+              ],
+            );
+          },
         ),
         if (_error != null) ...[
           const SizedBox(height: 10),
@@ -139,7 +166,8 @@ class _FederatedButton extends StatelessWidget {
       label: label,
       icon: icon,
       variant: AppButtonVariant.tonal,
-      minHeight: 52,
+      shape: AppButtonShape.stadium,
+      minHeight: 48,
       loading: loading,
       expanded: true,
       onPressed: enabled ? onPressed : null,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,9 +8,14 @@ import '../../../app/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_loading_state.dart';
+import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
+import '../../../theme/app_colors.dart';
+import '../../study/data/reading_plan_checkin_queue.dart';
+import '../../study/data/reading_plan_reminder_service.dart';
 import '../../study/data/reading_plan_repository.dart';
 import '../../study/domain/reading_plan.dart';
+import '../../study/presentation/widgets/reading_plan_detail_sheet.dart';
 import 'reading_plan_navigation.dart';
 import 'widgets/reading_plan_assignment_card.dart';
 import 'widgets/reading_plan_collection_states.dart';
@@ -32,6 +39,12 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
   bool _isLoadingMoreHistory = false;
   bool _historyLoadMoreFailed = false;
   int _historyRequestSerial = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_flushPendingCheckins());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -60,30 +73,25 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-            child: SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<_ReadingPlanView>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(
-                    value: _ReadingPlanView.current,
-                    label: Text(l10n.readingPlanCurrentTab),
-                  ),
-                  ButtonSegment(
-                    value: _ReadingPlanView.history,
-                    label: Text(l10n.readingPlanHistoryTab),
-                  ),
-                ],
-                selected: {_view},
-                onSelectionChanged: (selection) {
-                  final nextView = selection.first;
-                  if (nextView == _view) return;
-                  setState(() {
-                    _invalidateHistoryRequest();
-                    _view = nextView;
-                  });
-                },
-              ),
+            child: Md3ExpressiveBentoTabBar<_ReadingPlanView>(
+              selectedValue: _view,
+              onChanged: (nextView) {
+                if (nextView == _view) return;
+                setState(() {
+                  _invalidateHistoryRequest();
+                  _view = nextView;
+                });
+              },
+              items: [
+                Md3ExpressiveBentoTabItem(
+                  value: _ReadingPlanView.current,
+                  label: l10n.readingPlanCurrentTab,
+                ),
+                Md3ExpressiveBentoTabItem(
+                  value: _ReadingPlanView.history,
+                  label: l10n.readingPlanHistoryTab,
+                ),
+              ],
             ),
           ),
           Expanded(
@@ -98,11 +106,21 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
                   children: [
+                    if (_view == _ReadingPlanView.current) ...[
+                      const _ReadingPlanReminderCard(),
+                      const SizedBox(height: 12),
+                    ],
                     if (assignments.isEmpty)
                       ReadingPlanCollectionEmptyState(
                         message: _view == _ReadingPlanView.current
                             ? l10n.readingPlanCurrentEmpty
                             : l10n.readingPlanHistoryEmpty,
+                        actionLabel: _view == _ReadingPlanView.current
+                            ? l10n.readingPlanBrowseAction
+                            : null,
+                        onAction: _view == _ReadingPlanView.current
+                            ? () => showReadingPlanCatalog(context)
+                            : null,
                       )
                     else
                       for (final assignment in assignments) ...[
@@ -111,7 +129,7 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
                           busy: _busyAssignmentIds.contains(assignment.id),
                           onTap: () => assignment.isHistory
                               ? _openHistory(assignment)
-                              : context.goNamed(AppRouteNames.study),
+                              : _openActivePlan(assignment),
                           onPause: assignment.status == 'active'
                               ? () => _updateStatus(assignment, 'paused')
                               : null,
@@ -174,6 +192,49 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
         setState(() => _busyAssignmentIds.remove(assignment.id));
       }
     }
+  }
+
+  Future<void> _openActivePlan(ReadingPlanAssignment assignment) async {
+    final plan = ReadingPlan(
+      id: assignment.planId,
+      title: assignment.planTitle,
+      description: '',
+      status: 'published',
+      visibility: 'public',
+      locale: Localizations.localeOf(context).languageCode,
+      durationDays: assignment.planDurationDays,
+      createdAt: assignment.createdAt,
+      updatedAt: assignment.updatedAt,
+    );
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: false,
+      builder: (sheetContext) => ReadingPlanDetailSheet(
+        plan: plan,
+        onOpenSession: (session) {
+          Navigator.of(sheetContext).pop();
+          if (!mounted) return;
+          openReadingPlanSessionInReader(context, session);
+        },
+        onOpenReference: (reference) {
+          Navigator.of(sheetContext).pop();
+          if (!mounted) return;
+          context.pushNamed(
+            AppRouteNames.studyReader,
+            pathParameters: {
+              'bookId': reference.bookId,
+              'chapter': '${reference.chapter}',
+            },
+            queryParameters: {
+              'verse': '${reference.startVerse}',
+              'source': 'plan',
+              if (plan.title.isNotEmpty) 'planTitle': plan.title,
+            },
+          );
+        },
+      ),
+    );
   }
 
   Future<void> _openHistory(ReadingPlanAssignment assignment) async {
@@ -250,7 +311,25 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
     }
   }
 
+  Future<void> _flushPendingCheckins() async {
+    try {
+      final queue = ref.read(readingPlanCheckinQueueProvider);
+      if (queue.pendingEntries().isEmpty) return;
+      final identity = await readReadingPlanIdentityForAction(ref);
+      final flushed = await queue.flush(
+        repository: ref.read(readingPlanRepositoryProvider),
+        identity: identity,
+      );
+      if (flushed > 0 && mounted) {
+        invalidateReadingPlanAssignmentProviders(ref);
+      }
+    } catch (_) {
+      // Keep queued entries for next retry.
+    }
+  }
+
   Future<void> _refreshCurrentView() async {
+    await _flushPendingCheckins();
     if (_view == _ReadingPlanView.current) {
       await ref
           .refresh(activeReadingPlanAssignmentsProvider.future)
@@ -368,3 +447,99 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
 }
 
 enum _ReadingPlanView { current, history }
+
+class _ReadingPlanReminderCard extends ConsumerWidget {
+  const _ReadingPlanReminderCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final reminder = ref.watch(readingPlanReminderProvider);
+    final controller = ref.read(readingPlanReminderProvider.notifier);
+
+    return Material(
+      color: colorScheme.tintedCardColor,
+      borderRadius: BorderRadius.circular(Md3ExpressiveTokens.outerRadius),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        child: Row(
+          children: [
+            Md3ExpressiveIconBadge(
+              icon: Icons.notifications_active_outlined,
+              backgroundColor: colorScheme.tertiaryContainer,
+              foregroundColor: colorScheme.onTertiaryContainer,
+              shape: Md3ExpressiveBadgeShape.squircle,
+              size: 36,
+              iconSize: 19,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.readingPlanReminderTitle,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(6),
+                    onTap: () async {
+                      final picked = await showTimePicker(
+                        context: context,
+                        initialTime: reminder.timeOfDay,
+                      );
+                      if (picked != null) {
+                        await controller.setTime(
+                          time: picked,
+                          notificationTitle: l10n.readingPlanReminderTitle,
+                          notificationBody:
+                              l10n.readingPlanReminderNotificationBody,
+                        );
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Text(
+                        reminder.enabled
+                            ? l10n.readingPlanReminderTimeLabel(
+                                reminder.formattedTime,
+                              )
+                            : l10n.readingPlanReminderDisabledBody,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: reminder.enabled
+                              ? colorScheme.primary
+                              : colorScheme.onSurfaceVariant,
+                          fontWeight: reminder.enabled
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Switch.adaptive(
+              value: reminder.enabled,
+              onChanged: (enabled) {
+                unawaited(
+                  controller.setEnabled(
+                    enabled: enabled,
+                    notificationTitle: l10n.readingPlanReminderTitle,
+                    notificationBody: l10n.readingPlanReminderNotificationBody,
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

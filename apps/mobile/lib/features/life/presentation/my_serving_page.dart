@@ -6,6 +6,7 @@ import '../../../app/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_loading_state.dart';
+import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../member_auth/data/member_session_repository.dart';
 import '../data/serving_repository.dart';
@@ -42,10 +43,16 @@ class MyServingPage extends ConsumerWidget {
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                      child: TabBar(
-                        tabs: [
-                          Tab(text: l10n.servingScheduleTab),
-                          Tab(text: l10n.servingAvailabilityTab),
+                      child: Md3ExpressiveBentoTabControllerBar(
+                        items: [
+                          Md3ExpressiveBentoTabItem(
+                            value: 0,
+                            label: l10n.servingScheduleTab,
+                          ),
+                          Md3ExpressiveBentoTabItem(
+                            value: 1,
+                            label: l10n.servingAvailabilityTab,
+                          ),
                         ],
                       ),
                     ),

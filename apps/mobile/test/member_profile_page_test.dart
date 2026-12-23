@@ -44,6 +44,8 @@ void main() {
       240,
       scrollable: find.byType(Scrollable).first,
     );
+    // Let the page's entrance animation finish so the tap lands on the button.
+    await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.memberProfileSaveAction));
     await tester.pumpAndSettle();
 

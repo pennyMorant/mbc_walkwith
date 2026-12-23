@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/app_formatters.dart';
 import '../../../../shared/widgets/app_chip.dart';
+import '../../../../shared/widgets/md3_expressive.dart';
+import '../../../../theme/app_colors.dart';
 import '../../domain/life_post.dart';
 import '../life_post_detail_presentation.dart';
 import 'life_post_image.dart';
@@ -195,19 +197,25 @@ class _EmptySundayHeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
-    return Card(
-      color: colorScheme.secondaryContainer,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colorScheme.tintedCardColor,
+        borderRadius: BorderRadius.circular(Md3ExpressiveTokens.outerRadius),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              Icons.church_outlined,
-              color: colorScheme.onSecondaryContainer,
-              size: 32,
+            Md3ExpressiveIconBadge(
+              icon: Icons.church_outlined,
+              backgroundColor: colorScheme.secondaryContainer,
+              foregroundColor: colorScheme.onSecondaryContainer,
+              shape: Md3ExpressiveBadgeShape.arch,
+              size: 44,
+              iconSize: 22,
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -216,16 +224,19 @@ class _EmptySundayHeroCard extends StatelessWidget {
                 children: [
                   Text(
                     l10n.weeklyBulletinTitle,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: colorScheme.onSecondaryContainer,
-                      fontWeight: FontWeight.w900,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 3),
                   Text(
                     l10n.lifeSundayHeroEmptyBody,
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(color: colorScheme.onSecondaryContainer),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      height: 1.35,
+                    ),
                   ),
                 ],
               ),

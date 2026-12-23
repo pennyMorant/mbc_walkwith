@@ -7,8 +7,10 @@ import '../../../app/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/filled_text_field.dart';
+import '../../life/presentation/push_notifications_controller.dart';
 import '../data/member_session_repository.dart';
 import 'member_auth_error_message.dart';
+import 'widgets/member_auth_account_row.dart';
 import 'widgets/member_auth_inline_error.dart';
 import 'widgets/member_auth_page_layout.dart';
 
@@ -40,52 +42,81 @@ class _MemberEmailVerificationPageState
     if (request == null) {
       return MemberAuthPageLayout(
         title: l10n.memberRegisterAction,
+        eyebrow: l10n.appTitle,
         children: [
           AppButton(
             label: l10n.memberBackToSignInAction,
             variant: AppButtonVariant.filled,
+            shape: AppButtonShape.stadium,
             minHeight: 52,
+            expanded: true,
             onPressed: () => context.goNamed(AppRouteNames.memberRegister),
           ),
         ],
       );
     }
-    return MemberAuthPageLayout(
-      title: l10n.memberVerifyEmailAction,
-      body: request.maskedEmail,
-      children: [
-        AppFilledTextField(
-          controller: _codeController,
-          enabled: !_loading,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.done,
-          hintText: l10n.memberCodeLabel,
-          prefixIcon: const Icon(Icons.pin_outlined),
-          onSubmitted: (_) => _verify(request),
-        ),
-        if (kDebugMode && request.devCode != null) ...[
-          const SizedBox(height: 8),
-          Text('Dev code: ${request.devCode}'),
+    return PopScope(
+      canPop: !_loading,
+      child: MemberAuthPageLayout(
+        title: l10n.memberVerifyEmailAction,
+        eyebrow: l10n.appTitle,
+        stepLabel: '2 / 2',
+        children: [
+          if (request.maskedEmail != null &&
+              request.maskedEmail!.trim().isNotEmpty) ...[
+            MemberAuthAccountRow(
+              email: request.maskedEmail!,
+              actionLabel: l10n.memberChangeEmailAction,
+              onPressed: _loading
+                  ? null
+                  : () => context.replaceNamed(AppRouteNames.memberRegister),
+            ),
+            const SizedBox(height: 18),
+          ],
+          AppFilledTextField(
+            controller: _codeController,
+            enabled: !_loading,
+            autofocus: true,
+            autofillHints: const [AutofillHints.oneTimeCode],
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            hintText: l10n.memberCodeLabel,
+            prefixIcon: const Icon(Icons.pin_outlined),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            onSubmitted: (_) => _verify(request),
+          ),
+          if (kDebugMode && request.devCode != null) ...[
+            const SizedBox(height: 8),
+            Text('Dev code: ${request.devCode}'),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            MemberAuthInlineError(message: _error!),
+          ],
+          const SizedBox(height: 18),
+          AppButton(
+            label: l10n.memberVerifyEmailAction,
+            variant: AppButtonVariant.filled,
+            shape: AppButtonShape.stadium,
+            minHeight: 52,
+            loading: _loading,
+            expanded: true,
+            onPressed: _loading ? null : () => _verify(request),
+          ),
         ],
-        if (_error != null) ...[
-          const SizedBox(height: 8),
-          MemberAuthInlineError(message: _error!),
-        ],
-        const SizedBox(height: 16),
-        AppButton(
-          label: l10n.memberVerifyEmailAction,
-          variant: AppButtonVariant.filled,
-          minHeight: 52,
-          loading: _loading,
-          expanded: true,
-          onPressed: _loading ? null : () => _verify(request),
-        ),
-      ],
+      ),
     );
   }
 
   Future<void> _verify(MemberCodeRequestResult request) async {
     final l10n = AppLocalizations.of(context)!;
+    final code = _codeController.text.trim();
+    if (code.isEmpty) {
+      setState(() => _error = l10n.memberCodeLabel);
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
@@ -93,19 +124,23 @@ class _MemberEmailVerificationPageState
     try {
       final result = await ref
           .read(memberSessionRepositoryProvider)
-          .verifyCode(
-            challengeId: request.challengeId,
-            code: _codeController.text,
-          );
+          .verifyCode(challengeId: request.challengeId, code: code);
       if (!mounted) return;
       if (result.session != null) {
         ref.invalidate(memberSessionProvider);
-        _finishSignedIn();
+        try {
+          await ref
+              .read(pushNotificationsControllerProvider.notifier)
+              .syncCurrentSession();
+        } catch (_) {}
+        if (mounted) {
+          _finishSignedIn();
+        }
       } else {
         setState(
-          () =>
-              _error = AppLocalizations.of(context)!
-                  .memberRegistrationPendingApproval,
+          () => _error = AppLocalizations.of(
+            context,
+          )!.memberRegistrationPendingApproval,
         );
       }
     } catch (error) {
@@ -123,9 +158,6 @@ class _MemberEmailVerificationPageState
   }
 
   void _finishSignedIn() {
-    if (context.canPop()) {
-      context.pop();
-    }
     if (context.canPop()) {
       context.pop();
       return;

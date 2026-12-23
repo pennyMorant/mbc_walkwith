@@ -7,7 +7,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
   test(
-    'migration tolerates partially upgraded development databases',
+    'v18 migration drops legacy bible tables and creates local_sermon_progress',
     () async {
       sqfliteFfiInit();
       databaseFactory = databaseFactoryFfi;
@@ -16,63 +16,40 @@ void main() {
         'mbc_walkwith_migration_test_',
       );
       addTearDown(() => tempDir.delete(recursive: true));
-      final path = '${tempDir.path}/partial.sqlite';
-      await _createPartiallyMigratedVersion5Database(path);
+      final path = '${tempDir.path}/v17_upgrade.sqlite';
+      await _createVersion17Database(path);
 
       final database = AppDatabase(
         SqfliteQueryExecutor(path: path, singleInstance: false),
       );
       addTearDown(database.close);
 
-      final books = await database.select(database.localBibleBooks).get();
-      expect(books, isEmpty);
-
       final version = await database
           .customSelect('PRAGMA user_version')
           .getSingle()
           .then((row) => row.data.values.single);
-      expect(version, 17);
+      expect(version, 18);
 
-      final sermonTopicColumns = await database
-          .customSelect('PRAGMA table_info("local_sermon_topics")')
-          .get()
-          .then((rows) => rows.map((row) => row.data['name']).toSet());
-      expect(
-        sermonTopicColumns,
-        containsAll(['sermon_id', 'topic', 'position']),
-      );
+      final tables = await _tableNames(database);
+      expect(tables, isNot(contains('local_bible_books')));
+      expect(tables, isNot(contains('local_bible_translations')));
+      expect(tables, isNot(contains('local_bible_verses')));
+      expect(tables, isNot(contains('local_bible_verse_texts')));
+      expect(tables, contains('local_sermon_progress'));
 
-      final sermonOutlineColumns = await database
-          .customSelect('PRAGMA table_info("local_sermon_outlines")')
-          .get()
-          .then((rows) => rows.map((row) => row.data['name']).toSet());
-      expect(sermonOutlineColumns, contains('position'));
-
-      expect(
-        await database.select(database.localSermonOutlines).get(),
-        isEmpty,
-      );
       expect(await database.select(database.localSermons).get(), hasLength(1));
-
-      final lifeColumns = await database
-          .customSelect('PRAGMA table_info("local_life_posts")')
-          .get()
-          .then((rows) => rows.map((row) => row.data['name']).toSet());
-      expect(
-        lifeColumns,
-        containsAll(['sort', 'cta_label', 'cta_url', 'status']),
-      );
 
       final indexes = await _indexNames(database);
       expect(
         indexes,
         containsAll({
-          'idx_local_bible_verses_book_chapter',
-          'idx_local_bible_verse_texts_lookup',
           'idx_local_sermons_sermon_date',
+          'idx_local_sermons_speaker',
+          'idx_local_sermons_series',
           'idx_local_sermon_outlines_sermon_position',
           'idx_local_sermon_topics_topic',
           'idx_local_sermon_references_verse_id',
+          'idx_local_sermon_progress_updated_at',
           'idx_local_life_posts_sort_starts_at',
           'idx_local_life_posts_type_starts_at',
           'idx_study_notes_verse_id',
@@ -84,6 +61,13 @@ void main() {
   );
 }
 
+Future<Set<String>> _tableNames(AppDatabase database) async {
+  final rows = await database
+      .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+      .get();
+  return rows.map((row) => row.data['name']).whereType<String>().toSet();
+}
+
 Future<Set<String>> _indexNames(AppDatabase database) async {
   final rows = await database
       .customSelect(
@@ -93,13 +77,13 @@ Future<Set<String>> _indexNames(AppDatabase database) async {
   return rows.map((row) => row.data['name']).whereType<String>().toSet();
 }
 
-Future<void> _createPartiallyMigratedVersion5Database(String path) async {
+Future<void> _createVersion17Database(String path) async {
   final raw = await databaseFactoryFfi.openDatabase(
     path,
     options: OpenDatabaseOptions(singleInstance: false),
   );
   try {
-    for (final statement in _partialVersion5Schema) {
+    for (final statement in _v17Schema) {
       await raw.execute(statement);
     }
   } finally {
@@ -107,7 +91,7 @@ Future<void> _createPartiallyMigratedVersion5Database(String path) async {
   }
 }
 
-const _partialVersion5Schema = [
+const _v17Schema = [
   '''
 CREATE TABLE local_bible_books (
   id TEXT NOT NULL PRIMARY KEY,
@@ -125,16 +109,6 @@ CREATE TABLE local_bible_books (
 )
 ''',
   '''
-INSERT INTO local_bible_books (
-  id, testament, category, name_zh, name_zh_hant, name_en,
-  abbreviation_zh, abbreviation_zh_hant, abbreviation_en,
-  chapter_count, sort_order, updated_at
-) VALUES (
-  'rom', 'new', 'pauline_letters', '罗马书', '羅馬書', 'Romans',
-  '罗', '羅', 'Rom', 16, 45, 1
-)
-''',
-  '''
 CREATE TABLE local_bible_translations (
   id TEXT NOT NULL PRIMARY KEY,
   locale_code TEXT NOT NULL,
@@ -148,7 +122,7 @@ CREATE TABLE local_bible_translations (
   '''
 CREATE TABLE local_bible_verses (
   id TEXT NOT NULL PRIMARY KEY,
-  book_id TEXT NOT NULL REFERENCES local_bible_books (id),
+  book_id TEXT NOT NULL,
   chapter INTEGER NOT NULL,
   verse INTEGER NOT NULL,
   text_zh TEXT NOT NULL,
@@ -179,8 +153,12 @@ CREATE TABLE local_sermons (
   primary_reference TEXT,
   duration_seconds INTEGER NOT NULL,
   summary TEXT,
+  transcript_text TEXT,
+  transcript_source TEXT,
+  transcript_updated_at TEXT,
   audio_url TEXT,
   audio_url_expires_at INTEGER,
+  thumbnail_url TEXT,
   updated_at INTEGER NOT NULL
 )
 ''',
@@ -198,14 +176,15 @@ CREATE TABLE local_sermon_outlines (
   title TEXT NOT NULL,
   summary TEXT NOT NULL,
   start_seconds INTEGER NOT NULL,
-  sort_order INTEGER NOT NULL
+  position INTEGER NOT NULL
 )
 ''',
   '''
-INSERT INTO local_sermon_outlines (
-  id, sermon_id, title, summary, start_seconds, sort_order
-) VALUES (
-  'cached-outline', 'cached-sermon', 'Cached outline', '', 0, 0
+CREATE TABLE local_sermon_topics (
+  sermon_id TEXT NOT NULL REFERENCES local_sermons (id),
+  topic TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  PRIMARY KEY (sermon_id, topic)
 )
 ''',
   '''
@@ -230,13 +209,17 @@ CREATE TABLE local_life_posts (
   image_url TEXT,
   updated_at INTEGER NOT NULL,
   meta TEXT NOT NULL DEFAULT '',
-  icon_name TEXT NOT NULL DEFAULT 'church'
+  icon_name TEXT NOT NULL DEFAULT 'church',
+  cta_label TEXT,
+  cta_url TEXT,
+  status TEXT,
+  sort INTEGER NOT NULL DEFAULT 0
 )
 ''',
   '''
 CREATE TABLE reading_progress (
   id TEXT NOT NULL PRIMARY KEY,
-  book_id TEXT NOT NULL REFERENCES local_bible_books (id),
+  book_id TEXT NOT NULL,
   chapter INTEGER NOT NULL,
   verse_id TEXT,
   updated_at INTEGER NOT NULL
@@ -274,5 +257,5 @@ CREATE TABLE sync_queue (
   created_at INTEGER NOT NULL
 )
 ''',
-  'PRAGMA user_version = 5',
+  'PRAGMA user_version = 17',
 ];

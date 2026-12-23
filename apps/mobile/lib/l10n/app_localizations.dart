@@ -3879,6 +3879,268 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已取消'**
   String get discipleshipStatusCancelled;
+
+  /// No description provided for @lifeHubTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'教会参与'**
+  String get lifeHubTitle;
+
+  /// No description provided for @lifeFilterAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get lifeFilterAll;
+
+  /// No description provided for @lifeGroupsFilterOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'开放申请'**
+  String get lifeGroupsFilterOpen;
+
+  /// No description provided for @lifeCoursesContinueTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续学习'**
+  String get lifeCoursesContinueTitle;
+
+  /// No description provided for @lifeCoursesFilterInProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在学习'**
+  String get lifeCoursesFilterInProgress;
+
+  /// No description provided for @lifeServingSummaryPending.
+  ///
+  /// In zh, this message translates to:
+  /// **'待确认'**
+  String get lifeServingSummaryPending;
+
+  /// No description provided for @lifeServingSummaryConfirmed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已确认'**
+  String get lifeServingSummaryConfirmed;
+
+  /// No description provided for @lifeRelatedUpdatesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'相关动态'**
+  String get lifeRelatedUpdatesTitle;
+
+  /// No description provided for @cancelAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get cancelAction;
+
+  /// No description provided for @deleteAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除'**
+  String get deleteAction;
+
+  /// No description provided for @clearAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'清理'**
+  String get clearAction;
+
+  /// No description provided for @sermonSleepTimerTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'睡眠定时'**
+  String get sermonSleepTimerTitle;
+
+  /// No description provided for @sermonSleepTimerOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭'**
+  String get sermonSleepTimerOff;
+
+  /// No description provided for @sermonSleepTimerMinutes.
+  ///
+  /// In zh, this message translates to:
+  /// **'{minutes} 分钟'**
+  String sermonSleepTimerMinutes(int minutes);
+
+  /// No description provided for @sermonSleepTimerEndOfSermon.
+  ///
+  /// In zh, this message translates to:
+  /// **'本篇讲道结束'**
+  String get sermonSleepTimerEndOfSermon;
+
+  /// No description provided for @sermonOfflineDownloadTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载离线音频'**
+  String get sermonOfflineDownloadTooltip;
+
+  /// No description provided for @sermonOfflineCancelTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消下载'**
+  String get sermonOfflineCancelTooltip;
+
+  /// No description provided for @sermonOfflineDeleteTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除离线音频'**
+  String get sermonOfflineDeleteTooltip;
+
+  /// No description provided for @sermonOfflineDeleteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除离线音频？'**
+  String get sermonOfflineDeleteTitle;
+
+  /// No description provided for @sermonOfflineDeleteConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'这将从本设备删除已下载的讲道音频，之后可随时重新下载。'**
+  String get sermonOfflineDeleteConfirm;
+
+  /// No description provided for @sermonOfflineDownloadedMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'讲道音频已保存到本机，可离线收听。'**
+  String get sermonOfflineDownloadedMessage;
+
+  /// No description provided for @sermonOfflineDownloadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'讲道音频下载失败，请稍后重试。'**
+  String get sermonOfflineDownloadFailed;
+
+  /// No description provided for @sermonAudioOfflineReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'已离线保存'**
+  String get sermonAudioOfflineReady;
+
+  /// No description provided for @sermonOfflineCacheTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'讲道离线音频缓存'**
+  String get sermonOfflineCacheTitle;
+
+  /// No description provided for @sermonOfflineCacheEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂未下载任何讲道音频。'**
+  String get sermonOfflineCacheEmpty;
+
+  /// No description provided for @sermonOfflineCacheSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'已下载 {count} 篇 · 共 {size}'**
+  String sermonOfflineCacheSummary(int count, String size);
+
+  /// No description provided for @sermonOfflineCacheClearTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空讲道离线缓存？'**
+  String get sermonOfflineCacheClearTitle;
+
+  /// No description provided for @sermonOfflineCacheClearConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'这将删除本设备上所有已下载的讲道音频文件。'**
+  String get sermonOfflineCacheClearConfirm;
+
+  /// No description provided for @sermonOfflineCacheClearedMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'已清空讲道离线音频缓存。'**
+  String get sermonOfflineCacheClearedMessage;
+
+  /// No description provided for @readingPlanSessionProgressLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {dayNumber} 天 · 第 {currentPart}/{totalParts} 段'**
+  String readingPlanSessionProgressLabel(
+    int dayNumber,
+    int currentPart,
+    int totalParts,
+  );
+
+  /// No description provided for @readingPlanNextPassageAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一段'**
+  String get readingPlanNextPassageAction;
+
+  /// No description provided for @readingPlanCompleteTodayAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成今日打卡'**
+  String get readingPlanCompleteTodayAction;
+
+  /// No description provided for @readingPlanCompletedBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成'**
+  String get readingPlanCompletedBadge;
+
+  /// No description provided for @readingPlanDayCompletedMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'今日读经已完成打卡。'**
+  String get readingPlanDayCompletedMessage;
+
+  /// No description provided for @readingPlanCheckinQueuedMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'已暂存到本地，恢复网络后将自动同步。'**
+  String get readingPlanCheckinQueuedMessage;
+
+  /// No description provided for @readingPlanReminderTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'每日读经提醒'**
+  String get readingPlanReminderTitle;
+
+  /// No description provided for @readingPlanReminderTimeLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'每天 {time} 提醒读经'**
+  String readingPlanReminderTimeLabel(String time);
+
+  /// No description provided for @readingPlanReminderDisabledBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启后，每天定时提醒你完成读经计划。'**
+  String get readingPlanReminderDisabledBody;
+
+  /// No description provided for @readingPlanReminderNotificationBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'该开始今天的读经计划啦。'**
+  String get readingPlanReminderNotificationBody;
+
+  /// No description provided for @bibleReferenceOnlyBanner.
+  ///
+  /// In zh, this message translates to:
+  /// **'原文对照只读模式（旧约 · WLC）'**
+  String get bibleReferenceOnlyBanner;
+
+  /// No description provided for @bibleHebrewVersificationNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'希伯来文 WLC 诗篇与部分旧约章节的分节编号可能与现代译本略有差异。'**
+  String get bibleHebrewVersificationNotice;
+
+  /// No description provided for @bibleHebrewParallelTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'旧约希伯来文逐节对照（WLC）'**
+  String get bibleHebrewParallelTitle;
+
+  /// No description provided for @bibleHebrewParallelSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'在旧约经文下方显示公共领域 WLC 希伯来文原文。'**
+  String get bibleHebrewParallelSubtitle;
 }
 
 class _AppLocalizationsDelegate

@@ -22,12 +22,14 @@ class LifeWeekTabView extends StatelessWidget {
     required this.onRetry,
     required this.showNewcomerAction,
     required this.showUnreadBadges,
+    this.onSwitchToEvents,
   });
 
   final AsyncValue<List<LifePost>> postsAsync;
   final VoidCallback onRetry;
   final bool showNewcomerAction;
   final bool showUnreadBadges;
+  final VoidCallback? onSwitchToEvents;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +46,9 @@ class LifeWeekTabView extends StatelessWidget {
           emptyBody: l10n.lifeTabWeekEmpty,
           showEmpty: true,
           compactBody: true,
+          compactEmpty: showNewcomerAction,
+          emptyActionLabel: onSwitchToEvents != null ? l10n.lifeTabEvents : null,
+          onEmptyAction: onSwitchToEvents,
           showRegistrationDetails: true,
           showUnreadBadge: showUnreadBadges,
         ),
@@ -58,11 +63,13 @@ class LifeEventsTabView extends StatelessWidget {
     required this.postsAsync,
     required this.onRetry,
     required this.showUnreadBadges,
+    this.onSwitchToWeek,
   });
 
   final AsyncValue<List<LifePost>> postsAsync;
   final VoidCallback onRetry;
   final bool showUnreadBadges;
+  final VoidCallback? onSwitchToWeek;
 
   @override
   Widget build(BuildContext context) {
@@ -75,6 +82,8 @@ class LifeEventsTabView extends StatelessWidget {
           onRetry: onRetry,
           emptyBody: l10n.lifeTabEventsEmpty,
           showEmpty: true,
+          emptyActionLabel: onSwitchToWeek != null ? l10n.lifeTabWeek : null,
+          onEmptyAction: onSwitchToWeek,
           showRegistrationDetails: true,
           showUnreadBadge: showUnreadBadges,
         ),
@@ -116,7 +125,7 @@ class LifeGroupsTabView extends StatelessWidget {
           showUnreadBadge: showUnreadBadges,
         ),
         if (showMemberSignInCard)
-          SliverToBoxAdapter(child: const LifeMemberSignInCard()),
+          const SliverToBoxAdapter(child: LifeMemberSignInCard()),
         SliverToBoxAdapter(
           child: MinistryGroupSection(
             groupsAsync: groupsAsync,
@@ -161,7 +170,7 @@ class LifeCoursesTabView extends StatelessWidget {
           showUnreadBadge: showUnreadBadges,
         ),
         if (showMemberSignInCard)
-          SliverToBoxAdapter(child: const LifeMemberSignInCard()),
+          const SliverToBoxAdapter(child: LifeMemberSignInCard()),
         SliverToBoxAdapter(
           child: CourseLearningSection(
             coursesAsync: coursesAsync,
@@ -207,7 +216,7 @@ class LifeServingTabView extends StatelessWidget {
           showUnreadBadge: showUnreadBadges,
         ),
         if (showMemberSignInCard)
-          SliverToBoxAdapter(child: const LifeMemberSignInCard())
+          const SliverToBoxAdapter(child: LifeMemberSignInCard())
         else if (session != null)
           SliverToBoxAdapter(
             child: ServingAssignmentSection(

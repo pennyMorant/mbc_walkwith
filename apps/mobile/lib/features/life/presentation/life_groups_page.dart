@@ -1,0 +1,152 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../app/app_routes.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../shared/utils/date_period.dart';
+import '../../../shared/widgets/secondary_app_bar.dart';
+import '../../member_auth/data/member_session_repository.dart';
+import '../data/group_repository.dart';
+import '../data/life_repository.dart';
+import '../domain/life_post_list_request.dart';
+import '../domain/ministry_group.dart';
+import 'widgets/life_dashboard_support_widgets.dart';
+import 'widgets/life_post_classification.dart';
+import 'widgets/life_post_feed_sliver.dart';
+import 'widgets/life_subpage_filter_bar.dart';
+import 'widgets/ministry_group_section.dart';
+
+enum _LifeGroupsFilter { all, mine, open }
+
+class LifeGroupsPage extends ConsumerStatefulWidget {
+  const LifeGroupsPage({super.key});
+
+  @override
+  ConsumerState<LifeGroupsPage> createState() => _LifeGroupsPageState();
+}
+
+class _LifeGroupsPageState extends ConsumerState<LifeGroupsPage> {
+  _LifeGroupsFilter _filter = _LifeGroupsFilter.all;
+
+  LifePostListRequest get _monthRequest {
+    final period = DatePeriod.current(DatePeriodMode.month);
+    return LifePostListRequest(
+      limit: 80,
+      loadAll: true,
+      from: period.queryFrom,
+      to: period.queryTo,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final monthRequest = _monthRequest;
+    final memberSessionAsync = ref.watch(memberSessionProvider);
+    final memberSession = memberSessionAsync.value;
+    final memberSessionResolved =
+        memberSessionAsync.hasValue || memberSessionAsync.hasError;
+    final groupsAsync = ref.watch(ministryGroupsProvider);
+    final monthPostsAsync = ref.watch(lifePostListProvider(monthRequest));
+    final groupPostsAsync = monthPostsAsync.whenData(
+      (posts) => posts.where(lifePostIsGroupLike).toList(),
+    );
+    final allGroups = groupsAsync.value ?? const <MinistryGroup>[];
+    final activeFilter =
+        memberSession == null && _filter == _LifeGroupsFilter.mine
+        ? _LifeGroupsFilter.all
+        : _filter;
+    final filteredGroupsAsync = groupsAsync.whenData(
+      (groups) => _applyFilter(groups, activeFilter),
+    );
+    final hasLoadedGroups = groupsAsync.hasValue;
+    final myCount = allGroups
+        .where((g) => g.isMember || g.hasSubmittedApplication)
+        .length;
+    final openCount = allGroups.where((g) => g.canApply).length;
+
+    return Scaffold(
+      appBar: SecondaryAppBar(
+        title: l10n.lifeTabGroups,
+        onBack: () => _goBack(context),
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          await Future.wait([
+            ref.refresh(ministryGroupsProvider.future),
+            ref.refresh(lifePostListProvider(monthRequest).future),
+          ]);
+        },
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            const SliverToBoxAdapter(child: SizedBox(height: 4)),
+            SliverToBoxAdapter(
+              child: LifeSubpageFilterBar<_LifeGroupsFilter>(
+                selected: activeFilter,
+                onSelected: (value) => setState(() => _filter = value),
+                options: [
+                  LifeSubpageFilterOption(
+                    value: _LifeGroupsFilter.all,
+                    label: l10n.lifeFilterAll,
+                    count: hasLoadedGroups ? allGroups.length : null,
+                  ),
+                  if (memberSession != null)
+                    LifeSubpageFilterOption(
+                      value: _LifeGroupsFilter.mine,
+                      label: l10n.groupMyGroupsTitle,
+                      count: hasLoadedGroups ? myCount : null,
+                    ),
+                  LifeSubpageFilterOption(
+                    value: _LifeGroupsFilter.open,
+                    label: l10n.lifeGroupsFilterOpen,
+                    count: hasLoadedGroups ? openCount : null,
+                  ),
+                ],
+              ),
+            ),
+            LifePostFeedSliver(
+              postsAsync: groupPostsAsync,
+              onRetry: () => ref.invalidate(lifePostListProvider(monthRequest)),
+              emptyBody: '',
+              showEmpty: false,
+              compactBody: true,
+              showRegistrationDetails: true,
+              showUnreadBadge: memberSession != null,
+            ),
+            if (memberSessionResolved && memberSession == null)
+              const SliverToBoxAdapter(child: LifeMemberSignInCard()),
+            SliverToBoxAdapter(
+              child: MinistryGroupSection(
+                groupsAsync: filteredGroupsAsync,
+                memberSession: memberSession,
+              ),
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 28)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<MinistryGroup> _applyFilter(
+    List<MinistryGroup> groups,
+    _LifeGroupsFilter filter,
+  ) {
+    return switch (filter) {
+      _LifeGroupsFilter.all => groups,
+      _LifeGroupsFilter.mine =>
+        groups.where((g) => g.isMember || g.hasSubmittedApplication).toList(),
+      _LifeGroupsFilter.open => groups.where((g) => g.canApply).toList(),
+    };
+  }
+
+  void _goBack(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+      return;
+    }
+    context.goNamed(AppRouteNames.life);
+  }
+}

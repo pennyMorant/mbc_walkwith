@@ -3,8 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/api/api_error.dart';
-import '../sermon_progress_repository.dart';
 import '../../domain/sermon.dart';
+import '../sermon_progress_models.dart';
+import '../sermon_progress_repository.dart';
 
 class SermonPlaybackProgressCoordinator {
   const SermonPlaybackProgressCoordinator({
@@ -16,42 +17,88 @@ class SermonPlaybackProgressCoordinator {
   final SermonProgressRepository Function() _repository;
   final ValueChanged<String>? _onProgressChanged;
 
-  Duration savedPosition(String sermonId) {
+  double savedSpeed() => _repository().savedSpeed();
+
+  Future<void> saveSpeed(double speed) => _repository().saveSpeed(speed);
+
+  Future<Duration> savedPosition(String sermonId) {
     return _repository().savedPosition(sermonId);
   }
 
-  Future<Duration?> restoreSavedPosition({
+  Future<({Duration? restoredPosition, SermonLocalProgress localProgress})>
+  restoreLocalPosition({
     required Sermon sermon,
     required Duration? loadedDuration,
     required Future<void> Function(Duration position) seek,
   }) async {
     final repository = _repository();
-    final localProgress = repository.savedLocalProgress(sermon.id);
-    var savedPosition = localProgress.position;
+    final localProgress = await repository.savedLocalProgress(sermon.id);
+    final restoreDuration = loadedDuration ?? sermon.duration;
+    if (!SermonProgressThresholds.hasResumableProgress(
+      duration: restoreDuration,
+      position: localProgress.position,
+    )) {
+      return (restoredPosition: null, localProgress: localProgress);
+    }
+    await seek(localProgress.position);
+    return (
+      restoredPosition: localProgress.position,
+      localProgress: localProgress,
+    );
+  }
+
+  Future<Duration?> syncRemotePosition({
+    required Sermon sermon,
+    required Duration? loadedDuration,
+    required SermonLocalProgress localProgress,
+    required Future<void> Function(Duration position) seek,
+    required bool Function() shouldApply,
+  }) async {
+    final repository = _repository();
+    SermonRemoteProgress? remoteProgress;
     try {
-      final remoteProgress = await repository.fetchRemoteProgress(sermon.id);
-      if (remoteProgress != null &&
-          (localProgress.updatedAt == null ||
-              remoteProgress.updatedAt.isAfter(localProgress.updatedAt!))) {
-        await repository.applyRemoteProgress(remoteProgress);
-        _onProgressChanged?.call(sermon.id);
-        savedPosition = remoteProgress.completed
-            ? Duration.zero
-            : remoteProgress.position;
-      }
+      remoteProgress = await repository.fetchRemoteProgress(sermon.id);
     } on ApiError {
       // Playback recovery remains available when progress sync is offline.
+      return null;
+    } catch (_) {
+      return null;
     }
+
+    if (remoteProgress == null) {
+      return null;
+    }
+    final isRemoteNewer =
+        localProgress.updatedAt == null ||
+        remoteProgress.updatedAt.isAfter(localProgress.updatedAt!);
+    if (!isRemoteNewer) {
+      return null;
+    }
+
+    await repository.applyRemoteProgress(remoteProgress);
+    _onProgressChanged?.call(sermon.id);
+
+    if (!shouldApply()) {
+      return null;
+    }
+
+    final targetPosition = remoteProgress.completed
+        ? Duration.zero
+        : remoteProgress.position;
     final restoreDuration = loadedDuration ?? sermon.duration;
-    if (savedPosition <= const Duration(seconds: 5)) {
+    if (targetPosition != Duration.zero &&
+        !SermonProgressThresholds.hasResumableProgress(
+          duration: restoreDuration,
+          position: targetPosition,
+        )) {
       return null;
     }
-    if (restoreDuration > Duration.zero &&
-        savedPosition >= restoreDuration - const Duration(seconds: 15)) {
+    if ((targetPosition - localProgress.position).abs() <
+        const Duration(seconds: 2)) {
       return null;
     }
-    await seek(savedPosition);
-    return savedPosition;
+    await seek(targetPosition);
+    return targetPosition;
   }
 
   Future<void> saveLocalPosition({
@@ -141,9 +188,9 @@ class SermonPlaybackProgressCoordinator {
   }
 
   bool isComplete({required Duration duration, required Duration position}) {
-    if (duration <= Duration.zero) {
-      return false;
-    }
-    return position >= duration - const Duration(seconds: 15);
+    return SermonProgressThresholds.isCompleted(
+      duration: duration,
+      position: position,
+    );
   }
 }

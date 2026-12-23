@@ -266,11 +266,29 @@
   "readingPlanPausedLabel": "Paused",
   "readingPlanAbandonedLabel": "Ended",
   "readingPlanAttemptLabel": "Attempt {attempt}",
-  "@readingPlanAttemptLabel": {"placeholders": {"attempt": {"type": "int"}}},
+  "@readingPlanAttemptLabel": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      }
+    }
+  },
   "readingPlanStartedOn": "Started {date}",
-  "@readingPlanStartedOn": {"placeholders": {"date": {"type": "String"}}},
+  "@readingPlanStartedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "readingPlanEndedOn": "Ended {date}",
-  "@readingPlanEndedOn": {"placeholders": {"date": {"type": "String"}}},
+  "@readingPlanEndedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "readingPlanHistoryDetailTitle": "Plan details",
   "readingPlanNoteLabel": "Note",
   "readingPlanRestartedMessage": "A new reading-plan attempt has started.",
@@ -496,7 +514,7 @@
   "notificationsTooltip": "Notifications",
   "notificationsPageTitle": "Notifications",
   "notificationInboxTitle": "Recent notifications",
-  "myEventRegistrationsTitle": "My event registrations",
+  "myEventRegistrationsTitle": "My registrations",
   "myEventRegistrationsEmpty": "Your event registrations will appear here.",
   "groupMaterialsTitle": "Group learning materials",
   "groupMaterialsEmpty": "No learning materials have been assigned yet.",
@@ -556,7 +574,6 @@
   "lifePostActionOpen": "Open link",
   "lifePostActionOpenError": "This link could not be opened. Please try again.",
   "lifePostScheduleTbd": "Time to be announced",
-  "myEventRegistrationsTitle": "My registrations",
   "groupsTitle": "Groups and fellowships",
   "groupsEmptyBody": "No groups or fellowships are available right now.",
   "groupApplyAction": "Apply to join",
@@ -955,5 +972,85 @@
   "discipleshipStatusBlocked": "Blocked",
   "discipleshipStatusCompleted": "Completed",
   "discipleshipStatusPaused": "Paused",
-  "discipleshipStatusCancelled": "Cancelled"
+  "discipleshipStatusCancelled": "Cancelled",
+  "lifeHubTitle": "Church ministry",
+  "lifeFilterAll": "All",
+  "lifeGroupsFilterOpen": "Open",
+  "lifeCoursesContinueTitle": "Continue learning",
+  "lifeCoursesFilterInProgress": "In progress",
+  "lifeServingSummaryPending": "Pending",
+  "lifeServingSummaryConfirmed": "Confirmed",
+  "lifeRelatedUpdatesTitle": "Related updates",
+  "cancelAction": "Cancel",
+  "deleteAction": "Delete",
+  "clearAction": "Clear",
+  "sermonSleepTimerTitle": "Sleep timer",
+  "sermonSleepTimerOff": "Off",
+  "sermonSleepTimerMinutes": "{minutes} min",
+  "@sermonSleepTimerMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sermonSleepTimerEndOfSermon": "End of sermon",
+  "sermonOfflineDownloadTooltip": "Download for offline listening",
+  "sermonOfflineCancelTooltip": "Cancel download",
+  "sermonOfflineDeleteTooltip": "Remove offline audio",
+  "sermonOfflineDeleteTitle": "Remove offline audio?",
+  "sermonOfflineDeleteConfirm": "This removes the downloaded audio file from this device. You can download it again later.",
+  "sermonOfflineDownloadedMessage": "Sermon audio saved for offline listening.",
+  "sermonOfflineDownloadFailed": "Could not download sermon audio. Please try again.",
+  "sermonAudioOfflineReady": "Saved offline",
+  "sermonOfflineCacheTitle": "Offline sermon audio",
+  "sermonOfflineCacheEmpty": "No sermon audio downloaded yet.",
+  "sermonOfflineCacheSummary": "{count, plural, =1{1 sermon · {size}} other{{count} sermons · {size}}}",
+  "@sermonOfflineCacheSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sermonOfflineCacheClearTitle": "Clear offline sermon audio?",
+  "sermonOfflineCacheClearConfirm": "This removes all downloaded sermon audio files from this device.",
+  "sermonOfflineCacheClearedMessage": "Offline sermon audio cleared.",
+  "readingPlanSessionProgressLabel": "Day {dayNumber} · Passage {currentPart}/{totalParts}",
+  "@readingPlanSessionProgressLabel": {
+    "placeholders": {
+      "dayNumber": {
+        "type": "int"
+      },
+      "currentPart": {
+        "type": "int"
+      },
+      "totalParts": {
+        "type": "int"
+      }
+    }
+  },
+  "readingPlanNextPassageAction": "Next passage",
+  "readingPlanCompleteTodayAction": "Complete today",
+  "readingPlanCompletedBadge": "Done",
+  "readingPlanDayCompletedMessage": "Today's reading is marked complete.",
+  "readingPlanCheckinQueuedMessage": "Saved offline. It will sync when you're back online.",
+  "readingPlanReminderTitle": "Daily reading reminder",
+  "readingPlanReminderTimeLabel": "Reminds you daily at {time}",
+  "@readingPlanReminderTimeLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "readingPlanReminderDisabledBody": "Turn on to receive a gentle daily reminder for your reading plan.",
+  "readingPlanReminderNotificationBody": "Time for today's Bible reading plan.",
+  "bibleReferenceOnlyBanner": "Original-language reference mode (read-only · Old Testament)",
+  "bibleHebrewVersificationNotice": "Hebrew (WLC) verse numbering can differ slightly in Psalms and some Old Testament chapters.",
+  "bibleHebrewParallelTitle": "Old Testament Hebrew parallel (WLC)",
+  "bibleHebrewParallelSubtitle": "Show Westminster Leningrad Codex Hebrew text beneath Old Testament verses."
 }

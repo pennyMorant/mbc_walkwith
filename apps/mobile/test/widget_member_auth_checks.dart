@@ -1,7 +1,7 @@
 part of 'widget_test.dart';
 
 void registerMemberAuthWidgetChecks() {
-  testWidgets('member sign-in keeps a clear two-step flow on a small screen', (
+  testWidgets('member sign-in renders unified email and password flow on a small screen', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(320, 640));
@@ -17,38 +17,23 @@ void registerMemberAuthWidgetChecks() {
 
     expect(
       find.byKey(const ValueKey('member_auth_brand_logo')),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.text('欢迎回来'), findsOneWidget);
-    expect(find.widgetWithText(AppButton, '下一步'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-
-    await tester.enterText(find.byType(TextField), 'invalid-email');
-    await tester.tap(find.widgetWithText(AppButton, '下一步'));
-    await tester.pump();
-    expect(find.text('请输入有效的邮箱地址。'), findsOneWidget);
-
-    await tester.enterText(find.byType(TextField), 'member@example.com');
-    await tester.tap(find.widgetWithText(AppButton, '下一步'));
-    await _pumpUntilFound(
-      tester,
-      find.byKey(const ValueKey('member_auth_account_row')),
-    );
-
-    expect(
-      find.byKey(const ValueKey('member_auth_account_row')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('member_auth_account_row')),
-        matching: find.text('member@example.com'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.byType(AppFilledTextField), findsNWidgets(2));
     expect(find.widgetWithText(AppButton, '登录'), findsOneWidget);
     expect(find.text('忘记密码？'), findsOneWidget);
     expect(find.byTooltip('显示密码'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.enterText(find.byType(TextField).first, 'invalid-email');
+    await tester.tap(find.widgetWithText(AppButton, '登录'));
+    await tester.pump();
+    expect(find.text('请输入有效的邮箱地址。'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, 'member@example.com');
+    await tester.pump();
+    expect(find.text('请输入有效的邮箱地址。'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

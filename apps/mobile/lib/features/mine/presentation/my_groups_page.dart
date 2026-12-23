@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_loading_state.dart';
+import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../life/data/group_repository.dart';
 import '../../life/domain/ministry_group.dart';
@@ -66,14 +66,16 @@ class _MyGroupsList extends ConsumerWidget {
         onRefresh: () => ref.refresh(myMinistryGroupsProvider.future),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
           children: [
             if (groups.isEmpty)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Text(l10n.groupMyGroupsEmptyBody),
-                ),
+              Md3ExpressiveEmptyCard(
+                icon: Icons.groups_outlined,
+                title: l10n.groupMyGroupsTitle,
+                body: l10n.groupMyGroupsEmptyBody,
+                actionLabel: l10n.lifeTabGroups,
+                badgeShape: Md3ExpressiveBadgeShape.pill,
+                onAction: () => context.pushNamed(AppRouteNames.lifeGroups),
               )
             else
               for (final group in groups) ...[
@@ -104,25 +106,16 @@ class _GuestGroupsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.groupSignInToViewMineBody),
-                const SizedBox(height: 12),
-                AppButton(
-                  onPressed: onSignIn,
-                  icon: Icons.login,
-                  label: l10n.memberSignInAction,
-                  variant: AppButtonVariant.filled,
-                ),
-              ],
-            ),
-          ),
+        Md3ExpressiveEmptyCard(
+          icon: Icons.groups_outlined,
+          title: l10n.groupMyGroupsTitle,
+          body: l10n.groupSignInToViewMineBody,
+          actionLabel: l10n.memberSignInAction,
+          actionIcon: Icons.login_rounded,
+          badgeShape: Md3ExpressiveBadgeShape.pill,
+          onAction: onSignIn,
         ),
       ],
     );

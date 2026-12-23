@@ -8,8 +8,11 @@ import '../../../app/app_routes.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
 import '../../../features/sermons/domain/sermon.dart';
 import '../../../l10n/app_localizations.dart';
+import '../data/reading_plan_checkin_queue.dart';
+import '../data/reading_plan_repository.dart';
 import '../data/study_repository.dart';
 import '../domain/bible_translation.dart';
+import '../domain/reading_plan_session.dart';
 import 'bible_book_display.dart';
 import 'bible_chapter_prefetcher.dart';
 import 'bible_reader_app_bar.dart';
@@ -29,12 +32,18 @@ class BibleReaderPage extends ConsumerStatefulWidget {
     required this.chapter,
     required this.restoreScrollOffset,
     this.targetVerseId,
+    this.recordReadingProgress = true,
+    this.readingPlanTitle,
+    this.readingPlanSession,
   });
 
   final String bookId;
   final int chapter;
   final bool restoreScrollOffset;
   final String? targetVerseId;
+  final bool recordReadingProgress;
+  final String? readingPlanTitle;
+  final ReadingPlanSessionContext? readingPlanSession;
 
   @override
   ConsumerState<BibleReaderPage> createState() => _BibleReaderPageState();
@@ -46,6 +55,8 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
   final _chapterPrefetcher = BibleChapterPrefetcher();
   double _readerScale = 1;
   String? _lastVisibleTtsVerseId;
+  bool _completingPlanDay = false;
+  bool _completedPlanDayLocally = false;
 
   @override
   void initState() {
@@ -67,7 +78,9 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       unawaited(_ttsSession.stop());
     }
     _ttsSession.addListener(_handleSessionStateChanged);
-    _recordReadingProgress();
+    if (widget.recordReadingProgress) {
+      _recordReadingProgress();
+    }
   }
 
   @override
@@ -76,11 +89,20 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
     if (oldWidget.bookId != widget.bookId ||
         oldWidget.chapter != widget.chapter ||
         oldWidget.restoreScrollOffset != widget.restoreScrollOffset ||
-        oldWidget.targetVerseId != widget.targetVerseId) {
+        oldWidget.targetVerseId != widget.targetVerseId ||
+        oldWidget.recordReadingProgress != widget.recordReadingProgress ||
+        oldWidget.readingPlanSession?.dayId !=
+            widget.readingPlanSession?.dayId) {
       unawaited(_ttsSession.stop());
       _lastVisibleTtsVerseId = null;
       _scrollSession.resetRouteState();
-      _recordReadingProgress();
+      if (oldWidget.readingPlanSession?.dayId !=
+          widget.readingPlanSession?.dayId) {
+        _completedPlanDayLocally = false;
+      }
+      if (widget.recordReadingProgress) {
+        _recordReadingProgress();
+      }
     }
   }
 
@@ -112,6 +134,29 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       chapter: widget.chapter,
     );
 
+    final isPlanSession = !widget.recordReadingProgress;
+    final planBannerTitle =
+        (widget.readingPlanTitle != null &&
+            widget.readingPlanTitle!.trim().isNotEmpty)
+        ? widget.readingPlanTitle!.trim()
+        : l10n.mineReadingPlansTitle;
+
+    final planSession = widget.readingPlanSession;
+    final isPlanDayPendingCompleted =
+        planSession != null &&
+        planSession.assignmentId != null &&
+        planSession.assignmentId!.isNotEmpty &&
+        ref
+            .read(readingPlanCheckinQueueProvider)
+            .isDayPendingCompleted(
+              planSession.assignmentId!,
+              planSession.dayId,
+            );
+    final isPlanDayCompleted =
+        _completedPlanDayLocally ||
+        (planSession?.isDayCompleted ?? false) ||
+        isPlanDayPendingCompleted;
+
     return Scaffold(
       appBar: BibleReaderAppBar(
         title: bookAsync.maybeWhen(
@@ -138,125 +183,154 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
         ),
         onShowReaderSettings: _sheets.showReaderSettings,
       ),
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 240),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
-        layoutBuilder: (currentChild, previousChildren) {
-          return currentChild ?? const SizedBox.shrink();
-        },
-        child: bookAsync.when(
-          loading: () => const BibleReaderLoadingView(
-            key: ValueKey('reader-book-loading'),
-          ),
-          error: (error, stackTrace) => ReaderLoadError(
-            key: const ValueKey('reader-book-error'),
-            onRetry: () {
-              ref.invalidate(bibleBookProvider(chapterState.bookRequest));
-              ref.invalidate(
-                bibleChapterVersesProvider(chapterState.chapterRequest),
-              );
-            },
-          ),
-          data: (book) {
-            return versesAsync.when(
-              loading: () => const BibleReaderLoadingView(
-                key: ValueKey('reader-verses-loading'),
-              ),
-              error: (error, stackTrace) => ReaderLoadError(
-                key: const ValueKey('reader-verses-error'),
-                onRetry: () {
-                  ref.invalidate(
-                    bibleChapterVersesProvider(chapterState.chapterRequest),
+      body: Column(
+        children: [
+          if (isPlanSession)
+            _ReadingPlanSessionBanner(
+              title: planBannerTitle,
+              session: planSession,
+              isCompleted: isPlanDayCompleted,
+              isCompleting: _completingPlanDay,
+              onBackToPlan: _closeReader,
+              onNextReference: planSession?.hasNextReference == true
+                  ? _openNextPlanReference
+                  : null,
+              onCompleteDay:
+                  !isPlanDayCompleted && (planSession?.canCompleteDay ?? false)
+                  ? _completePlanDay
+                  : null,
+            ),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 240),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              layoutBuilder: (currentChild, previousChildren) {
+                return currentChild ?? const SizedBox.shrink();
+              },
+              child: bookAsync.when(
+                loading: () => const BibleReaderLoadingView(
+                  key: ValueKey('reader-book-loading'),
+                ),
+                error: (error, stackTrace) => ReaderLoadError(
+                  key: const ValueKey('reader-book-error'),
+                  onRetry: () {
+                    ref.invalidate(bibleBookProvider(chapterState.bookRequest));
+                    ref.invalidate(
+                      bibleChapterVersesProvider(chapterState.chapterRequest),
+                    );
+                  },
+                ),
+                data: (book) {
+                  return versesAsync.when(
+                    loading: () => const BibleReaderLoadingView(
+                      key: ValueKey('reader-verses-loading'),
+                    ),
+                    error: (error, stackTrace) => ReaderLoadError(
+                      key: const ValueKey('reader-verses-error'),
+                      onRetry: () {
+                        ref.invalidate(
+                          bibleChapterVersesProvider(
+                            chapterState.chapterRequest,
+                          ),
+                        );
+                      },
+                    ),
+                    data: (verses) {
+                      _scrollSession.restoreScrollOffsetIfNeeded(
+                        restoreScrollOffset: widget.restoreScrollOffset,
+                        targetVerseId: widget.targetVerseId,
+                      );
+                      _scrollSession.scrollToTargetVerseIfNeeded(
+                        targetVerseId: widget.targetVerseId,
+                        verses: verses,
+                      );
+                      _chapterPrefetcher.prefetchAdjacent(
+                        ref: ref,
+                        book: book,
+                        chapter: widget.chapter,
+                        translationId: translation.id,
+                      );
+
+                      return BibleReaderContentView(
+                        bookId: widget.bookId,
+                        chapter: widget.chapter,
+                        book: book,
+                        translation: translation,
+                        verses: verses,
+                        scrollController: _scrollSession.controller,
+                        recommendedSermons: chapterState.recommendedSermons,
+                        annotations: chapterState.annotations,
+                        ttsState: _ttsSession.state,
+                        readerScale: _readerScale,
+                        highlightedVerseId: _scrollSession.highlightedVerseId,
+                        currentTtsVerseNumber: _ttsSession.currentVerseNumber(
+                          verses: verses,
+                          bookId: widget.bookId,
+                          chapter: widget.chapter,
+                        ),
+                        parallelHebrewByVerseNumber:
+                            chapterState.parallelHebrewByVerseNumber,
+                        hasHebrewVersificationMismatch:
+                            chapterState.hasHebrewVersificationMismatch,
+                        verseKey: _scrollSession.verseKey,
+                        onPlayTts: () => _ttsSession.play(
+                          verses: verses,
+                          translation: translation,
+                          bookId: widget.bookId,
+                          bookName: bibleBookDisplayName(
+                            book,
+                            useEnglishNames: translation.usesEnglishNames,
+                          ),
+                          chapter: widget.chapter,
+                          firstVisibleVerseIndex: _scrollSession
+                              .firstVisibleVerseIndex(verses),
+                        ),
+                        onPauseTts: _ttsSession.pause,
+                        onStopTts: _ttsSession.stop,
+                        onPreviousTts: () => _ttsSession.moveBy(
+                          delta: -1,
+                          verses: verses,
+                          translation: translation,
+                          bookId: widget.bookId,
+                          bookName: bibleBookDisplayName(
+                            book,
+                            useEnglishNames: translation.usesEnglishNames,
+                          ),
+                          chapter: widget.chapter,
+                        ),
+                        onNextTts: () => _ttsSession.moveBy(
+                          delta: 1,
+                          verses: verses,
+                          translation: translation,
+                          bookId: widget.bookId,
+                          bookName: bibleBookDisplayName(
+                            book,
+                            useEnglishNames: translation.usesEnglishNames,
+                          ),
+                          chapter: widget.chapter,
+                        ),
+                        onTtsRateChanged: (rate) {
+                          unawaited(_ttsSession.updateRate(rate));
+                        },
+                        onOpenVerseTools: (verse) =>
+                            _sheets.showVerseAnnotationSheet(
+                              verse: verse,
+                              annotationsRequest:
+                                  chapterState.annotationsRequest,
+                              includeLexicon:
+                                  chapterState.readerAssistSettings.showLexicon,
+                            ),
+                        onSermonReferenceSelected: _openSermonReference,
+                        onChapterSelected: _openChapter,
+                      );
+                    },
                   );
                 },
               ),
-              data: (verses) {
-                _scrollSession.restoreScrollOffsetIfNeeded(
-                  restoreScrollOffset: widget.restoreScrollOffset,
-                  targetVerseId: widget.targetVerseId,
-                );
-                _scrollSession.scrollToTargetVerseIfNeeded(
-                  targetVerseId: widget.targetVerseId,
-                  verses: verses,
-                );
-                _chapterPrefetcher.prefetchAdjacent(
-                  ref: ref,
-                  book: book,
-                  chapter: widget.chapter,
-                  translationId: translation.id,
-                );
-
-                return BibleReaderContentView(
-                  bookId: widget.bookId,
-                  chapter: widget.chapter,
-                  book: book,
-                  translation: translation,
-                  verses: verses,
-                  scrollController: _scrollSession.controller,
-                  recommendedSermons: chapterState.recommendedSermons,
-                  annotations: chapterState.annotations,
-                  ttsState: _ttsSession.state,
-                  readerScale: _readerScale,
-                  highlightedVerseId: _scrollSession.highlightedVerseId,
-                  currentTtsVerseNumber: _ttsSession.currentVerseNumber(
-                    verses: verses,
-                    bookId: widget.bookId,
-                    chapter: widget.chapter,
-                  ),
-                  verseKey: _scrollSession.verseKey,
-                  onPlayTts: () => _ttsSession.play(
-                    verses: verses,
-                    translation: translation,
-                    bookId: widget.bookId,
-                    bookName: bibleBookDisplayName(
-                      book,
-                      useEnglishNames: translation.usesEnglishNames,
-                    ),
-                    chapter: widget.chapter,
-                    firstVisibleVerseIndex: _scrollSession
-                        .firstVisibleVerseIndex(verses),
-                  ),
-                  onPauseTts: _ttsSession.pause,
-                  onStopTts: _ttsSession.stop,
-                  onPreviousTts: () => _ttsSession.moveBy(
-                    delta: -1,
-                    verses: verses,
-                    translation: translation,
-                    bookId: widget.bookId,
-                    bookName: bibleBookDisplayName(
-                      book,
-                      useEnglishNames: translation.usesEnglishNames,
-                    ),
-                    chapter: widget.chapter,
-                  ),
-                  onNextTts: () => _ttsSession.moveBy(
-                    delta: 1,
-                    verses: verses,
-                    translation: translation,
-                    bookId: widget.bookId,
-                    bookName: bibleBookDisplayName(
-                      book,
-                      useEnglishNames: translation.usesEnglishNames,
-                    ),
-                    chapter: widget.chapter,
-                  ),
-                  onTtsRateChanged: (rate) {
-                    unawaited(_ttsSession.updateRate(rate));
-                  },
-                  onOpenVerseTools: (verse) => _sheets.showVerseAnnotationSheet(
-                    verse: verse,
-                    annotationsRequest: chapterState.annotationsRequest,
-                    includeLexicon:
-                        chapterState.readerAssistSettings.showLexicon,
-                  ),
-                  onSermonReferenceSelected: _openSermonReference,
-                  onChapterSelected: _openChapter,
-                );
-              },
-            );
-          },
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -280,6 +354,14 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
     context.pushReplacementNamed(
       AppRouteNames.studyReader,
       pathParameters: {'bookId': widget.bookId, 'chapter': '$chapter'},
+      queryParameters: {
+        if (!widget.recordReadingProgress) 'source': 'plan',
+        if (!widget.recordReadingProgress &&
+            widget.readingPlanTitle != null &&
+            widget.readingPlanTitle!.isNotEmpty)
+          'planTitle': widget.readingPlanTitle!,
+      },
+      extra: widget.readingPlanSession,
     );
   }
 
@@ -294,12 +376,84 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
     );
   }
 
+  void _openNextPlanReference() {
+    final session = widget.readingPlanSession;
+    final nextRef = session?.nextReference;
+    if (session == null || nextRef == null) {
+      return;
+    }
+    final nextSession = session.copyWith(
+      currentIndex: session.safeIndex + 1,
+      isDayCompleted: _completedPlanDayLocally || session.isDayCompleted,
+    );
+    context.pushReplacementNamed(
+      AppRouteNames.studyReader,
+      pathParameters: {
+        'bookId': nextRef.bookId,
+        'chapter': '${nextRef.chapter}',
+      },
+      queryParameters: {
+        'verse': '${nextRef.startVerse}',
+        'source': 'plan',
+        if (nextSession.planTitle.isNotEmpty) 'planTitle': nextSession.planTitle,
+      },
+      extra: nextSession,
+    );
+  }
+
+  Future<void> _completePlanDay() async {
+    final session = widget.readingPlanSession;
+    final assignmentId = session?.assignmentId;
+    if (session == null ||
+        assignmentId == null ||
+        assignmentId.isEmpty ||
+        _completingPlanDay) {
+      return;
+    }
+    setState(() => _completingPlanDay = true);
+    final l10n = AppLocalizations.of(context)!;
+    final queue = ref.read(readingPlanCheckinQueueProvider);
+    try {
+      final identity = await readReadingPlanIdentityForAction(ref);
+      await ref
+          .read(readingPlanRepositoryProvider)
+          .updateDayProgress(
+            assignmentId: assignmentId,
+            dayId: session.dayId,
+            status: 'completed',
+            identity: identity,
+          );
+      await queue.remove(assignmentId, session.dayId);
+      invalidateReadingPlanAssignmentProviders(ref);
+      if (mounted) {
+        setState(() => _completedPlanDayLocally = true);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.readingPlanDayCompletedMessage)),
+        );
+      }
+    } catch (_) {
+      await queue.enqueue(assignmentId: assignmentId, dayId: session.dayId);
+      if (mounted) {
+        setState(() => _completedPlanDayLocally = true);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.readingPlanCheckinQueuedMessage)),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _completingPlanDay = false);
+      }
+    }
+  }
+
   void _closeReader() {
     unawaited(_closeReaderAfterSaving());
   }
 
   Future<void> _closeReaderAfterSaving() async {
-    await _scrollSession.saveCurrentScrollOffset();
+    if (widget.recordReadingProgress) {
+      await _scrollSession.saveCurrentScrollOffset();
+    }
     if (!mounted) {
       return;
     }
@@ -348,5 +502,159 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       unawaited(_scrollSession.bringVerseIntoView(verseId));
     }
     setState(() {});
+  }
+}
+
+class _ReadingPlanSessionBanner extends StatelessWidget {
+  const _ReadingPlanSessionBanner({
+    required this.title,
+    required this.onBackToPlan,
+    this.session,
+    this.isCompleted = false,
+    this.isCompleting = false,
+    this.onNextReference,
+    this.onCompleteDay,
+  });
+
+  final String title;
+  final VoidCallback onBackToPlan;
+  final ReadingPlanSessionContext? session;
+  final bool isCompleted;
+  final bool isCompleting;
+  final VoidCallback? onNextReference;
+  final VoidCallback? onCompleteDay;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final currentSession = session;
+    final subtitle = currentSession != null && currentSession.hasReferences
+        ? l10n.readingPlanSessionProgressLabel(
+            currentSession.dayNumber,
+            currentSession.safeIndex + 1,
+            currentSession.references.length,
+          )
+        : null;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+      child: Material(
+        color: colorScheme.tertiaryContainer,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: onBackToPlan,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
+                  child: Icon(
+                    Icons.event_note_outlined,
+                    size: 18,
+                    color: colorScheme.onTertiaryContainer,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: onBackToPlan,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colorScheme.onTertiaryContainer,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      if (subtitle != null)
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colorScheme.onTertiaryContainer.withValues(
+                              alpha: 0.82,
+                            ),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (onNextReference != null)
+                FilledButton.tonal(
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  onPressed: onNextReference,
+                  child: Text(l10n.readingPlanNextPassageAction),
+                )
+              else if (isCompleted)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.check_circle_rounded,
+                      size: 18,
+                      color: colorScheme.primary,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      l10n.readingPlanCompletedBadge,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onTertiaryContainer,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                )
+              else if (onCompleteDay != null)
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  onPressed: isCompleting ? null : onCompleteDay,
+                  child: isCompleting
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(l10n.readingPlanCompleteTodayAction),
+                )
+              else
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onBackToPlan,
+                  icon: Icon(
+                    Icons.chevron_left_rounded,
+                    size: 18,
+                    color: colorScheme.onTertiaryContainer,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

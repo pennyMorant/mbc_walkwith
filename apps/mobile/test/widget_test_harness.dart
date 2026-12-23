@@ -13,6 +13,7 @@ Future<_TestHarness> _testApp() async {
         appDatabaseProvider.overrideWithValue(database),
         appConfigProvider.overrideWithValue(_testAppConfig),
         studyRepositoryProvider.overrideWithValue(_FakeStudyRepository()),
+        ..._sermonLocalIoOverrides,
       ],
       child: WalkWithApp(),
     ),
@@ -38,6 +39,7 @@ Future<_TestHarness> _localizedApp({
         appConfigProvider.overrideWithValue(_testAppConfig),
         studyRepositoryProvider.overrideWithValue(_FakeStudyRepository()),
         sermonsRepositoryProvider.overrideWithValue(_FakeSermonsRepository()),
+        ..._sermonLocalIoOverrides,
         ...providerOverrides,
       ],
       child: MaterialApp.router(
@@ -63,6 +65,19 @@ const _testAppConfig = AppConfig(
   apiBaseUrl: 'http://localhost:3020/v1',
   useMockRemoteData: true,
 );
+
+/// Sermon cards watch offline audio state, which lives under the app support
+/// directory. Widget tests have no path_provider plugin, so they see a stable
+/// "not downloaded" state; the cache manager has its own injectable root.
+final List<Override> _sermonLocalIoOverrides = [
+  sermonAudioDownloadProvider.overrideWith(
+    (ref, query) =>
+        Stream.value(const SermonAudioDownloadState.notDownloaded()),
+  ),
+  sermonAudioCacheStatsProvider.overrideWith(
+    (ref) => const Stream<SermonAudioCacheStats>.empty(),
+  ),
+];
 
 Future<SharedPreferences> _testSharedPreferences([
   Map<String, Object> values = const {},
@@ -125,7 +140,14 @@ Future<void> _openBookChapterSheet(
   }
   await _scrollUntilFound(tester, find.text(bookName), maxDrags: 30);
   await tester.tap(find.text(bookName).hitTestable().first);
-  await _pumpUntilFound(tester, find.text(chapterCountLabel));
+  // Book rows also show chapter counts, so wait for the chapter sheet itself.
+  await _pumpUntilFound(
+    tester,
+    find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.text(chapterCountLabel),
+    ),
+  );
 }
 
 Future<void> _tapChapterButton(WidgetTester tester, String label) async {
@@ -267,6 +289,13 @@ class _FakeSermonsRepository implements SermonsRepository {
   }
 
   @override
+  Stream<List<Sermon>> watchSermons({
+    SermonListRequest request = const SermonListRequest(),
+  }) async* {
+    yield await getSermons(request: request);
+  }
+
+  @override
   Future<Sermon?> getSermonById(String sermonId) async {
     await Future<void>.delayed(Duration.zero);
     for (final sermon in mock_sermons.sermons) {
@@ -275,6 +304,11 @@ class _FakeSermonsRepository implements SermonsRepository {
       }
     }
     return null;
+  }
+
+  @override
+  Stream<Sermon?> watchSermonById(String sermonId) async* {
+    yield await getSermonById(sermonId);
   }
 
   @override
@@ -310,7 +344,19 @@ class _EmptySermonsRepository implements SermonsRepository {
   }
 
   @override
+  Stream<List<Sermon>> watchSermons({
+    SermonListRequest request = const SermonListRequest(),
+  }) async* {
+    yield const [];
+  }
+
+  @override
   Future<Sermon?> getSermonById(String sermonId) async => null;
+
+  @override
+  Stream<Sermon?> watchSermonById(String sermonId) async* {
+    yield null;
+  }
 
   @override
   Future<SermonDiscoveryFacets> getDiscoveryFacets() async =>
@@ -533,16 +579,7 @@ class _TestHarness {
 
   Future<void> seedBible({
     Iterable<String> verseTranslationIds = const [],
-  }) async {
-    final importer = BibleSeedImporter(
-      database: database,
-      sharedPreferences: sharedPreferences,
-    );
-    await importer.ensureSeeded();
-    for (final translationId in verseTranslationIds) {
-      await importer.ensureVerseTextsSeeded(translationId);
-    }
-  }
+  }) async {}
 
   Future<void> close() => database.close();
 }

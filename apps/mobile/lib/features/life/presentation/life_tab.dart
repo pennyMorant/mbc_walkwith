@@ -8,8 +8,8 @@ import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/app_settings_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
-import '../../../shared/widgets/period_picker_button.dart';
 import '../../../shared/widgets/app_chip.dart';
+import '../../../shared/widgets/period_picker_button.dart';
 import '../../member_auth/data/member_session_repository.dart';
 import '../../shell/widgets/shell_app_bar.dart';
 import '../data/care_repository.dart';
@@ -32,7 +32,6 @@ class LifeTab extends ConsumerStatefulWidget {
 class _LifeTabState extends ConsumerState<LifeTab> {
   DatePeriod _monthPeriod = DatePeriod.current(DatePeriodMode.month);
   LifeDashboardTab _selectedTab = LifeDashboardTab.week;
-  final Set<LifeDashboardTab> _loadedSupportTabs = {LifeDashboardTab.week};
 
   LifePostListRequest get _monthRequest => _requestForPeriod(_monthPeriod);
 
@@ -105,36 +104,29 @@ class _LifeTabState extends ConsumerState<LifeTab> {
           onRetryHero: () =>
               ref.invalidate(latestLifeBulletinProvider(weekRequest)),
           prayerEnabled: settings.prayerEnabled,
-          publicPrayerRequestsAsync:
-              _shouldLoad(LifeDashboardTab.prayer) && settings.prayerEnabled
-              ? ref.watch(publicPrayerRequestsProvider)
-              : const AsyncData([]),
-          memberPrayerRequestsAsync:
-              _shouldLoad(LifeDashboardTab.prayer) &&
-                  settings.prayerEnabled &&
-                  memberSession != null
-              ? ref.watch(memberPrayerRequestsProvider)
-              : const AsyncData([]),
+          publicPrayerRequestsAsync: const AsyncData([]),
+          memberPrayerRequestsAsync: const AsyncData([]),
           memberSession: memberSession,
-          groupsAsync: _shouldLoad(LifeDashboardTab.groups)
-              ? ref.watch(ministryGroupsProvider)
+          // Hub subtitles reuse support data only after its subpage loaded
+          // it; the Life landing never fetches group/course/serving/care
+          // collections itself.
+          groupsAsync: _watchIfLoaded(ministryGroupsProvider),
+          coursesAsync: _watchIfLoaded(coursesProvider),
+          servingAsync: memberSession != null
+              ? _watchIfLoaded(servingAssignmentsProvider)
               : const AsyncData([]),
-          coursesAsync: _shouldLoad(LifeDashboardTab.courses)
-              ? ref.watch(coursesProvider)
-              : const AsyncData([]),
-          servingAsync:
-              _shouldLoad(LifeDashboardTab.serving) && memberSession != null
-              ? ref.watch(servingAssignmentsProvider)
-              : const AsyncData([]),
-          careRequestsAsync:
-              _shouldLoad(LifeDashboardTab.prayer) && memberSession != null
-              ? ref.watch(careRequestsProvider)
+          careRequestsAsync: memberSession != null
+              ? _watchIfLoaded(careRequestsProvider)
               : const AsyncData([]),
           memberSessionResolved:
               memberSessionAsync.hasValue || memberSessionAsync.hasError,
         ),
       ),
     );
+  }
+
+  AsyncValue<List<T>> _watchIfLoaded<T>(FutureProvider<List<T>> provider) {
+    return ref.exists(provider) ? ref.watch(provider) : AsyncData(<T>[]);
   }
 
   void _changeMonth(DatePeriod period) {
@@ -154,11 +146,8 @@ class _LifeTabState extends ConsumerState<LifeTab> {
     }
     setState(() {
       _selectedTab = tab;
-      _loadedSupportTabs.add(tab);
     });
   }
-
-  bool _shouldLoad(LifeDashboardTab tab) => _loadedSupportTabs.contains(tab);
 }
 
 Future<void> _refreshLife(

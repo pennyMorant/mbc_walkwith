@@ -1,101 +1,242 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/widgets/md3_expressive.dart';
+import '../../../../theme/app_colors.dart';
+
 class MemberAuthPageLayout extends StatelessWidget {
   const MemberAuthPageLayout({
     super.key,
     required this.title,
     this.body,
+    this.eyebrow,
+    this.stepLabel,
     required this.children,
   });
 
   final String title;
   final String? body;
+  final String? eyebrow;
+  final String? stepLabel;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final viewInsets = MediaQuery.viewInsetsOf(context);
+    final canPop = Navigator.of(context).canPop();
+
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      appBar: AppBar(),
-      body: SafeArea(
-        top: false,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final compact = constraints.maxHeight - viewInsets.bottom < 560;
-            return SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.fromLTRB(
-                20,
-                compact ? 4 : 20,
-                20,
-                viewInsets.bottom + 32,
-              ),
+      backgroundColor: colorScheme.scaffoldBg,
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leadingWidth: canPop ? 64 : null,
+        leading: canPop
+            ? Padding(
+                padding: const EdgeInsets.only(left: 16),
+                child: Center(
+                  child: Material(
+                    color: colorScheme.tintedCardColor,
+                    shape: CircleBorder(
+                      side: BorderSide(color: colorScheme.subtleOutline),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: IconButton(
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).backButtonTooltip,
+                      icon: const Icon(Icons.arrow_back_rounded, size: 20),
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
+                  ),
+                ),
+              )
+            : null,
+        actions: [
+          if (stepLabel != null && stepLabel!.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(right: 20),
               child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _MemberAuthBrandHeader(compact: compact),
-                      SizedBox(height: compact ? 18 : 24),
-                      Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.w800),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colorScheme.tintedCardColor,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: colorScheme.subtleOutline),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 5,
+                    ),
+                    child: Text(
+                      stepLabel!,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
                       ),
-                      if (body != null) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          body!,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                                height: 1.4,
-                              ),
-                        ),
-                      ],
-                      SizedBox(height: compact ? 22 : 30),
-                      ...children,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+      body: Stack(
+        children: [
+          Positioned(
+            top: -110,
+            left: -80,
+            child: IgnorePointer(
+              child: Container(
+                width: 300,
+                height: 260,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      colorScheme.primaryContainer.withValues(alpha: 0.55),
+                      colorScheme.primaryContainer.withValues(alpha: 0),
                     ],
                   ),
                 ),
               ),
-            );
-          },
-        ),
+            ),
+          ),
+          Positioned(
+            top: -70,
+            right: -90,
+            child: IgnorePointer(
+              child: Container(
+                width: 260,
+                height: 240,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      colorScheme.tertiaryContainer.withValues(alpha: 0.48),
+                      colorScheme.tertiaryContainer.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxHeight - viewInsets.bottom < 540;
+                return SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: EdgeInsets.fromLTRB(
+                    22,
+                    compact ? 8 : 20,
+                    22,
+                    viewInsets.bottom + 28,
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 460),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (eyebrow != null && eyebrow!.isNotEmpty) ...[
+                            Center(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: colorScheme.primaryContainer,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 11,
+                                    vertical: 4,
+                                  ),
+                                  child: Text(
+                                    eyebrow!,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: colorScheme.onPrimaryContainer,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.2,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SizedBox(height: compact ? 12 : 14),
+                          ],
+                          Text(
+                            title,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          if (body != null && body!.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              body!,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                height: 1.45,
+                              ),
+                            ),
+                          ],
+                          SizedBox(height: compact ? 20 : 26),
+                          ...children,
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _MemberAuthBrandHeader extends StatelessWidget {
-  const _MemberAuthBrandHeader({required this.compact});
+class MemberAuthModeSwitcher extends StatelessWidget {
+  const MemberAuthModeSwitcher({
+    super.key,
+    required this.isSignIn,
+    required this.signInLabel,
+    required this.registerLabel,
+    required this.onSelectSignIn,
+    required this.onSelectRegister,
+  });
 
-  final bool compact;
+  final bool isSignIn;
+  final String signInLabel;
+  final String registerLabel;
+  final VoidCallback onSelectSignIn;
+  final VoidCallback onSelectRegister;
 
   @override
   Widget build(BuildContext context) {
-    final size = compact ? 56.0 : 72.0;
-    return Center(
-      child: Hero(
-        tag: 'member_auth_brand',
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(compact ? 16 : 20),
-          child: Image.asset(
-            'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png',
-            key: const ValueKey('member_auth_brand_logo'),
-            width: size,
-            height: size,
-            fit: BoxFit.cover,
-            filterQuality: FilterQuality.high,
-          ),
-        ),
-      ),
+    return Md3ExpressiveBentoTabBar<bool>(
+      selectedValue: isSignIn,
+      onChanged: (selectedSignIn) {
+        if (selectedSignIn == isSignIn) return;
+        if (selectedSignIn) {
+          onSelectSignIn();
+        } else {
+          onSelectRegister();
+        }
+      },
+      items: [
+        Md3ExpressiveBentoTabItem(value: true, label: signInLabel),
+        Md3ExpressiveBentoTabItem(value: false, label: registerLabel),
+      ],
     );
   }
 }

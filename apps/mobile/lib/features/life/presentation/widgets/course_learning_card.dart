@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_chip.dart';
+import '../../../../theme/app_colors.dart';
 import '../../domain/course_learning.dart';
 
 class CourseLearningCard extends StatelessWidget {
@@ -22,10 +23,14 @@ class CourseLearningCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final capacityLabel = course.capacity == null
         ? l10n.courseCapacityOpen
         : l10n.courseCapacityLabel(course.enrolledCount, course.capacity!);
     final statusLabel = _statusLabel(l10n, course);
+    final progressValue = course.lessonCount == 0
+        ? 0.0
+        : (course.myCompletedLessonCount / course.lessonCount).clamp(0.0, 1.0);
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -39,6 +44,20 @@ class CourseLearningCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: colorScheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      Icons.school_outlined,
+                      color: colorScheme.onSecondaryContainer,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -46,22 +65,25 @@ class CourseLearningCard extends StatelessWidget {
                         Text(
                           course.title,
                           style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                         if (course.teacherName.isNotEmpty)
                           Padding(
-                            padding: const EdgeInsets.only(top: 4),
+                            padding: const EdgeInsets.only(top: 2),
                             child: Text(
                               course.teacherName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
+                                color: colorScheme.onSurfaceVariant,
                               ),
                             ),
                           ),
                       ],
                     ),
                   ),
+                  const SizedBox(width: 8),
                   AppChip(label: statusLabel, selected: course.isEnrolled),
                 ],
               ),
@@ -71,30 +93,56 @@ class CourseLearningCard extends StatelessWidget {
                   course.description,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
               const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (course.scheduleText.isNotEmpty)
-                    AppChip(icon: Icons.schedule, label: course.scheduleText),
-                  if (course.location.isNotEmpty)
-                    AppChip(icon: Icons.place_outlined, label: course.location),
-                  AppChip(
-                    icon: Icons.menu_book_outlined,
-                    label: l10n.courseLessonCount(course.lessonCount),
-                  ),
-                  AppChip(icon: Icons.people_outline, label: capacityLabel),
-                ],
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: colorScheme.insetSurfaceColor,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Wrap(
+                  spacing: 14,
+                  runSpacing: 8,
+                  children: [
+                    if (course.scheduleText.isNotEmpty)
+                      _CourseMeta(
+                        icon: Icons.schedule_outlined,
+                        label: course.scheduleText,
+                      ),
+                    if (course.location.isNotEmpty)
+                      _CourseMeta(
+                        icon: Icons.place_outlined,
+                        label: course.location,
+                      ),
+                    _CourseMeta(
+                      icon: Icons.menu_book_outlined,
+                      label: l10n.courseLessonCount(course.lessonCount),
+                    ),
+                    _CourseMeta(
+                      icon: Icons.people_outline,
+                      label: capacityLabel,
+                    ),
+                  ],
+                ),
               ),
               if (course.isEnrolled) ...[
                 const SizedBox(height: 12),
-                LinearProgressIndicator(
-                  value: course.lessonCount == 0
-                      ? 0
-                      : course.myCompletedLessonCount / course.lessonCount,
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: progressValue,
+                    minHeight: 6,
+                    backgroundColor: colorScheme.insetSurfaceColor,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -102,7 +150,10 @@ class CourseLearningCard extends StatelessWidget {
                     course.myCompletedLessonCount,
                     course.lessonCount,
                   ),
-                  style: theme.textTheme.bodySmall,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
               const SizedBox(height: 14),
@@ -147,6 +198,34 @@ class CourseLearningCard extends StatelessWidget {
       default:
         return l10n.commonStatusUnknownLabel;
     }
+  }
+}
+
+class _CourseMeta extends StatelessWidget {
+  const _CourseMeta({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: colorScheme.onSurfaceVariant),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 

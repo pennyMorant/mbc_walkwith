@@ -1,6 +1,8 @@
 class SermonListRequest {
   const SermonListRequest({
     this.limit = 50,
+    this.offset = 0,
+    this.cursor,
     this.query,
     this.speaker,
     this.series,
@@ -10,6 +12,8 @@ class SermonListRequest {
   });
 
   final int limit;
+  final int offset;
+  final String? cursor;
   final String? query;
   final String? speaker;
   final String? series;
@@ -19,21 +23,50 @@ class SermonListRequest {
 
   bool get isDefault =>
       limit == 50 &&
-      (query == null || query!.trim().isEmpty) &&
-      !hasDiscoveryFilters &&
+      offset == 0 &&
+      !_hasValue(cursor) &&
+      !hasActiveSearchOrFilter &&
       from == null &&
       to == null;
 
   bool get hasDiscoveryFilters =>
       _hasValue(speaker) || _hasValue(series) || _hasValue(topic);
 
+  bool get hasActiveSearchOrFilter => _hasValue(query) || hasDiscoveryFilters;
+
   bool get canRefreshCache =>
-      (query == null || query!.trim().isEmpty) && !hasDiscoveryFilters;
+      offset == 0 && !_hasValue(cursor) && !hasActiveSearchOrFilter;
+
+  SermonListRequest copyWith({
+    int? limit,
+    int? offset,
+    String? cursor,
+    String? query,
+    String? speaker,
+    String? series,
+    String? topic,
+    DateTime? from,
+    DateTime? to,
+  }) {
+    return SermonListRequest(
+      limit: limit ?? this.limit,
+      offset: offset ?? this.offset,
+      cursor: cursor ?? this.cursor,
+      query: query ?? this.query,
+      speaker: speaker ?? this.speaker,
+      series: series ?? this.series,
+      topic: topic ?? this.topic,
+      from: from ?? this.from,
+      to: to ?? this.to,
+    );
+  }
 
   Map<String, String> toQueryParameters() {
     return {
       'limit': '$limit',
-      if (query != null && query!.trim().isNotEmpty) 'query': query!.trim(),
+      if (offset > 0) 'offset': '$offset',
+      if (_hasValue(cursor)) 'cursor': cursor!.trim(),
+      if (_hasValue(query)) 'query': query!.trim(),
       if (_hasValue(speaker)) 'speaker': speaker!.trim(),
       if (_hasValue(series)) 'series': series!.trim(),
       if (_hasValue(topic)) 'topic': topic!.trim(),
@@ -48,6 +81,8 @@ class SermonListRequest {
         other is SermonListRequest &&
             runtimeType == other.runtimeType &&
             limit == other.limit &&
+            offset == other.offset &&
+            cursor == other.cursor &&
             query == other.query &&
             speaker == other.speaker &&
             series == other.series &&
@@ -57,8 +92,17 @@ class SermonListRequest {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(limit, query, speaker, series, topic, from, to);
+  int get hashCode => Object.hash(
+    limit,
+    offset,
+    cursor,
+    query,
+    speaker,
+    series,
+    topic,
+    from,
+    to,
+  );
 }
 
 bool _hasValue(String? value) => value != null && value.trim().isNotEmpty;

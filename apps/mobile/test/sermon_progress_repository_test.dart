@@ -2,13 +2,18 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
+import 'package:mbc_walkwith/core/database/app_database.dart';
+import 'package:mbc_walkwith/features/sermons/data/local/sermons_local_data_source.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_progress_models.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_progress_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'test_database.dart';
+
 void main() {
   test('calculates saved sermon progress from stored position', () async {
-    final repository = await _mockRepository();
+    final (repository, database) = await _mockRepository();
+    addTearDown(database.close);
 
     await repository.savePosition(
       sermonId: 'sermon-1',
@@ -16,7 +21,7 @@ void main() {
     );
 
     expect(
-      repository.savedProgress(
+      await repository.savedProgress(
         sermonId: 'sermon-1',
         duration: const Duration(minutes: 40),
       ),
@@ -25,7 +30,8 @@ void main() {
   });
 
   test('saves and restores sermon playback speed preference', () async {
-    final repository = await _mockRepository();
+    final (repository, database) = await _mockRepository();
+    addTearDown(database.close);
 
     expect(repository.savedSpeed(), 1);
 
@@ -38,7 +44,8 @@ void main() {
 
   test('skips remote sermon progress reporting in mock mode', () async {
     final dio = _RecordingDio();
-    final repository = await _mockRepository(dio: dio);
+    final (repository, database) = await _mockRepository(dio: dio);
+    addTearDown(database.close);
 
     await repository.reportProgress(
       sermonId: 'sermon-1',
@@ -51,7 +58,8 @@ void main() {
 
   test('reports sermon playback progress to the backend', () async {
     final dio = _RecordingDio();
-    final repository = await _remoteRepository(dio);
+    final (repository, database) = await _remoteRepository(dio);
+    addTearDown(database.close);
 
     await repository.reportProgress(
       sermonId: 'church/recorded sermon',
@@ -77,7 +85,8 @@ void main() {
 
   test('loads remote sermon playback progress with identity', () async {
     final dio = _RecordingDio();
-    final repository = await _remoteRepository(dio);
+    final (repository, database) = await _remoteRepository(dio);
+    addTearDown(database.close);
 
     final progress = await repository.fetchRemoteProgress('sermon-1');
 
@@ -88,21 +97,29 @@ void main() {
   });
 }
 
-Future<SermonProgressRepository> _mockRepository({_RecordingDio? dio}) async {
+Future<(SermonProgressRepository, AppDatabase)> _mockRepository({
+  _RecordingDio? dio,
+}) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
-  return SermonProgressRepository(
+  final database = AppDatabase(openTestDatabaseConnection());
+  final repository = SermonProgressRepository(
     apiClient: ApiClient(config: _testAppConfig, dio: dio?.instance),
+    localDataSource: SermonsLocalDataSource(database: database),
     sharedPreferences: prefs,
     useMockRemoteData: true,
     identity: _testProgressIdentity,
   );
+  return (repository, database);
 }
 
-Future<SermonProgressRepository> _remoteRepository(_RecordingDio dio) async {
+Future<(SermonProgressRepository, AppDatabase)> _remoteRepository(
+  _RecordingDio dio,
+) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
-  return SermonProgressRepository(
+  final database = AppDatabase(openTestDatabaseConnection());
+  final repository = SermonProgressRepository(
     apiClient: ApiClient(
       config: const AppConfig(
         apiBaseUrl: 'http://localhost:3020/v1',
@@ -110,10 +127,12 @@ Future<SermonProgressRepository> _remoteRepository(_RecordingDio dio) async {
       ),
       dio: dio.instance,
     ),
+    localDataSource: SermonsLocalDataSource(database: database),
     sharedPreferences: prefs,
     useMockRemoteData: false,
     identity: _testProgressIdentity,
   );
+  return (repository, database);
 }
 
 class _RecordingDio {

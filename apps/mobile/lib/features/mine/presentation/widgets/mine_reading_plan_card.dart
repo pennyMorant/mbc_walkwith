@@ -38,9 +38,10 @@ class MineReadingPlanCard extends ConsumerWidget {
               title: l10n.mineReadingPlansTitle,
               body: l10n.mineReadingPlansEmpty,
               action: AppButton(
-                label: l10n.mineReadingPlansOpenStudyAction,
-                icon: Icons.menu_book_outlined,
-                onPressed: () => context.goNamed(AppRouteNames.study),
+                label: l10n.readingPlanBrowseAction,
+                icon: Icons.playlist_add_rounded,
+                onPressed: () =>
+                    context.pushNamed(AppRouteNames.myReadingPlans),
               ),
             ),
           );
@@ -87,11 +88,8 @@ class MineReadingPlanCard extends ConsumerWidget {
 }
 
 Widget _readingPlanCard(Widget child) {
-  return Padding(
-    padding: const EdgeInsets.only(top: 12),
-    child: Card(
-      child: Padding(padding: const EdgeInsets.all(18), child: child),
-    ),
+  return Card(
+    child: Padding(padding: const EdgeInsets.all(18), child: child),
   );
 }
 

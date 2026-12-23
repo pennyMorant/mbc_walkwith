@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-20T09:36:01+00:00",
+  "packs": [
+    {
+      "pack_id": "cuvs",
+      "kind": "bible_text",
+      "version": "2026.12.1",
+      "locale": "zh-Hans",
+      "name": "新标点和合本",
+      "abbreviation": "和合本",
+      "text_direction": "ltr",
+      "scope": "full",
+      "versification": "protestant",
+      "capabilities": {
+        "read": true,
+        "search": true,
+        "annotate": true,
+        "reading_plan": true,
+        "reference_only": false
+      },
+      "bundled_asset": "assets/bible_packs/cuvs.db.gz",
+      "download_urls": [],
+      "sha256": "41c7eb4cbe68abe01466fca5aed43d6565539a9b7d50e5a8264a5fab33da4f7c",
+      "compressed_bytes": 1984223,
+      "copyright": "Public Domain",
+      "source_url": "https://ebible.org/cmn-cu89s/"
+    },
+    {
+      "pack_id": "cuvt",
+      "kind": "bible_text",
+      "version": "2026.12.1",
+      "locale": "zh-Hant",
+      "name": "新標點和合本",
+      "abbreviation": "和合本",
+      "text_direction": "ltr",
+      "scope": "full",
+      "versification": "protestant",
+      "capabilities": {
+        "read": true,
+        "search": true,
+        "annotate": true,
+        "reading_plan": true,
+        "reference_only": false
+      },
+      "bundled_asset": "assets/bible_packs/cuvt.db.gz",
+      "download_urls": [],
+      "sha256": "950a88f8e697341d984d91cc8d8cf9a0fd1bcceef611f11dae6354cf2281f805",
+      "compressed_bytes": 1987859,
+      "copyright": "Public Domain",
+      "source_url": "https://ebible.org/cmn-cu89t/"
+    },
+    {
+      "pack_id": "web",
+      "kind": "bible_text",
+      "version": "2026.12.1",
+      "locale": "en",
+      "name": "World English Bible",
+      "abbreviation": "WEB",
+      "text_direction": "ltr",
+      "scope": "full",
+      "versification": "protestant",
+      "capabilities": {
+        "read": true,
+        "search": true,
+        "annotate": true,
+        "reading_plan": true,
+        "reference_only": false
+      },
+      "bundled_asset": "assets/bible_packs/web.db.gz",
+      "download_urls": [],
+      "sha256": "ec690b51b7f4c79609c5b986853b49c9833b0dc70c3e6a21ff75fd6bba511a86",
+      "compressed_bytes": 3630858,
+      "copyright": "Public Domain",
+      "source_url": "https://ebible.org/eng-web/"
+    },
+    {
+      "pack_id": "hebwlc",
+      "kind": "bible_text",
+      "version": "2026.12.1",
+      "locale": "hbo",
+      "name": "Westminster Leningrad Codex (Hebrew OT)",
+      "abbreviation": "WLC",
+      "text_direction": "rtl",
+      "scope": "ot",
+      "versification": "hebrew_wlc",
+      "capabilities": {
+        "read": true,
+        "search": true,
+        "annotate": false,
+        "reading_plan": false,
+        "reference_only": true
+      },
+      "bundled_asset": "assets/bible_packs/hebwlc.db.gz",
+      "download_urls": [],
+      "sha256": "68bc51586ab0173051af91cb584276b620cf4075dc0e386364fc1ff7e4b8b840",
+      "compressed_bytes": 2021233,
+      "copyright": "Public Domain",
+      "source_url": "https://ebible.org/details.php?id=hebwlc"
+    }
+  ]
+}

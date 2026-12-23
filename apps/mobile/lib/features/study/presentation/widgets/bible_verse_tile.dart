@@ -10,6 +10,9 @@ class BibleVerseTile extends StatelessWidget {
     required this.verse,
     required this.readerScale,
     this.isHighlighted = false,
+    this.isRtl = false,
+    this.isReferenceOnly = false,
+    this.parallelHebrewText,
     this.annotation,
     this.onExplain,
     this.onOpenTools,
@@ -18,6 +21,9 @@ class BibleVerseTile extends StatelessWidget {
   final BibleVerse verse;
   final double readerScale;
   final bool isHighlighted;
+  final bool isRtl;
+  final bool isReferenceOnly;
+  final String? parallelHebrewText;
   final StudyVerseAnnotation? annotation;
   final VoidCallback? onExplain;
   final VoidCallback? onOpenTools;
@@ -25,12 +31,35 @@ class BibleVerseTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final textStyle = Theme.of(context).textTheme.bodyLarge
-        ?.copyWith(fontSize: 18 * readerScale, height: 1.75, letterSpacing: 0);
-    final highlightColor = studyHighlightColor(
-      context,
-      annotation?.highlightColor,
+    final textStyle = Theme.of(context).textTheme.bodyLarge?.copyWith(
+      fontSize: (isRtl ? 20 : 18) * readerScale,
+      height: isRtl ? 1.9 : 1.75,
+      letterSpacing: 0,
     );
+    final highlightColor = isReferenceOnly
+        ? null
+        : studyHighlightColor(context, annotation?.highlightColor);
+
+    final verseRow = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 36,
+          child: Text(
+            '${verse.number}',
+            textAlign: isRtl ? TextAlign.end : TextAlign.start,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: colorScheme.primary,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        if (isRtl) const SizedBox(width: 8),
+        Expanded(child: Text(verse.text, style: textStyle)),
+      ],
+    );
+
+    final hebrewLine = parallelHebrewText?.trim();
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -45,30 +74,53 @@ class BibleVerseTile extends StatelessWidget {
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onLongPress: onExplain,
-          onTap: onOpenTools,
+          onLongPress: isReferenceOnly ? null : onExplain,
+          onTap: isReferenceOnly ? null : onOpenTools,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 36,
-                      child: Text(
-                        '${verse.number}',
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: colorScheme.primary,
-                          fontWeight: FontWeight.w800,
+                if (isRtl)
+                  Directionality(
+                    textDirection: TextDirection.rtl,
+                    child: verseRow,
+                  )
+                else
+                  verseRow,
+                if (hebrewLine != null && hebrewLine.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 36),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHighest.withValues(
+                          alpha: 0.45,
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: Directionality(
+                          textDirection: TextDirection.rtl,
+                          child: SelectableText(
+                            hebrewLine,
+                            style: Theme.of(context).textTheme.bodyLarge
+                                ?.copyWith(
+                                  fontSize: 19 * readerScale,
+                                  height: 1.85,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                          ),
                         ),
                       ),
                     ),
-                    Expanded(child: Text(verse.text, style: textStyle)),
-                  ],
-                ),
-                if (_hasAnnotationIndicator(annotation)) ...[
+                  ),
+                ],
+                if (!isReferenceOnly && _hasAnnotationIndicator(annotation)) ...[
                   const SizedBox(height: 8),
                   Padding(
                     padding: const EdgeInsets.only(left: 36),

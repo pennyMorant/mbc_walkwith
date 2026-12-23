@@ -1,22 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/content_packs/content_pack_providers.dart';
 import '../../../core/database/app_database.dart';
-import '../../../core/storage/shared_preferences_provider.dart';
 import '../domain/bible_book.dart';
 import '../domain/bible_search_result.dart';
 import '../domain/bible_verse.dart';
 import '../domain/study_annotation.dart';
-import 'local/bible_seed_importer.dart';
 import 'local_study_repository.dart';
 import 'study_repository_contract.dart';
 
 final studyRepositoryProvider = Provider<StudyRepository>((ref) {
   return LocalStudyRepository(
     database: ref.watch(appDatabaseProvider),
-    seedImporter: BibleSeedImporter(
-      database: ref.watch(appDatabaseProvider),
-      sharedPreferences: ref.watch(sharedPreferencesProvider),
-    ),
+    contentPackManager: ref.watch(contentPackManagerProvider),
   );
 });
 

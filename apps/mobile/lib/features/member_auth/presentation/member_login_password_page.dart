@@ -44,11 +44,14 @@ class _MemberLoginPasswordPageState
       return MemberAuthPageLayout(
         title: l10n.memberLoginEmailTitle,
         body: l10n.memberLoginEmailBody,
+        eyebrow: l10n.appTitle,
         children: [
           AppButton(
             label: l10n.memberBackToSignInAction,
             variant: AppButtonVariant.filled,
+            shape: AppButtonShape.stadium,
             minHeight: 52,
+            expanded: true,
             onPressed: () => context.goNamed(AppRouteNames.memberLoginEmail),
           ),
         ],
@@ -58,13 +61,14 @@ class _MemberLoginPasswordPageState
       canPop: !_isLoading,
       child: MemberAuthPageLayout(
         title: l10n.memberPasswordTitle,
+        eyebrow: l10n.appTitle,
         children: [
           MemberAuthAccountRow(
             email: email,
             actionLabel: l10n.memberChangeEmailAction,
             onPressed: _isLoading ? null : context.pop,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           AutofillGroup(
             child: MemberPasswordField(
               controller: _passwordController,
@@ -73,11 +77,14 @@ class _MemberLoginPasswordPageState
               autofocus: true,
               textInputAction: TextInputAction.done,
               hintText: l10n.memberPasswordLabel,
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
               onSubmitted: (_) => _login(email),
             ),
           ),
           if (_error != null) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             MemberAuthInlineError(message: _error!),
           ],
           const SizedBox(height: 4),
@@ -99,6 +106,7 @@ class _MemberLoginPasswordPageState
           AppButton(
             label: l10n.memberSignInAction,
             variant: AppButtonVariant.filled,
+            shape: AppButtonShape.stadium,
             minHeight: 52,
             loading: _isLoading,
             expanded: true,
@@ -110,7 +118,11 @@ class _MemberLoginPasswordPageState
   }
 
   Future<void> _login(String email) async {
-    final requestError = AppLocalizations.of(context)!.memberAuthRequestError;
+    final l10n = AppLocalizations.of(context)!;
+    if (_passwordController.text.isEmpty) {
+      setState(() => _error = l10n.memberPasswordLabel);
+      return;
+    }
     setState(() {
       _isLoading = true;
       _error = null;
@@ -132,7 +144,10 @@ class _MemberLoginPasswordPageState
     } catch (error) {
       if (mounted) {
         setState(
-          () => _error = memberAuthErrorMessage(error, fallback: requestError),
+          () => _error = memberAuthErrorMessage(
+            error,
+            fallback: l10n.memberAuthRequestError,
+          ),
         );
       }
     } finally {

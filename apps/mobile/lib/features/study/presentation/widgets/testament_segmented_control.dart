@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/md3_expressive.dart';
 import '../../domain/bible_book.dart';
 
 class TestamentSegmentedControl extends StatelessWidget {
@@ -17,22 +18,19 @@ class TestamentSegmentedControl extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    return SegmentedButton<BibleTestament>(
-      segments: [
-        ButtonSegment(
+    return Md3ExpressiveBentoTabBar<BibleTestament>(
+      selectedValue: selected,
+      onChanged: onChanged,
+      items: [
+        Md3ExpressiveBentoTabItem(
           value: BibleTestament.old,
-          label: Text(l10n.oldTestamentLabel),
+          label: l10n.oldTestamentLabel,
         ),
-        ButtonSegment(
+        Md3ExpressiveBentoTabItem(
           value: BibleTestament.newTestament,
-          label: Text(l10n.newTestamentLabel),
+          label: l10n.newTestamentLabel,
         ),
       ],
-      selected: {selected},
-      onSelectionChanged: (selection) {
-        onChanged(selection.first);
-      },
-      showSelectedIcon: false,
     );
   }
 }

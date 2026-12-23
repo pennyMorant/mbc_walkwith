@@ -11,13 +11,17 @@ import 'package:mbc_walkwith/features/life/domain/course_learning.dart';
 import 'package:mbc_walkwith/features/life/domain/ministry_group.dart';
 import 'package:mbc_walkwith/features/life/domain/serving_assignment.dart';
 import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
+import 'package:mbc_walkwith/features/mine/presentation/mine_about_page.dart';
+import 'package:mbc_walkwith/features/mine/presentation/mine_settings_page.dart';
 import 'package:mbc_walkwith/features/mine/presentation/mine_tab.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('mine tab surfaces member church life overview', (tester) async {
+  testWidgets('mine tab surfaces member overview, bento, and service list', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();
 
@@ -117,33 +121,56 @@ void main() {
     expect(find.text('Friday Fellowship'), findsOneWidget);
     expect(find.text('1 class'), findsOneWidget);
     expect(find.text('1 serving role'), findsOneWidget);
-    final servingActions = tester.widgetList<InkWell>(
-      find.widgetWithText(InkWell, '1 serving role'),
-    );
-    expect(
-      servingActions.any(
-        (action) =>
-            action.onTap != null && action.customBorder is StadiumBorder,
-      ),
-      isTrue,
-    );
     expect(find.text('mock_foundations'), findsNothing);
     expect(find.text('Edit profile'), findsNothing);
     await tester.scrollUntilVisible(find.text('Preferences'), 240);
     expect(find.text('Preferences'), findsOneWidget);
-    expect(find.text('Notification permission'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Giving and annual statements'),
-      240,
-    );
     expect(find.text('Giving and annual statements'), findsOneWidget);
-    expect(
-      find.text(
-        'Open giving history, confirmed records, and annual statement PDFs.',
+    expect(find.text('About'), findsOneWidget);
+  });
+
+  testWidgets('mine settings and about secondary pages render details', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.build(null, Brightness.light),
+          home: const MineSettingsPage(),
+        ),
       ),
-      findsOneWidget,
     );
-    await tester.scrollUntilVisible(find.text('About'), 240);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Preferences'), findsOneWidget);
+    expect(find.text('Notification permission'), findsOneWidget);
+
+    // A new key mounts a fresh ProviderScope; Riverpod rejects changing the
+    // override list of an existing scope.
+    await tester.pumpWidget(
+      ProviderScope(
+        key: const ValueKey('mine-about-scope'),
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          appSettingsProvider.overrideWith((ref) async => AppSettings.defaults),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.build(null, Brightness.light),
+          home: const MineAboutPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('About'), findsOneWidget);
     expect(find.text('App version'), findsOneWidget);
   });
 }

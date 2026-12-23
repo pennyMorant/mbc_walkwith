@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/features/life/data/group_repository.dart';
+import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
+import 'package:mbc_walkwith/features/life/domain/ministry_group.dart';
+import 'package:mbc_walkwith/features/life/presentation/life_groups_page.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_tab_bar.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_view.dart';
+import 'package:mbc_walkwith/features/life/presentation/widgets/life_ministry_hub_grid.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_post_card.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_sunday_hero_state_view.dart';
 import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
@@ -62,27 +67,65 @@ void main() {
     );
   });
 
-  testWidgets('month feed errors do not hide the group section', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _dashboardApp(
-        selectedTab: LifeDashboardTab.groups,
-        monthPostsAsync: AsyncError(StateError('offline'), StackTrace.empty),
-        memberSession: _memberSession,
-      ),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    'life hub displays all four ministry entries and dispatches taps',
+    (tester) async {
+      LifeHubDestination? opened;
+      await tester.pumpWidget(
+        _dashboardApp(
+          memberSession: _memberSession,
+          onOpenHubDestination: (destination) => opened = destination,
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(
-      find.text('This section could not be loaded. Please try again.'),
-      findsOneWidget,
-    );
-    expect(
-      find.text('No groups or fellowships are available right now.'),
-      findsOneWidget,
-    );
-  });
+      expect(find.byType(LifeMinistryHubGrid), findsOneWidget);
+      expect(find.text('Groups'), findsOneWidget);
+      expect(find.text('Courses'), findsOneWidget);
+      expect(find.text('Serving'), findsOneWidget);
+      expect(find.text('Prayer'), findsOneWidget);
+
+      await tester.tap(find.text('Groups'));
+      await tester.pumpAndSettle();
+      expect(opened, LifeHubDestination.groups);
+    },
+  );
+
+  testWidgets(
+    'month feed errors do not hide the group section on groups page',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            memberSessionProvider.overrideWith((ref) async => _memberSession),
+            ministryGroupsProvider.overrideWith(
+              (ref) async => const <MinistryGroup>[],
+            ),
+            lifePostListProvider.overrideWith(
+              (ref, request) async => throw StateError('offline'),
+            ),
+          ],
+          child: MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.build(null, Brightness.light),
+            home: const LifeGroupsPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('This section could not be loaded. Please try again.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('No groups or fellowships are available right now.'),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('newcomer action is omitted for signed-in members', (
     tester,
@@ -134,7 +177,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('life tabs remain usable with Spanish large text', (
+  testWidgets('life hub and tabs remain usable with Spanish large text', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 700);
@@ -152,7 +195,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Esta semana'), findsOneWidget);
-    expect(find.byType(TabBar), findsOneWidget);
+    expect(find.byType(LifeMinistryHubGrid), findsOneWidget);
+    expect(find.byType(LifeDashboardBentoTabBar), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
@@ -165,6 +209,7 @@ Widget _dashboardApp({
   MemberSession? memberSession,
   Locale locale = const Locale('en'),
   TextScaler? textScaler,
+  ValueChanged<LifeHubDestination>? onOpenHubDestination,
 }) {
   return _localizedApp(
     locale: locale,
@@ -187,6 +232,7 @@ Widget _dashboardApp({
       servingAsync: const AsyncData([]),
       careRequestsAsync: const AsyncData([]),
       memberSessionResolved: true,
+      onOpenHubDestination: onOpenHubDestination,
     ),
   );
 }

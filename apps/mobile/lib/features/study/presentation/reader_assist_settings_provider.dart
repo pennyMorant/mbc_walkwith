@@ -10,24 +10,28 @@ class ReaderAssistSettings {
     required this.showChapterPlaces,
     required this.showLexicon,
     required this.showAiStudyHints,
+    this.showHebrewParallel = false,
   });
 
   final bool showChapterPeople;
   final bool showChapterPlaces;
   final bool showLexicon;
   final bool showAiStudyHints;
+  final bool showHebrewParallel;
 
   ReaderAssistSettings copyWith({
     bool? showChapterPeople,
     bool? showChapterPlaces,
     bool? showLexicon,
     bool? showAiStudyHints,
+    bool? showHebrewParallel,
   }) {
     return ReaderAssistSettings(
       showChapterPeople: showChapterPeople ?? this.showChapterPeople,
       showChapterPlaces: showChapterPlaces ?? this.showChapterPlaces,
       showLexicon: showLexicon ?? this.showLexicon,
       showAiStudyHints: showAiStudyHints ?? this.showAiStudyHints,
+      showHebrewParallel: showHebrewParallel ?? this.showHebrewParallel,
     );
   }
 }
@@ -39,6 +43,7 @@ class ReaderAssistSettingsNotifier extends _$ReaderAssistSettingsNotifier {
   static const String _chapterPlacesKey = 'reader_assist_chapter_places';
   static const String _lexiconKey = 'reader_assist_lexicon';
   static const String _aiStudyHintsKey = 'reader_assist_ai_study_hints';
+  static const String _hebrewParallelKey = 'reader_assist_hebrew_parallel';
 
   @override
   ReaderAssistSettings build() {
@@ -51,6 +56,7 @@ class ReaderAssistSettingsNotifier extends _$ReaderAssistSettingsNotifier {
       showChapterPlaces: prefs.getBool(_chapterPlacesKey) ?? false,
       showLexicon: prefs.getBool(_lexiconKey) ?? true,
       showAiStudyHints: prefs.getBool(_aiStudyHintsKey) ?? true,
+      showHebrewParallel: prefs.getBool(_hebrewParallelKey) ?? false,
     );
   }
 
@@ -72,5 +78,10 @@ class ReaderAssistSettingsNotifier extends _$ReaderAssistSettingsNotifier {
   void updateAiStudyHints(bool enabled) {
     state = state.copyWith(showAiStudyHints: enabled);
     ref.read(sharedPreferencesProvider).setBool(_aiStudyHintsKey, enabled);
+  }
+
+  void updateHebrewParallel(bool enabled) {
+    state = state.copyWith(showHebrewParallel: enabled);
+    ref.read(sharedPreferencesProvider).setBool(_hebrewParallelKey, enabled);
   }
 }

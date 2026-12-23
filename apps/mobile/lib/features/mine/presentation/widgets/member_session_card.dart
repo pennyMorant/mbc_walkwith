@@ -21,6 +21,7 @@ class MemberSessionCard extends StatelessWidget {
     required this.groupsAsync,
     required this.coursesAsync,
     required this.servingAsync,
+    this.showParticipationChips = true,
   });
 
   final MemberSession? session;
@@ -28,6 +29,7 @@ class MemberSessionCard extends StatelessWidget {
   final AsyncValue<List<MinistryGroup>> groupsAsync;
   final AsyncValue<List<CourseLearning>> coursesAsync;
   final AsyncValue<List<ServingAssignment>> servingAsync;
+  final bool showParticipationChips;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +50,7 @@ class MemberSessionCard extends StatelessWidget {
                   groupsAsync: groupsAsync,
                   coursesAsync: coursesAsync,
                   servingAsync: servingAsync,
+                  showParticipationChips: showParticipationChips,
                 ),
         ),
       ),
@@ -61,12 +64,14 @@ class _MemberContent extends StatelessWidget {
     required this.groupsAsync,
     required this.coursesAsync,
     required this.servingAsync,
+    required this.showParticipationChips,
   });
 
   final MemberSession session;
   final AsyncValue<List<MinistryGroup>> groupsAsync;
   final AsyncValue<List<CourseLearning>> coursesAsync;
   final AsyncValue<List<ServingAssignment>> servingAsync;
+  final bool showParticipationChips;
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +112,10 @@ class _MemberContent extends StatelessWidget {
                 ],
               ),
             ),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: colorScheme.onSurfaceVariant,
+            ),
           ],
         ),
         const SizedBox(height: 14),
@@ -126,33 +135,35 @@ class _MemberContent extends StatelessWidget {
                 label: memberRoleLabel(l10n, role),
                 variant: AppChipVariant.filled,
               ),
-            _ChipAction(
-              tooltip: l10n.groupMyGroupsTitle,
-              onPressed: () => context.pushNamed(AppRouteNames.myGroups),
-              child: AppChip(
-                label: memberGroup ?? l10n.memberNoGroupLabel,
-                icon: Icons.groups_outlined,
-                variant: AppChipVariant.filled,
+            if (showParticipationChips) ...[
+              _ChipAction(
+                tooltip: l10n.groupMyGroupsTitle,
+                onPressed: () => context.pushNamed(AppRouteNames.myGroups),
+                child: AppChip(
+                  label: memberGroup ?? l10n.memberNoGroupLabel,
+                  icon: Icons.groups_outlined,
+                  variant: AppChipVariant.filled,
+                ),
               ),
-            ),
-            _ChipAction(
-              tooltip: l10n.courseMyCoursesTitle,
-              onPressed: () => context.pushNamed(AppRouteNames.myCourses),
-              child: AppChip(
-                label: l10n.mineLifeCoursesCountLabel(enrolledCourses),
-                icon: Icons.school_outlined,
-                variant: AppChipVariant.filled,
+              _ChipAction(
+                tooltip: l10n.courseMyCoursesTitle,
+                onPressed: () => context.pushNamed(AppRouteNames.myCourses),
+                child: AppChip(
+                  label: l10n.mineLifeCoursesCountLabel(enrolledCourses),
+                  icon: Icons.school_outlined,
+                  variant: AppChipVariant.filled,
+                ),
               ),
-            ),
-            _ChipAction(
-              tooltip: l10n.servingTitle,
-              onPressed: () => context.pushNamed(AppRouteNames.myServing),
-              child: AppChip(
-                label: l10n.mineLifeServingCountLabel(servingCount),
-                icon: Icons.event_available_outlined,
-                variant: AppChipVariant.filled,
+              _ChipAction(
+                tooltip: l10n.servingTitle,
+                onPressed: () => context.pushNamed(AppRouteNames.myServing),
+                child: AppChip(
+                  label: l10n.mineLifeServingCountLabel(servingCount),
+                  icon: Icons.event_available_outlined,
+                  variant: AppChipVariant.filled,
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ],

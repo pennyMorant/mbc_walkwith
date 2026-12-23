@@ -22,10 +22,14 @@ void registerSermonWidgetChecks() {
 
   testWidgets('disables the restored filter while facets load', (tester) async {
     final prefs = await _testSharedPreferences();
+    final database = AppDatabase(openTestDatabaseConnection());
+    addTearDown(database.close);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
+          ..._sermonLocalIoOverrides,
+          appDatabaseProvider.overrideWithValue(database),
           appConfigProvider.overrideWithValue(_testAppConfig),
           sermonsRepositoryProvider.overrideWithValue(
             _LoadingFacetsSermonsRepository(),
@@ -62,6 +66,7 @@ void registerSermonWidgetChecks() {
       ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
+          ..._sermonLocalIoOverrides,
           appConfigProvider.overrideWithValue(_testAppConfig),
           sermonsRepositoryProvider.overrideWithValue(
             _EmptySermonsRepository(),
@@ -115,6 +120,7 @@ void registerSermonWidgetChecks() {
       ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
+          ..._sermonLocalIoOverrides,
           appConfigProvider.overrideWithValue(_testAppConfig),
           sermonsRepositoryProvider.overrideWithValue(
             _EmptySermonsRepository(),

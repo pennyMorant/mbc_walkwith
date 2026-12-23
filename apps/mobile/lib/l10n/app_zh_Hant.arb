@@ -266,11 +266,29 @@
   "readingPlanPausedLabel": "已暫停",
   "readingPlanAbandonedLabel": "已結束",
   "readingPlanAttemptLabel": "第 {attempt} 次",
-  "@readingPlanAttemptLabel": {"placeholders": {"attempt": {"type": "int"}}},
+  "@readingPlanAttemptLabel": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      }
+    }
+  },
   "readingPlanStartedOn": "開始於 {date}",
-  "@readingPlanStartedOn": {"placeholders": {"date": {"type": "String"}}},
+  "@readingPlanStartedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "readingPlanEndedOn": "結束於 {date}",
-  "@readingPlanEndedOn": {"placeholders": {"date": {"type": "String"}}},
+  "@readingPlanEndedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "readingPlanHistoryDetailTitle": "計畫詳情",
   "readingPlanNoteLabel": "筆記",
   "readingPlanRestartedMessage": "新的讀經計畫已開始。",
@@ -496,7 +514,7 @@
   "notificationsTooltip": "通知",
   "notificationsPageTitle": "通知",
   "notificationInboxTitle": "最近通知",
-  "myEventRegistrationsTitle": "我的活動報名",
+  "myEventRegistrationsTitle": "我的報名",
   "myEventRegistrationsEmpty": "已報名的活動會顯示在這裡。",
   "groupMaterialsTitle": "小組學習資料",
   "groupMaterialsEmpty": "目前還沒有分配學習資料。",
@@ -556,7 +574,6 @@
   "lifePostActionOpen": "打開連結",
   "lifePostActionOpenError": "暫時無法開啟這個連結，請重試。",
   "lifePostScheduleTbd": "時間待定",
-  "myEventRegistrationsTitle": "我的報名",
   "groupsTitle": "小組與團契",
   "groupsEmptyBody": "目前暫無可加入的小組或團契。",
   "groupApplyAction": "申請加入",
@@ -955,5 +972,85 @@
   "discipleshipStatusBlocked": "受阻",
   "discipleshipStatusCompleted": "已完成",
   "discipleshipStatusPaused": "已暫停",
-  "discipleshipStatusCancelled": "已取消"
+  "discipleshipStatusCancelled": "已取消",
+  "lifeHubTitle": "教會參與",
+  "lifeFilterAll": "全部",
+  "lifeGroupsFilterOpen": "開放申請",
+  "lifeCoursesContinueTitle": "繼續學習",
+  "lifeCoursesFilterInProgress": "正在學習",
+  "lifeServingSummaryPending": "待確認",
+  "lifeServingSummaryConfirmed": "已確認",
+  "lifeRelatedUpdatesTitle": "相關動態",
+  "cancelAction": "取消",
+  "deleteAction": "刪除",
+  "clearAction": "清理",
+  "sermonSleepTimerTitle": "睡眠定時",
+  "sermonSleepTimerOff": "關閉",
+  "sermonSleepTimerMinutes": "{minutes} 分鐘",
+  "@sermonSleepTimerMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sermonSleepTimerEndOfSermon": "本篇講道結束",
+  "sermonOfflineDownloadTooltip": "下載離線音訊",
+  "sermonOfflineCancelTooltip": "取消下載",
+  "sermonOfflineDeleteTooltip": "刪除離線音訊",
+  "sermonOfflineDeleteTitle": "刪除離線音訊？",
+  "sermonOfflineDeleteConfirm": "這將從本裝置刪除已下載的講道音訊，之後可隨時重新下載。",
+  "sermonOfflineDownloadedMessage": "講道音訊已儲存至本機，可離線收聽。",
+  "sermonOfflineDownloadFailed": "講道音訊下載失敗，請稍後重試。",
+  "sermonAudioOfflineReady": "已離線儲存",
+  "sermonOfflineCacheTitle": "講道離線音訊快取",
+  "sermonOfflineCacheEmpty": "尚未下載任何講道音訊。",
+  "sermonOfflineCacheSummary": "已下載 {count} 篇 · 共 {size}",
+  "@sermonOfflineCacheSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sermonOfflineCacheClearTitle": "清空講道離線快取？",
+  "sermonOfflineCacheClearConfirm": "這將刪除本裝置上所有已下載的講道音訊檔案。",
+  "sermonOfflineCacheClearedMessage": "已清空講道離線音訊快取。",
+  "readingPlanSessionProgressLabel": "第 {dayNumber} 天 · 第 {currentPart}/{totalParts} 段",
+  "@readingPlanSessionProgressLabel": {
+    "placeholders": {
+      "dayNumber": {
+        "type": "int"
+      },
+      "currentPart": {
+        "type": "int"
+      },
+      "totalParts": {
+        "type": "int"
+      }
+    }
+  },
+  "readingPlanNextPassageAction": "下一段",
+  "readingPlanCompleteTodayAction": "完成今日打卡",
+  "readingPlanCompletedBadge": "已完成",
+  "readingPlanDayCompletedMessage": "今日讀經已完成打卡。",
+  "readingPlanCheckinQueuedMessage": "已暫存至本機，恢復網路後將自動同步。",
+  "readingPlanReminderTitle": "每日讀經提醒",
+  "readingPlanReminderTimeLabel": "每天 {time} 提醒讀經",
+  "@readingPlanReminderTimeLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "readingPlanReminderDisabledBody": "開啟後，每天定時提醒你完成讀經計畫。",
+  "readingPlanReminderNotificationBody": "該開始今天的讀經計畫了。",
+  "bibleReferenceOnlyBanner": "原文對照唯讀模式（舊約 · WLC）",
+  "bibleHebrewVersificationNotice": "希伯來文 WLC 詩篇與部分舊約章節的分節編號可能與現代譯本略有差異。",
+  "bibleHebrewParallelTitle": "舊約希伯來文逐節對照（WLC）",
+  "bibleHebrewParallelSubtitle": "在舊約經文下方顯示公共領域 WLC 希伯來文原文。"
 }

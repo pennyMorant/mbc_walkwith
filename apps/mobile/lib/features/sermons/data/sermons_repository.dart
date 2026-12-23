@@ -33,13 +33,15 @@ final sermonsRepositoryProvider = Provider<SermonsRepository>((ref) {
   );
 });
 
-final sermonsProvider = FutureProvider.autoDispose
+final sermonsProvider = StreamProvider.autoDispose
     .family<List<Sermon>, SermonListRequest>((ref, request) {
-      return ref.watch(sermonsRepositoryProvider).getSermons(request: request);
+      return ref
+          .watch(sermonsRepositoryProvider)
+          .watchSermons(request: request);
     });
 
-final recentSermonsProvider = FutureProvider.autoDispose<List<Sermon>>((ref) {
-  return ref.watch(sermonsRepositoryProvider).getSermons();
+final recentSermonsProvider = StreamProvider.autoDispose<List<Sermon>>((ref) {
+  return ref.watch(sermonsRepositoryProvider).watchSermons();
 });
 
 final sermonDiscoveryFacetsProvider =
@@ -47,11 +49,11 @@ final sermonDiscoveryFacetsProvider =
       return ref.watch(sermonsRepositoryProvider).getDiscoveryFacets();
     });
 
-final sermonByIdProvider = FutureProvider.autoDispose.family<Sermon?, String>((
+final sermonByIdProvider = StreamProvider.autoDispose.family<Sermon?, String>((
   ref,
   sermonId,
 ) {
-  return ref.watch(sermonsRepositoryProvider).getSermonById(sermonId);
+  return ref.watch(sermonsRepositoryProvider).watchSermonById(sermonId);
 });
 
 final recommendedSermonsProvider = FutureProvider.autoDispose
@@ -99,7 +101,17 @@ abstract class SermonsRepository {
     SermonListRequest request = const SermonListRequest(),
   });
 
+  Stream<List<Sermon>> watchSermons({
+    SermonListRequest request = const SermonListRequest(),
+  }) async* {
+    yield await getSermons(request: request);
+  }
+
   Future<Sermon?> getSermonById(String sermonId);
+
+  Stream<Sermon?> watchSermonById(String sermonId) async* {
+    yield await getSermonById(sermonId);
+  }
 
   Future<SermonDiscoveryFacets> getDiscoveryFacets();
 
@@ -125,9 +137,21 @@ class RemoteSermonsRepository implements SermonsRepository {
   }
 
   @override
+  Stream<List<Sermon>> watchSermons({
+    SermonListRequest request = const SermonListRequest(),
+  }) async* {
+    yield await getSermons(request: request);
+  }
+
+  @override
   Future<Sermon?> getSermonById(String sermonId) async {
     final sermonDto = await remoteDataSource.fetchSermonById(sermonId);
     return sermonDto?.toDomain();
+  }
+
+  @override
+  Stream<Sermon?> watchSermonById(String sermonId) async* {
+    yield await getSermonById(sermonId);
   }
 
   @override
@@ -166,19 +190,7 @@ class CachedSermonsRepository implements SermonsRepository {
     SermonListRequest request = const SermonListRequest(),
   }) async {
     try {
-      final sermonDtos = await remoteDataSource.fetchSermons(request: request);
-      if (request.canRefreshCache) {
-        final canReconcileRange =
-            request.from != null &&
-            request.to != null &&
-            sermonDtos.length < request.limit;
-        await localDataSource.cacheSermons(
-          sermonDtos,
-          reconcileFrom: canReconcileRange ? request.from : null,
-          reconcileTo: canReconcileRange ? request.to : null,
-        );
-      }
-      return sermonDtos.map((sermon) => sermon.toDomain()).toList();
+      return await _fetchAndCacheSermons(request);
     } on ApiError {
       final cachedDtos = await localDataSource.fetchSermons(request: request);
       if (cachedDtos.isNotEmpty) {
@@ -189,14 +201,27 @@ class CachedSermonsRepository implements SermonsRepository {
   }
 
   @override
+  Stream<List<Sermon>> watchSermons({
+    SermonListRequest request = const SermonListRequest(),
+  }) async* {
+    final cachedDtos = await localDataSource.fetchSermons(request: request);
+    final hasCached = cachedDtos.isNotEmpty;
+    if (hasCached) {
+      yield cachedDtos.map((sermon) => sermon.toDomain()).toList();
+    }
+    try {
+      yield await _fetchAndCacheSermons(request);
+    } on ApiError {
+      if (!hasCached) {
+        rethrow;
+      }
+    }
+  }
+
+  @override
   Future<Sermon?> getSermonById(String sermonId) async {
     try {
-      final sermonDto = await remoteDataSource.fetchSermonById(sermonId);
-      if (sermonDto != null) {
-        return sermonDto.toDomain();
-      }
-      await localDataSource.deleteSermon(sermonId);
-      return null;
+      return await _fetchAndCacheSermonById(sermonId);
     } on ApiError catch (error) {
       if (_isAuthoritativeSermonMiss(error)) {
         await localDataSource.deleteSermon(sermonId);
@@ -207,6 +232,26 @@ class CachedSermonsRepository implements SermonsRepository {
         return cachedDto.toDomain();
       }
       rethrow;
+    }
+  }
+
+  @override
+  Stream<Sermon?> watchSermonById(String sermonId) async* {
+    final cachedDto = await localDataSource.fetchSermonById(sermonId);
+    if (cachedDto != null) {
+      yield cachedDto.toDomain();
+    }
+    try {
+      yield await _fetchAndCacheSermonById(sermonId);
+    } on ApiError catch (error) {
+      if (_isAuthoritativeSermonMiss(error)) {
+        await localDataSource.deleteSermon(sermonId);
+        yield null;
+        return;
+      }
+      if (cachedDto == null) {
+        rethrow;
+      }
     }
   }
 
@@ -246,6 +291,32 @@ class CachedSermonsRepository implements SermonsRepository {
       }
       rethrow;
     }
+  }
+
+  Future<List<Sermon>> _fetchAndCacheSermons(SermonListRequest request) async {
+    final sermonDtos = await remoteDataSource.fetchSermons(request: request);
+    if (request.canRefreshCache) {
+      final canReconcileRange =
+          request.from != null &&
+          request.to != null &&
+          sermonDtos.length < request.limit;
+      await localDataSource.cacheSermons(
+        sermonDtos,
+        reconcileFrom: canReconcileRange ? request.from : null,
+        reconcileTo: canReconcileRange ? request.to : null,
+      );
+    }
+    return sermonDtos.map((sermon) => sermon.toDomain()).toList();
+  }
+
+  Future<Sermon?> _fetchAndCacheSermonById(String sermonId) async {
+    final sermonDto = await remoteDataSource.fetchSermonById(sermonId);
+    if (sermonDto != null) {
+      await localDataSource.cacheSermons([sermonDto]);
+      return sermonDto.toDomain();
+    }
+    await localDataSource.deleteSermon(sermonId);
+    return null;
   }
 }
 

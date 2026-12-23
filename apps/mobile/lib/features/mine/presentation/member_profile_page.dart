@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/filled_text_field.dart';
+import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../life/presentation/push_notifications_controller.dart';
 import '../../member_auth/data/member_session_repository.dart';
@@ -55,8 +57,27 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
         .maybeWhen(data: (session) => session, orElse: () => null);
     if (session == null) {
       return Scaffold(
-        appBar: SecondaryAppBar(title: l10n.memberProfileTitle),
-        body: Center(child: Text(l10n.memberOptionalSignInTitle)),
+        appBar: SecondaryAppBar(
+          title: l10n.memberProfileTitle,
+          onBack: _goBack,
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Md3ExpressiveEmptyCard(
+                icon: Icons.person_outline_rounded,
+                title: l10n.memberOptionalSignInTitle,
+                body: l10n.lifeTabMemberSignInBody,
+                actionLabel: l10n.memberSignInAction,
+                actionIcon: Icons.login_rounded,
+                onAction: () =>
+                    context.pushNamed(AppRouteNames.memberLoginEmail),
+              ),
+            ),
+          ),
+        ),
       );
     }
     _syncControllers(session.member);
@@ -67,7 +88,7 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
     return Scaffold(
       appBar: SecondaryAppBar(
         title: l10n.memberProfileTitle,
-        onBack: () => context.pop(),
+        onBack: _goBack,
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -75,7 +96,7 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
               tooltip: l10n.memberSignOutAction,
               onPressed: _isSaving || _isSigningOut
                   ? null
-                  : () => _logout(session),
+                  : () => _confirmLogout(session),
               icon: _isSigningOut
                   ? SizedBox(
                       width: 18,
@@ -91,86 +112,104 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
         children: [
           MemberProfileSummaryCard(member: member),
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                children: [
-                  AppFilledTextField(
-                    controller: _nameController,
-                    enabled: formEnabled,
-                    textInputAction: TextInputAction.next,
-                    hintText: l10n.memberNameLabel,
-                    prefixIcon: const Icon(Icons.person_outline),
-                  ),
-                  const SizedBox(height: 12),
-                  AppFilledTextField(
-                    controller: _phoneController,
-                    enabled: formEnabled,
-                    keyboardType: TextInputType.phone,
-                    textInputAction: TextInputAction.next,
-                    hintText: l10n.memberPhoneLabel,
-                    prefixIcon: const Icon(Icons.phone_outlined),
-                  ),
-                  const SizedBox(height: 12),
-                  AppFilledTextField(
-                    controller: _addressController,
-                    enabled: formEnabled,
-                    textInputAction: TextInputAction.next,
-                    hintText: l10n.memberAddressLabel,
-                    prefixIcon: const Icon(Icons.home_outlined),
-                  ),
-                  const SizedBox(height: 12),
-                  MemberProfileYearFields(
-                    faithYearController: _faithYearController,
-                    baptizedYearController: _baptizedYearController,
-                    enabled: formEnabled,
-                  ),
-                  const SizedBox(height: 12),
-                  AppFilledTextField(
-                    controller: _joinedChurchController,
-                    enabled: formEnabled,
-                    keyboardType: TextInputType.datetime,
-                    textInputAction: TextInputAction.next,
-                    hintText: l10n.memberJoinedChurchAtLabel,
-                    helperText: 'YYYY-MM-DD',
-                    prefixIcon: const Icon(Icons.event_outlined),
-                  ),
-                  const SizedBox(height: 12),
-                  AppFilledTextField(
-                    controller: _emergencyNameController,
-                    enabled: formEnabled,
-                    textInputAction: TextInputAction.next,
-                    hintText: l10n.memberEmergencyContactNameLabel,
-                    prefixIcon: const Icon(Icons.contact_emergency_outlined),
-                  ),
-                  const SizedBox(height: 12),
-                  AppFilledTextField(
-                    controller: _emergencyPhoneController,
-                    enabled: formEnabled,
-                    keyboardType: TextInputType.phone,
-                    hintText: l10n.memberEmergencyContactPhoneLabel,
-                    prefixIcon: const Icon(Icons.phone_in_talk_outlined),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      _error!,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.error,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+          const SizedBox(height: 14),
+          Md3ExpressiveSegmentedRow(
+            index: 0,
+            totalCount: 3,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                AppFilledTextField(
+                  controller: _nameController,
+                  enabled: formEnabled,
+                  textInputAction: TextInputAction.next,
+                  hintText: l10n.memberNameLabel,
+                  prefixIcon: const Icon(Icons.person_outline),
+                ),
+                const SizedBox(height: 12),
+                AppFilledTextField(
+                  controller: _phoneController,
+                  enabled: formEnabled,
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.next,
+                  hintText: l10n.memberPhoneLabel,
+                  prefixIcon: const Icon(Icons.phone_outlined),
+                ),
+                const SizedBox(height: 12),
+                AppFilledTextField(
+                  controller: _addressController,
+                  enabled: formEnabled,
+                  textInputAction: TextInputAction.next,
+                  hintText: l10n.memberAddressLabel,
+                  prefixIcon: const Icon(Icons.home_outlined),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Md3ExpressiveTokens.seamGap),
+          Md3ExpressiveSegmentedRow(
+            index: 1,
+            totalCount: 3,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                MemberProfileYearFields(
+                  faithYearController: _faithYearController,
+                  baptizedYearController: _baptizedYearController,
+                  enabled: formEnabled,
+                ),
+                const SizedBox(height: 12),
+                AppFilledTextField(
+                  controller: _joinedChurchController,
+                  enabled: formEnabled,
+                  keyboardType: TextInputType.datetime,
+                  textInputAction: TextInputAction.next,
+                  hintText: l10n.memberJoinedChurchAtLabel,
+                  helperText: 'YYYY-MM-DD',
+                  prefixIcon: const Icon(Icons.event_outlined),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: Md3ExpressiveTokens.seamGap),
+          Md3ExpressiveSegmentedRow(
+            index: 2,
+            totalCount: 3,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                AppFilledTextField(
+                  controller: _emergencyNameController,
+                  enabled: formEnabled,
+                  textInputAction: TextInputAction.next,
+                  hintText: l10n.memberEmergencyContactNameLabel,
+                  prefixIcon: const Icon(Icons.contact_emergency_outlined),
+                ),
+                const SizedBox(height: 12),
+                AppFilledTextField(
+                  controller: _emergencyPhoneController,
+                  enabled: formEnabled,
+                  keyboardType: TextInputType.phone,
+                  hintText: l10n.memberEmergencyContactPhoneLabel,
+                  prefixIcon: const Icon(Icons.phone_in_talk_outlined),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    _error!,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colorScheme.error,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           AppButton(
             label: l10n.memberProfileSaveAction,
             icon: Icons.save_outlined,
@@ -252,6 +291,30 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
     }
   }
 
+  Future<void> _confirmLogout(MemberSession session) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.memberSignOutAction),
+        content: Text(session.member.email),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.memberSignOutAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed ?? false) {
+      await _logout(session);
+    }
+  }
+
   Future<void> _logout(MemberSession session) async {
     final requestError = AppLocalizations.of(context)!
         .memberProfileRequestError;
@@ -291,6 +354,14 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
     } catch (_) {
       // Sign-out must not be blocked by a notification registration failure.
     }
+  }
+
+  void _goBack() {
+    if (context.canPop()) {
+      context.pop();
+      return;
+    }
+    context.goNamed(AppRouteNames.mine);
   }
 }
 

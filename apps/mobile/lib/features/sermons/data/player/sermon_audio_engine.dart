@@ -4,6 +4,7 @@ import 'package:just_audio/just_audio.dart';
 
 import '../../../../core/media/app_media_session.dart';
 import '../../domain/sermon.dart';
+import '../local/sermon_audio_cache_manager.dart';
 
 const _defaultSermonArtworkAssetUri =
     'asset:///assets/sermons/default_sermon_artwork.png';
@@ -18,6 +19,10 @@ class SermonAudioEngineState {
   final bool isPlaying;
   final bool isBuffering;
   final bool isCompleted;
+}
+
+abstract class SermonVolumeControllable {
+  Future<void> setVolume(double volume);
 }
 
 abstract class SermonAudioEngine {
@@ -43,11 +48,16 @@ abstract class SermonAudioEngine {
 }
 
 class JustAudioSermonAudioEngine
-    implements SermonAudioEngine, AppMediaSessionDelegate {
+    implements
+        SermonAudioEngine,
+        SermonVolumeControllable,
+        AppMediaSessionDelegate {
   JustAudioSermonAudioEngine({
     AudioPlayer? player,
     AppMediaSession? mediaSession,
+    SermonAudioCacheManager? audioCacheManager,
   }) : _mediaSession = mediaSession,
+       _audioCacheManager = audioCacheManager,
        _player =
            player ??
            AudioPlayer(
@@ -58,6 +68,7 @@ class JustAudioSermonAudioEngine
 
   final AudioPlayer _player;
   final AppMediaSession? _mediaSession;
+  final SermonAudioCacheManager? _audioCacheManager;
   Sermon? _sermon;
   double _speed = 1;
 
@@ -86,13 +97,25 @@ class JustAudioSermonAudioEngine
 
     await _configureAudioSession();
     await setSpeed(speed);
-    return _player.setAudioSource(AudioSource.uri(Uri.parse(audioUrl)));
+    final localFile = await _audioCacheManager?.resolveLocalFile(
+      sermon.id,
+      expectedUrl: audioUrl,
+    );
+    final source = localFile != null
+        ? AudioSource.file(localFile.path)
+        : AudioSource.uri(Uri.parse(audioUrl));
+    return _player.setAudioSource(source);
   }
 
   @override
   Future<void> setSpeed(double speed) {
     _speed = speed;
     return _player.setSpeed(speed);
+  }
+
+  @override
+  Future<void> setVolume(double volume) {
+    return _player.setVolume(volume.clamp(0.0, 1.0));
   }
 
   @override

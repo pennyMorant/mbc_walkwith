@@ -6,13 +6,15 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
-import '../data/sermon_progress_repository.dart';
+import '../data/player/sermon_player_session_provider.dart';
+import '../data/sermon_progress_models.dart';
 import '../data/sermons_repository.dart';
 import '../domain/sermon.dart';
-import 'widgets/sermon_error_view.dart';
 import 'widgets/sermon_detail_cards.dart';
 import 'widgets/sermon_discussion_guide_section.dart';
+import 'widgets/sermon_error_view.dart';
 import 'widgets/sermon_loading_view.dart';
 import 'widgets/sermon_outline_list.dart';
 import 'widgets/sermon_player_panel.dart';
@@ -29,14 +31,6 @@ class SermonDetailPage extends ConsumerStatefulWidget {
 }
 
 class _SermonDetailPageState extends ConsumerState<SermonDetailPage> {
-  double _speed = 1;
-
-  @override
-  void initState() {
-    super.initState();
-    _speed = ref.read(sermonProgressRepositoryProvider).savedSpeed();
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -58,7 +52,6 @@ class _SermonDetailPageState extends ConsumerState<SermonDetailPage> {
           }
           return _SermonDetailContent(
             sermon: sermon,
-            speed: _speed,
             onSpeedPressed: () => _showSpeedSheet(context),
             onReferenceSelected: _openReference,
           );
@@ -68,10 +61,7 @@ class _SermonDetailPageState extends ConsumerState<SermonDetailPage> {
   }
 
   void _setSpeed(double nextSpeed) {
-    setState(() {
-      _speed = nextSpeed;
-    });
-    unawaited(ref.read(sermonProgressRepositoryProvider).saveSpeed(nextSpeed));
+    unawaited(ref.read(sermonPlayerSessionProvider).setSpeed(nextSpeed));
   }
 
   void _openReference(SermonReference reference) {
@@ -87,6 +77,7 @@ class _SermonDetailPageState extends ConsumerState<SermonDetailPage> {
 
   void _showSpeedSheet(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final currentSpeed = ref.read(sermonPlayerSessionProvider).speed;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -99,18 +90,19 @@ class _SermonDetailPageState extends ConsumerState<SermonDetailPage> {
             children: [
               Text(
                 l10n.sermonPlaybackSpeedTitle,
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w800),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 14),
               Wrap(
                 spacing: 10,
                 runSpacing: 10,
                 children: [
-                  for (final speed in const [1.0, 1.25, 1.5, 2.0])
+                  for (final speed in SermonProgressThresholds.allowedSpeeds)
                     ChoiceChip(
                       label: Text(_speedLabel(speed)),
-                      selected: _speed == speed,
+                      selected: currentSpeed == speed,
                       onSelected: (_) {
                         _setSpeed(speed);
                         Navigator.of(context).pop();
@@ -137,13 +129,11 @@ class _SermonDetailPageState extends ConsumerState<SermonDetailPage> {
 class _SermonDetailContent extends StatefulWidget {
   const _SermonDetailContent({
     required this.sermon,
-    required this.speed,
     required this.onSpeedPressed,
     required this.onReferenceSelected,
   });
 
   final Sermon sermon;
-  final double speed;
   final VoidCallback onSpeedPressed;
   final ValueChanged<SermonReference> onReferenceSelected;
 
@@ -167,17 +157,21 @@ class _SermonDetailContentState extends State<_SermonDetailContent> {
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-            child: SermonHeaderCard(sermon: widget.sermon),
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-            child: SermonPlayerPanel(
-              sermon: widget.sermon,
-              speed: widget.speed,
-              onSpeedPressed: widget.onSpeedPressed,
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SermonHeaderCard(
+                  sermon: widget.sermon,
+                  borderRadius: Md3ExpressiveTokens.segmentedRadius(0, 2),
+                ),
+                const SizedBox(height: Md3ExpressiveTokens.seamGap),
+                SermonPlayerPanel(
+                  sermon: widget.sermon,
+                  onSpeedPressed: widget.onSpeedPressed,
+                  borderRadius: Md3ExpressiveTokens.segmentedRadius(1, 2),
+                ),
+              ],
             ),
           ),
         ),
@@ -185,12 +179,23 @@ class _SermonDetailContentState extends State<_SermonDetailContent> {
           child: SermonDiscussionGuideSection(sermonId: widget.sermon.id),
         ),
         if (sections.length > 1 && effectiveSection != null)
-          SliverToBoxAdapter(
-            child: _SermonSectionSelector(
-              sections: sections,
-              selectedSection: effectiveSection,
-              onChanged: (section) =>
-                  setState(() => _selectedSection = section),
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: Md3ExpressiveStickyHeaderDelegate(
+              height:
+                  62 +
+                  (MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4) -
+                          1.0) *
+                      18,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
+                child: _SermonSectionSelector(
+                  sections: sections,
+                  selectedSection: effectiveSection,
+                  onChanged: (section) =>
+                      setState(() => _selectedSection = section),
+                ),
+              ),
             ),
           ),
         if (effectiveSection != null)
@@ -256,25 +261,17 @@ class _SermonSectionSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-      child: SegmentedButton<_SermonDetailSection>(
-        segments: [
-          for (final section in sections)
-            ButtonSegment<_SermonDetailSection>(
-              value: section,
-              label: Text(_sectionLabel(context, section)),
-              icon: Icon(_sectionIcon(section)),
-            ),
-        ],
-        selected: {selectedSection},
-        showSelectedIcon: false,
-        onSelectionChanged: (selection) {
-          if (selection.isNotEmpty) {
-            onChanged(selection.first);
-          }
-        },
-      ),
+    return Md3ExpressiveBentoTabBar<_SermonDetailSection>(
+      selectedValue: selectedSection,
+      onChanged: onChanged,
+      items: [
+        for (final section in sections)
+          Md3ExpressiveBentoTabItem<_SermonDetailSection>(
+            value: section,
+            label: _sectionLabel(context, section),
+            icon: _sectionIcon(section),
+          ),
+      ],
     );
   }
 
