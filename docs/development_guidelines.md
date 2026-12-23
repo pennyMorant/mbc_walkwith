@@ -768,50 +768,10 @@ If the product later needs offline prayer notes or sensitive pastoral notes, add
 
 ### 6.1 Initial Local Tables
 
+Bible text is not stored in Drift; it ships as read-only content packs (see
+Bible content packs below).
+
 ```text
-local_bible_books
-  id text primary key
-  testament text
-  category text
-  name_zh text
-  name_zh_hant text
-  name_en text
-  abbreviation_zh text
-  abbreviation_zh_hant text
-  abbreviation_en text
-  chapter_count integer
-  sort_order integer
-  updated_at text
-
-local_bible_translations
-  id text primary key
-  locale_code text
-  name text
-  abbreviation text
-  copyright_status text
-  source_url text
-  updated_at text
-
-local_bible_verses (legacy verse metadata; reader text uses local_bible_verse_texts)
-  id text primary key
-  book_id text
-  chapter integer
-  verse integer
-  text_zh text
-  text_en text nullable
-  has_lexicon integer
-  updated_at text
-
-local_bible_verse_texts
-  id text primary key
-  version_id text
-  verse_id text
-  book_id text
-  chapter integer
-  verse integer
-  text text
-  updated_at text
-
 local_sermons
   id text primary key
   title text
@@ -1154,25 +1114,24 @@ Bible translation:
   Chinese Union Version, ESV, etc.
 ```
 
-Bible content seed:
+Bible content packs:
 
-- Canonical Bible source artifacts live in `packages/bible_content/sources/<version>/normalized/`.
-- Mobile runtime assets are copied under `apps/mobile/assets/bible/<version>/`.
-- The Flutter app imports the packaged seed into Drift on first use through `BibleSeedImporter`.
-- Runtime seeding is split by responsibility: `local_bible_books` and `local_bible_translations` are seeded first, while `local_bible_verse_texts` is seeded lazily by the active `translationId`. First app open must not import every packaged Bible version.
-- Do not hand-edit packaged Bible assets. Regenerate them from `packages/bible_content/tools/`.
+- Canonical Bible source artifacts live in `packages/bible_content/sources/<version>/`.
+- `packages/bible_content/tools/build_packs.py` compiles them into read-only
+  SQLite packs under `apps/mobile/assets/bible_packs/` with a `manifest.json`.
+  Do not hand-edit packs; regenerate them.
+- `ContentPackManager` installs one pack per translation on first use and opens
+  it read-only. First app open must not install every pack.
 - Use compact stable IDs from the normalized pipeline, for example `rom`, `rom.8`, and `rom.8.28`.
 - Sermon references, study notes, highlights, bookmarks, AI explanation records, and backend APIs must use the same IDs.
-- Translation language is data, not UI locale. The current seed stores translation metadata in `local_bible_translations` and verse text in `local_bible_verse_texts`.
-- Current packaged public-domain Bible translations:
-  - `web`: World English Bible, locale `en`.
-  - `cuvs`: Chinese Union Version, Simplified, locale `zh-Hans`.
-  - `cuvt`: Chinese Union Version, Traditional, locale `zh-Hant`.
+- Translation language is data, not UI locale; it comes from the pack manifest.
+- Current packaged public-domain packs: `web` (`en`), `cuvs` (`zh-Hans`),
+  `cuvt` (`zh-Hant`), and `hebwlc` (Westminster Leningrad Codex, `hbo`,
+  Old Testament only, right-to-left).
 - Current runtime mapping:
   - non-Chinese app locale -> `web`.
   - `zh-Hans` or generic mainland-style Chinese -> `cuvs`.
   - `zh-Hant`, `zh-TW`, `zh-HK`, or `zh-MO` -> `cuvt`.
-- Store per-translation verse text in `local_bible_verse_texts`; keep stable verse IDs such as `rom.8.28` independent from translation.
 
 Bible knowledge seed:
 

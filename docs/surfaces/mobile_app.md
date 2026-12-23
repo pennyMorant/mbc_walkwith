@@ -59,6 +59,10 @@ screen/widget
 | `/sermons` | `sermons` | `SermonsTab` | Sermons repository, monthly period selector, and public sermon API |
 | `/sermons/:sermonId` | `sermonDetail` | `SermonDetailPage` | Sermons repository, native audio playback, sermon AI study API |
 | `/life` | `life` | `LifeTab` | Life repository, newcomer repository, weekly/monthly period selector, and member/public life API |
+| `/life/groups` | `lifeGroups` | `LifeGroupsPage` | Group repository, Life post list, optional member session |
+| `/life/courses` | `lifeCourses` | `LifeCoursesPage` | Course repository, Life post list, optional member session |
+| `/life/serving` | `lifeServing` | `LifeServingPage` | Serving repository, Life post list, member session |
+| `/life/prayer` | `lifePrayer` | `LifePrayerPage` | Prayer repository (public and member requests), care requests, member session |
 | `/life/posts/:postId` | `lifePostDetail` | `LifePostDetailPage` | Life repository, event registration intents, member session |
 | `/life/groups/:groupId` | `groupDetail` | `GroupDetailPage` | Group repository, optional member identity, apply/withdraw intent |
 | `/life/courses/:courseId` | `courseDetail` | `CourseDetailPage` | Course repository, optional member identity, enrollment intent |
@@ -73,6 +77,8 @@ screen/widget
 | `/mine/event-registrations` | `myEventRegistrations` | `MyEventRegistrationsPage` | Member Life repository and backend-owned registration summaries |
 | `/mine/serving` | `myServing` | `MyServingPage` | Serving repository, canonical assignment and availability collections |
 | `/mine/serving/:assignmentId` | `servingDetail` | `ServingAssignmentDetailPage` | Serving repository, confirm/leave/check-in intents and canonical check-in state |
+| `/mine/settings` | `mineSettings` | `MineSettingsPage` | Theme and text-scale preferences, reader assist settings, push notification controller, sermon audio cache manager |
+| `/mine/about` | `mineAbout` | `MineAboutPage` | External link service |
 | `/mine` | `mine` | `MineTab` | Member session repository, discipleship repository, preference card, system notification permission, giving entry, and About card |
 
 Surface rule:

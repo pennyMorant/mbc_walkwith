@@ -116,10 +116,6 @@ Sensitive exceptions require explicit design review and encryption.
 Initial Drift tables:
 
 ```text
-local_bible_books
-local_bible_translations
-local_bible_verses
-local_bible_verse_texts
 local_sermons
 local_sermon_outlines
 local_sermon_topics
@@ -318,16 +314,27 @@ JSONB values are parsed through the complete shared guide schema when read.
 Malformed persisted structures are data-integrity failures; repositories must
 not filter invalid entries or substitute empty arrays/objects.
 
-Bible seed rule:
+Bible content pack rule:
 
-- Source artifacts live under `packages/bible_content/sources/<version>/normalized/`.
-- Mobile packaged assets live under `apps/mobile/assets/bible/<version>/`.
-- The Flutter app imports seed assets into Drift with `BibleSeedImporter` and tracks the imported seed version in `SharedPreferences`.
-- Import Bible seed data in two stages: book and translation metadata first, then verse text lazily per `translationId` when the reader or search needs it. Do not import every packaged Bible version during first app open.
-- Current packaged public-domain translations are WEB (`web`), Chinese Union Version Simplified (`cuvs`), and Chinese Union Version Traditional (`cuvt`).
-- Store canonical book metadata in `local_bible_books`, translation metadata in `local_bible_translations`, and per-translation verse text in `local_bible_verse_texts`.
-- Keep stable IDs translation-independent: `bookId = rom`, `chapterId = rom.8`, `verseId = rom.8.28`.
-- `local_bible_verses` is retained for compatibility and future lexicon-related verse metadata; new reader text should query `local_bible_verse_texts`.
+- Canonical Bible source artifacts live in `packages/bible_content/sources/<version>/`
+  with `metadata.json`, `licenses/`, the raw archive, and `normalized/` output.
+- `packages/bible_content/tools/build_packs.py` compiles normalized sources into
+  read-only SQLite content packs: `apps/mobile/assets/bible_packs/<packId>.db.gz`
+  plus `manifest.json` (pack id, locale, scope, text direction, capabilities,
+  SHA-256, and source URL). Do not hand-edit packs; rebuild them.
+- `ContentPackManager` (`apps/mobile/lib/core/content_packs/`) installs a pack on
+  first use by decompressing the bundled asset into the application support
+  directory, then opens it read-only through a small connection pool. Packs are
+  installed per translation on demand; first app open must not install every pack.
+- Bible text is no longer seeded into Drift. Drift schema 18 drops the legacy
+  `local_bible_*` tables; reading progress, notes, highlights, and bookmarks stay
+  in Drift and reference stable verse IDs.
+- Keep stable IDs translation-independent: `bookId = rom`, `chapterId = rom.8`,
+  `verseId = rom.8.28`.
+- Current packaged public-domain packs: `web` (World English Bible, `en`),
+  `cuvs` (Chinese Union Version Simplified, `zh-Hans`), `cuvt` (Chinese Union
+  Version Traditional, `zh-Hant`), and `hebwlc` (Westminster Leningrad Codex,
+  `hbo`, Old Testament only, right-to-left, read-only original-language text).
 
 ## 7. Migrations
 
@@ -356,8 +363,6 @@ Backend:
 Important local indexes:
 
 ```text
-local_bible_verses(book_id, chapter)
-local_bible_verse_texts(version_id, book_id, chapter)
 local_sermon_references(verse_id)
 local_sermon_outlines(sermon_id, sort)
 local_sermon_topics(topic)
