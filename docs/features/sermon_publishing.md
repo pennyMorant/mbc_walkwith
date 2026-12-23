@@ -215,7 +215,9 @@ Sermon progress service 负责：
 底层 capability 错误必须在 feature 边界被解释：
 
 - object storage 的 `object_not_found` 对 App / Admin surface 表达为 `media_missing`。
-- object storage 的 `object_upload_failed` 对讲道上传链路表达为 `upload_failed`。
+- object storage 的 `object_upload_failed` 对讲道上传链路表达为 `upload_failed`，
+  并保留其状态：文件本身被拒（类型不支持、空文件）是 400 `validation_error`，
+  不重试；磁盘或对象存储写入失败是 503 `external_dependency_failed`，可重试。
 - 本地 media processing 的 provider 错误只属于本地工作站诊断；后端 API
   不暴露 sermon processing provider、timeout 或 retry contract。
 

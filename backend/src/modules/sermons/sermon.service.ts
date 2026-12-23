@@ -14,7 +14,7 @@ import { isAppError } from "../../shared/http/app-error.js";
 import {
   publishedSermonAssetLocked,
   sermonStateChanged,
-  uploadFailed
+  uploadFailedInStorage
 } from "./sermon-errors.js";
 import {
   assertSermonMutationAllowed,
@@ -173,7 +173,7 @@ export class SermonService {
       })
       .catch((error: unknown) => {
         if (isAppError(error) && error.code === "object_upload_failed") {
-          throw uploadFailed(id, error.message);
+          throw uploadFailedInStorage(id, error);
         }
         throw error;
       });

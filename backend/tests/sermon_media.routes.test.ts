@@ -1,3 +1,6 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   deletedResponseSchema,
   publicSermonSchema,
@@ -5,8 +8,9 @@ import {
 } from "@mbc/api-contracts";
 import { describe, expect, it } from "vitest";
 
+import { buildApp } from "../src/app.js";
 import { expectResponseData } from "./contract_assertions.js";
-import { buildTestApp, login } from "./route_test_harness.js";
+import { buildTestApp, login, testConfig } from "./route_test_harness.js";
 
 describe("sermon media routes", () => {
   it("publishes church-recorded sermons with uploaded manuscript and audio", async () => {
@@ -269,6 +273,41 @@ describe("sermon media routes", () => {
       nextAction: "refresh"
     });
     await harness.close();
+  });
+
+  it("answers an audio upload the store cannot write with a retryable 503", async () => {
+    const mediaUploadDir = await mkdtemp(join(tmpdir(), "mbc-routes-media-"));
+    // A file where the audio folder should be makes every write fail.
+    await writeFile(join(mediaUploadDir, "sermon-audio"), "not a folder");
+    const app = await buildApp({ ...testConfig, mediaUploadDir });
+    try {
+      const { accessToken } = await login(app);
+      const response = await app.inject({
+        method: "POST",
+        url: "/v1/admin/sermons/sermon-romans-hope/audio",
+        headers: {
+          authorization: `Bearer ${accessToken}`,
+          "content-type": "audio/mpeg",
+          "x-file-name": "romans-hope.mp3",
+          "x-sermon-revision": "0"
+        },
+        payload: Buffer.from("demo audio bytes")
+      });
+
+      expect(response.statusCode).toBe(503);
+      expect(response.json().error).toMatchObject({
+        code: "upload_failed",
+        category: "external_dependency_failed",
+        retryable: true,
+        nextAction: "retry",
+        evidence: { sermonId: "sermon-romans-hope" },
+        details: {}
+      });
+      expect(response.body).not.toContain(mediaUploadDir);
+    } finally {
+      await app.close();
+      await rm(mediaUploadDir, { recursive: true, force: true });
+    }
   });
 
   it("imports reviewed local sermon packages instead of server transcription jobs", async () => {

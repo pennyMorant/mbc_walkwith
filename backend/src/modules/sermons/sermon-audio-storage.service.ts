@@ -80,9 +80,17 @@ export class SermonAudioStorageService implements SermonAudioStorageDriver {
     return new SermonAudioStorageService(new LocalSermonAudioStorageDriver(config));
   }
 
-  saveAudio(input: SaveAudioInput): Promise<StoredSermonAudio> {
+  async saveAudio(input: SaveAudioInput): Promise<StoredSermonAudio> {
     validateAudioInput(input);
-    return this.driver.saveAudio(normalizeAudioInput(input));
+    try {
+      return await this.driver.saveAudio(normalizeAudioInput(input));
+    } catch (error) {
+      // The file was accepted; the disk or object store failed to keep it.
+      if (isAppError(error)) {
+        throw error;
+      }
+      throw objectUploadFailed(input.sermonId, error);
+    }
   }
 
   async deleteAudio(storagePath: string | null | undefined): Promise<void> {
@@ -135,11 +143,7 @@ class LocalSermonAudioStorageDriver implements SermonAudioStorageDriver {
       input.mimeType
     )}`;
     const storagePath = join(this.uploadDir, storedFileName);
-    try {
-      await writeFile(storagePath, input.buffer);
-    } catch (error) {
-      throw objectUploadFailed(input.sermonId, "Audio upload failed.", error);
-    }
+    await writeFile(storagePath, input.buffer);
 
     return {
       storagePath: `local:${storagePath}`,
@@ -228,19 +232,15 @@ class S3SermonAudioStorageDriver implements SermonAudioStorageDriver {
       input.fileName,
       input.mimeType
     )}`;
-    try {
-      await this.client.send(
-        new PutObjectCommand({
-          Bucket: this.bucket,
-          Key: key,
-          Body: input.buffer,
-          ContentType: input.mimeType,
-          ContentLength: input.buffer.length
-        })
-      );
-    } catch (error) {
-      throw objectUploadFailed(input.sermonId, "Audio upload failed.", error);
-    }
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: input.buffer,
+        ContentType: input.mimeType,
+        ContentLength: input.buffer.length
+      })
+    );
 
     return {
       storagePath: `s3:${this.bucket}:${key}`,
@@ -325,12 +325,12 @@ class S3SermonAudioStorageDriver implements SermonAudioStorageDriver {
 function validateAudioInput(input: SaveAudioInput) {
   const mimeType = input.mimeType.split(";")[0]?.trim() ?? "";
   if (!allowedAudioMimeTypes.has(mimeType)) {
-    throw objectUploadFailed(input.sermonId, "Unsupported audio file type.", {
+    throw objectUploadRejected(input.sermonId, "Unsupported audio file type.", {
       mimeType: input.mimeType
     });
   }
   if (input.buffer.length === 0) {
-    throw objectUploadFailed(input.sermonId, "Audio file is empty.");
+    throw objectUploadRejected(input.sermonId, "Audio file is empty.");
   }
 }
 
@@ -351,10 +351,11 @@ function objectNotFound(
   });
 }
 
-function objectUploadFailed(
+// The uploaded file itself is unusable: the request has to change.
+function objectUploadRejected(
   sermonId: string,
   message: string,
-  errorOrDetails?: unknown
+  details: Record<string, unknown> = {}
 ) {
   return appError({
     code: "object_upload_failed",
@@ -366,12 +367,24 @@ function objectUploadFailed(
     retryable: false,
     evidence: { sermonId },
     nextAction: "review_request",
-    details:
-      errorOrDetails instanceof Error
-        ? { message: errorOrDetails.message }
-        : typeof errorOrDetails === "object" && errorOrDetails !== null
-          ? (errorOrDetails as Record<string, unknown>)
-          : {}
+    details
+  });
+}
+
+// The disk or object store failed to write an accepted file: retry later.
+// The driver's error text stays in `details`, which only reaches the log.
+function objectUploadFailed(sermonId: string, error: unknown) {
+  return appError({
+    code: "object_upload_failed",
+    category: "external_dependency_failed",
+    sourceLayer: "capability",
+    statusCode: 503,
+    message: "Audio upload failed.",
+    recoverable: true,
+    retryable: true,
+    evidence: { sermonId },
+    nextAction: "retry",
+    details: error instanceof Error ? { message: error.message } : {}
   });
 }
 

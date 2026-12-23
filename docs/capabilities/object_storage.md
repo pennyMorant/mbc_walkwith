@@ -70,7 +70,9 @@ R2 object key；开发和自动化测试可以使用本地 driver，但生产启
 ## Errors
 
 - `object_not_found`
-- `object_upload_failed`
+- `object_upload_failed`: 503 `external_dependency_failed` (retryable) when the
+  disk or object store fails to write an accepted file; 400 `validation_error`
+  when the file itself is rejected (unsupported type, empty)
 - `object_download_expired`
 - `object_checksum_mismatch`
 - `object_permission_denied`

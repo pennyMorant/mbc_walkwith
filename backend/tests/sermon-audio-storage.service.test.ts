@@ -97,10 +97,82 @@ describe("SermonAudioStorageService", () => {
       code: "object_upload_failed",
       category: "validation_error",
       sourceLayer: "capability",
+      statusCode: 400,
       recoverable: true,
       retryable: false,
       nextAction: "review_request"
     });
+    await expect(
+      storage.saveAudio({
+        sermonId: "sermon-1",
+        buffer: Buffer.alloc(0),
+        fileName: "sermon.mp3",
+        mimeType: "audio/mpeg"
+      })
+    ).rejects.toMatchObject({
+      code: "object_upload_failed",
+      category: "validation_error",
+      statusCode: 400,
+      retryable: false
+    });
+  });
+
+  it("reports a store that fails to write an accepted file as a retryable 503", async () => {
+    const storage = new SermonAudioStorageService({
+      async saveAudio() {
+        throw new Error("SlowDown: please reduce your request rate");
+      },
+      async deleteAudio() {},
+      async readAudio() {
+        throw new Error("driver should not be called");
+      }
+    });
+
+    await expect(
+      storage.saveAudio({
+        sermonId: "sermon-1",
+        buffer: Buffer.from("audio"),
+        fileName: "sermon.mp3",
+        mimeType: "audio/mpeg"
+      })
+    ).rejects.toMatchObject({
+      code: "object_upload_failed",
+      category: "external_dependency_failed",
+      sourceLayer: "capability",
+      statusCode: 503,
+      recoverable: true,
+      retryable: true,
+      nextAction: "retry",
+      evidence: { sermonId: "sermon-1" }
+    });
+  });
+
+  it("reports a local disk write failure as a retryable 503", async () => {
+    const mediaUploadDir = await mkdtemp(join(tmpdir(), "mbc-sermon-media-"));
+    // A file where the audio folder should be makes every write fail.
+    await writeFile(join(mediaUploadDir, "sermon-audio"), "not a folder");
+    const storage = SermonAudioStorageService.fromConfig({
+      ...testConfig,
+      mediaUploadDir
+    });
+
+    try {
+      await expect(
+        storage.saveAudio({
+          sermonId: "sermon-1",
+          buffer: Buffer.from("audio"),
+          fileName: "sermon.mp3",
+          mimeType: "audio/mpeg"
+        })
+      ).rejects.toMatchObject({
+        code: "object_upload_failed",
+        category: "external_dependency_failed",
+        statusCode: 503,
+        retryable: true
+      });
+    } finally {
+      await rm(mediaUploadDir, { recursive: true, force: true });
+    }
   });
 
   it("wraps provider deletion failures as retryable capability errors", async () => {

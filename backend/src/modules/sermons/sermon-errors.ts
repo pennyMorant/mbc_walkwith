@@ -1,4 +1,4 @@
-import { appError } from "../../shared/http/app-error.js";
+import { type AppError, appError } from "../../shared/http/app-error.js";
 
 export function sermonNotFound(sermonId: string) {
   return appError({
@@ -39,6 +39,26 @@ export function uploadFailed(sermonId: string, message: string) {
     retryable: false,
     evidence: { sermonId },
     nextAction: "review_request"
+  });
+}
+
+/**
+ * The sermon upload chain's name for object storage's `object_upload_failed`.
+ * It keeps the storage error's status and recovery: a rejected file stays a
+ * 400 to fix, a failing store stays a retryable 503.
+ */
+export function uploadFailedInStorage(sermonId: string, error: AppError) {
+  return appError({
+    code: "upload_failed",
+    category: error.category,
+    sourceLayer: "capability",
+    statusCode: error.statusCode,
+    message: error.message,
+    recoverable: true,
+    retryable: error.retryable,
+    evidence: { sermonId },
+    nextAction: error.nextAction,
+    details: error.details
   });
 }
 

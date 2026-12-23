@@ -163,6 +163,50 @@ describe("SermonService", () => {
     expect(await repository.getAudioRecord(sermon.id)).toBeNull();
   });
 
+  it("keeps a failing store a retryable upload_failed and a bad file a 400", async () => {
+    const repository = new InMemorySermonRepository();
+    const sermon = await repository.createDraft({
+      title: "Store outage",
+      speaker: "Pastor",
+      sermonDate: "2026-07-12"
+    });
+    const storage = new SermonAudioStorageService({
+      saveAudio: () => Promise.reject(new Error("ECONNRESET")),
+      deleteAudio: () => Promise.resolve(),
+      readAudio: () => Promise.reject(new Error("not used"))
+    });
+    const service = new SermonService(
+      repository,
+      storage,
+      cleanupServiceFor(storage)
+    );
+
+    await expect(
+      service.attachAudio(sermon.id, audioUpload("outage.mp3"), mutationContext(sermon))
+    ).rejects.toMatchObject({
+      code: "upload_failed",
+      category: "external_dependency_failed",
+      statusCode: 503,
+      retryable: true,
+      nextAction: "retry",
+      evidence: { sermonId: sermon.id }
+    });
+    await expect(
+      service.attachAudio(
+        sermon.id,
+        { ...audioUpload("notes.txt"), mimeType: "text/plain" },
+        mutationContext(sermon)
+      )
+    ).rejects.toMatchObject({
+      code: "upload_failed",
+      category: "validation_error",
+      statusCode: 400,
+      retryable: false,
+      nextAction: "review_request"
+    });
+    expect(await repository.getAudioRecord(sermon.id)).toBeNull();
+  });
+
   it("rechecks published-content permission after a concurrent publish", async () => {
     const repository = new PublishBeforeUpdateSermonRepository();
     const sermon = await repository.createDraft({
