@@ -148,8 +148,9 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   (`apps/mobile/lib/features/study/application/current_bible_translation_provider.dart`),
   which picks from the packs the manifest lists
   (`StudyRepository.listBibleTranslations`, `bibleTranslationsProvider`) by
-  `BibleTranslation.forAppLocale`: a full, non-reference pack in the App's
-  language (Chinese by script), otherwise English. Its name, abbreviation,
+  `BibleTranslation.forContentLocale` over `contentLocaleFor`: a full,
+  non-reference pack in the App's content locale (Chinese by the script
+  `contentLocaleFor` resolves), otherwise English. Its name, abbreviation,
   language and direction come from the pack descriptor, so a Spanish App
   reads WEB and is told so. The Study tab, reader, search and settings pass
   `Localizations.localeOf(context)`; none of them maps locales to

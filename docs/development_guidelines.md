@@ -1135,9 +1135,10 @@ Bible content packs:
   `cuvt` (`zh-Hant`), and `hebwlc` (Westminster Leningrad Codex, `hbo`,
   Old Testament only, right-to-left).
 - The App picks the translation from the packs in the manifest
-  (`BibleTranslation.forAppLocale`, exposed once as
-  `currentBibleTranslationProvider`): a full, readable pack in the App's
-  language (for Chinese, the matching script), otherwise the English pack.
+  (`BibleTranslation.forContentLocale` over `contentLocaleFor`, exposed once
+  as `currentBibleTranslationProvider`): a full, readable pack in the App's
+  content locale (for Chinese, the script `contentLocaleFor` resolves, the
+  same rule requests and AI answers use), otherwise the English pack.
   With the current packs:
   - `zh-Hans` or generic mainland-style Chinese -> `cuvs`.
   - `zh-Hant`, `zh-TW`, `zh-HK`, or `zh-MO` -> `cuvt`.

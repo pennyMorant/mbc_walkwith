@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/localization/app_content_locale.dart';
 import 'package:mbc_walkwith/features/mine/presentation/widgets/preference_system_section.dart';
 import 'package:mbc_walkwith/features/notifications/application/push_notifications_controller.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_translation.dart';
@@ -31,8 +32,8 @@ void main() {
             locale: testCase.locale,
             child: PreferenceLanguageControl(
               locale: testCase.locale,
-              translation: BibleTranslation.forAppLocale(
-                testCase.locale,
+              translation: BibleTranslation.forContentLocale(
+                contentLocaleFor(testCase.locale),
                 testBundledTranslations,
               ),
               onOpenSettings: () {},
@@ -55,8 +56,8 @@ void main() {
         locale: locale,
         child: PreferenceLanguageControl(
           locale: locale,
-          translation: BibleTranslation.forAppLocale(
-            locale,
+          translation: BibleTranslation.forContentLocale(
+            contentLocaleFor(locale),
             testBundledTranslations,
           ),
           onOpenSettings: () {},

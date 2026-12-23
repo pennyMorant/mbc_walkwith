@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import '../../../core/content_packs/content_pack_models.dart';
 
 /// A Bible translation the App ships as a content pack. Its id, names,
@@ -53,16 +51,16 @@ class BibleTranslation {
     );
   }
 
-  /// The translation a member using the App in [appLocale] reads, chosen
-  /// from the [installed] packs: one in the App's language (for Chinese, the
-  /// matching script), otherwise English. Reference-only and partial packs,
-  /// such as the Hebrew Old Testament, are never chosen. Null when no pack
-  /// fits.
+  /// The translation a member reads in [contentLocale] (the App's content
+  /// locale, `contentLocaleFor`: `en`, `es`, `zh-Hans` or `zh-Hant`), chosen
+  /// from the [installed] packs: one in that locale, else one in its
+  /// language, else English. Reference-only and partial packs, such as the
+  /// Hebrew Old Testament, are never chosen. Null when no pack fits.
   ///
   /// A language with no pack of its own (Spanish until a Spanish pack ships)
   /// reads the English pack under that pack's own name.
-  static BibleTranslation? forAppLocale(
-    Locale appLocale,
+  static BibleTranslation? forContentLocale(
+    String contentLocale,
     List<BibleTranslation> installed,
   ) {
     final readable = installed
@@ -72,41 +70,20 @@ class BibleTranslation {
               translation.scope == ContentPackScope.full,
         )
         .toList(growable: false);
-    final language = appLocale.languageCode.toLowerCase();
-    if (language == 'zh') {
-      final script = _chineseScript(appLocale);
-      final sameScript = _firstWhereOrNull(
-        readable,
-        (translation) =>
-            translation.localeCode.toLowerCase() ==
-            'zh-${script.toLowerCase()}',
-      );
-      if (sameScript != null) {
-        return sameScript;
-      }
-    }
+    final tag = contentLocale.toLowerCase();
     return _firstWhereOrNull(
           readable,
-          (translation) => translation.languageCode == language,
+          (translation) => translation.localeCode.toLowerCase() == tag,
+        ) ??
+        _firstWhereOrNull(
+          readable,
+          (translation) => translation.languageCode == _languageOf(tag),
         ) ??
         _firstWhereOrNull(
           readable,
           (translation) => translation.languageCode == _fallbackLanguage,
         );
   }
-}
-
-/// `Hant` for Traditional Chinese (named, or implied by Taiwan, Hong Kong
-/// or Macao), otherwise `Hans`.
-String _chineseScript(Locale locale) {
-  final scriptCode = locale.scriptCode;
-  if (scriptCode == 'Hant' || scriptCode == 'Hans') {
-    return scriptCode!;
-  }
-  return switch (locale.countryCode) {
-    'TW' || 'HK' || 'MO' => 'Hant',
-    _ => 'Hans',
-  };
 }
 
 String _languageOf(String localeCode) {

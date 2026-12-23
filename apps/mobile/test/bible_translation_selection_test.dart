@@ -112,7 +112,7 @@ void main() {
     });
   });
 
-  group('BibleTranslation.forAppLocale', () {
+  group('BibleTranslation.forContentLocale', () {
     const spanish = BibleTranslation(
       id: 'rvr-test',
       localeCode: 'es',
@@ -121,7 +121,7 @@ void main() {
     );
 
     test('a pack in the App language is preferred once it ships', () {
-      final translation = BibleTranslation.forAppLocale(const Locale('es'), [
+      final translation = BibleTranslation.forContentLocale('es', [
         ...testBundledTranslations,
         spanish,
       ]);
@@ -131,9 +131,7 @@ void main() {
 
     test('reference-only packs are never chosen', () {
       expect(
-        BibleTranslation.forAppLocale(const Locale('en'), const [
-          testWlcTranslation,
-        ]),
+        BibleTranslation.forContentLocale('en', const [testWlcTranslation]),
         isNull,
       );
     });
