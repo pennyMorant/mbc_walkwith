@@ -20,11 +20,12 @@ final givingRepositoryProvider = Provider<GivingRepository>((ref) {
 final memberGivingOverviewProvider = FutureProvider<GivingOverview?>((
   ref,
 ) async {
+  final repository = ref.watch(givingRepositoryProvider);
   final session = await ref.watch(currentMemberProvider.future);
   if (session == null) {
     return null;
   }
-  return ref.watch(givingRepositoryProvider).fetchMemberOverview(session);
+  return repository.fetchMemberOverview(session);
 });
 
 /// Funds the signed-in member can give to. The route is member-only, so a
@@ -33,15 +34,17 @@ final memberGivingOverviewProvider = FutureProvider<GivingOverview?>((
 ///
 /// It follows [currentMemberProvider], so it waits for session restore and
 /// refetches only when the member or token changes, not on profile edits.
-/// It is dropped once no checkout card shows it.
+/// It is dropped once no checkout card shows it, so it takes the repository
+/// before it waits: a provider dropped mid-load cannot use `ref` afterwards.
 final activeGivingFundsProvider = FutureProvider.autoDispose<List<GivingFund>>((
   ref,
 ) async {
+  final repository = ref.watch(givingRepositoryProvider);
   final session = await ref.watch(currentMemberProvider.future);
   if (session == null) {
     return const [];
   }
-  return ref.watch(givingRepositoryProvider).fetchActiveFunds(session);
+  return repository.fetchActiveFunds(session);
 });
 
 abstract class GivingRepository {

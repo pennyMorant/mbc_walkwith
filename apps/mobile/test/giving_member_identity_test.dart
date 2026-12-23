@@ -76,6 +76,17 @@ void main() {
       },
     );
 
+    test('still load when dropped while the session restores', () async {
+      // A one-off read with no listener drops the provider while it waits,
+      // as a checkout card closed mid-load does.
+      final funds = container.read(activeGivingFundsProvider.future);
+      await _settle();
+      restore.complete(_member);
+
+      expect(await funds, hasLength(1));
+      expect(repository.fundTokens, ['member-token']);
+    });
+
     test('are dropped once no checkout shows them', () async {
       restore.complete(_member);
       final subscription = container.listen(
