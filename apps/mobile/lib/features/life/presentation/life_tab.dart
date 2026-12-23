@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +12,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_chip.dart';
+import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/period_picker_button.dart';
 import '../../shell/widgets/shell_app_bar.dart';
 import '../data/care_repository.dart';
@@ -86,7 +88,7 @@ class _LifeTabState extends ConsumerState<LifeTab> {
                 ),
         ],
       ),
-      body: RefreshIndicator(
+      body: AppRefreshIndicator(
         triggerMode: RefreshIndicatorTriggerMode.onEdge,
         onRefresh: () => _refreshLife(
           ref,

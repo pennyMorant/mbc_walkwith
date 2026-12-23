@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +7,7 @@ import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
 import '../../../../shared/widgets/app_loading_state.dart';
+import '../../../../shared/widgets/app_refresh_indicator.dart';
 import '../../data/reading_plan_repository.dart';
 import '../../domain/reading_plan.dart';
 
@@ -68,7 +70,7 @@ class ReadingPlanCatalogSheet extends ConsumerWidget {
                           .where((plan) => !assignedPlanIds.contains(plan.id))
                           .toList(growable: false);
                       if (available.isEmpty) {
-                        return RefreshIndicator(
+                        return AppRefreshIndicator(
                           onRefresh: () => _refresh(ref),
                           child: LayoutBuilder(
                             builder: (context, constraints) => ListView(
@@ -99,7 +101,7 @@ class ReadingPlanCatalogSheet extends ConsumerWidget {
                           ),
                         );
                       }
-                      return RefreshIndicator(
+                      return AppRefreshIndicator(
                         onRefresh: () => _refresh(ref),
                         child: ListView.separated(
                           physics: const AlwaysScrollableScrollPhysics(),

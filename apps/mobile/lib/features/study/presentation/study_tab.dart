@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/session_retry.dart';
+import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../shell/widgets/shell_app_bar.dart';
 import '../data/reading_plan_repository.dart';
@@ -110,7 +112,8 @@ class _StudyTabState extends ConsumerState<StudyTab> {
                 .where((book) => book.testament == _selectedTestament)
                 .toList();
 
-            return RefreshIndicator.adaptive(
+            return AppRefreshIndicator(
+              adaptive: true,
               key: const ValueKey('study-content'),
               onRefresh: () => _refreshStudy(translation.id),
               child: CustomScrollView(

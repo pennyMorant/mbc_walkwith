@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +12,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_loading_state.dart';
+import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/group_actions.dart';
 import '../data/group_repository.dart';
@@ -51,7 +53,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
           final materialsAsync = group.isMember
               ? ref.watch(groupMaterialAssignmentsProvider(widget.groupId))
               : const AsyncData<List<GroupMaterialAssignment>>([]);
-          return RefreshIndicator(
+          return AppRefreshIndicator(
             onRefresh: () async {
               final groupRefresh = ref.refresh(
                 ministryGroupByIdProvider(widget.groupId).future,

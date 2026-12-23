@@ -128,6 +128,17 @@ function checkFlutterLayerBoundaries() {
     }
   }
 
+  // RefreshIndicator drops the future onRefresh returns, so a failed refresh
+  // becomes an uncaught error; AppRefreshIndicator settles it.
+  for (const file of mobileFiles(isFeatureLayer("presentation"), isTopLevel("shared"))) {
+    if (file.endsWith("shared/widgets/app_refresh_indicator.dart")) {
+      continue;
+    }
+    if (/(?<![\w.])RefreshIndicator(?:\.adaptive)?\(/.test(read(file))) {
+      errors.push(`${file}: use AppRefreshIndicator instead of RefreshIndicator`);
+    }
+  }
+
   // UI reaches repositories through providers and feature actions. The
   // listed reads are one-shot requests whose result only the open sheet or
   // page shows, or device preferences handed to a widget-owned session.

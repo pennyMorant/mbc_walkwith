@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../data/care_repository.dart';
 import '../data/life_repository.dart';
@@ -85,7 +87,7 @@ class _LifePrayerPageState extends ConsumerState<LifePrayerPage> {
         title: l10n.lifeTabPrayer,
         onBack: () => _goBack(context),
       ),
-      body: RefreshIndicator(
+      body: AppRefreshIndicator(
         onRefresh: () async {
           final restore = restoreSessionForRefresh(ref);
           if (restore != null) {

@@ -1,7 +1,9 @@
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../../shared/widgets/md3_expressive.dart';
 import '../../data/local/sermon_audio_cache_manager.dart';
 import '../../data/sermon_progress_models.dart';
@@ -59,7 +61,8 @@ class SermonListContent extends ConsumerWidget {
               position: savedPosition,
             ));
 
-    return RefreshIndicator.adaptive(
+    return AppRefreshIndicator(
+      adaptive: true,
       onRefresh: onRefresh,
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),

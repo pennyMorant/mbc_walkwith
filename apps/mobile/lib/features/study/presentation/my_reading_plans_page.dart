@@ -11,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_loading_state.dart';
+import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/reading_plan_actions.dart';
@@ -119,7 +120,7 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
               error: (error, stackTrace) => ReadingPlanCollectionErrorState(
                 onRetry: _invalidateCurrentView,
               ),
-              data: (assignments) => RefreshIndicator(
+              data: (assignments) => AppRefreshIndicator(
                 onRefresh: _refreshCurrentView,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -316,9 +317,8 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
       return;
     }
     if (_view == _ReadingPlanView.current) {
-      await ref
-          .refresh(activeReadingPlanAssignmentsProvider.future)
-          .then<void>((_) {});
+      final assignments = activeReadingPlanAssignmentsProvider.future;
+      await ref.refresh(assignments).then<void>((_) {});
       return;
     }
     setState(_resetHistoryPagination);

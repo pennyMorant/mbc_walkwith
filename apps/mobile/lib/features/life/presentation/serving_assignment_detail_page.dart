@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +13,7 @@ import '../../../shared/utils/app_formatters.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_chip.dart';
 import '../../../shared/widgets/app_loading_state.dart';
+import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/serving_actions.dart';
 import '../data/serving_repository.dart';
@@ -84,7 +86,7 @@ class _ServingAssignmentDetailPageState
   }
 
   Widget _buildContent(ServingAssignment assignment, ServingCheckIn? checkIn) {
-    return RefreshIndicator(
+    return AppRefreshIndicator(
       onRefresh: () async {
         await Future.wait([
           ref.refresh(servingAssignmentsProvider.future),

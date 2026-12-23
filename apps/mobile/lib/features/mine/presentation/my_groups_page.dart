@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_loading_state.dart';
+import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../life/data/group_repository.dart';
@@ -66,7 +68,7 @@ class _MyGroupsList extends ConsumerWidget {
       error: (error, stackTrace) => LifeErrorView(
         onRetry: () => ref.invalidate(myMinistryGroupsProvider),
       ),
-      data: (groups) => RefreshIndicator(
+      data: (groups) => AppRefreshIndicator(
         onRefresh: () => ref.refresh(myMinistryGroupsProvider.future),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
