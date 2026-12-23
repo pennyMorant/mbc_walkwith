@@ -2,6 +2,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../../core/platform/local_notifications.dart';
+import '../domain/notification_route.dart';
 import 'push_notification_route.dart';
 
 /// Shows a push that arrives while the App is open as a local notification.
@@ -61,8 +62,12 @@ class PushLocalNotificationPresenter {
         ),
         iOS: DarwinNotificationDetails(),
       ),
-      payload: routeFromPushData(
-        message.data.map((key, value) => MapEntry(key, value.toString())),
+      // Never null: the tap handler drops a tap without a payload, and a
+      // tapped notification always opens a screen, the first tab at least.
+      payload: openableNotificationRoute(
+        routeFromPushData(
+          message.data.map((key, value) => MapEntry(key, value.toString())),
+        ),
       ),
     );
   }

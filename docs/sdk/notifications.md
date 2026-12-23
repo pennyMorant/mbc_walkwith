@@ -47,7 +47,9 @@ This document covers system notification permission, device token registration, 
   see `docs/sdk/bible.md`) and pushes shown while the App is open
   (`PushLocalNotificationPresenter`, which creates its channel when the push
   service starts) only schedule or show, naming their own Android icon and
-  iOS presentation, with the route to open as the payload.
+  iOS presentation, with the route to open as the payload: never empty, the
+  first tab for a push that names no screen, because a tap without a payload
+  is dropped.
 - Every tapped notification goes through `NotificationOpener`
   (`notifications/application/notification_opener.dart`): local
   notification taps, the local notification that launched the App, pushes
