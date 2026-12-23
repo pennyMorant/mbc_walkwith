@@ -1,7 +1,6 @@
-import 'dart:ui';
-
 import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_session_repository.dart';
+import '../../../core/localization/app_content_locale.dart';
 import '../data/push_notification_inbox_repository.dart';
 import '../data/push_notification_platform_service.dart';
 import '../data/push_notification_repository.dart';
@@ -43,7 +42,7 @@ class PushDeviceRegistrar {
       provider: PushDeviceProvider.fcm,
       pushToken: pushToken,
       permissionStatus: permissionStatus,
-      locale: PlatformDispatcher.instance.locale.toLanguageTag(),
+      locale: currentAppContentLocale(),
     );
   }
 

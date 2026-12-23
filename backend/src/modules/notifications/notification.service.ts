@@ -15,6 +15,7 @@ import { isAppError } from "../../shared/http/app-error.js";
 import { memberNotFound } from "../members/member-errors.js";
 import type { MemberService } from "../members/member.service.js";
 import type { ContentLocalizationService } from "../content-localization/content-localization.service.js";
+import { contentLocaleFromTag } from "../content-localization/content_locale.js";
 import type {
   NotificationDeliveryClaim,
   NotificationDeliveryRepository,
@@ -487,11 +488,7 @@ function preferredLocalesByMember(targets: Awaited<ReturnType<PushRepository["li
 }
 
 function contentLocaleForDevice(locale: string): ContentLocale {
-  const normalized = locale.replace("_", "-").toLowerCase();
-  if (normalized.startsWith("es")) return "es";
-  if (normalized.startsWith("zh-hant") || normalized.startsWith("zh-tw") || normalized.startsWith("zh-hk")) return "zh-Hant";
-  if (normalized.startsWith("zh")) return "zh-Hans";
-  return "en";
+  return contentLocaleFromTag(locale) ?? "en";
 }
 
 function isLocalizedResource(value: string): value is "life_post" | "sermon" {

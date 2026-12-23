@@ -173,6 +173,10 @@ Self profile updates:
 
 - `MemberSessionRepository.updateProfile()` is the only App SDK owner for `PATCH /v1/member/profile`.
 - The App may update display name, phone, address, faith/baptism years, joined-church date, emergency contact, and locale.
+- The member's `appLocale` follows the language the App shows
+  (`member_app_locale.dart`): it is saved when a member's session settles and
+  when the device language changes, once per session and language. The
+  backend writes the inbox of a member with no push device in it.
 - The App must not update roles, status, finance permissions, group ownership, or admin-only notes.
 
 Rules:

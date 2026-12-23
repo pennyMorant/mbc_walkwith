@@ -1,18 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-String aiLocaleFor(Locale locale) {
-  if (locale.languageCode == 'es') {
-    return 'es';
-  }
-  if (locale.languageCode != 'zh') {
-    return 'en';
-  }
-  final countryCode = locale.countryCode;
-  if (locale.scriptCode == 'Hant' ||
-      countryCode == 'TW' ||
-      countryCode == 'HK' ||
-      countryCode == 'MO') {
-    return 'zh-Hant';
-  }
-  return 'zh-Hans';
-}
+import '../localization/app_content_locale.dart';
+
+/// The locale an AI answer is written in, for the locale the screen shows.
+String aiLocaleFor(Locale locale) => contentLocaleFor(locale);

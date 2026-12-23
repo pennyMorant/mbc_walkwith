@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
+import '../localization/app_content_locale.dart';
 import 'api_client_support.dart';
 
 final apiClientProvider = Provider<ApiClient>((ref) {
@@ -237,6 +237,6 @@ class ApiClient {
   }
 }
 
-String defaultAcceptLanguageProvider() {
-  return ui.PlatformDispatcher.instance.locale.toLanguageTag();
-}
+/// The content locale of the language the App shows, not the device's
+/// first language: the backend localizes content in it.
+String defaultAcceptLanguageProvider() => currentAppContentLocale();

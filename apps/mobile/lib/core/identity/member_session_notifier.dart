@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
 import '../diagnostics/app_error_reporter.dart';
 import '../diagnostics/unexpected_error_reporting.dart';
+import 'member_app_locale.dart';
 import 'member_session_repository.dart';
 
 /// The signed-in member session for the whole App, or `null` for guests.
@@ -240,6 +241,14 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
   void _adoptIssued(MemberRegistrationResult result) {
     if (result.session case final session?) {
       _adopt(session);
+    }
+  }
+
+  /// Saves [appLocale] as the member's language (`MemberAppLocaleSync`).
+  Future<void> updateAppLocale(MemberSession session, String appLocale) async {
+    final updated = await _repository.updateAppLocale(session, appLocale);
+    if (state.value?.accessToken == session.accessToken) {
+      _adopt(updated);
     }
   }
 

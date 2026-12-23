@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../shared/utils/session_retry.dart';
+import '../core/identity/member_app_locale.dart';
 import '../core/settings/app_text_scale_provider.dart';
 import '../features/notifications/application/push_notifications_controller.dart';
 import '../features/study/application/reading_plan_checkin_sync.dart';
@@ -36,6 +37,7 @@ class _WalkWithAppState extends ConsumerState<WalkWithApp>
       // Listened, not read: a provider nobody listens to is inactive, and
       // its listener misses the sign-ins and sign-outs it sends for.
       ref.listenManual(readingPlanCheckinSyncProvider, (_, _) {});
+      ref.listenManual(memberAppLocaleSyncProvider, (_, _) {});
       _rescheduleReminder();
     });
   }
@@ -73,6 +75,7 @@ class _WalkWithAppState extends ConsumerState<WalkWithApp>
     );
     // The reminder text is in the App's language, which follows the device.
     _rescheduleReminder();
+    unawaited(ref.read(memberAppLocaleSyncProvider).save());
   }
 
   void _rescheduleReminder() {

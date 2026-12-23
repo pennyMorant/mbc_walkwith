@@ -14,6 +14,11 @@ Rules:
 
 - `ApiClient` owns Dio configuration.
 - Every request sends `x-request-id`.
+- Every request sends `Accept-Language` with the content locale (`en`, `es`,
+  `zh-Hans`, `zh-Hant`) of the language the App shows
+  (`core/localization/app_content_locale.dart`), not the device's first
+  language tag. Push registration sends the same value. The backend reads any
+  BCP 47 tag, script and region included (`content_locale.ts`).
 - JSON object responses are expected for normal API calls. A success that is
   not a JSON object breaks the contract and throws `FormatException`, which is
   reported and not retried.
