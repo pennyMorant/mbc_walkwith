@@ -12,6 +12,7 @@ import '../../../shared/widgets/filled_text_field.dart';
 import '../../../shared/widgets/period_picker_button.dart';
 import '../../shell/widgets/shell_app_bar.dart';
 import '../application/player/sermon_player_session_provider.dart';
+import '../application/sermon_list_actions.dart';
 import '../data/sermon_progress_repository.dart';
 import '../data/sermons_repository.dart';
 import '../domain/sermon.dart';
@@ -151,7 +152,9 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
                           isPlaying && playerSession.currentSermonId != null
                           ? playerSession.positionNotifier
                           : null,
-                      onRefresh: () => _refreshSermons(request),
+                      onRefresh: () => ref
+                          .read(sermonListActionsProvider)
+                          .refresh(request),
                       onSermonSelected: _openSermonDetail,
                       emptyActionLabel: canJumpPrevMonth
                           ? _sermonMonthLabel(context, prevMonth)
@@ -233,16 +236,6 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(l10n.sermonFilterLoadError)));
-      }
-    }
-  }
-
-  Future<void> _refreshSermons(SermonListRequest request) async {
-    try {
-      await ref.read(sermonsRepositoryProvider).getSermons(request: request);
-    } finally {
-      if (mounted) {
-        ref.invalidate(sermonsProvider(request));
       }
     }
   }
