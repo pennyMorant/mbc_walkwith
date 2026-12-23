@@ -161,6 +161,9 @@ class _ServingAvailabilitySheetState
   }
 
   Future<void> _submit() async {
+    if (_isSubmitting) {
+      return;
+    }
     final l10n = AppLocalizations.of(context)!;
     if (!_endsAt.isAfter(_startsAt)) {
       setState(() {

@@ -7,15 +7,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/life/data/care_repository.dart';
 import 'package:mbc_walkwith/features/life/data/prayer_repository.dart';
+import 'package:mbc_walkwith/features/life/data/serving_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/care_request.dart';
 import 'package:mbc_walkwith/features/life/domain/prayer_request.dart';
+import 'package:mbc_walkwith/features/life/domain/serving_availability.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/care_request_sheet.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_support_widgets.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/prayer_request_sheet.dart';
+import 'package:mbc_walkwith/features/life/presentation/widgets/serving_availability_sheet.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/shared/widgets/app_button.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'life_test_fakes.dart';
 import 'member_session_test_support.dart';
 
 void main() {
@@ -198,6 +202,35 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('availability submission ignores rapid duplicate taps', (
+    tester,
+  ) async {
+    final repository = _PendingServingRepository();
+    await tester.pumpWidget(
+      _testApp(
+        overrides: [
+          servingRepositoryProvider.overrideWithValue(repository),
+          memberSessionOverride(_memberSession),
+        ],
+        child: const ServingAvailabilitySheet(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final save = find.text('Save availability');
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.tap(save);
+    // Saving waits for the member before it reaches the repository.
+    await tester.pump();
+
+    expect(repository.createCount, 1);
+
+    repository.pending.completeError(StateError('test failure'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('care form fits Spanish large text with the keyboard open', (
     tester,
   ) async {
@@ -315,6 +348,20 @@ class _PendingCareRepository implements CareRepository {
     required CarePrivacyLevel privacyLevel,
   }) {
     submitCount += 1;
+    return pending.future;
+  }
+}
+
+class _PendingServingRepository extends FakeServingRepository {
+  final pending = Completer<ServingAvailability>();
+  int createCount = 0;
+
+  @override
+  Future<ServingAvailability> createAvailability(
+    ServingAvailabilityDraft draft,
+    MemberSession session,
+  ) {
+    createCount += 1;
     return pending.future;
   }
 }
