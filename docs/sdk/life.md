@@ -183,6 +183,35 @@ Rules:
   must not decide whether a request becomes public, members-only, or group-only.
 - Private prayer content should not be copied into unrelated local caches.
 
+## Life Screens
+
+- Every Life retry whose data waits on `currentMemberProvider` calls
+  `retryAfterSessionError` (`auth.md`), so a failed session restore recovers:
+  the Life tab week and events feeds and Sunday hero, post detail page and
+  sheet, my registrations, group and course detail, subpage post feeds and
+  group and course lists, the serving, care and member prayer sections, and the
+  Mine reading plan card. Public prayer requests do not wait on the session
+  and only reload. My serving, serving detail, my groups and my courses show
+  the restore error themselves and retry by invalidating
+  `memberSessionProvider`. Pull to refresh reloads the data only.
+- A restoring session is neither guest nor member. QR check-in shows loading
+  while it restores, the sign-in prompt only for a settled guest, and on a
+  failed restore an error whose retry restores the session again. The Life
+  hub locks serving and offers the newcomer card only for a settled guest.
+  The prayer form shows progress instead of guest or member copy, hides the
+  guest name field and keeps submit disabled; the care form keeps its care
+  copy and stays disabled.
+- QR check-in shows `eventCheckInScanSignInRequired` for
+  `MemberSignInRequired` and `authentication_required`/`auth_required`, never
+  the registration sign-in copy.
+- Life actions (event registration and check-in, group applications, course
+  enrollment, serving responses and availability, care, prayer and newcomer
+  forms) keep their user-facing message for any failure and report unexpected
+  ones with `reportUnlessExpected`, reading the reporter before the first
+  `await` (`errors.md`). Screens read every provider an action needs before
+  the first `await`, so a scan or form already sent is delivered when the
+  screen closes meanwhile.
+
 ## Admin Life SDK
 
 The Admin Web life post helper, registration management, and publish revision
