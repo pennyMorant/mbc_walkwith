@@ -20,7 +20,10 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   day) in
   `apps/mobile/lib/features/study/data/reading_plan_checkin_outcome.dart`.
   `ReadingPlanActions.flushPendingCheckins` runs one flush per account at a
-  time; a call while it runs joins it.
+  time; a call with the same identity joins it. A call after the member
+  signed in again (a new token) waits for that flush, whose token may be
+  revoked, then sends what it left with the new token. `completeDay` queues
+  a day for the account of the identity it sent the day with.
 - Queued check-in sending at App start, account change and foreground:
   `apps/mobile/lib/features/study/application/reading_plan_checkin_sync.dart`
 - Rejected check-in notice (per account, shown once by the reading plans page):

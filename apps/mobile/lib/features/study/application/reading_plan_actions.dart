@@ -20,6 +20,11 @@ enum ReadingPlanDayCheckin {
   queued,
 }
 
+typedef _RunningFlush = ({
+  CurrentIdentity identity,
+  Future<ReadingPlanCheckinFlushResult> done,
+});
+
 /// Reading plan writes for members and guests. Every successful write
 /// refreshes the assignment lists shown in Study and Mine, whichever screen
 /// started it and whether or not that screen is still open.
@@ -28,8 +33,9 @@ class ReadingPlanActions {
 
   final Ref _ref;
 
-  /// The queue flush running for each account, which later calls join.
-  final _flushes = <String, Future<ReadingPlanCheckinFlushResult>>{};
+  /// The latest queue flush for each account and the identity it sends with.
+  /// A later call with the same identity joins it.
+  final _flushes = <String, _RunningFlush>{};
 
   ReadingPlanRepository get _repository =>
       _ref.read(readingPlanRepositoryProvider);
@@ -118,7 +124,9 @@ class ReadingPlanActions {
   ///
   /// One flush runs per account at a time: a call while one is running (the
   /// App returning to the foreground as the reading plans page opens) joins
-  /// it rather than sending the same check-ins again.
+  /// it rather than sending the same check-ins again. When the member signed
+  /// in again since that flush started, its token may be revoked: the call
+  /// waits for it, then sends what it left with the new token.
   ///
   /// Check-ins the server rejected for good leave the queue: the plans are
   /// refreshed so those days show the server's state, and the account gets a
@@ -128,11 +136,30 @@ class ReadingPlanActions {
     // the same identity.
     final identity = await _ref.read(currentIdentityProvider.future);
     final accountKey = identity.accountKey;
-    return _flushes[accountKey] ??= _flush(accountKey, _planIdentity(identity))
-        .whenComplete(() {
-          // A block body: returning the removed future would wait on itself.
-          _flushes.remove(accountKey);
-        });
+    final running = _flushes[accountKey];
+    if (running != null && running.identity == identity) {
+      return running.done;
+    }
+    late final Future<ReadingPlanCheckinFlushResult> done;
+    done = _flushAfter(running?.done, accountKey, identity).whenComplete(() {
+      if (identical(_flushes[accountKey]?.done, done)) {
+        _flushes.remove(accountKey);
+      }
+    });
+    _flushes[accountKey] = (identity: identity, done: done);
+    return done;
+  }
+
+  Future<ReadingPlanCheckinFlushResult> _flushAfter(
+    Future<ReadingPlanCheckinFlushResult>? running,
+    String accountKey,
+    CurrentIdentity identity,
+  ) async {
+    if (running != null) {
+      // Only waiting for it to end: its own callers get its result or error.
+      await running.then<void>((_) {}, onError: (Object _) {});
+    }
+    return _flush(accountKey, _planIdentity(identity));
   }
 
   Future<ReadingPlanCheckinFlushResult> _flush(

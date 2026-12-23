@@ -61,6 +61,53 @@ void main() {
     final sentAs = server.tokens.single == null ? 'guest' : 'member:m1';
     expect(entry.accountKey, sentAs);
   });
+
+  test('signing back in during a flush sends what is left with the new '
+      'token', () async {
+    MemberSession? session = _member('token-1');
+    final container = await containerWith(
+      memberSessionOverrideWith(() => session),
+    );
+    Future<void> switchTo(MemberSession? next) async {
+      session = next;
+      container.invalidate(memberSessionProvider);
+      await container.read(localAccountKeyProvider.future);
+    }
+
+    await container.read(localAccountKeyProvider.future);
+    await container
+        .read(readingPlanCheckinQueueProvider)
+        .enqueue(accountKey: 'member:m1', assignmentId: 'a1', dayId: 'd1');
+    final actions = container.read(readingPlanActionsProvider);
+    server.holdToken = 'token-1';
+    final first = actions.flushPendingCheckins();
+    await _settle();
+    expect(server.tokens, ['token-1']);
+
+    // Signed out (token-1 revoked) and back in as the same member.
+    await switchTo(null);
+    await switchTo(_member('token-2'));
+    final second = actions.flushPendingCheckins();
+    final joined = actions.flushPendingCheckins();
+    await _settle();
+    // The new flush waits for the one sending with token-1.
+    expect(server.tokens, ['token-1']);
+    server.release(const ApiError(message: 'revoked', statusCode: 401));
+    final results = await Future.wait([first, second, joined]);
+
+    expect(server.tokens, ['token-1', 'token-2']);
+    expect(results.map((result) => result.sentCount), [0, 1, 1]);
+    expect(
+      container.read(readingPlanCheckinQueueProvider).pendingEntries(),
+      isEmpty,
+    );
+  });
+}
+
+Future<void> _settle() async {
+  for (var i = 0; i < 30; i += 1) {
+    await Future<void>.delayed(Duration.zero);
+  }
 }
 
 MemberSession _member(String token) => MemberSession(
