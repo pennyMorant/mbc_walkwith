@@ -41,13 +41,7 @@ import 'package:mbc_walkwith/features/sermons/data/local/sermon_audio_cache_mana
 import 'package:mbc_walkwith/features/sermons/data/sermons_repository.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/sermons_tab.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/widgets/sermon_player_panel.dart';
-import 'package:mbc_walkwith/features/study/data/bible_catalog_new_testament.dart';
-import 'package:mbc_walkwith/features/study/data/bible_catalog_old_testament.dart';
 import 'package:mbc_walkwith/features/study/data/study_repository.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_book.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_search_result.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_verse.dart';
-import 'package:mbc_walkwith/features/study/domain/study_annotation.dart';
 import 'package:mbc_walkwith/features/study/presentation/widgets/reader_settings_sheet.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/shared/utils/date_period.dart';
@@ -60,6 +54,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'test_database.dart';
 import 'member_session_test_support.dart';
+import 'widget_test_fakes_study.dart';
 
 part 'widget_test_harness.dart';
 part 'widget_sermon_checks.dart';
