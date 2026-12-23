@@ -12,6 +12,8 @@ import 'package:mbc_walkwith/features/member_auth/data/member_session_repository
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'member_session_test_support.dart';
+
 void main() {
   testWidgets('my serving exposes schedule and canonical availability', (
     tester,
@@ -31,7 +33,7 @@ void main() {
     await tester.pumpWidget(
       _localizedApp(
         overrides: [
-          memberSessionProvider.overrideWith((ref) async => _memberSession),
+          memberSessionOverride(_memberSession),
           servingRepositoryProvider.overrideWithValue(repository),
         ],
         child: const MyServingPage(),
@@ -67,7 +69,7 @@ void main() {
     await tester.pumpWidget(
       _localizedApp(
         overrides: [
-          memberSessionProvider.overrideWith((ref) async => _memberSession),
+          memberSessionOverride(_memberSession),
           servingRepositoryProvider.overrideWithValue(repository),
         ],
         child: const ServingAssignmentDetailPage(assignmentId: 'assignment-1'),
@@ -97,7 +99,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       _localizedApp(
-        overrides: [memberSessionProvider.overrideWith((ref) async => null)],
+        overrides: [memberSessionOverride(null)],
         child: const ServingAssignmentDetailPage(assignmentId: 'assignment-1'),
       ),
     );

@@ -16,6 +16,8 @@ import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/shared/widgets/app_button.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'member_session_test_support.dart';
+
 void main() {
   testWidgets('prayer submission ignores rapid duplicate taps', (tester) async {
     final repository = _PendingPrayerRepository();
@@ -23,7 +25,7 @@ void main() {
       _testApp(
         overrides: [
           prayerRepositoryProvider.overrideWithValue(repository),
-          memberSessionProvider.overrideWith((ref) async => null),
+          memberSessionOverride(null),
         ],
         child: const PrayerRequestSheet(),
       ),
@@ -49,7 +51,7 @@ void main() {
       _testApp(
         overrides: [
           careRepositoryProvider.overrideWithValue(repository),
-          memberSessionProvider.overrideWith((ref) async => _memberSession),
+          memberSessionOverride(_memberSession),
         ],
         child: const CareRequestSheet(),
       ),
@@ -83,9 +85,7 @@ void main() {
         locale: const Locale('es'),
         textScaler: const TextScaler.linear(1.3),
         viewInsets: const EdgeInsets.only(bottom: 280),
-        overrides: [
-          memberSessionProvider.overrideWith((ref) async => _memberSession),
-        ],
+        overrides: [memberSessionOverride(_memberSession)],
         child: const CareRequestSheet(),
       ),
     );

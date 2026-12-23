@@ -9,7 +9,6 @@ import '../../../core/settings/app_settings_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/filled_text_field.dart';
-import '../../life/presentation/push_notifications_controller.dart';
 import '../data/member_session_repository.dart';
 import 'member_auth_error_message.dart';
 import 'widgets/member_auth_inline_error.dart';
@@ -173,15 +172,9 @@ class _MemberLoginEmailPageState extends ConsumerState<MemberLoginEmailPage> {
     });
     try {
       await ref
-          .read(memberSessionRepositoryProvider)
+          .read(memberSessionProvider.notifier)
           .login(email: email, password: password);
       TextInput.finishAutofillContext();
-      ref.invalidate(memberSessionProvider);
-      try {
-        await ref
-            .read(pushNotificationsControllerProvider.notifier)
-            .syncCurrentSession();
-      } catch (_) {}
       if (mounted) {
         _finishSignedIn();
       }

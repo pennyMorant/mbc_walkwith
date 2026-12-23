@@ -23,6 +23,8 @@ import 'package:mbc_walkwith/features/member_auth/data/member_session_repository
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'member_session_test_support.dart';
+
 void main() {
   testWidgets(
     'life pull refresh completes when the post list refresh finishes',
@@ -53,7 +55,7 @@ void main() {
         ProviderScope(
           overrides: [
             lifeRepositoryProvider.overrideWithValue(lifeRepository),
-            memberSessionProvider.overrideWith((ref) async => null),
+            memberSessionOverride(null),
             appSettingsProvider.overrideWith(
               (ref) async => AppSettings.defaults,
             ),

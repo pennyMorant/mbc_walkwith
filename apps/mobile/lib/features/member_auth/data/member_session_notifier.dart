@@ -1,0 +1,154 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/api/api_client.dart';
+import 'member_session_repository.dart';
+
+/// The signed-in member session for the whole App, or `null` for guests.
+///
+/// Every change to the session goes through [MemberSessionNotifier], so
+/// member-scoped providers that watch this provider rebuild exactly once per
+/// sign-in, profile update, sign-out, or server-side session expiry.
+final memberSessionProvider =
+    AsyncNotifierProvider<MemberSessionNotifier, MemberSession?>(
+      MemberSessionNotifier.new,
+    );
+
+class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
+  MemberSessionRepository get _repository =>
+      ref.read(memberSessionRepositoryProvider);
+
+  @override
+  FutureOr<MemberSession?> build() {
+    final rejectedTokens = ref
+        .watch(apiClientProvider)
+        .rejectedAccessTokens
+        .listen((token) => unawaited(expireRejectedSession(token)));
+    ref.onDispose(rejectedTokens.cancel);
+    return ref.watch(memberSessionRepositoryProvider).restoreSession();
+  }
+
+  Future<MemberSession> login({
+    required String email,
+    required String password,
+  }) async {
+    final session = await _repository.login(email: email, password: password);
+    _adopt(session);
+    return session;
+  }
+
+  Future<MemberRegistrationResult> register({
+    required String email,
+    required String password,
+  }) async {
+    final result = await _repository.register(email: email, password: password);
+    _adoptIssued(result);
+    return result;
+  }
+
+  Future<MemberRegistrationResult> verifyCode({
+    required String challengeId,
+    required String code,
+    String? displayName,
+  }) async {
+    final result = await _repository.verifyCode(
+      challengeId: challengeId,
+      code: code,
+      displayName: displayName,
+    );
+    _adoptIssued(result);
+    return result;
+  }
+
+  Future<MemberRegistrationResult> signInWithFirebase({
+    required String idToken,
+  }) async {
+    final result = await _repository.signInWithFirebase(idToken: idToken);
+    _adoptIssued(result);
+    return result;
+  }
+
+  Future<MemberCodeRequestResult> requestPasswordReset({
+    required String email,
+  }) {
+    return _repository.requestPasswordReset(email: email);
+  }
+
+  /// Sets a new password and signs this device out: the backend revokes every
+  /// earlier session for the member when the reset is confirmed.
+  Future<void> confirmPasswordReset({
+    required String challengeId,
+    required String code,
+    required String password,
+  }) async {
+    await _repository.confirmPasswordReset(
+      challengeId: challengeId,
+      code: code,
+      password: password,
+    );
+    await _repository.clearLocalSession();
+    state = const AsyncData(null);
+  }
+
+  Future<MemberSession> updateProfile(
+    MemberSession session, {
+    required String displayName,
+    String? phone,
+    String? address,
+    int? faithStartYear,
+    int? baptizedYear,
+    String? joinedChurchAt,
+    String? emergencyContactName,
+    String? emergencyContactPhone,
+  }) async {
+    final updated = await _repository.updateProfile(
+      session,
+      displayName: displayName,
+      phone: phone,
+      address: address,
+      faithStartYear: faithStartYear,
+      baptizedYear: baptizedYear,
+      joinedChurchAt: joinedChurchAt,
+      emergencyContactName: emergencyContactName,
+      emergencyContactPhone: emergencyContactPhone,
+    );
+    if (state.value?.accessToken == session.accessToken) {
+      _adopt(updated);
+    }
+    return updated;
+  }
+
+  /// Ends the current session on the backend and on this device.
+  Future<void> signOut() async {
+    final session = state.value;
+    if (session != null) {
+      await _repository.logout(session);
+    }
+    state = const AsyncData(null);
+  }
+
+  /// Signs out locally when the backend rejected the current access token.
+  ///
+  /// A token from an earlier session is ignored, so a late failure from a
+  /// previous account cannot sign out a member who has since signed in.
+  Future<void> expireRejectedSession(String accessToken) async {
+    if (state.value?.accessToken != accessToken) {
+      return;
+    }
+    await _repository.clearLocalSession();
+    if (state.value?.accessToken == accessToken) {
+      state = const AsyncData(null);
+    }
+  }
+
+  void _adoptIssued(MemberRegistrationResult result) {
+    if (result.session case final session?) {
+      _adopt(session);
+    }
+  }
+
+  void _adopt(MemberSession session) {
+    state = AsyncData(session);
+  }
+}

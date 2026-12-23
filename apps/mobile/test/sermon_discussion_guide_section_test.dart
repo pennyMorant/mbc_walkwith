@@ -8,11 +8,12 @@ import 'package:mbc_walkwith/features/sermons/data/sermon_discussion_guide_repos
 import 'package:mbc_walkwith/features/sermons/domain/sermon_discussion_guide.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/widgets/sermon_discussion_guide_section.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/widgets/sermon_discussion_response_sheet.dart';
-import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/shared/widgets/app_button.dart';
 import 'package:mbc_walkwith/shared/widgets/app_chip.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
+
+import 'member_session_test_support.dart';
 
 void main() {
   testWidgets('shows a retryable guide error on a narrow screen', (
@@ -116,7 +117,7 @@ void main() {
       ProviderScope(
         overrides: [
           sermonDiscussionGuideRepositoryProvider.overrideWithValue(repository),
-          memberSessionProvider.overrideWith((ref) async => null),
+          memberSessionOverride(null),
           externalUserIdProvider.overrideWith((ref) async => 'ext_test'),
         ],
         child: MaterialApp(

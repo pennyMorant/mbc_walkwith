@@ -11,6 +11,8 @@ import 'package:mbc_walkwith/features/mine/presentation/my_groups_page.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'member_session_test_support.dart';
+
 void main() {
   testWidgets('group detail shows the complete public group projection', (
     tester,
@@ -18,7 +20,7 @@ void main() {
     await tester.pumpWidget(
       _localizedApp(
         overrides: [
-          memberSessionProvider.overrideWith((ref) async => null),
+          memberSessionOverride(null),
           ministryGroupByIdProvider.overrideWith((ref, groupId) async {
             expect(groupId, _publicGroup.id);
             return _publicGroup;
@@ -42,7 +44,7 @@ void main() {
     await tester.pumpWidget(
       _localizedApp(
         overrides: [
-          memberSessionProvider.overrideWith((ref) async => _memberSession),
+          memberSessionOverride(_memberSession),
           groupRepositoryProvider.overrideWithValue(repository),
           ministryGroupByIdProvider.overrideWith(
             (ref, groupId) async => _submittedGroup,
@@ -64,7 +66,7 @@ void main() {
     await tester.pumpWidget(
       _localizedApp(
         overrides: [
-          memberSessionProvider.overrideWith((ref) async => _memberSession),
+          memberSessionOverride(_memberSession),
           myMinistryGroupsProvider.overrideWith(
             (ref) async => const [_memberGroup],
           ),
@@ -83,7 +85,7 @@ void main() {
     await tester.pumpWidget(
       _localizedApp(
         overrides: [
-          memberSessionProvider.overrideWith((ref) async => _memberSession),
+          memberSessionOverride(_memberSession),
           ministryGroupByIdProvider.overrideWith(
             (ref, groupId) async => _fullGroup,
           ),

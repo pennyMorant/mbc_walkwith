@@ -66,9 +66,6 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
   bool _pushReady = false;
   PushNotificationPlatformService? _platformServiceInstance;
 
-  MemberSessionRepository get _memberSessionRepository =>
-      ref.read(memberSessionRepositoryProvider);
-
   PushNotificationRepository get _pushNotificationRepository =>
       ref.read(pushNotificationRepositoryProvider);
 
@@ -87,6 +84,19 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
 
   @override
   PushNotificationsState build() {
+    // Sign-in, account switch, sign-out, and server-side expiry all change the
+    // session here, so the device registration follows the session owner
+    // instead of each auth screen re-syncing it.
+    ref.listen<AsyncValue<MemberSession?>>(memberSessionProvider, (
+      previous,
+      next,
+    ) {
+      if (next.isLoading ||
+          previous?.value?.accessToken == next.value?.accessToken) {
+        return;
+      }
+      unawaited(_syncAfterSessionChange());
+    });
     ref.onDispose(() {
       final platformService = _platformServiceInstance;
       if (platformService != null) {
@@ -188,6 +198,14 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     await _syncCurrentSession();
   }
 
+  Future<void> _syncAfterSessionChange() async {
+    try {
+      await _syncCurrentSession();
+    } catch (error) {
+      state = state.copyWith(lastError: error);
+    }
+  }
+
   Future<void> revokeCurrentDevice(MemberSession session) async {
     if (!_pushReady) {
       return;
@@ -272,7 +290,7 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
 
   Future<MemberSession?> _restoreSessionOrNull() async {
     try {
-      return await _memberSessionRepository.restoreSession();
+      return await ref.read(memberSessionProvider.future);
     } catch (_) {
       return null;
     }

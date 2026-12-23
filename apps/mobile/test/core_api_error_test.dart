@@ -105,6 +105,62 @@ void main() {
     );
   });
 
+  test('ApiClient reports bearer tokens rejected with 401', () async {
+    final dio = Dio(BaseOptions(baseUrl: _testAppConfig.apiBaseUrl));
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          final status = options.path == '/member/forbidden' ? 403 : 401;
+          handler.reject(
+            DioException.badResponse(
+              statusCode: status,
+              requestOptions: options,
+              response: Response<Object?>(
+                requestOptions: options,
+                statusCode: status,
+                data: {
+                  'error': {
+                    'code': status == 401
+                        ? 'member_session_invalid'
+                        : 'member_permission_denied',
+                    'message': 'Rejected.',
+                  },
+                },
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    final client = ApiClient(config: _testAppConfig, dio: dio);
+    addTearDown(client.dispose);
+    final rejected = <String>[];
+    final subscription = client.rejectedAccessTokens.listen(rejected.add);
+    addTearDown(subscription.cancel);
+
+    await expectLater(
+      client.getJsonMapWithBearer('/member/profile', 'expired-token'),
+      throwsA(isA<ApiError>()),
+    );
+    await expectLater(
+      client.getJsonMapWithIdentity('/member/notes', accessToken: 'stale'),
+      throwsA(isA<ApiError>()),
+    );
+    // A 401 without a bearer token is a credential failure, not an expired
+    // session, and a 403 is a per-resource permission decision.
+    await expectLater(
+      client.postJsonMap('/member/auth/login', const {}),
+      throwsA(isA<ApiError>()),
+    );
+    await expectLater(
+      client.getJsonMapWithBearer('/member/forbidden', 'live-token'),
+      throwsA(isA<ApiError>()),
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    expect(rejected, ['expired-token', 'stale']);
+  });
+
   test('ApiError exposes shared category helpers', () {
     const missing = ApiError(
       message: 'Missing',

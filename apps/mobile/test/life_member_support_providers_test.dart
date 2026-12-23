@@ -13,11 +13,13 @@ import 'package:mbc_walkwith/features/life/domain/serving_availability.dart';
 import 'package:mbc_walkwith/features/life/domain/serving_check_in.dart';
 import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
 
+import 'member_session_test_support.dart';
+
 void main() {
   test('ministry group provider surfaces repository failures', () async {
     final container = ProviderContainer.test(
       overrides: [
-        memberSessionProvider.overrideWith((ref) => _memberSession),
+        memberSessionOverride(_memberSession),
         groupRepositoryProvider.overrideWithValue(_FailingGroupRepository()),
       ],
     );
@@ -31,7 +33,7 @@ void main() {
   test('course provider surfaces repository failures', () async {
     final container = ProviderContainer.test(
       overrides: [
-        memberSessionProvider.overrideWith((ref) => _memberSession),
+        memberSessionOverride(_memberSession),
         courseRepositoryProvider.overrideWithValue(_FailingCourseRepository()),
       ],
     );
@@ -45,7 +47,7 @@ void main() {
   test('serving provider surfaces repository failures', () async {
     final container = ProviderContainer.test(
       overrides: [
-        memberSessionProvider.overrideWith((ref) => _memberSession),
+        memberSessionOverride(_memberSession),
         servingRepositoryProvider.overrideWithValue(
           _FailingServingRepository(),
         ),
@@ -61,7 +63,7 @@ void main() {
   test('care provider surfaces repository failures', () async {
     final container = ProviderContainer.test(
       overrides: [
-        memberSessionProvider.overrideWith((ref) => _memberSession),
+        memberSessionOverride(_memberSession),
         careRepositoryProvider.overrideWithValue(_FailingCareRepository()),
       ],
     );

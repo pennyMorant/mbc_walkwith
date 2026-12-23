@@ -7,6 +7,8 @@ import 'package:mbc_walkwith/features/life/domain/life_post_list_request.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_post_read_controller.dart';
 import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
 
+import 'member_session_test_support.dart';
+
 void main() {
   testWidgets('read intent invalidates every visible Life post projection', (
     tester,
@@ -17,7 +19,7 @@ void main() {
       ProviderScope(
         overrides: [
           lifeRepositoryProvider.overrideWithValue(repository),
-          memberSessionProvider.overrideWith((ref) async => _session),
+          memberSessionOverride(_session),
         ],
         child: const MaterialApp(home: _ProjectionHarness()),
       ),

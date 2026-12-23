@@ -18,6 +18,8 @@ import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'member_session_test_support.dart';
+
 void main() {
   testWidgets('mine tab surfaces member overview, bento, and service list', (
     tester,
@@ -30,8 +32,8 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(preferences),
           appSettingsProvider.overrideWith((ref) async => AppSettings.defaults),
-          memberSessionProvider.overrideWith(
-            (ref) async => const MemberSession(
+          memberSessionOverride(
+            const MemberSession(
               accessToken: 'member-token',
               member: MemberProfile(
                 id: 'member-1',

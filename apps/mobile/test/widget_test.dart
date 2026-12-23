@@ -59,6 +59,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'test_database.dart';
+import 'member_session_test_support.dart';
 
 part 'widget_test_harness.dart';
 part 'widget_sermon_checks.dart';

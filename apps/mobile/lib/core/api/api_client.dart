@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
@@ -8,7 +9,9 @@ import 'api_error.dart';
 import 'api_client_support.dart';
 
 final apiClientProvider = Provider<ApiClient>((ref) {
-  return ApiClient(config: ref.watch(appConfigProvider));
+  final client = ApiClient(config: ref.watch(appConfigProvider));
+  ref.onDispose(client.dispose);
+  return client;
 });
 
 class ApiClient {
@@ -50,6 +53,19 @@ class ApiClient {
   final AppConfig config;
   final Dio _dio;
   final String Function() _acceptLanguageProvider;
+  final StreamController<String> _rejectedAccessTokens =
+      StreamController<String>.broadcast();
+
+  /// Bearer tokens the backend rejected with 401 on any request.
+  ///
+  /// The member session owner listens here so an expired or revoked session
+  /// signs the member out everywhere at once instead of each screen failing
+  /// with a generic error.
+  Stream<String> get rejectedAccessTokens => _rejectedAccessTokens.stream;
+
+  void dispose() {
+    unawaited(_rejectedAccessTokens.close());
+  }
 
   Future<Map<String, Object?>> getJsonMap(String path) {
     return _send(() => _dio.get<Object?>(path));
@@ -200,7 +216,23 @@ class ApiClient {
       }
       return data;
     } on DioException catch (error) {
+      _reportRejectedAccessToken(error);
       throw apiErrorFromDioException(error);
+    }
+  }
+
+  void _reportRejectedAccessToken(DioException error) {
+    if (error.response?.statusCode != 401 || _rejectedAccessTokens.isClosed) {
+      return;
+    }
+    final authorization = error.requestOptions.headers['authorization'];
+    const scheme = 'Bearer ';
+    if (authorization is! String || !authorization.startsWith(scheme)) {
+      return;
+    }
+    final accessToken = authorization.substring(scheme.length);
+    if (accessToken.isNotEmpty) {
+      _rejectedAccessTokens.add(accessToken);
     }
   }
 }

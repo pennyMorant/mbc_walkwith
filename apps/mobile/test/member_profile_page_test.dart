@@ -9,6 +9,8 @@ import 'package:mbc_walkwith/features/mine/presentation/member_profile_page.dart
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'member_session_test_support.dart';
+
 void main() {
   testWidgets('profile form adopts the canonical member returned after save', (
     tester,
@@ -19,7 +21,7 @@ void main() {
       ProviderScope(
         overrides: [
           memberSessionRepositoryProvider.overrideWithValue(repository),
-          memberSessionProvider.overrideWith((ref) async => _initialSession),
+          memberSessionOverride(_initialSession),
         ],
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,

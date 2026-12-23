@@ -9,6 +9,8 @@ import 'package:mbc_walkwith/features/member_auth/data/member_session_repository
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'member_session_test_support.dart';
+
 void main() {
   testWidgets('handles a checkout return when the existing route updates', (
     tester,
@@ -93,7 +95,7 @@ Widget _historyApp({
 }) {
   return ProviderScope(
     overrides: [
-      memberSessionProvider.overrideWith((ref) async => _memberSession),
+      memberSessionOverride(_memberSession),
       givingRepositoryProvider.overrideWithValue(repository),
     ],
     child: MaterialApp(

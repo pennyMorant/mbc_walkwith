@@ -5,6 +5,8 @@ import 'package:mbc_walkwith/features/member_auth/data/member_session_repository
 import 'package:mbc_walkwith/features/study/data/bible_notes_repository.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_note.dart';
 
+import 'member_session_test_support.dart';
+
 void main() {
   test('reloads verse ownership when the member session changes', () async {
     final repository = _IdentityAwareBibleNotesRepository();
@@ -12,7 +14,7 @@ void main() {
     final container = ProviderContainer.test(
       overrides: [
         externalUserIdProvider.overrideWith((ref) async => 'ext-test'),
-        memberSessionProvider.overrideWith((ref) async => currentSession),
+        memberSessionOverrideWith(() => currentSession),
         bibleNotesRepositoryProvider.overrideWithValue(repository),
       ],
     );

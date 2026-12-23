@@ -1,14 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
-import 'shared_preferences_provider.dart';
 
 final sessionStoreProvider = Provider<SessionStore>((ref) {
-  return SecureSessionStore(
-    secureStorage: const FlutterSecureStorage(),
-    sharedPreferences: ref.watch(sharedPreferencesProvider),
-  );
+  return const SecureSessionStore(secureStorage: FlutterSecureStorage());
 });
 
 abstract interface class SessionStore {
@@ -28,16 +22,12 @@ abstract interface class SessionStore {
 }
 
 class SecureSessionStore implements SessionStore {
-  const SecureSessionStore({
-    required this.secureStorage,
-    required this.sharedPreferences,
-  });
+  const SecureSessionStore({required this.secureStorage});
 
   static const accessTokenKey = 'member_access_token';
   static const memberProfileKey = 'member_profile';
 
   final FlutterSecureStorage secureStorage;
-  final SharedPreferences sharedPreferences;
 
   @override
   Future<String?> readAccessToken() {
@@ -55,29 +45,18 @@ class SecureSessionStore implements SessionStore {
   }
 
   @override
-  Future<String?> readMemberProfileJson() async {
-    final secured = await secureStorage.read(key: memberProfileKey);
-    final legacy = sharedPreferences.getString(memberProfileKey);
-    if (legacy == null) {
-      return secured;
-    }
-    if (secured == null) {
-      await secureStorage.write(key: memberProfileKey, value: legacy);
-    }
-    await sharedPreferences.remove(memberProfileKey);
-    return secured ?? legacy;
+  Future<String?> readMemberProfileJson() {
+    return secureStorage.read(key: memberProfileKey);
   }
 
   @override
-  Future<void> writeMemberProfileJson(String profileJson) async {
-    await sharedPreferences.remove(memberProfileKey);
-    await secureStorage.write(key: memberProfileKey, value: profileJson);
+  Future<void> writeMemberProfileJson(String profileJson) {
+    return secureStorage.write(key: memberProfileKey, value: profileJson);
   }
 
   @override
-  Future<void> clearMemberProfileJson() async {
-    await secureStorage.delete(key: memberProfileKey);
-    await sharedPreferences.remove(memberProfileKey);
+  Future<void> clearMemberProfileJson() {
+    return secureStorage.delete(key: memberProfileKey);
   }
 
   @override

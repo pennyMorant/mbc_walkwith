@@ -11,8 +11,53 @@ import 'package:mbc_walkwith/features/life/data/push_notification_repository.dar
 import 'package:mbc_walkwith/features/life/data/system_notification_permission_service.dart';
 import 'package:mbc_walkwith/features/life/presentation/push_notifications_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
+
+import 'member_session_test_support.dart';
 
 void main() {
+  test('device registration follows member sign-in and sign-out', () async {
+    SharedPreferences.setMockInitialValues({
+      'push_notification_permission_requested_once': true,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final pushRepository = _FakePushNotificationRepository();
+    MemberSession? currentSession;
+    final container = ProviderContainer(
+      overrides: [
+        appConfigProvider.overrideWithValue(_testAppConfig),
+        memberSessionOverrideWith(() => currentSession),
+        sharedPreferencesProvider.overrideWithValue(preferences),
+        systemNotificationPermissionServiceProvider.overrideWithValue(
+          _FakeSystemNotificationPermissionService(
+            permissionStatus: 'authorized',
+          ),
+        ),
+        pushNotificationPlatformServiceProvider.overrideWithValue(
+          _FakePushNotificationPlatformService(),
+        ),
+        pushNotificationRepositoryProvider.overrideWithValue(pushRepository),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container
+        .read(pushNotificationsControllerProvider.notifier)
+        .start(_testRouter());
+    expect(pushRepository.guestRegistrations, 1);
+
+    currentSession = _memberSession;
+    container.invalidate(memberSessionProvider);
+    await container.read(memberSessionProvider.future);
+    await _settle();
+    expect(pushRepository.memberRegistrations, ['member-token']);
+
+    currentSession = null;
+    container.invalidate(memberSessionProvider);
+    await container.read(memberSessionProvider.future);
+    await _settle();
+    expect(pushRepository.guestRegistrations, 2);
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
@@ -26,6 +71,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           appConfigProvider.overrideWithValue(_testAppConfig),
+          memberSessionOverride(null),
           sharedPreferencesProvider.overrideWithValue(preferences),
           systemNotificationPermissionServiceProvider.overrideWithValue(
             permission,
@@ -60,6 +106,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         appConfigProvider.overrideWithValue(_testAppConfig),
+        memberSessionOverride(null),
         sharedPreferencesProvider.overrideWithValue(preferences),
         systemNotificationPermissionServiceProvider.overrideWithValue(
           permission,
@@ -99,6 +146,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           appConfigProvider.overrideWithValue(_testAppConfig),
+          memberSessionOverride(null),
           sharedPreferencesProvider.overrideWithValue(preferences),
           systemNotificationPermissionServiceProvider.overrideWithValue(
             permission,
@@ -134,6 +182,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           appConfigProvider.overrideWithValue(_testAppConfig),
+          memberSessionOverride(null),
           sharedPreferencesProvider.overrideWithValue(preferences),
           systemNotificationPermissionServiceProvider.overrideWithValue(
             permission,
@@ -246,6 +295,7 @@ class _FakePushNotificationRepository extends PushNotificationRepository {
     : super(apiClient: ApiClient(config: _testAppConfig));
 
   int guestRegistrations = 0;
+  final List<String> memberRegistrations = [];
   String? lastPermissionStatus;
 
   @override
@@ -255,9 +305,37 @@ class _FakePushNotificationRepository extends PushNotificationRepository {
     guestRegistrations += 1;
     lastPermissionStatus = payload.permissionStatus;
   }
+
+  @override
+  Future<void> upsertCurrentDevice({
+    required MemberSession session,
+    required PushDeviceRegistrationPayload payload,
+  }) async {
+    memberRegistrations.add(session.accessToken);
+    lastPermissionStatus = payload.permissionStatus;
+  }
 }
 
 const _testAppConfig = AppConfig(
   apiBaseUrl: 'http://localhost:3020/v1',
   useMockRemoteData: true,
+);
+
+Future<void> _settle() async {
+  for (var i = 0; i < 5; i += 1) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
+const _memberSession = MemberSession(
+  accessToken: 'member-token',
+  member: MemberProfile(
+    id: 'member-1',
+    email: 'member@example.com',
+    displayName: 'Member',
+    roles: ['member'],
+    appLocale: 'en',
+    fellowshipGroupId: null,
+    notificationSettings: MemberNotificationSettings.defaults,
+  ),
 );

@@ -17,6 +17,8 @@ import 'package:mbc_walkwith/features/study/presentation/widgets/ai_study_sheet.
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'member_session_test_support.dart';
+
 void main() {
   testWidgets(
     'Bible study waits for an explicit request and renders Markdown',
@@ -25,7 +27,7 @@ void main() {
       await tester.pumpWidget(
         _localizedApp(
           overrides: [
-            memberSessionProvider.overrideWith((ref) async => _session),
+            memberSessionOverride(_session),
             aiStudyRepositoryProvider.overrideWithValue(repository),
           ],
           child: const AiStudySheet(
@@ -57,7 +59,7 @@ void main() {
     await tester.pumpWidget(
       _localizedApp(
         overrides: [
-          memberSessionProvider.overrideWith((ref) async => _session),
+          memberSessionOverride(_session),
           sermonAiRepositoryProvider.overrideWithValue(repository),
         ],
         child: const SermonAiQuestionSheet(sermon: _sermon),
@@ -88,7 +90,7 @@ void main() {
     await tester.pumpWidget(
       _localizedApp(
         overrides: [
-          memberSessionProvider.overrideWith((ref) async => _session),
+          memberSessionOverride(_session),
           aiStudyRepositoryProvider.overrideWithValue(repository),
         ],
         child: const AiStudySheet(
@@ -117,7 +119,7 @@ void main() {
     await tester.pumpWidget(
       _localizedApp(
         overrides: [
-          memberSessionProvider.overrideWith((ref) async => _session),
+          memberSessionOverride(_session),
           aiStudyRepositoryProvider.overrideWithValue(repository),
         ],
         child: const AiStudySheet(
@@ -148,7 +150,7 @@ void main() {
     await tester.pumpWidget(
       _localizedApp(
         overrides: [
-          memberSessionProvider.overrideWith((ref) async => activeSession),
+          memberSessionOverrideWith(() => activeSession),
           sermonAiRepositoryProvider.overrideWithValue(repository),
         ],
         child: const SermonAiQuestionSheet(sermon: _sermon),

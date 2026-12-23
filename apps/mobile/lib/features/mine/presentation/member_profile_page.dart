@@ -8,7 +8,7 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/filled_text_field.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
-import '../../life/presentation/push_notifications_controller.dart';
+import '../../member_auth/application/member_sign_out_coordinator.dart';
 import '../../member_auth/data/member_session_repository.dart';
 import 'member_profile_error_message.dart';
 import 'member_profile_input_validation.dart';
@@ -252,7 +252,7 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
     });
     try {
       final updatedSession = await ref
-          .read(memberSessionRepositoryProvider)
+          .read(memberSessionProvider.notifier)
           .updateProfile(
             session,
             displayName: _nameController.text,
@@ -265,7 +265,6 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
             emergencyContactPhone: _emergencyPhoneController.text,
           );
       _syncControllers(updatedSession.member, force: true);
-      ref.invalidate(memberSessionProvider);
       if (!mounted) {
         return;
       }
@@ -311,11 +310,11 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
       ),
     );
     if (confirmed ?? false) {
-      await _logout(session);
+      await _logout();
     }
   }
 
-  Future<void> _logout(MemberSession session) async {
+  Future<void> _logout() async {
     final requestError = AppLocalizations.of(context)!
         .memberProfileRequestError;
     setState(() {
@@ -323,12 +322,7 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
       _error = null;
     });
     try {
-      await ref
-          .read(pushNotificationsControllerProvider.notifier)
-          .revokeCurrentDevice(session);
-      await ref.read(memberSessionRepositoryProvider).logout(session);
-      ref.invalidate(memberSessionProvider);
-      await _syncPushRegistrationBestEffort();
+      await ref.read(memberSignOutCoordinatorProvider).signOut();
       if (mounted && context.canPop()) {
         context.pop();
       }
@@ -343,16 +337,6 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
       if (mounted) {
         setState(() => _isSigningOut = false);
       }
-    }
-  }
-
-  Future<void> _syncPushRegistrationBestEffort() async {
-    try {
-      await ref
-          .read(pushNotificationsControllerProvider.notifier)
-          .syncCurrentSession();
-    } catch (_) {
-      // Sign-out must not be blocked by a notification registration failure.
     }
   }
 

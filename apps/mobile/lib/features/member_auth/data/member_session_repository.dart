@@ -10,6 +10,7 @@ import 'member_session_models.dart';
 import 'member_session_response_parser.dart';
 
 export 'member_session_models.dart';
+export 'member_session_notifier.dart';
 
 final memberSessionRepositoryProvider = Provider<MemberSessionRepository>((
   ref,
@@ -18,10 +19,6 @@ final memberSessionRepositoryProvider = Provider<MemberSessionRepository>((
     apiClient: ref.watch(apiClientProvider),
     sessionStore: ref.watch(sessionStoreProvider),
   );
-});
-
-final memberSessionProvider = FutureProvider<MemberSession?>((ref) {
-  return ref.watch(memberSessionRepositoryProvider).restoreSession();
 });
 
 class MemberSessionRepository {

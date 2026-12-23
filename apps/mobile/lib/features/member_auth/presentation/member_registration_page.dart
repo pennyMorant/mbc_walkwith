@@ -7,7 +7,6 @@ import '../../../app/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/filled_text_field.dart';
-import '../../life/presentation/push_notifications_controller.dart';
 import '../data/member_session_repository.dart';
 import 'member_auth_error_message.dart';
 import 'widgets/member_auth_inline_error.dart';
@@ -152,20 +151,12 @@ class _MemberRegistrationPageState
     });
     try {
       final result = await ref
-          .read(memberSessionRepositoryProvider)
+          .read(memberSessionProvider.notifier)
           .register(email: email, password: password);
       if (!mounted) return;
       if (result.session != null) {
         TextInput.finishAutofillContext();
-        ref.invalidate(memberSessionProvider);
-        try {
-          await ref
-              .read(pushNotificationsControllerProvider.notifier)
-              .syncCurrentSession();
-        } catch (_) {}
-        if (mounted) {
-          _finishSignedIn();
-        }
+        _finishSignedIn();
       } else if (result.codeRequest != null) {
         context.replaceNamed(
           AppRouteNames.memberEmailVerification,

@@ -11,6 +11,8 @@ import 'package:mbc_walkwith/features/life/presentation/notification_inbox_provi
 import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'member_session_test_support.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -21,7 +23,7 @@ void main() {
     final container = ProviderContainer.test(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(preferences),
-        memberSessionProvider.overrideWith((ref) async => _memberSession),
+        memberSessionOverride(_memberSession),
         pushNotificationRepositoryProvider.overrideWithValue(remote),
       ],
     );
@@ -60,7 +62,7 @@ void main() {
     final container = ProviderContainer.test(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(preferences),
-        memberSessionProvider.overrideWith((ref) async => _memberSession),
+        memberSessionOverride(_memberSession),
         pushNotificationRepositoryProvider.overrideWithValue(remote),
       ],
     );
@@ -90,7 +92,7 @@ void main() {
       final container = ProviderContainer.test(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(preferences),
-          memberSessionProvider.overrideWith((ref) async => currentSession),
+          memberSessionOverrideWith(() => currentSession),
           pushNotificationRepositoryProvider.overrideWithValue(remote),
         ],
       );

@@ -282,8 +282,8 @@ void registerLifeWidgetChecks() {
               ],
             ),
           ),
-          memberSessionProvider.overrideWith(
-            (ref) async => const MemberSession(
+          memberSessionOverride(
+            const MemberSession(
               accessToken: 'member-token',
               member: MemberProfile(
                 id: 'member-1',
@@ -369,8 +369,8 @@ void registerLifeWidgetChecks() {
               ),
             ),
           ),
-          memberSessionProvider.overrideWith(
-            (ref) async => const MemberSession(
+          memberSessionOverride(
+            const MemberSession(
               accessToken: 'member-token',
               member: MemberProfile(
                 id: 'member-1',

@@ -4,13 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dart';
-import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
 import 'package:mbc_walkwith/features/mine/presentation/my_reading_plans_page.dart';
 import 'package:mbc_walkwith/features/study/data/mock_reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
+
+import 'member_session_test_support.dart';
 
 void main() {
   testWidgets('switches between current plans and immutable history', (
@@ -140,7 +141,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          memberSessionProvider.overrideWith((ref) async => null),
+          memberSessionOverride(null),
           externalUserIdProvider.overrideWith((ref) async => 'ext-test'),
           readingPlanRepositoryProvider.overrideWithValue(repository),
           activeReadingPlanAssignmentsProvider.overrideWith(
@@ -264,7 +265,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          memberSessionProvider.overrideWith((ref) async => null),
+          memberSessionOverride(null),
           externalUserIdProvider.overrideWith((ref) async => 'ext-test'),
           readingPlanRepositoryProvider.overrideWithValue(repository),
           activeReadingPlanAssignmentsProvider.overrideWith(
@@ -330,7 +331,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          memberSessionProvider.overrideWith((ref) async => null),
+          memberSessionOverride(null),
           externalUserIdProvider.overrideWith((ref) async => 'ext-test'),
           readingPlanRepositoryProvider.overrideWithValue(repository),
           activeReadingPlanAssignmentsProvider.overrideWith(

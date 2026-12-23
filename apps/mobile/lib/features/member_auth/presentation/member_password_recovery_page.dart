@@ -157,7 +157,7 @@ class _MemberPasswordRecoveryPageState
     });
     try {
       final result = await ref
-          .read(memberSessionRepositoryProvider)
+          .read(memberSessionProvider.notifier)
           .requestPasswordReset(email: email);
       if (mounted) setState(() => _request = result);
     } catch (error) {
@@ -192,14 +192,12 @@ class _MemberPasswordRecoveryPageState
     });
     try {
       await ref
-          .read(memberSessionRepositoryProvider)
+          .read(memberSessionProvider.notifier)
           .confirmPasswordReset(
             challengeId: request.challengeId,
             code: code,
             password: password,
           );
-      await ref.read(memberSessionRepositoryProvider).clearLocalSession();
-      ref.invalidate(memberSessionProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.memberPasswordResetComplete)),

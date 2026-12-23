@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import '../../../app/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
-import '../../life/presentation/push_notifications_controller.dart';
 import '../data/member_session_repository.dart';
 import 'member_auth_error_message.dart';
 import 'widgets/member_auth_account_row.dart';
@@ -129,15 +128,9 @@ class _MemberLoginPasswordPageState
     });
     try {
       await ref
-          .read(memberSessionRepositoryProvider)
+          .read(memberSessionProvider.notifier)
           .login(email: email, password: _passwordController.text);
       TextInput.finishAutofillContext();
-      ref.invalidate(memberSessionProvider);
-      try {
-        await ref
-            .read(pushNotificationsControllerProvider.notifier)
-            .syncCurrentSession();
-      } catch (_) {}
       if (mounted) {
         _finishSignedIn();
       }

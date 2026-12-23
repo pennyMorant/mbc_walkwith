@@ -7,7 +7,6 @@ import '../../../app/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/filled_text_field.dart';
-import '../../life/presentation/push_notifications_controller.dart';
 import '../data/member_session_repository.dart';
 import 'member_auth_error_message.dart';
 import 'widgets/member_auth_account_row.dart';
@@ -123,19 +122,11 @@ class _MemberEmailVerificationPageState
     });
     try {
       final result = await ref
-          .read(memberSessionRepositoryProvider)
+          .read(memberSessionProvider.notifier)
           .verifyCode(challengeId: request.challengeId, code: code);
       if (!mounted) return;
       if (result.session != null) {
-        ref.invalidate(memberSessionProvider);
-        try {
-          await ref
-              .read(pushNotificationsControllerProvider.notifier)
-              .syncCurrentSession();
-        } catch (_) {}
-        if (mounted) {
-          _finishSignedIn();
-        }
+        _finishSignedIn();
       } else {
         setState(
           () => _error = AppLocalizations.of(

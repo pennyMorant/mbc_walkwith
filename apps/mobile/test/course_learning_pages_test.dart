@@ -10,6 +10,8 @@ import 'package:mbc_walkwith/features/mine/presentation/my_courses_page.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'member_session_test_support.dart';
+
 void main() {
   testWidgets('course detail shows public content and lesson summaries', (
     tester,
@@ -17,7 +19,7 @@ void main() {
     await tester.pumpWidget(
       _localizedApp(
         overrides: [
-          memberSessionProvider.overrideWith((ref) async => null),
+          memberSessionOverride(null),
           courseByIdProvider.overrideWith((ref, courseId) async {
             expect(courseId, _publicCourse.id);
             return _publicCourse;
@@ -46,7 +48,7 @@ void main() {
     await tester.pumpWidget(
       _localizedApp(
         overrides: [
-          memberSessionProvider.overrideWith((ref) async => _memberSession),
+          memberSessionOverride(_memberSession),
           myCoursesProvider.overrideWith(
             (ref) async => const [_enrolledCourse],
           ),
@@ -65,7 +67,7 @@ void main() {
   testWidgets('my courses asks a guest to sign in', (tester) async {
     await tester.pumpWidget(
       _localizedApp(
-        overrides: [memberSessionProvider.overrideWith((ref) async => null)],
+        overrides: [memberSessionOverride(null)],
         child: const MyCoursesPage(),
       ),
     );

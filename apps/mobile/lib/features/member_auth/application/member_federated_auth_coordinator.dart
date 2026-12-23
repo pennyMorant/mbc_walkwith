@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../life/presentation/push_notifications_controller.dart';
 import '../data/member_federated_auth_service.dart';
 import '../data/member_session_repository.dart';
 
@@ -20,19 +19,8 @@ class MemberFederatedAuthCoordinator {
     final idToken = await _ref
         .read(memberFederatedAuthServiceProvider)
         .obtainIdToken(provider);
-    final result = await _ref
-        .read(memberSessionRepositoryProvider)
+    return _ref
+        .read(memberSessionProvider.notifier)
         .signInWithFirebase(idToken: idToken);
-    if (result.session != null) {
-      _ref.invalidate(memberSessionProvider);
-      try {
-        await _ref
-            .read(pushNotificationsControllerProvider.notifier)
-            .syncCurrentSession();
-      } catch (_) {
-        // Authentication succeeds even when push registration is unavailable.
-      }
-    }
-    return result;
   }
 }
