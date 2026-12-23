@@ -4,12 +4,12 @@ This document covers system notification permission, device token registration, 
 
 ## Mobile Files
 
-- Device permission controller: `apps/mobile/lib/features/life/presentation/push_notifications_controller.dart`
-- Native system permission adapter: `apps/mobile/lib/features/life/data/system_notification_permission_service.dart`
-- Firebase push adapter: `apps/mobile/lib/features/life/data/push_notification_platform_service.dart`
-- Notification center page: `apps/mobile/lib/features/life/presentation/notification_center_page.dart`
-- Local inbox repository: `apps/mobile/lib/features/life/data/push_notification_inbox_repository.dart`
-- Local inbox provider: `apps/mobile/lib/features/life/presentation/notification_inbox_provider.dart`
+- Device permission controller: `apps/mobile/lib/features/notifications/application/push_notifications_controller.dart`
+- Native system permission adapter: `apps/mobile/lib/features/notifications/data/system_notification_permission_service.dart`
+- Firebase push adapter: `apps/mobile/lib/features/notifications/data/push_notification_platform_service.dart`
+- Notification center page: `apps/mobile/lib/features/notifications/presentation/notification_center_page.dart`
+- Local inbox repository: `apps/mobile/lib/features/notifications/data/push_notification_inbox_repository.dart`
+- Local inbox provider: `apps/mobile/lib/features/notifications/application/notification_inbox_provider.dart`
 - Member session: `apps/mobile/lib/features/member_auth/data/member_session_repository.dart`
 
 ## Backend and Contracts
