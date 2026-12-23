@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/session_retry.dart';
+import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
 import '../../application/giving_checkout_actions.dart';
 import '../../data/giving_repository.dart';
@@ -84,10 +86,25 @@ class _GivingCheckoutCardState extends ConsumerState<GivingCheckoutCard> {
                   ),
                 ],
               ),
-              error: (error, stackTrace) => Text(
-                givingErrorMessage(error, fallback: l10n.givingLoadError),
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: colorScheme.error),
+              error: (error, stackTrace) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    givingErrorMessage(error, fallback: l10n.givingLoadError),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: colorScheme.error),
+                  ),
+                  AppButton(
+                    label: l10n.retryAction,
+                    icon: Icons.refresh,
+                    variant: AppButtonVariant.text,
+                    minHeight: 40,
+                    // The funds wait for the session, which is restored
+                    // again when its restore failed.
+                    onPressed: () =>
+                        retryAfterSessionError(ref, activeGivingFundsProvider),
+                  ),
+                ],
               ),
               data: (funds) {
                 if (funds.isEmpty) {
@@ -158,6 +175,7 @@ class _GivingCheckoutCardState extends ConsumerState<GivingCheckoutCard> {
       _error = null;
     });
     try {
+      // The action reports unexpected failures.
       final opened = await ref
           .read(givingCheckoutActionsProvider)
           .startCheckout(fund: fund, amountCents: amountCents);

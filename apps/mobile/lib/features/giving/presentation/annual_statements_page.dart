@@ -90,6 +90,7 @@ class _AnnualStatementsPageState extends ConsumerState<AnnualStatementsPage> {
         .annualStatementActionError;
     setState(() => _loadingYear = year);
     try {
+      // The action reports unexpected failures.
       final export = await ref
           .read(givingStatementActionsProvider)
           .fetchExport(year);

@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/diagnostics/app_error_reporter.dart';
+import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../../../core/platform/external_link_service.dart';
@@ -20,8 +22,27 @@ class GivingCheckoutActions {
   final Ref _ref;
 
   /// Returns `false` when the Checkout page could not be opened. Throws
-  /// [MemberSignInRequired] when nobody is signed in.
+  /// [MemberSignInRequired] when nobody is signed in. An unexpected failure
+  /// is reported, naming only the step (no amount, fund or donor), and
+  /// rethrown for the screen to show.
   Future<bool> startCheckout({
+    required GivingFund fund,
+    required int amountCents,
+  }) async {
+    final errorReporter = _ref.read(appErrorReporterProvider);
+    try {
+      return await _startCheckout(fund: fund, amountCents: amountCents);
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'starting giving checkout',
+      );
+      rethrow;
+    }
+  }
+
+  Future<bool> _startCheckout({
     required GivingFund fund,
     required int amountCents,
   }) async {

@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
-import '../../data/annual_statement_export_service.dart';
+import '../../application/giving_statement_actions.dart';
 import '../../domain/giving_record.dart';
 import '../giving_error_message.dart';
 
@@ -101,8 +101,9 @@ class AnnualStatementExportSheet extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
     try {
+      // The action reports unexpected failures.
       final result = await ref
-          .read(annualStatementExportServiceProvider)
+          .read(givingStatementActionsProvider)
           .openPdf(export);
       if (!context.mounted) {
         return;
@@ -146,8 +147,9 @@ class AnnualStatementExportSheet extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
     try {
+      // The action reports unexpected failures.
       final result = await ref
-          .read(annualStatementExportServiceProvider)
+          .read(givingStatementActionsProvider)
           .sharePdf(
             export,
             title: l10n.annualStatementExportTitle,

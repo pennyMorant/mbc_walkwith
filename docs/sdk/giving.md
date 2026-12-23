@@ -10,6 +10,7 @@ This document covers giving, funds, transaction history, annual statements, PDF 
   (creates the Checkout session, opens it, refreshes history only when it
   opened)
 - Statement export action: `apps/mobile/lib/features/giving/application/giving_statement_actions.dart`
+  (fetches the export, and saves or shares its PDF)
 - Checkout card: `apps/mobile/lib/features/giving/presentation/widgets/giving_checkout_card.dart`
 - History page: `apps/mobile/lib/features/giving/presentation/giving_history_page.dart`
 - Annual statements: `apps/mobile/lib/features/giving/presentation/annual_statements_page.dart`
@@ -36,7 +37,12 @@ This document covers giving, funds, transaction history, annual statements, PDF 
   the member or token changes (not on profile edits), and is dropped when no
   checkout card shows it. `GET /member/giving/funds` is member-only, so a
   guest gets an empty list without a request; guests see a sign-in card
-  instead of checkout.
+  instead of checkout. When the funds fail to load, the card shows the error
+  with a retry through `retryAfterSessionError`.
+- The checkout and statement actions report unexpected failures with
+  `reportUnlessExpected` and rethrow them for the screen to show. A report
+  names only the step: no amount, fund, donor or statement year, and a file
+  error loses its path, which names the statement year.
 - `GivingCheckoutActions.startCheckout` resolves the donor when the member
   taps, by awaiting `memberSessionProvider.future`: the request carries the
   donor's name and email, and `currentMemberProvider` keeps the profile from
