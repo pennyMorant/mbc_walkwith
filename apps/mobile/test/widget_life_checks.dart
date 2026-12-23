@@ -8,7 +8,7 @@ void registerLifeWidgetChecks() {
     (tester) async {
       final weekOnlyPost = LifePost(
         id: 'week-only-event',
-        type: 'event',
+        type: LifePostType.event,
         title: 'Week-only event',
         body: 'This item belongs only to the natural week feed.',
         meta: '',
@@ -16,7 +16,7 @@ void registerLifeWidgetChecks() {
       );
       final monthPost = LifePost(
         id: 'month-event',
-        type: 'event',
+        type: LifePostType.event,
         title: 'Monthly event',
         body: 'This item belongs to the selected month feed.',
         meta: '',
@@ -86,7 +86,7 @@ void registerLifeWidgetChecks() {
                 child: LifeSundayHeroCard(
                   post: LifePost(
                     id: 'spanish-weekly-bulletin',
-                    type: 'weekly_bulletin',
+                    type: LifePostType.weeklyBulletin,
                     title: 'Información del culto dominical de esta semana',
                     body: 'Noticias, próximos pasos y anuncios para toda la iglesia.',
                     meta: '',
@@ -146,7 +146,7 @@ void registerLifeWidgetChecks() {
             _SingleLifePostRepository(
               LifePost(
                 id: 'life-empty-body',
-                type: 'announcement',
+                type: LifePostType.announcement,
                 title: '临时通知',
                 body: '',
                 meta: '',
@@ -187,7 +187,7 @@ void registerLifeWidgetChecks() {
             child: LifePostCard(
               post: LifePost(
                 id: 'life-summer-meal',
-                type: 'fellowship',
+                type: LifePostType.fellowship,
                 title: '夏季爱宴报名',
                 body: '管理员发布的活动说明和报名提醒。',
                 meta: '',
@@ -226,7 +226,7 @@ void registerLifeWidgetChecks() {
           child: LifePostImage(
             post: LifePost(
               id: 'activity-without-media',
-              type: 'event',
+              type: LifePostType.event,
               title: 'Church picnic',
               body: 'Body',
               meta: '',
@@ -250,7 +250,7 @@ void registerLifeWidgetChecks() {
             _SingleLifePostRepository(
               LifePost(
                 id: 'registered-retreat',
-                type: 'event',
+                type: LifePostType.event,
                 title: '退修会报名',
                 body: '周末退修会交通与餐食安排。',
                 meta: '',
@@ -272,7 +272,7 @@ void registerLifeWidgetChecks() {
               extraPosts: [
                 LifePost(
                   id: 'life-sunday-hero',
-                  type: 'sunday',
+                  type: LifePostType.sunday,
                   title: '本周主日崇拜',
                   body: '主日崇拜安排。',
                   meta: '周日 10:00 AM',
@@ -345,7 +345,7 @@ void registerLifeWidgetChecks() {
             _SingleLifePostRepository(
               LifePost(
                 id: 'locked-registration',
-                type: 'event',
+                type: LifePostType.event,
                 title: '已签到活动',
                 body: '报名已经签到。',
                 meta: '',

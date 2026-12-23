@@ -117,7 +117,7 @@ final _unknownDiscipleshipAssignment = DiscipleshipAssignment(
 
 const _publicPost = LifePost(
   id: 'life_public_visibility',
-  type: 'announcement',
+  type: LifePostType.announcement,
   title: 'Church update',
   body: 'Welcome to worship.',
   meta: '',
@@ -127,7 +127,7 @@ const _publicPost = LifePost(
 
 const _unknownVisibilityPost = LifePost(
   id: 'life_unknown_visibility',
-  type: 'announcement',
+  type: LifePostType.announcement,
   title: 'Care team update',
   body: 'Please read this update.',
   meta: '',

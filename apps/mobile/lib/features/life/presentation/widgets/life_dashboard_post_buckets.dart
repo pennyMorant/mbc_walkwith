@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/life_post.dart';
+import '../../domain/life_post_classification.dart';
 import 'life_dashboard_tab_bar.dart';
 import 'life_hub_destination.dart';
-import 'life_post_classification.dart';
 import 'life_post_read_state.dart';
 
 /// Life feed posts split into the dashboard tab lists and hub categories, with

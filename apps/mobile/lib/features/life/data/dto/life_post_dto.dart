@@ -1,3 +1,4 @@
+import '../../../../core/api/wire_enum.dart';
 import '../../domain/life_post.dart';
 import 'event_registration_summary_dto.dart';
 import 'life_post_json_reader.dart';
@@ -6,18 +7,22 @@ export 'event_registration_summary_dto.dart';
 
 const _lifePostVisibilities = {'public', 'members', 'group', 'private'};
 const _lifePostStatuses = {'draft', 'needs_review', 'published', 'archived'};
-const _lifePostTypes = {
-  'weekly_bulletin',
-  'sunday',
-  'announcement',
-  'event',
-  'fellowship',
-  'group',
-  'course',
-  'serving',
-  'prayer',
-  'care',
-  'giving',
+
+/// Wire values of `lifePostTypes` in `packages/shared_types`.
+const lifePostTypeWire = WireEnum(LifePostType.values, _lifePostTypeWireName);
+
+String _lifePostTypeWireName(LifePostType type) => switch (type) {
+  LifePostType.weeklyBulletin => 'weekly_bulletin',
+  LifePostType.sunday => 'sunday',
+  LifePostType.announcement => 'announcement',
+  LifePostType.event => 'event',
+  LifePostType.fellowship => 'fellowship',
+  LifePostType.group => 'group',
+  LifePostType.course => 'course',
+  LifePostType.serving => 'serving',
+  LifePostType.prayer => 'prayer',
+  LifePostType.care => 'care',
+  LifePostType.giving => 'giving',
 };
 
 class LifePostDto {
@@ -48,7 +53,7 @@ class LifePostDto {
   });
 
   final String id;
-  final String type;
+  final LifePostType type;
   final String title;
   final String body;
   final String meta;
@@ -89,7 +94,7 @@ class LifePostDto {
     }
     return LifePostDto(
       id: readLifePostString(json, 'id', allowEmpty: false),
-      type: readLifePostEnum(json, 'type', _lifePostTypes),
+      type: lifePostTypeWire.read(json, 'type'),
       title: readLifePostString(json, 'title', allowEmpty: false),
       body: readLifePostString(json, 'body'),
       meta: readLifePostString(json, 'meta'),
@@ -155,7 +160,7 @@ class LifePostDto {
 
   LifePostDto copyWith({
     String? id,
-    String? type,
+    LifePostType? type,
     String? title,
     String? body,
     String? meta,

@@ -4,7 +4,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/app_formatters.dart';
 import '../../../../shared/widgets/app_chip.dart';
 import '../../domain/life_post.dart';
-import 'life_post_classification.dart';
+import '../../domain/life_post_classification.dart';
 
 class LifePostRegistrationDetails extends StatelessWidget {
   const LifePostRegistrationDetails({super.key, required this.post});
@@ -84,17 +84,16 @@ String? lifePostVisibilityLabel(AppLocalizations l10n, String visibility) {
 
 String lifePostTypeLabel(AppLocalizations l10n, LifePost post) {
   return switch (post.type) {
-    'weekly_bulletin' => l10n.lifePostTypeWeeklyBulletin,
-    'sunday' => l10n.lifePostTypeSunday,
-    'announcement' => l10n.lifePostTypeAnnouncement,
-    'event' => l10n.lifePostTypeEvent,
-    'group' => l10n.lifePostTypeGroup,
-    'fellowship' => l10n.lifePostTypeFellowship,
-    'course' => l10n.lifePostTypeCourse,
-    'serving' => l10n.lifePostTypeServing,
-    'prayer' || 'care' => l10n.lifePostTypePrayer,
-    'giving' => l10n.lifePostTypeGiving,
-    _ => l10n.lifePostTypeAnnouncement,
+    LifePostType.weeklyBulletin => l10n.lifePostTypeWeeklyBulletin,
+    LifePostType.sunday => l10n.lifePostTypeSunday,
+    LifePostType.announcement => l10n.lifePostTypeAnnouncement,
+    LifePostType.event => l10n.lifePostTypeEvent,
+    LifePostType.group => l10n.lifePostTypeGroup,
+    LifePostType.fellowship => l10n.lifePostTypeFellowship,
+    LifePostType.course => l10n.lifePostTypeCourse,
+    LifePostType.serving => l10n.lifePostTypeServing,
+    LifePostType.prayer || LifePostType.care => l10n.lifePostTypePrayer,
+    LifePostType.giving => l10n.lifePostTypeGiving,
   };
 }
 

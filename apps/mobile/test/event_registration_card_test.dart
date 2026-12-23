@@ -34,7 +34,7 @@ void main() {
               child: EventRegistrationCard(
                 post: LifePost(
                   id: 'family-retreat',
-                  type: 'event',
+                  type: LifePostType.event,
                   title: 'Retiro familiar',
                   body: 'Detalles del retiro.',
                   meta: '',

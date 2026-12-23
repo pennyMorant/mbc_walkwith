@@ -53,13 +53,8 @@ abstract class LifeRepository {
 }
 
 LifePost? selectLatestLifeBulletin(Iterable<LifePost> posts) {
-  final bulletins =
-      posts
-          .where(
-            (post) => post.type == 'weekly_bulletin' || post.type == 'sunday',
-          )
-          .toList()
-        ..sort(_compareBulletins);
+  final bulletins = posts.where((post) => post.type.isBulletin).toList()
+    ..sort(_compareBulletins);
   return bulletins.firstOrNull;
 }
 

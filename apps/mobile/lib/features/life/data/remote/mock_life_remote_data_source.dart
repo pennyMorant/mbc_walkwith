@@ -177,14 +177,16 @@ bool _matchesRequest(LifePost post, LifePostListRequest request) {
       post.title,
       post.body,
       post.meta,
-      post.type,
+      lifePostTypeWire.wireName(post.type),
     ].join(' ').toLowerCase();
     if (!haystack.contains(query)) {
       return false;
     }
   }
   final type = request.type?.trim();
-  if (type != null && type.isNotEmpty && post.type != type) {
+  if (type != null &&
+      type.isNotEmpty &&
+      lifePostTypeWire.wireName(post.type) != type) {
     return false;
   }
   return dateRangeTouches(
@@ -233,7 +235,7 @@ LifePostDto _toDto(
       post.updatedAt ?? post.startsAt ?? DateTime.utc(2026, 5, 1, 17);
   return LifePostDto.fromJson({
     'id': post.id,
-    'type': post.type,
+    'type': lifePostTypeWire.wireName(post.type),
     'title': post.title,
     'body': post.body,
     'meta': post.meta,

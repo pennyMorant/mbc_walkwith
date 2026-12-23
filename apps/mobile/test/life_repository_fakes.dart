@@ -2,7 +2,7 @@ part of 'life_repository_test.dart';
 
 const _cachedLifePostDto = LifePostDto(
   id: 'cached-life-post',
-  type: 'fellowship',
+  type: LifePostType.fellowship,
   title: 'Cached fellowship',
   body: 'Stored for offline church life.',
   meta: 'Friday 7:30 PM',

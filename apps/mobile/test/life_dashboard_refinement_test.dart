@@ -154,7 +154,7 @@ void main() {
           child: LifePostCard(
             post: LifePost(
               id: 'narrow-event',
-              type: 'fellowship',
+              type: LifePostType.fellowship,
               title: 'Encuentro de compañerismo para toda la familia',
               body:
                   'Una tarde para compartir, orar y conocer a otras familias.',
@@ -266,7 +266,7 @@ LifePost _post({
 }) {
   return LifePost(
     id: id,
-    type: 'announcement',
+    type: LifePostType.announcement,
     title: title,
     body: 'Body',
     meta: '',

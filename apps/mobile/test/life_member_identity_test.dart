@@ -229,7 +229,7 @@ const _member = MemberSession(
 
 const _post = LifePost(
   id: 'event-1',
-  type: 'event',
+  type: LifePostType.event,
   title: 'Synthetic event',
   body: 'Body',
   meta: '',

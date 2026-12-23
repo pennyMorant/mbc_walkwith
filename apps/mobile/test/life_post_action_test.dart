@@ -49,7 +49,7 @@ class _UnavailableLinkService extends ExternalLinkService {
 
 const _post = LifePost(
   id: 'life-cta',
-  type: 'event',
+  type: LifePostType.event,
   title: 'Event',
   body: 'Body',
   meta: '',

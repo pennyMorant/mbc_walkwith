@@ -10,10 +10,10 @@ import '../../../shared/widgets/secondary_app_bar.dart';
 import '../data/course_repository.dart';
 import '../data/life_repository.dart';
 import '../domain/course_learning.dart';
+import '../domain/life_post_classification.dart';
 import '../domain/life_post_list_request.dart';
 import 'widgets/course_learning_section.dart';
 import 'widgets/life_dashboard_support_widgets.dart';
-import 'widgets/life_post_classification.dart';
 import 'widgets/life_post_feed_sliver.dart';
 import 'widgets/life_subpage_filter_bar.dart';
 

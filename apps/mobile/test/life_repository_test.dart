@@ -429,7 +429,7 @@ void main() {
   test('keeps canonical registration state partitioned by member', () async {
     const registeredPost = LifePostDto(
       id: 'cached-life-post',
-      type: 'fellowship',
+      type: LifePostType.fellowship,
       title: 'Cached fellowship',
       body: 'Stored for offline church life.',
       meta: 'Friday 7:30 PM',

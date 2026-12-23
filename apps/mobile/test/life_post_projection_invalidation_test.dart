@@ -230,7 +230,7 @@ class _ProjectionRepository extends LifeRepository {
 
 const _post = LifePost(
   id: 'weekly-bulletin',
-  type: 'weekly_bulletin',
+  type: LifePostType.weeklyBulletin,
   title: 'Weekly bulletin',
   body: 'Body',
   meta: '',

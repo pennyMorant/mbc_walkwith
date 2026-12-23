@@ -17,13 +17,8 @@ abstract class LifeRemoteDataSource {
       accessToken: accessToken,
       request: request,
     );
-    final bulletins =
-        posts
-            .where(
-              (post) => post.type == 'weekly_bulletin' || post.type == 'sunday',
-            )
-            .toList()
-          ..sort(_compareBulletinDtos);
+    final bulletins = posts.where((post) => post.type.isBulletin).toList()
+      ..sort(_compareBulletinDtos);
     return bulletins.firstOrNull;
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
 import 'package:mbc_walkwith/features/life/data/dto/life_post_dto.dart';
 import 'package:mbc_walkwith/features/life/data/local/life_local_data_source.dart';
+import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post_list_request.dart';
 
 import 'test_database.dart';
@@ -15,7 +16,7 @@ void main() {
     await dataSource.replaceLifePosts([
       const LifePostDto(
         id: 'life-prayer-night',
-        type: 'announcement',
+        type: LifePostType.announcement,
         title: 'Prayer Night',
         body: 'Join us for prayer.',
         meta: 'Wednesday 7 PM',
@@ -39,6 +40,42 @@ void main() {
     expect(posts.single.ctaUrl, 'https://example.com/register');
   });
 
+  test('life post cache stores the contract type and filters by it', () async {
+    final database = AppDatabase(openTestDatabaseConnection());
+    addTearDown(database.close);
+    final dataSource = LifeLocalDataSource(database: database);
+
+    await dataSource.replaceLifePosts([
+      for (final type in [LifePostType.weeklyBulletin, LifePostType.serving])
+        LifePostDto(
+          id: 'cached-${type.name}',
+          type: type,
+          title: 'Cached ${type.name}',
+          body: 'Cached life post.',
+          meta: '',
+          iconName: 'church',
+          visibility: 'public',
+        ),
+    ]);
+
+    final rows = await database.select(database.localLifePosts).get();
+    final all = await dataSource.fetchLifePosts();
+    final filtered = await dataSource.fetchLifePosts(
+      request: const LifePostListRequest(type: 'weekly_bulletin'),
+    );
+    final searched = await dataSource.fetchLifePosts(
+      request: const LifePostListRequest(query: 'serving'),
+    );
+
+    expect(rows.map((row) => row.type), {'weekly_bulletin', 'serving'});
+    expect(all.map((post) => post.type), {
+      LifePostType.weeklyBulletin,
+      LifePostType.serving,
+    });
+    expect(filtered.map((post) => post.id), ['cached-weeklyBulletin']);
+    expect(searched.map((post) => post.id), ['cached-serving']);
+  });
+
   test('life post cache includes a point event at the range start', () async {
     final database = AppDatabase(openTestDatabaseConnection());
     addTearDown(database.close);
@@ -48,7 +85,7 @@ void main() {
     await dataSource.replaceLifePosts([
       const LifePostDto(
         id: 'month-boundary',
-        type: 'announcement',
+        type: LifePostType.announcement,
         title: 'Month boundary',
         body: 'Visible at the first instant of the selected month.',
         meta: '',

@@ -26,13 +26,15 @@ class LifePostImageFallback extends StatelessWidget {
 
 IconData lifePostFallbackIconFor(LifePost post) {
   return switch (post.type) {
-    'event' => Icons.event_outlined,
-    'fellowship' || 'group' => Icons.groups_outlined,
-    'course' => Icons.school_outlined,
-    'serving' => Icons.volunteer_activism_outlined,
-    'prayer' || 'care' => Icons.favorite_outline,
-    'giving' => Icons.volunteer_activism_outlined,
-    _ => switch (post.iconName) {
+    LifePostType.event => Icons.event_outlined,
+    LifePostType.fellowship || LifePostType.group => Icons.groups_outlined,
+    LifePostType.course => Icons.school_outlined,
+    LifePostType.serving => Icons.volunteer_activism_outlined,
+    LifePostType.prayer || LifePostType.care => Icons.favorite_outline,
+    LifePostType.giving => Icons.volunteer_activism_outlined,
+    LifePostType.weeklyBulletin ||
+    LifePostType.sunday ||
+    LifePostType.announcement => switch (post.iconName) {
       'meal' => Icons.restaurant_outlined,
       'event' => Icons.event_outlined,
       _ => Icons.church_outlined,

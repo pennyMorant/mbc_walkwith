@@ -1,3 +1,23 @@
+/// The closed set of life post types in the shared contract
+/// (`lifePostTypes` in `packages/shared_types`).
+enum LifePostType {
+  weeklyBulletin,
+  sunday,
+  announcement,
+  event,
+  fellowship,
+  group,
+  course,
+  serving,
+  prayer,
+  care,
+  giving;
+
+  /// Weekly bulletins and Sunday service posts.
+  bool get isBulletin =>
+      this == LifePostType.weeklyBulletin || this == LifePostType.sunday;
+}
+
 enum EventRegistrationStatus { confirmed, cancelled, checkedIn, absent }
 
 enum EventCheckInMethod { memberSelf, onsiteQr, adminManual }
@@ -30,7 +50,7 @@ class LifePost {
   });
 
   final String id;
-  final String type;
+  final LifePostType type;
   final String title;
   final String body;
   final String meta;

@@ -1,0 +1,32 @@
+/// Maps a closed domain enum to and from the string values of an API
+/// contract.
+///
+/// Each feature declares [wireName] as an exhaustive `switch` in its data
+/// layer, so a new enum member does not compile until it has a wire value.
+/// [parse] and [read] accept only those values and throw a
+/// [FormatException] for anything else; DTO readers let it propagate so a
+/// malformed response fails visibly instead of becoming a fallback state.
+class WireEnum<T extends Enum> {
+  const WireEnum(this.values, this.wireName);
+
+  final List<T> values;
+  final String Function(T value) wireName;
+
+  T parse(String value, {required String field}) {
+    for (final candidate in values) {
+      if (wireName(candidate) == value) {
+        return candidate;
+      }
+    }
+    throw FormatException('$field has an unsupported value.');
+  }
+
+  /// Reads the required [key] of [json] as one of [values].
+  T read(Map<String, Object?> json, String key) {
+    final value = json[key];
+    if (value is! String) {
+      throw FormatException('$key must be a valid string.');
+    }
+    return parse(value, field: key);
+  }
+}

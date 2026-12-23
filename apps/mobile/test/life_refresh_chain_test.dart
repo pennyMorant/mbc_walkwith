@@ -298,7 +298,7 @@ class _RefreshAwareLifeRepository extends LifeRepository {
 LifePost _post(String id, String title) {
   return LifePost(
     id: id,
-    type: 'announcement',
+    type: LifePostType.announcement,
     title: title,
     body: 'Life refresh test body.',
     meta: '',

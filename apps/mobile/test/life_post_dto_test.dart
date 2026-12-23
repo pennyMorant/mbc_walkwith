@@ -4,10 +4,39 @@ import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 
 void main() {
   test('rejects unsupported life post type', () {
-    expect(
-      () => LifePostDto.fromJson({..._validLifePostJson(), 'type': 'custom'}),
-      throwsFormatException,
-    );
+    for (final type in ['custom', 'Event', '', null, 3]) {
+      expect(
+        () => LifePostDto.fromJson({..._validLifePostJson(), 'type': type}),
+        throwsFormatException,
+        reason: '$type',
+      );
+    }
+  });
+
+  test('maps every contract life post type to the domain enum', () {
+    const types = {
+      'weekly_bulletin': LifePostType.weeklyBulletin,
+      'sunday': LifePostType.sunday,
+      'announcement': LifePostType.announcement,
+      'event': LifePostType.event,
+      'fellowship': LifePostType.fellowship,
+      'group': LifePostType.group,
+      'course': LifePostType.course,
+      'serving': LifePostType.serving,
+      'prayer': LifePostType.prayer,
+      'care': LifePostType.care,
+      'giving': LifePostType.giving,
+    };
+    expect(types.values, unorderedEquals(LifePostType.values));
+
+    for (final entry in types.entries) {
+      final post = LifePostDto.fromJson({
+        ..._validLifePostJson(),
+        'type': entry.key,
+      }).toDomain();
+      expect(post.type, entry.value);
+      expect(lifePostTypeWire.wireName(entry.value), entry.key);
+    }
   });
 
   test('parses canonical checked-in event state into typed domain values', () {

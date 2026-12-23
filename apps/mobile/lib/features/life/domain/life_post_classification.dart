@@ -1,30 +1,25 @@
-import '../../domain/life_post.dart';
+import 'life_post.dart';
 
-bool lifePostIsSundayMain(LifePost post) {
-  return post.type == 'weekly_bulletin' || post.type == 'sunday';
-}
+// Which Life sections a post belongs to. Sections follow the canonical
+// [LifePost.type], never the localized title.
 
+bool lifePostIsSundayMain(LifePost post) => post.type.isBulletin;
+
+/// A post with registration enabled is always an event, whatever its type.
 bool lifePostIsEventLike(LifePost post) {
-  if (post.registrationEnabled) {
-    return true;
-  }
-  return post.type == 'event' || post.type == 'fellowship';
+  return post.registrationEnabled ||
+      post.type == LifePostType.event ||
+      post.type == LifePostType.fellowship;
 }
 
-bool lifePostIsGroupLike(LifePost post) {
-  return post.type == 'group';
-}
+bool lifePostIsGroupLike(LifePost post) => post.type == LifePostType.group;
 
-bool lifePostIsCourseLike(LifePost post) {
-  return post.type == 'course';
-}
+bool lifePostIsCourseLike(LifePost post) => post.type == LifePostType.course;
 
-bool lifePostIsServingLike(LifePost post) {
-  return post.type == 'serving';
-}
+bool lifePostIsServingLike(LifePost post) => post.type == LifePostType.serving;
 
 bool lifePostIsPrayerLike(LifePost post) {
-  return post.type == 'prayer' || post.type == 'care';
+  return post.type == LifePostType.prayer || post.type == LifePostType.care;
 }
 
 List<LifePost> lifePostWeekTimeline(List<LifePost> posts, {DateTime? now}) {

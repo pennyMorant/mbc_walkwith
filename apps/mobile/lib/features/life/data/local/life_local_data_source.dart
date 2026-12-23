@@ -65,7 +65,7 @@ class LifeLocalDataSource {
   }) async {
     final companion = LocalLifePostsCompanion.insert(
       id: post.id,
-      type: post.type,
+      type: lifePostTypeWire.wireName(post.type),
       title: post.title,
       body: post.body,
       meta: Value(post.meta),
@@ -93,7 +93,7 @@ LifePostDto _postFromRow(LocalLifePost post) {
   final startsAt = post.startsAt?.toIso8601String();
   return LifePostDto(
     id: post.id,
-    type: post.type,
+    type: lifePostTypeWire.parse(post.type, field: 'type'),
     title: post.title,
     body: post.body,
     meta: post.meta.isNotEmpty ? post.meta : _metaFromDate(post.startsAt),
@@ -126,15 +126,17 @@ bool _matchesRequest(LifePostDto post, LifePostListRequest request) {
       post.title,
       post.body,
       post.meta,
-      post.type,
-    ].whereType<String>().join(' ').toLowerCase();
+      lifePostTypeWire.wireName(post.type),
+    ].join(' ').toLowerCase();
     if (!haystack.contains(query)) {
       return false;
     }
   }
 
   final type = request.type?.trim();
-  if (type != null && type.isNotEmpty && post.type != type) {
+  if (type != null &&
+      type.isNotEmpty &&
+      lifePostTypeWire.wireName(post.type) != type) {
     return false;
   }
 

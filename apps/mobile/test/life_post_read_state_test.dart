@@ -12,7 +12,7 @@ void main() {
       const posts = [
         LifePost(
           id: 'weekly-bulletin',
-          type: 'weekly_bulletin',
+          type: LifePostType.weeklyBulletin,
           title: 'Weekly bulletin',
           body: 'Body',
           meta: '',
@@ -20,7 +20,7 @@ void main() {
         ),
         LifePost(
           id: 'read-event',
-          type: 'event',
+          type: LifePostType.event,
           title: 'Read event',
           body: 'Body',
           meta: '',
@@ -29,7 +29,7 @@ void main() {
         ),
         LifePost(
           id: 'unread-event',
-          type: 'event',
+          type: LifePostType.event,
           title: 'Unread event',
           body: 'Body',
           meta: '',
@@ -90,7 +90,7 @@ void main() {
 
 const _unreadPost = LifePost(
   id: 'unread-life-post',
-  type: 'announcement',
+  type: LifePostType.announcement,
   title: 'Unread post',
   body: 'Body',
   meta: '',
@@ -99,7 +99,7 @@ const _unreadPost = LifePost(
 
 const _readPost = LifePost(
   id: 'read-life-post',
-  type: 'announcement',
+  type: LifePostType.announcement,
   title: 'Read post',
   body: 'Body',
   meta: '',
