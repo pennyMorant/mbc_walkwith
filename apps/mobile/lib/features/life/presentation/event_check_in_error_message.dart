@@ -20,6 +20,9 @@ String eventCheckInErrorMessage(AppLocalizations l10n, Object error) {
   }
   final message = switch (error.code) {
     'event_check_in_code_invalid' => l10n.eventCheckInQrInvalid,
+    // The only field the scan sends is the code; the request schema refuses
+    // one too short or too long to be the church's (4 to 512 characters).
+    'validation_failed' => l10n.eventCheckInQrInvalid,
     'event_check_in_code_expired' => l10n.eventCheckInQrExpired,
     'event_check_in_code_disabled' => l10n.eventCheckInQrDisabled,
     'registration_not_found' => l10n.eventCheckInQrRegistrationRequired,

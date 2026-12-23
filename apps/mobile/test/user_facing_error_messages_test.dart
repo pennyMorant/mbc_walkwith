@@ -121,10 +121,18 @@ void main() {
       }
     });
 
-    test('another backend failure shows the backend message', () {
+    test('a code the request schema refuses (too short or too long) is not '
+        'the church\'s code', () {
       expect(
         eventCheckInErrorMessage(l10n, _requestInvalid),
-        'Request validation failed.',
+        l10n.eventCheckInQrInvalid,
+      );
+    });
+
+    test('another backend failure shows the backend message', () {
+      expect(
+        eventCheckInErrorMessage(l10n, _capacityFull),
+        'Event registration is full.',
       );
     });
 

@@ -79,6 +79,8 @@ App 展示我的报名、扫描现场二维码入口、签到状态和活动提�
   `after_window`，App 据此提示签到尚未开始或已经结束。
 - `event_not_found`
 - `event_not_open`
+- `validation_failed`：扫到的 `code` 不在 4–512 个字符之间时请求校验拒绝；App 扫码页
+  按无效二维码提示，不显示后端的开发者文本。
 
 ## Main Logic Chain
 
