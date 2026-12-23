@@ -93,6 +93,33 @@ void main() {
     });
   });
 
+  group('mock remote data', () {
+    test('debug builds may use mock remote data', () {
+      expect(
+        resolve(isDebugBuild: true, useMockRemoteData: true).useMockRemoteData,
+        isTrue,
+      );
+    });
+
+    test('release and profile builds reject mock remote data', () {
+      expect(
+        () => resolve(
+          isDebugBuild: false,
+          apiBaseUrl: 'https://api.example.org/v1',
+          useMockRemoteData: true,
+        ),
+        configError('USE_MOCK_REMOTE_DATA'),
+      );
+      expect(
+        resolve(
+          isDebugBuild: false,
+          apiBaseUrl: 'https://api.example.org/v1',
+        ).useMockRemoteData,
+        isFalse,
+      );
+    });
+  });
+
   group('debug member auth bypass', () {
     test('is off unless DEBUG_MEMBER_AUTH_BYPASS opts in', () {
       expect(resolve(isDebugBuild: true).debugMemberAuthBypass, isFalse);

@@ -17,7 +17,7 @@ class AppConfig {
 
   /// Reads the `--dart-define` values of this build and resolves them with
   /// [AppConfig.resolve]. Throws [AppConfigException] when a release or
-  /// profile build is missing required configuration.
+  /// profile build is missing required configuration or asks for mock data.
   factory AppConfig.fromEnvironment() {
     return AppConfig.resolve(
       isDebugBuild: kDebugMode,
@@ -36,6 +36,8 @@ class AppConfig {
   ///
   /// - Debug builds fall back to a local http API when [apiBaseUrl] is empty.
   /// - Release and profile builds require an https [apiBaseUrl].
+  /// - Mock remote data is for debug builds only; release and profile builds
+  ///   that set [useMockRemoteData] fail instead of showing invented content.
   /// - The member auth bypass is opt-in and only honored in debug builds.
   factory AppConfig.resolve({
     required bool isDebugBuild,
@@ -44,6 +46,12 @@ class AppConfig {
     required bool debugMemberAuthBypass,
     required String debugMemberAccessToken,
   }) {
+    if (useMockRemoteData && !isDebugBuild) {
+      throw const AppConfigException(
+        'USE_MOCK_REMOTE_DATA is only allowed in debug builds. '
+        'Build release and profile builds without it.',
+      );
+    }
     return AppConfig(
       apiBaseUrl: _resolveApiBaseUrl(apiBaseUrl.trim(), isDebugBuild),
       useMockRemoteData: useMockRemoteData,
