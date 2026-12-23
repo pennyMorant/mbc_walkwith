@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
 import '../../../../shared/widgets/app_loading_state.dart';
@@ -46,14 +47,18 @@ class ReadingPlanCatalogSheet extends ConsumerWidget {
                 child: plansAsync.when(
                   loading: () => const AppLoadingState(),
                   error: (error, stackTrace) => _CatalogError(
-                    onRetry: () =>
-                        ref.invalidate(publishedReadingPlansProvider),
+                    onRetry: () => retryAfterSessionError(
+                      ref,
+                      publishedReadingPlansProvider,
+                    ),
                   ),
                   data: (plans) => assignmentsAsync.when(
                     loading: () => const AppLoadingState(),
                     error: (error, stackTrace) => _CatalogError(
-                      onRetry: () =>
-                          ref.invalidate(activeReadingPlanAssignmentsProvider),
+                      onRetry: () => retryAfterSessionError(
+                        ref,
+                        activeReadingPlanAssignmentsProvider,
+                      ),
                     ),
                     data: (assignments) {
                       final assignedPlanIds = {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../theme/app_colors.dart';
 import '../../data/reading_plan_repository.dart';
@@ -24,7 +25,8 @@ class ReadingPlanSection extends ConsumerWidget {
       error: (error, stackTrace) => _readingPlanCard(
         context,
         _ReadingPlanError(
-          onRetry: () => ref.invalidate(activeReadingPlanAssignmentsProvider),
+          onRetry: () =>
+              retryAfterSessionError(ref, activeReadingPlanAssignmentsProvider),
         ),
       ),
       data: (assignments) {
@@ -41,7 +43,8 @@ class ReadingPlanSection extends ConsumerWidget {
           error: (error, stackTrace) => _readingPlanCard(
             context,
             _ReadingPlanError(
-              onRetry: () => ref.invalidate(publishedReadingPlansProvider),
+              onRetry: () =>
+                  retryAfterSessionError(ref, publishedReadingPlansProvider),
             ),
           ),
           data: (plans) {

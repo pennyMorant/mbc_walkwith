@@ -89,9 +89,15 @@ Current user:
   public content included, and retrying that data alone awaits the same
   failed restore again. Retry buttons call
   `retryAfterSessionError(ref, provider)` (`shared/utils/session_retry.dart`),
-  which restores the session again when it failed; pull to refresh calls
-  `restoreSessionForRefresh(ref)` first. Member-only screens show
-  the restore error and retry by invalidating `memberSessionProvider`.
+  which restores the session again when it failed; this includes data that
+  waits on `currentIdentityProvider` or `localAccountKeyProvider` (reading
+  plans, church notes, reading progress). Pull to refresh calls
+  `restoreSessionForRefresh(ref)` first. A retry that reads the account
+  right away instead of watching a provider (the sermon player loading the
+  saved position) also awaits `restoreSessionForRefresh(ref)` first, since
+  providers that `selectAsync` the session keep the old error until the new
+  restore answers. Member-only screens show the restore error and retry by
+  invalidating `memberSessionProvider`.
 - `localAccountKeyProvider` (`'guest'` or `'member:<id>'`) partitions local
   data. It selects the member id from the session directly so a read made
   right after a sign-in or sign-out already sees the new partition.

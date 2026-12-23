@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/session_retry.dart';
 import '../../application/player/sermon_player_session.dart';
 import '../../application/player/sermon_player_session_provider.dart';
 import '../../application/player/sermon_sleep_timer.dart';
@@ -89,7 +90,7 @@ class _SermonPlayerPanelState extends ConsumerState<SermonPlayerPanel> {
               downloadState: downloadState,
               sleepTimerState: sleepTimerState,
               onSeekToProgress: _session.seekToProgress,
-              onRetryLoad: () => _syncSession(reloadSource: true),
+              onRetryLoad: _retryLoad,
               onRewind: () =>
                   _session.seekRelative(const Duration(seconds: -15)),
               onForward: () =>
@@ -105,6 +106,14 @@ class _SermonPlayerPanelState extends ConsumerState<SermonPlayerPanel> {
         );
       },
     );
+  }
+
+  /// A load also fails when the account's saved position cannot be read
+  /// because the session restore failed. Retrying restores it again and
+  /// waits for the answer: the account key keeps the old error until then.
+  Future<void> _retryLoad() async {
+    await restoreSessionForRefresh(ref);
+    _syncSession(reloadSource: true);
   }
 
   void _syncSession({bool reloadSource = false}) {
@@ -164,7 +173,7 @@ class _SermonPlayerPanelState extends ConsumerState<SermonPlayerPanel> {
         SnackBar(content: Text(l10n.sermonOfflineDownloadedMessage)),
       );
       if (_session.loadError != null) {
-        _syncSession(reloadSource: true);
+        unawaited(_retryLoad());
       }
     } catch (_) {
       // The cache manager already reported a failure that was not the

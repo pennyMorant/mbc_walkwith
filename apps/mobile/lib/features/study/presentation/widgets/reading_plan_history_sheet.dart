@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/app_formatters.dart';
+import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
 import '../../../../shared/widgets/app_loading_state.dart';
@@ -36,7 +37,8 @@ class ReadingPlanHistorySheet extends ConsumerWidget {
           child: detailAsync.when(
             loading: () => const AppLoadingState(),
             error: (error, stackTrace) => ReadingPlanSheetErrorState(
-              onRetry: () => ref.invalidate(
+              onRetry: () => retryAfterSessionError(
+                ref,
                 readingPlanAssignmentDetailProvider(assignmentId),
               ),
             ),

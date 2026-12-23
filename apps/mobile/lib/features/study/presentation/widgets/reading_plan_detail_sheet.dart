@@ -5,6 +5,7 @@ import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../core/identity/local_account_key.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/session_retry.dart';
 import '../../application/reading_plan_actions.dart';
 import '../../data/reading_plan_repository.dart';
 import '../../domain/reading_plan.dart';
@@ -53,17 +54,20 @@ class _ReadingPlanDetailSheetState
         : assignmentsAsync.hasError
         ? _stateSliver(
             ReadingPlanSheetErrorState(
-              onRetry: () =>
-                  ref.invalidate(activeReadingPlanAssignmentsProvider),
+              onRetry: () => retryAfterSessionError(
+                ref,
+                activeReadingPlanAssignmentsProvider,
+              ),
             ),
           )
         : daysAsync.when(
             loading: () => _stateSliver(const CircularProgressIndicator()),
             error: (error, stackTrace) => _stateSliver(
               ReadingPlanSheetErrorState(
-                onRetry: () {
-                  ref.invalidate(readingPlanDaysProvider(widget.plan.id));
-                },
+                onRetry: () => retryAfterSessionError(
+                  ref,
+                  readingPlanDaysProvider(widget.plan.id),
+                ),
               ),
             ),
             data: (days) => days.isEmpty

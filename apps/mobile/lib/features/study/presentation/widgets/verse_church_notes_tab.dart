@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
 import '../../../../shared/widgets/app_loading_state.dart';
@@ -51,8 +52,10 @@ class ChurchVerseNotesTab extends ConsumerWidget {
               label: l10n.retryAction,
               icon: Icons.refresh,
               variant: AppButtonVariant.outlined,
-              onPressed: () =>
-                  ref.invalidate(bibleVerseNotesProvider(verse.id)),
+              onPressed: () => retryAfterSessionError(
+                ref,
+                bibleVerseNotesProvider(verse.id),
+              ),
             ),
           ],
         ),

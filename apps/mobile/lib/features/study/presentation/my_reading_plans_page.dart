@@ -8,6 +8,7 @@ import '../../../app/app_routes.dart';
 import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/md3_expressive.dart';
@@ -324,13 +325,12 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
     await ref.refresh(readingPlanHistoryProvider.future).then<void>((_) {});
   }
 
-  void _invalidateCurrentView() {
-    if (_view == _ReadingPlanView.current) {
-      ref.invalidate(activeReadingPlanAssignmentsProvider);
-    } else {
-      ref.invalidate(readingPlanHistoryProvider);
-    }
-  }
+  void _invalidateCurrentView() => retryAfterSessionError(
+    ref,
+    _view == _ReadingPlanView.current
+        ? activeReadingPlanAssignmentsProvider
+        : readingPlanHistoryProvider,
+  );
 
   /// Reports a failure that is not the backend's answer or the network.
   void _reportUnexpected(Object error, StackTrace stack, String context) =>

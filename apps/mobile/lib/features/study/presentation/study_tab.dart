@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../shell/widgets/shell_app_bar.dart';
 import '../data/reading_plan_repository.dart';
@@ -221,6 +222,12 @@ class _StudyTabState extends ConsumerState<StudyTab> {
   }
 
   Future<void> _refreshStudy(String translationId) async {
+    // Reading progress and plans wait on the session; once a failed restore
+    // is restored again, they reload on their own.
+    final restore = restoreSessionForRefresh(ref);
+    if (restore != null) {
+      return restore;
+    }
     ref.invalidate(bibleBooksProvider(translationId));
     ref.invalidate(readingProgressProvider(translationId));
     ref.invalidate(activeReadingPlanAssignmentsProvider);
