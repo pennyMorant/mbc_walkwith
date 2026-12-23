@@ -7,6 +7,7 @@ import '../dto/sermon_dto.dart';
 import '../sermon_progress_models.dart';
 import 'sermon_cache_mapper.dart';
 import 'sermon_cache_writer.dart';
+import 'sermon_local_progress_store.dart';
 
 class SermonsLocalDataSource {
   const SermonsLocalDataSource({required this.database});
@@ -217,29 +218,15 @@ class SermonsLocalDataSource {
   Future<SermonLocalProgress> fetchProgress({
     required String accountKey,
     required String sermonId,
-  }) async {
-    final row = await _progressQuery(accountKey, sermonId).getSingleOrNull();
-    if (row == null) {
-      return const SermonLocalProgress(position: Duration.zero);
-    }
-    return SermonLocalProgress(
-      position: Duration(seconds: row.positionSeconds),
-      updatedAt: row.updatedAt.toUtc(),
-    );
+  }) {
+    return _progress.fetch(accountKey: accountKey, sermonId: sermonId);
   }
 
   Stream<Duration> watchProgress({
     required String accountKey,
     required String sermonId,
   }) {
-    return _progressQuery(accountKey, sermonId)
-        .watchSingleOrNull()
-        .map(
-          (row) => row == null
-              ? Duration.zero
-              : Duration(seconds: row.positionSeconds),
-        )
-        .distinct();
+    return _progress.watch(accountKey: accountKey, sermonId: sermonId);
   }
 
   Future<void> upsertProgress({
@@ -247,41 +234,29 @@ class SermonsLocalDataSource {
     required String sermonId,
     required int positionSeconds,
     required DateTime updatedAt,
-  }) async {
-    await database
-        .into(database.localSermonProgress)
-        .insertOnConflictUpdate(
-          LocalSermonProgressCompanion.insert(
-            accountKey: accountKey,
-            sermonId: sermonId,
-            positionSeconds: positionSeconds < 0 ? 0 : positionSeconds,
-            updatedAt: updatedAt.toUtc(),
-          ),
-        );
+  }) {
+    return _progress.upsert(
+      accountKey: accountKey,
+      sermonId: sermonId,
+      positionSeconds: positionSeconds,
+      updatedAt: updatedAt,
+    );
   }
 
   Future<void> clearProgressPosition({
     required String accountKey,
     required String sermonId,
     required DateTime updatedAt,
-  }) async {
-    await upsertProgress(
+  }) {
+    return _progress.clearPosition(
       accountKey: accountKey,
       sermonId: sermonId,
-      positionSeconds: 0,
       updatedAt: updatedAt,
     );
   }
 
-  SingleOrNullSelectable<LocalSermonProgressEntry> _progressQuery(
-    String accountKey,
-    String sermonId,
-  ) {
-    return database.select(database.localSermonProgress)
-      ..where((progress) => progress.accountKey.equals(accountKey))
-      ..where((progress) => progress.sermonId.equals(sermonId))
-      ..limit(1);
-  }
+  SermonLocalProgressStore get _progress =>
+      SermonLocalProgressStore(database: database);
 
   Future<List<SermonDto>> _loadSermons(List<LocalSermon> sermons) async {
     if (sermons.isEmpty) {
