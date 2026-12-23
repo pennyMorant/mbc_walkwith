@@ -8,6 +8,7 @@ Primary files:
 
 - `apps/mobile/lib/features/member_auth/data/member_session_notifier.dart`
 - `apps/mobile/lib/features/member_auth/data/member_session_repository.dart`
+- `apps/mobile/lib/features/member_auth/data/member_debug_session.dart`
 - `apps/mobile/lib/features/member_auth/data/member_session_response_parser.dart`
 - `apps/mobile/lib/features/member_auth/application/member_sign_out_coordinator.dart`
 - `apps/mobile/lib/features/member_auth/presentation/`
@@ -96,8 +97,17 @@ Rules:
 - Keep strict auth envelope and status parsing in
   `MemberSessionResponseParser`; transport and secure persistence remain owned
   by `MemberSessionRepository`.
-- Do not store member profile JSON in SharedPreferences. A cached profile is only a temporary secure fallback for network/provider failures.
-- `restoreSession()` clears token and profile for authentication, permission, invalid-session, or inactive-member errors. It may use the secure cached view only for transient API failures.
+- Do not store member profile JSON in SharedPreferences. The cached profile lives in secure storage next to the token.
+- Startup does not wait for the network. `restoreSession()` returns the stored
+  token with its secure cached profile at once (`verified: false`), and the
+  notifier then calls `verifySession()` in the background. A stored token
+  without a readable profile has nothing to show, so it is verified before
+  startup continues.
+- `verifySession()` clears token and profile for authentication, permission,
+  invalid-session, or inactive-member errors, and the notifier falls back to
+  guest. A transient API failure keeps the cached session. An unchanged
+  canonical profile returns the cached session itself, so the notifier does
+  not rebuild member-scoped providers for nothing.
 - Missing or malformed required response fields are contract failures, not empty successful sessions.
 - Guest mode must remain possible for public content.
 - Member-only SDK calls should accept `MemberSession` explicitly.
