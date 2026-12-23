@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'sermon_audio_engine.dart';
+import '../../data/player/sermon_audio_engine.dart';
 
 class SermonPlaybackSubscriptions {
   StreamSubscription<Duration>? _position;

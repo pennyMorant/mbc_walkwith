@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/app_formatters.dart';
 import '../../../../theme/app_colors.dart';
+import '../../application/player/sermon_sleep_timer.dart';
 import '../../data/local/sermon_audio_cache_manager.dart';
-import '../../data/player/sermon_sleep_timer.dart';
 import '../../domain/sermon.dart';
 import 'sermon_audio_status_pill.dart';
 

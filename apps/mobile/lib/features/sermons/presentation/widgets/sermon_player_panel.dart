@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../application/player/sermon_player_session.dart';
+import '../../application/player/sermon_player_session_provider.dart';
+import '../../application/player/sermon_sleep_timer.dart';
 import '../../data/local/sermon_audio_cache_manager.dart';
-import '../../data/player/sermon_player_session.dart';
-import '../../data/player/sermon_player_session_provider.dart';
-import '../../data/player/sermon_sleep_timer.dart';
 import '../../domain/sermon.dart';
 import 'sermon_player_view.dart';
 

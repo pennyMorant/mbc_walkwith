@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/api/api_error.dart';
+import '../../data/sermon_progress_models.dart';
+import '../../data/sermon_progress_repository.dart';
 import '../../domain/sermon.dart';
-import '../sermon_progress_models.dart';
-import '../sermon_progress_repository.dart';
 
 class SermonPlaybackProgressCoordinator {
   const SermonPlaybackProgressCoordinator({

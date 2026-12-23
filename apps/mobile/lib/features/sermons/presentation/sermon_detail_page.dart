@@ -8,7 +8,7 @@ import '../../../app/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
-import '../data/player/sermon_player_session_provider.dart';
+import '../application/player/sermon_player_session_provider.dart';
 import '../data/sermon_progress_models.dart';
 import '../data/sermons_repository.dart';
 import '../domain/sermon.dart';

@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../data/player/sermon_audio_engine.dart';
+import '../../data/sermon_progress_models.dart';
+import '../../data/sermon_progress_repository.dart';
 import '../../domain/sermon.dart';
-import '../sermon_progress_models.dart';
-import '../sermon_progress_repository.dart';
-import 'sermon_audio_engine.dart';
 import 'sermon_playback_lifecycle.dart';
 import 'sermon_playback_progress_coordinator.dart';
 import 'sermon_sleep_timer.dart';
@@ -22,7 +22,13 @@ class SermonPlayerSession extends ChangeNotifier {
        ),
        _audioEngineFactory =
            audioEngineFactory ?? JustAudioSermonAudioEngine.new,
-       _onRecentPlayedChanged = onRecentPlayedChanged;
+       _onRecentPlayedChanged = onRecentPlayedChanged {
+    _sleepTimer = SermonSleepTimer(
+      isPlaying: () => isPlaying,
+      setVolume: _setVolume,
+      onExpired: _finishSleepTimer,
+    );
+  }
 
   final SermonPlaybackProgressCoordinator _progress;
   final SermonPlaybackSubscriptions _subscriptions =
@@ -37,11 +43,12 @@ class SermonPlayerSession extends ChangeNotifier {
     Duration.zero,
   );
 
-  /// Dedicated notifier for sleep timer countdown updates.
-  final ValueNotifier<SermonSleepTimerState> sleepTimerNotifier =
-      ValueNotifier<SermonSleepTimerState>(const SermonSleepTimerState.off());
+  late final SermonSleepTimer _sleepTimer;
 
-  Timer? _sleepTimer;
+  /// Dedicated notifier for sleep timer countdown updates.
+  ValueNotifier<SermonSleepTimerState> get sleepTimerNotifier =>
+      _sleepTimer.state;
+
   SermonAudioEngine? _engine;
   Sermon? _sermon;
   double _speed = 1;
@@ -84,74 +91,18 @@ class SermonPlayerSession extends ChangeNotifier {
       duration > Duration.zero ? duration : sermon.duration;
 
   void setSleepTimer(Duration duration, {int? presetMinutes}) {
-    _sleepTimer?.cancel();
-    _sleepTimer = null;
     _restoreVolumeIfNeeded();
-    if (_disposed || duration <= Duration.zero) {
-      if (!_disposed) {
-        sleepTimerNotifier.value = const SermonSleepTimerState.off();
-      }
-      return;
-    }
-    sleepTimerNotifier.value = SermonSleepTimerState.countdown(
-      duration,
-      presetMinutes: presetMinutes,
-    );
-    _sleepTimer = Timer.periodic(
-      const Duration(seconds: 1),
-      (_) => _onSleepTimerTick(),
-    );
+    _sleepTimer.start(duration, presetMinutes: presetMinutes);
   }
 
   void setSleepTimerEndOfSermon() {
-    _sleepTimer?.cancel();
-    _sleepTimer = null;
     _restoreVolumeIfNeeded();
-    if (!_disposed) {
-      sleepTimerNotifier.value = const SermonSleepTimerState.endOfSermon();
-    }
+    _sleepTimer.untilEndOfSermon();
   }
 
   void cancelSleepTimer() {
-    _sleepTimer?.cancel();
-    _sleepTimer = null;
     _restoreVolumeIfNeeded();
-    if (!_disposed && sleepTimerNotifier.value.isActive) {
-      sleepTimerNotifier.value = const SermonSleepTimerState.off();
-    }
-  }
-
-  void _onSleepTimerTick() {
-    if (_disposed) {
-      _sleepTimer?.cancel();
-      _sleepTimer = null;
-      return;
-    }
-    final state = sleepTimerNotifier.value;
-    if (state.mode != SermonSleepTimerMode.countdown ||
-        state.remaining == null) {
-      _sleepTimer?.cancel();
-      _sleepTimer = null;
-      return;
-    }
-    final next = state.remaining! - const Duration(seconds: 1);
-    if (next <= Duration.zero) {
-      _sleepTimer?.cancel();
-      _sleepTimer = null;
-      sleepTimerNotifier.value = const SermonSleepTimerState.off();
-      unawaited(_finishSleepTimer());
-      return;
-    }
-    sleepTimerNotifier.value = SermonSleepTimerState.countdown(
-      next,
-      presetMinutes: state.presetMinutes,
-    );
-    if (isPlaying && next.inSeconds <= 3) {
-      final engine = _engine;
-      if (engine case final SermonVolumeControllable controllable) {
-        unawaited(controllable.setVolume(next.inSeconds / 4.0));
-      }
-    }
+    _sleepTimer.cancel();
   }
 
   Future<void> _finishSleepTimer() async {
@@ -165,16 +116,19 @@ class SermonPlayerSession extends ChangeNotifier {
     _restoreVolumeIfNeeded();
   }
 
-  void _restoreVolumeIfNeeded() {
+  void _restoreVolumeIfNeeded() => _setVolume(1);
+
+  void _setVolume(double volume) {
     final engine = _engine;
     if (engine case final SermonVolumeControllable controllable) {
-      unawaited(controllable.setVolume(1.0));
+      unawaited(controllable.setVolume(volume));
     }
   }
 
   Future<void> setSpeed(double nextSpeed) async {
     _speedInitialized = true;
-    final normalized = SermonProgressThresholds.allowedSpeeds.contains(nextSpeed)
+    final normalized =
+        SermonProgressThresholds.allowedSpeeds.contains(nextSpeed)
         ? nextSpeed
         : 1.0;
     if (_speed == normalized) {
@@ -237,9 +191,7 @@ class SermonPlayerSession extends ChangeNotifier {
       if (isCompleted) {
         await seekToProgress(0);
       }
-      final timerState = sleepTimerNotifier.value;
-      if (timerState.mode != SermonSleepTimerMode.countdown ||
-          (timerState.remaining?.inSeconds ?? 0) > 3) {
+      if (_sleepTimer.allowsFullVolume) {
         _restoreVolumeIfNeeded();
       }
       await _progress.saveRecentPlayedSermonId(sermon.id);
@@ -330,13 +282,11 @@ class SermonPlayerSession extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _sleepTimer?.cancel();
-    _sleepTimer = null;
     _scheduler.cancelAll();
     unawaited(_saveAndReportProgress());
     _subscriptions.cancel();
+    _sleepTimer.dispose();
     positionNotifier.dispose();
-    sleepTimerNotifier.dispose();
     final engine = _engine;
     if (engine != null) unawaited(engine.dispose());
     super.dispose();

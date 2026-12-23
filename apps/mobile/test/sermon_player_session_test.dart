@@ -1,13 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
+import 'package:mbc_walkwith/features/sermons/application/player/sermon_player_session.dart';
+import 'package:mbc_walkwith/features/sermons/application/player/sermon_player_session_provider.dart';
 import 'package:mbc_walkwith/features/sermons/data/local/sermons_local_data_source.dart';
 import 'package:mbc_walkwith/features/sermons/data/player/sermon_audio_engine.dart';
-import 'package:mbc_walkwith/features/sermons/data/player/sermon_player_session.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_progress_models.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_progress_repository.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';
@@ -16,6 +18,31 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'test_database.dart';
 
 void main() {
+  test('disposing the player provider saves the last position', () async {
+    final (repository, database) = await _createRepo();
+    final engine = _FakeSermonAudioEngine();
+    final container = ProviderContainer(
+      overrides: [
+        sermonProgressRepositoryProvider.overrideWithValue(repository),
+        sermonAudioEngineFactoryProvider.overrideWithValue(() => engine),
+      ],
+    );
+    final session = container.read(sermonPlayerSessionProvider);
+    await session.update(sermon: _sermon);
+    await session.togglePlayback();
+    await _flushAsync();
+    engine.emitPosition(const Duration(minutes: 5));
+    await _flushAsync();
+
+    container.dispose();
+    await _waitFor(
+      () => repository.savedPositions.any(
+        (saved) => saved.position == const Duration(minutes: 5),
+      ),
+    );
+    await _closeWhenIdle(repository, database);
+  });
+
   test(
     'reports completion from native playback state and can replay',
     () async {
