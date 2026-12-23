@@ -169,6 +169,47 @@ void main() {
     expect(report.description, contains('google_sign_in_failed'));
     expect(report.description, contains('client_configuration_error'));
   });
+
+  testWidgets('federated sign-in shows the backend message when retrying '
+      'cannot help', (tester) async {
+    final repository = _AuthRepository();
+    final l10n = await _pump(
+      tester,
+      MemberFederatedAuthActions(onSignedIn: () {}),
+      repository,
+      LocalAppErrorReporter(logToConsole: false),
+      federated: _FederatedAuth(),
+    );
+    final backendAnswers = {
+      'member_firebase_identity_conflict':
+          'This sign-in identity cannot be linked automatically.',
+      'member_account_inactive': 'Member account is not active.',
+      'member_auth_rate_limit_exceeded': 'Too many authentication attempts.',
+      'member_firebase_token_invalid':
+          'The Google or Apple sign-in could not be verified.',
+    };
+    for (final MapEntry(key: code, value: message) in backendAnswers.entries) {
+      repository.firebaseError = ApiError(
+        message: message,
+        statusCode: 409,
+        code: code,
+      );
+      await tester.tap(find.byIcon(Icons.apple));
+      await tester.pumpAndSettle();
+      expect(find.text(message), findsOneWidget, reason: code);
+      expect(find.text(l10n.memberFederatedSignInFailed), findsNothing);
+    }
+
+    // No answer from the backend: trying again can help.
+    repository.firebaseError = const ApiError(
+      message: 'The connection errored.',
+      code: ApiError.networkRequestFailedCode,
+      retryable: true,
+    );
+    await tester.tap(find.byIcon(Icons.apple));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.memberFederatedSignInFailed), findsOneWidget);
+  });
 }
 
 Future<AppLocalizations> _pump(

@@ -8,6 +8,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../application/member_federated_auth_coordinator.dart';
 import '../../data/member_federated_auth_service.dart';
+import '../member_auth_error_message.dart';
 import 'member_auth_inline_error.dart';
 
 class MemberFederatedAuthActions extends ConsumerStatefulWidget {
@@ -150,7 +151,13 @@ class _MemberFederatedAuthActionsState
         error.hasCode(const {'member_registration_closed'})) {
       return l10n.memberRegistrationClosed;
     }
-    return l10n.memberFederatedSignInFailed;
+    // As the email sign-in does: the backend's message for an identity
+    // conflict, an inactive account, a rate limit or a rejected token, and
+    // "please try again" only for failures without one.
+    return memberAuthErrorMessage(
+      error,
+      fallback: l10n.memberFederatedSignInFailed,
+    );
   }
 }
 
