@@ -217,6 +217,13 @@ Current trigger mapping:
 Life publish notifications include `route: /life/posts/{postId}` and data keys
 `lifePostId`, `targetType`, and `targetId`.
 
+Every push also carries `recipientAccount` in its data: `guest` for a guest
+registration, `member:<userId>` for a member's. The FCM provider writes it per
+device, after the message data, so no business key can override it
+(`pushRecipientAccountDataKey` and `pushDeliveryDataSchema` in
+`packages/api_contracts/src/push.ts`). The App keeps a push in its local inbox
+only for that account.
+
 Prayer push payloads must remain generic. They may route members to `/life`, but
 must not include private prayer text or pastoral moderation details.
 
@@ -235,10 +242,13 @@ notification source of truth.
 - `member_specific` audience is present in the contract but is not used by the
   current sermon, Life, weekly bulletin, or prayer triggers.
 - The App notification center keeps local foreground/opened FCM messages as
-  the guest inbox and a fallback for backend sync failures. Each one is kept
-  under the account the device was registered to when it arrived; guests see
-  only guest pushes, and a member's local pushes are deleted when the member
-  signs out.
+  the guest inbox and, until a member's first backend sync succeeds, a
+  fallback for backend sync failures. Each one is kept under its
+  `recipientAccount`, and only while the device is registered to that
+  account: a member's push opened from the system tray after sign-out or an
+  account switch routes to its screen but is not kept. Guests see only guest
+  pushes, and a member's local pushes are deleted when the member signs
+  out.
 - Sermon deep linking currently routes to the high-level page path only.
 - APNs credentials are still a manual setup step.
 - `ios/Runner/AppDelegate.swift` does not set

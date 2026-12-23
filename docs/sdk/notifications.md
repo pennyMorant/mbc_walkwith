@@ -14,7 +14,8 @@ This document covers system notification permission, device token registration, 
 
 ## Backend and Contracts
 
-- Contracts: `packages/api_contracts/src/push.ts`
+- Contracts: `packages/api_contracts/src/push.ts` (the FCM data payload:
+  `pushRecipientAccountDataKey`, `pushDeliveryDataSchema`)
 - Member notification settings: `packages/api_contracts/src/members.ts`
 - Backend module: `backend/src/modules/notifications/`
 - Push provider: `backend/src/modules/notifications/fcm-push.provider.ts`
@@ -49,7 +50,8 @@ This document covers system notification permission, device token registration, 
   expiry re-sync because `PushNotificationsController` listens to
   `memberSessionProvider`; auth screens do not call the sync themselves. The backend must treat it as the
   delivery-language preference for that installation, not as a member profile
-  language.
+  language. A registration no caller awaits (session change, locale change,
+  FCM token refresh) records its failure in `lastError`.
 - The Mine preference Switch reflects system permission. If permission is missing it requests permission; if permission is already granted it opens the native app notification settings so the user can turn it off there.
 - Guest push registration does not require a member session and may only be used
   for `public` audience push.
@@ -87,7 +89,12 @@ This document covers system notification permission, device token registration, 
   session exists. It keeps local-device storage for foreground messages and
   messages opened from FCM (including the cold-start initial message) as the
   guest inbox and a member error fallback, and uses push `route` or data keys
-  for deep linking.
+  for deep linking. A member's inbox is not remote until the first backend
+  inbox arrives: if that sync fails, the member's local pushes show with the
+  error, and the next successful sync replaces them.
+- The notification center's refresh restores the session again when the
+  restore failed (`restoreSessionAgainIfFailed`); the inbox watches the
+  session and rebuilds for the restored account.
 - Guest and member upserts and the member revoke run one at a time, in the
   order they were asked for (`PushRegistrationQueue`). Each upsert resolves
   the session through `currentMemberProvider` when it runs and every session
@@ -100,28 +107,45 @@ This document covers system notification permission, device token registration, 
   registration and the inbox its owner until the session is known. This
   includes a stored session secure storage cannot read, for example in a
   background launch while the device is locked (`StoredSessionUnreadable`).
-- The local inbox is partitioned by registration owner: the account (`guest`
-  or `member:<id>`, the `localAccountKeyFor` format) the backend last
-  confirmed this device's push registration for. `PushNotificationsController`
-  saves the owner after each successful guest or member registration, clears
-  it before moving the registration to another account, and clears it when it
-  revokes the member device on sign-out. Each recorded push is tagged with the
-  saved owner, so a cold-start opened message is tagged before the session is
-  restored; a push that arrives while no owner is confirmed is not kept.
-- Guests see only guest-tagged pushes. A device keeps no other member's
+  When the restore is retried (the Mine tab, a screen retry, or resume) and
+  settles, as a guest or a member, the controller drops other members'
+  pushes and registers again: a move out of an error or loading always
+  counts as a session change, even when neither side carries a token.
+- Every push names the account it was sent to: the backend's FCM provider
+  adds `recipientAccount` (`guest` or `member:<userId>`, the
+  `localAccountKeyFor` format) to each device's data, after the message data
+  so no business key can override it.
+- The local inbox is partitioned by registration owner: the account the
+  backend last confirmed this device's push registration for.
+  `PushNotificationsController` saves the owner after each successful guest
+  or member registration, clears it as soon as the session settles on
+  another account (`PushNotificationInboxRepository.switchAccount`, before
+  the queued registration runs, and even when notifications are off so no
+  registration follows), and clears it when it revokes the member device on
+  sign-out. A foreground or opened push,
+  including the cold-start initial message, is kept under its
+  `recipientAccount` only when that equals the saved owner. So a cold-start
+  message is kept before the session is restored, while a member's push
+  left in the system tray and opened after sign-out or an account switch is
+  not kept (it still routes). A push that names no account, or arrives while
+  no owner is confirmed, is not kept either; there is no fallback for
+  payloads without a recipient.
+- Guests see only guest pushes. A device keeps no other member's
   local pushes (members read the backend inbox):
   `PushNotificationInboxRepository.dropOtherMembersPushes` keeps guest pushes
-  and the current account's. `PushNotificationsController` calls it when the
-  access token changes (sign-in, sign-out, expiry), whether or not a screen
-  shows the inbox or the device is registered for pushes; the inbox notifier
-  calls it when it resolves an account and when a push arrives for another
-  member.
+  and the current account's. `PushNotificationsController` calls it, through
+  `switchAccount`, when the session settles on another account (sign-in,
+  sign-out, expiry, a retried restore), whether or not a screen shows the
+  inbox or the device is registered for pushes; the inbox notifier calls it when it resolves an
+  account and when a push arrives for another member.
 - The inbox notifier watches `currentMemberProvider`, so profile edits and
   the startup profile check do not resync it. It watches rather than listens:
   Riverpod pauses the inbox while no screen shows it (the Mine tab badge is
   hidden on other tabs), and a watch rebuilds it before it is read, so it
   never shows the previous account's inbox. While the account is loading it
-  shows no account's inbox.
+  shows no account's inbox. Its handler for recorded pushes keeps running
+  while the inbox is paused, so it reads `state` first: that rebuilds a
+  paused inbox for the current account before the handler uses it.
   Items live under `push_notification_inbox_items_v2`; the retired
   device-wide `push_notification_inbox_items_v1` key is deleted without
   migration.
@@ -138,7 +162,8 @@ This document covers system notification permission, device token registration, 
 - Signed-in clear-all uses the backend atomic archive-all endpoint rather than
   looping over the currently loaded page. A failed remote mutation preserves
   the current remote inbox projection and surfaces an error; it must not switch
-  an already-synced member inbox to unrelated local fallback items.
+  an already-synced member inbox to unrelated local fallback items
+  (`NotificationInboxState.failedWith`).
 - Every member-session change invalidates in-flight inbox reads and mutations.
   The App clears the previous remote projection before synchronizing the new
   member, and stale responses from a signed-out or replaced account must never

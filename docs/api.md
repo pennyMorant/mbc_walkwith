@@ -736,6 +736,11 @@ List response:
 Single item mutations return `{ "item": ... }`. `read-all` returns
 `{ "updatedCount": 1 }`. The response never includes another member's `userId`.
 
+Each FCM push carries `type`, optional `route`, the message data keys, and
+`recipientAccount`: `guest` for a guest registration or `member:<userId>` for
+that member's own device (`pushDeliveryDataSchema` in `push.ts`). The App keeps
+a push in its local inbox only for that account.
+
 ### 4.9 Admin Member Profiles
 
 ```text

@@ -28,6 +28,9 @@ This document covers giving, funds, transaction history, annual statements, PDF 
   reads it from `currentMemberProvider`, so a member never sees the guest view
   while the session is restoring. The giving and annual statement pages show
   the guest view when the overview is null and do not read the session.
+  When the overview fails, both show `GivingOverviewErrorCard`: the session
+  restore error when the restore failed, otherwise the giving load error,
+  with a retry through `retryAfterSessionError` (see `auth.md`).
 - `activeGivingFundsProvider` is an autoDispose provider that follows
   `currentMemberProvider`: it waits for session restore, refetches only when
   the member or token changes (not on profile edits), and is dropped when no
