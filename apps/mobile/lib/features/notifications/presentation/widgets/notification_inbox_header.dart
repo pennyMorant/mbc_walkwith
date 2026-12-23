@@ -8,7 +8,7 @@ class NotificationInboxHeader extends StatelessWidget {
     super.key,
     required this.unreadCount,
     required this.isSyncing,
-    required this.hasItems,
+    required this.canChangeItems,
     required this.onRefresh,
     required this.onMarkAllRead,
     required this.onClear,
@@ -16,7 +16,10 @@ class NotificationInboxHeader extends StatelessWidget {
 
   final int unreadCount;
   final bool isSyncing;
-  final bool hasItems;
+
+  /// There are items, and they can be marked read and cleared: not a
+  /// member's read-only device fallback.
+  final bool canChangeItems;
   final VoidCallback onRefresh;
   final VoidCallback onMarkAllRead;
   final VoidCallback onClear;
@@ -48,12 +51,12 @@ class NotificationInboxHeader extends StatelessWidget {
               ),
               IconButton(
                 tooltip: l10n.notificationMarkAllReadAction,
-                onPressed: !hasItems || isSyncing ? null : onMarkAllRead,
+                onPressed: !canChangeItems || isSyncing ? null : onMarkAllRead,
                 icon: const Icon(Icons.done_all),
               ),
               IconButton(
                 tooltip: l10n.notificationClearAction,
-                onPressed: !hasItems || isSyncing ? null : onClear,
+                onPressed: !canChangeItems || isSyncing ? null : onClear,
                 icon: const Icon(Icons.delete_outline),
               ),
             ],

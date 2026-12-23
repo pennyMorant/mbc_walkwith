@@ -6,6 +6,7 @@ class NotificationInboxState {
     required this.unreadCount,
     required this.isSyncing,
     required this.isRemote,
+    this.readOnly = false,
     this.lastError,
   });
 
@@ -29,24 +30,66 @@ class NotificationInboxState {
     isRemote: false,
   );
 
+  /// A member's backend inbox after clearing it.
+  static const remoteCleared = NotificationInboxState(
+    items: [],
+    unreadCount: 0,
+    isSyncing: false,
+    isRemote: true,
+  );
+
   final List<PushNotificationInboxItem> items;
   final int unreadCount;
   final bool isSyncing;
   final bool isRemote;
+
+  /// The member's pushes kept on this device, shown while the backend inbox
+  /// cannot be read. A member's read and cleared state lives on the backend
+  /// and these copies carry no backend ids, so nothing here can be marked
+  /// read or cleared until a sync brings the backend inbox back; opening a
+  /// notification still opens its screen.
+  final bool readOnly;
   final Object? lastError;
 
   /// After a failed sync or mutation. A backend inbox already shown stays,
   /// with the error. Before the backend inbox was ever obtained, the
-  /// account's local pushes ([localItems]) show with the error instead.
+  /// account's local pushes ([localItems]) show with the error instead,
+  /// [readOnly] for a [member].
   NotificationInboxState failedWith(
     Object error, {
     required List<PushNotificationInboxItem> Function() localItems,
+    required bool member,
   }) {
     if (isRemote) {
       return copyWith(isSyncing: false, lastError: error);
     }
     return NotificationInboxState.local(localItems())
-        .copyWith(lastError: error);
+        .copyWith(readOnly: member, lastError: error);
+  }
+
+  /// The backend inbox with [updated] in place of the item with its id.
+  NotificationInboxState withRemoteItem(PushNotificationInboxItem updated) {
+    return _remote(
+      items.map((item) => item.id == updated.id ? updated : item).toList(),
+    );
+  }
+
+  /// The backend inbox with every item read at [readAt].
+  NotificationInboxState allReadRemotely(DateTime readAt) {
+    return _remote(
+      items
+          .map((item) => item.isRead ? item : item.copyWith(readAt: readAt))
+          .toList(),
+    );
+  }
+
+  NotificationInboxState _remote(List<PushNotificationInboxItem> items) {
+    return NotificationInboxState(
+      items: List.unmodifiable(items),
+      unreadCount: items.where((item) => !item.isRead).length,
+      isSyncing: false,
+      isRemote: true,
+    );
   }
 
   NotificationInboxState copyWith({
@@ -54,6 +97,7 @@ class NotificationInboxState {
     int? unreadCount,
     bool? isSyncing,
     bool? isRemote,
+    bool? readOnly,
     Object? lastError,
     bool clearError = false,
   }) {
@@ -64,6 +108,7 @@ class NotificationInboxState {
           unreadCount ?? nextItems.where((item) => !item.isRead).length,
       isSyncing: isSyncing ?? this.isSyncing,
       isRemote: isRemote ?? this.isRemote,
+      readOnly: readOnly ?? this.readOnly,
       lastError: clearError ? null : lastError ?? this.lastError,
     );
   }

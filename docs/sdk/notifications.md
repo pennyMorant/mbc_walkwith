@@ -13,7 +13,7 @@ This document covers system notification permission, device token registration, 
 - Firebase push adapter: `apps/mobile/lib/features/notifications/data/push_notification_platform_service.dart`
 - Notification center page: `apps/mobile/lib/features/notifications/presentation/notification_center_page.dart`
 - Local inbox repository: `apps/mobile/lib/features/notifications/data/push_notification_inbox_repository.dart`
-- Inbox provider: `apps/mobile/lib/features/notifications/application/notification_inbox_provider.dart` (state in `notification_inbox_state.dart`)
+- Inbox provider: `apps/mobile/lib/features/notifications/application/notification_inbox_provider.dart` (state in `notification_inbox_state.dart`, the account shown in `notification_inbox_account.dart`)
 - Member session: `apps/mobile/lib/core/identity/member_session_repository.dart`
 
 ## Backend and Contracts
@@ -177,7 +177,16 @@ This document covers system notification permission, device token registration, 
   The router sends any location it has no route for to the first tab
   (`onException` in `app_router.dart`). A member's inbox is not remote until the first backend
   inbox arrives: if that sync fails, the member's local pushes show with the
-  error, and the next successful sync replaces them.
+  error, and the next successful sync replaces them. That fallback is
+  read-only (`NotificationInboxState.readOnly`): a member's read and cleared
+  state lives on the backend, and the device copies carry no backend ids, so
+  mark-read, mark-all-read and clear change neither copy (the header disables
+  them) until a sync brings the backend inbox back. Tapping a notification
+  still opens its screen. Guests change their device inbox at any time.
+- Inbox mutations run one at a time through `NotificationInboxNotifier`'s
+  `_mutate`, on the inbox of the account shown
+  (`notification_inbox_account.dart` holds that account and the scope that
+  drops work an earlier account started).
 - The notification center's refresh restores the session again when the
   restore failed (`restoreSessionAgainIfFailed`); the inbox watches the
   session and rebuilds for the restored account.

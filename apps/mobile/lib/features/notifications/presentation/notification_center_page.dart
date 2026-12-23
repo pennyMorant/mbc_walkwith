@@ -39,7 +39,8 @@ class NotificationCenterPage extends ConsumerWidget {
                   NotificationInboxHeader(
                     unreadCount: unreadCount,
                     isSyncing: inboxState.isSyncing,
-                    hasItems: inboxItems.isNotEmpty,
+                    canChangeItems:
+                        inboxItems.isNotEmpty && !inboxState.readOnly,
                     onRefresh: () {
                       // The inbox waits for the member session; a failed
                       // restore is restored again, which rebuilds the inbox.

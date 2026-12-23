@@ -18,7 +18,7 @@ void main() {
           const NotificationInboxHeader(
             unreadCount: 140,
             isSyncing: false,
-            hasItems: true,
+            canChangeItems: true,
             onRefresh: _noop,
             onMarkAllRead: _noop,
             onClear: _noop,
@@ -44,7 +44,7 @@ void main() {
         const NotificationInboxHeader(
           unreadCount: 1,
           isSyncing: true,
-          hasItems: true,
+          canChangeItems: true,
           onRefresh: _noop,
           onMarkAllRead: _noop,
           onClear: _noop,

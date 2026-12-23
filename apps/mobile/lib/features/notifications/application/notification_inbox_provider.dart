@@ -10,6 +10,7 @@ import '../../../core/identity/member_session_repository.dart';
 import '../data/push_notification_inbox_repository.dart';
 import '../data/push_notification_repository.dart';
 import '../domain/push_notification_inbox_item.dart';
+import 'notification_inbox_account.dart';
 import 'notification_inbox_state.dart';
 
 export 'notification_inbox_state.dart';
@@ -23,12 +24,9 @@ final notificationInboxProvider =
 /// members read the backend inbox. Each push the device records reloads
 /// whichever inbox is showing.
 class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
-  static final _guestAccountKey = localAccountKeyFor(null);
+  static final _guestAccountKey = NotificationInboxAccount.guestKey;
 
-  int _sessionSerial = 0;
-
-  /// The account the inbox shows; null until the member session resolves.
-  String? _accountKey;
+  final _account = NotificationInboxAccount();
 
   /// A push arrived during a sync, so refresh once that sync settles.
   bool _refreshQueued = false;
@@ -44,10 +42,7 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
 
   @override
   NotificationInboxState build() {
-    // Each build serves one account: syncs an earlier build started no longer
-    // apply, even while the next account is still loading.
-    _sessionSerial += 1;
-    _accountKey = null;
+    _account.open();
     _refreshQueued = false;
     _reporter = ref.read(appErrorReporterProvider);
     final recorded = ref
@@ -75,125 +70,102 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
       return;
     }
     state = state.copyWith(isSyncing: true, clearError: true);
-    final sessionSerial = _sessionSerial;
+    final scope = _account.scope;
     try {
       final session = await _currentSession();
-      if (!_isCurrentSession(sessionSerial)) return;
+      if (!_account.isCurrent(scope)) return;
       if (session == null) {
         state = NotificationInboxState.local(_localItems());
         return;
       }
-      await _syncRemote(session, sessionSerial);
+      await _syncRemote(session, scope);
     } catch (error, stack) {
-      _fail(sessionSerial, error, stack, 'syncing the notification inbox');
+      _fail(scope, error, stack, 'syncing the notification inbox');
     }
   }
 
-  Future<void> markRead(String itemId) async {
-    if (state.isSyncing) {
+  Future<void> markRead(String itemId) {
+    return _mutate(
+      'marking a notification read',
+      guest: () =>
+          _localRepository.markRead(itemId, accountKey: _guestAccountKey),
+      member: (session, scope) async {
+        final updated = await _remoteRepository.markInboxItemRead(
+          session: session,
+          notificationId: itemId,
+        );
+        if (!_account.isCurrent(scope)) return;
+        if (updated == null) {
+          await _syncRemote(session, scope);
+          return;
+        }
+        state = state.withRemoteItem(updated);
+      },
+    );
+  }
+
+  Future<void> markAllRead() {
+    return _mutate(
+      'marking all notifications read',
+      guest: () => _localRepository.markAllRead(accountKey: _guestAccountKey),
+      member: (session, scope) async {
+        await _remoteRepository.markAllInboxRead(session: session);
+        if (!_account.isCurrent(scope)) return;
+        state = state.allReadRemotely(DateTime.now().toUtc());
+      },
+    );
+  }
+
+  Future<void> clear() {
+    return _mutate(
+      'clearing the notification inbox',
+      guest: () => _localRepository.clear(accountKey: _guestAccountKey),
+      member: (session, scope) async {
+        await _remoteRepository.archiveAllInbox(session: session);
+        if (!_account.isCurrent(scope)) return;
+        try {
+          await _localRepository.clear(
+            accountKey: localAccountKeyFor(session.member.id),
+          );
+        } catch (error, stack) {
+          // The backend archive stands for members; a local leftover is
+          // reported.
+          _reporter.report(error, stack, context: 'clearing local pushes');
+        }
+        state = NotificationInboxState.remoteCleared;
+      },
+    );
+  }
+
+  /// One mutation at a time, on the inbox of the account it shows: a
+  /// guest's pushes on this device, or a member's backend inbox. A member's
+  /// device fallback is [NotificationInboxState.readOnly], so nothing runs
+  /// while it shows.
+  Future<void> _mutate(
+    String what, {
+    required Future<void> Function() guest,
+    required Future<void> Function(MemberSession session, int scope) member,
+  }) async {
+    if (state.isSyncing || state.readOnly) {
       return;
     }
     state = state.copyWith(isSyncing: true, clearError: true);
-    final sessionSerial = _sessionSerial;
+    final scope = _account.scope;
     try {
       final session = await _currentSession();
-      if (!_isCurrentSession(sessionSerial)) return;
-      if (session == null || !state.isRemote) {
-        await _localRepository.markRead(
-          itemId,
-          accountKey: localAccountKeyFor(session?.member.id),
-        );
-        if (!_isCurrentSession(sessionSerial)) return;
-        state = NotificationInboxState.local(_localItems());
+      // A session that changed since rebuilds the inbox for the new account.
+      if (!_account.isCurrent(scope) || !_account.shows(session)) {
         return;
       }
-      final updated = await _remoteRepository.markInboxItemRead(
-        session: session,
-        notificationId: itemId,
-      );
-      if (!_isCurrentSession(sessionSerial)) return;
-      if (updated == null) {
-        await _syncRemote(session, sessionSerial);
-        return;
-      }
-      state = state.copyWith(
-        items: state.items
-            .map((item) => item.id == updated.id ? updated : item)
-            .toList(growable: false),
-        isSyncing: false,
-        isRemote: true,
-        clearError: true,
-      );
-    } catch (error, stack) {
-      _fail(sessionSerial, error, stack, 'marking a notification read');
-    }
-  }
-
-  Future<void> markAllRead() async {
-    if (state.isSyncing) {
-      return;
-    }
-    state = state.copyWith(isSyncing: true, clearError: true);
-    final sessionSerial = _sessionSerial;
-    try {
-      final session = await _currentSession();
-      if (!_isCurrentSession(sessionSerial)) return;
-      if (session == null || !state.isRemote) {
-        await _localRepository.markAllRead(
-          accountKey: localAccountKeyFor(session?.member.id),
-        );
-        if (!_isCurrentSession(sessionSerial)) return;
-        state = NotificationInboxState.local(_localItems());
-        return;
-      }
-      await _remoteRepository.markAllInboxRead(session: session);
-      if (!_isCurrentSession(sessionSerial)) return;
-      final now = DateTime.now().toUtc();
-      state = state.copyWith(
-        items: state.items
-            .map((item) => item.isRead ? item : item.copyWith(readAt: now))
-            .toList(growable: false),
-        unreadCount: 0,
-        isSyncing: false,
-        isRemote: true,
-        clearError: true,
-      );
-    } catch (error, stack) {
-      _fail(sessionSerial, error, stack, 'marking all notifications read');
-    }
-  }
-
-  Future<void> clear() async {
-    if (state.isSyncing) return;
-    state = state.copyWith(isSyncing: true, clearError: true);
-    final sessionSerial = _sessionSerial;
-    try {
-      final session = await _currentSession();
-      if (!_isCurrentSession(sessionSerial)) return;
       if (session == null) {
-        await _localRepository.clear(accountKey: _guestAccountKey);
-        if (!_isCurrentSession(sessionSerial)) return;
+        await guest();
+        if (!_account.isCurrent(scope)) return;
         state = NotificationInboxState.local(_localItems());
         return;
       }
-      await _remoteRepository.archiveAllInbox(session: session);
-      if (!_isCurrentSession(sessionSerial)) return;
-      try {
-        await _localRepository.clear(
-          accountKey: localAccountKeyFor(session.member.id),
-        );
-      } catch (error, stack) {
-        // The backend archive stands for members; a local leftover is reported.
-        _reporter.report(error, stack, context: 'clearing local pushes');
-      }
-      state = const NotificationInboxState(
-        items: [],
-        unreadCount: 0,
-        isSyncing: false,
-        isRemote: true,
-      );
+      await member(session, scope);
     } catch (error, stack) {
-      _fail(sessionSerial, error, stack, 'clearing the notification inbox');
+      _fail(scope, error, stack, what);
     }
   }
 
@@ -201,16 +173,16 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
     // An account change shows the pending inbox until the new account
     // resolves.
     if (next.isLoading) return;
-    final sessionSerial = _sessionSerial;
+    final scope = _account.scope;
     final session = next.value;
     final accountKey = next.hasValue
         ? localAccountKeyFor(session?.member.id)
         : null;
-    _accountKey = accountKey;
+    _account.settle(accountKey);
     if (accountKey != null) _dropOtherMembersPushes(accountKey);
     unawaited(
       Future<void>.microtask(() async {
-        if (!ref.mounted || !_isCurrentSession(sessionSerial)) return;
+        if (!ref.mounted || !_account.isCurrent(scope)) return;
         if (accountKey == null) {
           state = NotificationInboxState.pending.copyWith(
             isSyncing: false,
@@ -222,7 +194,7 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
           // Not remote until the backend inbox arrives, so a failed first
           // sync falls back to the member's local pushes.
           state = NotificationInboxState.pending;
-          await _syncRemote(session, sessionSerial);
+          await _syncRemote(session, scope);
         }
       }),
     );
@@ -230,13 +202,13 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
 
   void _onPushRecorded(RecordedPushNotification recorded) {
     // While no screen shows the inbox, a session change may only mark it for
-    // rebuild. Reading state rebuilds it, so [_accountKey] is never the
-    // previous account's; while the new one loads it is null and a late
-    // push for another member waits for the next resolve, which drops it.
+    // rebuild. Reading state rebuilds it, so the account is never the
+    // previous one; while the new one loads it is unknown and a late push
+    // for another member waits for the next resolve, which drops it.
     state;
-    final accountKey = _accountKey;
+    final accountKey = _account.key;
     if (accountKey == null) return;
-    if ({accountKey, _guestAccountKey}.contains(recorded.accountKey)) {
+    if (_account.keeps(recorded.accountKey)) {
       _refreshWhenIdle();
     } else {
       // A member's push that arrived after their session ended, before this
@@ -266,17 +238,17 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
 
   /// The pushes kept for the account the inbox shows.
   List<PushNotificationInboxItem> _localItems() {
-    final accountKey = _accountKey;
+    final accountKey = _account.key;
     if (accountKey == null) return const [];
     return _localRepository.listItems(accountKey: accountKey);
   }
 
-  Future<void> _syncRemote(MemberSession session, int sessionSerial) async {
-    if (!_isCurrentSession(sessionSerial)) return;
+  Future<void> _syncRemote(MemberSession session, int scope) async {
+    if (!_account.isCurrent(scope)) return;
     state = state.copyWith(isSyncing: true, clearError: true);
     try {
       final result = await _remoteRepository.listInbox(session: session);
-      if (!_isCurrentSession(sessionSerial)) return;
+      if (!_account.isCurrent(scope)) return;
       state = NotificationInboxState(
         items: result.items,
         unreadCount: result.unreadCount,
@@ -284,17 +256,19 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
         isRemote: true,
       );
     } catch (error, stack) {
-      _fail(sessionSerial, error, stack, 'syncing the notification inbox');
+      _fail(scope, error, stack, 'syncing the notification inbox');
     }
   }
 
-  bool _isCurrentSession(int sessionSerial) => sessionSerial == _sessionSerial;
-
   /// Reports [error], failing [what], unless it is expected, and shows it
-  /// while [sessionSerial] is still the account the inbox shows.
-  void _fail(int sessionSerial, Object error, StackTrace stack, String what) {
+  /// while [scope] is still the account the inbox shows.
+  void _fail(int scope, Object error, StackTrace stack, String what) {
     _reporter.reportUnlessExpected(error, stack, context: what);
-    if (!_isCurrentSession(sessionSerial)) return;
-    state = state.failedWith(error, localItems: _localItems);
+    if (!_account.isCurrent(scope)) return;
+    state = state.failedWith(
+      error,
+      localItems: _localItems,
+      member: _account.isMember,
+    );
   }
 }

@@ -253,7 +253,8 @@ notification source of truth.
   current sermon, Life, weekly bulletin, or prayer triggers.
 - The App notification center keeps local foreground/opened FCM messages as
   the guest inbox and, until a member's first backend sync succeeds, a
-  fallback for backend sync failures. Each one is kept under its
+  read-only fallback for backend sync failures (nothing in it can be marked
+  read or cleared until the backend inbox is back). Each one is kept under its
   `recipientAccount`, and only while the device is registered to that
   account: a member's push opened from the system tray after sign-out or an
   account switch routes to its screen but is not kept. Guests see only guest
