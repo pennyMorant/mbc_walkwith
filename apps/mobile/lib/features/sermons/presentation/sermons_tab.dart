@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,23 +7,18 @@ import 'package:intl/intl.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../shared/utils/app_formatters.dart';
 import '../../../shared/utils/date_period.dart';
 import '../../../shared/widgets/filled_text_field.dart';
-import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/period_picker_button.dart';
 import '../../shell/widgets/shell_app_bar.dart';
 import '../application/player/sermon_player_session_provider.dart';
-import '../data/local/sermon_audio_cache_manager.dart';
-import '../data/sermon_progress_models.dart';
 import '../data/sermon_progress_repository.dart';
 import '../data/sermons_repository.dart';
 import '../domain/sermon.dart';
 import '../domain/sermon_list_request.dart';
 import 'sermon_filter_sheet.dart';
-import 'widgets/sermon_card.dart';
-import 'widgets/sermon_empty_view.dart';
 import 'widgets/sermon_error_view.dart';
+import 'widgets/sermon_list_content.dart';
 import 'widgets/sermon_loading_view.dart';
 
 // Discovery remains implemented but is intentionally not exposed in the App yet.
@@ -149,7 +143,7 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
                         ? (playerSession.currentSermonId ??
                               recentPlayedSermonId)
                         : recentPlayedSermonId;
-                    return _SermonsContent(
+                    return SermonListContent(
                       sermons: sermons,
                       selectedSermonId: selectedSermonId,
                       isPlayingSelected: isPlaying,
@@ -302,252 +296,6 @@ class _SermonSearchField extends StatelessWidget {
         onChanged: onChanged,
         onSubmitted: onSubmitted,
       ),
-    );
-  }
-}
-
-class _SermonsContent extends ConsumerWidget {
-  const _SermonsContent({
-    required this.sermons,
-    required this.selectedSermonId,
-    required this.isPlayingSelected,
-    required this.onRefresh,
-    required this.onSermonSelected,
-    this.livePositionListenable,
-    this.emptyActionLabel,
-    this.onEmptyAction,
-  });
-
-  final List<Sermon> sermons;
-  final String? selectedSermonId;
-  final bool isPlayingSelected;
-  final ValueListenable<Duration>? livePositionListenable;
-  final Future<void> Function() onRefresh;
-  final ValueChanged<Sermon> onSermonSelected;
-  final String? emptyActionLabel;
-  final VoidCallback? onEmptyAction;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    Sermon? activeSermon;
-    if (selectedSermonId != null) {
-      for (final item in sermons) {
-        if (item.id == selectedSermonId) {
-          activeSermon = item;
-          break;
-        }
-      }
-      activeSermon ??= ref.watch(sermonByIdProvider(selectedSermonId!)).value;
-    }
-    final savedPosition = activeSermon != null
-        ? ref.watch(sermonSavedPositionProvider(activeSermon.id))
-        : Duration.zero;
-    final showResumeBanner =
-        activeSermon != null &&
-        (isPlayingSelected ||
-            SermonProgressThresholds.hasResumableProgress(
-              duration: activeSermon.duration,
-              position: savedPosition,
-            ));
-
-    return RefreshIndicator.adaptive(
-      onRefresh: onRefresh,
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          if (showResumeBanner)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
-                child: _SermonResumeBanner(
-                  sermon: activeSermon,
-                  savedPosition: savedPosition,
-                  livePositionListenable: livePositionListenable,
-                  isPlaying: isPlayingSelected,
-                  onTap: () => onSermonSelected(activeSermon!),
-                ),
-              ),
-            ),
-          if (sermons.isEmpty)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: SermonEmptyView(
-                actionLabel: emptyActionLabel,
-                onAction: onEmptyAction,
-              ),
-            )
-          else
-            _SermonList(
-              sermons: sermons,
-              selectedSermonId: selectedSermonId,
-              onSermonSelected: onSermonSelected,
-            ),
-          const SliverToBoxAdapter(child: SizedBox(height: 24)),
-        ],
-      ),
-    );
-  }
-}
-
-class _SermonResumeBanner extends StatelessWidget {
-  const _SermonResumeBanner({
-    required this.sermon,
-    required this.savedPosition,
-    required this.isPlaying,
-    required this.onTap,
-    this.livePositionListenable,
-  });
-
-  final Sermon sermon;
-  final Duration savedPosition;
-  final ValueListenable<Duration>? livePositionListenable;
-  final bool isPlaying;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final listenable = livePositionListenable;
-    if (listenable != null) {
-      return ValueListenableBuilder<Duration>(
-        valueListenable: listenable,
-        builder: (context, livePosition, _) =>
-            _buildBanner(context, livePosition),
-      );
-    }
-    return _buildBanner(context, savedPosition);
-  }
-
-  Widget _buildBanner(BuildContext context, Duration position) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final progress = sermon.duration.inMilliseconds > 0
-        ? (position.inMilliseconds / sermon.duration.inMilliseconds)
-              .clamp(0.0, 1.0)
-        : 0.0;
-
-    return Material(
-      color: colorScheme.primaryContainer,
-      borderRadius: BorderRadius.circular(Md3ExpressiveTokens.outerRadius),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Md3ExpressiveIconBadge(
-                    icon: isPlaying
-                        ? Icons.graphic_eq_rounded
-                        : Icons.play_arrow_rounded,
-                    backgroundColor: colorScheme.primary,
-                    foregroundColor: colorScheme.onPrimary,
-                    shape: Md3ExpressiveBadgeShape.pill,
-                    size: 36,
-                    iconSize: 20,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          sermon.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            color: colorScheme.onPrimaryContainer,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${sermon.speaker} · ${formatDurationClock(position)} / ${formatDurationClock(sermon.duration)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colorScheme.onPrimaryContainer.withValues(
-                              alpha: 0.8,
-                            ),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    color: colorScheme.onPrimaryContainer,
-                  ),
-                ],
-              ),
-              if (progress > 0) ...[
-                const SizedBox(height: 10),
-                Md3ExpressiveProgressBar(
-                  value: progress,
-                  height: 5,
-                  fillColor: colorScheme.primary,
-                  trackColor: colorScheme.onPrimaryContainer.withValues(
-                    alpha: 0.14,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SermonList extends ConsumerWidget {
-  const _SermonList({
-    required this.sermons,
-    required this.selectedSermonId,
-    required this.onSermonSelected,
-  });
-
-  final List<Sermon> sermons;
-  final String? selectedSermonId;
-  final ValueChanged<Sermon> onSermonSelected;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return SliverList.separated(
-      itemCount: sermons.length,
-      separatorBuilder: (context, index) =>
-          const SizedBox(height: Md3ExpressiveTokens.seamGap),
-      itemBuilder: (context, index) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: SermonCard(
-            sermon: sermons[index],
-            selected: sermons[index].id == selectedSermonId,
-            borderRadius: Md3ExpressiveTokens.segmentedRadius(
-              index,
-              sermons.length,
-            ),
-            onTap: () => onSermonSelected(sermons[index]),
-            savedPosition: ref.watch(
-              sermonSavedPositionProvider(sermons[index].id),
-            ),
-            isDownloaded:
-                ref
-                    .watch(
-                      sermonAudioDownloadProvider((
-                        sermonId: sermons[index].id,
-                        audioUrl: sermons[index].audioUrl,
-                      )),
-                    )
-                    .value
-                    ?.isDownloaded ??
-                false,
-          ),
-        );
-      },
     );
   }
 }
