@@ -171,7 +171,8 @@ class MockGivingRepository implements GivingRepository {
       taxYear: 2025,
       totalAmountCents: 8000,
       currency: 'USD',
-      status: 'ready',
+      status: GivingStatementStatus.ready,
+      downloadAvailable: true,
       generatedAt: null,
     ),
   ];

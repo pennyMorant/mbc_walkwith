@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/features/giving/data/giving_repository.dart';
 import 'package:mbc_walkwith/features/giving/domain/giving_record.dart';
+import 'package:mbc_walkwith/features/giving/presentation/annual_statements_page.dart';
 import 'package:mbc_walkwith/features/giving/presentation/widgets/annual_statement_card.dart';
 import 'package:mbc_walkwith/features/giving/presentation/widgets/giving_history_cards.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
+
+import 'member_session_test_support.dart';
 
 void main() {
   testWidgets('giving summary card formats cents as money', (tester) async {
@@ -74,18 +80,19 @@ void main() {
     expect(find.text('Giving'), findsNothing);
   });
 
-  testWidgets('annual statement card labels unknown statuses explicitly', (
+  testWidgets('annual statement card labels failed statements explicitly', (
     tester,
   ) async {
     await tester.pumpWidget(
       _localizedApp(
         child: const AnnualStatementCard(
           statement: GivingStatement(
-            id: 'statement-unknown-status',
+            id: 'statement-failed-status',
             taxYear: 2026,
             totalAmountCents: 1200,
             currency: 'USD',
-            status: 'requires_review',
+            status: GivingStatementStatus.failed,
+            downloadAvailable: false,
             generatedAt: null,
           ),
           isLoading: false,
@@ -94,10 +101,92 @@ void main() {
       ),
     );
 
-    expect(find.text('Unknown status'), findsWidgets);
+    expect(find.text('Failed'), findsNWidgets(2));
     expect(find.text('Ready'), findsNothing);
   });
+
+  testWidgets('annual statements offer preview only when backend allows it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          memberSessionOverride(_memberSession),
+          memberGivingOverviewProvider.overrideWith(
+            (ref) async => GivingOverview(
+              transactions: const [],
+              summary: const GivingSummary(
+                year: 2026,
+                totalAmountCents: 0,
+                transactionCount: 0,
+                currency: 'USD',
+              ),
+              statements: [
+                _statement(
+                  taxYear: 2025,
+                  status: GivingStatementStatus.ready,
+                  downloadAvailable: false,
+                ),
+                _statement(
+                  taxYear: 2024,
+                  status: GivingStatementStatus.sent,
+                  downloadAvailable: true,
+                ),
+              ],
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.build(null, Brightness.light),
+          home: const AnnualStatementsPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final preview = find.text('Preview CSV');
+    expect(preview, findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AnnualStatementCard).last,
+        matching: preview,
+      ),
+      findsOneWidget,
+    );
+  });
 }
+
+GivingStatement _statement({
+  required int taxYear,
+  required GivingStatementStatus status,
+  required bool downloadAvailable,
+}) {
+  return GivingStatement(
+    id: 'statement-$taxYear',
+    taxYear: taxYear,
+    totalAmountCents: 1200,
+    currency: 'USD',
+    status: status,
+    downloadAvailable: downloadAvailable,
+    generatedAt: null,
+  );
+}
+
+const _memberSession = MemberSession(
+  accessToken: 'member-token',
+  member: MemberProfile(
+    id: 'member-1',
+    email: 'member@example.com',
+    displayName: 'Member',
+    roles: ['member'],
+    appLocale: 'en',
+    fellowshipGroupId: null,
+    notificationSettings: MemberNotificationSettings.defaults,
+  ),
+);
 
 Widget _localizedApp({
   required Widget child,

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/features/giving/data/dto/giving_checkout_dto.dart';
 import 'package:mbc_walkwith/features/giving/data/dto/giving_fund_dto.dart';
 import 'package:mbc_walkwith/features/giving/data/dto/giving_record_dto.dart';
+import 'package:mbc_walkwith/features/giving/domain/giving_record.dart';
 
 void main() {
   group('giving DTO boundary', () {
@@ -23,7 +24,52 @@ void main() {
       expect(overview.transactions.single.id, 'giving-1');
       expect(overview.transactions.single.givenAt.year, 2026);
       expect(overview.summary.totalAmountCents, 5000);
-      expect(overview.statements.single.status, 'ready');
+      expect(overview.statements.single.status, GivingStatementStatus.ready);
+      expect(overview.statements.single.downloadAvailable, isTrue);
+    });
+
+    test('maps every statement status and the backend download rule', () {
+      const statuses = {
+        'pending': GivingStatementStatus.pending,
+        'ready': GivingStatementStatus.ready,
+        'sent': GivingStatementStatus.sent,
+        'failed': GivingStatementStatus.failed,
+      };
+      for (final entry in statuses.entries) {
+        final statement = GivingStatementDto.fromJson({
+          ..._statementJson,
+          'status': entry.key,
+          'downloadAvailable': false,
+        }).toDomain();
+        expect(statement.status, entry.value);
+        expect(statement.downloadAvailable, isFalse);
+      }
+    });
+
+    test('rejects statements outside the contract', () {
+      for (final status in ['requires_review', 'READY', '', null]) {
+        expect(
+          () => GivingStatementDto.fromJson({
+            ..._statementJson,
+            'status': status,
+          }),
+          throwsFormatException,
+          reason: '$status',
+        );
+      }
+      expect(
+        () => GivingStatementDto.fromJson(
+          {..._statementJson}..remove('downloadAvailable'),
+        ),
+        throwsFormatException,
+      );
+      expect(
+        () => GivingStatementDto.fromJson({
+          ..._statementJson,
+          'downloadAvailable': 'true',
+        }),
+        throwsFormatException,
+      );
     });
 
     test('rejects a transaction with a missing identity or invalid status', () {
@@ -118,6 +164,7 @@ const _statementJson = {
   'totalAmountCents': 8000,
   'currency': 'USD',
   'status': 'ready',
+  'downloadAvailable': true,
   'generatedAt': '2026-01-15T00:00:00.000Z',
 };
 

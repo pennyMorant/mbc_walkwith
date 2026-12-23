@@ -10,7 +10,6 @@ import '../../../shared/widgets/app_message_card.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/giving_statement_actions.dart';
 import '../data/giving_repository.dart';
-import '../domain/giving_record.dart';
 import 'giving_error_message.dart';
 import 'widgets/annual_statement_card.dart';
 import 'widgets/annual_statement_export_sheet.dart';
@@ -64,7 +63,7 @@ class _AnnualStatementsPageState extends ConsumerState<AnnualStatementsPage> {
                 AnnualStatementCard(
                   statement: statement,
                   isLoading: _loadingYear == statement.taxYear,
-                  onPreview: _canPreview(statement)
+                  onPreview: statement.downloadAvailable
                       ? () => _previewStatement(statement.taxYear)
                       : null,
                 ),
@@ -75,10 +74,6 @@ class _AnnualStatementsPageState extends ConsumerState<AnnualStatementsPage> {
         },
       ),
     );
-  }
-
-  bool _canPreview(GivingStatement statement) {
-    return statement.status == 'ready' || statement.status == 'sent';
   }
 
   Future<void> _previewStatement(int year) async {

@@ -16,6 +16,9 @@ class GivingTransaction {
   final DateTime givenAt;
 }
 
+/// `givingStatementStatusSchema` in `packages/api_contracts`.
+enum GivingStatementStatus { pending, ready, sent, failed }
+
 class GivingStatement {
   const GivingStatement({
     required this.id,
@@ -23,6 +26,7 @@ class GivingStatement {
     required this.totalAmountCents,
     required this.currency,
     required this.status,
+    required this.downloadAvailable,
     required this.generatedAt,
   });
 
@@ -30,7 +34,12 @@ class GivingStatement {
   final int taxYear;
   final int totalAmountCents;
   final String currency;
-  final String status;
+  final GivingStatementStatus status;
+
+  /// Whether the member may export this statement. The backend owns this
+  /// rule and sends it as `downloadAvailable`; the App does not derive it
+  /// from [status].
+  final bool downloadAvailable;
   final DateTime? generatedAt;
 }
 

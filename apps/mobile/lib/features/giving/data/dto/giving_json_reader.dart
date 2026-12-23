@@ -43,6 +43,14 @@ String readGivingEnum(
   return value;
 }
 
+bool readGivingBool(Map<String, Object?> json, String key) {
+  final value = json[key];
+  if (value is! bool) {
+    throw FormatException('$key must be a boolean.');
+  }
+  return value;
+}
+
 int readGivingInt(Map<String, Object?> json, String key, {int? defaultValue}) {
   final value = json[key] ?? defaultValue;
   if (value is! int) {

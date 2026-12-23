@@ -227,6 +227,7 @@ const _statementJson = {
   'totalAmountCents': 8000,
   'currency': 'USD',
   'status': 'ready',
+  'downloadAvailable': true,
   'generatedAt': '2026-01-15T00:00:00.000Z',
 };
 

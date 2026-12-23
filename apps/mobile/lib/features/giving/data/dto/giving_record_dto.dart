@@ -1,8 +1,21 @@
+import '../../../../core/api/wire_enum.dart';
 import '../../domain/giving_record.dart';
 import 'giving_json_reader.dart';
 
 const _transactionStatuses = {'pending', 'succeeded', 'failed', 'refunded'};
-const _statementStatuses = {'pending', 'ready', 'sent', 'failed'};
+
+const givingStatementStatusWire = WireEnum(
+  GivingStatementStatus.values,
+  _statementStatusWireName,
+);
+
+String _statementStatusWireName(GivingStatementStatus status) =>
+    switch (status) {
+      GivingStatementStatus.pending => 'pending',
+      GivingStatementStatus.ready => 'ready',
+      GivingStatementStatus.sent => 'sent',
+      GivingStatementStatus.failed => 'failed',
+    };
 
 class GivingTransactionDto {
   const GivingTransactionDto({
@@ -54,6 +67,7 @@ class GivingStatementDto {
     required this.totalAmountCents,
     required this.currency,
     required this.status,
+    required this.downloadAvailable,
     required this.generatedAt,
   });
 
@@ -72,7 +86,8 @@ class GivingStatementDto {
         allowEmpty: false,
         defaultValue: 'USD',
       ),
-      status: readGivingEnum(json, 'status', _statementStatuses),
+      status: givingStatementStatusWire.read(json, 'status'),
+      downloadAvailable: readGivingBool(json, 'downloadAvailable'),
       generatedAt: readNullableGivingDateTime(json, 'generatedAt'),
     );
   }
@@ -81,7 +96,8 @@ class GivingStatementDto {
   final int taxYear;
   final int totalAmountCents;
   final String currency;
-  final String status;
+  final GivingStatementStatus status;
+  final bool downloadAvailable;
   final DateTime? generatedAt;
 
   GivingStatement toDomain() => GivingStatement(
@@ -90,6 +106,7 @@ class GivingStatementDto {
     totalAmountCents: totalAmountCents,
     currency: currency,
     status: status,
+    downloadAvailable: downloadAvailable,
     generatedAt: generatedAt,
   );
 }

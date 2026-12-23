@@ -89,12 +89,14 @@ class AnnualStatementCard extends StatelessWidget {
   }
 }
 
-String _statementStatusLabel(AppLocalizations l10n, String status) {
+String _statementStatusLabel(
+  AppLocalizations l10n,
+  GivingStatementStatus status,
+) {
   return switch (status) {
-    'pending' => l10n.annualStatementStatusPendingLabel,
-    'ready' => l10n.annualStatementStatusReadyLabel,
-    'sent' => l10n.annualStatementStatusSentLabel,
-    'failed' => l10n.annualStatementStatusFailedLabel,
-    _ => l10n.commonStatusUnknownLabel,
+    GivingStatementStatus.pending => l10n.annualStatementStatusPendingLabel,
+    GivingStatementStatus.ready => l10n.annualStatementStatusReadyLabel,
+    GivingStatementStatus.sent => l10n.annualStatementStatusSentLabel,
+    GivingStatementStatus.failed => l10n.annualStatementStatusFailedLabel,
   };
 }
