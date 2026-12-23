@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/identity/current_identity.dart';
 import 'package:mbc_walkwith/features/life/data/newcomer_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/newcomer_submission.dart';
@@ -142,6 +143,48 @@ void main() {
 
     expect(find.text('Please enter a valid email address.'), findsOneWidget);
     expect(repository.submitCount, 0);
+  });
+
+  testWidgets('the backend refusing the form shows the sheet\'s own copy, '
+      'not its developer text', (tester) async {
+    final repository = _PendingNewcomerRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          newcomerRepositoryProvider.overrideWithValue(repository),
+          currentIdentityProvider.overrideWith(
+            (ref) async => const CurrentIdentity(externalUserId: 'ext_test'),
+          ),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: NewcomerWelcomeSheet()),
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField).at(0), 'Grace Visitor');
+    await tester.tap(find.text('Send to church team'));
+    await tester.pump();
+    repository.pending.completeError(
+      const ApiError(
+        message: 'Request validation failed.',
+        statusCode: 400,
+        code: 'validation_failed',
+        category: 'validation_error',
+        nextAction: 'review_request',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Request validation failed.'), findsNothing);
+    expect(
+      find.text(
+        'Some details could not be accepted. Check the form and try again.',
+      ),
+      findsOneWidget,
+    );
   });
 }
 

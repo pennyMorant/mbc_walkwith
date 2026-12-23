@@ -982,6 +982,31 @@
   "newcomerNameValidationError": "Ingresa tu nombre.",
   "newcomerContactValidationError": "Deja un correo o teléfono.",
   "newcomerEmailValidationError": "Ingresa un correo válido.",
+  "newcomerNameTooLongError": "Escribe un nombre de {max} caracteres como máximo.",
+  "@newcomerNameTooLongError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "newcomerPhoneTooLongError": "Escribe un teléfono de {max} caracteres como máximo.",
+  "@newcomerPhoneTooLongError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "newcomerInterestTooLongError": "Escribe un mensaje de {max} caracteres como máximo.",
+  "@newcomerInterestTooLongError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "newcomerRequestInvalidError": "No pudimos aceptar algunos datos. Revisa el formulario e inténtalo de nuevo.",
   "newcomerSubmittedMessage": "Gracias. Recibimos tu información.",
   "mineDiscipleshipTitle": "Mi camino de discipulado",
   "mineDiscipleshipBody": "Sigue los próximos pasos asignados por el equipo de la iglesia.",

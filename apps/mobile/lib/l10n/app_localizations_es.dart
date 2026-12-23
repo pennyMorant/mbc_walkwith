@@ -2217,6 +2217,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get newcomerEmailValidationError => 'Ingresa un correo válido.';
 
   @override
+  String newcomerNameTooLongError(int max) {
+    return 'Escribe un nombre de $max caracteres como máximo.';
+  }
+
+  @override
+  String newcomerPhoneTooLongError(int max) {
+    return 'Escribe un teléfono de $max caracteres como máximo.';
+  }
+
+  @override
+  String newcomerInterestTooLongError(int max) {
+    return 'Escribe un mensaje de $max caracteres como máximo.';
+  }
+
+  @override
+  String get newcomerRequestInvalidError =>
+      'No pudimos aceptar algunos datos. Revisa el formulario e inténtalo de nuevo.';
+
+  @override
   String get newcomerSubmittedMessage => 'Gracias. Recibimos tu información.';
 
   @override

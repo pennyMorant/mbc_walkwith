@@ -3910,6 +3910,30 @@ abstract class AppLocalizations {
   /// **'请输入有效的邮箱地址。'**
   String get newcomerEmailValidationError;
 
+  /// No description provided for @newcomerNameTooLongError.
+  ///
+  /// In zh, this message translates to:
+  /// **'姓名请不超过 {max} 个字符。'**
+  String newcomerNameTooLongError(int max);
+
+  /// No description provided for @newcomerPhoneTooLongError.
+  ///
+  /// In zh, this message translates to:
+  /// **'电话请不超过 {max} 个字符。'**
+  String newcomerPhoneTooLongError(int max);
+
+  /// No description provided for @newcomerInterestTooLongError.
+  ///
+  /// In zh, this message translates to:
+  /// **'内容请不超过 {max} 个字符。'**
+  String newcomerInterestTooLongError(int max);
+
+  /// No description provided for @newcomerRequestInvalidError.
+  ///
+  /// In zh, this message translates to:
+  /// **'有些资料无法提交，请检查后再试。'**
+  String get newcomerRequestInvalidError;
+
   /// No description provided for @newcomerSubmittedMessage.
   ///
   /// In zh, this message translates to:

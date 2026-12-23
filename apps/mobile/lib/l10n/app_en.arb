@@ -982,6 +982,31 @@
   "newcomerNameValidationError": "Please enter your name.",
   "newcomerContactValidationError": "Please leave an email or phone number.",
   "newcomerEmailValidationError": "Please enter a valid email address.",
+  "newcomerNameTooLongError": "Please use {max} characters or fewer for your name.",
+  "@newcomerNameTooLongError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "newcomerPhoneTooLongError": "Please use {max} characters or fewer for the phone number.",
+  "@newcomerPhoneTooLongError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "newcomerInterestTooLongError": "Please use {max} characters or fewer for your message.",
+  "@newcomerInterestTooLongError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "newcomerRequestInvalidError": "Some details could not be accepted. Check the form and try again.",
   "newcomerSubmittedMessage": "Thank you. We received your information.",
   "mineDiscipleshipTitle": "My discipleship journey",
   "mineDiscipleshipBody": "Follow the next steps assigned by the church team.",

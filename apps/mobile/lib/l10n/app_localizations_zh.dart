@@ -2017,6 +2017,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get newcomerEmailValidationError => '请输入有效的邮箱地址。';
 
   @override
+  String newcomerNameTooLongError(int max) {
+    return '姓名请不超过 $max 个字符。';
+  }
+
+  @override
+  String newcomerPhoneTooLongError(int max) {
+    return '电话请不超过 $max 个字符。';
+  }
+
+  @override
+  String newcomerInterestTooLongError(int max) {
+    return '内容请不超过 $max 个字符。';
+  }
+
+  @override
+  String get newcomerRequestInvalidError => '有些资料无法提交，请检查后再试。';
+
+  @override
   String get newcomerSubmittedMessage => '谢谢，我们已经收到你的资料。';
 
   @override
@@ -4224,6 +4242,24 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get newcomerEmailValidationError => '请输入有效的邮箱地址。';
 
   @override
+  String newcomerNameTooLongError(int max) {
+    return '姓名请不超过 $max 个字符。';
+  }
+
+  @override
+  String newcomerPhoneTooLongError(int max) {
+    return '电话请不超过 $max 个字符。';
+  }
+
+  @override
+  String newcomerInterestTooLongError(int max) {
+    return '内容请不超过 $max 个字符。';
+  }
+
+  @override
+  String get newcomerRequestInvalidError => '有些资料无法提交，请检查后再试。';
+
+  @override
   String get newcomerSubmittedMessage => '谢谢，我们已经收到你的资料。';
 
   @override
@@ -6429,6 +6465,24 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get newcomerEmailValidationError => '請輸入有效的電郵地址。';
+
+  @override
+  String newcomerNameTooLongError(int max) {
+    return '姓名請不超過 $max 個字元。';
+  }
+
+  @override
+  String newcomerPhoneTooLongError(int max) {
+    return '電話請不超過 $max 個字元。';
+  }
+
+  @override
+  String newcomerInterestTooLongError(int max) {
+    return '內容請不超過 $max 個字元。';
+  }
+
+  @override
+  String get newcomerRequestInvalidError => '有些資料無法提交，請檢查後再試。';
 
   @override
   String get newcomerSubmittedMessage => '謝謝，我們已經收到你的資料。';

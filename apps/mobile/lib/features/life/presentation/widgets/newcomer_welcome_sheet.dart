@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/api_error.dart';
 import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../core/identity/current_member.dart';
@@ -81,6 +82,7 @@ class _NewcomerWelcomeSheetState extends ConsumerState<NewcomerWelcomeSheet> {
           AppFilledTextField(
             controller: _nameController,
             enabled: !_isSubmitting,
+            maxLength: NewcomerForm.maxNameLength,
             textInputAction: TextInputAction.next,
             hintText: l10n.newcomerNameLabel,
           ),
@@ -96,6 +98,7 @@ class _NewcomerWelcomeSheetState extends ConsumerState<NewcomerWelcomeSheet> {
           AppFilledTextField(
             controller: _phoneController,
             enabled: !_isSubmitting,
+            maxLength: NewcomerForm.maxPhoneLength,
             keyboardType: TextInputType.phone,
             textInputAction: TextInputAction.next,
             hintText: l10n.newcomerPhoneLabel,
@@ -104,6 +107,7 @@ class _NewcomerWelcomeSheetState extends ConsumerState<NewcomerWelcomeSheet> {
           AppFilledTextField(
             controller: _interestController,
             enabled: !_isSubmitting,
+            maxLength: NewcomerForm.maxInterestLength,
             minLines: 3,
             maxLines: 5,
             textInputAction: TextInputAction.newline,
@@ -174,12 +178,7 @@ class _NewcomerWelcomeSheetState extends ConsumerState<NewcomerWelcomeSheet> {
         context: 'submitting a newcomer welcome form',
       );
       if (mounted) {
-        setState(
-          () => _error = lifeActionErrorMessage(
-            error,
-            fallback: l10n.lifeActionError,
-          ),
-        );
+        setState(() => _error = _submitErrorMessage(l10n, error));
       }
     } finally {
       if (mounted) {
@@ -194,6 +193,25 @@ String _formProblemMessage(
   NewcomerFormProblem problem,
 ) => switch (problem) {
   NewcomerFormProblem.nameMissing => l10n.newcomerNameValidationError,
+  NewcomerFormProblem.nameTooLong => l10n.newcomerNameTooLongError(
+    NewcomerForm.maxNameLength,
+  ),
   NewcomerFormProblem.emailInvalid => l10n.newcomerEmailValidationError,
+  NewcomerFormProblem.phoneTooLong => l10n.newcomerPhoneTooLongError(
+    NewcomerForm.maxPhoneLength,
+  ),
+  NewcomerFormProblem.interestTooLong => l10n.newcomerInterestTooLongError(
+    NewcomerForm.maxInterestLength,
+  ),
   NewcomerFormProblem.contactMissing => l10n.newcomerContactValidationError,
 };
+
+/// The backend's `validation_failed` is the request schema refusing a form
+/// the App's check let through; its message is developer text, so the
+/// member sees the sheet's own copy.
+String _submitErrorMessage(AppLocalizations l10n, Object error) {
+  if (error is ApiError && error.code == 'validation_failed') {
+    return l10n.newcomerRequestInvalidError;
+  }
+  return lifeActionErrorMessage(error, fallback: l10n.lifeActionError);
+}

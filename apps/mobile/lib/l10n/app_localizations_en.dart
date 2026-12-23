@@ -2219,6 +2219,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'Please enter a valid email address.';
 
   @override
+  String newcomerNameTooLongError(int max) {
+    return 'Please use $max characters or fewer for your name.';
+  }
+
+  @override
+  String newcomerPhoneTooLongError(int max) {
+    return 'Please use $max characters or fewer for the phone number.';
+  }
+
+  @override
+  String newcomerInterestTooLongError(int max) {
+    return 'Please use $max characters or fewer for your message.';
+  }
+
+  @override
+  String get newcomerRequestInvalidError =>
+      'Some details could not be accepted. Check the form and try again.';
+
+  @override
   String get newcomerSubmittedMessage =>
       'Thank you. We received your information.';
 

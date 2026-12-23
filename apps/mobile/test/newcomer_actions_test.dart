@@ -36,6 +36,78 @@ void main() {
       );
     });
 
+    test('an email passes exactly when zod\'s .email() accepts it', () {
+      // What `z.string().trim().email()` (zod 3.25.76) answers for each.
+      const zodAnswers = {
+        'grace@example.com': true,
+        "o'brien@example.co.uk": true,
+        'A+B@EX.COM': true,
+        'a_b@example.com': true,
+        'a@b-.com': true,
+        'josé@example.com': false,
+        '用户@例子.中国': false,
+        'a@b.c': false,
+        'a..b@example.com': false,
+        'user@exa_mple.com': false,
+        '.a@example.com': false,
+        'a.@example.com': false,
+        'a@-example.com': false,
+      };
+      for (final MapEntry(key: email, value: accepted) in zodAnswers.entries) {
+        expect(
+          NewcomerForm(
+            displayName: 'Grace',
+            email: email,
+            preferredLanguage: 'en',
+          ).problemFor(externalUserId: 'ext_1'),
+          accepted ? isNull : NewcomerFormProblem.emailInvalid,
+          reason: email,
+        );
+      }
+    });
+
+    test('names, phones and interests stay within the schema\'s lengths', () {
+      NewcomerFormProblem? problem({
+        String name = 'Grace',
+        String? phone,
+        String? interest,
+      }) => NewcomerForm(
+        displayName: name,
+        phone: phone,
+        interest: interest,
+        preferredLanguage: 'en',
+      ).problemFor(externalUserId: 'ext_1');
+
+      expect(problem(name: 'a' * 120), isNull);
+      expect(problem(name: 'a' * 121), NewcomerFormProblem.nameTooLong);
+      // zod counts UTF-16 code units, as Dart's String.length does.
+      expect(problem(name: '😀' * 61), NewcomerFormProblem.nameTooLong);
+      expect(problem(phone: '1' * 60), isNull);
+      expect(problem(phone: '1' * 61), NewcomerFormProblem.phoneTooLong);
+      expect(problem(interest: 'a' * 2000), isNull);
+      expect(
+        problem(interest: 'a' * 2001),
+        NewcomerFormProblem.interestTooLong,
+      );
+    });
+
+    test('a locale tag longer than the schema accepts is not sent', () {
+      expect(
+        NewcomerForm(
+          displayName: 'Grace',
+          preferredLanguage: ' zh-Hant ',
+        ).preferredLanguage,
+        'zh-Hant',
+      );
+      expect(
+        NewcomerForm(
+          displayName: 'Grace',
+          preferredLanguage: 'x' * 33,
+        ).preferredLanguage,
+        isEmpty,
+      );
+    });
+
     test('the installation identity, an email or a phone lets the church '
         'follow up', () {
       final nameOnly = NewcomerForm(

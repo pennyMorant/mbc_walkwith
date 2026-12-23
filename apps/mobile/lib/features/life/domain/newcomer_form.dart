@@ -1,5 +1,12 @@
 /// Why the backend would refuse a newcomer welcome form.
-enum NewcomerFormProblem { nameMissing, emailInvalid, contactMissing }
+enum NewcomerFormProblem {
+  nameMissing,
+  nameTooLong,
+  emailInvalid,
+  phoneTooLong,
+  interestTooLong,
+  contactMissing,
+}
 
 /// A newcomer welcome form that breaks [NewcomerForm.problemFor]; nothing
 /// was sent.
@@ -17,32 +24,54 @@ class NewcomerFormInvalid implements Exception {
 class NewcomerForm {
   NewcomerForm({
     required String displayName,
-    required this.preferredLanguage,
+    required String preferredLanguage,
     String? email,
     String? phone,
     String? interest,
   }) : displayName = displayName.trim(),
+       preferredLanguage = _languageTag(preferredLanguage),
        email = _blankToNull(email),
        phone = _blankToNull(phone),
        interest = _blankToNull(interest);
 
+  /// The longest values `newcomerCreateRequestSchema` accepts, counted as
+  /// zod counts them (UTF-16 code units, which is Dart's `String.length`).
+  static const maxNameLength = 120;
+  static const maxPhoneLength = 60;
+  static const maxInterestLength = 2000;
+  static const maxPreferredLanguageLength = 32;
+
   final String displayName;
+
+  /// The App's locale tag. The member cannot change it, so a tag longer than
+  /// the schema accepts is not sent (the backend's default, empty) rather
+  /// than refusing the form.
   final String preferredLanguage;
   final String? email;
   final String? phone;
   final String? interest;
 
   /// What `newcomerCreateRequestSchema` (`packages/api_contracts`) refuses:
-  /// a missing name, an email that is not one, and a form with no way to
-  /// follow up. This installation's external user id is enough to follow
-  /// up, so email and phone are optional whenever it is sent.
+  /// a missing or too long name, an email zod's `.email()` refuses, a too
+  /// long phone or interest, and a form with no way to follow up. This
+  /// installation's external user id is enough to follow up, so email and
+  /// phone are optional whenever it is sent.
   NewcomerFormProblem? problemFor({required String? externalUserId}) {
     if (displayName.isEmpty) {
       return NewcomerFormProblem.nameMissing;
     }
+    if (displayName.length > maxNameLength) {
+      return NewcomerFormProblem.nameTooLong;
+    }
     final email = this.email;
-    if (email != null && !_looksLikeEmail(email)) {
+    if (email != null && !_zodEmail.hasMatch(email)) {
       return NewcomerFormProblem.emailInvalid;
+    }
+    if ((phone?.length ?? 0) > maxPhoneLength) {
+      return NewcomerFormProblem.phoneTooLong;
+    }
+    if ((interest?.length ?? 0) > maxInterestLength) {
+      return NewcomerFormProblem.interestTooLong;
     }
     final hasInstallation = externalUserId?.trim().isNotEmpty ?? false;
     if (!hasInstallation && email == null && phone == null) {
@@ -57,6 +86,18 @@ String? _blankToNull(String? value) {
   return trimmed == null || trimmed.isEmpty ? null : trimmed;
 }
 
-bool _looksLikeEmail(String value) {
-  return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value);
+String _languageTag(String value) {
+  final trimmed = value.trim();
+  return trimmed.length > NewcomerForm.maxPreferredLanguageLength
+      ? ''
+      : trimmed;
 }
+
+/// zod 3's `.email()` pattern (`emailRegex` in zod's `v3/types`), the check
+/// `newcomerCreateRequestSchema` runs: ASCII local part without leading,
+/// trailing or doubled dots, ASCII domain labels and a top-level domain of
+/// at least two letters.
+final _zodEmail = RegExp(
+  r"^(?!\.)(?!.*\.\.)([A-Z0-9_'+\-\.]*)[A-Z0-9_+-]@([A-Z0-9][A-Z0-9\-]*\.)+[A-Z]{2,}$",
+  caseSensitive: false,
+);

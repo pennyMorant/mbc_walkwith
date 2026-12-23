@@ -44,11 +44,19 @@ Mobile App repository and surface：
 - Public newcomer submission can include `externalUserId`, but it does not create a member account. App clients send the same `ext_` installation id in `X-External-User-Id`; a conflicting body value is rejected. A public submission must include that installation identity, an email, or a phone number so the record remains follow-up capable.
 - The App sheet submits through `NewcomerActions.submit`, which resolves the
   current identity (after session restore) when it runs and checks the form
-  as `newcomerCreateRequestSchema` does (`NewcomerForm.problemFor`): a name,
-  a valid email when one is given, and the installation identity, an email or
-  a phone. The App always sends the installation identity, so email and phone
-  are optional; a form the backend would refuse throws `NewcomerFormInvalid`
-  with nothing sent.
+  as `newcomerCreateRequestSchema` does (`NewcomerForm.problemFor`): a name of
+  at most 120 characters, an email that zod 3's `.email()` accepts when one is
+  given (`NewcomerForm` carries zod's pattern: ASCII only, no leading,
+  trailing or doubled dots, a top-level domain of two or more letters), a
+  phone of at most 60 and an interest of at most 2000 characters, and the
+  installation identity, an email or a phone. Lengths count UTF-16 code units
+  as zod does; the fields also cap their input. The App always sends the
+  installation identity, so email and phone are optional; a form the backend
+  would refuse throws `NewcomerFormInvalid` with nothing sent. The locale tag
+  sent as `preferredLanguage` is dropped when longer than 32 characters, since
+  the member cannot change it. If the backend still answers
+  `validation_failed`, the sheet shows its own localized copy, never the
+  backend's developer text.
 - Public submission responses use `newcomerSubmissionSchema`, not the Admin `newcomerProfileSchema`; App code must not receive contact details, interest, identity links, assignment fields, or conversion state.
 - The App types the submission `status` as `NewcomerStatus`; the wire value
   `new` maps to `NewcomerStatus.newProfile` because `new` is reserved in Dart.

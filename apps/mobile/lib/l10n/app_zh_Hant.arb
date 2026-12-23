@@ -982,6 +982,31 @@
   "newcomerNameValidationError": "請輸入姓名。",
   "newcomerContactValidationError": "請至少留下電郵或電話。",
   "newcomerEmailValidationError": "請輸入有效的電郵地址。",
+  "newcomerNameTooLongError": "姓名請不超過 {max} 個字元。",
+  "@newcomerNameTooLongError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "newcomerPhoneTooLongError": "電話請不超過 {max} 個字元。",
+  "@newcomerPhoneTooLongError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "newcomerInterestTooLongError": "內容請不超過 {max} 個字元。",
+  "@newcomerInterestTooLongError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "newcomerRequestInvalidError": "有些資料無法提交，請檢查後再試。",
   "newcomerSubmittedMessage": "謝謝，我們已經收到你的資料。",
   "mineDiscipleshipTitle": "我的門徒成長路徑",
   "mineDiscipleshipBody": "查看教會同工為你安排的下一步成長操練。",
