@@ -21,7 +21,9 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
 - Reading plan envelope parser: `apps/mobile/lib/features/study/data/dto/reading_plan_envelope.dart`
 - Reading plan JSON contract reader: `apps/mobile/lib/features/study/data/dto/reading_plan_json_reader.dart`
 - External user identity: `apps/mobile/lib/core/identity/external_user_identity_repository.dart`
-- Seed importer: `apps/mobile/lib/features/study/data/local/bible_seed_importer.dart`
+- Bible text packs: `apps/mobile/lib/core/content_packs/content_pack_manager.dart`
+  (registry and read-only connections), with `content_pack_installer.dart`
+  (install, checks, old-version cleanup) beside it
 - Reader UI: `apps/mobile/lib/features/study/presentation/bible_reader_page.dart`
 - Search UI: `apps/mobile/lib/features/study/presentation/bible_search_page.dart`
 - Reading plan Study UI: `apps/mobile/lib/features/study/presentation/widgets/reading_plan_section.dart`
