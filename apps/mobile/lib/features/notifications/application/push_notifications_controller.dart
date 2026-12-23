@@ -255,9 +255,10 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
       pushToken: pushToken,
       permissionStatus: permissionStatus,
     );
-    // A failed restore throws and skips registration: the backend and the
-    // inbox keep the last owner rather than moving a member's pushes to a
-    // guest. An unreadable stored session is already a guest upstream.
+    // A failed restore throws and skips registration, including a stored
+    // session secure storage cannot read: the stored session is kept, so the
+    // backend and the inbox keep the last owner rather than moving a member's
+    // pushes to a guest. Every caller records the error in lastError.
     final session = await ref.read(currentMemberProvider.future);
     await registrar.register(session, payload);
     state = state.copyWith(isRegistered: true, clearError: true);
