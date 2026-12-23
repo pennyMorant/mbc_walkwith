@@ -59,6 +59,7 @@ Feature actions（`features/<feature>/application/*_actions.dart`）：
 
 - 会改变服务端或本地状态的用户动作（报名、奉献结账、小组申请、课程报名、服事回复、代祷/关怀提交、阅读计划打卡、经文标注与教会笔记、讲道讨论回复）由 feature action 执行：调用 repository，然后用 action 自己的 `Ref` 刷新受影响的 provider。
 - 页面只保留自己的 pending、校验和提示状态，不在 `await` 之后用 `WidgetRef` 调用 `invalidate`。页面在请求完成前关闭时，`WidgetRef` 已失效，缓存会停留在旧状态。
+- 页面在 `await`（请求、弹窗、下拉刷新）之后还要用 `ref` 或 `setState` 时，先检查 `mounted`；需要的 provider 对象在 `await` 之前取好。等待期间页面可能已经关闭，这时再用 `WidgetRef` 会抛错。
 - 同一个动作有多个入口（列表卡片和详情页）时，共用同一个 action，保证刷新范围一致。
 - 会员会话只由 `memberSessionProvider`（`MemberSessionNotifier`）改变；见 `docs/sdk/auth.md`。
 - 身份在 `core/identity/`：会员会话（`memberSessionProvider`）、账户分区键（`localAccountKeyProvider`）和设备外部用户 ID。各 feature 从这里读取身份，不依赖 `member_auth`。`member_auth` 只负责登录、注册、第三方登录页面和登出协调。
