@@ -230,7 +230,6 @@ class _SummaryScreens extends ConsumerWidget {
         StudyTopBento(
           translation: testWebTranslation,
           progressAsync: AsyncValue.error(StateError('none'), StackTrace.empty),
-          activePlansAsync: active,
           onOpenReader: (_, _, {restoreScrollOffset = false}) {},
           onOpenSearch: () {},
           onOpenReadingPlans: () {},

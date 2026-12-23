@@ -51,7 +51,6 @@ class _StudyTabState extends ConsumerState<StudyTab> {
     }
     final booksAsync = ref.watch(bibleBooksProvider(translation.id));
     final progressAsync = ref.watch(readingProgressProvider(translation.id));
-    final activePlansAsync = ref.watch(activeReadingPlanAssignmentsProvider);
     final categories = _categoriesFor(_selectedTestament);
     final currentProgress = progressAsync.value;
     final currentBookId = currentProgress?.book.id;
@@ -137,7 +136,6 @@ class _StudyTabState extends ConsumerState<StudyTab> {
                       child: StudyTopBento(
                         translation: translation,
                         progressAsync: progressAsync,
-                        activePlansAsync: activePlansAsync,
                         onOpenReader: _openReader,
                         onOpenSearch: _openSearch,
                         onOpenReadingPlans: _openReadingPlans,

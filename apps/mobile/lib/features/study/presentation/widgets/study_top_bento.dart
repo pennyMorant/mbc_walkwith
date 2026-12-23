@@ -4,20 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../../../shared/widgets/md3_expressive.dart';
-import '../../application/reading_plan_progress.dart';
 import '../../data/study_repository.dart';
 import '../../domain/bible_translation.dart';
-import '../../domain/reading_plan.dart';
 import '../bible_book_display.dart';
 import 'study_continue_hero_cell.dart';
 import 'study_quick_tile.dart';
+import 'study_reading_plan_tile.dart';
 
-class StudyTopBento extends ConsumerWidget {
+class StudyTopBento extends StatelessWidget {
   const StudyTopBento({
     super.key,
     required this.translation,
     required this.progressAsync,
-    required this.activePlansAsync,
     required this.onOpenReader,
     required this.onOpenSearch,
     required this.onOpenReadingPlans,
@@ -25,25 +23,17 @@ class StudyTopBento extends ConsumerWidget {
 
   final BibleTranslation translation;
   final AsyncValue<ReadingProgressEntry> progressAsync;
-  final AsyncValue<List<ReadingPlanAssignment>> activePlansAsync;
   final void Function(String bookId, int chapter, {bool restoreScrollOffset})
   onOpenReader;
   final VoidCallback onOpenSearch;
   final VoidCallback onOpenReadingPlans;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final topRadius = Md3ExpressiveTokens.segmentedRadius(0, 2);
-    final activePlans =
-        activePlansAsync.value ?? const <ReadingPlanAssignment>[];
-    final leadPlan = activePlans.isNotEmpty ? activePlans.first : null;
-    final leadProgress = leadPlan == null
-        ? 0.0
-        : ref.watch(readingPlanProgressProvider(leadPlan)).fraction;
-    final leadPercent = (leadProgress * 100).round();
 
     final heroWidget = progressAsync.maybeWhen(
       loading: () => AppSkeletonGroup(
@@ -131,24 +121,14 @@ class StudyTopBento extends ConsumerWidget {
               ),
               const SizedBox(width: Md3ExpressiveTokens.seamGap),
               Expanded(
-                child: StudyQuickTile(
+                child: StudyReadingPlanTile(
                   borderRadius: Md3ExpressiveTokens.bentoCellRadius(
                     isTop: false,
                     isBottom: true,
                     isLeft: false,
                     isRight: true,
                   ),
-                  icon: Icons.event_note_outlined,
-                  badgeBg: colorScheme.tertiaryContainer,
-                  badgeFg: colorScheme.onTertiaryContainer,
-                  badgeShape: Md3ExpressiveBadgeShape.leaf,
-                  title: l10n.mineReadingPlansTitle,
-                  subtitle: leadPlan != null
-                      ? leadPlan.planTitle
-                      : l10n.readingPlanBrowseAction,
-                  trailingBadge: leadPlan != null ? '$leadPercent%' : null,
-                  progress: leadPlan != null ? leadProgress : null,
-                  onTap: onOpenReadingPlans,
+                  onOpenReadingPlans: onOpenReadingPlans,
                 ),
               ),
             ],

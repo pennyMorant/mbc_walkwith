@@ -204,8 +204,6 @@
       }
     }
   },
-  "readingPlansTitle": "Mi plan de lectura",
-  "readingPlansBody": "Continúa tu plan actual con el texto bíblico local y TTS.",
   "readingPlanStartAction": "Comenzar",
   "readingPlanContinueAction": "Continuar",
   "readingPlanReadAction": "Leer",

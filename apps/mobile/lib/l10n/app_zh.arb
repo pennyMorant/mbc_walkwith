@@ -204,8 +204,6 @@
       }
     }
   },
-  "readingPlansTitle": "我的读经计划",
-  "readingPlansBody": "继续当前计划，使用本地经文阅读或朗读。",
   "readingPlanStartAction": "开始",
   "readingPlanContinueAction": "继续",
   "readingPlanReadAction": "阅读",

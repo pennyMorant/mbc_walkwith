@@ -19,12 +19,13 @@ import 'package:mbc_walkwith/features/study/presentation/my_reading_plans_page.d
 import 'package:mbc_walkwith/features/study/presentation/widgets/reading_plan_catalog_sheet.dart';
 import 'package:mbc_walkwith/features/study/presentation/widgets/reading_plan_detail_sheet.dart';
 import 'package:mbc_walkwith/features/study/presentation/widgets/reading_plan_history_sheet.dart';
-import 'package:mbc_walkwith/features/study/presentation/widgets/reading_plan_section.dart';
+import 'package:mbc_walkwith/features/study/presentation/widgets/study_top_bento.dart';
 import 'package:mbc_walkwith/features/study/presentation/widgets/verse_church_notes_tab.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'bible_translation_fixtures.dart';
 import 'member_session_test_support.dart';
 import 'sermon_player_test_support.dart';
 
@@ -88,16 +89,22 @@ void main() {
     await retry(tester);
   });
 
-  testWidgets('study tab reading plan card', (tester) async {
+  testWidgets('study tab reading plan tile', (tester) async {
     await pump(
       tester,
       Scaffold(
-        body: CustomScrollView(
-          slivers: [ReadingPlanSection(onOpenReference: (_) {})],
+        body: StudyTopBento(
+          translation: testWebTranslation,
+          // Not the loading skeleton, which keeps animating.
+          progressAsync: AsyncValue.error(StateError('none'), StackTrace.empty),
+          onOpenReader: (_, _, {restoreScrollOffset = false}) {},
+          onOpenSearch: () {},
+          onOpenReadingPlans: () {},
         ),
       ),
     );
     await retry(tester);
+    expect(find.text('Find plans'), findsOneWidget);
   });
 
   testWidgets('reading plan detail', (tester) async {

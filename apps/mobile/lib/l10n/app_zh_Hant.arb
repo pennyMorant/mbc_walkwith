@@ -204,8 +204,6 @@
       }
     }
   },
-  "readingPlansTitle": "我的讀經計畫",
-  "readingPlansBody": "繼續目前的計畫，使用本地經文閱讀或朗讀。",
   "readingPlanStartAction": "開始",
   "readingPlanContinueAction": "繼續",
   "readingPlanReadAction": "閱讀",

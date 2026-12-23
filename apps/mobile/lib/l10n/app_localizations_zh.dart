@@ -479,12 +479,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get readingPlansTitle => '我的读经计划';
-
-  @override
-  String get readingPlansBody => '继续当前计划，使用本地经文阅读或朗读。';
-
-  @override
   String get readingPlanStartAction => '开始';
 
   @override
@@ -2687,12 +2681,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get readingPlansTitle => '我的读经计划';
-
-  @override
-  String get readingPlansBody => '继续当前计划，使用本地经文阅读或朗读。';
-
-  @override
   String get readingPlanStartAction => '开始';
 
   @override
@@ -4893,12 +4881,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   ) {
     return '上次讀到 $chapter:$verse · $bookName';
   }
-
-  @override
-  String get readingPlansTitle => '我的讀經計畫';
-
-  @override
-  String get readingPlansBody => '繼續目前的計畫，使用本地經文閱讀或朗讀。';
 
   @override
   String get readingPlanStartAction => '開始';

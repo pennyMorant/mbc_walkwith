@@ -515,13 +515,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get readingPlansTitle => 'My reading plan';
-
-  @override
-  String get readingPlansBody =>
-      'Continue your current plan with local Scripture text and TTS.';
-
-  @override
   String get readingPlanStartAction => 'Start';
 
   @override

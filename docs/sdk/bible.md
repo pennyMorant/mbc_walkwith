@@ -121,7 +121,9 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   (install, checks, old-version cleanup) beside it
 - Reader UI: `apps/mobile/lib/features/study/presentation/bible_reader_page.dart`
 - Search UI: `apps/mobile/lib/features/study/presentation/bible_search_page.dart`
-- Reading plan Study UI: `apps/mobile/lib/features/study/presentation/widgets/reading_plan_section.dart`
+- Reading plan Study UI: `apps/mobile/lib/features/study/presentation/widgets/study_reading_plan_tile.dart`
+  in the Study bento, over `studyReadingPlansProvider` (`application/study_reading_plans_provider.dart`):
+  `not_started`/`active` assignments only, and a failed load shows a retry, never "Find plans".
 - Reading plan Mine summary: `apps/mobile/lib/features/mine/presentation/widgets/mine_reading_plan_card.dart`
 - Reading plan current/history page: `apps/mobile/lib/features/study/presentation/my_reading_plans_page.dart`
 - Reader settings storage: `apps/mobile/lib/features/study/data/reader_settings_repository.dart`

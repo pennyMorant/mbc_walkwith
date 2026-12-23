@@ -1006,18 +1006,6 @@ abstract class AppLocalizations {
     String bookName,
   );
 
-  /// No description provided for @readingPlansTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'我的读经计划'**
-  String get readingPlansTitle;
-
-  /// No description provided for @readingPlansBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'继续当前计划，使用本地经文阅读或朗读。'**
-  String get readingPlansBody;
-
   /// No description provided for @readingPlanStartAction.
   ///
   /// In zh, this message translates to:

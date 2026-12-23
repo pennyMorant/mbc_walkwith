@@ -76,10 +76,14 @@ Day progress：
 
 App 可以：
 
-- 在 Study 首页只展示当前用户 `not_started` 或 `active` 的个人 assignment。
-- 没有进行中的个人 assignment 时，不渲染 Study 的 Reading Plan section，
-  也不请求 published plan 模板，避免把教会模板误呈现为用户任务。
-- assignment 或其对应 plan 请求/契约失败时，保留可重试错误状态，不能伪装成空任务。
+- 在 Study 首页的读经计划格子（`study_reading_plan_tile.dart`，读
+  `studyReadingPlansProvider`）只展示当前用户 `not_started` 或 `active` 的
+  个人 assignment 及其进度。后端 `active` scope 也包含 `paused`，暂停的计划
+  只留在“我的 > 读经计划”。
+- 没有进行中的个人 assignment 时，格子只给出“找计划”入口（打开“我的 > 读经
+  计划”），不请求 published plan 模板，避免把教会模板误呈现为用户任务。
+- assignment 或其对应 plan 请求/契约失败时，保留可重试错误状态，不能伪装成空任务；
+  Study 格子显示加载失败和重试，重试在会话恢复失败时先重新恢复会话。
 - 展示今日读经。
 - 在“我的 > 读经计划”分别展示进行中和历史记录，并读取历史详情。
 - 在“我的 > 读经计划”的独立发现入口读取当前身份可见的 published 模板，过滤已有 open assignment 的计划，并通过 canonical self-assignment endpoint 主动加入。

@@ -6,16 +6,16 @@ import 'package:mbc_walkwith/features/mine/presentation/widgets/mine_reading_pla
 import 'package:mbc_walkwith/features/study/data/reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
 import 'package:mbc_walkwith/features/study/presentation/widgets/reading_plan_detail_sheet.dart';
-import 'package:mbc_walkwith/features/study/presentation/widgets/reading_plan_section.dart';
+import 'package:mbc_walkwith/features/study/presentation/widgets/study_top_bento.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'bible_translation_fixtures.dart';
 import 'reading_plan_test_support.dart';
 
 void main() {
-  testWidgets('plan section stays hidden when no personal plans exist', (
-    tester,
-  ) async {
+  testWidgets('the Study home offers to find a plan when none is in '
+      'progress, without reading published plans', (tester) async {
     var planReads = 0;
     await tester.pumpWidget(
       _localizedApp(
@@ -28,72 +28,59 @@ void main() {
             return const [];
           }),
         ],
-        child: CustomScrollView(
-          slivers: [ReadingPlanSection(onOpenReference: (_) {})],
-        ),
+        child: _studyBento(),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('My reading plan'), findsNothing);
-    expect(find.byType(Card), findsNothing);
+    expect(find.text('Find plans'), findsOneWidget);
+    expect(find.text('Walk with Jesus'), findsNothing);
     expect(planReads, 0);
   });
 
-  testWidgets('plan section shows only an in-progress personal plan', (
+  testWidgets('the Study home shows a personal plan in progress', (
     tester,
   ) async {
     await tester.pumpWidget(
       _localizedApp(
         overrides: [
-          publishedReadingPlansProvider.overrideWith((ref) async => [_plan]),
           activeReadingPlanAssignmentsProvider.overrideWith(
             (ref) async => [_assignment()],
           ),
         ],
-        child: CustomScrollView(
-          slivers: [ReadingPlanSection(onOpenReference: (_) {})],
-        ),
+        child: _studyBento(),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('My reading plan'), findsOneWidget);
     expect(find.text('Walk with Jesus'), findsOneWidget);
-    expect(find.text('Continue'), findsOneWidget);
-    expect(find.text('Start'), findsNothing);
+    expect(find.text('0%'), findsOneWidget);
+    expect(find.text('Find plans'), findsNothing);
   });
 
-  testWidgets('completed personal plans stay off the Study home', (
-    tester,
-  ) async {
-    var planReads = 0;
+  testWidgets('a paused plan stays off the Study home', (tester) async {
     await tester.pumpWidget(
       _localizedApp(
         overrides: [
-          publishedReadingPlansProvider.overrideWith((ref) async {
-            planReads += 1;
-            return [_plan];
-          }),
+          // The backend's active scope lists paused plans too.
           activeReadingPlanAssignmentsProvider.overrideWith(
             (ref) async => [
-              _assignment(status: ReadingPlanAssignmentStatus.completed),
+              _assignment(status: ReadingPlanAssignmentStatus.paused),
             ],
           ),
         ],
-        child: CustomScrollView(
-          slivers: [ReadingPlanSection(onOpenReference: (_) {})],
-        ),
+        child: _studyBento(),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('My reading plan'), findsNothing);
-    expect(find.byType(Card), findsNothing);
-    expect(planReads, 0);
+    expect(find.text('Walk with Jesus'), findsNothing);
+    expect(find.text('Find plans'), findsOneWidget);
   });
 
-  testWidgets('plan section keeps assignment failures visible', (tester) async {
+  testWidgets('the Study home keeps assignment failures visible', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _localizedApp(
         overrides: [
@@ -101,16 +88,14 @@ void main() {
             (ref) async => throw const FormatException('Malformed assignment.'),
           ),
         ],
-        child: CustomScrollView(
-          slivers: [ReadingPlanSection(onOpenReference: (_) {})],
-        ),
+        child: _studyBento(),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('Reading plans failed to load'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
-    expect(find.text('Start'), findsNothing);
+    expect(find.text('Find plans'), findsNothing);
   });
 
   testWidgets('plan detail does not expose actions when assignments fail', (
@@ -183,6 +168,18 @@ void main() {
     expect(find.text('Find plans'), findsOneWidget);
     expect(planReads, 0);
   });
+}
+
+/// The Study home's top cells, as the Study tab mounts them.
+Widget _studyBento() {
+  return StudyTopBento(
+    translation: testWebTranslation,
+    // Not the loading skeleton, which keeps animating.
+    progressAsync: AsyncValue.error(StateError('none'), StackTrace.empty),
+    onOpenReader: (_, _, {restoreScrollOffset = false}) {},
+    onOpenSearch: () {},
+    onOpenReadingPlans: () {},
+  );
 }
 
 Widget _localizedApp({

@@ -204,8 +204,6 @@
       }
     }
   },
-  "readingPlansTitle": "My reading plan",
-  "readingPlansBody": "Continue your current plan with local Scripture text and TTS.",
   "readingPlanStartAction": "Start",
   "readingPlanContinueAction": "Continue",
   "readingPlanReadAction": "Read",
