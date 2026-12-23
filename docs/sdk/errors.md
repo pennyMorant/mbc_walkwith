@@ -140,6 +140,9 @@ Rules:
   rule is per reporter instance: a test's new reporter starts over, and code
   that must report a repeating failure only once (a camera frame error) keeps
   its own guard rather than relying on the same error object.
+- A failed pull to refresh goes through `reportUnlessExpected` as well
+  (`AppRefreshIndicator`): a provider failure the observer below already
+  reported is the same error object and is not reported again.
 - A provider that fails to load is reported by `ProviderFailureReporter`
   (`provider_failure_reporting.dart`, installed on the App's `ProviderScope`)
   under the same rules; screens show its error with a retry and do not report
