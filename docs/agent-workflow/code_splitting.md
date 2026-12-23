@@ -11,8 +11,15 @@ Line limits are splitting signals. Exceeding a recommendation means consider spl
 | Page / Tab | 250-350 | 450 | widgets, sections, sheets, controllers |
 | Widget | 80-180 | 250 | smaller widgets |
 | Repository | 120-220 | 300 | remote/local data source, helper service |
+| Application action / controller | 120-220 | 300 | focused controllers, helpers beside them |
+| Core service | 120-220 | 300 | focused services |
 | DTO / Model | 80-180 | 250 | feature-specific DTO/model files |
 | Test | 200-400 | 600 | scenario or feature test files |
+
+`bun run check:mobile-file-size` enforces these hard limits. Files directly in
+`presentation/` named `*_page.dart` or `*_tab.dart` count as pages; everything
+else under `presentation/` or `lib/shared/` counts as a widget. Generated
+`*.g.dart`, `lib/l10n/` and the static Bible catalog data files are exempt.
 
 ## Admin Web
 
