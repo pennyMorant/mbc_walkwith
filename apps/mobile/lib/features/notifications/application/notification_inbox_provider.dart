@@ -224,6 +224,10 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
   }
 
   void _onPushRecorded(RecordedPushNotification recorded) {
+    // The subscription outlives a pause: while no screen shows the inbox, a
+    // session change only marks it for rebuild. Reading state rebuilds it,
+    // so [_accountKey] is the current account, never the previous one's.
+    state;
     final accountKey = _accountKey;
     if (accountKey == null) return;
     if ({accountKey, _guestAccountKey}.contains(recorded.accountKey)) {

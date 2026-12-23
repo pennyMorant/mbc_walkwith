@@ -138,6 +138,33 @@ void main() {
     },
   );
 
+  test(
+    'a paused inbox keeps a push for the member who signed in meanwhile',
+    () async {
+      final container = await _container(session: () => null, controlled: true);
+      final inbox = container.read(pushNotificationInboxRepositoryProvider);
+      await inbox.saveRegistrationOwner('guest');
+      final badge = container.listen(notificationInboxProvider, (_, _) {});
+      await _waitFor(() => !_state(container).isSyncing);
+
+      // The Mine tab is hidden, so its badge no longer listens.
+      badge.pause();
+      (container.read(
+        memberSessionProvider.notifier,
+      ) as ControlledMemberSessionNotifier).adopt(_memberSession);
+      await _settle();
+      await inbox.saveRegistrationOwner('member:member-1');
+      await inbox.recordRemoteMessage(
+        _push('signed-in-push', to: 'member:member-1'),
+      );
+      await _settle();
+
+      expect(_ids(inbox.listItems(accountKey: 'member:member-1')), [
+        'signed-in-push',
+      ]);
+    },
+  );
+
   test('shows no account until the member session resolves', () async {
     final session = Completer<MemberSession?>();
     final container = await _container(session: () => session.future);
@@ -158,16 +185,24 @@ void main() {
 
 // Tests listen to the inbox as the Mine tab badge watches it: an inbox no one
 // watches is paused and catches up on the account only when read.
+/// With [controlled], the session restores once from [session] and then
+/// changes only through [ControlledMemberSessionNotifier.adopt].
 Future<ProviderContainer> _container({
   required FutureOr<MemberSession?> Function() session,
   PushNotificationRepository? remote,
+  bool controlled = false,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final preferences = await SharedPreferences.getInstance();
   return ProviderContainer.test(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(preferences),
-      memberSessionOverrideWith(session),
+      if (controlled)
+        memberSessionProvider.overrideWith(
+          () => ControlledMemberSessionNotifier(Future.value(session())),
+        )
+      else
+        memberSessionOverrideWith(session),
       pushNotificationRepositoryProvider.overrideWithValue(
         remote ?? _CountingPushNotificationRepository(),
       ),
