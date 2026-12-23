@@ -1,4 +1,6 @@
-import type { MemberPushDevice } from "@mbc/api-contracts";
+import type { PushRecipientAccount } from "@mbc/api-contracts";
+
+import type { PushDeliveryTarget } from "./push.repository.js";
 
 export type PushMessage = {
   type: string;
@@ -17,8 +19,19 @@ export type PushSendResult = {
 };
 
 export interface PushProvider {
+  /** Sends [message] to each target's device, naming the target's account. */
   sendToDevices(
-    devices: MemberPushDevice[],
+    targets: PushDeliveryTarget[],
     message: PushMessage
   ): Promise<PushSendResult>;
+}
+
+/**
+ * The account a push to [target] is for, in the App's local account key
+ * format, so the App keeps it only for that account.
+ */
+export function pushRecipientAccount(
+  target: Pick<PushDeliveryTarget, "userId">
+): PushRecipientAccount {
+  return target.userId === null ? "guest" : `member:${target.userId}`;
 }

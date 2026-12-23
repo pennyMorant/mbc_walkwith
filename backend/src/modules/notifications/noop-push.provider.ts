@@ -1,14 +1,13 @@
-import type { MemberPushDevice } from "@mbc/api-contracts";
-
 import { appError } from "../../shared/http/app-error.js";
 import type { PushMessage, PushProvider, PushSendResult } from "./push.provider.js";
+import type { PushDeliveryTarget } from "./push.repository.js";
 
 export class NoopPushProvider implements PushProvider {
   async sendToDevices(
-    devices: MemberPushDevice[],
+    targets: PushDeliveryTarget[],
     _message: PushMessage
   ): Promise<PushSendResult> {
-    if (devices.length > 0) {
+    if (targets.length > 0) {
       throw appError({
         code: "notification_provider_unavailable",
         category: "external_dependency_failed",

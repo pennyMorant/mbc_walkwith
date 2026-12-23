@@ -1,12 +1,14 @@
-import type { MemberPushDevice } from "@mbc/api-contracts";
+import { pushRecipientAccountDataKey } from "@mbc/api-contracts";
 import jwt from "jsonwebtoken";
 
 import { appError } from "../../shared/http/app-error.js";
-import type {
-  PushMessage,
-  PushProvider,
-  PushSendResult
+import {
+  pushRecipientAccount,
+  type PushMessage,
+  type PushProvider,
+  type PushSendResult
 } from "./push.provider.js";
+import type { PushDeliveryTarget } from "./push.repository.js";
 
 type FcmServiceAccount = {
   project_id: string;
@@ -32,11 +34,11 @@ export class FcmPushProvider implements PushProvider {
   ) {}
 
   async sendToDevices(
-    devices: MemberPushDevice[],
+    targets: PushDeliveryTarget[],
     message: PushMessage
   ): Promise<PushSendResult> {
     validatePushMessage(message);
-    if (devices.length === 0) {
+    if (targets.length === 0) {
       return {
         attempted: 0,
         sent: 0,
@@ -51,7 +53,8 @@ export class FcmPushProvider implements PushProvider {
     let revokedTokens = 0;
     const retryDeviceIds: string[] = [];
 
-    for (const device of devices) {
+    for (const target of targets) {
+      const device = target.device;
       const response = await fetch(
         `https://fcm.googleapis.com/v1/projects/${this.serviceAccount.project_id}/messages:send`,
         {
@@ -61,7 +64,7 @@ export class FcmPushProvider implements PushProvider {
             "content-type": "application/json"
           },
           body: JSON.stringify({
-            message: messageForDevice(device, message)
+            message: messageForTarget(target, message)
           }),
           signal: AbortSignal.timeout(this.options.timeoutMs)
         }
@@ -86,7 +89,7 @@ export class FcmPushProvider implements PushProvider {
     }
 
     return {
-      attempted: devices.length,
+      attempted: targets.length,
       sent,
       failed,
       revokedTokens,
@@ -210,15 +213,17 @@ function notificationProviderUnavailable(message: string, error?: unknown) {
   });
 }
 
-function messageForDevice(device: MemberPushDevice, message: PushMessage) {
+function messageForTarget(target: PushDeliveryTarget, message: PushMessage) {
   const data = {
     type: message.type,
     ...(message.route ? { route: message.route } : {}),
-    ...(message.data ?? {})
+    ...(message.data ?? {}),
+    // Last, so no message data key can name another account.
+    [pushRecipientAccountDataKey]: pushRecipientAccount(target)
   };
 
   return {
-    token: device.pushToken,
+    token: target.device.pushToken,
     notification: {
       title: message.title,
       body: message.body

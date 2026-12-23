@@ -395,12 +395,18 @@ export class NotificationService {
       preference: task.preferenceKey,
       userIds: task.recipientUserIds
     });
-    const devices = targets
-      .map((target) => target.device)
-      .filter((device) => pending.has(device.id));
+    const pendingTargets = targets.filter((target) =>
+      pending.has(target.device.id)
+    );
     try {
-      const result = await this.provider.sendToDevices(devices, task.payload);
-      const retryDeviceIds = retryDeviceIdsForResult(result, devices);
+      const result = await this.provider.sendToDevices(
+        pendingTargets,
+        task.payload
+      );
+      const retryDeviceIds = retryDeviceIdsForResult(
+        result,
+        pendingTargets.map((target) => target.device)
+      );
       await this.deliveryRepository.markAttemptResult(
         task.id,
         claim.leaseId,

@@ -18,6 +18,7 @@ import type {
   PushProvider,
   PushSendResult
 } from "../src/modules/notifications/push.provider.js";
+import type { PushDeliveryTarget } from "../src/modules/notifications/push.repository.js";
 
 describe("notification delivery integrity", () => {
   afterEach(() => {
@@ -287,7 +288,8 @@ class ScriptedPushProvider implements PushProvider {
     this.scripts.push(script);
   }
 
-  async sendToDevices(devices: MemberPushDevice[], message: PushMessage) {
+  async sendToDevices(targets: PushDeliveryTarget[], message: PushMessage) {
+    const devices = targets.map((target) => target.device);
     this.calls += 1;
     this.deviceIdsByCall.push(devices.map((device) => device.id));
     const script = this.scripts.shift();

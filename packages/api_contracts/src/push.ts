@@ -107,6 +107,29 @@ export const notificationPushMessageSchema = z.object({
   data: z.record(z.string()).optional()
 });
 
+/**
+ * FCM `data` key naming the account a push was sent to: `guest` for a guest
+ * registration, `member:<userId>` for a member's (the App's local account key
+ * format). The App keeps a push in its local inbox only for that account.
+ */
+export const pushRecipientAccountDataKey = "recipientAccount";
+
+export const pushRecipientAccountSchema = z
+  .string()
+  .regex(/^(guest|member:.+)$/);
+
+/**
+ * The FCM `data` map sent with each push: the message type and route, the
+ * business keys of the message, and the recipient account of that device.
+ */
+export const pushDeliveryDataSchema = z
+  .object({
+    type: z.string().min(1),
+    route: z.string().optional(),
+    [pushRecipientAccountDataKey]: pushRecipientAccountSchema
+  })
+  .catchall(z.string());
+
 export const notificationDeliveryTaskSchema = z.object({
   id: z.string(),
   messageId: z.string().nullable(),
@@ -224,6 +247,8 @@ export type NotificationDeliveryStatus = z.infer<
 export type NotificationPushMessage = z.infer<
   typeof notificationPushMessageSchema
 >;
+export type PushRecipientAccount = z.infer<typeof pushRecipientAccountSchema>;
+export type PushDeliveryData = z.infer<typeof pushDeliveryDataSchema>;
 export type NotificationDeliveryTask = z.infer<
   typeof notificationDeliveryTaskSchema
 >;

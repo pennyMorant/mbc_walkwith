@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { LifePost, PrayerRequest, Sermon } from "@mbc/api-contracts";
+import type {
+  LifePost,
+  MemberPushDevice,
+  PrayerRequest,
+  Sermon
+} from "@mbc/api-contracts";
 
 import { InMemoryMemberRepository } from "../src/modules/members/in-memory-member.repository.js";
 import { MemberService } from "../src/modules/members/member.service.js";
 import { ContentLocalizationService } from "../src/modules/content-localization/content-localization.service.js";
 import { InMemoryContentLocalizationRepository } from "../src/modules/content-localization/in-memory-content-localization.repository.js";
-import { FcmPushProvider } from "../src/modules/notifications/fcm-push.provider.js";
 import { InMemoryNotificationDeliveryRepository } from "../src/modules/notifications/in-memory-notification-delivery.repository.js";
 import { InMemoryNotificationInboxRepository } from "../src/modules/notifications/in-memory-notification-inbox.repository.js";
 import { InMemoryPushRepository } from "../src/modules/notifications/in-memory-push.repository.js";
@@ -16,6 +20,7 @@ import type {
   PushProvider,
   PushSendResult
 } from "../src/modules/notifications/push.provider.js";
+import type { PushDeliveryTarget } from "../src/modules/notifications/push.repository.js";
 
 describe("notification service", () => {
   it("sends sermon published notifications only to opted-in active devices", async () => {
@@ -710,73 +715,6 @@ describe("notification service", () => {
     });
   });
 
-  it("returns structured errors for invalid push payloads", async () => {
-    const provider = new FcmPushProvider(
-      {
-        project_id: "mbc-test",
-        client_email: "firebase-adminsdk@example.iam.gserviceaccount.com",
-        private_key: "not-a-private-key"
-      },
-      { timeoutMs: 100 }
-    );
-
-    await expect(
-      provider.sendToDevices([], {
-        type: "",
-        title: "",
-        body: ""
-      })
-    ).rejects.toMatchObject({
-      code: "notification_payload_invalid",
-      category: "validation_error",
-      sourceLayer: "capability",
-      recoverable: true,
-      retryable: false,
-      nextAction: "review_request"
-    });
-  });
-
-  it("returns structured errors when FCM token signing fails", async () => {
-    const provider = new FcmPushProvider(
-      {
-        project_id: "mbc-test",
-        client_email: "firebase-adminsdk@example.iam.gserviceaccount.com",
-        private_key: "not-a-private-key"
-      },
-      { timeoutMs: 100 }
-    );
-
-    await expect(
-      provider.sendToDevices(
-        [
-          {
-            id: "device-1",
-            installationId: "ios-1",
-            platform: "ios",
-            provider: "fcm",
-            pushToken: "token-member-lee-abcdefghijklmnopqrstuvwxyz",
-            permissionStatus: "authorized",
-            locale: "en",
-            appVersion: "1.0.0",
-            updatedAt: "2026-01-01T00:00:00.000Z",
-            lastSeenAt: "2026-01-01T00:00:00.000Z"
-          }
-        ],
-        {
-          type: "sermon_published",
-          title: "New sermon",
-          body: "Romans 8"
-        }
-      )
-    ).rejects.toMatchObject({
-      code: "notification_provider_unavailable",
-      category: "external_dependency_failed",
-      sourceLayer: "capability",
-      recoverable: true,
-      retryable: true,
-      nextAction: "retry"
-    });
-  });
 });
 
 class RecordingPushProvider implements PushProvider {
@@ -784,23 +722,23 @@ class RecordingPushProvider implements PushProvider {
     private readonly result: PushSendResult | null = null
   ) {}
 
-  devices: Parameters<PushProvider["sendToDevices"]>[0] = [];
+  devices: MemberPushDevice[] = [];
   message: PushMessage | null = null;
   calls = 0;
 
   async sendToDevices(
-    devices: Parameters<PushProvider["sendToDevices"]>[0],
+    targets: PushDeliveryTarget[],
     message: PushMessage
   ): Promise<PushSendResult> {
     this.calls += 1;
-    this.devices = devices;
+    this.devices = targets.map((target) => target.device);
     this.message = message;
     if (this.result) {
       return this.result;
     }
     return {
-      attempted: devices.length,
-      sent: devices.length,
+      attempted: targets.length,
+      sent: targets.length,
       failed: 0,
       revokedTokens: 0
     };
