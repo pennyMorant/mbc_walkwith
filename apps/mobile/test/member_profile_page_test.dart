@@ -9,6 +9,8 @@ import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/session_store.dart';
+import 'package:mbc_walkwith/features/life/data/group_repository.dart';
+import 'package:mbc_walkwith/features/life/domain/ministry_group.dart';
 import 'package:mbc_walkwith/features/member_auth/application/member_sign_out_coordinator.dart';
 import 'package:mbc_walkwith/features/mine/presentation/member_profile_page.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
@@ -22,25 +24,11 @@ void main() {
   ) async {
     final repository = _CanonicalProfileRepository();
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          memberSessionRepositoryProvider.overrideWithValue(repository),
-          memberSessionOverride(_initialSession),
-        ],
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: AppTheme.build(null, Brightness.light),
-          home: const MemberProfilePage(),
-        ),
-      ),
+    final l10n = await _pumpProfilePage(
+      tester,
+      repository,
+      LocalAppErrorReporter(logToConsole: false),
     );
-    await tester.pumpAndSettle();
-
-    final l10n = AppLocalizations.of(
-      tester.element(find.byType(MemberProfilePage)),
-    )!;
     final nameField = find.widgetWithText(TextField, l10n.memberNameLabel);
     final phoneField = find.widgetWithText(TextField, l10n.memberPhoneLabel);
     await tester.enterText(nameField, '  Updated Member  ');
@@ -57,6 +45,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.updateCount, 1);
+    expect(repository.sentChanges, {
+      MemberProfileField.displayName: '  Updated Member  ',
+      MemberProfileField.phone: '626 555 0100',
+    });
     expect(
       tester.widget<TextField>(nameField).controller?.text,
       'Updated Member',
@@ -74,6 +66,10 @@ void main() {
     final repository = _CanonicalProfileRepository();
     final l10n = await _pumpProfilePage(tester, repository, reporter);
 
+    await tester.enterText(
+      find.widgetWithText(TextField, l10n.memberNameLabel),
+      ' ',
+    );
     repository.updateError = const ApiError(
       message: 'Display name is required.',
       statusCode: 400,
@@ -123,6 +119,66 @@ void main() {
       'signing out',
     ]);
   });
+
+  testWidgets('a profile that arrives later refills the form, and a save '
+      'sends only the edited field', (tester) async {
+    final repository = _CanonicalProfileRepository();
+    late ControlledMemberSessionNotifier session;
+    final l10n = await _pumpProfilePage(
+      tester,
+      repository,
+      LocalAppErrorReporter(logToConsole: false),
+      memberSession: memberSessionProvider.overrideWith(
+        () => session = ControlledMemberSessionNotifier(
+          Future.value(_initialSession),
+        ),
+      ),
+    );
+
+    // The startup check adopts the canonical profile after the form filled.
+    session.adopt(_sessionWith(address: 'New Street'));
+    await tester.pumpAndSettle();
+    expect(_fieldText(tester, l10n.memberAddressLabel), 'New Street');
+
+    await tester.enterText(
+      find.widgetWithText(TextField, l10n.memberPhoneLabel),
+      '626 555 0199',
+    );
+    await _tapSave(tester, l10n);
+
+    expect(repository.sentChanges, {MemberProfileField.phone: '626 555 0199'});
+  });
+
+  testWidgets('unsaved edits are kept when the profile changes, and a save '
+      'never writes the older copy back', (tester) async {
+    final repository = _CanonicalProfileRepository();
+    late ControlledMemberSessionNotifier session;
+    final l10n = await _pumpProfilePage(
+      tester,
+      repository,
+      LocalAppErrorReporter(logToConsole: false),
+      memberSession: memberSessionProvider.overrideWith(
+        () => session = ControlledMemberSessionNotifier(
+          Future.value(_initialSession),
+        ),
+      ),
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, l10n.memberAddressLabel),
+      'Edited Street',
+    );
+
+    // An admin changed the phone while the member was typing.
+    session.adopt(_sessionWith(phone: '(626) 555-0142'));
+    await tester.pumpAndSettle();
+    expect(_fieldText(tester, l10n.memberAddressLabel), 'Edited Street');
+
+    await _tapSave(tester, l10n);
+
+    expect(repository.sentChanges, {
+      MemberProfileField.address: 'Edited Street',
+    });
+  });
 }
 
 Future<AppLocalizations> _pumpProfilePage(
@@ -130,13 +186,16 @@ Future<AppLocalizations> _pumpProfilePage(
   MemberSessionRepository repository,
   AppErrorReporter reporter, {
   Override? signOut,
+  Override? memberSession,
+  List<MinistryGroup> groups = const [],
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         appErrorReporterProvider.overrideWithValue(reporter),
         memberSessionRepositoryProvider.overrideWithValue(repository),
-        memberSessionOverride(_initialSession),
+        memberSession ?? memberSessionOverride(_initialSession),
+        myMinistryGroupsProvider.overrideWith((ref) async => groups),
         ?signOut,
       ],
       child: MaterialApp(
@@ -149,6 +208,13 @@ Future<AppLocalizations> _pumpProfilePage(
   );
   await tester.pumpAndSettle();
   return AppLocalizations.of(tester.element(find.byType(MemberProfilePage)))!;
+}
+
+String? _fieldText(WidgetTester tester, String hint) {
+  return tester
+      .widget<TextField>(find.widgetWithText(TextField, hint))
+      .controller
+      ?.text;
 }
 
 Future<void> _tapSave(WidgetTester tester, AppLocalizations l10n) async {
@@ -182,21 +248,16 @@ class _CanonicalProfileRepository extends MemberSessionRepository {
 
   int updateCount = 0;
   Object? updateError;
+  Map<MemberProfileField, Object?>? sentChanges;
 
   @override
   Future<MemberSession> updateProfile(
-    MemberSession session, {
-    required String displayName,
-    String? phone,
-    String? address,
-    int? faithStartYear,
-    int? baptizedYear,
-    String? joinedChurchAt,
-    String? emergencyContactName,
-    String? emergencyContactPhone,
-  }) async {
+    MemberSession session,
+    Map<MemberProfileField, Object?> changes,
+  ) async {
     if (updateError case final error?) throw error;
     updateCount += 1;
+    sentChanges = changes;
     return const MemberSession(
       accessToken: 'member-token',
       member: MemberProfile(
@@ -254,3 +315,24 @@ const _initialSession = MemberSession(
     notificationSettings: MemberNotificationSettings.defaults,
   ),
 );
+
+MemberSession _sessionWith({
+  String? phone = '6265550100',
+  String? address,
+  String? fellowshipGroupId,
+}) {
+  return MemberSession(
+    accessToken: 'member-token',
+    member: MemberProfile(
+      id: 'member-1',
+      email: 'member@example.com',
+      displayName: 'Original Member',
+      phone: phone,
+      address: address,
+      roles: const ['member'],
+      appLocale: 'en',
+      fellowshipGroupId: fellowshipGroupId,
+      notificationSettings: MemberNotificationSettings.defaults,
+    ),
+  );
+}

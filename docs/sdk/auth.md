@@ -175,6 +175,16 @@ Self profile updates:
 
 - `MemberSessionRepository.updateProfile()` is the only App SDK owner for `PATCH /v1/member/profile`.
 - The App may update display name, phone, address, faith/baptism years, joined-church date, emergency contact, and locale.
+- A profile save sends only the fields the member changed
+  (`Map<MemberProfileField, Object?>`, `core/identity/member_profile_field.dart`);
+  the request is partial, so the backend keeps every other field and a save
+  never writes an older copy back over a field the member did not edit.
+  Empty text and a null year clear a field.
+- The profile page saves through `MemberProfileActions`
+  (`features/mine/application/`), which compares the form with the values it
+  was filled from. The form refills when a newer canonical profile arrives
+  (the startup check, an admin edit) while it has no unsaved edits; unsaved
+  edits are kept and only they are sent.
 - The member's `appLocale` follows the language the App shows
   (`member_app_locale.dart`): it is saved when a member's session settles and
   when the device language changes, once per session and language. The

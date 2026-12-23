@@ -8,14 +8,15 @@ import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
-import '../../../shared/widgets/filled_text_field.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../member_auth/application/member_sign_out_coordinator.dart';
+import '../application/member_profile_actions.dart';
 import 'member_profile_error_message.dart';
+import 'member_profile_form_controllers.dart';
 import 'member_profile_input_validation.dart';
+import 'widgets/member_profile_form_fields.dart';
 import 'widgets/member_profile_summary_card.dart';
-import 'widgets/member_profile_year_fields.dart';
 
 class MemberProfilePage extends ConsumerStatefulWidget {
   const MemberProfilePage({super.key});
@@ -25,29 +26,14 @@ class MemberProfilePage extends ConsumerStatefulWidget {
 }
 
 class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
-  final _nameController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _addressController = TextEditingController();
-  final _faithYearController = TextEditingController();
-  final _baptizedYearController = TextEditingController();
-  final _joinedChurchController = TextEditingController();
-  final _emergencyNameController = TextEditingController();
-  final _emergencyPhoneController = TextEditingController();
-  String? _loadedMemberId;
+  final _form = MemberProfileFormControllers();
   bool _isSaving = false;
   bool _isSigningOut = false;
   String? _error;
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _phoneController.dispose();
-    _addressController.dispose();
-    _faithYearController.dispose();
-    _baptizedYearController.dispose();
-    _joinedChurchController.dispose();
-    _emergencyNameController.dispose();
-    _emergencyPhoneController.dispose();
+    _form.dispose();
     super.dispose();
   }
 
@@ -82,7 +68,9 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
         ),
       );
     }
-    _syncControllers(session.member);
+    // A profile that arrives later (the startup check, an admin edit)
+    // refills the form unless the member is editing it.
+    _form.sync(session.member);
     final member = session.member;
     final colorScheme = Theme.of(context).colorScheme;
     final formEnabled = !_isSaving && !_isSigningOut;
@@ -118,98 +106,10 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
         children: [
           MemberProfileSummaryCard(member: member),
           const SizedBox(height: 14),
-          Md3ExpressiveSegmentedRow(
-            index: 0,
-            totalCount: 3,
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                AppFilledTextField(
-                  controller: _nameController,
-                  enabled: formEnabled,
-                  textInputAction: TextInputAction.next,
-                  hintText: l10n.memberNameLabel,
-                  prefixIcon: const Icon(Icons.person_outline),
-                ),
-                const SizedBox(height: 12),
-                AppFilledTextField(
-                  controller: _phoneController,
-                  enabled: formEnabled,
-                  keyboardType: TextInputType.phone,
-                  textInputAction: TextInputAction.next,
-                  hintText: l10n.memberPhoneLabel,
-                  prefixIcon: const Icon(Icons.phone_outlined),
-                ),
-                const SizedBox(height: 12),
-                AppFilledTextField(
-                  controller: _addressController,
-                  enabled: formEnabled,
-                  textInputAction: TextInputAction.next,
-                  hintText: l10n.memberAddressLabel,
-                  prefixIcon: const Icon(Icons.home_outlined),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: Md3ExpressiveTokens.seamGap),
-          Md3ExpressiveSegmentedRow(
-            index: 1,
-            totalCount: 3,
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                MemberProfileYearFields(
-                  faithYearController: _faithYearController,
-                  baptizedYearController: _baptizedYearController,
-                  enabled: formEnabled,
-                ),
-                const SizedBox(height: 12),
-                AppFilledTextField(
-                  controller: _joinedChurchController,
-                  enabled: formEnabled,
-                  keyboardType: TextInputType.datetime,
-                  textInputAction: TextInputAction.next,
-                  hintText: l10n.memberJoinedChurchAtLabel,
-                  helperText: 'YYYY-MM-DD',
-                  prefixIcon: const Icon(Icons.event_outlined),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: Md3ExpressiveTokens.seamGap),
-          Md3ExpressiveSegmentedRow(
-            index: 2,
-            totalCount: 3,
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                AppFilledTextField(
-                  controller: _emergencyNameController,
-                  enabled: formEnabled,
-                  textInputAction: TextInputAction.next,
-                  hintText: l10n.memberEmergencyContactNameLabel,
-                  prefixIcon: const Icon(Icons.contact_emergency_outlined),
-                ),
-                const SizedBox(height: 12),
-                AppFilledTextField(
-                  controller: _emergencyPhoneController,
-                  enabled: formEnabled,
-                  keyboardType: TextInputType.phone,
-                  hintText: l10n.memberEmergencyContactPhoneLabel,
-                  prefixIcon: const Icon(Icons.phone_in_talk_outlined),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    _error!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.error,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ],
-            ),
+          MemberProfileFormFields(
+            form: _form,
+            enabled: formEnabled,
+            error: _error,
           ),
           const SizedBox(height: 16),
           AppButton(
@@ -218,33 +118,23 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
             variant: AppButtonVariant.filled,
             minHeight: 52,
             loading: _isSaving,
-            onPressed: _isSaving || _isSigningOut ? null : () => _save(session),
+            onPressed: _isSaving || _isSigningOut ? null : _save,
           ),
         ],
       ),
     );
   }
 
-  void _syncControllers(MemberProfile member, {bool force = false}) {
-    if (!force && _loadedMemberId == member.id) {
+  Future<void> _save() async {
+    final l10n = AppLocalizations.of(context)!;
+    final loaded = _form.loaded;
+    if (loaded == null) {
       return;
     }
-    _loadedMemberId = member.id;
-    _nameController.text = member.displayName;
-    _phoneController.text = member.phone ?? '';
-    _addressController.text = member.address ?? '';
-    _faithYearController.text = member.faithStartYear?.toString() ?? '';
-    _baptizedYearController.text = member.baptizedYear?.toString() ?? '';
-    _joinedChurchController.text = member.joinedChurchAt ?? '';
-    _emergencyNameController.text = member.emergencyContactName ?? '';
-    _emergencyPhoneController.text = member.emergencyContactPhone ?? '';
-  }
-
-  Future<void> _save(MemberSession session) async {
-    final l10n = AppLocalizations.of(context)!;
-    if (!isValidOptionalMemberYear(_faithYearController.text) ||
-        !isValidOptionalMemberYear(_baptizedYearController.text) ||
-        !isValidOptionalIsoDate(_joinedChurchController.text)) {
+    final edited = _form.values;
+    if (!isValidOptionalMemberYear(edited.faithStartYear) ||
+        !isValidOptionalMemberYear(edited.baptizedYear) ||
+        !isValidOptionalIsoDate(edited.joinedChurchAt)) {
       setState(() => _error = l10n.memberProfileDateValidationError);
       return;
     }
@@ -252,45 +142,26 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
       _isSaving = true;
       _error = null;
     });
-    final errorReporter = ref.read(appErrorReporterProvider);
     try {
-      final updatedSession = await ref
-          .read(memberSessionProvider.notifier)
-          .updateProfile(
-            session,
-            displayName: _nameController.text,
-            phone: _phoneController.text,
-            address: _addressController.text,
-            faithStartYear: _intFromText(_faithYearController.text),
-            baptizedYear: _intFromText(_baptizedYearController.text),
-            joinedChurchAt: _joinedChurchController.text,
-            emergencyContactName: _emergencyNameController.text,
-            emergencyContactPhone: _emergencyPhoneController.text,
-          );
-      _syncControllers(updatedSession.member, force: true);
+      // The action reports unexpected failures.
+      final member = await ref
+          .read(memberProfileActionsProvider)
+          .save(loaded: loaded, edited: edited);
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context)!.memberProfileSaved),
-        ),
-      );
-    } catch (error, stack) {
-      errorReporter.reportUnlessExpected(
-        error,
-        stack,
-        context: 'saving the member profile',
-      );
-      if (!mounted) {
-        return;
+      _form.fill(MemberProfileFormValues.fromProfile(member));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.memberProfileSaved)));
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => _error = memberProfileErrorMessage(
+            error,
+            fallback: l10n.memberProfileRequestError,
+          ),
+        );
       }
-      setState(
-        () => _error = memberProfileErrorMessage(
-          error,
-          fallback: l10n.memberProfileRequestError,
-        ),
-      );
     } finally {
       if (mounted) {
         setState(() => _isSaving = false);
@@ -356,9 +227,4 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
     }
     context.goNamed(AppRouteNames.mine);
   }
-}
-
-int? _intFromText(String value) {
-  final clean = value.trim();
-  return clean.isEmpty ? null : int.tryParse(clean);
 }

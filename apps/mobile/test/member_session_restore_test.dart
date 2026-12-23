@@ -154,10 +154,9 @@ void main() {
         sessionStore: sessionStore,
       );
 
-      await repository.updateProfile(
-        cachedSession('member-token'),
-        displayName: 'Member',
-      );
+      await repository.updateProfile(cachedSession('member-token'), {
+        MemberProfileField.displayName: 'Member',
+      });
 
       expect(sessionStore.accessToken, isNull);
       expect(sessionStore.memberProfileJson, isNull);

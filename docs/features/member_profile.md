@@ -85,7 +85,7 @@ SQL 错误。
 
 登录链：会友输入邮箱和密码 -> App repository 调用 `POST /v1/member/auth/login` -> 后端验证 password hash 和会员状态 -> App 保存 session -> 设备 token 同步。
 
-资料链：会友登录 -> 后端返回 profile -> App Mine 展示资料、身份 chips 和入口 -> 会友更新允许字段 -> 后端保存 canonical profile -> 审计记录变更 -> App 刷新 session profile。
+资料链：会友登录 -> 后端返回 profile -> App Mine 展示资料、身份 chips 和入口 -> 会友更新允许字段（App 只发送会友改过的字段；表单没有未保存修改时随最新 canonical profile 刷新）-> 后端保存 canonical profile -> 审计记录变更 -> App 刷新 session profile。
 
 后台读取链：管理员读取最小会员列表 -> 选择一名会员 -> 单条详情接口重新校验 `users:read` -> 返回完整资料 -> 两次读取分别写入不含原始个人资料的审计记录。
 

@@ -6,10 +6,12 @@ import '../api/api_client.dart';
 import '../api/api_error.dart';
 import '../storage/session_store.dart';
 import 'member_debug_session.dart';
+import 'member_profile_field.dart';
 import 'member_session_models.dart';
 import 'member_session_response_parser.dart';
 import 'stored_member_session.dart';
 
+export 'member_profile_field.dart';
 export 'member_session_models.dart';
 export 'member_session_notifier.dart';
 
@@ -250,27 +252,17 @@ class MemberSessionRepository {
     return sessionStore.saveMemberSession(session);
   }
 
+  /// Sends only [changes], the fields the member changed; the backend keeps
+  /// every other field (see [MemberProfileField]).
   Future<MemberSession> updateProfile(
-    MemberSession session, {
-    required String displayName,
-    String? phone,
-    String? address,
-    int? faithStartYear,
-    int? baptizedYear,
-    String? joinedChurchAt,
-    String? emergencyContactName,
-    String? emergencyContactPhone,
-  }) async {
-    final response = await apiClient.patchJsonMapWithBearer('/member/profile', {
-      'displayName': displayName.trim(),
-      'phone': _nullableText(phone),
-      'address': _nullableText(address),
-      'faithStartYear': faithStartYear,
-      'baptizedYear': baptizedYear,
-      'joinedChurchAt': _nullableText(joinedChurchAt),
-      'emergencyContactName': _nullableText(emergencyContactName),
-      'emergencyContactPhone': _nullableText(emergencyContactPhone),
-    }, session.accessToken);
+    MemberSession session,
+    Map<MemberProfileField, Object?> changes,
+  ) async {
+    final response = await apiClient.patchJsonMapWithBearer(
+      '/member/profile',
+      memberProfileChangesRequest(changes),
+      session.accessToken,
+    );
     final data = response['data'] as Map<String, Object?>? ?? const {};
     final updated = MemberSession(
       accessToken: session.accessToken,
@@ -280,9 +272,4 @@ class MemberSessionRepository {
     await sessionStore.saveMemberSessionIfStored(updated);
     return updated;
   }
-}
-
-String? _nullableText(String? value) {
-  final clean = value?.trim();
-  return clean == null || clean.isEmpty ? null : clean;
 }

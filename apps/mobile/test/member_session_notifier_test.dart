@@ -156,9 +156,10 @@ void main() {
         .read(memberSessionProvider.notifier)
         .login(email: 'member@example.com', password: 'secret');
 
-    await container
-        .read(memberSessionProvider.notifier)
-        .updateProfile(session, displayName: 'Renamed Member');
+    await container.read(memberSessionProvider.notifier).updateProfile(
+      session,
+      {MemberProfileField.displayName: 'Renamed Member'},
+    );
 
     expect(
       container.read(memberSessionProvider).value?.member.displayName,

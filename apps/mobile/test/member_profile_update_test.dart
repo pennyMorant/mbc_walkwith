@@ -1,0 +1,49 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/api_client.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+
+import 'member_session_repository_fakes.dart';
+
+void main() {
+  test('a profile save sends only the changed fields', () async {
+    final dio = MemberSessionDio.success();
+    final repository = MemberSessionRepository(
+      apiClient: ApiClient(config: normalConfig, dio: dio.instance),
+      sessionStore: FakeSessionStore()
+        ..accessToken = 'member-token'
+        ..memberProfileJson = jsonEncode(memberJson),
+    );
+
+    await repository.updateProfile(cachedSession('member-token'), {
+      MemberProfileField.phone: '  626 555 0100 ',
+      MemberProfileField.address: '   ',
+      MemberProfileField.baptizedYear: null,
+    });
+
+    expect(dio.lastPath, '/member/profile');
+    // Fields the member did not change are left out, so the backend keeps
+    // them; empty text and a null year clear a field.
+    expect(dio.lastData, {
+      'phone': '626 555 0100',
+      'address': null,
+      'baptizedYear': null,
+    });
+  });
+
+  test('the display name is trimmed, never cleared', () {
+    expect(
+      memberProfileChangesRequest({
+        MemberProfileField.displayName: '  Member  ',
+        MemberProfileField.faithStartYear: 2001,
+        MemberProfileField.joinedChurchAt: '2020-01-05',
+      }),
+      {
+        'displayName': 'Member',
+        'faithStartYear': 2001,
+        'joinedChurchAt': '2020-01-05',
+      },
+    );
+  });
+}

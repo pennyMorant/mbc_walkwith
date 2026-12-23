@@ -165,28 +165,12 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
     state = const AsyncData(null);
   }
 
+  /// Saves only [changes], the fields the member changed.
   Future<MemberSession> updateProfile(
-    MemberSession session, {
-    required String displayName,
-    String? phone,
-    String? address,
-    int? faithStartYear,
-    int? baptizedYear,
-    String? joinedChurchAt,
-    String? emergencyContactName,
-    String? emergencyContactPhone,
-  }) async {
-    final updated = await _repository.updateProfile(
-      session,
-      displayName: displayName,
-      phone: phone,
-      address: address,
-      faithStartYear: faithStartYear,
-      baptizedYear: baptizedYear,
-      joinedChurchAt: joinedChurchAt,
-      emergencyContactName: emergencyContactName,
-      emergencyContactPhone: emergencyContactPhone,
-    );
+    MemberSession session,
+    Map<MemberProfileField, Object?> changes,
+  ) async {
+    final updated = await _repository.updateProfile(session, changes);
     if (state.value?.accessToken == session.accessToken) {
       _adopt(updated);
     }
