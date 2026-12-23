@@ -185,6 +185,32 @@ void main() {
     expect(controller.state.errorCode, BibleTtsErrorCode.ttsInterrupted);
   });
 
+  test('a verse the system engine fails leaves reading interrupted at that '
+      'verse', () async {
+    final engine = _FakeTtsPlaybackEngine()..speakFailure = true;
+    final states = <BibleTtsStatus>[];
+    final controller = BibleTtsController(
+      initialRate: 0.48,
+      engineFactory: () => engine,
+      onStateChanged: (state) => states.add(state.status),
+    );
+
+    await controller.speak(
+      translationId: 'web',
+      startIndex: 0,
+      verses: const [
+        BibleTtsVerse(id: 'ps.23.1', number: 1, text: 'The Lord'),
+        BibleTtsVerse(id: 'ps.23.2', number: 2, text: 'He maketh me'),
+      ],
+    );
+
+    expect(engine.spokenTexts, hasLength(1));
+    expect(controller.state.status, BibleTtsStatus.interrupted);
+    expect(controller.state.currentVerseId, 'ps.23.1');
+    expect(controller.state.errorCode, BibleTtsErrorCode.ttsInterrupted);
+    expect(states.last, BibleTtsStatus.interrupted);
+  });
+
   test('stops active playback on dispose and rejects later speech', () async {
     final engine = _FakeTtsPlaybackEngine()..blockSpeak = true;
     final controller = BibleTtsController(
@@ -337,6 +363,7 @@ class _FakeTtsPlaybackEngine implements TtsPlaybackEngine {
   bool failLanguage = false;
   bool blockLanguage = false;
   bool interruptSpeak = false;
+  bool speakFailure = false;
   Object? languageResult = 1;
   int pauseCount = 0;
   int stopCount = 0;
@@ -386,6 +413,9 @@ class _FakeTtsPlaybackEngine implements TtsPlaybackEngine {
     }
     if (interruptSpeak) {
       return 0;
+    }
+    if (speakFailure) {
+      throw const TtsSpeakFailed('Error from TextToSpeech (speak) - -4');
     }
     if (!blockSpeak) {
       return 1;

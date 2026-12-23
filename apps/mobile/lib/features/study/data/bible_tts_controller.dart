@@ -117,9 +117,16 @@ class BibleTtsController {
         );
         onVerseStarted?.call(verse, index);
 
-        final result = await engine.speak(
-          BibleTtsEngineSetup.spokenTextForVerse(verse),
-        );
+        Object? result;
+        try {
+          result = await engine.speak(
+            BibleTtsEngineSetup.spokenTextForVerse(verse),
+          );
+        } on TtsSpeakFailed {
+          // The system engine failed this verse; the member continues from
+          // it, as after an interruption.
+          result = null;
+        }
         if (runId != _runId) {
           return;
         }

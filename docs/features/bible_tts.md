@@ -119,6 +119,11 @@ TTS service 必须处理：
 
 系统中断后，状态必须回到 `paused`、`interrupted` 或 `error`，UI 给出恢复动作。
 
+系统 engine 朗读某节失败时（Android 只回调 `speak.onError`，flutter_tts 4.2.5 不会
+完成等待中的 `speak`），`FlutterTtsPlaybackEngine` 用注册的 error handler 让这次
+`speak` 以 `TtsSpeakFailed` 失败；controller 停在该节，状态为 `interrupted`
+（`tts_interrupted`），会友点播放从该节继续。这是系统 engine 的普通失败，不上报。
+
 ## Error Model
 
 稳定错误：
@@ -151,6 +156,7 @@ reader selects chapter or verse
 - 系统没有对应语言。
 - Android/iOS `setLanguage` 返回 `0` 或 `false`，而不是只抛异常。
 - 播放中被系统中断。
+- Android 系统 engine 朗读失败（`speak.onError`）。
 - 用户离开阅读页面后继续朗读，App 级 service dispose 时才停止。
 - 重复点击播放。
 - 暂停后恢复。
