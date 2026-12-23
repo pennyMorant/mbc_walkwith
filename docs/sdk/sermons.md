@@ -86,8 +86,10 @@ This document covers sermon listing, details, audio playback, transcripts, progr
   duration and offsets, typed nested lists, and ordered ISO timestamps. The App
   does not accept the removed `date` alias or derive duration from processing
   metadata that is not part of the public projection.
-- Local progress is kept per account (`account_key`) so a different person
-  signing in on the device does not resume someone else's position.
+- Local progress and the recently played sermon are kept per account
+  (`account_key`; the recent sermon under `sermon_recent_played_id:<account>`)
+  so a different person signing in on the device does not resume or see
+  someone else's listening.
 - Progress is saved locally with an update timestamp and synchronized through
   `GET/POST /sermons/:sermonId/progress`. The App sends both the valid member
   token when available and its installation `X-External-User-Id`; the backend
