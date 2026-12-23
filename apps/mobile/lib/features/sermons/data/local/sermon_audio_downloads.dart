@@ -129,6 +129,16 @@ class SermonAudioDownloads {
       if (CancelToken.isCancel(error) || cancelToken.isCancelled) {
         _states.remove(sermonId);
       } else {
+        final cause = error.error;
+        if (cause is FileSystemException) {
+          // Dio wraps a write to the device that failed, such as a full
+          // disk: storage, not the network.
+          _errorReporter.report(
+            cause,
+            error.stackTrace,
+            context: 'downloading sermon audio',
+          );
+        }
         _states[sermonId] = SermonAudioDownloadState.failed(
           error.message ?? 'Download failed',
         );

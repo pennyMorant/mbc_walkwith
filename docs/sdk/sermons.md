@@ -44,7 +44,8 @@ This document covers sermon listing, details, audio playback, transcripts, progr
   The player panel and the Mine settings page call only these; screens watch
   the download state and cache stats providers but never write to the cache
   manager. Cancelling a download (`isSermonAudioDownloadCancelled`) is not a
-  failure; a download that fails in device storage is reported by the cache,
+  failure; a download that fails in device storage is reported by the cache
+  (a write Dio wraps in a `DioException`, such as a full disk, included),
   a removal or clear-all that fails is reported by the actions, and the
   screen says so.
 - Playback session (application layer):

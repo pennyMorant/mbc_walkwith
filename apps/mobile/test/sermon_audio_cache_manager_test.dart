@@ -250,6 +250,42 @@ void main() {
     expect(reporter.recentReports.single.context, 'downloading sermon audio');
   });
 
+  test('a full disk while the audio is written is reported, though Dio '
+      'wraps it', () async {
+    final manager = SermonAudioCacheManager(
+      rootDirectory: tempDir,
+      errorReporter: reporter,
+      downloader:
+          (
+            url,
+            savePath, {
+            required cancelToken,
+            required onReceiveProgress,
+          }) async {
+            // What Dio's download throws when writing a chunk fails.
+            throw DioException(
+              requestOptions: RequestOptions(path: url),
+              error: FileSystemException(
+                'writeFrom failed',
+                savePath,
+                const OSError('No space left on device', 28),
+              ),
+            );
+          },
+    );
+    addTearDown(manager.dispose);
+    final sermon = buildSermon(id: 'sermon-disk-full');
+
+    await expectLater(manager.download(sermon), throwsA(isA<DioException>()));
+
+    expect(
+      manager.stateFor(sermon.id, expectedUrl: sermon.audioUrl).status,
+      SermonAudioDownloadStatus.failed,
+    );
+    expect(reporter.recentReports.single.context, 'downloading sermon audio');
+    expect(reporter.recentReports.single.errorType, 'FileSystemException');
+  });
+
   test('clearAll removes all cached files and resets stats', () async {
     final manager = SermonAudioCacheManager(
       rootDirectory: tempDir,
