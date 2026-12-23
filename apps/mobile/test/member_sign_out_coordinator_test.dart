@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/giving/data/annual_statement_file_service.dart';
 import 'package:mbc_walkwith/features/member_auth/application/member_sign_out_coordinator.dart';
@@ -11,6 +13,7 @@ import 'package:mbc_walkwith/features/notifications/application/push_notificatio
 void main() {
   test('revokes the device push token before ending the session', () async {
     final log = <String>[];
+    final statements = await _statementDirectoryWithPdf();
     final container = ProviderContainer.test(
       overrides: [
         memberSessionProvider.overrideWith(
@@ -19,6 +22,7 @@ void main() {
         pushNotificationsControllerProvider.overrideWith(
           () => _RecordingPushController(log),
         ),
+        _statementsIn(statements.directory),
       ],
     );
 
@@ -28,7 +32,8 @@ void main() {
     expect(container.read(memberSessionProvider).value, isNull);
   });
 
-  test('deletes annual statement PDFs left on the device', () async {
+  test('deletes annual statement PDFs left on the device once the session '
+      'ended', () async {
     final log = <String>[];
     final statements = await _statementDirectoryWithPdf();
     final container = ProviderContainer.test(
@@ -41,7 +46,41 @@ void main() {
         ),
         annualStatementFileServiceProvider.overrideWithValue(
           AnnualStatementFileService(
-            temporaryDirectoryProvider: () async => statements.directory,
+            temporaryDirectoryProvider: () async {
+              log.add('statements');
+              return statements.directory;
+            },
+          ),
+        ),
+      ],
+    );
+
+    await container.read(memberSignOutCoordinatorProvider).signOut();
+
+    expect(log, ['revoke:member-token', 'signOut', 'statements']);
+    expect(statements.pdf.existsSync(), isFalse);
+    expect(statements.unrelated.existsSync(), isTrue);
+  });
+
+  test('a statement cleanup that fails never fails sign-out', () async {
+    final log = <String>[];
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    final container = ProviderContainer.test(
+      overrides: [
+        appErrorReporterProvider.overrideWithValue(reporter),
+        memberSessionProvider.overrideWith(
+          () => _RecordingSessionNotifier(log),
+        ),
+        pushNotificationsControllerProvider.overrideWith(
+          () => _RecordingPushController(log),
+        ),
+        annualStatementFileServiceProvider.overrideWithValue(
+          AnnualStatementFileService(
+            temporaryDirectoryProvider: () async =>
+                throw const FileSystemException(
+                  'temporary directory unavailable',
+                  '/private/mbc-giving-statement-giving-statement-2025.pdf',
+                ),
           ),
         ),
       ],
@@ -50,8 +89,11 @@ void main() {
     await container.read(memberSignOutCoordinatorProvider).signOut();
 
     expect(log, ['revoke:member-token', 'signOut']);
-    expect(statements.pdf.existsSync(), isFalse);
-    expect(statements.unrelated.existsSync(), isTrue);
+    expect(container.read(memberSessionProvider).value, isNull);
+    final report = reporter.recentReports.single;
+    expect(report.context, 'deleting annual giving statement PDFs');
+    // The file name carries the tax year.
+    expect(report.description, isNot(contains('2025')));
   });
 
   test('deletes annual statement PDFs when ending the session fails', () async {
@@ -81,6 +123,7 @@ void main() {
 
   test('guests skip device revocation', () async {
     final log = <String>[];
+    final statements = await _statementDirectoryWithPdf();
     final container = ProviderContainer.test(
       overrides: [
         memberSessionProvider.overrideWith(
@@ -89,6 +132,7 @@ void main() {
         pushNotificationsControllerProvider.overrideWith(
           () => _RecordingPushController(log),
         ),
+        _statementsIn(statements.directory),
       ],
     );
 
@@ -144,6 +188,15 @@ class _FailingPushController extends PushNotificationsController {
   }) async {
     throw StateError('sign-out failed');
   }
+}
+
+/// Statement PDFs in [directory], never the device's temporary directory.
+Override _statementsIn(Directory directory) {
+  return annualStatementFileServiceProvider.overrideWithValue(
+    AnnualStatementFileService(
+      temporaryDirectoryProvider: () async => directory,
+    ),
+  );
 }
 
 /// A temporary directory holding a statement PDF opened in another app and

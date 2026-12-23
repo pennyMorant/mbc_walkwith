@@ -53,6 +53,22 @@ void main() {
     expect(unrelated.existsSync(), isTrue);
   });
 
+  test('deleting every statement PDF without a temporary directory does '
+      'nothing', () async {
+    final parent = await Directory.systemTemp.createTemp(
+      'annual_statement_missing_test_',
+    );
+    addTearDown(() => parent.delete(recursive: true));
+    final missing = Directory('${parent.path}/missing');
+    final service = AnnualStatementFileService(
+      temporaryDirectoryProvider: () async => missing,
+    );
+
+    await service.deleteAllPdfFiles();
+
+    expect(missing.existsSync(), isFalse);
+  });
+
   test('deletes every statement PDF and nothing else', () async {
     final tempDirectory = await Directory.systemTemp.createTemp(
       'annual_statement_cleanup_test_',
