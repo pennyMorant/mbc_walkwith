@@ -1,7 +1,10 @@
 part of 'widget_test.dart';
 
-Future<_TestHarness> _testApp() async {
-  final prefs = await _testSharedPreferences();
+Future<_TestHarness> _testApp({
+  Map<String, Object> sharedPreferencesValues = const {},
+  List<Override> providerOverrides = const [],
+}) async {
+  final prefs = await _testSharedPreferences(sharedPreferencesValues);
   final database = AppDatabase(openTestDatabaseConnection());
 
   return _TestHarness(
@@ -17,6 +20,7 @@ Future<_TestHarness> _testApp() async {
           WidgetTestFakeStudyRepository(),
         ),
         ..._sermonLocalIoOverrides,
+        ...providerOverrides,
       ],
       child: WalkWithApp(),
     ),

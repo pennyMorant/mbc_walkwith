@@ -1,7 +1,10 @@
+import 'dart:ui';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/app/app_routes.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
+import 'package:mbc_walkwith/core/platform/platform_localizations.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/study/application/reading_plan_reminder_controller.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_reminder_repository.dart';
@@ -36,23 +39,13 @@ void main() {
     final (container, prefs, scheduler) = await _setUp({});
     final controller = container.read(readingPlanReminderProvider.notifier);
 
-    await controller.setEnabled(
-      enabled: true,
-      notificationTitle: 'Reminder',
-      notificationBody: 'Read today',
-    );
+    await controller.setEnabled(enabled: true);
 
     expect(container.read(readingPlanReminderProvider).enabled, isTrue);
     expect(prefs.getBool('reading_plan_reminder_enabled_v1'), isTrue);
-    expect(scheduler.calls, [
-      'schedule 7:30 Reminder|Read today|${AppRoutePaths.myReadingPlans}',
-    ]);
+    expect(scheduler.calls, ['schedule 7:30 $_englishText']);
 
-    await controller.setEnabled(
-      enabled: false,
-      notificationTitle: 'Reminder',
-      notificationBody: 'Read today',
-    );
+    await controller.setEnabled(enabled: false);
 
     expect(prefs.getBool('reading_plan_reminder_enabled_v1'), isFalse);
     expect(scheduler.calls.last, 'cancel');
@@ -62,29 +55,15 @@ void main() {
     final (container, prefs, scheduler) = await _setUp({});
     final controller = container.read(readingPlanReminderProvider.notifier);
 
-    await controller.setTime(
-      hour: 6,
-      minute: 15,
-      notificationTitle: 'Reminder',
-      notificationBody: 'Read today',
-    );
+    await controller.setTime(hour: 6, minute: 15);
 
     expect(container.read(readingPlanReminderProvider).formattedTime, '06:15');
     expect(prefs.getInt('reading_plan_reminder_hour_v1'), 6);
     expect(prefs.getInt('reading_plan_reminder_minute_v1'), 15);
     expect(scheduler.calls, isEmpty);
 
-    await controller.setEnabled(
-      enabled: true,
-      notificationTitle: 'Reminder',
-      notificationBody: 'Read today',
-    );
-    await controller.setTime(
-      hour: 21,
-      minute: 5,
-      notificationTitle: 'Reminder',
-      notificationBody: 'Read today',
-    );
+    await controller.setEnabled(enabled: true);
+    await controller.setTime(hour: 21, minute: 5);
 
     expect(scheduler.calls.last, startsWith('schedule 21:5 '));
   });
@@ -96,11 +75,7 @@ void main() {
     await expectLater(
       container
           .read(readingPlanReminderProvider.notifier)
-          .setEnabled(
-            enabled: true,
-            notificationTitle: 'Reminder',
-            notificationBody: 'Read today',
-          ),
+          .setEnabled(enabled: true),
       throwsStateError,
     );
 
@@ -117,11 +92,7 @@ void main() {
 
     await container
         .read(readingPlanReminderProvider.notifier)
-        .setEnabled(
-          enabled: true,
-          notificationTitle: 'Reminder',
-          notificationBody: 'Read today',
-        );
+        .setEnabled(enabled: true);
 
     expect(container.read(readingPlanReminderProvider).enabled, isTrue);
     expect(scheduler.calls.single, startsWith('schedule 7:30 '));
@@ -129,6 +100,69 @@ void main() {
       _reporter(container).recentReports.single.context,
       'saving the reading plan reminder switch',
     );
+  });
+
+  test('the reminder text is in the language the App shows', () async {
+    final (container, _, scheduler) = await _setUp(
+      {},
+      locale: const Locale('es'),
+    );
+
+    await container
+        .read(readingPlanReminderProvider.notifier)
+        .setEnabled(enabled: true);
+
+    expect(scheduler.calls, [
+      'schedule 7:30 Recordatorio diario de lectura|'
+          'Es momento de tu lectura bíblica de hoy.|'
+          '${AppRoutePaths.myReadingPlans}',
+    ]);
+  });
+
+  group('at App start', () {
+    test('a reminder that is on is scheduled again', () async {
+      final (container, _, scheduler) = await _setUp({
+        'reading_plan_reminder_enabled_v1': true,
+        'reading_plan_reminder_hour_v1': 6,
+        'reading_plan_reminder_minute_v1': 45,
+      });
+
+      await container
+          .read(readingPlanReminderProvider.notifier)
+          .rescheduleOnStart();
+
+      expect(scheduler.calls, ['schedule 6:45 $_englishText']);
+    });
+
+    test('a reminder that is off is left alone', () async {
+      final (container, _, scheduler) = await _setUp({
+        'reading_plan_reminder_hour_v1': 6,
+      });
+
+      await container
+          .read(readingPlanReminderProvider.notifier)
+          .rescheduleOnStart();
+
+      expect(scheduler.calls, isEmpty);
+    });
+
+    test('a reminder the device cannot schedule is only reported', () async {
+      final (container, prefs, scheduler) = await _setUp({
+        'reading_plan_reminder_enabled_v1': true,
+      });
+      scheduler.fail = true;
+
+      await container
+          .read(readingPlanReminderProvider.notifier)
+          .rescheduleOnStart();
+
+      expect(container.read(readingPlanReminderProvider).enabled, isTrue);
+      expect(prefs.getBool('reading_plan_reminder_enabled_v1'), isTrue);
+      expect(
+        _reporter(container).recentReports.single.context,
+        'rescheduling the reading plan reminder at App start',
+      );
+    });
   });
 
   test('missing preferences are not read as a reminder that is off', () {
@@ -145,6 +179,10 @@ void main() {
   });
 }
 
+const _englishText =
+    "Daily reading reminder|Time for today's Bible reading plan.|"
+    '${AppRoutePaths.myReadingPlans}';
+
 LocalAppErrorReporter _reporter(ProviderContainer container) {
   return container.read(appErrorReporterProvider) as LocalAppErrorReporter;
 }
@@ -152,6 +190,7 @@ LocalAppErrorReporter _reporter(ProviderContainer container) {
 Future<(ProviderContainer, SharedPreferences, _FakeScheduler)> _setUp(
   Map<String, Object> saved, {
   bool unsaved = false,
+  Locale locale = const Locale('en'),
 }) async {
   SharedPreferences.setMockInitialValues(saved);
   final prefs = await SharedPreferences.getInstance();
@@ -163,6 +202,9 @@ Future<(ProviderContainer, SharedPreferences, _FakeScheduler)> _setUp(
         LocalAppErrorReporter(logToConsole: false),
       ),
       readingPlanReminderSchedulerProvider.overrideWithValue(scheduler),
+      appLocalizationsResolverProvider.overrideWithValue(
+        () => appLocalizationsFor([locale]),
+      ),
       if (unsaved)
         readingPlanReminderRepositoryProvider.overrideWithValue(
           _UnsavedReminderRepository(prefs),

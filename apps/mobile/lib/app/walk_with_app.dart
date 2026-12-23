@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/settings/app_text_scale_provider.dart';
 import '../features/notifications/application/push_notifications_controller.dart';
 import '../features/study/application/reading_plan_checkin_sync.dart';
+import '../features/study/application/reading_plan_reminder_controller.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_provider.dart';
@@ -32,6 +33,9 @@ class _WalkWithAppState extends ConsumerState<WalkWithApp>
         ref.read(pushNotificationsControllerProvider.notifier).start(_router),
       );
       ref.read(readingPlanCheckinSyncProvider);
+      unawaited(
+        ref.read(readingPlanReminderProvider.notifier).rescheduleOnStart(),
+      );
     });
   }
 

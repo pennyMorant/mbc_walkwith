@@ -63,9 +63,6 @@ class ReadingPlanReminderCard extends ConsumerWidget {
                           controller.setTime(
                             hour: picked.hour,
                             minute: picked.minute,
-                            notificationTitle: l10n.readingPlanReminderTitle,
-                            notificationBody:
-                                l10n.readingPlanReminderNotificationBody,
                           ),
                         );
                       }
@@ -98,12 +95,7 @@ class ReadingPlanReminderCard extends ConsumerWidget {
                 unawaited(
                   _applyChange(
                     context,
-                    controller.setEnabled(
-                      enabled: enabled,
-                      notificationTitle: l10n.readingPlanReminderTitle,
-                      notificationBody:
-                          l10n.readingPlanReminderNotificationBody,
-                    ),
+                    controller.setEnabled(enabled: enabled),
                   ),
                 );
               },
