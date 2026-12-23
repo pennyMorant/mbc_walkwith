@@ -60,6 +60,85 @@ function checkFlutterSurfaceBoundaries() {
   }
 }
 
+const platformPackages = [
+  "shared_preferences",
+  "flutter_secure_storage",
+  "path_provider",
+  "drift",
+  "sqflite",
+  "just_audio",
+  "audio_service",
+  "audio_session",
+  "flutter_tts",
+  "firebase_core",
+  "firebase_messaging",
+  "firebase_auth",
+  "google_sign_in",
+  "flutter_local_notifications",
+  "url_launcher",
+  "share_plus"
+];
+
+function mobileFiles(...segments) {
+  return walk(path.join(root, "apps/mobile/lib"), (file) => {
+    if (!file.endsWith(".dart") || file.endsWith(".g.dart")) {
+      return false;
+    }
+    const rel = path.relative(path.join(root, "apps/mobile/lib"), file).split(path.sep);
+    return segments.some((segment) => segment(rel));
+  }).map(relative);
+}
+
+const isFeatureLayer = (layer) => (rel) => rel[0] === "features" && rel[2] === layer;
+const isTopLevel = (dir) => (rel) => rel[0] === dir;
+
+function checkFlutterLayerBoundaries() {
+  // UI renders state and forwards intents; storage, audio, TTS, push and
+  // sign-in SDKs belong to repositories and platform services.
+  for (const file of mobileFiles(isFeatureLayer("presentation"), isTopLevel("shared"))) {
+    const source = read(file);
+    for (const name of platformPackages) {
+      if (source.includes(`package:${name}/`)) {
+        errors.push(`${file}: Flutter UI must not import ${name}; use a repository or platform service`);
+      }
+    }
+  }
+
+  // Data, domain, application and core code must not depend on widgets: a
+  // WidgetRef dies with its widget, and presentation imports invert layering.
+  const nonUiFiles = mobileFiles(
+    isFeatureLayer("data"),
+    isFeatureLayer("domain"),
+    isFeatureLayer("application"),
+    isTopLevel("core")
+  );
+  for (const file of nonUiFiles) {
+    const source = read(file);
+    if (/\bWidgetRef\b/.test(source)) {
+      errors.push(`${file}: non-UI code must not take a WidgetRef; use the provider's own Ref`);
+    }
+    if (/^(import|export) '[^']*presentation\//m.test(source)) {
+      errors.push(`${file}: non-UI code must not import presentation files`);
+    }
+  }
+
+  // Domain models stay plain Dart so every layer can use them.
+  for (const file of mobileFiles(isFeatureLayer("domain"))) {
+    const source = read(file);
+    const forbidden = [
+      [/^import '(\.\.\/)+[^']*data\//m, "data-layer files"],
+      [/package:flutter_riverpod\/|package:riverpod_annotation\//, "Riverpod"],
+      [/package:dio\/|package:drift\//, "transport or database packages"],
+      [/package:flutter\/material\.dart/, "Material widgets"]
+    ];
+    for (const [pattern, label] of forbidden) {
+      if (pattern.test(source)) {
+        errors.push(`${file}: domain code must not import ${label}`);
+      }
+    }
+  }
+}
+
 function checkAdminWebSurfaceBoundaries() {
   const files = walk(path.join(root, "apps/admin_web/src/features"), (file) =>
     /\.(ts|vue)$/.test(file)
@@ -87,6 +166,7 @@ function checkAdminWebSurfaceBoundaries() {
 }
 
 checkFlutterSurfaceBoundaries();
+checkFlutterLayerBoundaries();
 checkAdminWebSurfaceBoundaries();
 
 if (errors.length > 0) {
@@ -94,4 +174,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log("SDK boundaries ok: mobile/admin surfaces use repository or API helper boundaries.");
+console.log("SDK boundaries ok: mobile/admin surfaces use repository or API helper boundaries, and mobile layers stay separated.");
