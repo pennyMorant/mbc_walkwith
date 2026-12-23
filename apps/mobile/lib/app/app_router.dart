@@ -46,6 +46,9 @@ GoRouter createAppRouter() {
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: AppRoutePaths.study,
+    // A location no route matches, such as a stale link, opens the first tab
+    // instead of the router's error screen.
+    onException: (context, state, router) => router.go(AppRoutePaths.study),
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

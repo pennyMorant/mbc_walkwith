@@ -3,8 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../domain/push_device.dart';
+import '../domain/push_notification_inbox_item.dart';
 import 'push_device_wire.dart';
-import 'push_notification_inbox_repository.dart';
+import 'push_notification_inbox_item_dto.dart';
 
 final pushNotificationRepositoryProvider = Provider<PushNotificationRepository>(
   (ref) => PushNotificationRepository(apiClient: ref.watch(apiClientProvider)),
@@ -56,9 +57,10 @@ class PushNotificationRepository {
       session.accessToken,
     );
     final data = _readData(response);
-    final items = _readObjectList(data, 'items')
-        .map(PushNotificationInboxItem.fromMemberNotificationJson)
-        .toList(growable: false);
+    final items = _readObjectList(
+      data,
+      'items',
+    ).map(memberNotificationItemFromJson).toList(growable: false);
     return MemberNotificationInboxResult(
       items: items,
       unreadCount: _readNonNegativeInt(data, 'unreadCount'),
@@ -114,7 +116,7 @@ class PushNotificationRepository {
     final item = data['item'];
     if (item == null) return null;
     if (item is Map<String, Object?>) {
-      return PushNotificationInboxItem.fromMemberNotificationJson(item);
+      return memberNotificationItemFromJson(item);
     }
     throw const FormatException(
       'Member notification item must be null or an object.',

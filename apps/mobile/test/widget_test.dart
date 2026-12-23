@@ -74,6 +74,7 @@ part 'widget_member_auth_checks.dart';
 part 'widget_reminder_checks.dart';
 part 'widget_checkin_sync_checks.dart';
 part 'widget_reading_source_checks.dart';
+part 'widget_route_checks.dart';
 
 void main() {
   registerLifeWidgetChecks();
@@ -82,6 +83,7 @@ void main() {
   registerReminderWidgetChecks();
   registerCheckinSyncWidgetChecks();
   registerReadingSourceWidgetChecks();
+  registerRouteWidgetChecks();
 
   testWidgets('shows the core tabs in default locale', (tester) async {
     final harness = await _testApp();

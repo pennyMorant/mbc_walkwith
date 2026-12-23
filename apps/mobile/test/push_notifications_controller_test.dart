@@ -15,6 +15,7 @@ import 'package:mbc_walkwith/features/member_auth/application/member_sign_out_co
 import 'package:mbc_walkwith/features/notifications/application/notification_inbox_provider.dart';
 import 'package:mbc_walkwith/features/notifications/application/push_notifications_controller.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
+import 'package:mbc_walkwith/features/notifications/domain/push_notification_inbox_item.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_service.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_types.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_repository.dart';

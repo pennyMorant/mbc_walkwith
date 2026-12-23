@@ -112,8 +112,19 @@ This document covers system notification permission, device token registration, 
 - App notification center uses the backend member inbox API when a member
   session exists. It keeps local-device storage for foreground messages and
   messages opened from FCM (including the cold-start initial message) as the
-  guest inbox and a member error fallback, and uses push `route` or data keys
-  for deep linking. A member's inbox is not remote until the first backend
+  guest inbox and a member error fallback.
+- The App owns the screen a notification opens
+  (`notifications/domain/notification_route.dart`): it builds it from the
+  `type` (`NotificationType`, `notificationTypeSchema`) and the ids in the
+  data (`sermonId` opens `/sermons/<id>`, `lifePostId` or `targetId` opens
+  `/life/posts/<id>`, a weekly bulletin without an id and a prayer update open
+  `/life`). The backend's `route` counts only for a type the App has no screen
+  for, and only when it matches one of the screens a notification may open
+  (the tabs, a sermon, a Life post, the notification center and My reading
+  plans), with no scheme, host, query or fragment. A tapped notification that
+  names no such screen opens the first tab; the inbox opens nothing for it.
+  The router sends any location it has no route for to the first tab
+  (`onException` in `app_router.dart`). A member's inbox is not remote until the first backend
   inbox arrives: if that sync fails, the member's local pushes show with the
   error, and the next successful sync replaces them.
 - The notification center's refresh restores the session again when the

@@ -9,7 +9,8 @@ import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/notification_inbox_provider.dart';
 import '../application/push_notifications_controller.dart';
-import '../data/push_notification_inbox_repository.dart';
+import '../domain/notification_type.dart';
+import '../domain/push_notification_inbox_item.dart';
 import 'notification_error_message.dart';
 import 'widgets/notification_inbox_header.dart';
 
@@ -97,10 +98,8 @@ class NotificationCenterPage extends ConsumerWidget {
                             ? null
                             : () async {
                                 await inboxNotifier.markRead(item.id);
-                                final route = item.route;
-                                if (route != null &&
-                                    route.isNotEmpty &&
-                                    context.mounted) {
+                                final route = item.targetRoute;
+                                if (route != null && context.mounted) {
                                   context.push(route);
                                 }
                               },
@@ -238,7 +237,7 @@ class _NotificationInboxTile extends StatelessWidget {
         ],
       ),
       subtitle: Text(item.body, maxLines: 2, overflow: TextOverflow.ellipsis),
-      trailing: item.route == null
+      trailing: item.targetRoute == null
           ? null
           : Icon(Icons.chevron_right, color: colorScheme.onSurfaceVariant),
       onTap: onTap,
@@ -246,13 +245,12 @@ class _NotificationInboxTile extends StatelessWidget {
   }
 }
 
-IconData _iconForNotificationType(String type) {
+IconData _iconForNotificationType(NotificationType type) {
   return switch (type) {
-    'weekly_bulletin_published' => Icons.article_outlined,
-    'life_post_published' => Icons.event_note_outlined,
-    'prayer_update_published' => Icons.favorite_outline,
-    'sermon_published' => Icons.menu_book_outlined,
-    _ => Icons.notifications_outlined,
+    NotificationType.weeklyBulletinPublished => Icons.article_outlined,
+    NotificationType.lifePostPublished => Icons.event_note_outlined,
+    NotificationType.prayerUpdatePublished => Icons.favorite_outline,
+    NotificationType.sermonPublished => Icons.menu_book_outlined,
   };
 }
 

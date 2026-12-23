@@ -3,55 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
-import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_item_dto.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_repository.dart';
 import 'package:mbc_walkwith/features/notifications/domain/push_device.dart';
 
 void main() {
-  test('maps life post push data to the life post detail route', () {
-    expect(
-      routeFromPushData({
-        'type': 'life_post_published',
-        'lifePostId': 'life/post 1',
-      }),
-      '/life/posts/life%2Fpost%201',
-    );
-  });
-
-  test('maps sermon push data to the sermon detail route', () {
-    expect(
-      routeFromPushData({'type': 'sermon_published', 'sermonId': 'sermon/1'}),
-      '/sermons/sermon%2F1',
-    );
-  });
-
-  test('maps weekly bulletin push data to the life post detail route', () {
-    expect(
-      routeFromPushData({
-        'type': 'weekly_bulletin_published',
-        'lifePostId': 'weekly/1',
-      }),
-      '/life/posts/weekly%2F1',
-    );
-  });
-
-  test('maps prayer update push data to the life tab', () {
-    expect(routeFromPushData({'type': 'prayer_update_published'}), '/life');
-  });
-
-  test('uses explicit route when push data provides one', () {
-    expect(
-      routeFromPushData({
-        'type': 'life_post_published',
-        'route': '/life/posts/manual-route',
-        'lifePostId': 'life-post-1',
-      }),
-      '/life/posts/manual-route',
-    );
-  });
-
   test('maps backend member notification JSON to inbox items', () {
-    final item = PushNotificationInboxItem.fromMemberNotificationJson(const {
+    final item = memberNotificationItemFromJson(const {
       'id': 'notification-item-1',
       'messageId': 'notification-message-1',
       'type': 'life_post_published',

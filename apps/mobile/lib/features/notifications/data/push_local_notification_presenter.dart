@@ -1,7 +1,7 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
-import 'push_notification_inbox_repository.dart';
+import 'push_notification_route.dart';
 import 'push_notification_platform_types.dart';
 
 class PushLocalNotificationPresenter {

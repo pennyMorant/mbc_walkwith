@@ -9,6 +9,7 @@ import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../data/push_notification_inbox_repository.dart';
 import '../data/push_notification_repository.dart';
+import '../domain/push_notification_inbox_item.dart';
 import 'notification_inbox_state.dart';
 
 export 'notification_inbox_state.dart';

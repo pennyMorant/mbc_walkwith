@@ -7,10 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/identity/local_account_key.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
-import 'push_notification_inbox_item.dart';
-
-export 'push_notification_inbox_item.dart';
-export 'push_notification_route.dart';
+import '../domain/push_notification_inbox_item.dart';
+import 'push_notification_inbox_item_dto.dart';
 
 /// The App's one local push inbox: the push platform service records into it
 /// and the inbox notifier listens to [PushNotificationInboxRepository.recorded].
@@ -92,10 +90,7 @@ class PushNotificationInboxRepository {
         message.data[recipientAccountDataKey] != accountKey) {
       return null;
     }
-    final item = PushNotificationInboxItem.fromRemoteMessage(
-      message,
-      markRead: markRead,
-    );
+    final item = inboxItemFromRemoteMessage(message, markRead: markRead);
     if (item == null) {
       return null;
     }
@@ -194,7 +189,10 @@ class PushNotificationInboxRepository {
   Future<void> _writeEntries(List<RecordedPushNotification> entries) async {
     await _preferences.setStringList(_itemsKey, [
       for (final entry in entries)
-        jsonEncode({...entry.item.toJson(), 'accountKey': entry.accountKey}),
+        jsonEncode({
+          ...storedInboxItemToJson(entry.item),
+          'accountKey': entry.accountKey,
+        }),
     ]);
   }
 }
@@ -212,7 +210,7 @@ RecordedPushNotification? _decodeEntry(String raw) {
     if (decoded is Map) {
       final json = decoded.map((key, value) => MapEntry(key.toString(), value));
       final accountKey = json['accountKey'];
-      final item = PushNotificationInboxItem.fromJson(json);
+      final item = storedInboxItemFromJson(json);
       if (accountKey is String &&
           accountKey.isNotEmpty &&
           item.id.isNotEmpty &&

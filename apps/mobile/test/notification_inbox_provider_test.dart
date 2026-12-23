@@ -12,6 +12,8 @@ import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/notifications/application/notification_inbox_provider.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
+import 'package:mbc_walkwith/features/notifications/domain/push_notification_inbox_item.dart';
+import 'package:mbc_walkwith/features/notifications/domain/notification_type.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -329,7 +331,7 @@ class _PendingPushNotificationRepository extends PushNotificationRepository {
             items: [
               PushNotificationInboxItem(
                 id: itemId,
-                type: 'church_update',
+                type: NotificationType.lifePostPublished,
                 title: 'Update',
                 body: 'Member-specific update',
                 receivedAt: DateTime.utc(2026, 7, 14, 12),
@@ -344,7 +346,7 @@ class _PendingPushNotificationRepository extends PushNotificationRepository {
 
 final _remoteItem = PushNotificationInboxItem(
   id: 'remote-1',
-  type: 'sermon_published',
+  type: NotificationType.sermonPublished,
   title: 'New sermon',
   body: 'Romans 8',
   receivedAt: DateTime.utc(2026, 7, 14, 12),

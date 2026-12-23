@@ -31,6 +31,7 @@ Future<_TestHarness> _testApp({
 Future<_TestHarness> _localizedApp({
   required Locale locale,
   TextScaler? textScaler,
+  GoRouter? router,
   Map<String, Object> sharedPreferencesValues = const {},
   List<Override> providerOverrides = const [],
 }) async {
@@ -60,7 +61,7 @@ Future<_TestHarness> _localizedApp({
         theme: AppTheme.build(null, Brightness.light),
         darkTheme: AppTheme.build(null, Brightness.dark),
         themeMode: ThemeMode.system,
-        routerConfig: createAppRouter(),
+        routerConfig: router ?? createAppRouter(),
         builder: textScaler == null
             ? null
             : (context, child) => MediaQuery(

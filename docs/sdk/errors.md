@@ -59,7 +59,10 @@ Closed contract values that the App reads are Dart enums in the feature
 - Giving fund, transaction and annual statement statuses.
 - Sermon discussion guide status and audience, question type, response status
   and user type.
-- Push device platform, provider and permission status.
+- Push device platform, provider and permission status; notification type
+  (`NotificationType`). A push whose type the App does not know is not kept
+  in the local inbox, but it still opens a screen (see
+  [Notifications SDK](notifications.md)).
 
 Each enum's doc comment names its schema in `packages/api_contracts`.
 
@@ -78,7 +81,7 @@ Each enum's doc comment names its schema in `packages/api_contracts`.
 - Rules such as "awaiting response" or "can pause" are domain getters. Widgets
   map enums to labels and colors with exhaustive `switch`es and no default.
 - Values stay strings when the contract leaves them open (`z.string()`:
-  notification `type`, giving `category`, Bible knowledge person `role`, place
+  giving `category`, Bible knowledge person `role`, place
   `category` and section `type`, sermon `source`, reading plan `locale`), for
   MIME types, and for query parameters such as the reading plan `scope`.
   Member status and roles, member registration mode, and the AI provider are

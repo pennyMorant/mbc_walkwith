@@ -9,6 +9,8 @@ import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/notifications/application/notification_inbox_provider.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
+import 'package:mbc_walkwith/features/notifications/domain/push_notification_inbox_item.dart';
+import 'package:mbc_walkwith/features/notifications/domain/notification_type.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -303,7 +305,7 @@ class _CountingPushNotificationRepository extends PushNotificationRepository {
       items: [
         PushNotificationInboxItem(
           id: 'remote-$listCalls',
-          type: 'life_post_published',
+          type: NotificationType.lifePostPublished,
           title: 'Members update',
           body: 'A synthetic member update.',
           receivedAt: DateTime.utc(2026, 7, 14, 12),

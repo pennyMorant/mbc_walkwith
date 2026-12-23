@@ -1,4 +1,4 @@
-import '../data/push_notification_inbox_item.dart';
+import '../domain/push_notification_inbox_item.dart';
 
 class NotificationInboxState {
   const NotificationInboxState({
