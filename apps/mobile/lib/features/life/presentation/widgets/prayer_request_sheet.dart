@@ -6,7 +6,7 @@ import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
 import '../../../member_auth/data/member_session_repository.dart';
-import '../../data/prayer_repository.dart';
+import '../../application/prayer_actions.dart';
 import '../life_action_error_message.dart';
 
 class PrayerRequestSheet extends ConsumerStatefulWidget {
@@ -163,16 +163,14 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
           .read(memberSessionProvider)
           .maybeWhen(data: (session) => session, orElse: () => null);
       await ref
-          .read(prayerRepositoryProvider)
-          .submitRequest(
+          .read(prayerActionsProvider)
+          .submit(
             title: title,
             body: body,
             visibility: _visibility,
             submitterName: session == null ? _nameController.text.trim() : null,
             session: session,
           );
-      ref.invalidate(publicPrayerRequestsProvider);
-      ref.invalidate(memberPrayerRequestsProvider);
       if (mounted) {
         navigator.pop();
         messenger.showSnackBar(

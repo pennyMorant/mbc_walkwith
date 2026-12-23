@@ -7,7 +7,7 @@ import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
 import '../../../member_auth/data/member_session_repository.dart';
-import '../../data/care_repository.dart';
+import '../../application/care_actions.dart';
 import '../life_action_error_message.dart';
 
 class CareRequestSheet extends ConsumerStatefulWidget {
@@ -158,14 +158,13 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
         throw ApiError(message: l10n.careSignInRequired);
       }
       await ref
-          .read(careRepositoryProvider)
-          .submitRequest(
+          .read(careActionsProvider)
+          .submit(
             session: session,
             title: title,
             body: body,
             privacyLevel: _privacyLevel,
           );
-      ref.invalidate(careRequestsProvider);
       if (mounted) {
         navigator.pop();
         messenger.showSnackBar(

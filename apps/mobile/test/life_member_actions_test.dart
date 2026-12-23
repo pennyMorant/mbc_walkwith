@@ -1,13 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/features/life/application/care_actions.dart';
 import 'package:mbc_walkwith/features/life/application/course_actions.dart';
 import 'package:mbc_walkwith/features/life/application/group_actions.dart';
+import 'package:mbc_walkwith/features/life/application/prayer_actions.dart';
 import 'package:mbc_walkwith/features/life/application/serving_actions.dart';
+import 'package:mbc_walkwith/features/life/data/care_repository.dart';
 import 'package:mbc_walkwith/features/life/data/course_repository.dart';
 import 'package:mbc_walkwith/features/life/data/group_repository.dart';
+import 'package:mbc_walkwith/features/life/data/prayer_repository.dart';
 import 'package:mbc_walkwith/features/life/data/serving_repository.dart';
+import 'package:mbc_walkwith/features/life/domain/care_request.dart';
 import 'package:mbc_walkwith/features/life/domain/course_learning.dart';
 import 'package:mbc_walkwith/features/life/domain/ministry_group.dart';
+import 'package:mbc_walkwith/features/life/domain/prayer_request.dart';
 import 'package:mbc_walkwith/features/life/domain/serving_assignment.dart';
 import 'package:mbc_walkwith/features/life/domain/serving_availability.dart';
 import 'package:mbc_walkwith/features/life/domain/serving_check_in.dart';
@@ -96,6 +102,54 @@ void main() {
       'availability': 2,
       'checkIns': 2,
     });
+  });
+
+  _prayerAndCareTests();
+}
+
+void _prayerAndCareTests() {
+  test('prayer submission refreshes public and member prayer lists', () async {
+    final repository = _CountingPrayerRepository();
+    final container = _container([
+      prayerRepositoryProvider.overrideWithValue(repository),
+    ]);
+    final watched = [
+      publicPrayerRequestsProvider,
+      memberPrayerRequestsProvider,
+    ];
+    await _watchAll(container, watched);
+
+    await container
+        .read(prayerActionsProvider)
+        .submit(
+          title: 'Prayer',
+          body: 'Please pray.',
+          visibility: 'church',
+          session: _session,
+        );
+    await _watchAll(container, watched);
+
+    expect(repository.reads, {'public': 2, 'member': 2});
+  });
+
+  test('care submission refreshes my care requests', () async {
+    final repository = _CountingCareRepository();
+    final container = _container([
+      careRepositoryProvider.overrideWithValue(repository),
+    ]);
+    await _watchAll(container, [careRequestsProvider]);
+
+    await container
+        .read(careActionsProvider)
+        .submit(
+          session: _session,
+          title: 'Care',
+          body: 'Please call.',
+          privacyLevel: 'pastoral',
+        );
+    await _watchAll(container, [careRequestsProvider]);
+
+    expect(repository.reads, 2);
   });
 }
 
@@ -200,3 +254,29 @@ const _session = MemberSession(
     notificationSettings: MemberNotificationSettings.defaults,
   ),
 );
+
+class _CountingPrayerRepository extends MockPrayerRepository {
+  final Map<String, int> reads = {'public': 0, 'member': 0};
+
+  @override
+  Future<List<PrayerRequest>> fetchPublicRequests() {
+    reads.update('public', (count) => count + 1);
+    return super.fetchPublicRequests();
+  }
+
+  @override
+  Future<List<PrayerRequest>> fetchMemberRequests(MemberSession session) {
+    reads.update('member', (count) => count + 1);
+    return super.fetchMemberRequests(session);
+  }
+}
+
+class _CountingCareRepository extends MockCareRepository {
+  int reads = 0;
+
+  @override
+  Future<List<CareRequest>> fetchMine(MemberSession session) {
+    reads += 1;
+    return super.fetchMine(session);
+  }
+}

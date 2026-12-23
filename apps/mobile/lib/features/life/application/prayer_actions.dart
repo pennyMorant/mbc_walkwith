@@ -1,0 +1,36 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../member_auth/data/member_session_repository.dart';
+import '../data/prayer_repository.dart';
+
+final prayerActionsProvider = Provider<PrayerActions>(
+  (ref) => PrayerActions(ref),
+);
+
+/// Prayer requests from members and guests. Guests give a submitter name;
+/// members are identified by their session.
+class PrayerActions {
+  const PrayerActions(this._ref);
+
+  final Ref _ref;
+
+  Future<void> submit({
+    required String title,
+    required String body,
+    required String visibility,
+    String? submitterName,
+    MemberSession? session,
+  }) async {
+    await _ref
+        .read(prayerRepositoryProvider)
+        .submitRequest(
+          title: title,
+          body: body,
+          visibility: visibility,
+          submitterName: submitterName,
+          session: session,
+        );
+    _ref.invalidate(publicPrayerRequestsProvider);
+    _ref.invalidate(memberPrayerRequestsProvider);
+  }
+}
