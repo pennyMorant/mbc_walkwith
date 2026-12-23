@@ -122,30 +122,41 @@ abstract class StudyRepository {
     int limit = 30,
   });
 
-  Future<ReadingProgressEntry> getReadingProgress(String translationId);
+  // Progress and annotations are kept per account on this device; see
+  // `localAccountKeyProvider`.
+
+  Future<ReadingProgressEntry> getReadingProgress({
+    required String accountKey,
+    required String translationId,
+  });
 
   Future<void> saveReadingProgress({
+    required String accountKey,
     required String bookId,
     required int chapter,
     String? verseId,
   });
 
-  Future<Map<String, StudyVerseAnnotation>> getChapterAnnotations(
-    String bookId,
-    int chapter,
-  );
+  Future<Map<String, StudyVerseAnnotation>> getChapterAnnotations({
+    required String accountKey,
+    required String bookId,
+    required int chapter,
+  });
 
   Future<void> saveVerseNote({
+    required String accountKey,
     required String verseId,
     required String noteText,
   });
 
   Future<void> setVerseHighlight({
+    required String accountKey,
     required String verseId,
     required String? highlightColor,
   });
 
   Future<void> setVerseBookmark({
+    required String accountKey,
     required String verseId,
     required bool isBookmarked,
   });

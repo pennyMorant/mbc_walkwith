@@ -19,6 +19,9 @@ class _FakeSermonProgressRepository implements SermonProgressRepository {
   ApiClient get apiClient => throw UnimplementedError();
 
   @override
+  Future<String> Function() get accountKey => throw UnimplementedError();
+
+  @override
   Future<SermonProgressIdentity> Function() get identity =>
       throw UnimplementedError();
 

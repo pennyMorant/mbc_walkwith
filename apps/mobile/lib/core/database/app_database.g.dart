@@ -2025,6 +2025,17 @@ class $LocalSermonProgressTable extends LocalSermonProgress
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $LocalSermonProgressTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _accountKeyMeta = const VerificationMeta(
+    'accountKey',
+  );
+  @override
+  late final GeneratedColumn<String> accountKey = GeneratedColumn<String>(
+    'account_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _sermonIdMeta = const VerificationMeta(
     'sermonId',
   );
@@ -2059,7 +2070,12 @@ class $LocalSermonProgressTable extends LocalSermonProgress
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [sermonId, positionSeconds, updatedAt];
+  List<GeneratedColumn> get $columns => [
+    accountKey,
+    sermonId,
+    positionSeconds,
+    updatedAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2072,6 +2088,14 @@ class $LocalSermonProgressTable extends LocalSermonProgress
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('account_key')) {
+      context.handle(
+        _accountKeyMeta,
+        accountKey.isAcceptableOrUnknown(data['account_key']!, _accountKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountKeyMeta);
+    }
     if (data.containsKey('sermon_id')) {
       context.handle(
         _sermonIdMeta,
@@ -2103,7 +2127,7 @@ class $LocalSermonProgressTable extends LocalSermonProgress
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {sermonId};
+  Set<GeneratedColumn> get $primaryKey => {accountKey, sermonId};
   @override
   LocalSermonProgressEntry map(
     Map<String, dynamic> data, {
@@ -2111,6 +2135,10 @@ class $LocalSermonProgressTable extends LocalSermonProgress
   }) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LocalSermonProgressEntry(
+      accountKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_key'],
+      )!,
       sermonId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}sermon_id'],
@@ -2134,10 +2162,12 @@ class $LocalSermonProgressTable extends LocalSermonProgress
 
 class LocalSermonProgressEntry extends DataClass
     implements Insertable<LocalSermonProgressEntry> {
+  final String accountKey;
   final String sermonId;
   final int positionSeconds;
   final DateTime updatedAt;
   const LocalSermonProgressEntry({
+    required this.accountKey,
     required this.sermonId,
     required this.positionSeconds,
     required this.updatedAt,
@@ -2145,6 +2175,7 @@ class LocalSermonProgressEntry extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['account_key'] = Variable<String>(accountKey);
     map['sermon_id'] = Variable<String>(sermonId);
     map['position_seconds'] = Variable<int>(positionSeconds);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -2153,6 +2184,7 @@ class LocalSermonProgressEntry extends DataClass
 
   LocalSermonProgressCompanion toCompanion(bool nullToAbsent) {
     return LocalSermonProgressCompanion(
+      accountKey: Value(accountKey),
       sermonId: Value(sermonId),
       positionSeconds: Value(positionSeconds),
       updatedAt: Value(updatedAt),
@@ -2165,6 +2197,7 @@ class LocalSermonProgressEntry extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalSermonProgressEntry(
+      accountKey: serializer.fromJson<String>(json['accountKey']),
       sermonId: serializer.fromJson<String>(json['sermonId']),
       positionSeconds: serializer.fromJson<int>(json['positionSeconds']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -2174,6 +2207,7 @@ class LocalSermonProgressEntry extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'accountKey': serializer.toJson<String>(accountKey),
       'sermonId': serializer.toJson<String>(sermonId),
       'positionSeconds': serializer.toJson<int>(positionSeconds),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -2181,10 +2215,12 @@ class LocalSermonProgressEntry extends DataClass
   }
 
   LocalSermonProgressEntry copyWith({
+    String? accountKey,
     String? sermonId,
     int? positionSeconds,
     DateTime? updatedAt,
   }) => LocalSermonProgressEntry(
+    accountKey: accountKey ?? this.accountKey,
     sermonId: sermonId ?? this.sermonId,
     positionSeconds: positionSeconds ?? this.positionSeconds,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -2193,6 +2229,9 @@ class LocalSermonProgressEntry extends DataClass
     LocalSermonProgressCompanion data,
   ) {
     return LocalSermonProgressEntry(
+      accountKey: data.accountKey.present
+          ? data.accountKey.value
+          : this.accountKey,
       sermonId: data.sermonId.present ? data.sermonId.value : this.sermonId,
       positionSeconds: data.positionSeconds.present
           ? data.positionSeconds.value
@@ -2204,6 +2243,7 @@ class LocalSermonProgressEntry extends DataClass
   @override
   String toString() {
     return (StringBuffer('LocalSermonProgressEntry(')
+          ..write('accountKey: $accountKey, ')
           ..write('sermonId: $sermonId, ')
           ..write('positionSeconds: $positionSeconds, ')
           ..write('updatedAt: $updatedAt')
@@ -2212,11 +2252,13 @@ class LocalSermonProgressEntry extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(sermonId, positionSeconds, updatedAt);
+  int get hashCode =>
+      Object.hash(accountKey, sermonId, positionSeconds, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is LocalSermonProgressEntry &&
+          other.accountKey == this.accountKey &&
           other.sermonId == this.sermonId &&
           other.positionSeconds == this.positionSeconds &&
           other.updatedAt == this.updatedAt);
@@ -2224,31 +2266,37 @@ class LocalSermonProgressEntry extends DataClass
 
 class LocalSermonProgressCompanion
     extends UpdateCompanion<LocalSermonProgressEntry> {
+  final Value<String> accountKey;
   final Value<String> sermonId;
   final Value<int> positionSeconds;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const LocalSermonProgressCompanion({
+    this.accountKey = const Value.absent(),
     this.sermonId = const Value.absent(),
     this.positionSeconds = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   LocalSermonProgressCompanion.insert({
+    required String accountKey,
     required String sermonId,
     required int positionSeconds,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
-  }) : sermonId = Value(sermonId),
+  }) : accountKey = Value(accountKey),
+       sermonId = Value(sermonId),
        positionSeconds = Value(positionSeconds),
        updatedAt = Value(updatedAt);
   static Insertable<LocalSermonProgressEntry> custom({
+    Expression<String>? accountKey,
     Expression<String>? sermonId,
     Expression<int>? positionSeconds,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (accountKey != null) 'account_key': accountKey,
       if (sermonId != null) 'sermon_id': sermonId,
       if (positionSeconds != null) 'position_seconds': positionSeconds,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -2257,12 +2305,14 @@ class LocalSermonProgressCompanion
   }
 
   LocalSermonProgressCompanion copyWith({
+    Value<String>? accountKey,
     Value<String>? sermonId,
     Value<int>? positionSeconds,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return LocalSermonProgressCompanion(
+      accountKey: accountKey ?? this.accountKey,
       sermonId: sermonId ?? this.sermonId,
       positionSeconds: positionSeconds ?? this.positionSeconds,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -2273,6 +2323,9 @@ class LocalSermonProgressCompanion
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (accountKey.present) {
+      map['account_key'] = Variable<String>(accountKey.value);
+    }
     if (sermonId.present) {
       map['sermon_id'] = Variable<String>(sermonId.value);
     }
@@ -2291,6 +2344,7 @@ class LocalSermonProgressCompanion
   @override
   String toString() {
     return (StringBuffer('LocalSermonProgressCompanion(')
+          ..write('accountKey: $accountKey, ')
           ..write('sermonId: $sermonId, ')
           ..write('positionSeconds: $positionSeconds, ')
           ..write('updatedAt: $updatedAt, ')
@@ -3137,10 +3191,12 @@ class $ReadingProgressTable extends ReadingProgress
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $ReadingProgressTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  static const VerificationMeta _accountKeyMeta = const VerificationMeta(
+    'accountKey',
+  );
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
+  late final GeneratedColumn<String> accountKey = GeneratedColumn<String>(
+    'account_key',
     aliasedName,
     false,
     type: DriftSqlType.string,
@@ -3190,7 +3246,7 @@ class $ReadingProgressTable extends ReadingProgress
   );
   @override
   List<GeneratedColumn> get $columns => [
-    id,
+    accountKey,
     bookId,
     chapter,
     verseId,
@@ -3208,10 +3264,13 @@ class $ReadingProgressTable extends ReadingProgress
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    if (data.containsKey('account_key')) {
+      context.handle(
+        _accountKeyMeta,
+        accountKey.isAcceptableOrUnknown(data['account_key']!, _accountKeyMeta),
+      );
     } else if (isInserting) {
-      context.missing(_idMeta);
+      context.missing(_accountKeyMeta);
     }
     if (data.containsKey('book_id')) {
       context.handle(
@@ -3247,14 +3306,14 @@ class $ReadingProgressTable extends ReadingProgress
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {id};
+  Set<GeneratedColumn> get $primaryKey => {accountKey};
   @override
   ReadingProgressData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return ReadingProgressData(
-      id: attachedDatabase.typeMapping.read(
+      accountKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}id'],
+        data['${effectivePrefix}account_key'],
       )!,
       bookId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -3283,13 +3342,13 @@ class $ReadingProgressTable extends ReadingProgress
 
 class ReadingProgressData extends DataClass
     implements Insertable<ReadingProgressData> {
-  final String id;
+  final String accountKey;
   final String bookId;
   final int chapter;
   final String? verseId;
   final DateTime updatedAt;
   const ReadingProgressData({
-    required this.id,
+    required this.accountKey,
     required this.bookId,
     required this.chapter,
     this.verseId,
@@ -3298,7 +3357,7 @@ class ReadingProgressData extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
+    map['account_key'] = Variable<String>(accountKey);
     map['book_id'] = Variable<String>(bookId);
     map['chapter'] = Variable<int>(chapter);
     if (!nullToAbsent || verseId != null) {
@@ -3310,7 +3369,7 @@ class ReadingProgressData extends DataClass
 
   ReadingProgressCompanion toCompanion(bool nullToAbsent) {
     return ReadingProgressCompanion(
-      id: Value(id),
+      accountKey: Value(accountKey),
       bookId: Value(bookId),
       chapter: Value(chapter),
       verseId: verseId == null && nullToAbsent
@@ -3326,7 +3385,7 @@ class ReadingProgressData extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return ReadingProgressData(
-      id: serializer.fromJson<String>(json['id']),
+      accountKey: serializer.fromJson<String>(json['accountKey']),
       bookId: serializer.fromJson<String>(json['bookId']),
       chapter: serializer.fromJson<int>(json['chapter']),
       verseId: serializer.fromJson<String?>(json['verseId']),
@@ -3337,7 +3396,7 @@ class ReadingProgressData extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
+      'accountKey': serializer.toJson<String>(accountKey),
       'bookId': serializer.toJson<String>(bookId),
       'chapter': serializer.toJson<int>(chapter),
       'verseId': serializer.toJson<String?>(verseId),
@@ -3346,13 +3405,13 @@ class ReadingProgressData extends DataClass
   }
 
   ReadingProgressData copyWith({
-    String? id,
+    String? accountKey,
     String? bookId,
     int? chapter,
     Value<String?> verseId = const Value.absent(),
     DateTime? updatedAt,
   }) => ReadingProgressData(
-    id: id ?? this.id,
+    accountKey: accountKey ?? this.accountKey,
     bookId: bookId ?? this.bookId,
     chapter: chapter ?? this.chapter,
     verseId: verseId.present ? verseId.value : this.verseId,
@@ -3360,7 +3419,9 @@ class ReadingProgressData extends DataClass
   );
   ReadingProgressData copyWithCompanion(ReadingProgressCompanion data) {
     return ReadingProgressData(
-      id: data.id.present ? data.id.value : this.id,
+      accountKey: data.accountKey.present
+          ? data.accountKey.value
+          : this.accountKey,
       bookId: data.bookId.present ? data.bookId.value : this.bookId,
       chapter: data.chapter.present ? data.chapter.value : this.chapter,
       verseId: data.verseId.present ? data.verseId.value : this.verseId,
@@ -3371,7 +3432,7 @@ class ReadingProgressData extends DataClass
   @override
   String toString() {
     return (StringBuffer('ReadingProgressData(')
-          ..write('id: $id, ')
+          ..write('accountKey: $accountKey, ')
           ..write('bookId: $bookId, ')
           ..write('chapter: $chapter, ')
           ..write('verseId: $verseId, ')
@@ -3381,12 +3442,13 @@ class ReadingProgressData extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(id, bookId, chapter, verseId, updatedAt);
+  int get hashCode =>
+      Object.hash(accountKey, bookId, chapter, verseId, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ReadingProgressData &&
-          other.id == this.id &&
+          other.accountKey == this.accountKey &&
           other.bookId == this.bookId &&
           other.chapter == this.chapter &&
           other.verseId == this.verseId &&
@@ -3394,14 +3456,14 @@ class ReadingProgressData extends DataClass
 }
 
 class ReadingProgressCompanion extends UpdateCompanion<ReadingProgressData> {
-  final Value<String> id;
+  final Value<String> accountKey;
   final Value<String> bookId;
   final Value<int> chapter;
   final Value<String?> verseId;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const ReadingProgressCompanion({
-    this.id = const Value.absent(),
+    this.accountKey = const Value.absent(),
     this.bookId = const Value.absent(),
     this.chapter = const Value.absent(),
     this.verseId = const Value.absent(),
@@ -3409,18 +3471,18 @@ class ReadingProgressCompanion extends UpdateCompanion<ReadingProgressData> {
     this.rowid = const Value.absent(),
   });
   ReadingProgressCompanion.insert({
-    required String id,
+    required String accountKey,
     required String bookId,
     required int chapter,
     this.verseId = const Value.absent(),
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
+  }) : accountKey = Value(accountKey),
        bookId = Value(bookId),
        chapter = Value(chapter),
        updatedAt = Value(updatedAt);
   static Insertable<ReadingProgressData> custom({
-    Expression<String>? id,
+    Expression<String>? accountKey,
     Expression<String>? bookId,
     Expression<int>? chapter,
     Expression<String>? verseId,
@@ -3428,7 +3490,7 @@ class ReadingProgressCompanion extends UpdateCompanion<ReadingProgressData> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
-      if (id != null) 'id': id,
+      if (accountKey != null) 'account_key': accountKey,
       if (bookId != null) 'book_id': bookId,
       if (chapter != null) 'chapter': chapter,
       if (verseId != null) 'verse_id': verseId,
@@ -3438,7 +3500,7 @@ class ReadingProgressCompanion extends UpdateCompanion<ReadingProgressData> {
   }
 
   ReadingProgressCompanion copyWith({
-    Value<String>? id,
+    Value<String>? accountKey,
     Value<String>? bookId,
     Value<int>? chapter,
     Value<String?>? verseId,
@@ -3446,7 +3508,7 @@ class ReadingProgressCompanion extends UpdateCompanion<ReadingProgressData> {
     Value<int>? rowid,
   }) {
     return ReadingProgressCompanion(
-      id: id ?? this.id,
+      accountKey: accountKey ?? this.accountKey,
       bookId: bookId ?? this.bookId,
       chapter: chapter ?? this.chapter,
       verseId: verseId ?? this.verseId,
@@ -3458,8 +3520,8 @@ class ReadingProgressCompanion extends UpdateCompanion<ReadingProgressData> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
+    if (accountKey.present) {
+      map['account_key'] = Variable<String>(accountKey.value);
     }
     if (bookId.present) {
       map['book_id'] = Variable<String>(bookId.value);
@@ -3482,7 +3544,7 @@ class ReadingProgressCompanion extends UpdateCompanion<ReadingProgressData> {
   @override
   String toString() {
     return (StringBuffer('ReadingProgressCompanion(')
-          ..write('id: $id, ')
+          ..write('accountKey: $accountKey, ')
           ..write('bookId: $bookId, ')
           ..write('chapter: $chapter, ')
           ..write('verseId: $verseId, ')
@@ -3499,10 +3561,12 @@ class $StudyNotesTable extends StudyNotes
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $StudyNotesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  static const VerificationMeta _accountKeyMeta = const VerificationMeta(
+    'accountKey',
+  );
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
+  late final GeneratedColumn<String> accountKey = GeneratedColumn<String>(
+    'account_key',
     aliasedName,
     false,
     type: DriftSqlType.string,
@@ -3541,34 +3605,6 @@ class $StudyNotesTable extends StudyNotes
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
-  @override
-  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
-    'dirty',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("dirty" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
-  static const VerificationMeta _deletedMeta = const VerificationMeta(
-    'deleted',
-  );
-  @override
-  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
-    'deleted',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("deleted" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -3582,12 +3618,10 @@ class $StudyNotesTable extends StudyNotes
   );
   @override
   List<GeneratedColumn> get $columns => [
-    id,
+    accountKey,
     verseId,
     noteText,
     highlightColor,
-    dirty,
-    deleted,
     updatedAt,
   ];
   @override
@@ -3602,10 +3636,13 @@ class $StudyNotesTable extends StudyNotes
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    if (data.containsKey('account_key')) {
+      context.handle(
+        _accountKeyMeta,
+        accountKey.isAcceptableOrUnknown(data['account_key']!, _accountKeyMeta),
+      );
     } else if (isInserting) {
-      context.missing(_idMeta);
+      context.missing(_accountKeyMeta);
     }
     if (data.containsKey('verse_id')) {
       context.handle(
@@ -3632,18 +3669,6 @@ class $StudyNotesTable extends StudyNotes
         ),
       );
     }
-    if (data.containsKey('dirty')) {
-      context.handle(
-        _dirtyMeta,
-        dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta),
-      );
-    }
-    if (data.containsKey('deleted')) {
-      context.handle(
-        _deletedMeta,
-        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
-      );
-    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -3656,14 +3681,14 @@ class $StudyNotesTable extends StudyNotes
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {id};
+  Set<GeneratedColumn> get $primaryKey => {accountKey, verseId};
   @override
   StudyNote map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return StudyNote(
-      id: attachedDatabase.typeMapping.read(
+      accountKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}id'],
+        data['${effectivePrefix}account_key'],
       )!,
       verseId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -3677,14 +3702,6 @@ class $StudyNotesTable extends StudyNotes
         DriftSqlType.string,
         data['${effectivePrefix}highlight_color'],
       ),
-      dirty: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}dirty'],
-      )!,
-      deleted: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}deleted'],
-      )!,
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
@@ -3699,47 +3716,39 @@ class $StudyNotesTable extends StudyNotes
 }
 
 class StudyNote extends DataClass implements Insertable<StudyNote> {
-  final String id;
+  final String accountKey;
   final String verseId;
   final String noteText;
   final String? highlightColor;
-  final bool dirty;
-  final bool deleted;
   final DateTime updatedAt;
   const StudyNote({
-    required this.id,
+    required this.accountKey,
     required this.verseId,
     required this.noteText,
     this.highlightColor,
-    required this.dirty,
-    required this.deleted,
     required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
+    map['account_key'] = Variable<String>(accountKey);
     map['verse_id'] = Variable<String>(verseId);
     map['note_text'] = Variable<String>(noteText);
     if (!nullToAbsent || highlightColor != null) {
       map['highlight_color'] = Variable<String>(highlightColor);
     }
-    map['dirty'] = Variable<bool>(dirty);
-    map['deleted'] = Variable<bool>(deleted);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
   StudyNotesCompanion toCompanion(bool nullToAbsent) {
     return StudyNotesCompanion(
-      id: Value(id),
+      accountKey: Value(accountKey),
       verseId: Value(verseId),
       noteText: Value(noteText),
       highlightColor: highlightColor == null && nullToAbsent
           ? const Value.absent()
           : Value(highlightColor),
-      dirty: Value(dirty),
-      deleted: Value(deleted),
       updatedAt: Value(updatedAt),
     );
   }
@@ -3750,12 +3759,10 @@ class StudyNote extends DataClass implements Insertable<StudyNote> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return StudyNote(
-      id: serializer.fromJson<String>(json['id']),
+      accountKey: serializer.fromJson<String>(json['accountKey']),
       verseId: serializer.fromJson<String>(json['verseId']),
       noteText: serializer.fromJson<String>(json['noteText']),
       highlightColor: serializer.fromJson<String?>(json['highlightColor']),
-      dirty: serializer.fromJson<bool>(json['dirty']),
-      deleted: serializer.fromJson<bool>(json['deleted']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
@@ -3763,45 +3770,39 @@ class StudyNote extends DataClass implements Insertable<StudyNote> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
+      'accountKey': serializer.toJson<String>(accountKey),
       'verseId': serializer.toJson<String>(verseId),
       'noteText': serializer.toJson<String>(noteText),
       'highlightColor': serializer.toJson<String?>(highlightColor),
-      'dirty': serializer.toJson<bool>(dirty),
-      'deleted': serializer.toJson<bool>(deleted),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
   StudyNote copyWith({
-    String? id,
+    String? accountKey,
     String? verseId,
     String? noteText,
     Value<String?> highlightColor = const Value.absent(),
-    bool? dirty,
-    bool? deleted,
     DateTime? updatedAt,
   }) => StudyNote(
-    id: id ?? this.id,
+    accountKey: accountKey ?? this.accountKey,
     verseId: verseId ?? this.verseId,
     noteText: noteText ?? this.noteText,
     highlightColor: highlightColor.present
         ? highlightColor.value
         : this.highlightColor,
-    dirty: dirty ?? this.dirty,
-    deleted: deleted ?? this.deleted,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   StudyNote copyWithCompanion(StudyNotesCompanion data) {
     return StudyNote(
-      id: data.id.present ? data.id.value : this.id,
+      accountKey: data.accountKey.present
+          ? data.accountKey.value
+          : this.accountKey,
       verseId: data.verseId.present ? data.verseId.value : this.verseId,
       noteText: data.noteText.present ? data.noteText.value : this.noteText,
       highlightColor: data.highlightColor.present
           ? data.highlightColor.value
           : this.highlightColor,
-      dirty: data.dirty.present ? data.dirty.value : this.dirty,
-      deleted: data.deleted.present ? data.deleted.value : this.deleted,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -3809,111 +3810,86 @@ class StudyNote extends DataClass implements Insertable<StudyNote> {
   @override
   String toString() {
     return (StringBuffer('StudyNote(')
-          ..write('id: $id, ')
+          ..write('accountKey: $accountKey, ')
           ..write('verseId: $verseId, ')
           ..write('noteText: $noteText, ')
           ..write('highlightColor: $highlightColor, ')
-          ..write('dirty: $dirty, ')
-          ..write('deleted: $deleted, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    verseId,
-    noteText,
-    highlightColor,
-    dirty,
-    deleted,
-    updatedAt,
-  );
+  int get hashCode =>
+      Object.hash(accountKey, verseId, noteText, highlightColor, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is StudyNote &&
-          other.id == this.id &&
+          other.accountKey == this.accountKey &&
           other.verseId == this.verseId &&
           other.noteText == this.noteText &&
           other.highlightColor == this.highlightColor &&
-          other.dirty == this.dirty &&
-          other.deleted == this.deleted &&
           other.updatedAt == this.updatedAt);
 }
 
 class StudyNotesCompanion extends UpdateCompanion<StudyNote> {
-  final Value<String> id;
+  final Value<String> accountKey;
   final Value<String> verseId;
   final Value<String> noteText;
   final Value<String?> highlightColor;
-  final Value<bool> dirty;
-  final Value<bool> deleted;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const StudyNotesCompanion({
-    this.id = const Value.absent(),
+    this.accountKey = const Value.absent(),
     this.verseId = const Value.absent(),
     this.noteText = const Value.absent(),
     this.highlightColor = const Value.absent(),
-    this.dirty = const Value.absent(),
-    this.deleted = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   StudyNotesCompanion.insert({
-    required String id,
+    required String accountKey,
     required String verseId,
     required String noteText,
     this.highlightColor = const Value.absent(),
-    this.dirty = const Value.absent(),
-    this.deleted = const Value.absent(),
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
+  }) : accountKey = Value(accountKey),
        verseId = Value(verseId),
        noteText = Value(noteText),
        updatedAt = Value(updatedAt);
   static Insertable<StudyNote> custom({
-    Expression<String>? id,
+    Expression<String>? accountKey,
     Expression<String>? verseId,
     Expression<String>? noteText,
     Expression<String>? highlightColor,
-    Expression<bool>? dirty,
-    Expression<bool>? deleted,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
-      if (id != null) 'id': id,
+      if (accountKey != null) 'account_key': accountKey,
       if (verseId != null) 'verse_id': verseId,
       if (noteText != null) 'note_text': noteText,
       if (highlightColor != null) 'highlight_color': highlightColor,
-      if (dirty != null) 'dirty': dirty,
-      if (deleted != null) 'deleted': deleted,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
   StudyNotesCompanion copyWith({
-    Value<String>? id,
+    Value<String>? accountKey,
     Value<String>? verseId,
     Value<String>? noteText,
     Value<String?>? highlightColor,
-    Value<bool>? dirty,
-    Value<bool>? deleted,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return StudyNotesCompanion(
-      id: id ?? this.id,
+      accountKey: accountKey ?? this.accountKey,
       verseId: verseId ?? this.verseId,
       noteText: noteText ?? this.noteText,
       highlightColor: highlightColor ?? this.highlightColor,
-      dirty: dirty ?? this.dirty,
-      deleted: deleted ?? this.deleted,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -3922,8 +3898,8 @@ class StudyNotesCompanion extends UpdateCompanion<StudyNote> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
+    if (accountKey.present) {
+      map['account_key'] = Variable<String>(accountKey.value);
     }
     if (verseId.present) {
       map['verse_id'] = Variable<String>(verseId.value);
@@ -3933,12 +3909,6 @@ class StudyNotesCompanion extends UpdateCompanion<StudyNote> {
     }
     if (highlightColor.present) {
       map['highlight_color'] = Variable<String>(highlightColor.value);
-    }
-    if (dirty.present) {
-      map['dirty'] = Variable<bool>(dirty.value);
-    }
-    if (deleted.present) {
-      map['deleted'] = Variable<bool>(deleted.value);
     }
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
@@ -3952,12 +3922,10 @@ class StudyNotesCompanion extends UpdateCompanion<StudyNote> {
   @override
   String toString() {
     return (StringBuffer('StudyNotesCompanion(')
-          ..write('id: $id, ')
+          ..write('accountKey: $accountKey, ')
           ..write('verseId: $verseId, ')
           ..write('noteText: $noteText, ')
           ..write('highlightColor: $highlightColor, ')
-          ..write('dirty: $dirty, ')
-          ..write('deleted: $deleted, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -3971,10 +3939,12 @@ class $StudyBookmarksTable extends StudyBookmarks
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $StudyBookmarksTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  static const VerificationMeta _accountKeyMeta = const VerificationMeta(
+    'accountKey',
+  );
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
+  late final GeneratedColumn<String> accountKey = GeneratedColumn<String>(
+    'account_key',
     aliasedName,
     false,
     type: DriftSqlType.string,
@@ -3991,34 +3961,6 @@ class $StudyBookmarksTable extends StudyBookmarks
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
-  @override
-  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
-    'dirty',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("dirty" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
-  static const VerificationMeta _deletedMeta = const VerificationMeta(
-    'deleted',
-  );
-  @override
-  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
-    'deleted',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("deleted" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -4031,13 +3973,7 @@ class $StudyBookmarksTable extends StudyBookmarks
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    verseId,
-    dirty,
-    deleted,
-    updatedAt,
-  ];
+  List<GeneratedColumn> get $columns => [accountKey, verseId, updatedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -4050,10 +3986,13 @@ class $StudyBookmarksTable extends StudyBookmarks
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    if (data.containsKey('account_key')) {
+      context.handle(
+        _accountKeyMeta,
+        accountKey.isAcceptableOrUnknown(data['account_key']!, _accountKeyMeta),
+      );
     } else if (isInserting) {
-      context.missing(_idMeta);
+      context.missing(_accountKeyMeta);
     }
     if (data.containsKey('verse_id')) {
       context.handle(
@@ -4062,18 +4001,6 @@ class $StudyBookmarksTable extends StudyBookmarks
       );
     } else if (isInserting) {
       context.missing(_verseIdMeta);
-    }
-    if (data.containsKey('dirty')) {
-      context.handle(
-        _dirtyMeta,
-        dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta),
-      );
-    }
-    if (data.containsKey('deleted')) {
-      context.handle(
-        _deletedMeta,
-        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
-      );
     }
     if (data.containsKey('updated_at')) {
       context.handle(
@@ -4087,26 +4014,18 @@ class $StudyBookmarksTable extends StudyBookmarks
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {id};
+  Set<GeneratedColumn> get $primaryKey => {accountKey, verseId};
   @override
   StudyBookmark map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return StudyBookmark(
-      id: attachedDatabase.typeMapping.read(
+      accountKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}id'],
+        data['${effectivePrefix}account_key'],
       )!,
       verseId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}verse_id'],
-      )!,
-      dirty: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}dirty'],
-      )!,
-      deleted: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}deleted'],
       )!,
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
@@ -4122,35 +4041,27 @@ class $StudyBookmarksTable extends StudyBookmarks
 }
 
 class StudyBookmark extends DataClass implements Insertable<StudyBookmark> {
-  final String id;
+  final String accountKey;
   final String verseId;
-  final bool dirty;
-  final bool deleted;
   final DateTime updatedAt;
   const StudyBookmark({
-    required this.id,
+    required this.accountKey,
     required this.verseId,
-    required this.dirty,
-    required this.deleted,
     required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
+    map['account_key'] = Variable<String>(accountKey);
     map['verse_id'] = Variable<String>(verseId);
-    map['dirty'] = Variable<bool>(dirty);
-    map['deleted'] = Variable<bool>(deleted);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
   StudyBookmarksCompanion toCompanion(bool nullToAbsent) {
     return StudyBookmarksCompanion(
-      id: Value(id),
+      accountKey: Value(accountKey),
       verseId: Value(verseId),
-      dirty: Value(dirty),
-      deleted: Value(deleted),
       updatedAt: Value(updatedAt),
     );
   }
@@ -4161,10 +4072,8 @@ class StudyBookmark extends DataClass implements Insertable<StudyBookmark> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return StudyBookmark(
-      id: serializer.fromJson<String>(json['id']),
+      accountKey: serializer.fromJson<String>(json['accountKey']),
       verseId: serializer.fromJson<String>(json['verseId']),
-      dirty: serializer.fromJson<bool>(json['dirty']),
-      deleted: serializer.fromJson<bool>(json['deleted']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
@@ -4172,33 +4081,27 @@ class StudyBookmark extends DataClass implements Insertable<StudyBookmark> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
+      'accountKey': serializer.toJson<String>(accountKey),
       'verseId': serializer.toJson<String>(verseId),
-      'dirty': serializer.toJson<bool>(dirty),
-      'deleted': serializer.toJson<bool>(deleted),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
   StudyBookmark copyWith({
-    String? id,
+    String? accountKey,
     String? verseId,
-    bool? dirty,
-    bool? deleted,
     DateTime? updatedAt,
   }) => StudyBookmark(
-    id: id ?? this.id,
+    accountKey: accountKey ?? this.accountKey,
     verseId: verseId ?? this.verseId,
-    dirty: dirty ?? this.dirty,
-    deleted: deleted ?? this.deleted,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   StudyBookmark copyWithCompanion(StudyBookmarksCompanion data) {
     return StudyBookmark(
-      id: data.id.present ? data.id.value : this.id,
+      accountKey: data.accountKey.present
+          ? data.accountKey.value
+          : this.accountKey,
       verseId: data.verseId.present ? data.verseId.value : this.verseId,
-      dirty: data.dirty.present ? data.dirty.value : this.dirty,
-      deleted: data.deleted.present ? data.deleted.value : this.deleted,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -4206,84 +4109,66 @@ class StudyBookmark extends DataClass implements Insertable<StudyBookmark> {
   @override
   String toString() {
     return (StringBuffer('StudyBookmark(')
-          ..write('id: $id, ')
+          ..write('accountKey: $accountKey, ')
           ..write('verseId: $verseId, ')
-          ..write('dirty: $dirty, ')
-          ..write('deleted: $deleted, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, verseId, dirty, deleted, updatedAt);
+  int get hashCode => Object.hash(accountKey, verseId, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is StudyBookmark &&
-          other.id == this.id &&
+          other.accountKey == this.accountKey &&
           other.verseId == this.verseId &&
-          other.dirty == this.dirty &&
-          other.deleted == this.deleted &&
           other.updatedAt == this.updatedAt);
 }
 
 class StudyBookmarksCompanion extends UpdateCompanion<StudyBookmark> {
-  final Value<String> id;
+  final Value<String> accountKey;
   final Value<String> verseId;
-  final Value<bool> dirty;
-  final Value<bool> deleted;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const StudyBookmarksCompanion({
-    this.id = const Value.absent(),
+    this.accountKey = const Value.absent(),
     this.verseId = const Value.absent(),
-    this.dirty = const Value.absent(),
-    this.deleted = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   StudyBookmarksCompanion.insert({
-    required String id,
+    required String accountKey,
     required String verseId,
-    this.dirty = const Value.absent(),
-    this.deleted = const Value.absent(),
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
+  }) : accountKey = Value(accountKey),
        verseId = Value(verseId),
        updatedAt = Value(updatedAt);
   static Insertable<StudyBookmark> custom({
-    Expression<String>? id,
+    Expression<String>? accountKey,
     Expression<String>? verseId,
-    Expression<bool>? dirty,
-    Expression<bool>? deleted,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
-      if (id != null) 'id': id,
+      if (accountKey != null) 'account_key': accountKey,
       if (verseId != null) 'verse_id': verseId,
-      if (dirty != null) 'dirty': dirty,
-      if (deleted != null) 'deleted': deleted,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
   StudyBookmarksCompanion copyWith({
-    Value<String>? id,
+    Value<String>? accountKey,
     Value<String>? verseId,
-    Value<bool>? dirty,
-    Value<bool>? deleted,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return StudyBookmarksCompanion(
-      id: id ?? this.id,
+      accountKey: accountKey ?? this.accountKey,
       verseId: verseId ?? this.verseId,
-      dirty: dirty ?? this.dirty,
-      deleted: deleted ?? this.deleted,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -4292,17 +4177,11 @@ class StudyBookmarksCompanion extends UpdateCompanion<StudyBookmark> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
+    if (accountKey.present) {
+      map['account_key'] = Variable<String>(accountKey.value);
     }
     if (verseId.present) {
       map['verse_id'] = Variable<String>(verseId.value);
-    }
-    if (dirty.present) {
-      map['dirty'] = Variable<bool>(dirty.value);
-    }
-    if (deleted.present) {
-      map['deleted'] = Variable<bool>(deleted.value);
     }
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
@@ -4316,527 +4195,9 @@ class StudyBookmarksCompanion extends UpdateCompanion<StudyBookmark> {
   @override
   String toString() {
     return (StringBuffer('StudyBookmarksCompanion(')
-          ..write('id: $id, ')
+          ..write('accountKey: $accountKey, ')
           ..write('verseId: $verseId, ')
-          ..write('dirty: $dirty, ')
-          ..write('deleted: $deleted, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $SyncQueueTable extends SyncQueue
-    with TableInfo<$SyncQueueTable, SyncQueueData> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $SyncQueueTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _entityTypeMeta = const VerificationMeta(
-    'entityType',
-  );
-  @override
-  late final GeneratedColumn<String> entityType = GeneratedColumn<String>(
-    'entity_type',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _entityIdMeta = const VerificationMeta(
-    'entityId',
-  );
-  @override
-  late final GeneratedColumn<String> entityId = GeneratedColumn<String>(
-    'entity_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _actionMeta = const VerificationMeta('action');
-  @override
-  late final GeneratedColumn<String> action = GeneratedColumn<String>(
-    'action',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _payloadJsonMeta = const VerificationMeta(
-    'payloadJson',
-  );
-  @override
-  late final GeneratedColumn<String> payloadJson = GeneratedColumn<String>(
-    'payload_json',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _attemptsMeta = const VerificationMeta(
-    'attempts',
-  );
-  @override
-  late final GeneratedColumn<int> attempts = GeneratedColumn<int>(
-    'attempts',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
-  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
-    'lastError',
-  );
-  @override
-  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
-    'last_error',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
-    'created_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    entityType,
-    entityId,
-    action,
-    payloadJson,
-    attempts,
-    lastError,
-    createdAt,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'sync_queue';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<SyncQueueData> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
-    }
-    if (data.containsKey('entity_type')) {
-      context.handle(
-        _entityTypeMeta,
-        entityType.isAcceptableOrUnknown(data['entity_type']!, _entityTypeMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_entityTypeMeta);
-    }
-    if (data.containsKey('entity_id')) {
-      context.handle(
-        _entityIdMeta,
-        entityId.isAcceptableOrUnknown(data['entity_id']!, _entityIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_entityIdMeta);
-    }
-    if (data.containsKey('action')) {
-      context.handle(
-        _actionMeta,
-        action.isAcceptableOrUnknown(data['action']!, _actionMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_actionMeta);
-    }
-    if (data.containsKey('payload_json')) {
-      context.handle(
-        _payloadJsonMeta,
-        payloadJson.isAcceptableOrUnknown(
-          data['payload_json']!,
-          _payloadJsonMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_payloadJsonMeta);
-    }
-    if (data.containsKey('attempts')) {
-      context.handle(
-        _attemptsMeta,
-        attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta),
-      );
-    }
-    if (data.containsKey('last_error')) {
-      context.handle(
-        _lastErrorMeta,
-        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
-      );
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_createdAtMeta);
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  SyncQueueData map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return SyncQueueData(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      entityType: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}entity_type'],
-      )!,
-      entityId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}entity_id'],
-      )!,
-      action: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}action'],
-      )!,
-      payloadJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}payload_json'],
-      )!,
-      attempts: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}attempts'],
-      )!,
-      lastError: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}last_error'],
-      ),
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-    );
-  }
-
-  @override
-  $SyncQueueTable createAlias(String alias) {
-    return $SyncQueueTable(attachedDatabase, alias);
-  }
-}
-
-class SyncQueueData extends DataClass implements Insertable<SyncQueueData> {
-  final String id;
-  final String entityType;
-  final String entityId;
-  final String action;
-  final String payloadJson;
-  final int attempts;
-  final String? lastError;
-  final DateTime createdAt;
-  const SyncQueueData({
-    required this.id,
-    required this.entityType,
-    required this.entityId,
-    required this.action,
-    required this.payloadJson,
-    required this.attempts,
-    this.lastError,
-    required this.createdAt,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    map['entity_type'] = Variable<String>(entityType);
-    map['entity_id'] = Variable<String>(entityId);
-    map['action'] = Variable<String>(action);
-    map['payload_json'] = Variable<String>(payloadJson);
-    map['attempts'] = Variable<int>(attempts);
-    if (!nullToAbsent || lastError != null) {
-      map['last_error'] = Variable<String>(lastError);
-    }
-    map['created_at'] = Variable<DateTime>(createdAt);
-    return map;
-  }
-
-  SyncQueueCompanion toCompanion(bool nullToAbsent) {
-    return SyncQueueCompanion(
-      id: Value(id),
-      entityType: Value(entityType),
-      entityId: Value(entityId),
-      action: Value(action),
-      payloadJson: Value(payloadJson),
-      attempts: Value(attempts),
-      lastError: lastError == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lastError),
-      createdAt: Value(createdAt),
-    );
-  }
-
-  factory SyncQueueData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return SyncQueueData(
-      id: serializer.fromJson<String>(json['id']),
-      entityType: serializer.fromJson<String>(json['entityType']),
-      entityId: serializer.fromJson<String>(json['entityId']),
-      action: serializer.fromJson<String>(json['action']),
-      payloadJson: serializer.fromJson<String>(json['payloadJson']),
-      attempts: serializer.fromJson<int>(json['attempts']),
-      lastError: serializer.fromJson<String?>(json['lastError']),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'entityType': serializer.toJson<String>(entityType),
-      'entityId': serializer.toJson<String>(entityId),
-      'action': serializer.toJson<String>(action),
-      'payloadJson': serializer.toJson<String>(payloadJson),
-      'attempts': serializer.toJson<int>(attempts),
-      'lastError': serializer.toJson<String?>(lastError),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
-    };
-  }
-
-  SyncQueueData copyWith({
-    String? id,
-    String? entityType,
-    String? entityId,
-    String? action,
-    String? payloadJson,
-    int? attempts,
-    Value<String?> lastError = const Value.absent(),
-    DateTime? createdAt,
-  }) => SyncQueueData(
-    id: id ?? this.id,
-    entityType: entityType ?? this.entityType,
-    entityId: entityId ?? this.entityId,
-    action: action ?? this.action,
-    payloadJson: payloadJson ?? this.payloadJson,
-    attempts: attempts ?? this.attempts,
-    lastError: lastError.present ? lastError.value : this.lastError,
-    createdAt: createdAt ?? this.createdAt,
-  );
-  SyncQueueData copyWithCompanion(SyncQueueCompanion data) {
-    return SyncQueueData(
-      id: data.id.present ? data.id.value : this.id,
-      entityType: data.entityType.present
-          ? data.entityType.value
-          : this.entityType,
-      entityId: data.entityId.present ? data.entityId.value : this.entityId,
-      action: data.action.present ? data.action.value : this.action,
-      payloadJson: data.payloadJson.present
-          ? data.payloadJson.value
-          : this.payloadJson,
-      attempts: data.attempts.present ? data.attempts.value : this.attempts,
-      lastError: data.lastError.present ? data.lastError.value : this.lastError,
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('SyncQueueData(')
-          ..write('id: $id, ')
-          ..write('entityType: $entityType, ')
-          ..write('entityId: $entityId, ')
-          ..write('action: $action, ')
-          ..write('payloadJson: $payloadJson, ')
-          ..write('attempts: $attempts, ')
-          ..write('lastError: $lastError, ')
-          ..write('createdAt: $createdAt')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    entityType,
-    entityId,
-    action,
-    payloadJson,
-    attempts,
-    lastError,
-    createdAt,
-  );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is SyncQueueData &&
-          other.id == this.id &&
-          other.entityType == this.entityType &&
-          other.entityId == this.entityId &&
-          other.action == this.action &&
-          other.payloadJson == this.payloadJson &&
-          other.attempts == this.attempts &&
-          other.lastError == this.lastError &&
-          other.createdAt == this.createdAt);
-}
-
-class SyncQueueCompanion extends UpdateCompanion<SyncQueueData> {
-  final Value<String> id;
-  final Value<String> entityType;
-  final Value<String> entityId;
-  final Value<String> action;
-  final Value<String> payloadJson;
-  final Value<int> attempts;
-  final Value<String?> lastError;
-  final Value<DateTime> createdAt;
-  final Value<int> rowid;
-  const SyncQueueCompanion({
-    this.id = const Value.absent(),
-    this.entityType = const Value.absent(),
-    this.entityId = const Value.absent(),
-    this.action = const Value.absent(),
-    this.payloadJson = const Value.absent(),
-    this.attempts = const Value.absent(),
-    this.lastError = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  SyncQueueCompanion.insert({
-    required String id,
-    required String entityType,
-    required String entityId,
-    required String action,
-    required String payloadJson,
-    this.attempts = const Value.absent(),
-    this.lastError = const Value.absent(),
-    required DateTime createdAt,
-    this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       entityType = Value(entityType),
-       entityId = Value(entityId),
-       action = Value(action),
-       payloadJson = Value(payloadJson),
-       createdAt = Value(createdAt);
-  static Insertable<SyncQueueData> custom({
-    Expression<String>? id,
-    Expression<String>? entityType,
-    Expression<String>? entityId,
-    Expression<String>? action,
-    Expression<String>? payloadJson,
-    Expression<int>? attempts,
-    Expression<String>? lastError,
-    Expression<DateTime>? createdAt,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (entityType != null) 'entity_type': entityType,
-      if (entityId != null) 'entity_id': entityId,
-      if (action != null) 'action': action,
-      if (payloadJson != null) 'payload_json': payloadJson,
-      if (attempts != null) 'attempts': attempts,
-      if (lastError != null) 'last_error': lastError,
-      if (createdAt != null) 'created_at': createdAt,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  SyncQueueCompanion copyWith({
-    Value<String>? id,
-    Value<String>? entityType,
-    Value<String>? entityId,
-    Value<String>? action,
-    Value<String>? payloadJson,
-    Value<int>? attempts,
-    Value<String?>? lastError,
-    Value<DateTime>? createdAt,
-    Value<int>? rowid,
-  }) {
-    return SyncQueueCompanion(
-      id: id ?? this.id,
-      entityType: entityType ?? this.entityType,
-      entityId: entityId ?? this.entityId,
-      action: action ?? this.action,
-      payloadJson: payloadJson ?? this.payloadJson,
-      attempts: attempts ?? this.attempts,
-      lastError: lastError ?? this.lastError,
-      createdAt: createdAt ?? this.createdAt,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
-    }
-    if (entityType.present) {
-      map['entity_type'] = Variable<String>(entityType.value);
-    }
-    if (entityId.present) {
-      map['entity_id'] = Variable<String>(entityId.value);
-    }
-    if (action.present) {
-      map['action'] = Variable<String>(action.value);
-    }
-    if (payloadJson.present) {
-      map['payload_json'] = Variable<String>(payloadJson.value);
-    }
-    if (attempts.present) {
-      map['attempts'] = Variable<int>(attempts.value);
-    }
-    if (lastError.present) {
-      map['last_error'] = Variable<String>(lastError.value);
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('SyncQueueCompanion(')
-          ..write('id: $id, ')
-          ..write('entityType: $entityType, ')
-          ..write('entityId: $entityId, ')
-          ..write('action: $action, ')
-          ..write('payloadJson: $payloadJson, ')
-          ..write('attempts: $attempts, ')
-          ..write('lastError: $lastError, ')
-          ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4861,7 +4222,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $StudyNotesTable studyNotes = $StudyNotesTable(this);
   late final $StudyBookmarksTable studyBookmarks = $StudyBookmarksTable(this);
-  late final $SyncQueueTable syncQueue = $SyncQueueTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4876,7 +4236,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     readingProgress,
     studyNotes,
     studyBookmarks,
-    syncQueue,
   ];
 }
 
@@ -6613,6 +5972,7 @@ typedef $$LocalSermonReferencesTableProcessedTableManager =
     >;
 typedef $$LocalSermonProgressTableCreateCompanionBuilder =
     LocalSermonProgressCompanion Function({
+      required String accountKey,
       required String sermonId,
       required int positionSeconds,
       required DateTime updatedAt,
@@ -6620,6 +5980,7 @@ typedef $$LocalSermonProgressTableCreateCompanionBuilder =
     });
 typedef $$LocalSermonProgressTableUpdateCompanionBuilder =
     LocalSermonProgressCompanion Function({
+      Value<String> accountKey,
       Value<String> sermonId,
       Value<int> positionSeconds,
       Value<DateTime> updatedAt,
@@ -6635,6 +5996,11 @@ class $$LocalSermonProgressTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<String> get accountKey => $composableBuilder(
+    column: $table.accountKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get sermonId => $composableBuilder(
     column: $table.sermonId,
     builder: (column) => ColumnFilters(column),
@@ -6660,6 +6026,11 @@ class $$LocalSermonProgressTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<String> get accountKey => $composableBuilder(
+    column: $table.accountKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get sermonId => $composableBuilder(
     column: $table.sermonId,
     builder: (column) => ColumnOrderings(column),
@@ -6685,6 +6056,11 @@ class $$LocalSermonProgressTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<String> get accountKey => $composableBuilder(
+    column: $table.accountKey,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get sermonId =>
       $composableBuilder(column: $table.sermonId, builder: (column) => column);
 
@@ -6740,11 +6116,13 @@ class $$LocalSermonProgressTableTableManager
               ),
           updateCompanionCallback:
               ({
+                Value<String> accountKey = const Value.absent(),
                 Value<String> sermonId = const Value.absent(),
                 Value<int> positionSeconds = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LocalSermonProgressCompanion(
+                accountKey: accountKey,
                 sermonId: sermonId,
                 positionSeconds: positionSeconds,
                 updatedAt: updatedAt,
@@ -6752,11 +6130,13 @@ class $$LocalSermonProgressTableTableManager
               ),
           createCompanionCallback:
               ({
+                required String accountKey,
                 required String sermonId,
                 required int positionSeconds,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => LocalSermonProgressCompanion.insert(
+                accountKey: accountKey,
                 sermonId: sermonId,
                 positionSeconds: positionSeconds,
                 updatedAt: updatedAt,
@@ -7208,7 +6588,7 @@ typedef $$LocalLifePostsTableProcessedTableManager =
     >;
 typedef $$ReadingProgressTableCreateCompanionBuilder =
     ReadingProgressCompanion Function({
-      required String id,
+      required String accountKey,
       required String bookId,
       required int chapter,
       Value<String?> verseId,
@@ -7217,7 +6597,7 @@ typedef $$ReadingProgressTableCreateCompanionBuilder =
     });
 typedef $$ReadingProgressTableUpdateCompanionBuilder =
     ReadingProgressCompanion Function({
-      Value<String> id,
+      Value<String> accountKey,
       Value<String> bookId,
       Value<int> chapter,
       Value<String?> verseId,
@@ -7234,8 +6614,8 @@ class $$ReadingProgressTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
+  ColumnFilters<String> get accountKey => $composableBuilder(
+    column: $table.accountKey,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7269,8 +6649,8 @@ class $$ReadingProgressTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
+  ColumnOrderings<String> get accountKey => $composableBuilder(
+    column: $table.accountKey,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -7304,8 +6684,10 @@ class $$ReadingProgressTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
+  GeneratedColumn<String> get accountKey => $composableBuilder(
+    column: $table.accountKey,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get bookId =>
       $composableBuilder(column: $table.bookId, builder: (column) => column);
@@ -7357,14 +6739,14 @@ class $$ReadingProgressTableTableManager
               $$ReadingProgressTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
-                Value<String> id = const Value.absent(),
+                Value<String> accountKey = const Value.absent(),
                 Value<String> bookId = const Value.absent(),
                 Value<int> chapter = const Value.absent(),
                 Value<String?> verseId = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ReadingProgressCompanion(
-                id: id,
+                accountKey: accountKey,
                 bookId: bookId,
                 chapter: chapter,
                 verseId: verseId,
@@ -7373,14 +6755,14 @@ class $$ReadingProgressTableTableManager
               ),
           createCompanionCallback:
               ({
-                required String id,
+                required String accountKey,
                 required String bookId,
                 required int chapter,
                 Value<String?> verseId = const Value.absent(),
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => ReadingProgressCompanion.insert(
-                id: id,
+                accountKey: accountKey,
                 bookId: bookId,
                 chapter: chapter,
                 verseId: verseId,
@@ -7428,22 +6810,18 @@ typedef $$ReadingProgressTableProcessedTableManager =
       PrefetchHooks Function()
     >;
 typedef $$StudyNotesTableCreateCompanionBuilder = StudyNotesCompanion Function({
-  required String id,
+  required String accountKey,
   required String verseId,
   required String noteText,
   Value<String?> highlightColor,
-  Value<bool> dirty,
-  Value<bool> deleted,
   required DateTime updatedAt,
   Value<int> rowid,
 });
 typedef $$StudyNotesTableUpdateCompanionBuilder = StudyNotesCompanion Function({
-  Value<String> id,
+  Value<String> accountKey,
   Value<String> verseId,
   Value<String> noteText,
   Value<String?> highlightColor,
-  Value<bool> dirty,
-  Value<bool> deleted,
   Value<DateTime> updatedAt,
   Value<int> rowid,
 });
@@ -7457,8 +6835,8 @@ class $$StudyNotesTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
+  ColumnFilters<String> get accountKey => $composableBuilder(
+    column: $table.accountKey,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7477,16 +6855,6 @@ class $$StudyNotesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<bool> get dirty => $composableBuilder(
-    column: $table.dirty,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get deleted => $composableBuilder(
-    column: $table.deleted,
-    builder: (column) => ColumnFilters(column),
-  );
-
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
@@ -7502,8 +6870,8 @@ class $$StudyNotesTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
+  ColumnOrderings<String> get accountKey => $composableBuilder(
+    column: $table.accountKey,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -7522,16 +6890,6 @@ class $$StudyNotesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<bool> get dirty => $composableBuilder(
-    column: $table.dirty,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get deleted => $composableBuilder(
-    column: $table.deleted,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -7547,8 +6905,10 @@ class $$StudyNotesTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
+  GeneratedColumn<String> get accountKey => $composableBuilder(
+    column: $table.accountKey,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get verseId =>
       $composableBuilder(column: $table.verseId, builder: (column) => column);
@@ -7560,12 +6920,6 @@ class $$StudyNotesTableAnnotationComposer
     column: $table.highlightColor,
     builder: (column) => column,
   );
-
-  GeneratedColumn<bool> get dirty =>
-      $composableBuilder(column: $table.dirty, builder: (column) => column);
-
-  GeneratedColumn<bool> get deleted =>
-      $composableBuilder(column: $table.deleted, builder: (column) => column);
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
@@ -7602,41 +6956,33 @@ class $$StudyNotesTableTableManager
               $$StudyNotesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
-                Value<String> id = const Value.absent(),
+                Value<String> accountKey = const Value.absent(),
                 Value<String> verseId = const Value.absent(),
                 Value<String> noteText = const Value.absent(),
                 Value<String?> highlightColor = const Value.absent(),
-                Value<bool> dirty = const Value.absent(),
-                Value<bool> deleted = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => StudyNotesCompanion(
-                id: id,
+                accountKey: accountKey,
                 verseId: verseId,
                 noteText: noteText,
                 highlightColor: highlightColor,
-                dirty: dirty,
-                deleted: deleted,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
-                required String id,
+                required String accountKey,
                 required String verseId,
                 required String noteText,
                 Value<String?> highlightColor = const Value.absent(),
-                Value<bool> dirty = const Value.absent(),
-                Value<bool> deleted = const Value.absent(),
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => StudyNotesCompanion.insert(
-                id: id,
+                accountKey: accountKey,
                 verseId: verseId,
                 noteText: noteText,
                 highlightColor: highlightColor,
-                dirty: dirty,
-                deleted: deleted,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -7673,19 +7019,15 @@ typedef $$StudyNotesTableProcessedTableManager =
     >;
 typedef $$StudyBookmarksTableCreateCompanionBuilder =
     StudyBookmarksCompanion Function({
-      required String id,
+      required String accountKey,
       required String verseId,
-      Value<bool> dirty,
-      Value<bool> deleted,
       required DateTime updatedAt,
       Value<int> rowid,
     });
 typedef $$StudyBookmarksTableUpdateCompanionBuilder =
     StudyBookmarksCompanion Function({
-      Value<String> id,
+      Value<String> accountKey,
       Value<String> verseId,
-      Value<bool> dirty,
-      Value<bool> deleted,
       Value<DateTime> updatedAt,
       Value<int> rowid,
     });
@@ -7699,23 +7041,13 @@ class $$StudyBookmarksTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
+  ColumnFilters<String> get accountKey => $composableBuilder(
+    column: $table.accountKey,
     builder: (column) => ColumnFilters(column),
   );
 
   ColumnFilters<String> get verseId => $composableBuilder(
     column: $table.verseId,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get dirty => $composableBuilder(
-    column: $table.dirty,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get deleted => $composableBuilder(
-    column: $table.deleted,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7734,23 +7066,13 @@ class $$StudyBookmarksTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
+  ColumnOrderings<String> get accountKey => $composableBuilder(
+    column: $table.accountKey,
     builder: (column) => ColumnOrderings(column),
   );
 
   ColumnOrderings<String> get verseId => $composableBuilder(
     column: $table.verseId,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get dirty => $composableBuilder(
-    column: $table.dirty,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get deleted => $composableBuilder(
-    column: $table.deleted,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -7769,17 +7091,13 @@ class $$StudyBookmarksTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
+  GeneratedColumn<String> get accountKey => $composableBuilder(
+    column: $table.accountKey,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get verseId =>
       $composableBuilder(column: $table.verseId, builder: (column) => column);
-
-  GeneratedColumn<bool> get dirty =>
-      $composableBuilder(column: $table.dirty, builder: (column) => column);
-
-  GeneratedColumn<bool> get deleted =>
-      $composableBuilder(column: $table.deleted, builder: (column) => column);
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
@@ -7818,33 +7136,25 @@ class $$StudyBookmarksTableTableManager
               $$StudyBookmarksTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
-                Value<String> id = const Value.absent(),
+                Value<String> accountKey = const Value.absent(),
                 Value<String> verseId = const Value.absent(),
-                Value<bool> dirty = const Value.absent(),
-                Value<bool> deleted = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => StudyBookmarksCompanion(
-                id: id,
+                accountKey: accountKey,
                 verseId: verseId,
-                dirty: dirty,
-                deleted: deleted,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
-                required String id,
+                required String accountKey,
                 required String verseId,
-                Value<bool> dirty = const Value.absent(),
-                Value<bool> deleted = const Value.absent(),
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => StudyBookmarksCompanion.insert(
-                id: id,
+                accountKey: accountKey,
                 verseId: verseId,
-                dirty: dirty,
-                deleted: deleted,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -7882,274 +7192,6 @@ typedef $$StudyBookmarksTableProcessedTableManager =
       StudyBookmark,
       PrefetchHooks Function()
     >;
-typedef $$SyncQueueTableCreateCompanionBuilder = SyncQueueCompanion Function({
-  required String id,
-  required String entityType,
-  required String entityId,
-  required String action,
-  required String payloadJson,
-  Value<int> attempts,
-  Value<String?> lastError,
-  required DateTime createdAt,
-  Value<int> rowid,
-});
-typedef $$SyncQueueTableUpdateCompanionBuilder = SyncQueueCompanion Function({
-  Value<String> id,
-  Value<String> entityType,
-  Value<String> entityId,
-  Value<String> action,
-  Value<String> payloadJson,
-  Value<int> attempts,
-  Value<String?> lastError,
-  Value<DateTime> createdAt,
-  Value<int> rowid,
-});
-
-class $$SyncQueueTableFilterComposer
-    extends Composer<_$AppDatabase, $SyncQueueTable> {
-  $$SyncQueueTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get entityType => $composableBuilder(
-    column: $table.entityType,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get entityId => $composableBuilder(
-    column: $table.entityId,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get action => $composableBuilder(
-    column: $table.action,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get payloadJson => $composableBuilder(
-    column: $table.payloadJson,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get attempts => $composableBuilder(
-    column: $table.attempts,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get lastError => $composableBuilder(
-    column: $table.lastError,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $$SyncQueueTableOrderingComposer
-    extends Composer<_$AppDatabase, $SyncQueueTable> {
-  $$SyncQueueTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get entityType => $composableBuilder(
-    column: $table.entityType,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get entityId => $composableBuilder(
-    column: $table.entityId,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get action => $composableBuilder(
-    column: $table.action,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get payloadJson => $composableBuilder(
-    column: $table.payloadJson,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get attempts => $composableBuilder(
-    column: $table.attempts,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get lastError => $composableBuilder(
-    column: $table.lastError,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $$SyncQueueTableAnnotationComposer
-    extends Composer<_$AppDatabase, $SyncQueueTable> {
-  $$SyncQueueTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get entityType => $composableBuilder(
-    column: $table.entityType,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get entityId =>
-      $composableBuilder(column: $table.entityId, builder: (column) => column);
-
-  GeneratedColumn<String> get action =>
-      $composableBuilder(column: $table.action, builder: (column) => column);
-
-  GeneratedColumn<String> get payloadJson => $composableBuilder(
-    column: $table.payloadJson,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get attempts =>
-      $composableBuilder(column: $table.attempts, builder: (column) => column);
-
-  GeneratedColumn<String> get lastError =>
-      $composableBuilder(column: $table.lastError, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-}
-
-class $$SyncQueueTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $SyncQueueTable,
-          SyncQueueData,
-          $$SyncQueueTableFilterComposer,
-          $$SyncQueueTableOrderingComposer,
-          $$SyncQueueTableAnnotationComposer,
-          $$SyncQueueTableCreateCompanionBuilder,
-          $$SyncQueueTableUpdateCompanionBuilder,
-          (
-            SyncQueueData,
-            BaseReferences<_$AppDatabase, $SyncQueueTable, SyncQueueData>,
-          ),
-          SyncQueueData,
-          PrefetchHooks Function()
-        > {
-  $$SyncQueueTableTableManager(_$AppDatabase db, $SyncQueueTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$SyncQueueTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$SyncQueueTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$SyncQueueTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> entityType = const Value.absent(),
-                Value<String> entityId = const Value.absent(),
-                Value<String> action = const Value.absent(),
-                Value<String> payloadJson = const Value.absent(),
-                Value<int> attempts = const Value.absent(),
-                Value<String?> lastError = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => SyncQueueCompanion(
-                id: id,
-                entityType: entityType,
-                entityId: entityId,
-                action: action,
-                payloadJson: payloadJson,
-                attempts: attempts,
-                lastError: lastError,
-                createdAt: createdAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String entityType,
-                required String entityId,
-                required String action,
-                required String payloadJson,
-                Value<int> attempts = const Value.absent(),
-                Value<String?> lastError = const Value.absent(),
-                required DateTime createdAt,
-                Value<int> rowid = const Value.absent(),
-              }) => SyncQueueCompanion.insert(
-                id: id,
-                entityType: entityType,
-                entityId: entityId,
-                action: action,
-                payloadJson: payloadJson,
-                attempts: attempts,
-                lastError: lastError,
-                createdAt: createdAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$SyncQueueTable, SyncQueueData>(table),
-                  BaseReferences<_$AppDatabase, $SyncQueueTable, SyncQueueData>(
-                    db,
-                    table,
-                    e,
-                  ),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $$SyncQueueTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $SyncQueueTable,
-      SyncQueueData,
-      $$SyncQueueTableFilterComposer,
-      $$SyncQueueTableOrderingComposer,
-      $$SyncQueueTableAnnotationComposer,
-      $$SyncQueueTableCreateCompanionBuilder,
-      $$SyncQueueTableUpdateCompanionBuilder,
-      (
-        SyncQueueData,
-        BaseReferences<_$AppDatabase, $SyncQueueTable, SyncQueueData>,
-      ),
-      SyncQueueData,
-      PrefetchHooks Function()
-    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -8172,6 +7214,4 @@ class $AppDatabaseManager {
       $$StudyNotesTableTableManager(_db, _db.studyNotes);
   $$StudyBookmarksTableTableManager get studyBookmarks =>
       $$StudyBookmarksTableTableManager(_db, _db.studyBookmarks);
-  $$SyncQueueTableTableManager get syncQueue =>
-      $$SyncQueueTableTableManager(_db, _db.syncQueue);
 }

@@ -12,6 +12,7 @@ Future<_TestHarness> _testApp() async {
         sharedPreferencesProvider.overrideWithValue(prefs),
         appDatabaseProvider.overrideWithValue(database),
         appConfigProvider.overrideWithValue(_testAppConfig),
+        memberSessionOverride(null),
         studyRepositoryProvider.overrideWithValue(_FakeStudyRepository()),
         ..._sermonLocalIoOverrides,
       ],
@@ -37,6 +38,7 @@ Future<_TestHarness> _localizedApp({
         sharedPreferencesProvider.overrideWithValue(prefs),
         appDatabaseProvider.overrideWithValue(database),
         appConfigProvider.overrideWithValue(_testAppConfig),
+        memberSessionOverride(null),
         studyRepositoryProvider.overrideWithValue(_FakeStudyRepository()),
         sermonsRepositoryProvider.overrideWithValue(_FakeSermonsRepository()),
         ..._sermonLocalIoOverrides,
@@ -442,7 +444,10 @@ class _FakeStudyRepository implements StudyRepository {
   }
 
   @override
-  Future<ReadingProgressEntry> getReadingProgress(String translationId) async {
+  Future<ReadingProgressEntry> getReadingProgress({
+    required String accountKey,
+    required String translationId,
+  }) async {
     return ReadingProgressEntry(
       book: _localizedBook(_progressBook, translationId),
       chapter: _progressChapter,
@@ -452,6 +457,7 @@ class _FakeStudyRepository implements StudyRepository {
 
   @override
   Future<void> saveReadingProgress({
+    required String accountKey,
     required String bookId,
     required int chapter,
     String? verseId,
@@ -462,27 +468,31 @@ class _FakeStudyRepository implements StudyRepository {
   }
 
   @override
-  Future<Map<String, StudyVerseAnnotation>> getChapterAnnotations(
-    String bookId,
-    int chapter,
-  ) async {
+  Future<Map<String, StudyVerseAnnotation>> getChapterAnnotations({
+    required String accountKey,
+    required String bookId,
+    required int chapter,
+  }) async {
     return const {};
   }
 
   @override
   Future<void> saveVerseNote({
+    required String accountKey,
     required String verseId,
     required String noteText,
   }) async {}
 
   @override
   Future<void> setVerseHighlight({
+    required String accountKey,
     required String verseId,
     required String? highlightColor,
   }) async {}
 
   @override
   Future<void> setVerseBookmark({
+    required String accountKey,
     required String verseId,
     required bool isBookmarked,
   }) async {}

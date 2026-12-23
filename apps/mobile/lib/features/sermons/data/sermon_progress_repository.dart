@@ -5,6 +5,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/identity/external_user_identity_repository.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
+import '../../member_auth/data/local_account_key.dart';
 import '../../member_auth/data/member_session_repository.dart';
 import 'local/sermons_local_data_source.dart';
 import 'sermon_progress_models.dart';
@@ -18,6 +19,7 @@ final sermonProgressRepositoryProvider = Provider<SermonProgressRepository>((
     localDataSource: ref.watch(sermonsLocalDataSourceProvider),
     sharedPreferences: ref.watch(sharedPreferencesProvider),
     useMockRemoteData: ref.watch(appConfigProvider).useMockRemoteData,
+    accountKey: () => ref.read(localAccountKeyProvider.future),
     identity: () async {
       final session = await ref.read(memberSessionProvider.future);
       final externalUserId = await ref.read(externalUserIdProvider.future);
@@ -36,6 +38,8 @@ final recentPlayedSermonIdProvider =
 
 final sermonSavedPositionStreamProvider = StreamProvider.autoDispose
     .family<Duration, String>((ref, sermonId) {
+      // Re-subscribe in the new account's partition after a sign-in change.
+      ref.watch(localAccountKeyProvider);
       return ref
           .watch(sermonProgressRepositoryProvider)
           .watchSavedPosition(sermonId);
@@ -66,6 +70,7 @@ class SermonProgressRepository {
     required this.localDataSource,
     required this.sharedPreferences,
     required this.useMockRemoteData,
+    required this.accountKey,
     required this.identity,
   });
 
@@ -73,18 +78,27 @@ class SermonProgressRepository {
   final SermonsLocalDataSource localDataSource;
   final SharedPreferences sharedPreferences;
   final bool useMockRemoteData;
+
+  /// Local playback positions are kept per account on this device.
+  final Future<String> Function() accountKey;
   final Future<SermonProgressIdentity> Function() identity;
 
-  Future<SermonLocalProgress> savedLocalProgress(String sermonId) {
-    return localDataSource.fetchProgress(sermonId);
+  Future<SermonLocalProgress> savedLocalProgress(String sermonId) async {
+    return localDataSource.fetchProgress(
+      accountKey: await accountKey(),
+      sermonId: sermonId,
+    );
   }
 
   Future<Duration> savedPosition(String sermonId) async {
     return (await savedLocalProgress(sermonId)).position;
   }
 
-  Stream<Duration> watchSavedPosition(String sermonId) {
-    return localDataSource.watchProgress(sermonId);
+  Stream<Duration> watchSavedPosition(String sermonId) async* {
+    yield* localDataSource.watchProgress(
+      accountKey: await accountKey(),
+      sermonId: sermonId,
+    );
   }
 
   Future<double> savedProgress({
@@ -123,23 +137,26 @@ class SermonProgressRepository {
   Future<void> savePosition({
     required String sermonId,
     required Duration position,
-  }) {
-    return localDataSource.upsertProgress(
+  }) async {
+    await localDataSource.upsertProgress(
+      accountKey: await accountKey(),
       sermonId: sermonId,
       positionSeconds: position.inSeconds,
       updatedAt: DateTime.now().toUtc(),
     );
   }
 
-  Future<void> clearPosition(String sermonId) {
-    return localDataSource.clearProgressPosition(
+  Future<void> clearPosition(String sermonId) async {
+    await localDataSource.clearProgressPosition(
+      accountKey: await accountKey(),
       sermonId: sermonId,
       updatedAt: DateTime.now().toUtc(),
     );
   }
 
-  Future<void> applyRemoteProgress(SermonRemoteProgress progress) {
-    return localDataSource.upsertProgress(
+  Future<void> applyRemoteProgress(SermonRemoteProgress progress) async {
+    await localDataSource.upsertProgress(
+      accountKey: await accountKey(),
       sermonId: progress.sermonId,
       positionSeconds: progress.completed ? 0 : progress.position.inSeconds,
       updatedAt: progress.updatedAt,

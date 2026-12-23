@@ -477,6 +477,7 @@ class _RecordingSermonProgressRepository extends SermonProgressRepository {
         localDataSource: SermonsLocalDataSource(database: database),
         sharedPreferences: preferences,
         useMockRemoteData: false,
+        accountKey: () async => 'guest',
         identity: _testProgressIdentity,
       );
 

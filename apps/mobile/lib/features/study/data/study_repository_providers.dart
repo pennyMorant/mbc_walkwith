@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/content_packs/content_pack_providers.dart';
 import '../../../core/database/app_database.dart';
+import '../../member_auth/data/local_account_key.dart';
 import '../domain/bible_book.dart';
 import '../domain/bible_search_result.dart';
 import '../domain/bible_verse.dart';
@@ -47,10 +48,17 @@ final bibleChapterVersesProvider =
     });
 
 final readingProgressProvider =
-    FutureProvider.family<ReadingProgressEntry, String>((ref, translationId) {
+    FutureProvider.family<ReadingProgressEntry, String>((
+      ref,
+      translationId,
+    ) async {
+      final accountKey = await ref.watch(localAccountKeyProvider.future);
       return ref
           .watch(studyRepositoryProvider)
-          .getReadingProgress(translationId);
+          .getReadingProgress(
+            accountKey: accountKey,
+            translationId: translationId,
+          );
     });
 
 final bibleSearchProvider = FutureProvider.autoDispose
@@ -68,8 +76,13 @@ final studyAnnotationsProvider =
     FutureProvider.family<
       Map<String, StudyVerseAnnotation>,
       StudyAnnotationsRequest
-    >((ref, request) {
+    >((ref, request) async {
+      final accountKey = await ref.watch(localAccountKeyProvider.future);
       return ref
           .watch(studyRepositoryProvider)
-          .getChapterAnnotations(request.bookId, request.chapter);
+          .getChapterAnnotations(
+            accountKey: accountKey,
+            bookId: request.bookId,
+            chapter: request.chapter,
+          );
     });

@@ -214,12 +214,11 @@ class SermonsLocalDataSource {
     );
   }
 
-  Future<SermonLocalProgress> fetchProgress(String sermonId) async {
-    final row =
-        await (database.select(database.localSermonProgress)
-              ..where((progress) => progress.sermonId.equals(sermonId))
-              ..limit(1))
-            .getSingleOrNull();
+  Future<SermonLocalProgress> fetchProgress({
+    required String accountKey,
+    required String sermonId,
+  }) async {
+    final row = await _progressQuery(accountKey, sermonId).getSingleOrNull();
     if (row == null) {
       return const SermonLocalProgress(position: Duration.zero);
     }
@@ -229,10 +228,11 @@ class SermonsLocalDataSource {
     );
   }
 
-  Stream<Duration> watchProgress(String sermonId) {
-    return (database.select(database.localSermonProgress)
-          ..where((progress) => progress.sermonId.equals(sermonId))
-          ..limit(1))
+  Stream<Duration> watchProgress({
+    required String accountKey,
+    required String sermonId,
+  }) {
+    return _progressQuery(accountKey, sermonId)
         .watchSingleOrNull()
         .map(
           (row) => row == null
@@ -243,6 +243,7 @@ class SermonsLocalDataSource {
   }
 
   Future<void> upsertProgress({
+    required String accountKey,
     required String sermonId,
     required int positionSeconds,
     required DateTime updatedAt,
@@ -251,6 +252,7 @@ class SermonsLocalDataSource {
         .into(database.localSermonProgress)
         .insertOnConflictUpdate(
           LocalSermonProgressCompanion.insert(
+            accountKey: accountKey,
             sermonId: sermonId,
             positionSeconds: positionSeconds < 0 ? 0 : positionSeconds,
             updatedAt: updatedAt.toUtc(),
@@ -259,14 +261,26 @@ class SermonsLocalDataSource {
   }
 
   Future<void> clearProgressPosition({
+    required String accountKey,
     required String sermonId,
     required DateTime updatedAt,
   }) async {
     await upsertProgress(
+      accountKey: accountKey,
       sermonId: sermonId,
       positionSeconds: 0,
       updatedAt: updatedAt,
     );
+  }
+
+  SingleOrNullSelectable<LocalSermonProgressEntry> _progressQuery(
+    String accountKey,
+    String sermonId,
+  ) {
+    return database.select(database.localSermonProgress)
+      ..where((progress) => progress.accountKey.equals(accountKey))
+      ..where((progress) => progress.sermonId.equals(sermonId))
+      ..limit(1);
   }
 
   Future<List<SermonDto>> _loadSermons(List<LocalSermon> sermons) async {

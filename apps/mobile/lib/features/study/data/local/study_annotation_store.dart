@@ -1,26 +1,26 @@
-import 'dart:convert';
-
 import 'package:drift/drift.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../domain/study_annotation.dart';
 
+/// Private notes, highlights and bookmarks, kept per account on this device.
 class StudyAnnotationStore {
   const StudyAnnotationStore(this.database);
 
   final AppDatabase database;
 
-  Future<Map<String, StudyVerseAnnotation>> getChapterAnnotations(
-    String bookId,
-    int chapter,
-  ) async {
+  Future<Map<String, StudyVerseAnnotation>> getChapterAnnotations({
+    required String accountKey,
+    required String bookId,
+    required int chapter,
+  }) async {
     final versePrefix = '$bookId.$chapter.%';
     final notesQuery = database.select(database.studyNotes)
-      ..where((note) => note.verseId.like(versePrefix))
-      ..where((note) => note.deleted.equals(false));
+      ..where((note) => note.accountKey.equals(accountKey))
+      ..where((note) => note.verseId.like(versePrefix));
     final bookmarkQuery = database.select(database.studyBookmarks)
-      ..where((bookmark) => bookmark.verseId.like(versePrefix))
-      ..where((bookmark) => bookmark.deleted.equals(false));
+      ..where((bookmark) => bookmark.accountKey.equals(accountKey))
+      ..where((bookmark) => bookmark.verseId.like(versePrefix));
 
     final notes = await notesQuery.get();
     final bookmarks = await bookmarkQuery.get();
@@ -45,24 +45,27 @@ class StudyAnnotationStore {
   }
 
   Future<void> saveVerseNote({
+    required String accountKey,
     required String verseId,
     required String noteText,
   }) async {
-    final cleanNoteText = noteText.trim();
-    final existing = await _studyNoteByVerseId(verseId);
-    await _upsertStudyNote(
+    final existing = await _studyNote(accountKey, verseId);
+    await _writeStudyNote(
+      accountKey: accountKey,
       verseId: verseId,
-      noteText: cleanNoteText,
+      noteText: noteText.trim(),
       highlightColor: existing?.highlightColor,
     );
   }
 
   Future<void> setVerseHighlight({
+    required String accountKey,
     required String verseId,
     required String? highlightColor,
   }) async {
-    final existing = await _studyNoteByVerseId(verseId);
-    await _upsertStudyNote(
+    final existing = await _studyNote(accountKey, verseId);
+    await _writeStudyNote(
+      accountKey: accountKey,
       verseId: verseId,
       noteText: existing?.noteText ?? '',
       highlightColor: highlightColor,
@@ -70,97 +73,67 @@ class StudyAnnotationStore {
   }
 
   Future<void> setVerseBookmark({
+    required String accountKey,
     required String verseId,
     required bool isBookmarked,
   }) async {
-    final now = DateTime.now().toUtc();
-    final id = _bookmarkId(verseId);
+    if (!isBookmarked) {
+      await (database.delete(database.studyBookmarks)..where(
+            (bookmark) =>
+                bookmark.accountKey.equals(accountKey) &
+                bookmark.verseId.equals(verseId),
+          ))
+          .go();
+      return;
+    }
     await database
         .into(database.studyBookmarks)
         .insertOnConflictUpdate(
           StudyBookmarksCompanion.insert(
-            id: id,
+            accountKey: accountKey,
             verseId: verseId,
-            dirty: const Value(true),
-            deleted: Value(!isBookmarked),
-            updatedAt: now,
+            updatedAt: DateTime.now().toUtc(),
           ),
         );
-    await _enqueueSync(
-      entityType: 'study_bookmark',
-      entityId: id,
-      action: isBookmarked ? 'upsert' : 'delete',
-      payload: {'verseId': verseId, 'deleted': !isBookmarked},
-    );
   }
 
-  Future<StudyNote?> _studyNoteByVerseId(String verseId) {
+  Future<StudyNote?> _studyNote(String accountKey, String verseId) {
     final query = database.select(database.studyNotes)
+      ..where((note) => note.accountKey.equals(accountKey))
       ..where((note) => note.verseId.equals(verseId))
       ..limit(1);
     return query.getSingleOrNull();
   }
 
-  Future<void> _upsertStudyNote({
+  /// Saves the note and highlight together; a verse with neither is removed.
+  Future<void> _writeStudyNote({
+    required String accountKey,
     required String verseId,
     required String noteText,
     required String? highlightColor,
   }) async {
-    final now = DateTime.now().toUtc();
-    final id = _noteId(verseId);
-    final shouldDelete =
+    final isEmpty =
         noteText.trim().isEmpty &&
         (highlightColor == null || highlightColor.isEmpty);
-
+    if (isEmpty) {
+      await (database.delete(database.studyNotes)..where(
+            (note) =>
+                note.accountKey.equals(accountKey) &
+                note.verseId.equals(verseId),
+          ))
+          .go();
+      return;
+    }
     await database
         .into(database.studyNotes)
         .insertOnConflictUpdate(
           StudyNotesCompanion.insert(
-            id: id,
+            accountKey: accountKey,
             verseId: verseId,
             noteText: noteText,
             highlightColor: Value(highlightColor),
-            dirty: const Value(true),
-            deleted: Value(shouldDelete),
-            updatedAt: now,
-          ),
-        );
-    await _enqueueSync(
-      entityType: 'study_note',
-      entityId: id,
-      action: shouldDelete ? 'delete' : 'upsert',
-      payload: {
-        'verseId': verseId,
-        'noteText': noteText,
-        'highlightColor': highlightColor,
-        'deleted': shouldDelete,
-      },
-    );
-  }
-
-  Future<void> _enqueueSync({
-    required String entityType,
-    required String entityId,
-    required String action,
-    required Map<String, Object?> payload,
-  }) async {
-    final now = DateTime.now().toUtc();
-    final id = 'sync.${now.microsecondsSinceEpoch}.$entityType.$entityId';
-    await database
-        .into(database.syncQueue)
-        .insert(
-          SyncQueueCompanion.insert(
-            id: id,
-            entityType: entityType,
-            entityId: entityId,
-            action: action,
-            payloadJson: jsonEncode(payload),
-            createdAt: now,
+            updatedAt: DateTime.now().toUtc(),
           ),
         );
   }
 }
-
-String _noteId(String verseId) => 'note:$verseId';
-
-String _bookmarkId(String verseId) => 'bookmark:$verseId';

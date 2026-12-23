@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/media/app_media_session_provider.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
-import '../data/study_repository.dart';
+import '../application/study_annotation_actions.dart';
 import 'bible_reader_tts_session.dart';
 import 'widgets/bible_tts_bar.dart';
 
@@ -18,7 +18,7 @@ final bibleReaderTtsSessionProvider = Provider<BibleReaderTtsSession>((ref) {
     saveRate: (rate) => preferences.setDouble(_ttsRatePreferenceKey, rate),
     recordVerseProgress: ({required bookId, required chapter, required verse}) {
       return ref
-          .read(studyRepositoryProvider)
+          .read(studyAnnotationActionsProvider)
           .saveReadingProgress(
             bookId: bookId,
             chapter: chapter,

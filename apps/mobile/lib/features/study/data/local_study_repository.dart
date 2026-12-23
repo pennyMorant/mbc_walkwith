@@ -273,9 +273,12 @@ class LocalStudyRepository implements StudyRepository {
   }
 
   @override
-  Future<ReadingProgressEntry> getReadingProgress(String translationId) async {
+  Future<ReadingProgressEntry> getReadingProgress({
+    required String accountKey,
+    required String translationId,
+  }) async {
     final query = database.select(database.readingProgress)
-      ..where((progress) => progress.id.equals('current'))
+      ..where((progress) => progress.accountKey.equals(accountKey))
       ..limit(1);
     final row = await query.getSingleOrNull();
     final bookId = row?.bookId ?? 'rom';
@@ -291,6 +294,7 @@ class LocalStudyRepository implements StudyRepository {
 
   @override
   Future<void> saveReadingProgress({
+    required String accountKey,
     required String bookId,
     required int chapter,
     String? verseId,
@@ -299,7 +303,7 @@ class LocalStudyRepository implements StudyRepository {
         .into(database.readingProgress)
         .insertOnConflictUpdate(
           ReadingProgressCompanion.insert(
-            id: 'current',
+            accountKey: accountKey,
             bookId: bookId,
             chapter: chapter,
             verseId: Value(verseId),
@@ -309,27 +313,39 @@ class LocalStudyRepository implements StudyRepository {
   }
 
   @override
-  Future<Map<String, StudyVerseAnnotation>> getChapterAnnotations(
-    String bookId,
-    int chapter,
-  ) async {
-    return _annotationStore.getChapterAnnotations(bookId, chapter);
+  Future<Map<String, StudyVerseAnnotation>> getChapterAnnotations({
+    required String accountKey,
+    required String bookId,
+    required int chapter,
+  }) {
+    return _annotationStore.getChapterAnnotations(
+      accountKey: accountKey,
+      bookId: bookId,
+      chapter: chapter,
+    );
   }
 
   @override
   Future<void> saveVerseNote({
+    required String accountKey,
     required String verseId,
     required String noteText,
-  }) async {
-    await _annotationStore.saveVerseNote(verseId: verseId, noteText: noteText);
+  }) {
+    return _annotationStore.saveVerseNote(
+      accountKey: accountKey,
+      verseId: verseId,
+      noteText: noteText,
+    );
   }
 
   @override
   Future<void> setVerseHighlight({
+    required String accountKey,
     required String verseId,
     required String? highlightColor,
-  }) async {
-    await _annotationStore.setVerseHighlight(
+  }) {
+    return _annotationStore.setVerseHighlight(
+      accountKey: accountKey,
       verseId: verseId,
       highlightColor: highlightColor,
     );
@@ -337,10 +353,12 @@ class LocalStudyRepository implements StudyRepository {
 
   @override
   Future<void> setVerseBookmark({
+    required String accountKey,
     required String verseId,
     required bool isBookmarked,
-  }) async {
-    await _annotationStore.setVerseBookmark(
+  }) {
+    return _annotationStore.setVerseBookmark(
+      accountKey: accountKey,
       verseId: verseId,
       isBookmarked: isBookmarked,
     );

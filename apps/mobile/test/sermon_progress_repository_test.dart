@@ -11,6 +11,29 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'test_database.dart';
 
 void main() {
+  test('playback positions stay with the account that saved them', () async {
+    var account = 'member:a';
+    final (repository, database) = await _mockRepository(
+      accountKey: () async => account,
+    );
+    addTearDown(database.close);
+    await repository.savePosition(
+      sermonId: 'sermon-1',
+      position: const Duration(minutes: 10),
+    );
+
+    account = 'member:b';
+    expect(await repository.savedPosition('sermon-1'), Duration.zero);
+    account = 'guest';
+    expect(await repository.savedPosition('sermon-1'), Duration.zero);
+
+    account = 'member:a';
+    expect(
+      await repository.savedPosition('sermon-1'),
+      const Duration(minutes: 10),
+    );
+  });
+
   test('calculates saved sermon progress from stored position', () async {
     final (repository, database) = await _mockRepository();
     addTearDown(database.close);
@@ -99,6 +122,7 @@ void main() {
 
 Future<(SermonProgressRepository, AppDatabase)> _mockRepository({
   _RecordingDio? dio,
+  Future<String> Function()? accountKey,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
@@ -108,6 +132,7 @@ Future<(SermonProgressRepository, AppDatabase)> _mockRepository({
     localDataSource: SermonsLocalDataSource(database: database),
     sharedPreferences: prefs,
     useMockRemoteData: true,
+    accountKey: accountKey ?? () async => 'guest',
     identity: _testProgressIdentity,
   );
   return (repository, database);
@@ -130,6 +155,7 @@ Future<(SermonProgressRepository, AppDatabase)> _remoteRepository(
     localDataSource: SermonsLocalDataSource(database: database),
     sharedPreferences: prefs,
     useMockRemoteData: false,
+    accountKey: () async => 'guest',
     identity: _testProgressIdentity,
   );
   return (repository, database);
