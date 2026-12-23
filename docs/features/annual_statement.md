@@ -63,7 +63,7 @@ App 可以：
 - 请求生成或下载。
 - 预览 PDF。一次只导出一份：一份证明在加载或预览时，其他证明的预览入口不可用，不并发请求，也不叠加预览弹层。
 - 调用系统分享。
-- 清理临时文件，分享完成后主动删除本次生成的临时 PDF。
+- 清理临时文件：分享完成后主动删除本次生成的临时 PDF；写入新 PDF 时删除此前所有证明 PDF，设备上最多保留一份；会友登出时删除全部证明 PDF（用其他 App 打开的 PDF 保留到下次导出或登出）。
 
 App 不可以：
 
@@ -150,6 +150,7 @@ member/admin requests statement
 -> App downloads signed URL
 -> App previews or shares temporary file
 -> App cleans temporary share file after the share flow returns
+-> App deletes every statement PDF on the next export and on sign-out
 ```
 
 ## Failure Chains

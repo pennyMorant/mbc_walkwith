@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/features/giving/data/annual_statement_file_service.dart';
 import 'package:mbc_walkwith/features/member_auth/application/member_sign_out_coordinator.dart';
 import 'package:mbc_walkwith/features/notifications/application/push_notifications_controller.dart';
 
@@ -24,6 +26,57 @@ void main() {
 
     expect(log, ['revoke:member-token', 'signOut']);
     expect(container.read(memberSessionProvider).value, isNull);
+  });
+
+  test('deletes annual statement PDFs left on the device', () async {
+    final log = <String>[];
+    final statements = await _statementDirectoryWithPdf();
+    final container = ProviderContainer.test(
+      overrides: [
+        memberSessionProvider.overrideWith(
+          () => _RecordingSessionNotifier(log),
+        ),
+        pushNotificationsControllerProvider.overrideWith(
+          () => _RecordingPushController(log),
+        ),
+        annualStatementFileServiceProvider.overrideWithValue(
+          AnnualStatementFileService(
+            temporaryDirectoryProvider: () async => statements.directory,
+          ),
+        ),
+      ],
+    );
+
+    await container.read(memberSignOutCoordinatorProvider).signOut();
+
+    expect(log, ['revoke:member-token', 'signOut']);
+    expect(statements.pdf.existsSync(), isFalse);
+    expect(statements.unrelated.existsSync(), isTrue);
+  });
+
+  test('deletes annual statement PDFs when ending the session fails', () async {
+    final statements = await _statementDirectoryWithPdf();
+    final container = ProviderContainer.test(
+      overrides: [
+        memberSessionProvider.overrideWith(
+          () => _RecordingSessionNotifier(<String>[]),
+        ),
+        pushNotificationsControllerProvider.overrideWith(
+          _FailingPushController.new,
+        ),
+        annualStatementFileServiceProvider.overrideWithValue(
+          AnnualStatementFileService(
+            temporaryDirectoryProvider: () async => statements.directory,
+          ),
+        ),
+      ],
+    );
+
+    await expectLater(
+      container.read(memberSignOutCoordinatorProvider).signOut(),
+      throwsStateError,
+    );
+    expect(statements.pdf.existsSync(), isFalse);
   });
 
   test('guests skip device revocation', () async {
@@ -78,6 +131,34 @@ class _RecordingPushController extends PushNotificationsController {
     _log.add('revoke:${session.accessToken}');
     await endSession();
   }
+}
+
+class _FailingPushController extends PushNotificationsController {
+  @override
+  PushNotificationsState build() => PushNotificationsState.initial;
+
+  @override
+  Future<void> signOutDevice(
+    MemberSession session, {
+    required Future<void> Function() endSession,
+  }) async {
+    throw StateError('sign-out failed');
+  }
+}
+
+/// A temporary directory holding a statement PDF opened in another app and
+/// an unrelated file.
+Future<({Directory directory, File pdf, File unrelated})>
+_statementDirectoryWithPdf() async {
+  final directory = await Directory.systemTemp.createTemp(
+    'sign_out_statements_test_',
+  );
+  addTearDown(() => directory.delete(recursive: true));
+  final pdf = File(
+    '${directory.path}/mbc-giving-statement-giving-statement-2025.pdf',
+  )..writeAsBytesSync([37, 80, 68, 70]);
+  final unrelated = File('${directory.path}/other.pdf')..writeAsBytesSync([1]);
+  return (directory: directory, pdf: pdf, unrelated: unrelated);
 }
 
 const _session = MemberSession(

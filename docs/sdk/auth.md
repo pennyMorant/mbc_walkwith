@@ -49,6 +49,9 @@ Session owner:
   re-syncing it. Registration calls run in order, so the revoke waits for
   a member upsert already under way, and nothing registers the member
   again between the revoke and the session change (see `notifications.md`).
+  Once the session ended, or failed to, it deletes annual statement PDFs left
+  on the device through `GivingStatementActions.deleteDeviceStatementFiles`
+  (see `giving.md`).
 
 Current user:
 

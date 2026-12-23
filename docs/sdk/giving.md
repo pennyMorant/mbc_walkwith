@@ -11,7 +11,9 @@ This document covers giving, funds, transaction history, annual statements, PDF 
   opened, and hands the Checkout return to confirmation polling)
 - Confirmation polling: `apps/mobile/lib/features/giving/application/giving_confirmation_polling.dart`
 - Statement export action: `apps/mobile/lib/features/giving/application/giving_statement_actions.dart`
-  (fetches the export, and saves or shares its PDF)
+  (fetches the export, saves or shares its PDF, and deletes statement PDFs
+  on sign-out)
+- Statement files: `apps/mobile/lib/features/giving/data/annual_statement_file_service.dart`
 - Checkout card: `apps/mobile/lib/features/giving/presentation/widgets/giving_checkout_card.dart`
 - History page: `apps/mobile/lib/features/giving/presentation/giving_history_page.dart`
 - Annual statements: `apps/mobile/lib/features/giving/presentation/annual_statements_page.dart`
@@ -56,6 +58,16 @@ This document covers giving, funds, transaction history, annual statements, PDF 
   loads or its sheet shows, the other statements' previews are disabled,
   so two exports never run together or stack their sheets.
 - Annual statement PDF generation and sharing must be explicit user actions.
+- Statement PDFs live only in the App's temporary directory, and at most one
+  stays there: writing a PDF deletes every earlier statement PDF, sharing
+  deletes its file when the share sheet returns, and
+  `MemberSignOutCoordinator` calls
+  `GivingStatementActions.deleteDeviceStatementFiles` after the session ends
+  (also when ending it failed) to delete them all. A PDF opened in another
+  app is kept until then, because that app may still be reading it. The
+  cleanup never fails sign-out; an unexpected failure is reported without
+  the file path. A session the backend ends (expiry) does not run the
+  coordinator; the next export or sign-out deletes the file.
 - Annual statement exports come from the backend statement service's exact,
   unpaginated confirmed-gift query. A `statement_stale` response requires
   regeneration; clients must not combine an old total with new transaction data.

@@ -7,24 +7,27 @@ import 'package:path_provider/path_provider.dart';
 import '../domain/giving_record.dart';
 
 typedef AnnualStatementDirectoryProvider = Future<Directory> Function();
-typedef AnnualStatementClock = DateTime Function();
 
 final annualStatementFileServiceProvider = Provider<AnnualStatementFileService>(
   (ref) => AnnualStatementFileService(),
 );
 
+/// Writes annual statement PDFs to the temporary directory for one export
+/// and deletes them again.
+///
+/// At most one statement PDF stays on the device: a new PDF replaces every
+/// earlier one, sharing deletes its file when the share sheet returns, and
+/// sign-out deletes them all. A PDF opened in another app stays until then,
+/// because that app may still be reading it.
 class AnnualStatementFileService {
   AnnualStatementFileService({
     AnnualStatementDirectoryProvider? temporaryDirectoryProvider,
-    AnnualStatementClock? clock,
   }) : _temporaryDirectoryProvider =
-           temporaryDirectoryProvider ?? getTemporaryDirectory,
-       _clock = clock ?? DateTime.now;
+           temporaryDirectoryProvider ?? getTemporaryDirectory;
 
   static const _filenamePrefix = 'mbc-giving-statement-';
 
   final AnnualStatementDirectoryProvider _temporaryDirectoryProvider;
-  final AnnualStatementClock _clock;
 
   Future<AnnualStatementPdfFile> writePdf(GivingStatementExport export) async {
     final pdfBase64 = export.pdfBase64;
@@ -34,7 +37,7 @@ class AnnualStatementFileService {
 
     final directory = await _temporaryDirectoryProvider();
     await directory.create(recursive: true);
-    await deleteStaleFiles(directory: directory);
+    await _deleteStatementPdfs(directory);
 
     final filename = _pdfFilename(export.filename);
     final file = File('${directory.path}${Platform.pathSeparator}$filename');
@@ -46,22 +49,17 @@ class AnnualStatementFileService {
     );
   }
 
-  Future<void> deleteStaleFiles({
-    Directory? directory,
-    Duration maxAge = const Duration(days: 1),
-  }) async {
-    final targetDirectory = directory ?? await _temporaryDirectoryProvider();
-    if (!targetDirectory.existsSync()) {
+  /// Deletes every statement PDF this App left in the temporary directory.
+  Future<void> deleteAllPdfFiles() async {
+    await _deleteStatementPdfs(await _temporaryDirectoryProvider());
+  }
+
+  Future<void> _deleteStatementPdfs(Directory directory) async {
+    if (!directory.existsSync()) {
       return;
     }
-
-    final cutoff = _clock().subtract(maxAge);
-    await for (final entity in targetDirectory.list(followLinks: false)) {
-      if (entity is! File || !_isStatementPdf(entity)) {
-        continue;
-      }
-      final modifiedAt = await entity.lastModified();
-      if (modifiedAt.isBefore(cutoff)) {
+    await for (final entity in directory.list(followLinks: false)) {
+      if (entity is File && _isStatementPdf(entity)) {
         await entity.delete();
       }
     }

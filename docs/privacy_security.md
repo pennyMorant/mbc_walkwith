@@ -156,6 +156,9 @@ Rules:
 - Webhook processing must be idempotent.
 - Financial data requires finance role.
 - Statement PDFs use private storage and signed URLs.
+- The App keeps a statement PDF only in its temporary directory while the
+  member previews, opens or shares it; the next export and sign-out delete
+  it.
 
 ## 7. Prayer Security
 

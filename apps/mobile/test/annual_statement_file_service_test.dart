@@ -31,30 +31,43 @@ void main() {
     },
   );
 
-  test('deletes only stale annual statement PDF files', () async {
+  test('a new statement PDF replaces every earlier one', () async {
+    final tempDirectory = await Directory.systemTemp.createTemp(
+      'annual_statement_replace_test_',
+    );
+    addTearDown(() => tempDirectory.delete(recursive: true));
+    final service = AnnualStatementFileService(
+      temporaryDirectoryProvider: () async => tempDirectory,
+    );
+    // Opened in another app minutes ago, so not stale by age.
+    final earlier = File(
+      '${tempDirectory.path}/mbc-giving-statement-giving-statement-2024.pdf',
+    )..writeAsBytesSync([1]);
+    final unrelated = File('${tempDirectory.path}/other.pdf')
+      ..writeAsBytesSync([3]);
+
+    final file = await service.writePdf(_export2025);
+
+    expect(earlier.existsSync(), isFalse);
+    expect(File(file.path).existsSync(), isTrue);
+    expect(unrelated.existsSync(), isTrue);
+  });
+
+  test('deletes every statement PDF and nothing else', () async {
     final tempDirectory = await Directory.systemTemp.createTemp(
       'annual_statement_cleanup_test_',
     );
     addTearDown(() => tempDirectory.delete(recursive: true));
-    final now = DateTime(2026, 1, 10, 12);
     final service = AnnualStatementFileService(
       temporaryDirectoryProvider: () async => tempDirectory,
-      clock: () => now,
     );
-    final stale = File('${tempDirectory.path}/mbc-giving-statement-old.pdf')
-      ..writeAsBytesSync([1]);
-    final fresh = File('${tempDirectory.path}/mbc-giving-statement-new.pdf')
-      ..writeAsBytesSync([2]);
+    final opened = await service.writePdf(_export2025);
     final unrelated = File('${tempDirectory.path}/other.pdf')
       ..writeAsBytesSync([3]);
-    stale.setLastModifiedSync(now.subtract(const Duration(days: 2)));
-    fresh.setLastModifiedSync(now.subtract(const Duration(hours: 2)));
-    unrelated.setLastModifiedSync(now.subtract(const Duration(days: 2)));
 
-    await service.deleteStaleFiles(directory: tempDirectory);
+    await service.deleteAllPdfFiles();
 
-    expect(stale.existsSync(), isFalse);
-    expect(fresh.existsSync(), isTrue);
+    expect(File(opened.path).existsSync(), isFalse);
     expect(unrelated.existsSync(), isTrue);
   });
 
@@ -85,3 +98,10 @@ void main() {
     },
   );
 }
+
+final _export2025 = GivingStatementExport(
+  filename: 'giving-statement-2025.csv',
+  contentType: 'text/csv',
+  csv: 'statementId,mock',
+  pdfBase64: base64Encode([37, 80, 68, 70]),
+);

@@ -6,6 +6,7 @@ import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../data/annual_statement_export_service.dart';
+import '../data/annual_statement_file_service.dart';
 import '../data/giving_repository.dart';
 import '../domain/giving_record.dart';
 
@@ -53,6 +54,19 @@ class GivingStatementActions {
           .read(annualStatementExportServiceProvider)
           .sharePdf(export, title: title, text: text),
     );
+  }
+
+  /// Deletes every statement PDF on the device, for sign-out. It never
+  /// throws, so sign-out always finishes; an unexpected failure is reported.
+  Future<void> deleteDeviceStatementFiles() async {
+    try {
+      await _reportFailure(
+        'deleting annual giving statement PDFs',
+        () => _ref.read(annualStatementFileServiceProvider).deleteAllPdfFiles(),
+      );
+    } catch (_) {
+      // Reported; the next export or sign-out deletes them again.
+    }
   }
 
   Future<T> _reportFailure<T>(
