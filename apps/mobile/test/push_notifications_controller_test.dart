@@ -228,14 +228,20 @@ void main() {
       permission,
       pushRepository,
     );
+    // The Mine settings showed the push state, then closed.
+    final settings = container.listen(
+      pushNotificationsControllerProvider,
+      (_, _) {},
+    );
     await container.read(pushNotificationsControllerProvider.notifier).start();
     expect(pushRepository.guestRegistrations, 0);
     expect(
       container.read(pushNotificationsControllerProvider).isRegistered,
       isFalse,
     );
+    settings.close();
 
-    // The reading plan reminder card or the Mine switch.
+    // The reading plan reminder card.
     await container.read(notificationPermissionProvider.notifier).allow();
     await _settle();
 

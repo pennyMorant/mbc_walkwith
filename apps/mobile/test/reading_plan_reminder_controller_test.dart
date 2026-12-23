@@ -225,12 +225,15 @@ void main() {
       final (container, _, scheduler) = await _setUp({
         'reading_plan_reminder_enabled_v1': true,
       }, permissions: permissions);
+      // My reading plans showed the card, then closed.
+      final card = container.listen(readingPlanReminderProvider, (_, _) {});
       await container
           .read(readingPlanReminderProvider.notifier)
           .rescheduleIfEnabled();
       expect(_blocked(container), isTrue);
+      card.close();
 
-      // The Mine switch, the notification center or the card.
+      // The Mine switch or the notification center.
       await container.read(notificationPermissionProvider.notifier).allow();
       await pumpEventQueue();
 
