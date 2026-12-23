@@ -22,3 +22,15 @@ final localAccountKeyProvider = FutureProvider<String>((ref) async {
   );
   return localAccountKeyFor(memberId);
 });
+
+/// The account using the App now, or null while [localAccountKeyProvider]
+/// is loading or failed.
+///
+/// During a sign-in or sign-out reload the provider still carries the
+/// previous account's key as its value, but that account is no longer the
+/// one using the App. Synchronous readers that must not show or act on
+/// another account's local data use this instead of `.value`; async code
+/// awaits `localAccountKeyProvider.future`.
+String? settledAccountKey(AsyncValue<String> account) {
+  return account.isLoading || account.hasError ? null : account.value;
+}

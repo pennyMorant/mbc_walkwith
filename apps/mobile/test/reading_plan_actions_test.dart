@@ -8,6 +8,7 @@ import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/study/application/reading_plan_actions.dart';
 import 'package:mbc_walkwith/features/study/application/reading_plan_checkin_notice.dart';
+import 'package:mbc_walkwith/features/study/application/reading_plan_checkin_sync.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_checkin_queue.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
@@ -240,6 +241,44 @@ void main() {
     expect(hasNotice(), isTrue);
   });
 
+  test(
+    'a loading account does not see the previous account\'s queued day',
+    () async {
+      await queueOffline('d1');
+      container.listen(localAccountKeyProvider, (_, _) {});
+      final signingIn = Completer<MemberSession?>();
+      session = signingIn.future;
+      container.invalidate(memberSessionProvider);
+      container.invalidate(localAccountKeyProvider);
+      await Future<void>.delayed(Duration.zero);
+
+      // The account key is reloading and still holds the guest's key.
+      expect(container.read(localAccountKeyProvider).value, 'guest');
+      expect(isQueued('d1'), isFalse);
+
+      signingIn.complete(_memberSession);
+      await container.read(localAccountKeyProvider.future);
+      expect(isQueued('d1'), isFalse);
+    },
+  );
+
+  test('signing in sends the member\'s queued check-ins once', () async {
+    await switchAccount(_memberSession);
+    await queueOffline('d1');
+    repository.offline = true;
+    await switchAccount(null);
+    container.read(readingPlanCheckinSyncProvider);
+    await _settle();
+    expect(repository.attempts['d1'], isNull);
+
+    repository.offline = false;
+    await switchAccount(_memberSession);
+    await _settle();
+
+    expect(repository.attempts['d1'], 1);
+    expect(isQueued('d1'), isFalse);
+  });
+
   test('a day the server rejects for good is not queued', () async {
     final listsBefore = repository.activeListCalls;
     repository.errorsByDayId['d1'] = _apiError(409, 'state_conflict');
@@ -254,6 +293,12 @@ void main() {
     expect(queue().pendingEntries(), isEmpty);
     expect(repository.activeListCalls, listsBefore + 1);
   });
+}
+
+Future<void> _settle() async {
+  for (var i = 0; i < 20; i += 1) {
+    await Future<void>.delayed(Duration.zero);
+  }
 }
 
 const _memberSession = MemberSession(

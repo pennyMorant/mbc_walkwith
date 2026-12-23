@@ -13,7 +13,8 @@ final recentPlayedSermonIdProvider =
 class RecentPlayedSermonIdNotifier extends Notifier<String?> {
   @override
   String? build() {
-    final accountKey = ref.watch(localAccountKeyProvider).value;
+    // None while a sign-in or sign-out loads, not the previous account's.
+    final accountKey = settledAccountKey(ref.watch(localAccountKeyProvider));
     if (accountKey == null) {
       return null;
     }

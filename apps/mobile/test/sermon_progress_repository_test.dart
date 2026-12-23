@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,6 +86,43 @@ void main() {
     expect(container.read(localAccountKeyProvider).value, 'guest');
     expect(container.read(recentPlayedSermonIdProvider), isNull);
   });
+
+  test(
+    'no recent sermon is shown while a sign-out loads the account',
+    () async {
+      var account = 'member:member-1';
+      final (repository, database) = await _mockRepository(
+        accountKey: () async => account,
+      );
+      addTearDown(database.close);
+      await repository.saveRecentPlayedSermonId('member-sermon');
+      account = 'guest';
+      await repository.saveRecentPlayedSermonId('guest-sermon');
+      FutureOr<MemberSession?> session = _memberSession;
+      final container = ProviderContainer.test(
+        overrides: [
+          memberSessionOverrideWith(() => session),
+          sermonProgressRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      container.listen(recentPlayedSermonIdProvider, (_, _) {});
+      await container.read(localAccountKeyProvider.future);
+      expect(container.read(recentPlayedSermonIdProvider), 'member-sermon');
+
+      final signingOut = Completer<MemberSession?>();
+      session = signingOut.future;
+      container.invalidate(memberSessionProvider);
+      container.invalidate(localAccountKeyProvider);
+      await Future<void>.delayed(Duration.zero);
+      // The account key is reloading and still holds the member's key.
+      expect(container.read(localAccountKeyProvider).value, 'member:member-1');
+      expect(container.read(recentPlayedSermonIdProvider), isNull);
+
+      signingOut.complete(null);
+      await container.read(localAccountKeyProvider.future);
+      expect(container.read(recentPlayedSermonIdProvider), 'guest-sermon');
+    },
+  );
 
   test('calculates saved sermon progress from stored position', () async {
     final (repository, database) = await _mockRepository();

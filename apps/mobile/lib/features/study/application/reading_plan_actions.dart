@@ -131,9 +131,10 @@ class ReadingPlanActions {
   }
 
   /// Whether [dayId] is completed locally and waiting in the queue. False
-  /// until the current account is known.
+  /// until the current account is known, and while a sign-in or sign-out is
+  /// still loading the new account.
   bool isDayQueued({required String assignmentId, required String dayId}) {
-    final accountKey = _ref.read(localAccountKeyProvider).value;
+    final accountKey = settledAccountKey(_ref.read(localAccountKeyProvider));
     return accountKey != null &&
         _ref
             .read(readingPlanCheckinQueueProvider)

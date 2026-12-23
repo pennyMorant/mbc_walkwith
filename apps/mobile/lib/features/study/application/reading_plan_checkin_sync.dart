@@ -11,8 +11,10 @@ import 'reading_plan_actions.dart';
 /// plans page to show, since no screen may be open here.
 final readingPlanCheckinSyncProvider = Provider<ReadingPlanCheckinSync>((ref) {
   final sync = ReadingPlanCheckinSync(ref);
+  // Once per settled account: a reload still holds the previous key, and
+  // sending then as well would flush the new account's queue twice.
   ref.listen<AsyncValue<String>>(localAccountKeyProvider, (_, next) {
-    if (next.hasValue) {
+    if (settledAccountKey(next) != null) {
       unawaited(sync.sendQueued());
     }
   }, fireImmediately: true);

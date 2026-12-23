@@ -16,7 +16,7 @@ final readingPlanCheckinRejectionsProvider =
 /// Whether the person using the App now has rejected check-ins to be told
 /// about. False while the account is still loading.
 final readingPlanCheckinRejectionNoticeProvider = Provider<bool>((ref) {
-  final accountKey = _settledAccountKey(ref.watch(localAccountKeyProvider));
+  final accountKey = settledAccountKey(ref.watch(localAccountKeyProvider));
   return accountKey != null &&
       ref.watch(readingPlanCheckinRejectionsProvider).contains(accountKey);
 });
@@ -34,18 +34,11 @@ class ReadingPlanCheckinRejections extends Notifier<Set<String>> {
   /// Clears the notice of the person using the App now and returns whether
   /// there was one, so each rejection is told once.
   bool takeCurrent() {
-    final accountKey = _settledAccountKey(ref.read(localAccountKeyProvider));
+    final accountKey = settledAccountKey(ref.read(localAccountKeyProvider));
     if (accountKey == null || !state.contains(accountKey)) {
       return false;
     }
     state = {...state}..remove(accountKey);
     return true;
   }
-}
-
-/// The account using the App now, or null while it is loading: during a
-/// sign-in or sign-out the previous account's key is still at hand but no
-/// longer current.
-String? _settledAccountKey(AsyncValue<String> account) {
-  return account.isLoading ? null : account.value;
 }
