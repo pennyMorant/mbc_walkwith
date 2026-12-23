@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../shared/utils/session_retry.dart';
 import '../core/identity/member_app_locale.dart';
 import '../core/settings/app_text_scale_provider.dart';
+import '../features/notifications/application/notification_opener.dart';
 import '../features/notifications/application/push_notifications_controller.dart';
 import '../features/study/application/reading_plan_checkin_sync.dart';
 import '../features/study/application/reading_plan_reminder_controller.dart';
@@ -31,9 +32,10 @@ class _WalkWithAppState extends ConsumerState<WalkWithApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(
-        ref.read(pushNotificationsControllerProvider.notifier).start(_router),
-      );
+      // Local notifications start without Firebase, so the reading plan
+      // reminder opens its screen, also when its tap launched the App.
+      _startNotificationOpener();
+      unawaited(ref.read(pushNotificationsControllerProvider.notifier).start());
       // Listened, not read: a provider nobody listens to is inactive, and
       // its listener misses the sign-ins and sign-outs it sends for.
       ref.listenManual(readingPlanCheckinSyncProvider, (_, _) {});
@@ -54,6 +56,8 @@ class _WalkWithAppState extends ConsumerState<WalkWithApp>
       // A launch in the background, for example for a push while the device
       // was locked, can fail to read the stored session.
       restoreSessionAgainIfFailed(ref);
+      // Starts local notifications again if their start failed.
+      _startNotificationOpener();
       unawaited(
         ref
             .read(pushNotificationsControllerProvider.notifier)
@@ -76,6 +80,10 @@ class _WalkWithAppState extends ConsumerState<WalkWithApp>
     // The reminder text is in the App's language, which follows the device.
     _rescheduleReminder();
     unawaited(ref.read(memberAppLocaleSyncProvider).save());
+  }
+
+  void _startNotificationOpener() {
+    unawaited(ref.read(notificationOpenerProvider).start(_router.go));
   }
 
   void _rescheduleReminder() {

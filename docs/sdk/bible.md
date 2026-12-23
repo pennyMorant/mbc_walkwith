@@ -65,9 +65,13 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
     is then an hour off every day until the next reschedule (App start or
     return to the foreground).
   - The scheduler never calls the plugin's `initialize`: the plugin is one
-    object per App and `initialize` replaces the push notification tap
-    handler. Each notification names its own Android icon and iOS
-    presentation. The Android status-bar icon is the launcher's monochrome
+    object per App, and `LocalNotifications`
+    (`apps/mobile/lib/core/platform/local_notifications.dart`) initializes it
+    at App start, without Firebase, and owns the tap handler. The
+    reminder's payload is `/mine/reading-plans`; a tap on it, also one that
+    launched the App, opens My reading plans through `NotificationOpener`
+    (see `docs/sdk/notifications.md`). Each notification names its own
+    Android icon and iOS presentation. The Android status-bar icon is the launcher's monochrome
     layer, `@drawable/ic_launcher_monochrome`, not the adaptive
     `@mipmap/ic_launcher`; `android/app/src/main/res/raw/keep.xml` keeps it
     through release resource shrinking.

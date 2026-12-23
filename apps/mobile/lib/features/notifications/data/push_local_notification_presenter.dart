@@ -1,9 +1,14 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../../../core/platform/local_notifications.dart';
 import 'push_notification_route.dart';
-import 'push_notification_platform_types.dart';
 
+/// Shows a push that arrives while the App is open as a local notification.
+///
+/// It does not initialize the plugin: `LocalNotifications` does at App
+/// start, and its tap handler opens the route this notification carries as
+/// its payload.
 class PushLocalNotificationPresenter {
   PushLocalNotificationPresenter({
     FlutterLocalNotificationsPlugin? localNotifications,
@@ -13,40 +18,14 @@ class PushLocalNotificationPresenter {
   static const _channelId = 'church_updates';
   static const _channelName = 'Church Updates';
 
-  final FlutterLocalNotificationsPlugin _localNotifications;
-  PushNotificationRouteHandler? _onRoute;
-
-  void bindRouteHandler(PushNotificationRouteHandler onRoute) {
-    _onRoute = onRoute;
-  }
-
   /// The status-bar icon for push notifications shown while the App is
   /// open: the launcher's monochrome layer, as for the reading plan reminder
-  /// and the media notification. The adaptive `@mipmap/ic_launcher` shows as
-  /// a blob, and Android 8.0 fails to post it.
-  static const androidIcon = '@drawable/ic_launcher_monochrome';
+  /// and the media notification.
+  static const androidIcon = LocalNotifications.androidIcon;
 
-  Future<void> initialize() async {
-    const androidSettings = AndroidInitializationSettings(androidIcon);
-    const darwinSettings = DarwinInitializationSettings(
-      requestAlertPermission: false,
-      requestBadgePermission: false,
-      requestSoundPermission: false,
-    );
+  final FlutterLocalNotificationsPlugin _localNotifications;
 
-    await _localNotifications.initialize(
-      settings: const InitializationSettings(
-        android: androidSettings,
-        iOS: darwinSettings,
-      ),
-      onDidReceiveNotificationResponse: (response) {
-        final payload = response.payload;
-        if (payload != null && payload.isNotEmpty) {
-          _onRoute?.call(payload);
-        }
-      },
-    );
-
+  Future<void> createChannel() async {
     const channel = AndroidNotificationChannel(
       _channelId,
       _channelName,
@@ -68,7 +47,6 @@ class PushLocalNotificationPresenter {
       return;
     }
 
-    final route = _routeFromData(message.data);
     await _localNotifications.show(
       id: message.hashCode,
       title: title,
@@ -77,25 +55,15 @@ class PushLocalNotificationPresenter {
         android: AndroidNotificationDetails(
           _channelId,
           _channelName,
+          icon: androidIcon,
           importance: Importance.high,
           priority: Priority.high,
         ),
         iOS: DarwinNotificationDetails(),
       ),
-      payload: route,
-    );
-  }
-
-  void handleRemoteMessage(RemoteMessage message) {
-    final route = _routeFromData(message.data);
-    if (route != null) {
-      _onRoute?.call(route);
-    }
-  }
-
-  String? _routeFromData(Map<String, dynamic> data) {
-    return routeFromPushData(
-      data.map((key, value) => MapEntry(key, value.toString())),
+      payload: routeFromPushData(
+        message.data.map((key, value) => MapEntry(key, value.toString())),
+      ),
     );
   }
 }

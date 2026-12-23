@@ -36,18 +36,32 @@ This document covers system notification permission, device token registration, 
 - System permission queries and requests must not initialize Firebase or require an FCM token. Firebase availability affects only remote push registration and delivery.
 - Local notifications and sermon/TTS media notifications are separate capabilities from remote push and must remain usable when Firebase is unavailable.
 - `FlutterLocalNotificationsPlugin` is one object per App, and its
-  `initialize` replaces the notification tap handler. Only
-  `PushLocalNotificationPresenter` initializes it. Other local notifications,
-  such as the daily reading plan reminder
-  (`apps/mobile/lib/features/study/data/reading_plan_reminder_service.dart`,
-  see `docs/sdk/bible.md`), schedule without initializing and name their own
-  Android icon and iOS presentation. The reminder reads
-  `systemNotificationPermissionServiceProvider` before it schedules and
-  schedules nothing while notifications are not allowed.
+  `initialize` replaces the notification tap handler. Only `LocalNotifications`
+  (`apps/mobile/lib/core/platform/local_notifications.dart`) initializes it,
+  at App start, whether or not Firebase is configured; it owns the tap
+  stream and reads the notification that launched the App
+  (`getNotificationAppLaunchDetails`, a cold start). The daily reading plan
+  reminder (`apps/mobile/lib/features/study/data/reading_plan_reminder_service.dart`,
+  see `docs/sdk/bible.md`) and pushes shown while the App is open
+  (`PushLocalNotificationPresenter`, which creates its channel when the push
+  service starts) only schedule or show, naming their own Android icon and
+  iOS presentation, with the route to open as the payload.
+- Every tapped notification goes through `NotificationOpener`
+  (`notifications/application/notification_opener.dart`): local
+  notification taps, the local notification that launched the App, and
+  pushes Firebase opens from the system tray (including its cold-start
+  initial message), which the push controller hands it. It opens the route
+  when a notification may open it (`openableNotificationRoute`) and the first
+  tab otherwise. `WalkWithApp` starts it after the first frame with
+  `GoRouter.go`, and again on each return to the App, which retries a failed
+  start; the launch notification is opened once. A failed start is reported
+  (`starting local notifications`). A push opened before the start waits
+  for it.
 - Every Android notification uses the launcher's monochrome layer,
   `@drawable/ic_launcher_monochrome`, as its status-bar icon, never the
   adaptive `@mipmap/ic_launcher` (a blob, and Android 8.0 fails to post it):
-  the reading plan reminder, foreground pushes
+  the plugin default (`LocalNotifications.androidIcon`), the reading plan
+  reminder, foreground pushes
   (`PushLocalNotificationPresenter.androidIcon`), background pushes (the
   `com.google.firebase.messaging.default_notification_icon` manifest
   meta-data) and the media notification (`AudioServiceConfig` in

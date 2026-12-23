@@ -39,10 +39,10 @@ class LocalNotificationsReadingPlanReminderScheduler
   /// release builds, since the plugin looks it up by name.
   static const androidIcon = '@drawable/ic_launcher_monochrome';
 
-  // The plugin is one object for the whole App, and initializing it again
-  // would replace the tap handler push notifications register. Scheduling
-  // needs no initialization when each notification names its own icon and
-  // how it is shown while the App is open.
+  // The plugin is one object for the whole App: LocalNotifications
+  // initializes it at App start and owns the tap handler that opens the
+  // payload. Scheduling needs no initialization when each notification names
+  // its own icon and how it is shown while the App is open.
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails(
       channelId,

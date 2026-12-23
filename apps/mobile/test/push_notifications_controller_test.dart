@@ -1,11 +1,9 @@
 import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
@@ -52,7 +50,7 @@ void main() {
     addTearDown(container.dispose);
     await container
         .read(pushNotificationsControllerProvider.notifier)
-        .start(_testRouter());
+        .start();
     expect(pushRepository.guestRegistrations, 1);
 
     currentSession = _memberSession;
@@ -85,7 +83,7 @@ void main() {
       final inbox = container.read(pushNotificationInboxRepositoryProvider);
       await container
           .read(pushNotificationsControllerProvider.notifier)
-          .start(_testRouter());
+          .start();
       expect(inbox.registrationOwner, 'guest');
 
       currentSession = _memberSession;
@@ -118,7 +116,7 @@ void main() {
     final inbox = container.read(pushNotificationInboxRepositoryProvider);
     await container
         .read(pushNotificationsControllerProvider.notifier)
-        .start(_testRouter());
+        .start();
     expect(inbox.registrationOwner, 'guest');
 
     currentSession = _memberSession;
@@ -146,7 +144,7 @@ void main() {
     final inbox = container.read(pushNotificationInboxRepositoryProvider);
     await container
         .read(pushNotificationsControllerProvider.notifier)
-        .start(_testRouter());
+        .start();
     container.read(notificationInboxProvider);
     expect(inbox.registrationOwner, 'member:member-1');
     await inbox.recordRemoteMessage(_push('while-signed-in'));
@@ -190,7 +188,7 @@ void main() {
     );
     await container
         .read(pushNotificationsControllerProvider.notifier)
-        .start(_testRouter());
+        .start();
 
     await container.read(memberSignOutCoordinatorProvider).signOut();
     await _settle();
@@ -225,7 +223,7 @@ void main() {
 
       await container
           .read(pushNotificationsControllerProvider.notifier)
-          .start(_testRouter());
+          .start();
 
       final state = container.read(pushNotificationsControllerProvider);
       expect(permission.requestPermissionCount, 1);
@@ -266,7 +264,7 @@ void main() {
       pushNotificationsControllerProvider.notifier,
     );
 
-    await controller.start(_testRouter());
+    await controller.start();
     await controller.openSystemNotificationSettingsAndRefresh();
 
     expect(permission.openSettingsCount, 1);
@@ -303,7 +301,7 @@ void main() {
 
       await container
           .read(pushNotificationsControllerProvider.notifier)
-          .start(_testRouter());
+          .start();
 
       final state = container.read(pushNotificationsControllerProvider);
       expect(permission.requestPermissionCount, 1);
@@ -343,7 +341,7 @@ void main() {
 
       await container
           .read(pushNotificationsControllerProvider.notifier)
-          .start(_testRouter());
+          .start();
 
       expect(permission.requestPermissionCount, 1);
       expect(
@@ -354,13 +352,6 @@ void main() {
   );
 }
 
-GoRouter _testRouter() {
-  return GoRouter(
-    routes: [
-      GoRoute(path: '/', builder: (context, state) => const SizedBox.shrink()),
-    ],
-  );
-}
 
 class _FakePushNotificationPlatformService
     implements PushNotificationPlatformService {

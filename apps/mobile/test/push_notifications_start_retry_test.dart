@@ -1,8 +1,6 @@
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
@@ -28,7 +26,7 @@ void main() {
     final harness = await _Harness.create(platform: platform);
     final controller = harness.controller;
 
-    await controller.start(_router());
+    await controller.start();
     expect(harness.state.lastError, isA<PlatformException>());
     expect(harness.reportContexts, ['starting push notifications']);
     expect(harness.backend.guestUpserts, 0);
@@ -60,7 +58,7 @@ void main() {
     final platform = _Platform(setupError: 'Firebase is not configured.');
     final harness = await _Harness.create(platform: platform);
 
-    await harness.controller.start(_router());
+    await harness.controller.start();
     await harness.controller.refreshPermissionAndSync();
     await harness.controller.requestPermissionAndSync();
 
@@ -74,7 +72,7 @@ void main() {
   test('a registration nobody awaits reports its failure unless the backend '
       'answered', () async {
     final harness = await _Harness.create(platform: _Platform());
-    await harness.controller.start(_router());
+    await harness.controller.start();
     expect(harness.backend.guestUpserts, 1);
 
     harness.backend.upsertError = const ApiError(
@@ -133,9 +131,6 @@ class _Harness {
       reporter.recentReports.map((report) => report.context).toList();
 }
 
-GoRouter _router() => GoRouter(
-  routes: [GoRoute(path: '/', builder: (_, _) => const SizedBox.shrink())],
-);
 
 /// Its first [failingStarts] starts throw, as when the notification
 /// presenter or the initial message lookup fails after Firebase started.

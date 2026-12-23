@@ -1,8 +1,6 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
@@ -54,7 +52,7 @@ void main() {
     inbox = container.read(pushNotificationInboxRepositoryProvider);
     await container
         .read(pushNotificationsControllerProvider.notifier)
-        .start(_router());
+        .start();
     expect(inbox.registrationOwner, 'member:member-1');
   });
 
@@ -145,13 +143,6 @@ Future<void> _settle() async {
   }
 }
 
-GoRouter _router() {
-  return GoRouter(
-    routes: [
-      GoRoute(path: '/', builder: (context, state) => const SizedBox.shrink()),
-    ],
-  );
-}
 
 class _SessionNotifier extends ControlledMemberSessionNotifier {
   _SessionNotifier(super.restore);

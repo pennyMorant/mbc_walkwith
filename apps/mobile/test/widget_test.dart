@@ -15,6 +15,7 @@ import 'package:mbc_walkwith/core/database/app_database.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/local_account_key.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/core/platform/local_notifications.dart';
 import 'package:mbc_walkwith/core/settings/app_settings.dart';
 import 'package:mbc_walkwith/core/settings/app_settings_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
@@ -53,6 +54,7 @@ import 'package:mbc_walkwith/features/study/data/reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/study/data/study_repository.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan_session.dart';
+import 'package:mbc_walkwith/features/study/presentation/my_reading_plans_page.dart';
 import 'package:mbc_walkwith/features/study/presentation/widgets/reader_settings_sheet.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/shared/utils/date_period.dart';
@@ -62,6 +64,7 @@ import 'package:mbc_walkwith/theme/app_colors.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'local_notifications_test_support.dart';
 import 'member_session_test_support.dart';
 import 'notification_permission_test_support.dart';
 import 'test_database.dart';
@@ -75,6 +78,7 @@ part 'widget_reminder_checks.dart';
 part 'widget_checkin_sync_checks.dart';
 part 'widget_reading_source_checks.dart';
 part 'widget_route_checks.dart';
+part 'widget_notification_open_checks.dart';
 
 void main() {
   registerLifeWidgetChecks();
@@ -84,6 +88,7 @@ void main() {
   registerCheckinSyncWidgetChecks();
   registerReadingSourceWidgetChecks();
   registerRouteWidgetChecks();
+  registerNotificationOpenWidgetChecks();
 
   testWidgets('shows the core tabs in default locale', (tester) async {
     final harness = await _testApp();

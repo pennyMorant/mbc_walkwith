@@ -1,4 +1,6 @@
-typedef PushNotificationRouteHandler = void Function(String route);
+/// Opens the screen for a push opened from the system tray: the route its
+/// data names, or null when it names none (the handler then opens home).
+typedef PushNotificationRouteHandler = void Function(String? route);
 typedef PushNotificationTokenRefreshHandler = Future<void> Function(
   String token,
 );

@@ -16,7 +16,7 @@ void main() {
     ({
       PushNotificationInboxRepository inbox,
       List<RecordedPushNotification> recorded,
-      List<String> routes,
+      List<String?> routes,
     })
   >
   coldStartFromTray({required String owner}) async {
@@ -37,7 +37,7 @@ void main() {
       localNotifications: _FakeLocalNotifications(),
     );
     addTearDown(service.dispose);
-    final routes = <String>[];
+    final routes = <String?>[];
 
     final result = await service.start(
       onRoute: routes.add,
@@ -100,7 +100,7 @@ void main() {
       localNotifications: _FakeLocalNotifications(),
     );
     addTearDown(service.dispose);
-    final routes = <String>[];
+    final routes = <String?>[];
     Future<PushNotificationPlatformStartResult> start() =>
         service.start(onRoute: routes.add, onTokenRefresh: (_) async {});
 

@@ -10,9 +10,10 @@ import '../../../core/firebase/firebase_app_initializer.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
 import '../domain/push_device.dart';
 import 'firebase_push_device_registration.dart';
-import 'push_notification_inbox_repository.dart';
 import 'push_local_notification_presenter.dart';
+import 'push_notification_inbox_repository.dart';
 import 'push_notification_platform_types.dart';
+import 'push_notification_route.dart';
 
 final pushNotificationPlatformServiceProvider =
     Provider<PushNotificationPlatformService>(
@@ -67,6 +68,7 @@ class FirebasePushNotificationPlatformService
   StreamSubscription<RemoteMessage>? _foregroundMessageSubscription;
   StreamSubscription<RemoteMessage>? _openedMessageSubscription;
   StreamSubscription<String>? _tokenRefreshSubscription;
+  PushNotificationRouteHandler? _onRoute;
   Future<PushNotificationPlatformStartResult>? _start;
   bool _ready = false;
 
@@ -90,7 +92,7 @@ class FirebasePushNotificationPlatformService
     required PushNotificationRouteHandler onRoute,
     required PushNotificationTokenRefreshHandler onTokenRefresh,
   }) async {
-    _localNotificationPresenter.bindRouteHandler(onRoute);
+    _onRoute = onRoute;
     if (kIsWeb) {
       return const PushNotificationPlatformStartResult.unsupported();
     }
@@ -120,7 +122,7 @@ class FirebasePushNotificationPlatformService
     }
 
     try {
-      await _localNotificationPresenter.initialize();
+      await _localNotificationPresenter.createChannel();
       await _messaging.setForegroundNotificationPresentationOptions(
         alert: false,
         badge: true,
@@ -168,9 +170,15 @@ class FirebasePushNotificationPlatformService
     await _localNotificationPresenter.showForegroundNotification(message);
   }
 
+  /// A push opened from the system tray: kept for its account, and its
+  /// screen opened even when it is not kept.
   void _handleOpenedMessage(RemoteMessage message) {
     unawaited(_inboxRepository.recordRemoteMessage(message, markRead: true));
-    _localNotificationPresenter.handleRemoteMessage(message);
+    _onRoute?.call(
+      routeFromPushData(
+        message.data.map((key, value) => MapEntry(key, value.toString())),
+      ),
+    );
   }
 
   @override

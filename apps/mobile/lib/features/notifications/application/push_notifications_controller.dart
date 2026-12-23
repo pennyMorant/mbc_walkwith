@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
@@ -13,6 +12,7 @@ import '../data/push_notification_inbox_repository.dart';
 import '../data/push_notification_platform_service.dart';
 import '../data/push_notification_repository.dart';
 import '../data/system_notification_permission_service.dart';
+import 'notification_opener.dart';
 import 'push_device_registrar.dart';
 import 'push_notifications_state.dart';
 import 'push_permission_requests.dart';
@@ -88,7 +88,10 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     return PushNotificationsState.initial;
   }
 
-  Future<void> start(GoRouter router) async {
+  /// Asks for notification permission on the first start, then starts the
+  /// platform push service and registers. A push opened from the system
+  /// tray goes to [NotificationOpener].
+  Future<void> start() async {
     if (_started) {
       return;
     }
@@ -110,7 +113,7 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
 
     try {
       final startResult = await _platform.start(
-        onRoute: router.go,
+        onRoute: ref.read(notificationOpenerProvider).open,
         // The platform service does not await this, so a failed upsert
         // lands in state as it does for a session change.
         onTokenRefresh: (token) =>

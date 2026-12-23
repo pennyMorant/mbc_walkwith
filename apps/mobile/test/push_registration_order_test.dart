@@ -1,10 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
@@ -69,7 +67,7 @@ void main() {
       () => _SessionNotifier(Future.value(_member)),
     );
     final memberUpsert = backend.holdMemberUpsert();
-    unawaited(controller(container).start(_router()));
+    unawaited(controller(container).start());
     await _settle();
     expect(backend.calls, ['member:start']);
 
@@ -95,7 +93,7 @@ void main() {
         () => _SessionNotifier(Future.value(_member)),
       );
       final memberUpsert = backend.holdMemberUpsert();
-      unawaited(controller(container).start(_router()));
+      unawaited(controller(container).start());
       await _settle();
 
       final signingOut = container
@@ -147,7 +145,7 @@ void main() {
       final session = container.read(
         memberSessionProvider.notifier,
       ) as _HeldLogoutSessionNotifier;
-      await controller(container).start(_router());
+      await controller(container).start();
 
       final signingOut = container
           .read(memberSignOutCoordinatorProvider)
@@ -194,7 +192,7 @@ void main() {
       final session = container.read(
         memberSessionProvider.notifier,
       ) as _HeldLogoutSessionNotifier;
-      await controller(container).start(_router());
+      await controller(container).start();
 
       final signingOut = container
           .read(memberSignOutCoordinatorProvider)
@@ -222,7 +220,7 @@ void main() {
       () => _SessionNotifier(Future.value(_member)),
     );
     backend.failMemberUpsert = true;
-    await controller(container).start(_router());
+    await controller(container).start();
     expect(backend.registeredAs, isNull);
     expect(owner(container), isNull);
 
@@ -242,7 +240,7 @@ void main() {
       preferences: {'push_notification_registration_owner': 'member:member-1'},
     );
 
-    await controller(container).start(_router());
+    await controller(container).start();
 
     expect(backend.calls, isEmpty);
     expect(owner(container), 'member:member-1');
@@ -270,7 +268,7 @@ void main() {
           ],
         },
       );
-      await controller(container).start(_router());
+      await controller(container).start();
       expect(backend.calls, isEmpty);
 
       // The Mine tab retry, or the App resuming, restores again.
@@ -296,7 +294,7 @@ void main() {
       () => _SessionNotifier(Future.value(_member)),
       platform: platform,
     );
-    await controller(container).start(_router());
+    await controller(container).start();
     expect(backend.registeredAs, 'member:member-token');
     expect(container.read(pushNotificationsControllerProvider).lastError, null);
 
@@ -318,13 +316,6 @@ Future<void> _settle() async {
   }
 }
 
-GoRouter _router() {
-  return GoRouter(
-    routes: [
-      GoRoute(path: '/', builder: (context, state) => const SizedBox.shrink()),
-    ],
-  );
-}
 
 /// Restores asynchronously, as secure storage does, from [_restore] on every
 /// build.
