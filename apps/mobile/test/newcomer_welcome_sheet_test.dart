@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/identity/current_identity.dart';
 import 'package:mbc_walkwith/features/life/data/newcomer_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/newcomer_submission.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/newcomer_welcome_sheet.dart';
@@ -17,11 +18,8 @@ void main() {
       ProviderScope(
         overrides: [
           newcomerRepositoryProvider.overrideWithValue(repository),
-          newcomerIdentityProvider.overrideWith(
-            (ref) async => const NewcomerIdentity(
-              externalUserId: 'ext_test',
-              session: null,
-            ),
+          currentIdentityProvider.overrideWith(
+            (ref) async => const CurrentIdentity(externalUserId: 'ext_test'),
           ),
         ],
         child: const MaterialApp(
@@ -49,13 +47,13 @@ void main() {
   testWidgets('a form sent while the identity resolves is still sent after '
       'the sheet closes', (tester) async {
     final repository = _PendingNewcomerRepository();
-    final identity = Completer<NewcomerIdentity>();
+    final identity = Completer<CurrentIdentity>();
     final sheetOpen = ValueNotifier(true);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           newcomerRepositoryProvider.overrideWithValue(repository),
-          newcomerIdentityProvider.overrideWith((ref) => identity.future),
+          currentIdentityProvider.overrideWith((ref) => identity.future),
         ],
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -78,9 +76,7 @@ void main() {
     await tester.pump();
     sheetOpen.value = false;
     await tester.pump();
-    identity.complete(
-      const NewcomerIdentity(externalUserId: 'ext_test', session: null),
-    );
+    identity.complete(const CurrentIdentity(externalUserId: 'ext_test'));
     await tester.pump();
 
     expect(repository.submitCount, 1);
@@ -88,11 +84,71 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a name is enough: this installation lets the church follow '
+      'up, as the backend accepts', (tester) async {
+    final repository = _PendingNewcomerRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          newcomerRepositoryProvider.overrideWithValue(repository),
+          currentIdentityProvider.overrideWith(
+            (ref) async => const CurrentIdentity(externalUserId: 'ext_test'),
+          ),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: NewcomerWelcomeSheet()),
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField).at(0), 'Grace Visitor');
+    await tester.tap(find.text('Send to church team'));
+    await tester.pump();
+
+    expect(find.text('Please leave an email or phone number.'), findsNothing);
+    expect(repository.submitCount, 1);
+    expect(repository.lastIdentity?.externalUserId, 'ext_test');
+    repository.pending.completeError(StateError('test failure'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a form the backend would refuse shows why and sends nothing', (
+    tester,
+  ) async {
+    final repository = _PendingNewcomerRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          newcomerRepositoryProvider.overrideWithValue(repository),
+          currentIdentityProvider.overrideWith(
+            (ref) async => const CurrentIdentity(externalUserId: 'ext_test'),
+          ),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: NewcomerWelcomeSheet()),
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField).at(0), 'Grace Visitor');
+    await tester.enterText(find.byType(TextField).at(1), 'not-an-email');
+    await tester.tap(find.text('Send to church team'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Please enter a valid email address.'), findsOneWidget);
+    expect(repository.submitCount, 0);
+  });
 }
 
 class _PendingNewcomerRepository implements NewcomerRepository {
   final pending = Completer<NewcomerSubmission>();
   int submitCount = 0;
+  NewcomerIdentity? lastIdentity;
 
   @override
   Future<NewcomerSubmission> submitNewcomer({
@@ -104,6 +160,7 @@ class _PendingNewcomerRepository implements NewcomerRepository {
     String? interest,
   }) {
     submitCount += 1;
+    lastIdentity = identity;
     return pending.future;
   }
 }

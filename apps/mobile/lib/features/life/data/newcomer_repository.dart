@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
-import '../../../core/identity/current_identity.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../domain/newcomer_submission.dart';
 import 'dto/newcomer_submission_dto.dart';
@@ -15,14 +14,8 @@ final newcomerRepositoryProvider = Provider<NewcomerRepository>((ref) {
   return ApiNewcomerRepository(apiClient: ref.watch(apiClientProvider));
 });
 
-final newcomerIdentityProvider = FutureProvider<NewcomerIdentity>((ref) async {
-  final identity = await ref.watch(currentIdentityProvider.future);
-  return NewcomerIdentity(
-    externalUserId: identity.externalUserId,
-    session: identity.session,
-  );
-});
-
+/// Who sends a newcomer form: this installation and, when signed in, the
+/// member. `NewcomerActions` resolves it when the form is submitted.
 class NewcomerIdentity {
   const NewcomerIdentity({required this.externalUserId, required this.session});
 

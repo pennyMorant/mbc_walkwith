@@ -82,11 +82,6 @@ const platformPackages = [
 
 const presentationRepositoryReads = [
   {
-    file: "features/life/presentation/widgets/newcomer_welcome_sheet.dart",
-    provider: "newcomerRepositoryProvider",
-    reason: "one-shot newcomer welcome submission"
-  },
-  {
     file: "features/sermons/presentation/widgets/sermon_ai_question_sheet.dart",
     provider: "sermonAiRepositoryProvider",
     reason: "one-shot AI answer shown in the sheet"

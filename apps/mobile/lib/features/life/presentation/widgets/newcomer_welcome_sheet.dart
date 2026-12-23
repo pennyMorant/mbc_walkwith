@@ -8,7 +8,8 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
-import '../../data/newcomer_repository.dart';
+import '../../application/newcomer_actions.dart';
+import '../../domain/newcomer_form.dart';
 import '../life_action_error_message.dart';
 
 class NewcomerWelcomeSheet extends ConsumerStatefulWidget {
@@ -139,24 +140,13 @@ class _NewcomerWelcomeSheetState extends ConsumerState<NewcomerWelcomeSheet> {
     final l10n = AppLocalizations.of(context)!;
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final displayName = _nameController.text.trim();
-    final email = _emailController.text.trim();
-    final phone = _phoneController.text.trim();
-    final interest = _interestController.text.trim();
-
-    if (displayName.isEmpty) {
-      setState(() => _error = l10n.newcomerNameValidationError);
-      return;
-    }
-    if (email.isEmpty && phone.isEmpty) {
-      setState(() => _error = l10n.newcomerContactValidationError);
-      return;
-    }
-    if (email.isNotEmpty && !_looksLikeEmail(email)) {
-      setState(() => _error = l10n.newcomerEmailValidationError);
-      return;
-    }
-    final preferredLanguage = Localizations.localeOf(context).toLanguageTag();
+    final form = NewcomerForm(
+      displayName: _nameController.text,
+      email: _emailController.text,
+      phone: _phoneController.text,
+      interest: _interestController.text,
+      preferredLanguage: Localizations.localeOf(context).toLanguageTag(),
+    );
 
     setState(() {
       _isSubmitting = true;
@@ -164,22 +154,18 @@ class _NewcomerWelcomeSheetState extends ConsumerState<NewcomerWelcomeSheet> {
     });
     // The sheet can close while the identity resolves; ref is unusable then.
     final errorReporter = ref.read(appErrorReporterProvider);
-    final repository = ref.read(newcomerRepositoryProvider);
-    final identityFuture = ref.read(newcomerIdentityProvider.future);
+    final actions = ref.read(newcomerActionsProvider);
     try {
-      await repository.submitNewcomer(
-        identity: await identityFuture,
-        displayName: displayName,
-        preferredLanguage: preferredLanguage,
-        email: email.isEmpty ? null : email,
-        phone: phone.isEmpty ? null : phone,
-        interest: interest.isEmpty ? null : interest,
-      );
+      await actions.submit(form);
       if (mounted) {
         navigator.pop();
         messenger.showSnackBar(
           SnackBar(content: Text(l10n.newcomerSubmittedMessage)),
         );
+      }
+    } on NewcomerFormInvalid catch (invalid) {
+      if (mounted) {
+        setState(() => _error = _formProblemMessage(l10n, invalid.problem));
       }
     } catch (error, stack) {
       errorReporter.reportUnlessExpected(
@@ -203,6 +189,11 @@ class _NewcomerWelcomeSheetState extends ConsumerState<NewcomerWelcomeSheet> {
   }
 }
 
-bool _looksLikeEmail(String value) {
-  return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value);
-}
+String _formProblemMessage(
+  AppLocalizations l10n,
+  NewcomerFormProblem problem,
+) => switch (problem) {
+  NewcomerFormProblem.nameMissing => l10n.newcomerNameValidationError,
+  NewcomerFormProblem.emailInvalid => l10n.newcomerEmailValidationError,
+  NewcomerFormProblem.contactMissing => l10n.newcomerContactValidationError,
+};

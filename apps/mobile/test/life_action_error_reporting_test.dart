@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
+import 'package:mbc_walkwith/core/identity/current_identity.dart';
 import 'package:mbc_walkwith/features/life/data/care_repository.dart';
 import 'package:mbc_walkwith/features/life/data/course_repository.dart';
 import 'package:mbc_walkwith/features/life/data/group_repository.dart';
@@ -244,9 +245,8 @@ void main() {
         careRepositoryProvider.overrideWithValue(FakeCareRepository()),
         prayerRepositoryProvider.overrideWithValue(FakePrayerRepository()),
         newcomerRepositoryProvider.overrideWithValue(FakeNewcomerRepository()),
-        newcomerIdentityProvider.overrideWith(
-          (ref) async =>
-              const NewcomerIdentity(externalUserId: 'ext-1', session: null),
+        currentIdentityProvider.overrideWith(
+          (ref) async => const CurrentIdentity(externalUserId: 'ext-1'),
         ),
       ]);
       for (final (index, text) in fields.indexed) {

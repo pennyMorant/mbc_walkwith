@@ -35,11 +35,20 @@ Mobile App repository and surface：
 
 - `apps/mobile/lib/features/life/data/newcomer_repository.dart`
 - `apps/mobile/lib/features/life/data/dto/newcomer_submission_dto.dart`
+- `apps/mobile/lib/features/life/domain/newcomer_form.dart`
+- `apps/mobile/lib/features/life/application/newcomer_actions.dart`
 - `apps/mobile/lib/features/life/presentation/widgets/newcomer_welcome_sheet.dart`
 
 ## Rules
 
 - Public newcomer submission can include `externalUserId`, but it does not create a member account. App clients send the same `ext_` installation id in `X-External-User-Id`; a conflicting body value is rejected. A public submission must include that installation identity, an email, or a phone number so the record remains follow-up capable.
+- The App sheet submits through `NewcomerActions.submit`, which resolves the
+  current identity (after session restore) when it runs and checks the form
+  as `newcomerCreateRequestSchema` does (`NewcomerForm.problemFor`): a name,
+  a valid email when one is given, and the installation identity, an email or
+  a phone. The App always sends the installation identity, so email and phone
+  are optional; a form the backend would refuse throws `NewcomerFormInvalid`
+  with nothing sent.
 - Public submission responses use `newcomerSubmissionSchema`, not the Admin `newcomerProfileSchema`; App code must not receive contact details, interest, identity links, assignment fields, or conversion state.
 - The App types the submission `status` as `NewcomerStatus`; the wire value
   `new` maps to `NewcomerStatus.newProfile` because `new` is reserved in Dart.
