@@ -44,6 +44,8 @@ Rules:
   localized copy when that is null. Only the backend's error body, which
   always has a `code`, carries a message for members; `ApiError.message` of
   any other failure is HTTP client or web server developer text.
+  `userMessage` is also null for every `5xx`: the backend masks those as
+  `Internal server error.`, which tells the member nothing.
 - `AppConfig.resolve` owns the API base URL: debug builds fall back to
   `http://localhost:3020/v1`; release and profile builds require an https
   `API_BASE_URL` and throw `AppConfigException` at startup without one. They

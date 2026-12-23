@@ -28,13 +28,16 @@ class ApiError implements Exception {
   /// The backend's message for the member, or null when there is none to
   /// show. Only the backend's error body carries one, always with a [code].
   /// Without it (no connection, a timeout, a proxy or gateway page) the
-  /// message is the HTTP client's or the web server's developer text,
-  /// and screens show their own localized copy.
+  /// message is the HTTP client's or the web server's developer text. A
+  /// backend 5xx always says `Internal server error.`, which tells the member
+  /// nothing. In each of these cases screens show their own localized copy.
   String? get userMessage {
     final value = code;
+    final status = statusCode;
     if (value == null ||
         value == networkRequestFailedCode ||
         value == unexpectedResponseCode ||
+        (status != null && status >= 500) ||
         message.trim().isEmpty) {
       return null;
     }

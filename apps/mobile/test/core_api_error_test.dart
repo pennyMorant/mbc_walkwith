@@ -5,6 +5,14 @@ import 'package:mbc_walkwith/core/api/api_client_support.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/providers/provider_retry.dart';
+import 'package:mbc_walkwith/features/giving/presentation/giving_error_message.dart';
+import 'package:mbc_walkwith/features/life/presentation/life_action_error_message.dart';
+import 'package:mbc_walkwith/features/member_auth/presentation/member_auth_error_message.dart';
+import 'package:mbc_walkwith/features/mine/presentation/member_profile_error_message.dart';
+import 'package:mbc_walkwith/features/notifications/presentation/notification_error_message.dart';
+import 'package:mbc_walkwith/features/study/presentation/reading_plan_action_error_message.dart';
+import 'package:mbc_walkwith/l10n/app_localizations_en.dart';
+import 'package:mbc_walkwith/shared/utils/ai_error_messages.dart';
 
 void main() {
   test('ApiClient injects request id and accept language headers', () async {
@@ -241,6 +249,57 @@ void main() {
     expect(proxyPage.statusCode, 502);
     expect(proxyPage.userMessage, isNull);
     expect(proxyPage.retryable, isTrue);
+  });
+
+  test('a backend 5xx has no member message, so screens show their own '
+      'copy', () {
+    final serverFailure = apiErrorFromDioException(
+      DioException.badResponse(
+        statusCode: 503,
+        requestOptions: RequestOptions(path: '/v1/giving/checkout'),
+        response: Response(
+          requestOptions: RequestOptions(path: '/v1/giving/checkout'),
+          statusCode: 503,
+          data: const {
+            'error': {
+              'code': 'notification_provider_unavailable',
+              'category': 'external_dependency_failed',
+              'message': 'Internal server error.',
+              'retryable': true,
+            },
+          },
+        ),
+      ),
+    );
+    final l10n = AppLocalizationsEn();
+
+    expect(serverFailure.code, 'notification_provider_unavailable');
+    expect(serverFailure.userMessage, isNull);
+    for (final message in [
+      givingErrorMessage(serverFailure, fallback: 'screen copy'),
+      memberProfileErrorMessage(serverFailure, fallback: 'screen copy'),
+      memberAuthErrorMessage(serverFailure, fallback: 'screen copy'),
+      notificationErrorMessage(serverFailure, fallback: 'screen copy'),
+      lifeActionErrorMessage(serverFailure, fallback: 'screen copy'),
+    ]) {
+      expect(message, 'screen copy');
+    }
+    expect(
+      readingPlanActionErrorMessage(l10n, serverFailure),
+      l10n.readingPlanActionError,
+    );
+    expect(
+      aiUserFacingErrorMessage(
+        l10n,
+        const ApiError(
+          message: 'Internal server error.',
+          statusCode: 500,
+          code: 'internal_error',
+          category: 'internal_error',
+        ),
+      ),
+      l10n.aiStudyProviderFailed,
+    );
   });
 
   test('an answer without the backend error body is retried only for a '
