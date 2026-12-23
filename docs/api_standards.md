@@ -195,6 +195,7 @@ bad_request
 auth_required
 forbidden
 not_found
+route_not_found
 validation_failed
 rate_limited
 invalid_code

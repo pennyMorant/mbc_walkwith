@@ -19,8 +19,10 @@ Rules:
   reported and not retried.
 - Network and server errors are converted to `ApiError`. A request with no
   answer has code `network_request_failed` (retryable); an answer without the
-  backend's error body (a proxy page, a framework 404) has code
-  `unexpected_response`, retryable only for 408, 429 and 5xx.
+  backend's error body (a proxy or gateway page) has code
+  `unexpected_response`, retryable only for 408, 429 and 5xx. A path the
+  backend has no route for still gets its error body, with code
+  `route_not_found`.
 - Authenticated member calls use bearer token helpers.
 - A `401` on a request that carried a bearer token is reported on
   `ApiClient.rejectedAccessTokens`; the member session owner signs out when it

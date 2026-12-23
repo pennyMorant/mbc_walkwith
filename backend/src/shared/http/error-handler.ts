@@ -2,9 +2,35 @@ import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from
 import { ZodError } from "zod";
 
 import { isAppError, nextActionForStatus } from "./app-error.js";
+import { pathWithoutQuery } from "./request_logging.js";
 
 export function registerErrorHandler(app: FastifyInstance) {
   app.setErrorHandler(handleError);
+  app.setNotFoundHandler(handleRouteNotFound);
+}
+
+// A path no route matches gets the same error envelope as every other
+// failure, instead of Fastify's `{ message, error, statusCode }` body.
+function handleRouteNotFound(request: FastifyRequest, reply: FastifyReply) {
+  const requestId = request.id;
+  return reply.status(404).send({
+    error: {
+      code: "route_not_found",
+      category: "not_found",
+      sourceLayer: "surface",
+      message: "Endpoint not found.",
+      recoverable: false,
+      retryable: false,
+      evidence: {
+        requestId,
+        method: request.method,
+        path: pathWithoutQuery(request.url)
+      },
+      nextAction: "review_request",
+      details: {}
+    },
+    requestId
+  });
 }
 
 function handleError(
