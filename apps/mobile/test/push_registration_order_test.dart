@@ -32,6 +32,7 @@ void main() {
   Future<ProviderContainer> containerFor(
     _SessionNotifier Function() session, {
     Map<String, Object> preferences = const {},
+    _FakePlatformService? platform,
   }) async {
     SharedPreferences.setMockInitialValues({
       'push_notification_permission_requested_once': true,
@@ -46,7 +47,7 @@ void main() {
           _GrantedPermission(),
         ),
         pushNotificationPlatformServiceProvider.overrideWithValue(
-          _FakePlatformService(),
+          platform ?? _FakePlatformService(),
         ),
         pushNotificationRepositoryProvider.overrideWithValue(backend),
         memberSessionProvider.overrideWith(session),
@@ -150,6 +151,28 @@ void main() {
     expect(state.isRegistered, isFalse);
     expect(state.lastError, isNotNull);
   });
+
+  test('a registration that fails after an FCM token refresh lands in '
+      'lastError', () async {
+    final platform = _FakePlatformService();
+    final container = await containerFor(
+      () => _SessionNotifier(Future.value(_member)),
+      platform: platform,
+    );
+    await controller(container).start(_router());
+    expect(backend.registeredAs, 'member:member-token');
+    expect(container.read(pushNotificationsControllerProvider).lastError, null);
+
+    backend.failMemberUpsert = true;
+    // The Firebase service calls the handler without awaiting it.
+    unawaited(platform.onTokenRefresh!('refreshed-push-token'));
+    await _settle();
+
+    expect(
+      container.read(pushNotificationsControllerProvider).lastError,
+      isA<StateError>(),
+    );
+  });
 }
 
 Future<void> _settle() async {
@@ -218,6 +241,9 @@ class _GatedPushRepository extends PushNotificationRepository {
 }
 
 class _FakePlatformService implements PushNotificationPlatformService {
+  /// The handler the controller gave for FCM token refreshes.
+  PushNotificationTokenRefreshHandler? onTokenRefresh;
+
   @override
   bool get isReady => true;
 
@@ -226,6 +252,7 @@ class _FakePlatformService implements PushNotificationPlatformService {
     required PushNotificationRouteHandler onRoute,
     required PushNotificationTokenRefreshHandler onTokenRefresh,
   }) async {
+    this.onTokenRefresh = onTokenRefresh;
     return const PushNotificationPlatformStartResult(supported: true);
   }
 

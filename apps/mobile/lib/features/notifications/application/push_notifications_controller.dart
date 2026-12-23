@@ -81,7 +81,7 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
           ),
         );
       }
-      unawaited(_syncAfterSessionChange());
+      unawaited(_syncRecordingFailure());
     });
     ref.onDispose(() {
       final platformService = _platformServiceInstance;
@@ -115,8 +115,10 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     try {
       final startResult = await _platformService.start(
         onRoute: router.go,
+        // The platform service does not await this, so a failed upsert
+        // lands in state as it does for a session change.
         onTokenRefresh: (token) =>
-            _syncCurrentSession(pushTokenOverride: token),
+            _syncRecordingFailure(pushTokenOverride: token),
       );
       _pushReady = startResult.supported && _platformService.isReady;
       if (!startResult.supported) {
@@ -181,14 +183,19 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
 
   /// Registers again, for example after a locale change; failures go to state.
   Future<void> syncCurrentSession() async {
-    await _syncAfterSessionChange();
+    await _syncRecordingFailure();
   }
 
-  Future<void> _syncAfterSessionChange() async {
+  /// For callers that do not await the registration: a session change, a
+  /// locale change, or an FCM token refresh. A failure lands in
+  /// [PushNotificationsState.lastError] instead of being lost.
+  Future<void> _syncRecordingFailure({String? pushTokenOverride}) async {
     try {
-      await _syncCurrentSession();
+      await _syncCurrentSession(pushTokenOverride: pushTokenOverride);
     } catch (error) {
-      state = state.copyWith(lastError: error);
+      if (ref.mounted) {
+        state = state.copyWith(lastError: error);
+      }
     }
   }
 
