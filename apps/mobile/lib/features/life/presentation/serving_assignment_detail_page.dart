@@ -6,7 +6,6 @@ import '../../../app/app_routes.dart';
 import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
-import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
 import '../../../shared/widgets/app_button.dart';
@@ -22,6 +21,7 @@ import 'life_action_error_message.dart';
 import 'serving_presenters.dart';
 import 'widgets/life_dashboard_support_widgets.dart';
 import 'widgets/life_error_view.dart';
+import 'widgets/life_session_restore_error_view.dart';
 import 'widgets/serving_assignment_card.dart';
 
 class ServingAssignmentDetailPage extends ConsumerStatefulWidget {
@@ -46,10 +46,7 @@ class _ServingAssignmentDetailPageState
       appBar: SecondaryAppBar(title: '', onBack: () => _goBack(context)),
       body: memberAsync.when(
         loading: () => const AppLoadingState(),
-        // Session restore failed. Restoring again is the only retry: the
-        // assignment and check-in reads below wait on the same session.
-        error: (error, stackTrace) =>
-            LifeErrorView(onRetry: () => ref.invalidate(memberSessionProvider)),
+        error: (error, stackTrace) => const LifeSessionRestoreErrorView(),
         data: (member) {
           if (member == null) {
             return ListView(

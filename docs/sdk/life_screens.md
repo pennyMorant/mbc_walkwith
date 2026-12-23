@@ -12,9 +12,12 @@ show the outcome of actions. Repository, DTO and cache rules stay in the
   sheet, my registrations, group and course detail, subpage post feeds and
   group and course lists, the serving, care and member prayer sections, and the
   Mine reading plan card. Public prayer requests do not wait on the session
-  and only reload. My serving, serving detail, my groups and my courses show
-  the restore error themselves and retry by invalidating
-  `memberSessionProvider`. Serving detail reads its assignment from the
+  and only reload. My serving, serving detail, QR check-in, my groups and my
+  courses show the restore error with `LifeSessionRestoreErrorView`: its
+  retry calls `restoreSessionAgainIfFailed`, and it shows loading while that
+  restore runs (the current member keeps the old error until then), so a
+  second tap never starts the restore over. The Mine tab's sign-in card does
+  the same. Serving detail reads its assignment from the
   schedule list (there is no detail endpoint), so its retry reloads
   `servingAssignmentsProvider`, also when the list lacks the assignment.
   Pull to refresh on the Life tab and the groups, courses, serving and

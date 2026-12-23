@@ -8,6 +8,7 @@ import '../../../core/identity/member_session_repository.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/app_settings_repository.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_error_state.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_unread_count_badge.dart';
@@ -100,13 +101,15 @@ class MineTab extends ConsumerWidget {
               servingAsync: servingAsync,
               showParticipationChips: false,
             )
-          else if (memberSessionAsync.hasError)
+          // A retry restores the session again; it shows as restoring, and
+          // tapping again while it runs never starts it over.
+          else if (memberSessionAsync.hasError && !memberSessionAsync.isLoading)
             Card(
               child: AppErrorState(
                 title: l10n.memberSessionRestoreErrorTitle,
                 body: l10n.memberSessionRestoreErrorBody,
                 retryLabel: l10n.retryAction,
-                onRetry: () => ref.invalidate(memberSessionProvider),
+                onRetry: () => restoreSessionAgainIfFailed(ref),
               ),
             )
           else

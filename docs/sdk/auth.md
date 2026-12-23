@@ -99,8 +99,10 @@ Current user:
   right away instead of watching a provider (the sermon player loading the
   saved position) also awaits `restoreSessionForRefresh(ref)` first, since
   providers that `selectAsync` the session keep the old error until the new
-  restore answers. Member-only screens show the restore error and retry by
-  invalidating `memberSessionProvider`.
+  restore answers. Member-only screens show the restore error with a retry
+  that calls `restoreSessionAgainIfFailed(ref)`, and show loading while that
+  restore runs, so a second tap never starts it over; they never invalidate
+  `memberSessionProvider` themselves.
 - The session owner reports a failed restore. Code that reports its own
   failures and receives that failure through a provider that waits on the
   session does not report it again: `isFailedSessionRestore(ref, error)`

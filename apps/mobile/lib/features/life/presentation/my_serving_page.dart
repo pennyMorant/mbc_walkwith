@@ -1,11 +1,9 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/identity/current_member.dart';
-import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_loading_state.dart';
@@ -17,6 +15,7 @@ import '../domain/serving_assignment.dart';
 import '../domain/serving_availability.dart';
 import 'widgets/life_dashboard_support_widgets.dart';
 import 'widgets/life_error_view.dart';
+import 'widgets/life_session_restore_error_view.dart';
 import 'widgets/serving_assignment_section.dart';
 import 'widgets/serving_availability_card.dart';
 import 'widgets/serving_availability_sheet.dart';
@@ -38,11 +37,7 @@ class MyServingPage extends ConsumerWidget {
         ),
         body: memberAsync.when(
           loading: () => const AppLoadingState(),
-          // Session restore failed. Restoring again is the only retry: the
-          // schedule and availability reads wait on the same session.
-          error: (error, stackTrace) => LifeErrorView(
-            onRetry: () => ref.invalidate(memberSessionProvider),
-          ),
+          error: (error, stackTrace) => const LifeSessionRestoreErrorView(),
           data: (member) => member == null
               ? const LifeMemberSignInCard()
               : Column(

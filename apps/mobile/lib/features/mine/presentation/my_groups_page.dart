@@ -1,11 +1,9 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/identity/current_member.dart';
-import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
@@ -14,6 +12,7 @@ import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../life/data/group_repository.dart';
 import '../../life/domain/ministry_group.dart';
 import '../../life/presentation/widgets/life_error_view.dart';
+import '../../life/presentation/widgets/life_session_restore_error_view.dart';
 import '../../life/presentation/widgets/ministry_group_card.dart';
 
 class MyGroupsPage extends ConsumerWidget {
@@ -32,10 +31,7 @@ class MyGroupsPage extends ConsumerWidget {
       ),
       body: memberAsync.when(
         loading: () => const AppLoadingState(),
-        // Session restore failed. Restoring again is the only retry: the
-        // group list waits on the same session.
-        error: (error, stackTrace) =>
-            LifeErrorView(onRetry: () => ref.invalidate(memberSessionProvider)),
+        error: (error, stackTrace) => const LifeSessionRestoreErrorView(),
         data: (member) => member == null
             ? _GuestGroupsView(
                 onSignIn: () =>
