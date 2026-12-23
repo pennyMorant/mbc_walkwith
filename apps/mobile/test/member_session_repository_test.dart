@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
+import 'package:mbc_walkwith/core/identity/current_member.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/session_store.dart';
 
@@ -224,6 +226,36 @@ void main() {
     },
   );
 
+  test('an unreadable stored session starts the App as a guest', () async {
+    final sessionStore = _UnreadableSessionStore()
+      ..accessToken = 'member-token'
+      ..memberProfileJson = jsonEncode(_memberJson);
+    final dio = _MemberSessionDio.success();
+    final apiClient = ApiClient(config: _normalConfig, dio: dio.instance);
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(apiClient),
+        appErrorReporterProvider.overrideWithValue(reporter),
+        memberSessionRepositoryProvider.overrideWithValue(
+          MemberSessionRepository(
+            apiClient: apiClient,
+            sessionStore: sessionStore,
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    expect(await container.read(memberSessionProvider.future), isNull);
+    expect(await container.read(currentMemberProvider.future), isNull);
+    expect(sessionStore.accessToken, isNull);
+    expect(sessionStore.memberProfileJson, isNull);
+    expect(reporter.recentReports, hasLength(1));
+    expect(reporter.recentReports.single.errorType, 'StoredSessionUnreadable');
+    expect(dio.requestCount, 0);
+  });
+
   test('exchanges a Firebase token for the canonical member session', () async {
     final sessionStore = _FakeSessionStore();
     final dio = _MemberSessionDio.firebaseSession();
@@ -437,4 +469,13 @@ Future<void> _waitUntil(bool Function() done) async {
     await Future<void>.delayed(const Duration(milliseconds: 1));
   }
   expect(done(), isTrue);
+}
+
+/// Secure storage that cannot decrypt what it holds, as after a device
+/// restore from a backup.
+class _UnreadableSessionStore extends _FakeSessionStore {
+  @override
+  Future<String?> readAccessToken() async {
+    throw StateError('The stored key cannot be decrypted.');
+  }
 }

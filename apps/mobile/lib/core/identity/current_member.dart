@@ -9,7 +9,9 @@ import 'member_session_notifier.dart';
 /// It resolves only once the stored session has been restored, so a member
 /// is never fetched for as a guest while startup is still reading the
 /// session, and a guest is fetched for once rather than again when restore
-/// finishes. A failed restore is an error here, not a guest.
+/// finishes. A stored session that secure storage cannot read becomes a guest
+/// in the session owner; any other failed restore is an error here, never a
+/// silent guest.
 ///
 /// It changes only when the access token or the member changes: sign-in,
 /// sign-out, switching accounts, or the backend ending the session. Profile

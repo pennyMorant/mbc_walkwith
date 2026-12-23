@@ -237,6 +237,9 @@ Widget _lifeDetailPresentationApp({
 
   return ProviderScope(
     overrides: [
+      // A guest: widget tests cannot read secure storage, so the session
+      // would never finish restoring.
+      memberSessionOverride(null),
       lifeRepositoryProvider.overrideWithValue(_SingleLifePostRepository(post)),
       lifePostDetailPresentationModeProvider.overrideWithValue(mode),
     ],

@@ -217,3 +217,16 @@ bool _requiredBool(Map<String, Object?> json, String key) {
   }
   throw FormatException('Member preference is missing: $key');
 }
+
+/// Secure storage could not read the stored session, for example because a
+/// device restored from a backup cannot decrypt it. The repository has
+/// cleared the stored session, so the App can continue as a guest and the
+/// member signs in again.
+class StoredSessionUnreadable implements Exception {
+  const StoredSessionUnreadable(this.cause);
+
+  final Object cause;
+
+  @override
+  String toString() => 'StoredSessionUnreadable: ${cause.runtimeType}';
+}

@@ -124,8 +124,19 @@ class MemberSessionRepository {
       return (session: debugSession, verified: true);
     }
 
-    final accessToken = await sessionStore.readAccessToken();
-    final rawProfile = await sessionStore.readMemberProfileJson();
+    final String? accessToken;
+    final String? rawProfile;
+    try {
+      accessToken = await sessionStore.readAccessToken();
+      rawProfile = await sessionStore.readMemberProfileJson();
+    } catch (error, stack) {
+      try {
+        await sessionStore.clearSession();
+      } catch (_) {
+        // Clearing is best effort; the next start reads and clears again.
+      }
+      Error.throwWithStackTrace(StoredSessionUnreadable(error), stack);
+    }
     if (accessToken == null) {
       if (rawProfile != null) {
         await sessionStore.clearMemberProfileJson();

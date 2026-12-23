@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_client.dart';
+import '../diagnostics/app_error_reporter.dart';
 import 'member_session_repository.dart';
 
 /// The signed-in member session for the whole App, or `null` for guests.
@@ -27,7 +28,17 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
         .listen((token) => unawaited(expireRejectedSession(token)));
     ref.onDispose(rejectedTokens.cancel);
     final repository = ref.watch(memberSessionRepositoryProvider);
-    final restored = await repository.restoreSession();
+    final ({MemberSession? session, bool verified}) restored;
+    try {
+      restored = await repository.restoreSession();
+    } on StoredSessionUnreadable catch (error, stack) {
+      // Guests are first-class: an unreadable stored session starts the App
+      // as a guest instead of failing every screen that needs an identity.
+      ref
+          .read(appErrorReporterProvider)
+          .report(error, stack, context: 'restoring the stored member session');
+      return null;
+    }
     final session = restored.session;
     if (session != null && !restored.verified) {
       unawaited(_verifyRestored(repository, session));
