@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/features/giving/application/giving_confirmation_polling.dart';
 import 'package:mbc_walkwith/features/giving/data/giving_repository.dart';
 import 'package:mbc_walkwith/features/giving/domain/giving_checkout_return.dart';
 import 'package:mbc_walkwith/features/giving/domain/giving_record.dart';
@@ -38,17 +39,30 @@ void main() {
     expect(repository.overviewFetchCount, greaterThan(initialFetchCount));
   });
 
-  testWidgets('finishes confirmation polling before clearing the route value', (
-    tester,
-  ) async {
+  testWidgets('clears the route value at once and keeps polling for the gift '
+      'after the giving page closes', (tester) async {
     final repository = _HistoryGivingRepository();
+    final container = ProviderContainer.test(
+      overrides: [
+        memberSessionOverride(_memberSession),
+        givingRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    // The member opened Checkout for this gift.
+    container
+        .read(givingConfirmationPollingProvider.notifier)
+        .checkoutOpened('giving-pending-1');
     var handledCount = 0;
 
     await tester.pumpWidget(
-      _historyApp(
-        repository: repository,
-        checkoutReturn: GivingCheckoutReturn.finished,
-        onHandled: () => handledCount += 1,
+      UncontrolledProviderScope(
+        container: container,
+        child: _localizedApp(
+          GivingHistoryPage(
+            checkoutReturn: GivingCheckoutReturn.finished,
+            onCheckoutReturnHandled: () => handledCount += 1,
+          ),
+        ),
       ),
     );
     await tester.pump();
@@ -59,32 +73,26 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(handledCount, 0);
-
-    await tester.pump(const Duration(seconds: 30));
     expect(handledCount, 1);
 
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
-
-  testWidgets('cancels confirmation polling when giving history is disposed', (
-    tester,
-  ) async {
-    final repository = _HistoryGivingRepository();
-    var handledCount = 0;
-
+    // The member leaves the giving page before the webhook confirms the gift.
     await tester.pumpWidget(
-      _historyApp(
-        repository: repository,
-        checkoutReturn: GivingCheckoutReturn.finished,
-        onHandled: () => handledCount += 1,
+      UncontrolledProviderScope(
+        container: container,
+        child: _localizedApp(const SizedBox.shrink()),
       ),
     );
-    await tester.pump();
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(seconds: 30));
+    final fetchesAfterLeaving = repository.overviewFetchCount;
+    await tester.pump(const Duration(seconds: 5));
+    expect(repository.overviewFetchCount, fetchesAfterLeaving + 1);
 
-    expect(handledCount, 0);
+    repository.status = GivingTransactionStatus.succeeded;
+    await tester.pump(const Duration(seconds: 10));
+    expect(repository.overviewFetchCount, fetchesAfterLeaving + 2);
+    expect(container.read(givingConfirmationPollingProvider), isNull);
+
+    await tester.pump(const Duration(seconds: 60));
+    expect(repository.overviewFetchCount, fetchesAfterLeaving + 2);
   });
 }
 
@@ -98,11 +106,8 @@ Widget _historyApp({
       memberSessionOverride(_memberSession),
       givingRepositoryProvider.overrideWithValue(repository),
     ],
-    child: MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      theme: AppTheme.build(null, Brightness.light),
-      home: GivingHistoryPage(
+    child: _localizedApp(
+      GivingHistoryPage(
         checkoutReturn: checkoutReturn,
         onCheckoutReturnHandled: onHandled,
       ),
@@ -110,21 +115,40 @@ Widget _historyApp({
   );
 }
 
+Widget _localizedApp(Widget home) {
+  return MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    theme: AppTheme.build(null, Brightness.light),
+    home: home,
+  );
+}
+
 class _HistoryGivingRepository implements GivingRepository {
   int overviewFetchCount = 0;
+  GivingTransactionStatus status = GivingTransactionStatus.pending;
 
   @override
   Future<GivingOverview> fetchMemberOverview(MemberSession session) async {
     overviewFetchCount += 1;
-    return const GivingOverview(
-      transactions: [],
-      summary: GivingSummary(
+    return GivingOverview(
+      transactions: [
+        GivingTransaction(
+          id: 'giving-pending-1',
+          amountCents: 2500,
+          currency: 'USD',
+          category: 'offering',
+          status: status,
+          givenAt: DateTime.utc(2026, 5, 10),
+        ),
+      ],
+      summary: const GivingSummary(
         year: 2026,
         totalAmountCents: 0,
         transactionCount: 0,
         currency: 'USD',
       ),
-      statements: [],
+      statements: const [],
     );
   }
 

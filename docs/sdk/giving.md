@@ -8,7 +8,8 @@ This document covers giving, funds, transaction history, annual statements, PDF 
 - Repository: `apps/mobile/lib/features/giving/data/giving_repository.dart`
 - Checkout action: `apps/mobile/lib/features/giving/application/giving_checkout_actions.dart`
   (creates the Checkout session, opens it, refreshes history only when it
-  opened)
+  opened, and hands the Checkout return to confirmation polling)
+- Confirmation polling: `apps/mobile/lib/features/giving/application/giving_confirmation_polling.dart`
 - Statement export action: `apps/mobile/lib/features/giving/application/giving_statement_actions.dart`
   (fetches the export, and saves or shares its PDF)
 - Checkout card: `apps/mobile/lib/features/giving/presentation/widgets/giving_checkout_card.dart`
@@ -92,9 +93,16 @@ This document covers giving, funds, transaction history, annual statements, PDF 
   rounding and must stay within the shared request range of USD 1.00 through
   USD 100,000.00.
 - The `checkout=success` deep link means the hosted Checkout flow finished, not
-  that the gift is confirmed. The App clears the one-time route value, refreshes
-  canonical history, polls briefly for webhook confirmation, and cancels those
-  timers when the page is disposed.
+  that the gift is confirmed. The history page shows the return, hands it to
+  `GivingCheckoutActions.handleCheckoutReturn`, and clears the one-time route
+  value at once. `GivingConfirmationPolling` (application layer, kept for the
+  App session) owns the refresh rules: opening Checkout records the session's
+  `transactionId`; any return refreshes canonical history; a finished return
+  then reads the overview again 5, 15 and 30 seconds later and stops as soon
+  as that transaction is no longer pending, the member is signed out, or the
+  three reads ran out. Leaving the page does not stop it; opening another
+  Checkout does. Without a recorded transaction (the App restarted while
+  Checkout was open) it stops once no gift is pending.
 - The transaction overview and statement list are independent authenticated
   reads and may run concurrently; either request failing keeps the overview in
   an error state.

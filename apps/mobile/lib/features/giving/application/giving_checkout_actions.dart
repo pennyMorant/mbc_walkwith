@@ -5,7 +5,9 @@ import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../core/platform/external_link_service.dart';
 import '../data/giving_repository.dart';
+import '../domain/giving_checkout_return.dart';
 import '../domain/giving_record.dart';
+import 'giving_confirmation_polling.dart';
 
 final givingCheckoutActionsProvider = Provider<GivingCheckoutActions>(
   (ref) => GivingCheckoutActions(ref),
@@ -14,7 +16,9 @@ final givingCheckoutActionsProvider = Provider<GivingCheckoutActions>(
 /// Starts a donation through the backend-created Stripe Checkout session.
 ///
 /// The App never treats opening Checkout as a completed gift: the giving
-/// overview is refreshed so history reflects whatever the webhook confirms.
+/// overview is refreshed so history reflects whatever the webhook confirms,
+/// and after a finished Checkout [GivingConfirmationPolling] waits for the
+/// gift's confirmation.
 class GivingCheckoutActions {
   const GivingCheckoutActions(this._ref);
 
@@ -60,8 +64,22 @@ class GivingCheckoutActions {
         .read(externalLinkServiceProvider)
         .openExternalUrl(checkout.checkoutUrl);
     if (opened) {
+      _ref
+          .read(givingConfirmationPollingProvider.notifier)
+          .checkoutOpened(checkout.transactionId);
       _ref.invalidate(memberGivingOverviewProvider);
     }
     return opened;
+  }
+
+  /// The member came back from Checkout through the App link. The overview
+  /// is refreshed; a finished Checkout is polled until the backend confirms
+  /// the gift, whether or not the giving page stays open.
+  void handleCheckoutReturn(GivingCheckoutReturn checkoutReturn) {
+    _ref
+        .read(givingConfirmationPollingProvider.notifier)
+        .checkoutReturned(
+          finished: checkoutReturn == GivingCheckoutReturn.finished,
+        );
   }
 }

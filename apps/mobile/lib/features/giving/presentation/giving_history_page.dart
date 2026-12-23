@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +7,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_message_card.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
+import '../application/giving_checkout_actions.dart';
 import '../data/giving_repository.dart';
 import '../domain/giving_checkout_return.dart';
 import 'widgets/giving_checkout_card.dart';
@@ -30,13 +29,12 @@ class GivingHistoryPage extends ConsumerStatefulWidget {
 }
 
 class _GivingHistoryPageState extends ConsumerState<GivingHistoryPage> {
-  final List<Timer> _confirmationTimers = [];
   GivingCheckoutReturn? _handledCheckoutReturn;
 
   @override
   void initState() {
     super.initState();
-    _scheduleCheckoutReturn(widget.checkoutReturn);
+    _handleCheckoutReturn(widget.checkoutReturn);
   }
 
   @override
@@ -45,16 +43,13 @@ class _GivingHistoryPageState extends ConsumerState<GivingHistoryPage> {
     if (widget.checkoutReturn == null) {
       _handledCheckoutReturn = null;
     }
-    _scheduleCheckoutReturn(widget.checkoutReturn);
+    _handleCheckoutReturn(widget.checkoutReturn);
   }
 
-  @override
-  void dispose() {
-    _cancelConfirmationTimers();
-    super.dispose();
-  }
-
-  void _scheduleCheckoutReturn(GivingCheckoutReturn? checkoutReturn) {
+  /// Tells the member how Checkout ended and hands the return to the
+  /// checkout actions, which keep polling for confirmation after this page
+  /// closes; the one-time route value is then cleared.
+  void _handleCheckoutReturn(GivingCheckoutReturn? checkoutReturn) {
     if (checkoutReturn == null || checkoutReturn == _handledCheckoutReturn) {
       return;
     }
@@ -64,55 +59,16 @@ class _GivingHistoryPageState extends ConsumerState<GivingHistoryPage> {
         return;
       }
       final l10n = AppLocalizations.of(context)!;
-      final isFinished = checkoutReturn == GivingCheckoutReturn.finished;
-      final message = isFinished
+      final message = checkoutReturn == GivingCheckoutReturn.finished
           ? l10n.givingCheckoutReturnSuccess
           : l10n.givingCheckoutReturnCancel;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
-      _refreshGivingAfterCheckout(
-        isFinished,
-        onComplete: widget.onCheckoutReturnHandled,
-      );
+      ref
+          .read(givingCheckoutActionsProvider)
+          .handleCheckoutReturn(checkoutReturn);
+      widget.onCheckoutReturnHandled?.call();
     });
-  }
-
-  void _refreshGivingAfterCheckout(
-    bool pollForConfirmation, {
-    VoidCallback? onComplete,
-  }) {
-    _cancelConfirmationTimers();
-    ref.invalidate(memberGivingOverviewProvider);
-    if (!pollForConfirmation) {
-      onComplete?.call();
-      return;
-    }
-    const delays = [
-      Duration(seconds: 5),
-      Duration(seconds: 15),
-      Duration(seconds: 30),
-    ];
-    for (var index = 0; index < delays.length; index += 1) {
-      final isLastPoll = index == delays.length - 1;
-      late final Timer timer;
-      timer = Timer(delays[index], () {
-        _confirmationTimers.remove(timer);
-        if (mounted) {
-          ref.invalidate(memberGivingOverviewProvider);
-          if (isLastPoll) {
-            onComplete?.call();
-          }
-        }
-      });
-      _confirmationTimers.add(timer);
-    }
-  }
-
-  void _cancelConfirmationTimers() {
-    for (final timer in _confirmationTimers) {
-      timer.cancel();
-    }
-    _confirmationTimers.clear();
   }
 
   @override
