@@ -73,7 +73,9 @@ Rules:
   short code, writes `myCheckedInAt`, and sets `myCheckInMethod` to `onsite_qr`.
 - Direct self check-in routes are not the primary App UI flow for onsite events.
 - Checked-in registrations cannot be edited by members.
-- Capacity and deadline enforcement belongs on the backend.
+- Capacity and deadline enforcement belongs on the backend. A registration
+  change or check-in it refuses with `nextAction: refresh` reloads the post's
+  projections (`LifePostActions`), so remaining spots stay current.
 - Detail fetches must treat backend 404, `event_not_found`, or `life_post_not_found` as authoritative: delete local cached detail and return empty rather than exposing stale hidden or archived content.
 - Network-only detail failures may fall back to cached content after local visibility checks.
 - Persistent SQLite life cache stores content only and never stores
@@ -228,7 +230,9 @@ Rules:
   ones with `reportUnlessExpected`, reading the reporter before the first
   `await` (`errors.md`). Screens read every provider an action needs before
   the first `await`, so a scan or form already sent is delivered when the
-  screen closes meanwhile.
+  screen closes meanwhile. A sheet shows its result inside itself: the post
+  detail sheet has its own `ScaffoldMessenger`, and form sheets show a
+  failure inline; a SnackBar on the page would sit under the sheet.
 
 ## Admin Life SDK
 

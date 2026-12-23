@@ -37,20 +37,32 @@ class LifePostDetailSheet extends ConsumerWidget {
         final postAsync = ref.watch(lifePostByIdProvider(postId));
         void retry() =>
             retryAfterSessionError(ref, lifePostByIdProvider(postId));
-        return postAsync.when(
-          loading: () => const _SheetStateContainer(child: LifeLoadingView()),
-          error: (error, stackTrace) =>
-              _SheetStateContainer(child: LifeErrorView(onRetry: retry)),
-          data: (post) {
-            if (post == null) {
-              return _SheetStateContainer(child: LifeErrorView(onRetry: retry));
-            }
-            return LifePostDetailContent(
-              post: post,
-              scrollController: scrollController,
-              bottomPadding: 24,
-            );
-          },
+        // The sheet covers the page's Scaffold, so the messages of actions
+        // started in the sheet (a registration result, a link that did not
+        // open) show on the sheet's own Scaffold, where the member sees them.
+        return ScaffoldMessenger(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            resizeToAvoidBottomInset: false,
+            body: postAsync.when(
+              loading: () =>
+                  const _SheetStateContainer(child: LifeLoadingView()),
+              error: (error, stackTrace) =>
+                  _SheetStateContainer(child: LifeErrorView(onRetry: retry)),
+              data: (post) {
+                if (post == null) {
+                  return _SheetStateContainer(
+                    child: LifeErrorView(onRetry: retry),
+                  );
+                }
+                return LifePostDetailContent(
+                  post: post,
+                  scrollController: scrollController,
+                  bottomPadding: 24,
+                );
+              },
+            ),
+          ),
         );
       },
     );

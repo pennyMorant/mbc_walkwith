@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/api_error.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../data/life_repository.dart';
@@ -12,7 +13,11 @@ final lifePostActionsProvider = Provider<LifePostActions>(
 /// Member intents on a Life post. Each action resolves the signed-in member
 /// when it runs (after session restore; [MemberSignInRequired] for a guest),
 /// sends the request and then refreshes every visible projection of the
-/// post, even if the screen that started it has already closed.
+/// post, even if the screen that started it has already closed. A
+/// registration change the backend refuses with `nextAction: refresh`
+/// (registration full or closed, a registration changed by a leader) also
+/// refreshes them, so the remaining spots and the member's status shown next
+/// to the message are the backend's.
 class LifePostActions {
   const LifePostActions(this._ref);
 
@@ -31,7 +36,8 @@ class LifePostActions {
     required int partySize,
     String? note,
   }) {
-    return _asMember(
+    return _changeRegistration(
+      postId,
       (session) => _repository.registerForEvent(
         postId,
         session,
@@ -46,7 +52,8 @@ class LifePostActions {
     required int partySize,
     String? note,
   }) {
-    return _asMember(
+    return _changeRegistration(
+      postId,
       (session) => _repository.updateEventRegistration(
         postId,
         session,
@@ -57,13 +64,17 @@ class LifePostActions {
   }
 
   Future<LifePost> cancelEventRegistration(String postId) {
-    return _asMember(
+    return _changeRegistration(
+      postId,
       (session) => _repository.cancelEventRegistration(postId, session),
     );
   }
 
+  /// Only the backend knows which event a scanned code is for, so a refused
+  /// scan refreshes every open post detail.
   Future<LifePost> checkInWithCode(String code) {
-    return _asMember(
+    return _changeRegistration(
+      null,
       (session) => _repository.checkInEventRegistrationWithCode(code, session),
     );
   }
@@ -76,6 +87,23 @@ class LifePostActions {
     _ref.invalidate(latestLifeBulletinProvider);
     if (postId != null) {
       _ref.invalidate(lifePostByIdProvider(postId));
+    }
+  }
+
+  Future<LifePost> _changeRegistration(
+    String? postId,
+    Future<LifePost> Function(MemberSession session) request,
+  ) async {
+    try {
+      return await _asMember(request);
+    } on ApiError catch (error) {
+      if (error.nextAction == 'refresh') {
+        refreshProjections(postId: postId);
+        if (postId == null) {
+          _ref.invalidate(lifePostByIdProvider);
+        }
+      }
+      rethrow;
     }
   }
 

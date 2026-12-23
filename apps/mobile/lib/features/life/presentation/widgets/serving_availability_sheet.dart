@@ -38,7 +38,7 @@ class _ServingAvailabilitySheetState
   late DateTime _endsAt;
   final _noteController = TextEditingController();
   ServingAvailabilityStatus _status = ServingAvailabilityStatus.available;
-  String? _validationError;
+  String? _error;
   bool _isSubmitting = false;
 
   @override
@@ -120,10 +120,10 @@ class _ServingAvailabilitySheetState
             maxLength: 500,
             enabled: !_isSubmitting,
           ),
-          if (_validationError != null) ...[
+          if (_error != null) ...[
             const SizedBox(height: 8),
             Text(
-              _validationError!,
+              _error!,
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: colorScheme.error),
             ),
@@ -156,7 +156,7 @@ class _ServingAvailabilitySheetState
       } else {
         _endsAt = value;
       }
-      _validationError = null;
+      _error = null;
     });
   }
 
@@ -167,12 +167,12 @@ class _ServingAvailabilitySheetState
     final l10n = AppLocalizations.of(context)!;
     if (!_endsAt.isAfter(_startsAt)) {
       setState(() {
-        _validationError = l10n.servingAvailabilityInvalidRange;
+        _error = l10n.servingAvailabilityInvalidRange;
       });
       return;
     }
     setState(() {
-      _validationError = null;
+      _error = null;
       _isSubmitting = true;
     });
     final errorReporter = ref.read(appErrorReporterProvider);
@@ -197,19 +197,15 @@ class _ServingAvailabilitySheetState
         context: 'adding serving availability',
       );
       if (mounted) {
-        setState(() => _isSubmitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              lifeActionErrorMessage(
-                error,
-                fallback: AppLocalizations.of(context)!.lifeActionError,
-                signInRequired: AppLocalizations.of(context)!
-                    .servingSignInRequired,
-              ),
-            ),
-          ),
-        );
+        // Shown in the sheet: a SnackBar would sit on the page under it.
+        setState(() {
+          _isSubmitting = false;
+          _error = lifeActionErrorMessage(
+            error,
+            fallback: l10n.lifeActionError,
+            signInRequired: l10n.servingSignInRequired,
+          );
+        });
       }
     }
   }
