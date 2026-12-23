@@ -317,6 +317,10 @@ For list responses:
 }
 ```
 
+`category` is one of the closed `apiErrorCategories` in
+`packages/api_contracts/src/envelope.ts`; see
+[core/error_model.md](core/error_model.md#2-categories).
+
 Common error codes are stable product contracts, not temporary messages. Shared
 rules live in [api_standards.md](api_standards.md). Important examples:
 

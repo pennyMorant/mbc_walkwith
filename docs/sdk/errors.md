@@ -145,8 +145,12 @@ Mobile maps backend failures to `ApiError`:
 
 - `message` is safe display text.
 - `code` is the stable backend error code.
-- `category` is the high-level recovery category. The values and their HTTP
+- `category` is the high-level recovery category. The backend sends only
+  `apiErrorCategories` from `packages/api_contracts/src/envelope.ts`; the
+  envelope schema rejects any other value. The values and their HTTP
   statuses are listed in [Error Model](../core/error_model.md#2-categories).
+  `ApiError.category` stays a string because the App also sets its own
+  `network` category.
   A server fault, including stored data that fails its schema, is
   `internal_error` (500) with the message `Internal server error.` and empty
   `details`; `validation_failed` (400) is always the request's own input.

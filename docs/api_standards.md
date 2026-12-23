@@ -227,8 +227,10 @@ Rules:
 - `category` classifies the failure, for example `validation_error`,
   `authentication_required`, `permission_denied`, `not_found`,
   `state_conflict`, `rate_limited`, `external_dependency_failed`,
-  `configuration_missing`, or `internal_error`. The full list is in
-  [core/error_model.md](core/error_model.md#2-categories).
+  `configuration_missing`, or `internal_error`. The values are the closed
+  `apiErrorCategories` in `packages/api_contracts/src/envelope.ts`, described
+  in [core/error_model.md](core/error_model.md#2-categories). Features add
+  stable codes, not categories.
 - `sourceLayer` identifies the owner layer: `surface`, `feature`, `domain`,
   `capability`, `repository`, `external`, or `unknown`.
 - `recoverable`, `retryable`, and `nextAction` must be preserved by SDK and UI

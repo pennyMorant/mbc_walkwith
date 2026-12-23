@@ -30,33 +30,46 @@ processing runs locally and uploads reviewed packages to the backend.
 
 ## 2. Categories
 
-`apiErrorSchema` 只要求 `category` 是字符串；本节是取值约定。App 的
-`ApiError` 和 admin Web 的 `ApiRequestError` 用 `isNotFound`、
+`category` 的取值是契约 `packages/api_contracts/src/envelope.ts` 的
+`apiErrorCategories`：`apiErrorSchema` 拒绝其他值，`AppErrorOptions.category`
+（必填）和错误处理器用同一个类型，新类别在 typecheck 时失败。新增类别要先改
+契约和本节。
+
+App 的 `ApiError` 和 admin Web 的 `ApiRequestError` 用 `isNotFound`、
 `isAuthenticationRequired`、`isPermissionDenied`、`isValidationFailure`、
 `isStateConflict`、`isConfigurationMissing`、`isCapabilityFailure`（admin Web
-另有 `isRateLimited`）读取下面的通用类别；类别不在其中时按 HTTP 状态判断。
+另有 `isRateLimited`）读取下面的通用类别。前五个和 `isRateLimited` 也认
+对应的 HTTP 状态（404、401、403、400、409、429），所以 409 的
+`validation_error` 同时是 `isValidationFailure` 和 `isStateConflict`。
 
 后端发出的通用类别：
 
 | category | HTTP | 例子 |
 | --- | --- | --- |
-| `validation_error` | 400 | `validation_failed`（请求校验）、`bad_request`、功能输入错误 |
+| `validation_error` | 400，少数 409、413、415 | `validation_failed`（请求校验）、`bad_request`、功能输入错误；`serving_time_range_invalid`（409）、`media_image_too_large`（413）、`media_image_unsupported_type`（415） |
 | `authentication_required` | 401 | `auth_required`、`admin_session_invalid`、`member_session_invalid` |
-| `permission_denied` | 403 | `forbidden`、`admin_permission_denied` |
+| `permission_denied` | 403 | `forbidden`、`admin_permission_denied`、`reading_plan_permission_denied` |
 | `not_found` | 404 | `route_not_found`、`member_not_found`、`statement_not_ready` |
-| `state_conflict` | 409，少数 400 | `event_capacity_full`、`job_cancel_invalid_state` |
-| `rate_limited` | 429 | `admin_auth_rate_limit_exceeded`、`anonymous_write_rate_limit_exceeded`、`ai_rate_limited` |
-| `external_dependency_failed` | 502、503 | 支付、邮件、推送、对象存储 provider 失败 |
+| `state_conflict` | 409，少数 400 | `event_capacity_full`、`job_cancel_invalid_state`、`content_localization_source_changed`、`group_attendance_invalid` |
+| `rate_limited` | 429 | `admin_auth_rate_limit_exceeded`、`member_auth_rate_limit_exceeded`、`anonymous_write_rate_limit_exceeded`、`ai_rate_limited` |
+| `external_dependency_failed` | 502、503 | 支付、邮件、推送、对象存储 provider 失败（`object_upload_failed`）；看板依赖的服务失败（`analytics_build_failed`） |
 | `configuration_missing` | 503 | provider 未配置，例如 `member_email_verification_unavailable` |
-| `internal_error` | 500 | `internal_error`：未处理的异常 |
-| `request_failed` | 其他 4xx | 后端兜底，例如 Fastify 的 413、415 |
+| `internal_error` | 500 | `internal_error`：未处理的异常；`checkout_session_failed`：待处理捐献交易写入失败 |
+| `request_failed` | 其他 4xx | 后端兜底，例如 Fastify 自身的 413、415 |
+
+409 的输入错误按含义分：请求本身要改（结束时间早于开始时间、缺少更正原因、
+引用无效、超出课程课时）是 `validation_error`；当前状态不允许（所选资料已不
+存在、成员不是活跃小组成员）是 `state_conflict`。
 
 功能用稳定的 `code` 扩展，而不是新类别，例如 `event_capacity_full`
-属于 `state_conflict`。AI capability 有自己的子类别：
-`provider_disabled`、`provider_misconfigured`、`provider_request_failed`、
+属于 `state_conflict`。AI capability 有自己的子类别，也在
+`apiErrorCategories` 中：`provider_disabled`、`provider_misconfigured`
+（503，`sourceLayer: capability`）、`provider_request_failed`、
 `provider_timeout`、`provider_network_failed`、`provider_response_invalid`
-（`sourceLayer` 为 `capability`，客户端按 `isCapabilityFailure` 处理）和
-`ai_budget`（429，token 额度用完）。
+（502、504，`sourceLayer: external`）和 `ai_budget`（429，token 额度用完，
+`sourceLayer: capability`）。客户端的 `isCapabilityFailure` 认
+`sourceLayer: capability` 或 `external_dependency_failed`，不认
+`sourceLayer: external` 的四个 provider 类别；provider 未配置由 `code` 判断。
 
 不是 `AppError` 的错误（Fastify 自身的请求错误、未处理的异常）由
 `backend/src/shared/http/error-handler.ts` 按状态码给出 code 和类别：
@@ -73,17 +86,8 @@ App 自己生成的类别（后端从不发出）：没有后端错误体时，
 - `request_failed`：`unexpected_response` 且为其他状态，不重试。与后端兜底
   同名，含义相同：请求失败，没有更具体的原因。
 
-详见 [Errors and Transport SDK](../sdk/errors.md)。
-
-仍在发出的非通用值（客户端按 HTTP 状态判断，待收敛到上表）：
-
-- `validation`、`validation_failed`：多个功能的输入错误，部分为 409。
-- `permission`：`reading_plan_permission_denied`、`sermon_discussion_visibility_denied`。
-- `conflict`：`content_localization_source_changed`。
-- `retry_exhausted`：`member_auth_rate_limit_exceeded`（429）。
-- `repository_write_failed`、`dependency_failure`、`external_failure`：
-  `checkout_session_failed`（500）、`analytics_build_failed`（503）、
-  `object_upload_failed`（502）。
+`network` 不在 `apiErrorCategories` 中。详见
+[Errors and Transport SDK](../sdk/errors.md)。
 
 ## 3. Validation And Server Faults
 
