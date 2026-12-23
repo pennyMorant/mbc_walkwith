@@ -1,3 +1,5 @@
+import '../domain/push_device.dart';
+
 class PushNotificationsState {
   const PushNotificationsState({
     required this.supported,
@@ -9,23 +11,22 @@ class PushNotificationsState {
 
   static const initial = PushNotificationsState(
     supported: true,
-    permissionStatus: 'not_determined',
+    permissionStatus: PushPermissionStatus.notDetermined,
     isRegistered: false,
     isLoading: false,
   );
 
   final bool supported;
-  final String permissionStatus;
+  final PushPermissionStatus permissionStatus;
   final bool isRegistered;
   final bool isLoading;
   final Object? lastError;
 
-  bool get permissionGranted =>
-      permissionStatus == 'authorized' || permissionStatus == 'provisional';
+  bool get permissionGranted => permissionStatus.allowsNotifications;
 
   PushNotificationsState copyWith({
     bool? supported,
-    String? permissionStatus,
+    PushPermissionStatus? permissionStatus,
     bool? isRegistered,
     bool? isLoading,
     Object? lastError,

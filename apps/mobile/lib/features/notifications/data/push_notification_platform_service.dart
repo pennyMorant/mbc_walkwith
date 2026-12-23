@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/firebase/firebase_app_initializer.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
+import '../domain/push_device.dart';
 import 'firebase_push_device_registration.dart';
 import 'push_notification_inbox_repository.dart';
 import 'push_local_notification_presenter.dart';
@@ -34,7 +35,7 @@ abstract class PushNotificationPlatformService {
 
   Future<String> installationId();
 
-  String platformValue();
+  PushDevicePlatform devicePlatform();
 
   Future<void> dispose();
 }
@@ -154,8 +155,8 @@ class FirebasePushNotificationPlatformService
   }
 
   @override
-  String platformValue() {
-    return FirebasePushDeviceRegistration.platformValue();
+  PushDevicePlatform devicePlatform() {
+    return FirebasePushDeviceRegistration.devicePlatform();
   }
 
   @override

@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/push_device.dart';
+
 final systemNotificationPermissionServiceProvider =
     Provider<SystemNotificationPermissionService>(
       (ref) => LocalSystemNotificationPermissionService(),
@@ -11,9 +13,9 @@ final systemNotificationPermissionServiceProvider =
 abstract class SystemNotificationPermissionService {
   bool get isSupported;
 
-  Future<String> currentStatus();
+  Future<PushPermissionStatus> currentStatus();
 
-  Future<String> requestStatus();
+  Future<PushPermissionStatus> requestStatus();
 
   Future<void> openSettings();
 }
@@ -34,9 +36,9 @@ class LocalSystemNotificationPermissionService
           defaultTargetPlatform == TargetPlatform.iOS);
 
   @override
-  Future<String> currentStatus() async {
+  Future<PushPermissionStatus> currentStatus() async {
     if (!isSupported) {
-      return 'not_determined';
+      return PushPermissionStatus.notDetermined;
     }
     if (defaultTargetPlatform == TargetPlatform.android) {
       final enabled = await _localNotifications
@@ -44,7 +46,7 @@ class LocalSystemNotificationPermissionService
             AndroidFlutterLocalNotificationsPlugin
           >()
           ?.areNotificationsEnabled();
-      return enabled == true ? 'authorized' : 'denied';
+      return _grantedStatus(enabled);
     }
     final options = await _localNotifications
         .resolvePlatformSpecificImplementation<
@@ -52,15 +54,15 @@ class LocalSystemNotificationPermissionService
         >()
         ?.checkPermissions();
     if (options?.isProvisionalEnabled == true) {
-      return 'provisional';
+      return PushPermissionStatus.provisional;
     }
-    return options?.isEnabled == true ? 'authorized' : 'denied';
+    return _grantedStatus(options?.isEnabled);
   }
 
   @override
-  Future<String> requestStatus() async {
+  Future<PushPermissionStatus> requestStatus() async {
     if (!isSupported) {
-      return 'not_determined';
+      return PushPermissionStatus.notDetermined;
     }
     if (defaultTargetPlatform == TargetPlatform.android) {
       final granted = await _localNotifications
@@ -68,14 +70,14 @@ class LocalSystemNotificationPermissionService
             AndroidFlutterLocalNotificationsPlugin
           >()
           ?.requestNotificationsPermission();
-      return granted == true ? 'authorized' : 'denied';
+      return _grantedStatus(granted);
     }
     final granted = await _localNotifications
         .resolvePlatformSpecificImplementation<
           IOSFlutterLocalNotificationsPlugin
         >()
         ?.requestPermissions(alert: true, badge: true, sound: true);
-    return granted == true ? 'authorized' : 'denied';
+    return _grantedStatus(granted);
   }
 
   @override
@@ -84,4 +86,10 @@ class LocalSystemNotificationPermissionService
       type: device_settings.AppSettingsType.notification,
     );
   }
+}
+
+PushPermissionStatus _grantedStatus(bool? granted) {
+  return granted == true
+      ? PushPermissionStatus.authorized
+      : PushPermissionStatus.denied;
 }

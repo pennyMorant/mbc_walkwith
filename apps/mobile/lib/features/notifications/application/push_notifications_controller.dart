@@ -14,6 +14,7 @@ import '../data/push_notification_inbox_repository.dart';
 import '../data/push_notification_platform_service.dart';
 import '../data/push_notification_repository.dart';
 import '../data/system_notification_permission_service.dart';
+import '../domain/push_device.dart';
 import 'push_notifications_state.dart';
 import 'push_permission_requests.dart';
 import 'push_registration_queue.dart';
@@ -234,7 +235,7 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     }
     final permissionStatus = await _permissionService.currentStatus();
     state = state.copyWith(permissionStatus: permissionStatus);
-    if (!allowsPushNotifications(permissionStatus)) {
+    if (!permissionStatus.allowsNotifications) {
       state = state.copyWith(isRegistered: false);
       return;
     }
@@ -249,8 +250,8 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
 
     final payload = PushDeviceRegistrationPayload(
       installationId: await _platformService.installationId(),
-      platform: _platformService.platformValue(),
-      provider: 'fcm',
+      platform: _platformService.devicePlatform(),
+      provider: PushDeviceProvider.fcm,
       pushToken: pushToken,
       permissionStatus: permissionStatus,
       locale: PlatformDispatcher.instance.locale.toLanguageTag(),

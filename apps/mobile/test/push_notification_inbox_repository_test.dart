@@ -5,6 +5,7 @@ import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_repository.dart';
+import 'package:mbc_walkwith/features/notifications/domain/push_device.dart';
 
 void main() {
   test('maps life post push data to the life post detail route', () {
@@ -129,10 +130,10 @@ void main() {
     await repository.upsertGuestDevice(
       payload: const PushDeviceRegistrationPayload(
         installationId: 'guest-installation-1',
-        platform: 'ios',
-        provider: 'fcm',
+        platform: PushDevicePlatform.ios,
+        provider: PushDeviceProvider.fcm,
         pushToken: 'token-guest-mobile-abcdefghijklmnopqrstuvwxyz',
-        permissionStatus: 'authorized',
+        permissionStatus: PushPermissionStatus.authorized,
         locale: 'en',
       ),
     );

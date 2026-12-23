@@ -5,6 +5,8 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../domain/push_device.dart';
+
 class FirebasePushDeviceRegistration {
   const FirebasePushDeviceRegistration({
     required FirebaseMessaging messaging,
@@ -39,11 +41,11 @@ class FirebasePushDeviceRegistration {
     return installationId;
   }
 
-  static String platformValue() {
+  static PushDevicePlatform devicePlatform() {
     return switch (defaultTargetPlatform) {
-      TargetPlatform.iOS => 'ios',
-      TargetPlatform.android => 'android',
-      _ => 'android',
+      TargetPlatform.iOS => PushDevicePlatform.ios,
+      TargetPlatform.android => PushDevicePlatform.android,
+      _ => PushDevicePlatform.android,
     };
   }
 

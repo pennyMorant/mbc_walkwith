@@ -1,12 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/system_notification_permission_service.dart';
-
-/// Whether a system notification permission status lets this device show
-/// pushes.
-bool allowsPushNotifications(String permissionStatus) {
-  return permissionStatus == 'authorized' || permissionStatus == 'provisional';
-}
+import '../domain/push_device.dart';
 
 /// The App asks for notification permission by itself once per install: on
 /// the first start that finds notifications not allowed yet. After that only
@@ -25,20 +20,22 @@ class PushPermissionRequests {
 
   /// Asks unless the App asked before or notifications are already allowed.
   /// [onStatus] receives each status read, so the caller's state follows.
-  Future<void> askOnFirstStart(void Function(String status) onStatus) async {
+  Future<void> askOnFirstStart(
+    void Function(PushPermissionStatus status) onStatus,
+  ) async {
     if (!_permissions.isSupported || _preferences.getBool(_askedKey) == true) {
       return;
     }
     final currentStatus = await _permissions.currentStatus();
     onStatus(currentStatus);
-    if (!allowsPushNotifications(currentStatus)) {
+    if (!currentStatus.allowsNotifications) {
       onStatus(await _permissions.requestStatus());
     }
     await _preferences.setBool(_askedKey, true);
   }
 
   /// The person asked: the first start will not ask again.
-  Future<String> askNow() async {
+  Future<PushPermissionStatus> askNow() async {
     await _preferences.setBool(_askedKey, true);
     return _permissions.requestStatus();
   }

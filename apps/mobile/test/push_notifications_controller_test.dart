@@ -19,6 +19,7 @@ import 'package:mbc_walkwith/features/notifications/data/push_notification_platf
 import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_types.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_repository.dart';
 import 'package:mbc_walkwith/features/notifications/data/system_notification_permission_service.dart';
+import 'package:mbc_walkwith/features/notifications/domain/push_device.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'member_session_test_support.dart';
@@ -38,7 +39,7 @@ void main() {
         sharedPreferencesProvider.overrideWithValue(preferences),
         systemNotificationPermissionServiceProvider.overrideWithValue(
           _FakeSystemNotificationPermissionService(
-            permissionStatus: 'authorized',
+            permissionStatus: PushPermissionStatus.authorized,
           ),
         ),
         pushNotificationPlatformServiceProvider.overrideWithValue(
@@ -229,7 +230,10 @@ void main() {
       expect(permission.requestPermissionCount, 1);
       expect(state.permissionGranted, isTrue);
       expect(pushRepository.guestRegistrations, 1);
-      expect(pushRepository.lastPermissionStatus, 'authorized');
+      expect(
+        pushRepository.lastPermissionStatus,
+        PushPermissionStatus.authorized,
+      );
     },
   );
 
@@ -239,7 +243,7 @@ void main() {
     });
     final preferences = await SharedPreferences.getInstance();
     final permission = _FakeSystemNotificationPermissionService(
-      permissionStatus: 'authorized',
+      permissionStatus: PushPermissionStatus.authorized,
     );
     final platform = _FakePushNotificationPlatformService();
     final container = ProviderContainer(
@@ -390,7 +394,7 @@ class _FakePushNotificationPlatformService
   Future<String> installationId() async => 'test-installation';
 
   @override
-  String platformValue() => 'android';
+  PushDevicePlatform devicePlatform() => PushDevicePlatform.android;
 
   @override
   Future<void> dispose() async {}
@@ -399,11 +403,11 @@ class _FakePushNotificationPlatformService
 class _FakeSystemNotificationPermissionService
     implements SystemNotificationPermissionService {
   _FakeSystemNotificationPermissionService({
-    this.permissionStatus = 'not_determined',
+    this.permissionStatus = PushPermissionStatus.notDetermined,
     this.failRequest = false,
   });
 
-  String permissionStatus;
+  PushPermissionStatus permissionStatus;
   final bool failRequest;
   @override
   bool get isSupported => true;
@@ -411,15 +415,15 @@ class _FakeSystemNotificationPermissionService
   int openSettingsCount = 0;
 
   @override
-  Future<String> currentStatus() async => permissionStatus;
+  Future<PushPermissionStatus> currentStatus() async => permissionStatus;
 
   @override
-  Future<String> requestStatus() async {
+  Future<PushPermissionStatus> requestStatus() async {
     requestPermissionCount += 1;
     if (failRequest) {
       throw StateError('permission service unavailable');
     }
-    permissionStatus = 'authorized';
+    permissionStatus = PushPermissionStatus.authorized;
     return permissionStatus;
   }
 
@@ -436,7 +440,7 @@ class _FakePushNotificationRepository extends PushNotificationRepository {
   int guestRegistrations = 0;
   final List<String> memberRegistrations = [];
   final List<String> revokedTokens = [];
-  String? lastPermissionStatus;
+  PushPermissionStatus? lastPermissionStatus;
   bool failMemberRegistration = false;
   Future<void> Function()? onRevoke;
   Future<void> Function()? onGuestRegistration;
@@ -514,7 +518,9 @@ List<Override> _registrationOverrides(
     appConfigProvider.overrideWithValue(_testAppConfig),
     sharedPreferencesProvider.overrideWithValue(preferences),
     systemNotificationPermissionServiceProvider.overrideWithValue(
-      _FakeSystemNotificationPermissionService(permissionStatus: 'authorized'),
+      _FakeSystemNotificationPermissionService(
+        permissionStatus: PushPermissionStatus.authorized,
+      ),
     ),
     pushNotificationPlatformServiceProvider.overrideWithValue(
       _FakePushNotificationPlatformService(),

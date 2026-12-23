@@ -15,6 +15,7 @@ import 'package:mbc_walkwith/features/notifications/data/push_notification_platf
 import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_types.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_repository.dart';
 import 'package:mbc_walkwith/features/notifications/data/system_notification_permission_service.dart';
+import 'package:mbc_walkwith/features/notifications/domain/push_device.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'member_session_test_support.dart';
@@ -237,7 +238,7 @@ class _FakePlatformService implements PushNotificationPlatformService {
   Future<String> installationId() async => 'test-installation';
 
   @override
-  String platformValue() => 'android';
+  PushDevicePlatform devicePlatform() => PushDevicePlatform.android;
 
   @override
   Future<void> dispose() async {}
@@ -248,10 +249,12 @@ class _GrantedPermission implements SystemNotificationPermissionService {
   bool get isSupported => true;
 
   @override
-  Future<String> currentStatus() async => 'authorized';
+  Future<PushPermissionStatus> currentStatus() async =>
+      PushPermissionStatus.authorized;
 
   @override
-  Future<String> requestStatus() async => 'authorized';
+  Future<PushPermissionStatus> requestStatus() async =>
+      PushPermissionStatus.authorized;
 
   @override
   Future<void> openSettings() async {}

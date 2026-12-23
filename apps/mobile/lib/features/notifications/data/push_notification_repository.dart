@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/identity/member_session_repository.dart';
+import '../domain/push_device.dart';
+import 'push_device_wire.dart';
 import 'push_notification_inbox_repository.dart';
 
 final pushNotificationRepositoryProvider = Provider<PushNotificationRepository>(
@@ -171,19 +173,19 @@ class PushDeviceRegistrationPayload {
   });
 
   final String installationId;
-  final String platform;
-  final String provider;
+  final PushDevicePlatform platform;
+  final PushDeviceProvider provider;
   final String pushToken;
-  final String permissionStatus;
+  final PushPermissionStatus permissionStatus;
   final String locale;
 
   Map<String, Object?> toJson() {
     return {
       'installationId': installationId,
-      'platform': platform,
-      'provider': provider,
+      'platform': pushDevicePlatformWire.wireName(platform),
+      'provider': pushDeviceProviderWire.wireName(provider),
       'pushToken': pushToken,
-      'permissionStatus': permissionStatus,
+      'permissionStatus': pushPermissionStatusWire.wireName(permissionStatus),
       'locale': locale,
     };
   }
