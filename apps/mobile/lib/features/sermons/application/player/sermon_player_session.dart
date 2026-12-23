@@ -11,6 +11,7 @@ import 'sermon_audio_engine_binding.dart';
 import 'sermon_audio_source_loader.dart';
 import 'sermon_playback_lifecycle.dart';
 import 'sermon_playback_progress_coordinator.dart';
+import 'sermon_playback_seeker.dart';
 import 'sermon_playback_state.dart';
 import 'sermon_sleep_timer.dart';
 
@@ -47,6 +48,12 @@ class SermonPlayerSession extends ChangeNotifier {
       scheduler: _scheduler,
       restoreVolume: _restoreVolumeIfNeeded,
     );
+    _seeker = SermonPlaybackSeeker(
+      state: _state,
+      engineBinding: _engineBinding,
+      source: _source,
+      saveAndReportProgress: _saveAndReportProgress,
+    );
     _sleepTimer = SermonSleepTimer(
       isPlaying: () => isPlaying,
       setVolume: _setVolume,
@@ -60,6 +67,7 @@ class SermonPlayerSession extends ChangeNotifier {
   late final SermonPlaybackState _state;
   late final SermonAudioEngineBinding _engineBinding;
   late final SermonAudioSourceLoader _source;
+  late final SermonPlaybackSeeker _seeker;
 
   /// Dedicated high-frequency notifier for playback position updates so
   /// structural listeners (such as sermon lists) do not rebuild on every tick.
@@ -223,46 +231,9 @@ class SermonPlayerSession extends ChangeNotifier {
     }
   }
 
-  Future<void> seekToProgress(double value) async {
-    final sermon = _state.sermon;
-    if (sermon == null) {
-      return;
-    }
-    final currentDuration = effectiveDuration(sermon);
-    if (currentDuration.inMilliseconds <= 0) {
-      return;
-    }
-    final nextPosition = Duration(
-      milliseconds: (currentDuration.inMilliseconds * value.clamp(0, 1))
-          .round(),
-    );
-    _source.markUserSeek();
-    isCompleted = false;
-    _state.setPosition(nextPosition);
-    await _engineBinding.engine?.seek(nextPosition);
-    await _saveAndReportProgress(positionOverride: nextPosition);
-    _state.notify();
-  }
+  Future<void> seekToProgress(double value) => _seeker.seekToProgress(value);
 
-  Future<void> seekRelative(Duration offset) async {
-    final sermon = _state.sermon;
-    if (sermon == null) {
-      return;
-    }
-    final currentDuration = effectiveDuration(sermon);
-    final next = position + offset;
-    final clamped = next < Duration.zero
-        ? Duration.zero
-        : next > currentDuration
-        ? currentDuration
-        : next;
-    _source.markUserSeek();
-    isCompleted = false;
-    _state.setPosition(clamped);
-    await _engineBinding.engine?.seek(clamped);
-    await _saveAndReportProgress(positionOverride: clamped);
-    _state.notify();
-  }
+  Future<void> seekRelative(Duration offset) => _seeker.seekRelative(offset);
 
   /// See [SermonAudioSourceLoader.releaseForAccountChange].
   Future<void> releaseForAccountChange() => _source.releaseForAccountChange();
