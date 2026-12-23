@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/life/domain/giving_checkout_amount.dart';
-import 'package:mbc_walkwith/features/life/domain/giving_checkout_return.dart';
+import 'package:mbc_walkwith/features/giving/domain/giving_checkout_amount.dart';
+import 'package:mbc_walkwith/features/giving/domain/giving_checkout_return.dart';
 
 void main() {
   group('giving checkout intent', () {

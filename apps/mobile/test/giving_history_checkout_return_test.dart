@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/life/data/giving_repository.dart';
-import 'package:mbc_walkwith/features/life/domain/giving_checkout_return.dart';
-import 'package:mbc_walkwith/features/life/domain/giving_record.dart';
-import 'package:mbc_walkwith/features/life/presentation/giving_history_page.dart';
+import 'package:mbc_walkwith/features/giving/data/giving_repository.dart';
+import 'package:mbc_walkwith/features/giving/domain/giving_checkout_return.dart';
+import 'package:mbc_walkwith/features/giving/domain/giving_record.dart';
+import 'package:mbc_walkwith/features/giving/presentation/giving_history_page.dart';
 import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';

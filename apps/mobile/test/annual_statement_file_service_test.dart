@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/life/data/annual_statement_file_service.dart';
-import 'package:mbc_walkwith/features/life/domain/giving_record.dart';
+import 'package:mbc_walkwith/features/giving/data/annual_statement_file_service.dart';
+import 'package:mbc_walkwith/features/giving/domain/giving_record.dart';
 
 void main() {
   test(

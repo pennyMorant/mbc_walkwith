@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/life/domain/giving_record.dart';
-import 'package:mbc_walkwith/features/life/presentation/widgets/annual_statement_card.dart';
-import 'package:mbc_walkwith/features/life/presentation/widgets/giving_history_cards.dart';
+import 'package:mbc_walkwith/features/giving/domain/giving_record.dart';
+import 'package:mbc_walkwith/features/giving/presentation/widgets/annual_statement_card.dart';
+import 'package:mbc_walkwith/features/giving/presentation/widgets/giving_history_cards.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 

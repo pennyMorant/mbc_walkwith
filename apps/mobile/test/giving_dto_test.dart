@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/life/data/dto/giving_checkout_dto.dart';
-import 'package:mbc_walkwith/features/life/data/dto/giving_fund_dto.dart';
-import 'package:mbc_walkwith/features/life/data/dto/giving_record_dto.dart';
+import 'package:mbc_walkwith/features/giving/data/dto/giving_checkout_dto.dart';
+import 'package:mbc_walkwith/features/giving/data/dto/giving_fund_dto.dart';
+import 'package:mbc_walkwith/features/giving/data/dto/giving_record_dto.dart';
 
 void main() {
   group('giving DTO boundary', () {

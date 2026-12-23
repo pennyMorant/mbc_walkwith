@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
-import 'package:mbc_walkwith/features/life/presentation/giving_error_message.dart';
+import 'package:mbc_walkwith/features/giving/presentation/giving_error_message.dart';
 
 void main() {
   test('giving errors retain explicit backend messages', () {
