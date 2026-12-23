@@ -9,7 +9,7 @@ This document covers system notification permission, device token registration, 
 - Firebase push adapter: `apps/mobile/lib/features/notifications/data/push_notification_platform_service.dart`
 - Notification center page: `apps/mobile/lib/features/notifications/presentation/notification_center_page.dart`
 - Local inbox repository: `apps/mobile/lib/features/notifications/data/push_notification_inbox_repository.dart`
-- Local inbox provider: `apps/mobile/lib/features/notifications/application/notification_inbox_provider.dart`
+- Inbox provider: `apps/mobile/lib/features/notifications/application/notification_inbox_provider.dart` (state in `notification_inbox_state.dart`)
 - Member session: `apps/mobile/lib/core/identity/member_session_repository.dart`
 
 ## Backend and Contracts
@@ -73,8 +73,29 @@ This document covers system notification permission, device token registration, 
   the same task concurrently.
 - App notification center uses the backend member inbox API when a member
   session exists. It keeps local-device storage for foreground messages and
-  messages opened from FCM as a guest/offline/error fallback, and uses push
-  `route` or data keys for deep linking.
+  messages opened from FCM (including the cold-start initial message) as the
+  guest inbox and a member error fallback, and uses push `route` or data keys
+  for deep linking.
+- The local inbox is partitioned by registration owner: the account (`guest`
+  or `member:<id>`, the `localAccountKeyFor` format) the backend last
+  confirmed this device's push registration for. `PushNotificationsController`
+  saves the owner after each successful guest or member registration, clears
+  it before moving the registration to another account, and clears it when it
+  revokes the member device on sign-out. Each recorded push is tagged with the
+  saved owner, so a cold-start opened message is tagged before the session is
+  restored; a push that arrives while no owner is confirmed is not kept.
+- Guests see only guest-tagged pushes. When the member session resolves, the
+  inbox deletes every other member's local pushes (members read the backend
+  inbox); while the session is still loading it shows no account's inbox.
+  Items live under `push_notification_inbox_items_v2`; the retired
+  device-wide `push_notification_inbox_items_v1` key is deleted without
+  migration.
+- One `PushNotificationInboxRepository` from
+  `pushNotificationInboxRepositoryProvider` is injected into the Firebase
+  platform service and read by the inbox notifier. Its `recorded` stream makes
+  the notifier reload the guest list or resync the member backend inbox; a
+  push during a sync queues one more sync instead of starting an overlapping
+  one.
 - Member inbox API envelopes, item fields, string metadata, ISO timestamps,
   unread counts, and mutation counts are parsed strictly. A malformed success
   response remains a contract failure; only local device cache decoding may

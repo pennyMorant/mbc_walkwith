@@ -189,6 +189,11 @@ Rules:
 - Member notification projections are invalidated on every session change;
   in-flight responses from a previous account cannot populate the current App
   inbox.
+- Pushes the App keeps on the device are stored under the account the device
+  was registered to when they arrived. Guests never see a member's pushes; a
+  member's local pushes are deleted when the member signs out, and a push that
+  arrives while no registration is confirmed (between revocation and the
+  guest registration) is not kept.
 
 ## 9. Authentication
 

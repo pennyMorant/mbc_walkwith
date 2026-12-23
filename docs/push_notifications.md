@@ -228,8 +228,11 @@ notification source of truth.
   ignores any response that completes for the previous session.
 - `member_specific` audience is present in the contract but is not used by the
   current sermon, Life, weekly bulletin, or prayer triggers.
-- The App notification center keeps local foreground/opened FCM messages as a
-  fallback for guest mode, offline mode, or backend sync failures.
+- The App notification center keeps local foreground/opened FCM messages as
+  the guest inbox and a fallback for backend sync failures. Each one is kept
+  under the account the device was registered to when it arrived; guests see
+  only guest pushes, and a member's local pushes are deleted when the member
+  signs out.
 - Sermon deep linking currently routes to the high-level page path only.
 - APNs credentials are still a manual setup step.
 - The repository includes a placeholder `lib/firebase_options.dart`; it must be
