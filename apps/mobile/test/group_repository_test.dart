@@ -4,6 +4,7 @@ import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/life/data/group_repository.dart';
+import 'package:mbc_walkwith/features/life/domain/ministry_group.dart';
 
 void main() {
   test('anonymous group catalog uses the public API contract', () async {
@@ -38,7 +39,7 @@ void main() {
     final mineDio = _GroupDio(responseData: _groupEnvelope);
     final mine = await _repository(mineDio).getMyGroups(_memberSession);
 
-    expect(mine.single.myApplicationStatus, 'submitted');
+    expect(mine.single.myApplicationStatus, GroupApplicationStatus.submitted);
     expect(mineDio.requests.single.path, '/me/groups');
   });
 
@@ -178,8 +179,8 @@ void main() {
 
       final group = (await _repository(dio).getGroups(_memberSession)).single;
 
-      expect(group.myApplicationStatus, 'approved');
-      expect(group.myMembershipStatus, 'inactive');
+      expect(group.myApplicationStatus, GroupApplicationStatus.approved);
+      expect(group.myMembershipStatus, GroupMembershipStatus.inactive);
       expect(group.isMember, isFalse);
     },
   );

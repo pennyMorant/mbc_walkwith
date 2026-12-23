@@ -1,3 +1,16 @@
+import 'visibility_level.dart';
+
+export 'visibility_level.dart';
+
+/// `ministryGroupStatusSchema` in `packages/api_contracts`.
+enum MinistryGroupStatus { draft, active, paused, archived }
+
+/// `groupApplicationStatusSchema` in `packages/api_contracts`.
+enum GroupApplicationStatus { submitted, approved, declined, withdrawn }
+
+/// `groupMembershipStatusSchema` in `packages/api_contracts`.
+enum GroupMembershipStatus { active, inactive, leader }
+
 class MinistryGroup {
   const MinistryGroup({
     required this.id,
@@ -21,17 +34,19 @@ class MinistryGroup {
   final String meetingTime;
   final String location;
   final String leaderName;
-  final String visibility;
-  final String status;
+  final VisibilityLevel visibility;
+  final MinistryGroupStatus status;
   final int? capacity;
   final int memberCount;
   final String? myApplicationId;
-  final String? myApplicationStatus;
-  final String? myMembershipStatus;
+  final GroupApplicationStatus? myApplicationStatus;
+  final GroupMembershipStatus? myMembershipStatus;
 
   bool get isMember =>
-      myMembershipStatus == 'active' || myMembershipStatus == 'leader';
-  bool get hasSubmittedApplication => myApplicationStatus == 'submitted';
+      myMembershipStatus == GroupMembershipStatus.active ||
+      myMembershipStatus == GroupMembershipStatus.leader;
+  bool get hasSubmittedApplication =>
+      myApplicationStatus == GroupApplicationStatus.submitted;
   bool get isFull => capacity != null && memberCount >= capacity!;
   bool get canApply => !isMember && !hasSubmittedApplication && !isFull;
 }

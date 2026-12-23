@@ -111,13 +111,13 @@ const _groups = <MinistryGroup>[
     meetingTime: '',
     location: '',
     leaderName: '',
-    visibility: 'members',
-    status: 'active',
+    visibility: VisibilityLevel.members,
+    status: MinistryGroupStatus.active,
     capacity: null,
     memberCount: 1,
     myApplicationId: null,
     myApplicationStatus: null,
-    myMembershipStatus: 'active',
+    myMembershipStatus: GroupMembershipStatus.active,
   ),
 ];
 

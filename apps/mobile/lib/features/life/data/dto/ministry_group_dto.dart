@@ -1,9 +1,43 @@
+import '../../../../core/api/wire_enum.dart';
 import '../../domain/ministry_group.dart';
+import 'visibility_level_wire.dart';
 
-const _groupStatuses = {'draft', 'active', 'paused', 'archived'};
-const _groupVisibilities = {'public', 'members', 'group', 'private'};
-const _applicationStatuses = {'submitted', 'approved', 'declined', 'withdrawn'};
-const _membershipStatuses = {'active', 'inactive', 'leader'};
+const ministryGroupStatusWire = WireEnum(
+  MinistryGroupStatus.values,
+  _groupStatusWireName,
+);
+
+String _groupStatusWireName(MinistryGroupStatus status) => switch (status) {
+  MinistryGroupStatus.draft => 'draft',
+  MinistryGroupStatus.active => 'active',
+  MinistryGroupStatus.paused => 'paused',
+  MinistryGroupStatus.archived => 'archived',
+};
+
+const groupApplicationStatusWire = WireEnum(
+  GroupApplicationStatus.values,
+  _applicationStatusWireName,
+);
+
+String _applicationStatusWireName(GroupApplicationStatus status) =>
+    switch (status) {
+      GroupApplicationStatus.submitted => 'submitted',
+      GroupApplicationStatus.approved => 'approved',
+      GroupApplicationStatus.declined => 'declined',
+      GroupApplicationStatus.withdrawn => 'withdrawn',
+    };
+
+const groupMembershipStatusWire = WireEnum(
+  GroupMembershipStatus.values,
+  _membershipStatusWireName,
+);
+
+String _membershipStatusWireName(GroupMembershipStatus status) =>
+    switch (status) {
+      GroupMembershipStatus.active => 'active',
+      GroupMembershipStatus.inactive => 'inactive',
+      GroupMembershipStatus.leader => 'leader',
+    };
 
 class MinistryGroupDto {
   const MinistryGroupDto({
@@ -28,13 +62,13 @@ class MinistryGroupDto {
   final String meetingTime;
   final String location;
   final String leaderName;
-  final String visibility;
-  final String status;
+  final VisibilityLevel visibility;
+  final MinistryGroupStatus status;
   final int? capacity;
   final int memberCount;
   final String? myApplicationId;
-  final String? myApplicationStatus;
-  final String? myMembershipStatus;
+  final GroupApplicationStatus? myApplicationStatus;
+  final GroupMembershipStatus? myMembershipStatus;
 
   factory MinistryGroupDto.fromJson(Map<String, Object?> json) {
     _readDateTime(json, 'createdAt');
@@ -42,15 +76,13 @@ class MinistryGroupDto {
     final capacity = _readNullablePositiveInt(json, 'capacity');
     final memberCount = _readNonNegativeInt(json, 'memberCount');
     final applicationId = _readNullableString(json, 'myApplicationId');
-    final applicationStatus = _readNullableEnum(
+    final applicationStatus = groupApplicationStatusWire.readNullable(
       json,
       'myApplicationStatus',
-      _applicationStatuses,
     );
-    final membershipStatus = _readNullableEnum(
+    final membershipStatus = groupMembershipStatusWire.readNullable(
       json,
       'myMembershipStatus',
-      _membershipStatuses,
     );
     if (capacity != null && memberCount > capacity) {
       throw const FormatException('memberCount must not exceed capacity.');
@@ -67,8 +99,8 @@ class MinistryGroupDto {
       meetingTime: _readString(json, 'meetingTime'),
       location: _readString(json, 'location'),
       leaderName: _readString(json, 'leaderName'),
-      visibility: _readEnum(json, 'visibility', _groupVisibilities),
-      status: _readEnum(json, 'status', _groupStatuses),
+      visibility: visibilityLevelWire.read(json, 'visibility'),
+      status: ministryGroupStatusWire.read(json, 'status'),
       capacity: capacity,
       memberCount: memberCount,
       myApplicationId: applicationId,
@@ -115,26 +147,6 @@ String? _readNullableString(Map<String, Object?> json, String key) {
   }
   if (value is! String || value.trim().isEmpty) {
     throw FormatException('$key must be a non-empty string or null.');
-  }
-  return value;
-}
-
-String _readEnum(Map<String, Object?> json, String key, Set<String> values) {
-  final value = _readString(json, key, allowEmpty: false);
-  if (!values.contains(value)) {
-    throw FormatException('$key has an unsupported value.');
-  }
-  return value;
-}
-
-String? _readNullableEnum(
-  Map<String, Object?> json,
-  String key,
-  Set<String> values,
-) {
-  final value = _readNullableString(json, key);
-  if (value != null && !values.contains(value)) {
-    throw FormatException('$key has an unsupported value.');
   }
   return value;
 }

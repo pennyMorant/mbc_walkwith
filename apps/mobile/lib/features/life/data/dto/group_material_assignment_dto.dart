@@ -1,4 +1,29 @@
+import '../../../../core/api/wire_enum.dart';
 import '../../domain/group_material_assignment.dart';
+
+const groupMaterialTypeWire = WireEnum(
+  GroupMaterialType.values,
+  _materialTypeWireName,
+);
+
+String _materialTypeWireName(GroupMaterialType type) => switch (type) {
+  GroupMaterialType.readingPlan => 'reading_plan',
+  GroupMaterialType.sermonDiscussionGuide => 'sermon_discussion_guide',
+  GroupMaterialType.course => 'course',
+  GroupMaterialType.manual => 'manual',
+};
+
+const groupTaskStatusWire = WireEnum(
+  GroupTaskStatus.values,
+  _taskStatusWireName,
+);
+
+String _taskStatusWireName(GroupTaskStatus status) => switch (status) {
+  GroupTaskStatus.assigned => 'assigned',
+  GroupTaskStatus.inProgress => 'in_progress',
+  GroupTaskStatus.completed => 'completed',
+  GroupTaskStatus.needsFollowUp => 'needs_follow_up',
+};
 
 class GroupMaterialAssignmentDto {
   const GroupMaterialAssignmentDto({
@@ -20,46 +45,28 @@ class GroupMaterialAssignmentDto {
       return result;
     }
 
-    final type = value('materialType');
-    if (!const {
-      'reading_plan',
-      'sermon_discussion_guide',
-      'course',
-      'manual',
-    }.contains(type)) {
-      throw const FormatException('Unsupported group material type.');
-    }
     final dueValue = json['dueAt'];
     final dueAt = dueValue == null ? null : DateTime.tryParse('$dueValue');
     if (dueValue != null && dueAt == null) {
       throw const FormatException('dueAt must be an ISO date-time or null.');
     }
-    final status = value('status');
-    if (!const {
-      'assigned',
-      'in_progress',
-      'completed',
-      'needs_follow_up',
-    }.contains(status)) {
-      throw const FormatException('Unsupported group material status.');
-    }
     return GroupMaterialAssignmentDto(
       id: value('id'),
       groupId: value('groupId'),
-      materialType: type,
+      materialType: groupMaterialTypeWire.read(json, 'materialType'),
       materialId: value('materialId'),
       title: value('title'),
-      status: status,
+      status: groupTaskStatusWire.read(json, 'status'),
       dueAt: dueAt,
     );
   }
 
   final String id;
   final String groupId;
-  final String materialType;
+  final GroupMaterialType materialType;
   final String materialId;
   final String title;
-  final String status;
+  final GroupTaskStatus status;
   final DateTime? dueAt;
 
   GroupMaterialAssignment toDomain() => GroupMaterialAssignment(

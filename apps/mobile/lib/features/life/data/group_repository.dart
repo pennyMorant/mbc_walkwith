@@ -150,7 +150,11 @@ class ApiGroupRepository extends GroupRepository {
     await apiClient.patchJsonMapWithBearer(
       '/groups/${Uri.encodeComponent(group.id)}/applications/'
       '${Uri.encodeComponent(applicationId)}',
-      const {'status': 'withdrawn'},
+      {
+        'status': groupApplicationStatusWire.wireName(
+          GroupApplicationStatus.withdrawn,
+        ),
+      },
       session.accessToken,
     );
   }
@@ -170,19 +174,19 @@ class MockGroupRepository extends GroupRepository {
         meetingTime: 'Friday 7:30 PM',
         location: 'Fellowship Hall',
         leaderName: 'Daniel Chan',
-        visibility: 'members',
-        status: 'active',
+        visibility: VisibilityLevel.members,
+        status: MinistryGroupStatus.active,
         capacity: null,
         memberCount: 12,
         myApplicationId: _submittedGroups.contains('friday-fellowship')
             ? 'mock-group-application'
             : null,
         myApplicationStatus: _submittedGroups.contains('friday-fellowship')
-            ? 'submitted'
+            ? GroupApplicationStatus.submitted
             : null,
         myMembershipStatus:
             session?.member.fellowshipGroupId == 'friday-fellowship'
-            ? 'active'
+            ? GroupMembershipStatus.active
             : null,
       ),
     ];

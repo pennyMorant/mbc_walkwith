@@ -320,12 +320,12 @@ const _group = MinistryGroup(
   meetingTime: 'Friday 7 PM',
   location: 'Room 201',
   leaderName: 'Leader',
-  visibility: 'members',
-  status: 'active',
+  visibility: VisibilityLevel.members,
+  status: MinistryGroupStatus.active,
   capacity: null,
   memberCount: 8,
   myApplicationId: 'application-1',
-  myApplicationStatus: 'submitted',
+  myApplicationStatus: GroupApplicationStatus.submitted,
   myMembershipStatus: null,
 );
 
