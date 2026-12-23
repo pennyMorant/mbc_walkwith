@@ -13,15 +13,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appTitle => 'MBCG';
 
   @override
-  String get commonStatusUnknownLabel => '未知状态';
-
-  @override
-  String get commonVisibilityUnknownLabel => '未知可见性';
-
-  @override
-  String get commonPrivacyUnknownLabel => '未知隐私范围';
-
-  @override
   String get tabStudy => '读经';
 
   @override
@@ -2168,15 +2159,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get appTitle => 'MBCG';
 
   @override
-  String get commonStatusUnknownLabel => '未知状态';
-
-  @override
-  String get commonVisibilityUnknownLabel => '未知可见性';
-
-  @override
-  String get commonPrivacyUnknownLabel => '未知隐私范围';
-
-  @override
   String get tabStudy => '读经';
 
   @override
@@ -4321,15 +4303,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get appTitle => 'MBCG';
-
-  @override
-  String get commonStatusUnknownLabel => '未知狀態';
-
-  @override
-  String get commonVisibilityUnknownLabel => '未知可見性';
-
-  @override
-  String get commonPrivacyUnknownLabel => '未知隱私範圍';
 
   @override
   String get tabStudy => '讀經';

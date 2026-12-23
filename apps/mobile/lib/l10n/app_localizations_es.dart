@@ -13,15 +13,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get appTitle => 'MBCG';
 
   @override
-  String get commonStatusUnknownLabel => 'Estado desconocido';
-
-  @override
-  String get commonVisibilityUnknownLabel => 'Visibilidad desconocida';
-
-  @override
-  String get commonPrivacyUnknownLabel => 'Privacidad desconocida';
-
-  @override
   String get tabStudy => 'Estudio';
 
   @override

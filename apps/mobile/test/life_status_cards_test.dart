@@ -78,7 +78,6 @@ void main() {
     );
 
     expect(find.text('Scheduled'), findsOneWidget);
-    expect(find.text('Unknown status'), findsNothing);
   });
 
   testWidgets('care follow-up date stays visible in Spanish', (tester) async {

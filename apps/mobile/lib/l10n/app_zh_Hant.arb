@@ -1,9 +1,6 @@
 {
   "@@locale": "zh_Hant",
   "appTitle": "MBCG",
-  "commonStatusUnknownLabel": "未知狀態",
-  "commonVisibilityUnknownLabel": "未知可見性",
-  "commonPrivacyUnknownLabel": "未知隱私範圍",
   "tabStudy": "讀經",
   "tabSermons": "講道",
   "tabLife": "生活",

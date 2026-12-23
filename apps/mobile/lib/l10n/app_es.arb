@@ -1,9 +1,6 @@
 {
   "@@locale": "es",
   "appTitle": "MBCG",
-  "commonStatusUnknownLabel": "Estado desconocido",
-  "commonVisibilityUnknownLabel": "Visibilidad desconocida",
-  "commonPrivacyUnknownLabel": "Privacidad desconocida",
   "tabStudy": "Estudio",
   "tabSermons": "Sermones",
   "tabLife": "Vida",

@@ -108,24 +108,6 @@ abstract class AppLocalizations {
   /// **'MBCG'**
   String get appTitle;
 
-  /// No description provided for @commonStatusUnknownLabel.
-  ///
-  /// In zh, this message translates to:
-  /// **'未知状态'**
-  String get commonStatusUnknownLabel;
-
-  /// No description provided for @commonVisibilityUnknownLabel.
-  ///
-  /// In zh, this message translates to:
-  /// **'未知可见性'**
-  String get commonVisibilityUnknownLabel;
-
-  /// No description provided for @commonPrivacyUnknownLabel.
-  ///
-  /// In zh, this message translates to:
-  /// **'未知隐私范围'**
-  String get commonPrivacyUnknownLabel;
-
   /// No description provided for @tabStudy.
   ///
   /// In zh, this message translates to:
