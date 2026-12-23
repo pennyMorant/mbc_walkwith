@@ -60,6 +60,16 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
           previous?.value?.accessToken == next.value?.accessToken) {
         return;
       }
+      if (!next.hasError) {
+        // Sign-in, sign-out and expiry: the device keeps no other member's
+        // pushes, whether or not a screen shows the inbox and whether or not
+        // this device is registered for pushes.
+        unawaited(
+          _inboxRepository.dropOtherMembersPushes(
+            localAccountKeyFor(next.value?.member.id),
+          ),
+        );
+      }
       unawaited(_syncAfterSessionChange());
     });
     ref.onDispose(() {

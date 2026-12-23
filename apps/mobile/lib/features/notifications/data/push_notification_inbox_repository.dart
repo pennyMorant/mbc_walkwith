@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/identity/local_account_key.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
 import 'push_notification_inbox_item.dart';
 
@@ -124,6 +125,13 @@ class PushNotificationInboxRepository {
     await _writeEntries(
       _readEntries().where((entry) => entry.accountKey != accountKey).toList(),
     );
+  }
+
+  /// Deletes every member's pushes except those of [currentAccountKey], the
+  /// account using the App now; guest pushes stay. Members read their own
+  /// pushes from the backend inbox, so a device never keeps another member's.
+  Future<void> dropOtherMembersPushes(String currentAccountKey) {
+    return retainAccounts({localAccountKeyFor(null), currentAccountKey});
   }
 
   /// Deletes the pushes of every account not in [accountKeys].

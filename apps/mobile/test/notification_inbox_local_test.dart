@@ -21,7 +21,7 @@ void main() {
       final container = await _container(session: () => null);
       final inbox = container.read(pushNotificationInboxRepositoryProvider);
       await inbox.saveRegistrationOwner('guest');
-      container.read(notificationInboxProvider);
+      container.listen(notificationInboxProvider, (_, _) {});
       await _waitFor(() => !_state(container).isSyncing);
       expect(_state(container).items, isEmpty);
 
@@ -44,14 +44,17 @@ void main() {
       await inbox.saveRegistrationOwner('guest');
       await inbox.recordRemoteMessage(_push('guest-push'));
       await inbox.saveRegistrationOwner('member:member-1');
-      container.read(notificationInboxProvider);
+      container.listen(notificationInboxProvider, (_, _) {});
       await _waitFor(() => _state(container).isRemote);
       await inbox.recordRemoteMessage(_push('members-only-push'));
 
       currentSession = null;
       container.invalidate(memberSessionProvider);
       await container.read(memberSessionProvider.future);
-      await _waitFor(() => !_state(container).isRemote);
+      // The pending inbox shows while the guest account resolves.
+      await _waitFor(
+        () => !_state(container).isRemote && !_state(container).isSyncing,
+      );
 
       expect(_ids(_state(container).items), ['guest-push']);
       expect(inbox.listItems(accountKey: 'member:member-1'), isEmpty);
@@ -61,7 +64,7 @@ void main() {
   test('a member push that arrives after sign-out is not kept', () async {
     final container = await _container(session: () => null);
     final inbox = container.read(pushNotificationInboxRepositoryProvider);
-    container.read(notificationInboxProvider);
+    container.listen(notificationInboxProvider, (_, _) {});
     await _waitFor(() => !_state(container).isSyncing);
 
     // The session ended without a revoke, so the device is still registered
@@ -83,7 +86,7 @@ void main() {
     );
     final inbox = container.read(pushNotificationInboxRepositoryProvider);
     await inbox.saveRegistrationOwner('member:member-1');
-    container.read(notificationInboxProvider);
+    container.listen(notificationInboxProvider, (_, _) {});
     await _waitFor(() => remote.listCalls == 1 && !_state(container).isSyncing);
 
     await inbox.recordRemoteMessage(_push('members-only-push'));
@@ -105,7 +108,7 @@ void main() {
       );
       final inbox = container.read(pushNotificationInboxRepositoryProvider);
       await inbox.saveRegistrationOwner('member:member-1');
-      container.read(notificationInboxProvider);
+      container.listen(notificationInboxProvider, (_, _) {});
       await _waitFor(() => remote.held.length == 1);
 
       await inbox.recordRemoteMessage(_push('first-push'));
@@ -132,7 +135,7 @@ void main() {
     await inbox.saveRegistrationOwner('guest');
     await inbox.recordRemoteMessage(_push('guest-push'));
 
-    container.read(notificationInboxProvider);
+    container.listen(notificationInboxProvider, (_, _) {});
     await _settle();
     expect(_state(container).items, isEmpty);
     expect(_state(container).isSyncing, isTrue);
@@ -143,6 +146,8 @@ void main() {
   });
 }
 
+// Tests listen to the inbox as the Mine tab badge watches it: an inbox no one
+// watches is paused and catches up on the account only when read.
 Future<ProviderContainer> _container({
   required FutureOr<MemberSession?> Function() session,
   PushNotificationRepository? remote,

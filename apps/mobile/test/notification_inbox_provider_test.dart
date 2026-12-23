@@ -97,7 +97,8 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      container.read(notificationInboxProvider.notifier);
+      // Watched, as the Mine tab badge does.
+      container.listen(notificationInboxProvider, (_, _) {});
       await _waitFor(() => remote.pending.containsKey('member-1'));
 
       currentSession = _secondMemberSession;

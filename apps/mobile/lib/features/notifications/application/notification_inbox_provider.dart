@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/identity/current_member.dart';
 import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../data/push_notification_inbox_repository.dart';
@@ -37,6 +38,9 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
 
   @override
   NotificationInboxState build() {
+    // Each build serves one account: syncs an earlier build started no longer
+    // apply, even while the next account is still loading.
+    _sessionSerial += 1;
     _accountKey = null;
     _refreshQueued = false;
     final recorded = ref
@@ -50,11 +54,12 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
         scheduleMicrotask(_refreshWhenIdle);
       }
     });
-    ref.listen(
-      memberSessionProvider,
-      (_, next) => _onSessionChanged(next),
-      fireImmediately: true,
-    );
+    // Watched, not listened: Riverpod pauses the inbox while no screen shows
+    // it, and a paused listener would leave the previous account's inbox in
+    // state until it fires again. A watch rebuilds before anyone reads it.
+    // currentMemberProvider changes only with the credentials, so profile
+    // edits and the startup profile check do not resync the inbox.
+    _onSessionChanged(ref.watch(currentMemberProvider));
     return NotificationInboxState.pending;
   }
 
@@ -187,15 +192,15 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
   }
 
   void _onSessionChanged(AsyncValue<MemberSession?> next) {
-    // A reload keeps showing the previous account until the new one resolves.
+    // An account change shows the pending inbox until the new account
+    // resolves.
     if (next.isLoading) return;
-    final sessionSerial = ++_sessionSerial;
+    final sessionSerial = _sessionSerial;
     final session = next.value;
     final accountKey = next.hasValue
         ? localAccountKeyFor(session?.member.id)
         : null;
     _accountKey = accountKey;
-    _refreshQueued = false;
     if (accountKey != null) _dropOtherMembersPushes(accountKey);
     unawaited(
       Future<void>.microtask(() async {
@@ -227,10 +232,11 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
     }
   }
 
-  /// A guest never keeps members' pushes and a member never keeps another
-  /// member's; members read their own from the backend inbox.
+  /// Covers pushes kept before this App start and pushes that arrive for a
+  /// member after their session ended; the push controller drops them when
+  /// the account changes.
   void _dropOtherMembersPushes(String accountKey) {
-    unawaited(_localRepository.retainAccounts({_guestAccountKey, accountKey}));
+    unawaited(_localRepository.dropOtherMembersPushes(accountKey));
   }
 
   void _refreshWhenIdle() {
@@ -243,7 +249,7 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
   }
 
   Future<MemberSession?> _currentSession() =>
-      ref.read(memberSessionProvider.future);
+      ref.read(currentMemberProvider.future);
 
   /// The pushes kept for the account the inbox shows.
   List<PushNotificationInboxItem> _localItems() {
