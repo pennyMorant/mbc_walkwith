@@ -5,6 +5,8 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
 import '../../../../theme/app_colors.dart';
 import '../../domain/ministry_group.dart';
+import '../ministry_group_presenters.dart';
+import 'ministry_group_inline_meta.dart';
 
 class MinistryGroupCard extends StatelessWidget {
   const MinistryGroupCard({
@@ -29,7 +31,7 @@ class MinistryGroupCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final status = _statusLabel(l10n, group);
+    final status = ministryGroupStatusLabel(l10n, group);
     final capacityRatio = group.capacity == null || group.capacity! <= 0
         ? null
         : (group.memberCount / group.capacity!).clamp(0.0, 1.0);
@@ -126,12 +128,12 @@ class MinistryGroupCard extends StatelessWidget {
                   spacing: 16,
                   runSpacing: 8,
                   children: [
-                    _InlineMeta(
+                    MinistryGroupInlineMeta(
                       icon: Icons.schedule_outlined,
                       label: scheduleText,
                     ),
                     if (group.location.isNotEmpty)
-                      _InlineMeta(
+                      MinistryGroupInlineMeta(
                         icon: Icons.place_outlined,
                         label: group.location,
                       ),
@@ -189,7 +191,7 @@ class MinistryGroupCard extends StatelessWidget {
                 icon: group.hasSubmittedApplication
                     ? Icons.cancel_outlined
                     : Icons.person_add_alt_1_outlined,
-                label: _actionLabel(l10n, group),
+                label: ministryGroupActionLabel(l10n, group),
                 loading: isSubmitting,
                 variant: group.hasSubmittedApplication
                     ? AppButtonVariant.tonal
@@ -211,55 +213,4 @@ class MinistryGroupCard extends StatelessWidget {
     }
     return group.canApply ? onApply : null;
   }
-}
-
-class _InlineMeta extends StatelessWidget {
-  const _InlineMeta({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 16, color: colorScheme.onSurfaceVariant),
-        const SizedBox(width: 6),
-        Flexible(
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-String _actionLabel(AppLocalizations l10n, MinistryGroup group) {
-  if (group.isMember) {
-    return l10n.groupAlreadyMember;
-  }
-  if (group.hasSubmittedApplication) {
-    return l10n.groupWithdrawAction;
-  }
-  if (group.isFull) {
-    return l10n.groupCapacityFull;
-  }
-  return l10n.groupApplyAction;
-}
-
-String? _statusLabel(AppLocalizations l10n, MinistryGroup group) {
-  if (group.isMember) {
-    return l10n.groupAlreadyMember;
-  }
-  if (group.hasSubmittedApplication) {
-    return l10n.groupApplicationSubmitted;
-  }
-  return null;
 }

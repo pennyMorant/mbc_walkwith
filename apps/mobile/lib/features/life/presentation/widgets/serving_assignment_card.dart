@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
-import '../../../../theme/app_colors.dart';
 import '../../domain/serving_assignment.dart';
 import '../serving_presenters.dart';
+import 'serving_date_badge.dart';
 
 enum ServingAssignmentCardPendingAction { confirm, requestLeave, external }
 
@@ -31,7 +30,10 @@ class ServingAssignmentCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final (badgeBg, badgeFg) = _dateBadgeColors(colorScheme, assignment.status);
+    final (badgeBg, badgeFg) = servingDateBadgeColors(
+      colorScheme,
+      assignment.status,
+    );
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -72,7 +74,7 @@ class ServingAssignmentCard extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _ServingDateBadge(
+                      ServingDateBadge(
                         startsAt: assignment.startsAt,
                         backgroundColor: badgeBg,
                         foregroundColor: badgeFg,
@@ -178,75 +180,6 @@ class ServingAssignmentCard extends StatelessWidget {
     final time = local.formatTimeOfDay(TimeOfDay.fromDateTime(startsAt));
     return '$date · $time';
   }
-}
-
-class _ServingDateBadge extends StatelessWidget {
-  const _ServingDateBadge({
-    required this.startsAt,
-    required this.backgroundColor,
-    required this.foregroundColor,
-  });
-
-  final DateTime startsAt;
-  final Color backgroundColor;
-  final Color foregroundColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final localDate = startsAt.toLocal();
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    final monthLabel = DateFormat.MMM(locale).format(localDate);
-    final dayLabel = DateFormat.d(locale).format(localDate);
-    final theme = Theme.of(context);
-
-    return Container(
-      constraints: const BoxConstraints(minWidth: 52, minHeight: 56),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            monthLabel,
-            maxLines: 1,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: foregroundColor,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          Text(
-            dayLabel,
-            maxLines: 1,
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: foregroundColor,
-              fontWeight: FontWeight.w800,
-              height: 1.15,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-(Color, Color) _dateBadgeColors(ColorScheme colorScheme, String status) {
-  return switch (status) {
-    'scheduled' => (
-      colorScheme.tertiaryContainer,
-      colorScheme.onTertiaryContainer,
-    ),
-    'confirmed' => (
-      colorScheme.secondaryContainer,
-      colorScheme.onSecondaryContainer,
-    ),
-    'declined' ||
-    'cancelled' => (colorScheme.errorContainer, colorScheme.onErrorContainer),
-    _ => (colorScheme.insetSurfaceColor, colorScheme.onSurfaceVariant),
-  };
 }
 
 class _Meta extends StatelessWidget {
