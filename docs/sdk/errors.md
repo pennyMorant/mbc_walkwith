@@ -199,6 +199,10 @@ Member auth:
 - `member_auth_required`: member bearer token is missing or malformed.
 - `member_login_code_invalid`: registration email verification code is invalid, consumed, expired, or mismatched.
 - `member_session_invalid`: member access token is invalid, expired, or revoked.
+  Only the token itself decides this (`evidence.reason`: `jwt_verify_failed`,
+  `invalid_payload`, `revoked`). When the session store or member lookup
+  fails, the answer is a retryable `500 internal_error` and the App keeps the
+  session; the same holds for `admin_session_invalid`.
 - `member_account_inactive`: member account is disabled or no longer active.
 - `member_email_conflict`: member email already exists.
 

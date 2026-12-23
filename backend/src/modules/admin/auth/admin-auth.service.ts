@@ -9,9 +9,10 @@ import type {
   AdminUser
 } from "@mbc/api-contracts";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import jwt, { type JwtPayload } from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 
 import type { AppConfig } from "../../../config/env.js";
+import { verifySignedToken } from "../../../shared/security/signed_token.js";
 import type { AdminAuthRepository, AdminUserRecord } from "./admin-auth.repository.js";
 import {
   adminCredentialsInvalid,
@@ -304,42 +305,40 @@ export class AdminAuthService {
   }
 
   async verifyAccessToken(token: string): Promise<VerifiedAdminAccessToken> {
-    try {
-      const payload = jwt.verify(
-        token,
-        this.config.authSecret
-      ) as AdminTokenPayload & JwtPayload;
-
-      if (payload.type !== "admin_access" || !payload.jti || !payload.exp) {
-        throw adminSessionInvalid(
-          "Admin session is invalid or expired.",
-          "invalid_payload"
-        );
-      }
-
-      if (await this.repository.isAccessTokenRevoked(payload.jti)) {
-        throw adminSessionInvalid("Admin session has been revoked.", "revoked");
-      }
-
-      const currentUser = await this.repository.findUserById(payload.sub);
-      if (!currentUser || currentUser.status !== "active") {
-        throw adminUserInactive();
-      }
-
-      return {
-        tokenId: payload.jti,
-        expiresAt: new Date(payload.exp * 1000),
-        user: toAdminUser(currentUser)
-      };
-    } catch (error) {
-      if (isHttpError(error)) {
-        throw error;
-      }
+    const payload = verifySignedToken<AdminTokenPayload>(
+      token,
+      this.config.authSecret
+    );
+    if (!payload) {
       throw adminSessionInvalid(
         "Admin session is invalid or expired.",
         "jwt_verify_failed"
       );
     }
+
+    if (payload.type !== "admin_access" || !payload.jti || !payload.exp) {
+      throw adminSessionInvalid(
+        "Admin session is invalid or expired.",
+        "invalid_payload"
+      );
+    }
+
+    // A failing revocation store or user lookup is a retryable 500, not a
+    // rejected token that clears the admin's stored session.
+    if (await this.repository.isAccessTokenRevoked(payload.jti)) {
+      throw adminSessionInvalid("Admin session has been revoked.", "revoked");
+    }
+
+    const currentUser = await this.repository.findUserById(payload.sub);
+    if (!currentUser || currentUser.status !== "active") {
+      throw adminUserInactive();
+    }
+
+    return {
+      tokenId: payload.jti,
+      expiresAt: new Date(payload.exp * 1000),
+      user: toAdminUser(currentUser)
+    };
   }
 
   private async createSession(
@@ -399,12 +398,4 @@ function toAdminUser(user: AdminUserRecord): AdminUser {
     role: user.role,
     status: user.status
   };
-}
-
-function isHttpError(error: unknown): error is Error & { statusCode: number } {
-  return (
-    error instanceof Error &&
-    "statusCode" in error &&
-    typeof error.statusCode === "number"
-  );
 }

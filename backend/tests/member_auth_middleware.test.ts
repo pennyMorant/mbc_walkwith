@@ -10,12 +10,12 @@ import {
   memberSessionInvalid
 } from "../src/modules/members/auth/member-auth-errors.js";
 import type { MemberAuthService } from "../src/modules/members/auth/member-auth.service.js";
-import { appError } from "../src/shared/http/app-error.js";
 
 const validToken = "valid-member-token";
 const expiredToken = "expired-member-token";
 const inactiveToken = "inactive-member-token";
 const brokenToken = "token-store-unavailable";
+const sessionStoreDown = new Error("connection terminated unexpectedly");
 
 const member = {
   id: "member-optional-auth-1",
@@ -33,12 +33,8 @@ function fakeAuthService() {
       throw memberAccountInactive();
     }
     if (token === brokenToken) {
-      throw appError({
-        code: "member_session_store_failed",
-        category: "internal_error",
-        statusCode: 500,
-        message: "Session store unavailable."
-      });
+      // What the real service rethrows when its session store fails.
+      throw sessionStoreDown;
     }
     throw memberSessionInvalid("Member session has expired.", "revoked");
   });
@@ -182,10 +178,9 @@ describe("optionalMember", () => {
       const { service } = fakeAuthService();
       const request = fakeRequest(method, `Bearer ${brokenToken}`);
 
-      await expect(optionalMember(service)(request, reply)).rejects.toMatchObject({
-        statusCode: 500,
-        code: "member_session_store_failed"
-      });
+      await expect(optionalMember(service)(request, reply)).rejects.toBe(
+        sessionStoreDown
+      );
     }
   );
 });

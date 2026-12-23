@@ -11,8 +11,9 @@ import {
   sermonProgressSchema
 } from "@mbc/api-contracts";
 import type { LightMyRequestResponse } from "fastify";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { InMemoryMemberAuthRepository } from "../src/modules/members/auth/in-memory-member-auth.repository.js";
 import { expectResponseData } from "./contract_assertions.js";
 import { buildTestApp, login, loginMember } from "./route_test_harness.js";
 
@@ -304,6 +305,54 @@ describe("optional member routes with a rejected member token", () => {
         "guest prayer request"
       );
     } finally {
+      await harness.close();
+    }
+  });
+});
+
+describe("optional member routes when the session store fails", () => {
+  it("answers a retryable 500, not a 401 that signs the member out", async () => {
+    const harness = await buildTestApp();
+    const { app } = harness;
+    const sessionStore = vi
+      .spyOn(InMemoryMemberAuthRepository.prototype, "isSessionActive")
+      .mockRejectedValue(new Error("connection terminated unexpectedly"));
+    try {
+      const member = await loginMember(app, {
+        email: "optional-auth-outage@example.com",
+        displayName: "Optional Auth Outage"
+      });
+      const responses = [
+        await app.inject({
+          method: "POST",
+          url: "/v1/prayer-requests",
+          headers: identity(member.accessToken, null),
+          payload: {
+            title: "Outage prayer",
+            body: "Please pray for our family this week.",
+            visibility: "members",
+            submitterName: "Listener"
+          }
+        }),
+        await app.inject({
+          method: "GET",
+          url: "/v1/member/auth/me",
+          headers: identity(member.accessToken, null)
+        })
+      ];
+
+      expect(sessionStore).toHaveBeenCalled();
+      for (const response of responses) {
+        expect(response.statusCode).toBe(500);
+        expect(response.json().error).toMatchObject({
+          code: "internal_error",
+          category: "internal_error",
+          message: "Internal server error.",
+          retryable: true
+        });
+      }
+    } finally {
+      sessionStore.mockRestore();
       await harness.close();
     }
   });

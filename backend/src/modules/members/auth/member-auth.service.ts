@@ -14,9 +14,10 @@ import type {
   MemberProfile
 } from "@mbc/api-contracts";
 import { createHmac, randomInt, randomUUID } from "node:crypto";
-import jwt, { type JwtPayload } from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 
 import type { AppConfig } from "../../../config/env.js";
+import { verifySignedToken } from "../../../shared/security/signed_token.js";
 import type { TokenContext } from "../../admin/auth/admin-auth.service.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import {
@@ -401,38 +402,36 @@ export class MemberAuthService {
       return this.verifyDebugAccessToken();
     }
 
-    try {
-      const payload = jwt.verify(
-        token,
-        this.config.appUserAuthSecret
-      ) as MemberTokenPayload & JwtPayload;
-      if (payload.type !== "member_access" || !payload.jti || !payload.exp) {
-        throw memberSessionInvalid(
-          "Member session is invalid or expired.",
-          "invalid_payload"
-        );
-      }
-      if (!(await this.repository.isSessionActive(payload.jti))) {
-        throw memberSessionInvalid("Member session has expired.", "revoked");
-      }
-      const member = await this.repository.findMemberById(payload.sub);
-      if (!member || member.status !== "active") {
-        throw memberAccountInactive();
-      }
-      return {
-        member,
-        tokenId: payload.jti,
-        expiresAt: new Date(payload.exp * 1000)
-      };
-    } catch (error) {
-      if (isHttpError(error)) {
-        throw error;
-      }
+    const payload = verifySignedToken<MemberTokenPayload>(
+      token,
+      this.config.appUserAuthSecret
+    );
+    if (!payload) {
       throw memberSessionInvalid(
         "Member session is invalid or expired.",
         "jwt_verify_failed"
       );
     }
+    if (payload.type !== "member_access" || !payload.jti || !payload.exp) {
+      throw memberSessionInvalid(
+        "Member session is invalid or expired.",
+        "invalid_payload"
+      );
+    }
+    // A failing session store or member lookup is a 500 the App retries, not
+    // a rejected token that signs the member out.
+    if (!(await this.repository.isSessionActive(payload.jti))) {
+      throw memberSessionInvalid("Member session has expired.", "revoked");
+    }
+    const member = await this.repository.findMemberById(payload.sub);
+    if (!member || member.status !== "active") {
+      throw memberAccountInactive();
+    }
+    return {
+      member,
+      tokenId: payload.jti,
+      expiresAt: new Date(payload.exp * 1000)
+    };
   }
 
   async logout(tokenId: string): Promise<void> {
@@ -634,13 +633,5 @@ function dummyPasswordResetResponse(
       expiresAt: new Date(now.getTime() + codeExpiresInSeconds * 1000)
     },
     "production"
-  );
-}
-
-function isHttpError(error: unknown): error is Error & { statusCode: number } {
-  return (
-    error instanceof Error &&
-    "statusCode" in error &&
-    typeof error.statusCode === "number"
   );
 }
