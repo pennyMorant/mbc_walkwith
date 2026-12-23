@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/config/app_config.dart';
-import '../../../core/identity/external_user_identity_repository.dart';
 import '../../member_auth/data/member_session_repository.dart';
 import '../domain/sermon_discussion_guide.dart';
 import 'dto/sermon_discussion_guide_dto.dart';
@@ -121,17 +120,6 @@ class MockSermonDiscussionGuideRepository
       updatedAt: DateTime.now().toUtc(),
     );
   }
-}
-
-Future<SermonDiscussionIdentity> readSermonDiscussionIdentity(
-  WidgetRef ref,
-) async {
-  final session = await ref.read(memberSessionProvider.future);
-  final externalUserId = await ref.read(externalUserIdProvider.future);
-  return SermonDiscussionIdentity(
-    session: session,
-    externalUserId: externalUserId,
-  );
 }
 
 Map<String, Object?> _data(Map<String, Object?> envelope) {

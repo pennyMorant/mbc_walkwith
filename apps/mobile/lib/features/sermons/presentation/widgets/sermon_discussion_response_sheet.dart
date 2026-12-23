@@ -5,7 +5,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
-import '../../data/sermon_discussion_guide_repository.dart';
+import '../../application/sermon_discussion_actions.dart';
 import '../../domain/sermon_discussion_guide.dart';
 
 class SermonDiscussionResponseSheet extends ConsumerStatefulWidget {
@@ -84,14 +84,9 @@ class _SermonDiscussionResponseSheetState
     }
     setState(() => _submitting = true);
     try {
-      final identity = await readSermonDiscussionIdentity(ref);
       await ref
-          .read(sermonDiscussionGuideRepositoryProvider)
-          .createResponse(
-            guideId: widget.guide.id,
-            identity: identity,
-            content: content,
-          );
+          .read(sermonDiscussionActionsProvider)
+          .submitResponse(guideId: widget.guide.id, content: content);
       if (mounted) {
         Navigator.of(context).pop(true);
       }

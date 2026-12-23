@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
-import '../../data/bible_notes_repository.dart';
+import '../../application/bible_note_actions.dart';
 import '../../domain/bible_note.dart';
 import '../../domain/bible_verse.dart';
 import 'verse_church_note_editor.dart';
@@ -79,20 +79,18 @@ class _VerseChurchNotesPaneState extends ConsumerState<VerseChurchNotesPane> {
       _errorMessage = null;
     });
     try {
-      final repository = ref.read(bibleNotesRepositoryProvider);
-      final noteId = _editingNoteId;
-      final saved = noteId == null
-          ? await repository.create(
-              verseId: widget.verse.id,
-              bookId: widget.bookId,
-              chapter: widget.chapter,
-              verse: widget.verse.number,
-              content: content,
-              externalDisplayName: _externalNameController.text,
-            )
-          : await repository.update(noteId: noteId, content: content);
+      final saved = await ref
+          .read(bibleNoteActionsProvider)
+          .save(
+            verseId: widget.verse.id,
+            bookId: widget.bookId,
+            chapter: widget.chapter,
+            verse: widget.verse.number,
+            content: content,
+            noteId: _editingNoteId,
+            externalDisplayName: _externalNameController.text,
+          );
       _editingNoteId = saved.id;
-      ref.invalidate(bibleVerseNotesProvider(widget.verse.id));
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -115,11 +113,12 @@ class _VerseChurchNotesPaneState extends ConsumerState<VerseChurchNotesPane> {
       _errorMessage = null;
     });
     try {
-      await ref.read(bibleNotesRepositoryProvider).delete(noteId);
+      await ref
+          .read(bibleNoteActionsProvider)
+          .delete(verseId: widget.verse.id, noteId: noteId);
       _editingNoteId = null;
       _noteController.clear();
       _noteSeeded = true;
-      ref.invalidate(bibleVerseNotesProvider(widget.verse.id));
     } catch (_) {
       if (mounted) {
         setState(() {

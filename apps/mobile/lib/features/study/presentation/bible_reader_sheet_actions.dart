@@ -6,6 +6,7 @@ import '../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../application/study_annotation_actions.dart';
 import '../data/study_repository.dart';
 import '../domain/bible_book.dart';
 import '../domain/bible_person.dart';
@@ -168,7 +169,7 @@ class BibleReaderSheetActions {
           data: (annotations) => annotations[verse.id],
           orElse: () => null,
         );
-    final repository = ref.read(studyRepositoryProvider);
+    final actions = ref.read(studyAnnotationActionsProvider);
 
     showModalBottomSheet<void>(
       context: context,
@@ -181,19 +182,16 @@ class BibleReaderSheetActions {
           chapter: annotationsRequest.chapter,
           annotation: annotation,
           initialTabIndex: initialTabIndex,
-          onBookmarkChanged: (isBookmarked) => setVerseBookmark(
-            verse: verse,
+          onBookmarkChanged: (isBookmarked) => actions.setVerseBookmark(
+            verseId: verse.id,
             isBookmarked: isBookmarked,
-            annotationsRequest: annotationsRequest,
           ),
-          onHighlightChanged: (highlightColor) => setVerseHighlight(
-            verse: verse,
-            colorId: highlightColor,
-            annotationsRequest: annotationsRequest,
+          onHighlightChanged: (highlightColor) => actions.setVerseHighlight(
+            verseId: verse.id,
+            highlightColor: highlightColor,
           ),
-          onNoteSaved: (noteText) => repository
-              .saveVerseNote(verseId: verse.id, noteText: noteText)
-              .then((_) => _refreshAnnotations(annotationsRequest)),
+          onNoteSaved: (noteText) =>
+              actions.saveVerseNote(verseId: verse.id, noteText: noteText),
           onOpenLexicon: includeLexicon && verse.hasLexicon
               ? () {
                   Navigator.of(sheetContext).pop();
@@ -209,32 +207,4 @@ class BibleReaderSheetActions {
     );
   }
 
-  Future<void> setVerseBookmark({
-    required BibleVerse verse,
-    required bool isBookmarked,
-    required StudyAnnotationsRequest annotationsRequest,
-  }) {
-    return ref
-        .read(studyRepositoryProvider)
-        .setVerseBookmark(verseId: verse.id, isBookmarked: isBookmarked)
-        .then((_) => _refreshAnnotations(annotationsRequest));
-  }
-
-  Future<void> setVerseHighlight({
-    required BibleVerse verse,
-    required String? colorId,
-    required StudyAnnotationsRequest annotationsRequest,
-  }) {
-    return ref
-        .read(studyRepositoryProvider)
-        .setVerseHighlight(verseId: verse.id, highlightColor: colorId)
-        .then((_) => _refreshAnnotations(annotationsRequest));
-  }
-
-  void _refreshAnnotations(StudyAnnotationsRequest annotationsRequest) {
-    if (!isMounted()) {
-      return;
-    }
-    ref.invalidate(studyAnnotationsProvider(annotationsRequest));
-  }
 }

@@ -9,9 +9,9 @@ import '../../../core/storage/shared_preferences_provider.dart';
 import '../../../features/sermons/domain/sermon.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/reading_plan_actions.dart';
+import '../application/study_annotation_actions.dart';
 import '../data/reading_plan_checkin_queue.dart';
 import '../data/study_repository.dart';
-import '../domain/bible_translation.dart';
 import '../domain/reading_plan_session.dart';
 import 'bible_book_display.dart';
 import 'bible_chapter_prefetcher.dart';
@@ -467,17 +467,10 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
   Future<void> _saveReadingProgress() async {
     try {
       await ref
-          .read(studyRepositoryProvider)
+          .read(studyAnnotationActionsProvider)
           .saveReadingProgress(bookId: widget.bookId, chapter: widget.chapter);
     } catch (_) {
       // Auxiliary progress must not prevent access to local Bible text.
-      return;
-    }
-    if (!mounted) {
-      return;
-    }
-    for (final translation in BibleTranslation.values) {
-      ref.invalidate(readingProgressProvider(translation.id));
     }
   }
 

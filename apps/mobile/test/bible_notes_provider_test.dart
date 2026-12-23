@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dart';
 import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
+import 'package:mbc_walkwith/features/study/application/bible_note_actions.dart';
 import 'package:mbc_walkwith/features/study/data/bible_notes_repository.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_note.dart';
 
@@ -40,6 +41,36 @@ void main() {
       bibleVerseNotesProvider('rom.8.28').future,
     );
     expect(second.single.id, isNot(firstNoteId));
+  });
+
+  test('saving and deleting a church note reloads that verse', () async {
+    final repository = _IdentityAwareBibleNotesRepository();
+    final container = ProviderContainer.test(
+      overrides: [
+        externalUserIdProvider.overrideWith((ref) async => 'ext-test'),
+        memberSessionOverride(_firstSession),
+        bibleNotesRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    container.listen(bibleVerseNotesProvider('rom.8.28'), (_, _) {});
+    await container.read(bibleVerseNotesProvider('rom.8.28').future);
+    final actions = container.read(bibleNoteActionsProvider);
+    final loadsBeforeSave = repository.listCalls;
+
+    final saved = await actions.save(
+      verseId: 'rom.8.28',
+      bookId: 'rom',
+      chapter: 8,
+      verse: 28,
+      content: 'A reflection',
+    );
+    await container.read(bibleVerseNotesProvider('rom.8.28').future);
+    expect(saved.id, 'created');
+    expect(repository.listCalls, loadsBeforeSave + 1);
+
+    await actions.delete(verseId: 'rom.8.28', noteId: saved.id);
+    await container.read(bibleVerseNotesProvider('rom.8.28').future);
+    expect(repository.listCalls, loadsBeforeSave + 2);
   });
 }
 
