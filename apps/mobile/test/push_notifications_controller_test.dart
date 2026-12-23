@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/member_auth/application/member_sign_out_coordinator.dart';
@@ -168,6 +169,34 @@ void main() {
     expect(guestInbox.items, isEmpty);
     expect(inbox.listItems(accountKey: 'guest'), isEmpty);
     expect(inbox.listItems(accountKey: 'member:member-1'), isEmpty);
+  });
+
+  test('a failed push revoke is reported and sign-out completes', () async {
+    SharedPreferences.setMockInitialValues({
+      'push_notification_permission_requested_once': true,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final pushRepository = _FakePushNotificationRepository()
+      ..onRevoke = () async => throw StateError('revoke failed');
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    final container = ProviderContainer.test(
+      overrides: [
+        ..._registrationOverrides(preferences, pushRepository),
+        appErrorReporterProvider.overrideWithValue(reporter),
+        memberSessionProvider.overrideWith(_SignOutSessionNotifier.new),
+      ],
+    );
+    await container
+        .read(pushNotificationsControllerProvider.notifier)
+        .start(_testRouter());
+
+    await container.read(memberSignOutCoordinatorProvider).signOut();
+    await _settle();
+
+    expect(container.read(memberSessionProvider).value, isNull);
+    expect(reporter.recentReports.map((report) => report.context), [
+      'revoking the push registration',
+    ]);
   });
 
   test(

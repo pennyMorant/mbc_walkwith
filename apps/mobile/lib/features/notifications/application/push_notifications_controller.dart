@@ -4,6 +4,8 @@ import 'dart:ui';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/diagnostics/app_error_reporter.dart';
+import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_session_repository.dart';
@@ -13,6 +15,7 @@ import '../data/push_notification_platform_service.dart';
 import '../data/push_notification_repository.dart';
 import '../data/system_notification_permission_service.dart';
 import 'push_notifications_state.dart';
+import 'push_permission_requests.dart';
 import 'push_registration_queue.dart';
 
 export 'push_notifications_state.dart';
@@ -23,9 +26,6 @@ final pushNotificationsControllerProvider =
     );
 
 class PushNotificationsController extends Notifier<PushNotificationsState> {
-  static const _firstPermissionRequestKey =
-      'push_notification_permission_requested_once';
-
   bool _started = false;
   bool _pushReady = false;
   PushNotificationPlatformService? _platformServiceInstance;
@@ -48,6 +48,11 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     _platformServiceInstance = created;
     return created;
   }
+
+  PushPermissionRequests get _permissionRequests => PushPermissionRequests(
+    permissions: _permissionService,
+    preferences: ref.read(sharedPreferencesProvider),
+  );
 
   SystemNotificationPermissionService get _permissionService =>
       ref.read(systemNotificationPermissionServiceProvider);
@@ -98,7 +103,9 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
       try {
         final permissionStatus = await permissionService.currentStatus();
         state = state.copyWith(permissionStatus: permissionStatus);
-        await _requestInitialPermissionIfNeeded();
+        await _permissionRequests.askOnFirstStart(
+          (status) => state = state.copyWith(permissionStatus: status),
+        );
       } catch (error) {
         state = state.copyWith(lastError: error);
       }
@@ -130,10 +137,7 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     }
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      await ref
-          .read(sharedPreferencesProvider)
-          .setBool(_firstPermissionRequestKey, true);
-      final permissionStatus = await _permissionService.requestStatus();
+      final permissionStatus = await _permissionRequests.askNow();
       state = state.copyWith(permissionStatus: permissionStatus);
       await _syncCurrentSession();
     } catch (error) {
@@ -192,10 +196,16 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     if (!_pushReady) {
       return;
     }
+    final reporter = ref.read(appErrorReporterProvider);
     try {
       await _registrations.run(() => _revokeDevice(session));
-    } catch (_) {
-      // Local logout should continue even if token revocation fails.
+    } catch (error, stack) {
+      // Local logout continues even if the backend revoke fails.
+      reporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'revoking the push registration',
+      );
     }
   }
 
@@ -208,27 +218,6 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
       installationId: await _platformService.installationId(),
     );
     state = state.copyWith(isRegistered: false);
-  }
-
-  Future<void> _requestInitialPermissionIfNeeded() async {
-    if (!_permissionService.isSupported) {
-      return;
-    }
-    final preferences = ref.read(sharedPreferencesProvider);
-    if (preferences.getBool(_firstPermissionRequestKey) == true) {
-      return;
-    }
-
-    final currentStatus = await _permissionService.currentStatus();
-    state = state.copyWith(permissionStatus: currentStatus);
-    if (_allowsNotifications(currentStatus)) {
-      await preferences.setBool(_firstPermissionRequestKey, true);
-      return;
-    }
-
-    final requestedStatus = await _permissionService.requestStatus();
-    state = state.copyWith(permissionStatus: requestedStatus);
-    await preferences.setBool(_firstPermissionRequestKey, true);
   }
 
   /// Registers whoever uses the App when the step runs. Every session change
@@ -245,7 +234,7 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     }
     final permissionStatus = await _permissionService.currentStatus();
     state = state.copyWith(permissionStatus: permissionStatus);
-    if (!_allowsNotifications(permissionStatus)) {
+    if (!allowsPushNotifications(permissionStatus)) {
       state = state.copyWith(isRegistered: false);
       return;
     }
@@ -288,10 +277,5 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     // registration, so its pushes belong to [owner] until the next one lands.
     await inbox.saveRegistrationOwner(owner);
     state = state.copyWith(isRegistered: true, clearError: true);
-  }
-
-  bool _allowsNotifications(String permissionStatus) {
-    return permissionStatus == 'authorized' ||
-        permissionStatus == 'provisional';
   }
 }
