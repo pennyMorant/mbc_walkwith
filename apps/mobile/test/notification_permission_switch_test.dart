@@ -64,6 +64,27 @@ void main() {
     expect(system.openSettingsCount, 1);
   });
 
+  testWidgets('notifications turned off in the system settings show off on '
+      'the return to the App', (tester) async {
+    final system = FakeNotificationPermissions();
+    await _pump(tester, system);
+    expect(_switchValue(tester), isTrue);
+
+    system.status = PushPermissionStatus.denied;
+    await ProviderScope.containerOf(
+      tester.element(find.byType(NotificationPermissionSwitch)),
+    ).read(notificationPermissionProvider.notifier).refresh();
+    await tester.pumpAndSettle();
+
+    expect(_switchValue(tester), isFalse);
+    expect(
+      find.text(
+        'Notifications are off. Turn this on to request system permission.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a failure shows a message, not the implementation error', (
     tester,
   ) async {

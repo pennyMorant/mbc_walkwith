@@ -127,6 +127,50 @@ void registerReminderChecks() {
     expect(reporter.recentReports, isEmpty);
   });
 
+  testWidgets('notifications turned off in the system settings show the '
+      "card's notice on the return to the App", (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'reading_plan_reminder_enabled_v1': true,
+      'push_notification_permission_requested_once': true,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final permissions = FakeNotificationPermissions();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          appErrorReporterProvider.overrideWithValue(
+            LocalAppErrorReporter(logToConsole: false),
+          ),
+          readingPlanReminderSchedulerProvider.overrideWithValue(
+            _CountingReminderScheduler(),
+          ),
+          systemNotificationPermissionServiceProvider.overrideWithValue(
+            permissions,
+          ),
+        ],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: ReadingPlanReminderCard()),
+        ),
+      ),
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ReadingPlanReminderCard)),
+    );
+    await container.read(notificationPermissionProvider.notifier).current();
+    await tester.pumpAndSettle();
+    expect(find.text(_notificationsOff), findsNothing);
+
+    permissions.status = PushPermissionStatus.denied;
+    await container.read(notificationPermissionProvider.notifier).refresh();
+    await tester.pumpAndSettle();
+
+    expect(find.text(_notificationsOff), findsOneWidget);
+  });
+
   testWidgets('turning notifications on that fails says so on the card', (
     tester,
   ) async {
