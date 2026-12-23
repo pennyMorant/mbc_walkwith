@@ -20,10 +20,14 @@ class PushLocalNotificationPresenter {
     _onRoute = onRoute;
   }
 
+  /// The status-bar icon for push notifications shown while the App is
+  /// open: the launcher's monochrome layer, as for the reading plan reminder
+  /// and the media notification. The adaptive `@mipmap/ic_launcher` shows as
+  /// a blob, and Android 8.0 fails to post it.
+  static const androidIcon = '@drawable/ic_launcher_monochrome';
+
   Future<void> initialize() async {
-    const androidSettings = AndroidInitializationSettings(
-      '@mipmap/ic_launcher',
-    );
+    const androidSettings = AndroidInitializationSettings(androidIcon);
     const darwinSettings = DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,

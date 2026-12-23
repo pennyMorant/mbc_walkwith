@@ -39,6 +39,14 @@ This document covers system notification permission, device token registration, 
   (`apps/mobile/lib/features/study/data/reading_plan_reminder_service.dart`,
   see `docs/sdk/bible.md`), schedule without initializing and name their own
   Android icon and iOS presentation.
+- Every Android notification uses the launcher's monochrome layer,
+  `@drawable/ic_launcher_monochrome`, as its status-bar icon, never the
+  adaptive `@mipmap/ic_launcher` (a blob, and Android 8.0 fails to post it):
+  the reading plan reminder, foreground pushes
+  (`PushLocalNotificationPresenter.androidIcon`), background pushes (the
+  `com.google.firebase.messaging.default_notification_icon` manifest
+  meta-data) and the media notification (`AudioServiceConfig` in
+  `main.dart`). `res/raw/keep.xml` keeps it in release builds.
 - The App requests notification permission once on first launch when native system notifications are supported.
 - Device registration sends `platform`, `provider` and `permissionStatus` from
   the `PushDevicePlatform`, `PushDeviceProvider` and `PushPermissionStatus`

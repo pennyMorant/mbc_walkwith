@@ -44,6 +44,12 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Push notifications Firebase shows while the App is in the
+             background use the monochrome status-bar icon, not the
+             adaptive launcher icon. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_launcher_monochrome" />
         <service
             android:name="com.ryanheise.audioservice.AudioService"
             android:exported="true"
