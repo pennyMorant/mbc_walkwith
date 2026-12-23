@@ -82,13 +82,14 @@ describe("notification service", () => {
       "ios-1"
     ]);
     expect(provider.message?.type).toBe("sermon_published");
-    expect(provider.message?.route).toBe("/sermons");
+    // The sermon itself, not the sermon list.
+    expect(provider.message?.route).toBe("/sermons/sermon-1");
     await expect(inboxService.listForMember("member-lee")).resolves.toMatchObject({
       unreadCount: 1,
       items: [
         {
           type: "sermon_published",
-          route: "/sermons",
+          route: "/sermons/sermon-1",
           data: {
             sermonId: "sermon-1"
           }

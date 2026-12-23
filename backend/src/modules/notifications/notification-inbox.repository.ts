@@ -1,13 +1,14 @@
 import type {
   MemberNotificationSettings,
-  NotificationAudience
+  NotificationAudience,
+  NotificationType
 } from "@mbc/api-contracts";
 
 export type NotificationData = Record<string, string>;
 
 export type NotificationMessage = {
   id: string;
-  type: string;
+  type: NotificationType;
   title: string;
   body: string;
   audience: NotificationAudience;
@@ -25,7 +26,7 @@ export type MemberNotificationItem = {
   id: string;
   messageId: string;
   userId: string;
-  type: string;
+  type: NotificationType;
   title: string;
   body: string;
   route: string | null;
@@ -36,7 +37,7 @@ export type MemberNotificationItem = {
 };
 
 export type CreateNotificationMessageInput = {
-  type: string;
+  type: NotificationType;
   title: string;
   body: string;
   audience?: NotificationAudience;

@@ -5,6 +5,7 @@ import type {
   MemberNotificationSettings,
   MemberPushDevice,
   NotificationAudience,
+  NotificationType,
   PrayerRequest,
   Sermon,
   UpsertGuestPushDeviceRequest,
@@ -427,7 +428,7 @@ export class NotificationService {
 }
 
 type NotificationIntent = {
-  type: string;
+  type: NotificationType;
   title: string;
   body: string;
   route: string | null;

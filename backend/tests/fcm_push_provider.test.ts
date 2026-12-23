@@ -101,6 +101,22 @@ describe("FCM push provider", () => {
     );
   });
 
+  it("push data names one of the contract notification types", () => {
+    expect(
+      pushDeliveryDataSchema.safeParse({
+        type: "sermon_published",
+        sermonId: "sermon-1",
+        recipientAccount: "guest"
+      }).success
+    ).toBe(true);
+    expect(
+      pushDeliveryDataSchema.safeParse({
+        type: "church_update",
+        recipientAccount: "guest"
+      }).success
+    ).toBe(false);
+  });
+
   it("returns structured errors for invalid push payloads", async () => {
     const provider = new FcmPushProvider(unusableServiceAccount, {
       timeoutMs: 100

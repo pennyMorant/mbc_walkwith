@@ -8,6 +8,18 @@ export const pushPermissionStatusSchema = z.enum([
   "provisional",
   "not_determined"
 ]);
+/**
+ * The business event a notification announces: every type the backend sends.
+ * The App opens the screen for a notification from its type and the ids in
+ * its data (`sermonId`, `lifePostId`); `route` is only a hint it accepts when
+ * it names one of the App's own screens.
+ */
+export const notificationTypeSchema = z.enum([
+  "sermon_published",
+  "life_post_published",
+  "weekly_bulletin_published",
+  "prayer_update_published"
+]);
 export const notificationAudienceSchema = z.enum([
   "public",
   "members",
@@ -60,7 +72,7 @@ export const revokeMemberPushDeviceResponseSchema = z.object({
 export const memberNotificationItemSchema = z.object({
   id: z.string(),
   messageId: z.string(),
-  type: z.string(),
+  type: notificationTypeSchema,
   title: z.string(),
   body: z.string(),
   route: z.string().nullable().default(null),
@@ -100,7 +112,7 @@ export const notificationDeliveryStatusSchema = z.enum([
 ]);
 
 export const notificationPushMessageSchema = z.object({
-  type: z.string(),
+  type: notificationTypeSchema,
   title: z.string(),
   body: z.string(),
   route: z.string().optional(),
@@ -124,7 +136,7 @@ export const pushRecipientAccountSchema = z
  */
 export const pushDeliveryDataSchema = z
   .object({
-    type: z.string().min(1),
+    type: notificationTypeSchema,
     route: z.string().optional(),
     [pushRecipientAccountDataKey]: pushRecipientAccountSchema
   })
@@ -203,6 +215,7 @@ export const adminNotificationCancelResponseSchema = z.object({
 export type PushDevicePlatform = z.infer<typeof pushDevicePlatformSchema>;
 export type PushDeviceProvider = z.infer<typeof pushDeviceProviderSchema>;
 export type PushPermissionStatus = z.infer<typeof pushPermissionStatusSchema>;
+export type NotificationType = z.infer<typeof notificationTypeSchema>;
 export type NotificationAudience = z.infer<typeof notificationAudienceSchema>;
 export type MemberPushDevice = z.infer<typeof memberPushDeviceSchema>;
 export type UpsertMemberPushDeviceRequest = z.infer<

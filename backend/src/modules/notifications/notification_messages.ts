@@ -21,7 +21,7 @@ export function sermonPublishedMessage(sermon: Sermon): PushMessage {
     type: "sermon_published",
     title,
     body,
-    route: "/sermons",
+    route: `/sermons/${encodeURIComponent(sermon.id)}`,
     data: {
       sermonId: sermon.id
     }

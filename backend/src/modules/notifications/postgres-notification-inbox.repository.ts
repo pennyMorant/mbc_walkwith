@@ -1,4 +1,7 @@
-import { memberNotificationSettingsSchema } from "@mbc/api-contracts";
+import {
+  memberNotificationSettingsSchema,
+  notificationTypeSchema
+} from "@mbc/api-contracts";
 import type { MemberNotificationSettings } from "@mbc/api-contracts";
 import {
   and,
@@ -253,7 +256,8 @@ type MemberNotificationItemRow = typeof memberNotificationItems.$inferSelect;
 function messageFromRow(row: NotificationMessageRow): NotificationMessage {
   return {
     id: row.id,
-    type: row.type,
+    // A stored type outside the contract is a server fault (500).
+    type: notificationTypeSchema.parse(row.type),
     title: row.title,
     body: row.body,
     audience: row.audience,
@@ -273,7 +277,7 @@ function itemFromRow(row: MemberNotificationItemRow): MemberNotificationItem {
     id: row.id,
     messageId: row.messageId,
     userId: row.userId,
-    type: row.type,
+    type: notificationTypeSchema.parse(row.type),
     title: row.title,
     body: row.body,
     route: row.route,

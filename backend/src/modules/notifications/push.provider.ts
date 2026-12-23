@@ -1,9 +1,12 @@
-import type { PushRecipientAccount } from "@mbc/api-contracts";
+import type {
+  NotificationType,
+  PushRecipientAccount
+} from "@mbc/api-contracts";
 
 import type { PushDeliveryTarget } from "./push.repository.js";
 
 export type PushMessage = {
-  type: string;
+  type: NotificationType;
   title: string;
   body: string;
   route?: string;

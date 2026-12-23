@@ -214,8 +214,15 @@ Current trigger mapping:
 - `prayer_update_published` uses `notificationSettings.prayerUpdates` and
   `members` audience.
 
-Life publish notifications include `route: /life/posts/{postId}` and data keys
-`lifePostId`, `targetType`, and `targetId`.
+Every push names its `type` from `notificationTypeSchema`
+(`packages/api_contracts/src/push.ts`): `sermon_published`,
+`life_post_published`, `weekly_bulletin_published` or
+`prayer_update_published`; the backend cannot send another. Sermon publish
+notifications include `route: /sermons/{sermonId}` and data key `sermonId`.
+Life publish and weekly bulletin notifications include
+`route: /life/posts/{postId}` and data keys `lifePostId`, `targetType`, and
+`targetId`. The App builds the screen it opens from the type and these ids;
+`route` is a hint it accepts only for one of its own screens.
 
 Every push also carries `recipientAccount` in its data: `guest` for a guest
 registration, `member:<userId>` for a member's. The FCM provider writes it per
@@ -249,7 +256,6 @@ notification source of truth.
   account switch routes to its screen but is not kept. Guests see only guest
   pushes, and a member's local pushes are deleted when the member signs
   out.
-- Sermon deep linking currently routes to the high-level page path only.
 - APNs credentials are still a manual setup step.
 - `ios/Runner/AppDelegate.swift` does not set
   `UNUserNotificationCenter.current().delegate`, which the

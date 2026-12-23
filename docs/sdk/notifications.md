@@ -17,7 +17,8 @@ This document covers system notification permission, device token registration, 
 ## Backend and Contracts
 
 - Contracts: `packages/api_contracts/src/push.ts` (the FCM data payload:
-  `pushRecipientAccountDataKey`, `pushDeliveryDataSchema`)
+  `pushRecipientAccountDataKey`, `pushDeliveryDataSchema`; the notification
+  types the backend sends: `notificationTypeSchema`)
 - Member notification settings: `packages/api_contracts/src/members.ts`
 - Backend module: `backend/src/modules/notifications/`
 - Push provider: `backend/src/modules/notifications/fcm-push.provider.ts`
