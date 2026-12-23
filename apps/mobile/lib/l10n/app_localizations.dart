@@ -492,6 +492,12 @@ abstract class AppLocalizations {
   /// **'暂时无法更新个人资料，请重试。'**
   String get memberProfileRequestError;
 
+  /// No description provided for @memberSignOutError.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法退出登录，请重试。'**
+  String get memberSignOutError;
+
   /// No description provided for @memberEmergencyContactNameLabel.
   ///
   /// In zh, this message translates to:

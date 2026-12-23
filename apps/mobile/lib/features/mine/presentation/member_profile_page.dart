@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/diagnostics/app_error_reporter.dart';
+import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
@@ -250,6 +252,7 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
       _isSaving = true;
       _error = null;
     });
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       final updatedSession = await ref
           .read(memberSessionProvider.notifier)
@@ -273,7 +276,12 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
           content: Text(AppLocalizations.of(context)!.memberProfileSaved),
         ),
       );
-    } catch (error) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'saving the member profile',
+      );
       if (!mounted) {
         return;
       }
@@ -315,24 +323,25 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
   }
 
   Future<void> _logout() async {
-    final requestError = AppLocalizations.of(context)!
-        .memberProfileRequestError;
+    final signOutError = AppLocalizations.of(context)!.memberSignOutError;
     setState(() {
       _isSigningOut = true;
       _error = null;
     });
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       await ref.read(memberSignOutCoordinatorProvider).signOut();
       if (mounted && context.canPop()) {
         context.pop();
       }
-    } catch (error) {
+    } catch (error, stack) {
+      // The device signs out even when the backend logout or the local clear
+      // fails; what is left is a session restore that failed again or a bug.
+      errorReporter.reportUnlessExpected(error, stack, context: 'signing out');
       if (!mounted) {
         return;
       }
-      setState(
-        () => _error = memberProfileErrorMessage(error, fallback: requestError),
-      );
+      setState(() => _error = signOutError);
     } finally {
       if (mounted) {
         setState(() => _isSigningOut = false);

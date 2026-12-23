@@ -217,6 +217,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo actualizar tu perfil. Inténtalo de nuevo.';
 
   @override
+  String get memberSignOutError =>
+      'No se pudo cerrar la sesión. Inténtalo de nuevo.';
+
+  @override
   String get memberEmergencyContactNameLabel => 'Contacto de emergencia';
 
   @override

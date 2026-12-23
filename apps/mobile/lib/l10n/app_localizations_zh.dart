@@ -206,6 +206,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get memberProfileRequestError => '暂时无法更新个人资料，请重试。';
 
   @override
+  String get memberSignOutError => '暂时无法退出登录，请重试。';
+
+  @override
   String get memberEmergencyContactNameLabel => '紧急联系人';
 
   @override
@@ -2383,6 +2386,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get memberProfileRequestError => '暂时无法更新个人资料，请重试。';
 
   @override
+  String get memberSignOutError => '暂时无法退出登录，请重试。';
+
+  @override
   String get memberEmergencyContactNameLabel => '紧急联系人';
 
   @override
@@ -4558,6 +4564,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get memberProfileRequestError => '暫時無法更新個人資料，請重試。';
+
+  @override
+  String get memberSignOutError => '暫時無法登出，請重試。';
 
   @override
   String get memberEmergencyContactNameLabel => '緊急聯絡人';

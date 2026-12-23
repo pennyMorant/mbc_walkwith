@@ -216,6 +216,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your profile could not be updated. Please try again.';
 
   @override
+  String get memberSignOutError =>
+      'Sign-out could not be completed. Please try again.';
+
+  @override
   String get memberEmergencyContactNameLabel => 'Emergency contact';
 
   @override
