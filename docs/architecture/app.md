@@ -64,6 +64,13 @@ Feature actions（`features/<feature>/application/*_actions.dart`）：
 - data 层不接受 `WidgetRef`。需要 member 或 guest 身份的动作在 action 里解析身份后显式传给 repository。
 - 结果只给当前弹窗展示、不影响任何共享缓存的一次性请求（AI 问答、新朋友登记、年度证明预览）可以留在页面里，但仍经由 repository。
 
+长寿命控制器（`features/<feature>/application/`）：
+
+- 讲道播放会话（`sermons/application/player/`）和圣经朗读会话（`study/application/tts/`）是 application 层控制器，不放在 data 或 presentation。音频引擎、TTS 引擎、缓存文件和偏好存储留在 data 层。
+- 控制器在 dispose 时仍可能保存最后状态（播放位置、滚动位置）。这条保存路径不能经过 `ref`：provider 在创建时取得 repository 并跟随替换，页面在 `initState` 里取得 repository。
+- 需要平台目录或插件实例的 data 对象（`SharedPreferences`、媒体会话、讲道音频缓存）在 `main.dart` 启动时创建并通过 override 注入，provider 没有默认实现，不在首次读取时才调用插件。
+- 阅读器偏好（学习辅助开关、朗读语速、每章滚动位置）由 `ReaderSettingsRepository` 拥有，属于设备，不按账号隔离。
+
 ## 3. App Source Of Truth
 
 App 内可拥有的 source of truth：
