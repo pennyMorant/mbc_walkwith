@@ -58,7 +58,10 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   - The scheduler never calls the plugin's `initialize`: the plugin is one
     object per App and `initialize` replaces the push notification tap
     handler. Each notification names its own Android icon and iOS
-    presentation.
+    presentation. The Android status-bar icon is the launcher's monochrome
+    layer, `@drawable/ic_launcher_monochrome`, not the adaptive
+    `@mipmap/ic_launcher`; `android/app/src/main/res/raw/keep.xml` keeps it
+    through release resource shrinking.
   - `ReadingPlanReminderController.rescheduleIfEnabled` runs at App start
     (`WalkWithApp`, after the first frame), on each return to the foreground
     and when the device language changes (`didChangeLocales`). A reminder

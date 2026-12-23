@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification small icons are looked up by name at run time
+     (flutter_local_notifications, audio_service), which resource shrinking
+     in release builds cannot see. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_launcher_monochrome" />

@@ -32,6 +32,13 @@ class LocalNotificationsReadingPlanReminderScheduler
   static const String channelId = 'reading_plan_reminders';
   static const String channelName = 'Reading Plan Reminders';
 
+  /// The status-bar icon: the launcher's monochrome layer. Android draws a
+  /// small icon from its alpha only, so the full-color adaptive launcher
+  /// icon shows as a blob, and Android 8.0 fails to post a notification
+  /// whose small icon is adaptive. `res/raw/keep.xml` keeps the drawable in
+  /// release builds, since the plugin looks it up by name.
+  static const androidIcon = '@drawable/ic_launcher_monochrome';
+
   // The plugin is one object for the whole App, and initializing it again
   // would replace the tap handler push notifications register. Scheduling
   // needs no initialization when each notification names its own icon and
@@ -40,7 +47,7 @@ class LocalNotificationsReadingPlanReminderScheduler
     android: AndroidNotificationDetails(
       channelId,
       channelName,
-      icon: '@mipmap/ic_launcher',
+      icon: androidIcon,
       importance: Importance.defaultImportance,
       priority: Priority.defaultPriority,
     ),

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/platform/device_time_zone.dart';
@@ -123,7 +125,10 @@ void main() {
         android.channelId,
         LocalNotificationsReadingPlanReminderScheduler.channelId,
       );
-      expect(android.icon, '@mipmap/ic_launcher');
+      expect(
+        android.icon,
+        LocalNotificationsReadingPlanReminderScheduler.androidIcon,
+      );
       // Initializing the shared plugin here would replace the push tap handler.
       expect(plugin.otherCalls, isEmpty);
     });
@@ -157,6 +162,25 @@ void main() {
         expect(call.matchDateTimeComponents, DateTimeComponents.time);
       },
     );
+
+    test('the status-bar icon is a monochrome drawable kept in release '
+        'builds', () {
+      const icon = LocalNotificationsReadingPlanReminderScheduler.androidIcon;
+      expect(icon, startsWith('@drawable/'));
+      final name = icon.substring('@drawable/'.length);
+      const res = 'android/app/src/main/res';
+      for (final density in ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
+        expect(
+          File('$res/drawable-$density/$name.png').existsSync(),
+          isTrue,
+          reason: 'drawable-$density/$name.png',
+        );
+      }
+      expect(
+        File('$res/raw/keep.xml').readAsStringSync(),
+        contains('@drawable/$name'),
+      );
+    });
 
     test('cancelling removes the same notification', () async {
       final plugin = _RecordingPlugin();
