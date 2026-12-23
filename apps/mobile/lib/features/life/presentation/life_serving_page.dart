@@ -55,12 +55,8 @@ class _LifeServingPageState extends ConsumerState<LifeServingPage> {
       (posts) => posts.where(lifePostIsServingLike).toList(),
     );
     final assignments = servingAsync.value ?? const <ServingAssignment>[];
-    final pendingCount = assignments
-        .where((a) => a.status == 'scheduled')
-        .length;
-    final confirmedCount = assignments
-        .where((a) => a.status == 'confirmed')
-        .length;
+    final pendingCount = assignments.where((a) => a.isAwaitingResponse).length;
+    final confirmedCount = assignments.where((a) => a.isConfirmed).length;
     final filteredServingAsync = servingAsync.whenData(
       (items) => _applyFilter(items, _filter),
     );
@@ -166,9 +162,9 @@ class _LifeServingPageState extends ConsumerState<LifeServingPage> {
     return switch (filter) {
       _LifeServingFilter.all => items,
       _LifeServingFilter.pending =>
-        items.where((a) => a.status == 'scheduled').toList(),
+        items.where((a) => a.isAwaitingResponse).toList(),
       _LifeServingFilter.confirmed =>
-        items.where((a) => a.status == 'confirmed').toList(),
+        items.where((a) => a.isConfirmed).toList(),
     };
   }
 

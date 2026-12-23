@@ -1,7 +1,17 @@
+import '../../../../core/api/wire_enum.dart';
 import '../../domain/serving_check_in.dart';
 import 'serving_json_reader.dart';
 
-const _checkInStatuses = {'pending', 'checked_in', 'missed'};
+const servingCheckInStatusWire = WireEnum(
+  ServingCheckInStatus.values,
+  _checkInStatusWireName,
+);
+
+String _checkInStatusWireName(ServingCheckInStatus status) => switch (status) {
+  ServingCheckInStatus.pending => 'pending',
+  ServingCheckInStatus.checkedIn => 'checked_in',
+  ServingCheckInStatus.missed => 'missed',
+};
 
 class ServingCheckInDto {
   const ServingCheckInDto({
@@ -16,9 +26,9 @@ class ServingCheckInDto {
     readServingString(json, 'userId', allowEmpty: false);
     readServingDateTime(json, 'createdAt');
     readServingDateTime(json, 'updatedAt');
-    final status = readServingEnum(json, 'status', _checkInStatuses);
+    final status = servingCheckInStatusWire.read(json, 'status');
     final checkedInAt = readNullableServingDateTime(json, 'checkedInAt');
-    if ((status == 'checked_in') != (checkedInAt != null)) {
+    if ((status == ServingCheckInStatus.checkedIn) != (checkedInAt != null)) {
       throw const FormatException(
         'checkedInAt must only be present for checked_in status.',
       );
@@ -34,7 +44,7 @@ class ServingCheckInDto {
 
   final String id;
   final String assignmentId;
-  final String status;
+  final ServingCheckInStatus status;
   final DateTime? checkedInAt;
   final String note;
 

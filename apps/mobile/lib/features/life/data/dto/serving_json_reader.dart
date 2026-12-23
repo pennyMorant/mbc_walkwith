@@ -10,18 +10,6 @@ String readServingString(
   return value;
 }
 
-String readServingEnum(
-  Map<String, Object?> json,
-  String key,
-  Set<String> values,
-) {
-  final value = readServingString(json, key, allowEmpty: false);
-  if (!values.contains(value)) {
-    throw FormatException('$key has an unsupported value.');
-  }
-  return value;
-}
-
 DateTime readServingDateTime(Map<String, Object?> json, String key) {
   final value = readServingString(json, key, allowEmpty: false);
   final parsed = DateTime.tryParse(value);

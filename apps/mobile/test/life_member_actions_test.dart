@@ -92,7 +92,7 @@ void main() {
       ServingAvailabilityDraft(
         startsAt: DateTime.utc(2026, 1, 4, 9),
         endsAt: DateTime.utc(2026, 1, 4, 12),
-        status: 'available',
+        status: ServingAvailabilityStatus.available,
       ),
       _session,
     );

@@ -29,7 +29,7 @@ class ServingAvailabilityCard extends StatelessWidget {
             );
             final status = AppChip(
               label: servingAvailabilityStatusLabel(l10n, record.status),
-              selected: record.status == 'preferred',
+              selected: record.status == ServingAvailabilityStatus.preferred,
               variant: AppChipVariant.filled,
             );
 

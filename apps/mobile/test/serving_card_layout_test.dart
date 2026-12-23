@@ -139,7 +139,7 @@ final _assignment = ServingAssignment(
   startsAt: DateTime.utc(2026, 11, 8, 17),
   endsAt: DateTime.utc(2026, 11, 8, 19),
   location: 'Santuario principal',
-  status: 'swap_requested',
+  status: ServingAssignmentStatus.swapRequested,
   note: '',
   responseNote: '',
 );
@@ -148,6 +148,6 @@ final _availability = ServingAvailability(
   id: 'availability-1',
   startsAt: DateTime.utc(2026, 11, 8, 17),
   endsAt: DateTime.utc(2026, 11, 8, 19),
-  status: 'preferred',
+  status: ServingAvailabilityStatus.preferred,
   note: 'Horario preferido para servir.',
 );

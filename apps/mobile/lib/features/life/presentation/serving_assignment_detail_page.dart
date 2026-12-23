@@ -246,7 +246,7 @@ class _ServingCheckInCard extends StatelessWidget {
                 if (current != null)
                   AppChip(
                     label: servingCheckInStatusLabel(l10n, current.status),
-                    selected: current.status == 'checked_in',
+                    selected: current.isCheckedIn,
                     variant: AppChipVariant.filled,
                   ),
               ],

@@ -87,7 +87,7 @@ class ApiServingRepository implements ServingRepository {
         .postJsonMapWithBearer('/me/serving-availability', {
           'startsAt': draft.startsAt.toUtc().toIso8601String(),
           'endsAt': draft.endsAt.toUtc().toIso8601String(),
-          'status': draft.status,
+          'status': servingAvailabilityStatusWire.wireName(draft.status),
           'note': draft.note.trim(),
         }, session.accessToken);
     return ServingAvailabilityDto.fromJson(
@@ -103,7 +103,12 @@ class ApiServingRepository implements ServingRepository {
   }) async {
     final response = await apiClient.postJsonMapWithBearer(
       '/serving-assignments/${Uri.encodeComponent(assignmentId)}/check-in',
-      {'status': 'checked_in', 'note': note.trim()},
+      {
+        'status': servingCheckInStatusWire.wireName(
+          ServingCheckInStatus.checkedIn,
+        ),
+        'note': note.trim(),
+      },
       session.accessToken,
     );
     return ServingCheckInDto.fromJson(readServingData(response)).toDomain();

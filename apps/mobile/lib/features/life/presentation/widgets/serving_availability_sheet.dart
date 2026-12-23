@@ -41,7 +41,7 @@ class _ServingAvailabilitySheetState
   late DateTime _startsAt;
   late DateTime _endsAt;
   final _noteController = TextEditingController();
-  String _status = 'available';
+  ServingAvailabilityStatus _status = ServingAvailabilityStatus.available;
   String? _validationError;
   bool _isSubmitting = false;
 
@@ -76,13 +76,13 @@ class _ServingAvailabilitySheetState
           ),
           const SizedBox(height: 18),
           ServingFieldLabel(text: l10n.servingAvailabilityStatusLabel),
-          DropdownButtonFormField<String>(
+          DropdownButtonFormField<ServingAvailabilityStatus>(
             initialValue: _status,
             decoration: appFilledInputDecoration(
               context,
               hintText: l10n.servingAvailabilityStatusLabel,
             ),
-            items: const ['available', 'unavailable', 'preferred']
+            items: ServingAvailabilityStatus.values
                 .map(
                   (status) => DropdownMenuItem(
                     value: status,

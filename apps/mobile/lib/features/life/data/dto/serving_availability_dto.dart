@@ -1,7 +1,18 @@
+import '../../../../core/api/wire_enum.dart';
 import '../../domain/serving_availability.dart';
 import 'serving_json_reader.dart';
 
-const _availabilityStatuses = {'available', 'unavailable', 'preferred'};
+const servingAvailabilityStatusWire = WireEnum(
+  ServingAvailabilityStatus.values,
+  _availabilityStatusWireName,
+);
+
+String _availabilityStatusWireName(ServingAvailabilityStatus status) =>
+    switch (status) {
+      ServingAvailabilityStatus.available => 'available',
+      ServingAvailabilityStatus.unavailable => 'unavailable',
+      ServingAvailabilityStatus.preferred => 'preferred',
+    };
 
 class ServingAvailabilityDto {
   const ServingAvailabilityDto({
@@ -25,7 +36,7 @@ class ServingAvailabilityDto {
       id: readServingString(json, 'id', allowEmpty: false),
       startsAt: startsAt,
       endsAt: endsAt,
-      status: readServingEnum(json, 'status', _availabilityStatuses),
+      status: servingAvailabilityStatusWire.read(json, 'status'),
       note: readServingString(json, 'note'),
     );
   }
@@ -33,7 +44,7 @@ class ServingAvailabilityDto {
   final String id;
   final DateTime startsAt;
   final DateTime endsAt;
-  final String status;
+  final ServingAvailabilityStatus status;
   final String note;
 
   ServingAvailability toDomain() {

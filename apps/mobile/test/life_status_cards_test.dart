@@ -17,20 +17,14 @@ void main() {
           children: [
             PrayerRequestCard(request: _unknownPrayerRequest, isMine: true),
             CareRequestCard(request: _unknownCareRequest),
-            ServingAssignmentCard(
-              assignment: _unknownServingAssignment,
-              onConfirm: () {},
-              onLeave: () {},
-            ),
           ],
         ),
       ),
     );
 
-    expect(find.text('Unknown status'), findsNWidgets(3));
+    expect(find.text('Unknown status'), findsNWidgets(2));
     expect(find.text('Pending'), findsNothing);
     expect(find.text('Submitted'), findsNothing);
-    expect(find.text('Scheduled'), findsNothing);
   });
 
   testWidgets('serving card labels scheduled assignments explicitly', (
@@ -192,19 +186,6 @@ final _careRequestWithFollowUp = CareRequest(
   updatedAt: DateTime.utc(2026, 1, 4),
 );
 
-final _unknownServingAssignment = ServingAssignment(
-  id: 'serving_unknown_status',
-  teamName: 'Hospitality',
-  roleName: 'Usher',
-  title: 'Sunday welcome',
-  startsAt: DateTime.utc(2026, 1, 4, 17),
-  endsAt: null,
-  location: 'Sanctuary',
-  status: 'requires_review',
-  note: '',
-  responseNote: '',
-);
-
 final _scheduledServingAssignment = ServingAssignment(
   id: 'serving_scheduled_status',
   teamName: 'Hospitality',
@@ -213,7 +194,7 @@ final _scheduledServingAssignment = ServingAssignment(
   startsAt: DateTime.utc(2026, 1, 4, 17),
   endsAt: null,
   location: 'Sanctuary',
-  status: 'scheduled',
+  status: ServingAssignmentStatus.scheduled,
   note: '',
   responseNote: '',
 );

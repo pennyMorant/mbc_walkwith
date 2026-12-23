@@ -1,3 +1,6 @@
+/// `servingAvailabilityStatusSchema` in `packages/api_contracts`.
+enum ServingAvailabilityStatus { available, unavailable, preferred }
+
 class ServingAvailability {
   const ServingAvailability({
     required this.id,
@@ -10,7 +13,7 @@ class ServingAvailability {
   final String id;
   final DateTime startsAt;
   final DateTime endsAt;
-  final String status;
+  final ServingAvailabilityStatus status;
   final String note;
 }
 
@@ -24,6 +27,6 @@ class ServingAvailabilityDraft {
 
   final DateTime startsAt;
   final DateTime endsAt;
-  final String status;
+  final ServingAvailabilityStatus status;
   final String note;
 }

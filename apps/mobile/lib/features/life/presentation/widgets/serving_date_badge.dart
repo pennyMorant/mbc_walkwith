@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../theme/app_colors.dart';
+import '../../domain/serving_assignment.dart';
 
 class ServingDateBadge extends StatelessWidget {
   const ServingDateBadge({
@@ -57,18 +58,24 @@ class ServingDateBadge extends StatelessWidget {
   }
 }
 
-(Color, Color) servingDateBadgeColors(ColorScheme colorScheme, String status) {
+(Color, Color) servingDateBadgeColors(
+  ColorScheme colorScheme,
+  ServingAssignmentStatus status,
+) {
   return switch (status) {
-    'scheduled' => (
+    ServingAssignmentStatus.scheduled => (
       colorScheme.tertiaryContainer,
       colorScheme.onTertiaryContainer,
     ),
-    'confirmed' => (
+    ServingAssignmentStatus.confirmed => (
       colorScheme.secondaryContainer,
       colorScheme.onSecondaryContainer,
     ),
-    'declined' ||
-    'cancelled' => (colorScheme.errorContainer, colorScheme.onErrorContainer),
-    _ => (colorScheme.insetSurfaceColor, colorScheme.onSurfaceVariant),
+    ServingAssignmentStatus.declined || ServingAssignmentStatus.cancelled => (
+      colorScheme.errorContainer,
+      colorScheme.onErrorContainer,
+    ),
+    ServingAssignmentStatus.swapRequested || ServingAssignmentStatus.covered =>
+      (colorScheme.insetSurfaceColor, colorScheme.onSurfaceVariant),
   };
 }

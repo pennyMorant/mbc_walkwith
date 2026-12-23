@@ -1,31 +1,43 @@
 import '../../../l10n/app_localizations.dart';
+import '../domain/serving_assignment.dart';
+import '../domain/serving_availability.dart';
+import '../domain/serving_check_in.dart';
 
-String servingAssignmentStatusLabel(AppLocalizations l10n, String status) {
+String servingAssignmentStatusLabel(
+  AppLocalizations l10n,
+  ServingAssignmentStatus status,
+) {
   return switch (status) {
-    'scheduled' => l10n.servingStatusScheduled,
-    'confirmed' => l10n.servingStatusConfirmed,
-    'declined' => l10n.servingStatusDeclined,
-    'swap_requested' => l10n.servingStatusSwapRequested,
-    'covered' => l10n.servingStatusCovered,
-    'cancelled' => l10n.servingStatusCancelled,
-    _ => l10n.commonStatusUnknownLabel,
+    ServingAssignmentStatus.scheduled => l10n.servingStatusScheduled,
+    ServingAssignmentStatus.confirmed => l10n.servingStatusConfirmed,
+    ServingAssignmentStatus.declined => l10n.servingStatusDeclined,
+    ServingAssignmentStatus.swapRequested => l10n.servingStatusSwapRequested,
+    ServingAssignmentStatus.covered => l10n.servingStatusCovered,
+    ServingAssignmentStatus.cancelled => l10n.servingStatusCancelled,
   };
 }
 
-String servingAvailabilityStatusLabel(AppLocalizations l10n, String status) {
+String servingAvailabilityStatusLabel(
+  AppLocalizations l10n,
+  ServingAvailabilityStatus status,
+) {
   return switch (status) {
-    'available' => l10n.servingAvailabilityStatusAvailable,
-    'unavailable' => l10n.servingAvailabilityStatusUnavailable,
-    'preferred' => l10n.servingAvailabilityStatusPreferred,
-    _ => l10n.commonStatusUnknownLabel,
+    ServingAvailabilityStatus.available =>
+      l10n.servingAvailabilityStatusAvailable,
+    ServingAvailabilityStatus.unavailable =>
+      l10n.servingAvailabilityStatusUnavailable,
+    ServingAvailabilityStatus.preferred =>
+      l10n.servingAvailabilityStatusPreferred,
   };
 }
 
-String servingCheckInStatusLabel(AppLocalizations l10n, String status) {
+String servingCheckInStatusLabel(
+  AppLocalizations l10n,
+  ServingCheckInStatus status,
+) {
   return switch (status) {
-    'pending' => l10n.servingCheckInStatusPending,
-    'checked_in' => l10n.servingCheckInStatusCheckedIn,
-    'missed' => l10n.servingCheckInStatusMissed,
-    _ => l10n.commonStatusUnknownLabel,
+    ServingCheckInStatus.pending => l10n.servingCheckInStatusPending,
+    ServingCheckInStatus.checkedIn => l10n.servingCheckInStatusCheckedIn,
+    ServingCheckInStatus.missed => l10n.servingCheckInStatusMissed,
   };
 }

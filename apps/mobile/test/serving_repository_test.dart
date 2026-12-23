@@ -21,8 +21,9 @@ void main() {
     final availability = await repository.getAvailability(_memberSession);
     final checkIns = await repository.getCheckIns(_memberSession);
 
-    expect(assignments.single.status, 'scheduled');
-    expect(availability.single.status, 'preferred');
+    expect(assignments.single.status, ServingAssignmentStatus.scheduled);
+    expect(availability.single.status, ServingAvailabilityStatus.preferred);
+    expect(checkIns.single.status, ServingCheckInStatus.checkedIn);
     expect(checkIns.single.assignmentId, 'assignment-1');
     expect(dio.requests.map((request) => request.path), [
       '/me/serving-assignments',
@@ -58,20 +59,20 @@ void main() {
 
       expect(
         (await repository.confirm('assignment/one', _memberSession)).status,
-        'confirmed',
+        ServingAssignmentStatus.confirmed,
       );
       expect(
         (await repository.requestLeave(
           'assignment/one',
           _memberSession,
         )).status,
-        'declined',
+        ServingAssignmentStatus.declined,
       );
       await repository.createAvailability(
         ServingAvailabilityDraft(
           startsAt: DateTime.parse('2026-07-12T09:00:00-07:00'),
           endsAt: DateTime.parse('2026-07-12T11:00:00-07:00'),
-          status: 'preferred',
+          status: ServingAvailabilityStatus.preferred,
           note: '  Morning preferred.  ',
         ),
         _memberSession,
@@ -142,22 +143,130 @@ void main() {
     );
   });
 
+  test('serving DTOs reject statuses outside the contract', () async {
+    for (final status in ['unknown', 'SCHEDULED', '']) {
+      await expectLater(
+        _repository(
+          _ServingDio({
+            '/me/serving-assignments': _listEnvelope({
+              ..._assignmentJson,
+              'status': status,
+            }),
+          }),
+        ).getAssignments(_memberSession),
+        throwsA(isA<FormatException>()),
+      );
+    }
+    await expectLater(
+      _repository(
+        _ServingDio({
+          '/me/serving-availability': _listEnvelope({
+            ..._availabilityJson,
+            'status': 'maybe',
+          }),
+        }),
+      ).getAvailability(_memberSession),
+      throwsA(isA<FormatException>()),
+    );
+    await expectLater(
+      _repository(
+        _ServingDio({
+          '/me/serving-check-ins': _listEnvelope({
+            ..._checkInJson,
+            'status': 'arrived',
+          }),
+        }),
+      ).getCheckIns(_memberSession),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
+  test('serving DTOs map every contract status', () async {
+    const assignmentStatuses = {
+      'scheduled': ServingAssignmentStatus.scheduled,
+      'confirmed': ServingAssignmentStatus.confirmed,
+      'declined': ServingAssignmentStatus.declined,
+      'swap_requested': ServingAssignmentStatus.swapRequested,
+      'covered': ServingAssignmentStatus.covered,
+      'cancelled': ServingAssignmentStatus.cancelled,
+    };
+    const availabilityStatuses = {
+      'available': ServingAvailabilityStatus.available,
+      'unavailable': ServingAvailabilityStatus.unavailable,
+      'preferred': ServingAvailabilityStatus.preferred,
+    };
+    for (final entry in assignmentStatuses.entries) {
+      final assignments = await _repository(
+        _ServingDio({
+          '/me/serving-assignments': _listEnvelope({
+            ..._assignmentJson,
+            'status': entry.key,
+          }),
+        }),
+      ).getAssignments(_memberSession);
+      expect(assignments.single.status, entry.value);
+    }
+    for (final entry in availabilityStatuses.entries) {
+      final records = await _repository(
+        _ServingDio({
+          '/me/serving-availability': _listEnvelope({
+            ..._availabilityJson,
+            'status': entry.key,
+          }),
+        }),
+      ).getAvailability(_memberSession);
+      expect(records.single.status, entry.value);
+    }
+    for (final entry in {
+      'pending': ServingCheckInStatus.pending,
+      'missed': ServingCheckInStatus.missed,
+    }.entries) {
+      final checkIns = await _repository(
+        _ServingDio({
+          '/me/serving-check-ins': _listEnvelope({
+            ..._checkInJson,
+            'status': entry.key,
+            'checkedInAt': null,
+          }),
+        }),
+      ).getCheckIns(_memberSession);
+      expect(checkIns.single.status, entry.value);
+    }
+  });
+
   test('serving domain exposes member action eligibility', () {
-    final scheduled = _assignment(status: 'scheduled');
-    final confirmed = _assignment(status: 'confirmed');
-    final cancelled = _assignment(status: 'cancelled');
+    final scheduled = _assignment(status: ServingAssignmentStatus.scheduled);
+    final confirmed = _assignment(status: ServingAssignmentStatus.confirmed);
+    final declined = _assignment(status: ServingAssignmentStatus.declined);
+    final cancelled = _assignment(status: ServingAssignmentStatus.cancelled);
 
     expect(scheduled.canConfirm, isTrue);
     expect(scheduled.canRequestLeave, isTrue);
     expect(scheduled.canCheckIn, isTrue);
+    expect(scheduled.isAwaitingResponse, isTrue);
+    expect(scheduled.isConfirmed, isFalse);
     expect(confirmed.canCheckIn, isTrue);
+    expect(confirmed.isConfirmed, isTrue);
+    expect(confirmed.isAwaitingResponse, isFalse);
+    expect(declined.canConfirm, isTrue);
+    expect(declined.canRequestLeave, isFalse);
+    expect(declined.isAwaitingResponse, isFalse);
     expect(cancelled.canCheckIn, isFalse);
-    expect(_checkIn(status: 'pending').canMemberCheckIn, isTrue);
-    expect(_checkIn(status: 'missed').canMemberCheckIn, isFalse);
+    expect(cancelled.canConfirm, isFalse);
+    final pending = _checkIn(status: ServingCheckInStatus.pending);
+    final checkedIn = _checkIn(status: ServingCheckInStatus.checkedIn);
+    expect(pending.canMemberCheckIn, isTrue);
+    expect(pending.isCheckedIn, isFalse);
+    expect(checkedIn.isCheckedIn, isTrue);
+    expect(checkedIn.canMemberCheckIn, isFalse);
+    expect(
+      _checkIn(status: ServingCheckInStatus.missed).canMemberCheckIn,
+      isFalse,
+    );
   });
 }
 
-ServingAssignment _assignment({required String status}) {
+ServingAssignment _assignment({required ServingAssignmentStatus status}) {
   return ServingAssignment(
     id: 'assignment-1',
     teamName: 'Hospitality',
@@ -172,12 +281,12 @@ ServingAssignment _assignment({required String status}) {
   );
 }
 
-ServingCheckIn _checkIn({required String status}) {
+ServingCheckIn _checkIn({required ServingCheckInStatus status}) {
   return ServingCheckIn(
     id: 'check-in-1',
     assignmentId: 'assignment-1',
     status: status,
-    checkedInAt: status == 'checked_in'
+    checkedInAt: status == ServingCheckInStatus.checkedIn
         ? DateTime.utc(2026, 7, 12, 15, 55)
         : null,
     note: '',

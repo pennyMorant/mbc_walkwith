@@ -1,3 +1,13 @@
+/// `servingAssignmentStatusSchema` in `packages/api_contracts`.
+enum ServingAssignmentStatus {
+  scheduled,
+  confirmed,
+  declined,
+  swapRequested,
+  covered,
+  cancelled,
+}
+
 class ServingAssignment {
   const ServingAssignment({
     required this.id,
@@ -19,11 +29,21 @@ class ServingAssignment {
   final DateTime startsAt;
   final DateTime? endsAt;
   final String location;
-  final String status;
+  final ServingAssignmentStatus status;
   final String note;
   final String responseNote;
 
-  bool get canConfirm => status == 'scheduled' || status == 'declined';
-  bool get canRequestLeave => status == 'scheduled' || status == 'confirmed';
-  bool get canCheckIn => status == 'scheduled' || status == 'confirmed';
+  /// Scheduled by a leader and still waiting for the member's response.
+  bool get isAwaitingResponse => status == ServingAssignmentStatus.scheduled;
+  bool get isConfirmed => status == ServingAssignmentStatus.confirmed;
+
+  bool get canConfirm =>
+      status == ServingAssignmentStatus.scheduled ||
+      status == ServingAssignmentStatus.declined;
+  bool get canRequestLeave =>
+      status == ServingAssignmentStatus.scheduled ||
+      status == ServingAssignmentStatus.confirmed;
+  bool get canCheckIn =>
+      status == ServingAssignmentStatus.scheduled ||
+      status == ServingAssignmentStatus.confirmed;
 }

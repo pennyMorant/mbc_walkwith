@@ -5,7 +5,7 @@ import '../domain/serving_check_in.dart';
 import 'serving_repository_contract.dart';
 
 class MockServingRepository implements ServingRepository {
-  String _status = 'scheduled';
+  ServingAssignmentStatus _status = ServingAssignmentStatus.scheduled;
   final List<ServingAvailability> _availability = [];
   final Map<String, ServingCheckIn> _checkIns = {};
 
@@ -35,7 +35,7 @@ class MockServingRepository implements ServingRepository {
     MemberSession session,
   ) async {
     await Future<void>.delayed(const Duration(milliseconds: 120));
-    _status = 'confirmed';
+    _status = ServingAssignmentStatus.confirmed;
     return _assignment();
   }
 
@@ -45,7 +45,7 @@ class MockServingRepository implements ServingRepository {
     MemberSession session,
   ) async {
     await Future<void>.delayed(const Duration(milliseconds: 120));
-    _status = 'declined';
+    _status = ServingAssignmentStatus.declined;
     return _assignment();
   }
 
@@ -76,7 +76,7 @@ class MockServingRepository implements ServingRepository {
     final record = ServingCheckIn(
       id: _checkIns[assignmentId]?.id ?? 'mock-check-in-$assignmentId',
       assignmentId: assignmentId,
-      status: 'checked_in',
+      status: ServingCheckInStatus.checkedIn,
       checkedInAt: _checkIns[assignmentId]?.checkedInAt ?? DateTime.now(),
       note: note.trim(),
     );

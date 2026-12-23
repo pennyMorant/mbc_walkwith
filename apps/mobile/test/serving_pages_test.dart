@@ -24,7 +24,7 @@ void main() {
           id: 'availability-1',
           startsAt: DateTime(2026, 7, 19, 9),
           endsAt: DateTime(2026, 7, 19, 12),
-          status: 'preferred',
+          status: ServingAvailabilityStatus.preferred,
           note: 'Morning preferred.',
         ),
       ],
@@ -89,7 +89,7 @@ void main() {
     expect(find.text('Arrived'), findsOneWidget);
     expect(
       (await repository.getCheckIns(_memberSession)).single.status,
-      'checked_in',
+      ServingCheckInStatus.checkedIn,
     );
     await tester.pump(const Duration(seconds: 5));
   });
@@ -121,7 +121,7 @@ class _TestServingRepository implements ServingRepository {
 
   final List<ServingAvailability> _availability;
   final List<ServingCheckIn> _checkIns = [];
-  String _assignmentStatus = 'scheduled';
+  ServingAssignmentStatus _assignmentStatus = ServingAssignmentStatus.scheduled;
 
   @override
   Future<List<ServingAssignment>> getAssignments(MemberSession session) async {
@@ -145,7 +145,7 @@ class _TestServingRepository implements ServingRepository {
     String assignmentId,
     MemberSession session,
   ) async {
-    _assignmentStatus = 'confirmed';
+    _assignmentStatus = ServingAssignmentStatus.confirmed;
     return _assignment();
   }
 
@@ -154,7 +154,7 @@ class _TestServingRepository implements ServingRepository {
     String assignmentId,
     MemberSession session,
   ) async {
-    _assignmentStatus = 'declined';
+    _assignmentStatus = ServingAssignmentStatus.declined;
     return _assignment();
   }
 
@@ -183,7 +183,7 @@ class _TestServingRepository implements ServingRepository {
     final record = ServingCheckIn(
       id: 'check-in-1',
       assignmentId: assignmentId,
-      status: 'checked_in',
+      status: ServingCheckInStatus.checkedIn,
       checkedInAt: DateTime(2026, 7, 19, 8, 55),
       note: note.trim(),
     );

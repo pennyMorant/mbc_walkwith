@@ -37,7 +37,7 @@ Map<LifeHubDestination, String> lifeHubSubtitles(
 
   final assignments = servingAsync.value ?? const <ServingAssignment>[];
   final pendingServingCount = assignments
-      .where((a) => a.status == 'scheduled')
+      .where((a) => a.isAwaitingResponse)
       .length;
   final servingSubtitle = memberSession == null
       ? l10n.servingTitle

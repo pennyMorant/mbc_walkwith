@@ -1,3 +1,6 @@
+/// `servingCheckInStatusSchema` in `packages/api_contracts`.
+enum ServingCheckInStatus { pending, checkedIn, missed }
+
 class ServingCheckIn {
   const ServingCheckIn({
     required this.id,
@@ -9,9 +12,10 @@ class ServingCheckIn {
 
   final String id;
   final String assignmentId;
-  final String status;
+  final ServingCheckInStatus status;
   final DateTime? checkedInAt;
   final String note;
 
-  bool get canMemberCheckIn => status == 'pending';
+  bool get isCheckedIn => status == ServingCheckInStatus.checkedIn;
+  bool get canMemberCheckIn => status == ServingCheckInStatus.pending;
 }

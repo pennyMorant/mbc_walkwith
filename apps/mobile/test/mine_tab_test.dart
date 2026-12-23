@@ -98,7 +98,7 @@ void main() {
                 startsAt: DateTime.utc(2026, 7, 5, 16),
                 endsAt: null,
                 location: 'Sanctuary',
-                status: 'scheduled',
+                status: ServingAssignmentStatus.scheduled,
                 note: '',
                 responseNote: '',
               ),

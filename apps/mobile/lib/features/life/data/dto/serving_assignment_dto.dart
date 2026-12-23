@@ -1,14 +1,21 @@
+import '../../../../core/api/wire_enum.dart';
 import '../../domain/serving_assignment.dart';
 import 'serving_json_reader.dart';
 
-const _assignmentStatuses = {
-  'scheduled',
-  'confirmed',
-  'declined',
-  'swap_requested',
-  'covered',
-  'cancelled',
-};
+const servingAssignmentStatusWire = WireEnum(
+  ServingAssignmentStatus.values,
+  _assignmentStatusWireName,
+);
+
+String _assignmentStatusWireName(ServingAssignmentStatus status) =>
+    switch (status) {
+      ServingAssignmentStatus.scheduled => 'scheduled',
+      ServingAssignmentStatus.confirmed => 'confirmed',
+      ServingAssignmentStatus.declined => 'declined',
+      ServingAssignmentStatus.swapRequested => 'swap_requested',
+      ServingAssignmentStatus.covered => 'covered',
+      ServingAssignmentStatus.cancelled => 'cancelled',
+    };
 
 class ServingAssignmentDto {
   const ServingAssignmentDto({
@@ -45,7 +52,7 @@ class ServingAssignmentDto {
       startsAt: startsAt,
       endsAt: endsAt,
       location: readServingString(json, 'location'),
-      status: readServingEnum(json, 'status', _assignmentStatuses),
+      status: servingAssignmentStatusWire.read(json, 'status'),
       note: readServingString(json, 'note'),
       responseNote: readServingString(json, 'responseNote'),
     );
@@ -58,7 +65,7 @@ class ServingAssignmentDto {
   final DateTime startsAt;
   final DateTime? endsAt;
   final String location;
-  final String status;
+  final ServingAssignmentStatus status;
   final String note;
   final String responseNote;
 
