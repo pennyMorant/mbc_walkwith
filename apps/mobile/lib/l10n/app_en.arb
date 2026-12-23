@@ -559,6 +559,8 @@
   "lifeOpenDetailAction": "View details",
   "lifeUpdatesTitle": "Latest updates",
   "lifeParticipationTitle": "My participation",
+  "memberSessionRestoreErrorTitle": "Your sign-in could not be loaded",
+  "memberSessionRestoreErrorBody": "Try again to load your account on this device.",
   "lifeLoadErrorTitle": "Church life could not be loaded",
   "lifeLoadErrorBody": "The app will fetch bulletin and life content from the backend again.",
   "lifeSectionLoadError": "This section could not be loaded. Please try again.",

@@ -1159,6 +1159,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lifeParticipationTitle => '我的参与';
 
   @override
+  String get memberSessionRestoreErrorTitle => '登录状态暂时无法加载';
+
+  @override
+  String get memberSessionRestoreErrorBody => '请重试，重新加载本机上的账户。';
+
+  @override
   String get lifeLoadErrorTitle => '教会生活数据暂时无法加载';
 
   @override
@@ -3308,6 +3314,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get lifeParticipationTitle => '我的参与';
 
   @override
+  String get memberSessionRestoreErrorTitle => '登录状态暂时无法加载';
+
+  @override
+  String get memberSessionRestoreErrorBody => '请重试，重新加载本机上的账户。';
+
+  @override
   String get lifeLoadErrorTitle => '教会生活数据暂时无法加载';
 
   @override
@@ -5455,6 +5467,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get lifeParticipationTitle => '我的參與';
+
+  @override
+  String get memberSessionRestoreErrorTitle => '登入狀態暫時無法載入';
+
+  @override
+  String get memberSessionRestoreErrorBody => '請重試，重新載入本機上的帳戶。';
 
   @override
   String get lifeLoadErrorTitle => '教會生活資料暫時無法載入';

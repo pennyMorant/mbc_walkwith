@@ -559,6 +559,8 @@
   "lifeOpenDetailAction": "查看詳情",
   "lifeUpdatesTitle": "最新動態",
   "lifeParticipationTitle": "我的參與",
+  "memberSessionRestoreErrorTitle": "登入狀態暫時無法載入",
+  "memberSessionRestoreErrorBody": "請重試，重新載入本機上的帳戶。",
   "lifeLoadErrorTitle": "教會生活資料暫時無法載入",
   "lifeLoadErrorBody": "稍後會從後端重新取得週報和生活資訊。",
   "lifeSectionLoadError": "此區域暫時無法載入，請重試。",

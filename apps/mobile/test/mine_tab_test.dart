@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -133,6 +134,43 @@ void main() {
     expect(find.text('Preferences'), findsOneWidget);
     expect(find.text('Giving and annual statements'), findsOneWidget);
     expect(find.text('About'), findsOneWidget);
+  });
+
+  testWidgets('mine tab shows no guest card while the session restores', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final session = Completer<MemberSession?>();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          appSettingsProvider.overrideWith((ref) async => AppSettings.defaults),
+          memberSessionOverrideWith(() => session.future),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.build(null, Brightness.light),
+          home: const MineTab(),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    final l10n = AppLocalizations.of(tester.element(find.byType(MineTab)))!;
+    const restoring = ValueKey('mine-session-restoring');
+
+    expect(find.byKey(restoring), findsOneWidget);
+    expect(find.text(l10n.memberOptionalSignInTitle), findsNothing);
+
+    session.complete(null);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.byKey(restoring), findsNothing);
+    expect(find.text(l10n.memberOptionalSignInTitle), findsOneWidget);
   });
 
   testWidgets('clearing offline audio still works after the page closes', (

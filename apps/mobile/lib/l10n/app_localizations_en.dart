@@ -1272,6 +1272,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lifeParticipationTitle => 'My participation';
 
   @override
+  String get memberSessionRestoreErrorTitle =>
+      'Your sign-in could not be loaded';
+
+  @override
+  String get memberSessionRestoreErrorBody =>
+      'Try again to load your account on this device.';
+
+  @override
   String get lifeLoadErrorTitle => 'Church life could not be loaded';
 
   @override

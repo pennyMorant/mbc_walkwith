@@ -2290,6 +2290,18 @@ abstract class AppLocalizations {
   /// **'我的参与'**
   String get lifeParticipationTitle;
 
+  /// No description provided for @memberSessionRestoreErrorTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录状态暂时无法加载'**
+  String get memberSessionRestoreErrorTitle;
+
+  /// No description provided for @memberSessionRestoreErrorBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'请重试，重新加载本机上的账户。'**
+  String get memberSessionRestoreErrorBody;
+
   /// No description provided for @lifeLoadErrorTitle.
   ///
   /// In zh, this message translates to:

@@ -8,6 +8,8 @@ import '../../../core/identity/member_session_repository.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/app_settings_repository.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/app_error_state.dart';
+import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_unread_count_badge.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../discipleship/presentation/widgets/mine_discipleship_card.dart';
@@ -30,11 +32,11 @@ class MineTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final notificationInbox = ref.watch(notificationInboxProvider);
+    // Profile display. A reload keeps showing the member; only a settled
+    // null is a guest, so a session that is still restoring shows neither.
     final memberSessionAsync = ref.watch(memberSessionProvider);
-    final memberSession = memberSessionAsync.maybeWhen(
-      data: (session) => session,
-      orElse: () => null,
-    );
+    final memberSession = memberSessionAsync.value;
+    final isGuest = memberSessionAsync.hasValue && memberSession == null;
     final settings = ref
         .watch(appSettingsProvider)
         .maybeWhen(
@@ -64,11 +66,11 @@ class MineTab extends ConsumerWidget {
           icon: Icons.volunteer_activism_outlined,
           title: l10n.mineGivingEntryTitle,
           onTap: () {
-            if (memberSession == null) {
+            if (isGuest) {
               context.pushNamed(AppRouteNames.memberLoginEmail);
-              return;
+            } else if (memberSession != null) {
+              context.pushNamed(AppRouteNames.givingHistory);
             }
-            context.pushNamed(AppRouteNames.givingHistory);
           },
         ),
       _MineServiceEntry(
@@ -89,14 +91,32 @@ class MineTab extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
         children: [
-          MemberSessionCard(
-            session: memberSession,
-            settings: settings,
-            groupsAsync: groupsAsync,
-            coursesAsync: coursesAsync,
-            servingAsync: servingAsync,
-            showParticipationChips: false,
-          ),
+          if (memberSession != null || isGuest)
+            MemberSessionCard(
+              session: memberSession,
+              settings: settings,
+              groupsAsync: groupsAsync,
+              coursesAsync: coursesAsync,
+              servingAsync: servingAsync,
+              showParticipationChips: false,
+            )
+          else if (memberSessionAsync.hasError)
+            Card(
+              child: AppErrorState(
+                title: l10n.memberSessionRestoreErrorTitle,
+                body: l10n.memberSessionRestoreErrorBody,
+                retryLabel: l10n.retryAction,
+                onRetry: () => ref.invalidate(memberSessionProvider),
+              ),
+            )
+          else
+            const Card(
+              key: ValueKey('mine-session-restoring'),
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: AppLoadingState(),
+              ),
+            ),
           if (memberSession != null) ...[
             const SizedBox(height: 14),
             MineParticipationBento(

@@ -1280,6 +1280,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get lifeParticipationTitle => 'Mi participación';
 
   @override
+  String get memberSessionRestoreErrorTitle => 'No se pudo cargar tu sesión';
+
+  @override
+  String get memberSessionRestoreErrorBody =>
+      'Vuelve a intentarlo para cargar tu cuenta en este dispositivo.';
+
+  @override
   String get lifeLoadErrorTitle => 'No se pudo cargar Vida';
 
   @override
