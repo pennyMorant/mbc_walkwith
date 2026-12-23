@@ -21,9 +21,10 @@ class MineParticipationBento extends StatelessWidget {
 
   final MemberProfile member;
 
-  /// Null until it loads, or when it could not: the tiles then show no count
-  /// rather than "no group" or zero.
-  final MemberParticipation? participation;
+  /// A list that is not known (not loaded, failed, or not yet this
+  /// member's) shows no count rather than "no group" or zero; the others
+  /// still show theirs.
+  final MemberParticipation participation;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +42,7 @@ class MineParticipationBento extends StatelessWidget {
                 child: MineBentoTile(
                   title: l10n.groupMyGroupsTitle,
                   subtitle:
-                      memberGroupLabel(l10n, member, mine?.groups) ?? _unknown,
+                      memberGroupLabel(l10n, member, mine.groups) ?? _unknown,
                   icon: Icons.groups_outlined,
                   badgeBg: colorScheme.primary,
                   badgeFg: colorScheme.onPrimary,
@@ -60,9 +61,10 @@ class MineParticipationBento extends StatelessWidget {
               Expanded(
                 child: MineBentoTile(
                   title: l10n.courseMyCoursesTitle,
-                  subtitle: mine == null
-                      ? _unknown
-                      : l10n.mineLifeCoursesCountLabel(mine.courseCount),
+                  subtitle: _countLabel(
+                    mine.courseCount,
+                    l10n.mineLifeCoursesCountLabel,
+                  ),
                   icon: Icons.school_outlined,
                   badgeBg: colorScheme.secondaryContainer,
                   badgeFg: colorScheme.onSecondaryContainer,
@@ -88,9 +90,10 @@ class MineParticipationBento extends StatelessWidget {
               Expanded(
                 child: MineBentoTile(
                   title: l10n.servingTitle,
-                  subtitle: mine == null
-                      ? _unknown
-                      : l10n.mineLifeServingCountLabel(mine.servingCount),
+                  subtitle: _countLabel(
+                    mine.servingCount,
+                    l10n.mineLifeServingCountLabel,
+                  ),
                   icon: Icons.volunteer_activism_outlined,
                   badgeBg: colorScheme.tertiaryContainer,
                   badgeFg: colorScheme.onTertiaryContainer,
@@ -132,5 +135,8 @@ class MineParticipationBento extends StatelessWidget {
     );
   }
 }
+
+String _countLabel(int? count, String Function(int count) label) =>
+    count == null ? _unknown : label(count);
 
 const _unknown = '—';

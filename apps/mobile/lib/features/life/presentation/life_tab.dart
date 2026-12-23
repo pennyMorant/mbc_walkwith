@@ -119,7 +119,7 @@ class _LifeTabState extends ConsumerState<LifeTab> {
           // their subpage loaded them; the Life landing never fetches those
           // catalogs or care requests itself.
           participation: memberSession != null
-              ? ref.watch(memberParticipationProvider).value
+              ? ref.watch(memberParticipationProvider(memberSession.member.id))
               : null,
           groupsAsync: _watchIfLoaded(ministryGroupsProvider),
           coursesAsync: _watchIfLoaded(coursesProvider),

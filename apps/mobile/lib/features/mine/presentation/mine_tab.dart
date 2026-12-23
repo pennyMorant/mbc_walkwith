@@ -38,10 +38,6 @@ class MineTab extends ConsumerWidget {
           data: (settings) => settings,
           orElse: () => AppSettings.unavailable,
         );
-    // Avoid watching member-only endpoints while logged out.
-    final participation = memberSession != null
-        ? ref.watch(memberParticipationProvider).value
-        : null;
 
     final serviceEntries = <_MineServiceEntry>[
       _MineServiceEntry(
@@ -96,9 +92,13 @@ class MineTab extends ConsumerWidget {
             ),
           if (memberSession != null) ...[
             const SizedBox(height: 14),
+            // Only watched for a member, never while logged out. The counts
+            // are the shown member's or unknown, never a previous member's.
             MineParticipationBento(
               member: memberSession.member,
-              participation: participation,
+              participation: ref.watch(
+                memberParticipationProvider(memberSession.member.id),
+              ),
             ),
           ],
           const SizedBox(height: 14),

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../life/data/group_repository.dart';
+import '../../../life/application/member_participation_provider.dart';
 import '../member_group_name.dart';
 import '../member_profile_labels.dart';
 
@@ -15,12 +15,12 @@ class MemberProfileSummaryCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    // The row is hidden while the group cannot be told (memberGroupLabel).
-    final groupsAsync = ref.watch(myMinistryGroupsProvider);
+    // The row is hidden while the group cannot be told (memberGroupLabel),
+    // including while the groups are not yet this member's.
     final group = memberGroupLabel(
       l10n,
       member,
-      groupsAsync.hasError ? null : groupsAsync.value,
+      ref.watch(memberParticipationProvider(member.id)).groups,
     );
 
     return Card(

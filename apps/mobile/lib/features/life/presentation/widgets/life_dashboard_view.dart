@@ -57,8 +57,8 @@ class LifeDashboardView extends StatefulWidget {
   final AsyncValue<List<MinistryGroup>> groupsAsync;
   final AsyncValue<List<CourseLearning>> coursesAsync;
 
-  /// The signed-in member's groups, courses and serving; null for a guest or
-  /// until it loads.
+  /// The signed-in member's groups, courses and serving, each list unknown
+  /// until it is known to be theirs; null for a guest.
   final MemberParticipation? participation;
   final AsyncValue<List<CareRequest>> careRequestsAsync;
   final bool memberSessionResolved;

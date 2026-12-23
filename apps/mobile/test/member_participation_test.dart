@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/settings/app_settings.dart';
@@ -53,7 +54,7 @@ void main() {
     );
 
     expect(participation.groupCount, 2);
-    expect(participation.groups.map((group) => group.name), [
+    expect(participation.groups!.map((group) => group.name), [
       'Young adults',
       'Choir',
     ]);
@@ -85,6 +86,27 @@ void main() {
 
     expect(find.text(_groupIdMember.member.fellowshipGroupId!), findsNothing);
     expect(find.text('No group'), findsNothing);
+    // The group tile shows the unknown mark; the other tiles still count.
+    expect(find.text('—'), findsOneWidget);
+    expect(find.text('2 classes'), findsOneWidget);
+  });
+
+  testWidgets('a failing list leaves the other counts on Mine', (tester) async {
+    await _pumpTab(tester, const MineTab(), failing: _FailingList.serving);
+
+    expect(find.text('Young adults'), findsOneWidget);
+    expect(find.text('2 classes'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget);
+  });
+
+  testWidgets('a failing list leaves the other counts on the Life hub', (
+    tester,
+  ) async {
+    await _pumpTab(tester, const LifeTab(), failing: _FailingList.courses);
+
+    expect(find.text('My groups · 1'), findsOneWidget);
+    expect(find.text('2 classes'), findsNothing);
+    expect(find.text('Pending · 1'), findsOneWidget);
   });
 
   testWidgets('Mine says "no group" for a member without one', (tester) async {
@@ -137,11 +159,15 @@ void main() {
   });
 }
 
+/// A member list whose request fails.
+enum _FailingList { courses, serving }
+
 Future<void> _pumpTab(
   WidgetTester tester,
   Widget home, {
   MemberSession member = _groupIdMember,
   List<MinistryGroup>? myGroups,
+  _FailingList? failing,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final preferences = await SharedPreferences.getInstance();
@@ -149,7 +175,11 @@ Future<void> _pumpTab(
     lifeTestApp(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(preferences),
-        ..._overrides(member: member, myGroups: myGroups ?? [_youngAdults]),
+        ..._overrides(
+          member: member,
+          myGroups: myGroups ?? [_youngAdults],
+          failing: failing,
+        ),
       ],
       home: home,
     ),
@@ -160,6 +190,7 @@ Future<void> _pumpTab(
 List<Override> _overrides({
   MemberSession member = _groupIdMember,
   required List<MinistryGroup> myGroups,
+  _FailingList? failing,
 }) => [
   memberSessionOverride(member),
   appSettingsProvider.overrideWith((ref) async => AppSettings.defaults),
@@ -169,22 +200,45 @@ List<Override> _overrides({
     FakeGroupRepository(groups: [lifeTestGroup()], myGroups: myGroups),
   ),
   courseRepositoryProvider.overrideWithValue(
-    FakeCourseRepository(
-      courses: [lifeTestCourse],
-      myCourses: [
-        _course('enrolled', CourseEnrollmentStatus.enrolled),
-        _course('waitlisted', CourseEnrollmentStatus.waitlisted),
-      ],
-    ),
+    failing == _FailingList.courses
+        ? _FailingCourses()
+        : FakeCourseRepository(
+            courses: [lifeTestCourse],
+            myCourses: [
+              _course('enrolled', CourseEnrollmentStatus.enrolled),
+              _course('waitlisted', CourseEnrollmentStatus.waitlisted),
+            ],
+          ),
   ),
   servingRepositoryProvider.overrideWithValue(
-    FakeServingRepository(assignments: [lifeTestAssignment]),
+    failing == _FailingList.serving
+        ? _FailingServing()
+        : FakeServingRepository(assignments: [lifeTestAssignment]),
   ),
   careRepositoryProvider.overrideWithValue(FakeCareRepository()),
   prayerRepositoryProvider.overrideWithValue(FakePrayerRepository()),
   externalUserIdProvider.overrideWith((ref) async => 'ext-test'),
   readingPlanRepositoryProvider.overrideWithValue(MockReadingPlanRepository()),
 ];
+
+class _FailingCourses extends FakeCourseRepository {
+  _FailingCourses() : super(courses: [lifeTestCourse]);
+
+  @override
+  Future<List<CourseLearning>> getMyCourses(MemberSession session) async =>
+      throw _offline;
+}
+
+class _FailingServing extends FakeServingRepository {
+  @override
+  Future<List<ServingAssignment>> getAssignments(MemberSession session) async =>
+      throw _offline;
+}
+
+const _offline = ApiError(
+  message: 'offline',
+  code: ApiError.networkRequestFailedCode,
+);
 
 /// A member whose profile still holds a group ID projection.
 const _groupIdMember = MemberSession(

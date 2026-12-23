@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/features/life/data/course_repository.dart';
 import 'package:mbc_walkwith/features/life/data/group_repository.dart';
+import 'package:mbc_walkwith/features/life/data/serving_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/ministry_group.dart';
 import 'package:mbc_walkwith/features/mine/presentation/widgets/member_profile_summary_card.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
+
+import 'member_session_test_support.dart';
 
 void main() {
   testWidgets('profile summary stacks Spanish labels for large text', (
@@ -33,7 +37,7 @@ void main() {
     expect(emailValue, findsOneWidget);
     expect(find.text('Activo'), findsOneWidget);
     expect(find.text('active'), findsNothing);
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('Grupo de compañerismo en español'), findsOneWidget);
     expect(find.text('group-1'), findsNothing);
     expect(
@@ -71,9 +75,14 @@ Widget _app({
 }) {
   return ProviderScope(
     overrides: [
+      memberSessionOverride(
+        const MemberSession(accessToken: 'member-token', member: _member),
+      ),
       myMinistryGroupsProvider.overrideWith(
         (ref) async => const [_fellowshipGroup],
       ),
+      myCoursesProvider.overrideWith((ref) async => const []),
+      servingAssignmentsProvider.overrideWith((ref) async => const []),
     ],
     child: _localizedApp(child: child, width: width, textScaler: textScaler),
   );
