@@ -86,6 +86,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          _notesIdentityOverride,
           bibleNotesRepositoryProvider.overrideWithValue(
             const _LayoutBibleNotesRepository(),
           ),
@@ -168,7 +169,10 @@ class _LayoutBibleNotesRepository implements BibleNotesRepository {
   const _LayoutBibleNotesRepository();
 
   @override
-  Future<List<BibleVerseNote>> listByVerse(String verseId) async => [_mine];
+  Future<List<BibleVerseNote>> listByVerse(
+    String verseId, {
+    required BibleNotesIdentity identity,
+  }) async => [_mine];
 
   @override
   Future<BibleVerseNote> create({
@@ -177,6 +181,7 @@ class _LayoutBibleNotesRepository implements BibleNotesRepository {
     required int chapter,
     required int verse,
     required String content,
+    required BibleNotesIdentity identity,
     String? externalDisplayName,
   }) async => _mine;
 
@@ -184,8 +189,16 @@ class _LayoutBibleNotesRepository implements BibleNotesRepository {
   Future<BibleVerseNote> update({
     required String noteId,
     required String content,
+    required BibleNotesIdentity identity,
   }) async => _mine;
 
   @override
-  Future<void> delete(String noteId) async {}
+  Future<void> delete(
+    String noteId, {
+    required BibleNotesIdentity identity,
+  }) async {}
 }
+
+final _notesIdentityOverride = bibleNotesIdentityProvider.overrideWith(
+  (ref) async => const BibleNotesIdentity(externalUserId: 'ext-test'),
+);

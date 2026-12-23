@@ -31,6 +31,12 @@ void main() {
       bibleVerseNotesProvider('rom.8.28').future,
     );
     final firstNoteId = first.single.id;
+    expect(
+      repository.listCalls,
+      1,
+      reason: 'opening a verse loads its notes once',
+    );
+    expect(repository.lastIdentity?.accessToken, 'token-1');
 
     currentSession = _secondSession;
     container.invalidate(memberSessionProvider);
@@ -41,6 +47,7 @@ void main() {
       bibleVerseNotesProvider('rom.8.28').future,
     );
     expect(second.single.id, isNot(firstNoteId));
+    expect(repository.lastIdentity?.accessToken, 'token-2');
   });
 
   test('saving and deleting a church note reloads that verse', () async {
@@ -84,10 +91,15 @@ Future<void> _waitFor(bool Function() predicate) async {
 
 class _IdentityAwareBibleNotesRepository implements BibleNotesRepository {
   int listCalls = 0;
+  BibleNotesIdentity? lastIdentity;
 
   @override
-  Future<List<BibleVerseNote>> listByVerse(String verseId) async {
+  Future<List<BibleVerseNote>> listByVerse(
+    String verseId, {
+    required BibleNotesIdentity identity,
+  }) async {
     listCalls += 1;
+    lastIdentity = identity;
     return [_note('note-$listCalls')];
   }
 
@@ -98,16 +110,21 @@ class _IdentityAwareBibleNotesRepository implements BibleNotesRepository {
     required int chapter,
     required int verse,
     required String content,
+    required BibleNotesIdentity identity,
     String? externalDisplayName,
   }) async => _note('created');
 
   @override
-  Future<void> delete(String noteId) async {}
+  Future<void> delete(
+    String noteId, {
+    required BibleNotesIdentity identity,
+  }) async {}
 
   @override
   Future<BibleVerseNote> update({
     required String noteId,
     required String content,
+    required BibleNotesIdentity identity,
   }) async => _note(noteId);
 }
 

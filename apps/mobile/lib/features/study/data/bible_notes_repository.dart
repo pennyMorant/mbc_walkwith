@@ -7,21 +7,44 @@ import 'dto/bible_verse_note_dto.dart';
 import '../domain/bible_note.dart';
 
 final bibleNotesRepositoryProvider = Provider<BibleNotesRepository>((ref) {
-  return ApiBibleNotesRepository(
-    apiClient: ref.watch(apiClientProvider),
-    ref: ref,
+  return ApiBibleNotesRepository(apiClient: ref.watch(apiClientProvider));
+});
+
+/// Who is reading or writing church notes. It changes only when the member
+/// signs in or out, so the verse lists load once per identity.
+final bibleNotesIdentityProvider = FutureProvider<BibleNotesIdentity>((
+  ref,
+) async {
+  final accessToken = await ref.watch(
+    memberSessionProvider.selectAsync((session) => session?.accessToken),
+  );
+  final externalUserId = await ref.watch(externalUserIdProvider.future);
+  return BibleNotesIdentity(
+    externalUserId: externalUserId,
+    accessToken: accessToken,
   );
 });
 
 final bibleVerseNotesProvider = FutureProvider.autoDispose
-    .family<List<BibleVerseNote>, String>((ref, verseId) {
-      ref.watch(externalUserIdProvider);
-      ref.watch(memberSessionProvider);
-      return ref.watch(bibleNotesRepositoryProvider).listByVerse(verseId);
+    .family<List<BibleVerseNote>, String>((ref, verseId) async {
+      final identity = await ref.watch(bibleNotesIdentityProvider.future);
+      return ref
+          .watch(bibleNotesRepositoryProvider)
+          .listByVerse(verseId, identity: identity);
     });
 
+class BibleNotesIdentity {
+  const BibleNotesIdentity({required this.externalUserId, this.accessToken});
+
+  final String externalUserId;
+  final String? accessToken;
+}
+
 abstract class BibleNotesRepository {
-  Future<List<BibleVerseNote>> listByVerse(String verseId);
+  Future<List<BibleVerseNote>> listByVerse(
+    String verseId, {
+    required BibleNotesIdentity identity,
+  });
 
   Future<BibleVerseNote> create({
     required String verseId,
@@ -29,26 +52,29 @@ abstract class BibleNotesRepository {
     required int chapter,
     required int verse,
     required String content,
+    required BibleNotesIdentity identity,
     String? externalDisplayName,
   });
 
   Future<BibleVerseNote> update({
     required String noteId,
     required String content,
+    required BibleNotesIdentity identity,
   });
 
-  Future<void> delete(String noteId);
+  Future<void> delete(String noteId, {required BibleNotesIdentity identity});
 }
 
 class ApiBibleNotesRepository implements BibleNotesRepository {
-  const ApiBibleNotesRepository({required this.apiClient, required this.ref});
+  const ApiBibleNotesRepository({required this.apiClient});
 
   final ApiClient apiClient;
-  final Ref ref;
 
   @override
-  Future<List<BibleVerseNote>> listByVerse(String verseId) async {
-    final identity = await _identity();
+  Future<List<BibleVerseNote>> listByVerse(
+    String verseId, {
+    required BibleNotesIdentity identity,
+  }) async {
     final response = await apiClient.getJsonMapWithIdentity(
       '/bible/verse-notes?verseId=${Uri.encodeQueryComponent(verseId)}',
       accessToken: identity.accessToken,
@@ -64,9 +90,9 @@ class ApiBibleNotesRepository implements BibleNotesRepository {
     required int chapter,
     required int verse,
     required String content,
+    required BibleNotesIdentity identity,
     String? externalDisplayName,
   }) async {
-    final identity = await _identity();
     final response = await apiClient.postJsonMapWithIdentity(
       '/bible/verse-notes',
       {
@@ -88,8 +114,8 @@ class ApiBibleNotesRepository implements BibleNotesRepository {
   Future<BibleVerseNote> update({
     required String noteId,
     required String content,
+    required BibleNotesIdentity identity,
   }) async {
-    final identity = await _identity();
     final response = await apiClient.patchJsonMapWithIdentity(
       '/bible/verse-notes/$noteId',
       {'content': content},
@@ -100,30 +126,14 @@ class ApiBibleNotesRepository implements BibleNotesRepository {
   }
 
   @override
-  Future<void> delete(String noteId) async {
-    final identity = await _identity();
+  Future<void> delete(
+    String noteId, {
+    required BibleNotesIdentity identity,
+  }) async {
     await apiClient.deleteJsonMapWithIdentity(
       '/bible/verse-notes/$noteId',
       accessToken: identity.accessToken,
       externalUserId: identity.externalUserId,
     );
   }
-
-  Future<_BibleNotesIdentity> _identity() async {
-    final externalUserId = await ref
-        .read(externalUserIdentityRepositoryProvider)
-        .externalUserId();
-    final session = await ref.read(memberSessionProvider.future);
-    return _BibleNotesIdentity(
-      externalUserId: externalUserId,
-      accessToken: session?.accessToken,
-    );
-  }
-}
-
-class _BibleNotesIdentity {
-  const _BibleNotesIdentity({required this.externalUserId, this.accessToken});
-
-  final String externalUserId;
-  final String? accessToken;
 }

@@ -23,7 +23,10 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [bibleNotesRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          _notesIdentityOverride,
+          bibleNotesRepositoryProvider.overrideWithValue(repository),
+        ],
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -69,6 +72,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          _notesIdentityOverride,
           bibleNotesRepositoryProvider.overrideWithValue(
             _StaleDeleteBibleNotesRepository(),
           ),
@@ -114,6 +118,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          _notesIdentityOverride,
           bibleNotesRepositoryProvider.overrideWithValue(
             _StaleDeleteBibleNotesRepository(),
           ),
@@ -158,6 +163,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          _notesIdentityOverride,
           bibleNotesRepositoryProvider.overrideWithValue(
             _StaleDeleteBibleNotesRepository(),
           ),
@@ -208,6 +214,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          _notesIdentityOverride,
           bibleNotesRepositoryProvider.overrideWithValue(
             _StaleDeleteBibleNotesRepository(),
           ),
@@ -255,7 +262,10 @@ void main() {
     final repository = _PendingUpdateBibleNotesRepository();
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [bibleNotesRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          _notesIdentityOverride,
+          bibleNotesRepositoryProvider.overrideWithValue(repository),
+        ],
         child: MaterialApp(
           locale: const Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -298,6 +308,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          _notesIdentityOverride,
           bibleNotesRepositoryProvider.overrideWithValue(
             _StaleDeleteBibleNotesRepository(),
           ),
@@ -355,7 +366,10 @@ class _StaleDeleteBibleNotesRepository implements BibleNotesRepository {
   final deletedNoteIds = <String>[];
 
   @override
-  Future<List<BibleVerseNote>> listByVerse(String verseId) async {
+  Future<List<BibleVerseNote>> listByVerse(
+    String verseId, {
+    required BibleNotesIdentity identity,
+  }) async {
     return [_existingNote, _otherNote];
   }
 
@@ -366,6 +380,7 @@ class _StaleDeleteBibleNotesRepository implements BibleNotesRepository {
     required int chapter,
     required int verse,
     required String content,
+    required BibleNotesIdentity identity,
     String? externalDisplayName,
   }) async {
     return _existingNote;
@@ -375,12 +390,16 @@ class _StaleDeleteBibleNotesRepository implements BibleNotesRepository {
   Future<BibleVerseNote> update({
     required String noteId,
     required String content,
+    required BibleNotesIdentity identity,
   }) async {
     return _existingNote;
   }
 
   @override
-  Future<void> delete(String noteId) async {
+  Future<void> delete(
+    String noteId, {
+    required BibleNotesIdentity identity,
+  }) async {
     deletedNoteIds.add(noteId);
   }
 }
@@ -394,6 +413,7 @@ class _PendingUpdateBibleNotesRepository
   Future<BibleVerseNote> update({
     required String noteId,
     required String content,
+    required BibleNotesIdentity identity,
   }) {
     updateCount += 1;
     return pendingUpdate.future;
@@ -429,3 +449,7 @@ final _otherNote = BibleVerseNote(
 );
 
 final _noteTime = DateTime.utc(2026, 7, 8);
+
+final _notesIdentityOverride = bibleNotesIdentityProvider.overrideWith(
+  (ref) async => const BibleNotesIdentity(externalUserId: 'ext-test'),
+);
