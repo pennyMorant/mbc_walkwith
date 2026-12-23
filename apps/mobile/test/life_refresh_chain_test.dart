@@ -139,6 +139,54 @@ void main() {
       expect(supportProviderReads, 0);
     },
   );
+
+  testWidgets('life pull refresh survives the tab closing mid-refresh', (
+    tester,
+  ) async {
+    final lifeRepository = _RefreshAwareLifeRepository();
+    final showLife = ValueNotifier(true);
+    addTearDown(showLife.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          lifeRepositoryProvider.overrideWithValue(lifeRepository),
+          memberSessionOverride(null),
+          appSettingsProvider.overrideWith((ref) async => AppSettings.defaults),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.build(null, Brightness.light),
+          home: ValueListenableBuilder<bool>(
+            valueListenable: showLife,
+            builder: (context, show, child) =>
+                show ? const LifeTab() : const SizedBox.shrink(),
+          ),
+        ),
+      ),
+    );
+    await _pumpUntilFound(tester, find.byType(RefreshIndicator));
+
+    final refreshIndicator = tester.widget<RefreshIndicator>(
+      find.byType(RefreshIndicator),
+    );
+    lifeRepository.armNextRefresh();
+    final refreshFuture = refreshIndicator.onRefresh();
+    await tester.pump();
+
+    // The tab closes, for example on sign-out, before the posts arrive.
+    showLife.value = false;
+    await tester.pump();
+    expect(find.byType(LifeTab), findsNothing);
+
+    lifeRepository.completeRefreshes();
+    await tester.pump();
+    await expectLater(
+      refreshFuture.timeout(const Duration(milliseconds: 200)),
+      completes,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Future<void> _pumpUntilFound(
