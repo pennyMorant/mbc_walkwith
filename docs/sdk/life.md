@@ -80,7 +80,10 @@ Rules:
   member-specific registration state. Canonical member responses are retained
   in a process-memory cache partitioned by member ID, so a refresh failure after
   register/update/cancel/check-in can reuse the latest response without exposing
-  it to another signed-in member.
+  it to another signed-in member. A registration response always replaces the
+  cached post; a read or read receipt replaces it only when its request was
+  sent after the last registration response for that post arrived, so a slow
+  read never brings back the state the member just changed.
 - DTO/envelope contract failures never use offline fallback. A malformed 200
   response must remain visible as a data-contract failure.
 - Member care response parsing follows the same strict boundary: malformed

@@ -27,12 +27,13 @@ class CachedLifeRepository extends LifeRepository {
     MemberSession? session,
     LifePostListRequest request = const LifePostListRequest(),
   }) async {
+    final sentAt = _memberPosts.markRequest();
     try {
       final postDtos = await remoteDataSource.fetchLifePosts(
         accessToken: session?.accessToken,
         request: request,
       );
-      _memberPosts.rememberAll(session, postDtos);
+      _memberPosts.rememberAll(session, postDtos, sentAt: sentAt);
       if (request.canReplaceCache) {
         await _replaceContentCacheBestEffort(postDtos);
       } else {
@@ -66,6 +67,7 @@ class CachedLifeRepository extends LifeRepository {
     String postId, {
     MemberSession? session,
   }) async {
+    final sentAt = _memberPosts.markRequest();
     try {
       final postDto = await remoteDataSource.fetchLifePostById(
         postId,
@@ -76,7 +78,7 @@ class CachedLifeRepository extends LifeRepository {
         await localDataSource.deleteLifePost(postId);
         return null;
       }
-      _memberPosts.remember(session, postDto);
+      _memberPosts.remember(session, postDto, sentAt: sentAt);
       await _cacheContentBestEffort(postDto);
       return postDto.toDomain();
     } on FormatException {
@@ -116,13 +118,14 @@ class CachedLifeRepository extends LifeRepository {
     MemberSession? session,
     required LifePostListRequest request,
   }) async {
+    final sentAt = _memberPosts.markRequest();
     try {
       final postDto = await remoteDataSource.fetchLatestBulletin(
         accessToken: session?.accessToken,
         request: request,
       );
       if (postDto == null) return null;
-      _memberPosts.remember(session, postDto);
+      _memberPosts.remember(session, postDto, sentAt: sentAt);
       await _cacheContentBestEffort(postDto);
       return postDto.toDomain();
     } on FormatException {
@@ -147,11 +150,13 @@ class CachedLifeRepository extends LifeRepository {
     String postId,
     MemberSession session,
   ) async {
+    // A read receipt changes no registration, so it is kept like a read.
+    final sentAt = _memberPosts.markRequest();
     final postDto = await remoteDataSource.markLifePostRead(
       postId,
       session.accessToken,
     );
-    _memberPosts.remember(session, postDto);
+    _memberPosts.remember(session, postDto, sentAt: sentAt);
     await _cacheContentBestEffort(postDto);
     return postDto.toDomain();
   }
@@ -169,7 +174,7 @@ class CachedLifeRepository extends LifeRepository {
       partySize: partySize,
       note: note,
     );
-    _memberPosts.remember(session, postDto);
+    _memberPosts.rememberRegistration(session, postDto);
     await _cacheContentBestEffort(postDto);
     return postDto.toDomain();
   }
@@ -187,7 +192,7 @@ class CachedLifeRepository extends LifeRepository {
       partySize: partySize,
       note: note,
     );
-    _memberPosts.remember(session, postDto);
+    _memberPosts.rememberRegistration(session, postDto);
     await _cacheContentBestEffort(postDto);
     return postDto.toDomain();
   }
@@ -201,7 +206,7 @@ class CachedLifeRepository extends LifeRepository {
       postId,
       session.accessToken,
     );
-    _memberPosts.remember(session, postDto);
+    _memberPosts.rememberRegistration(session, postDto);
     await _cacheContentBestEffort(postDto);
     return postDto.toDomain();
   }
@@ -215,7 +220,7 @@ class CachedLifeRepository extends LifeRepository {
       postId,
       session.accessToken,
     );
-    _memberPosts.remember(session, postDto);
+    _memberPosts.rememberRegistration(session, postDto);
     await _cacheContentBestEffort(postDto);
     return postDto.toDomain();
   }
@@ -229,7 +234,7 @@ class CachedLifeRepository extends LifeRepository {
       code,
       session.accessToken,
     );
-    _memberPosts.remember(session, postDto);
+    _memberPosts.rememberRegistration(session, postDto);
     await _cacheContentBestEffort(postDto);
     return postDto.toDomain();
   }
