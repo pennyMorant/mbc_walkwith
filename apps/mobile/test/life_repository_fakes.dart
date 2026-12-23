@@ -83,12 +83,17 @@ class _EmptyLifeRemoteDataSource extends LifeRemoteDataSource {
 }
 
 class _FailingLifeRemoteDataSource extends LifeRemoteDataSource {
+  /// Reads fail with [readError], or a [StateError] when it is null.
+  _FailingLifeRemoteDataSource([this.readError]);
+
+  final Object? readError;
+
   @override
   Future<List<LifePostDto>> fetchLifePosts({
     String? accessToken,
     LifePostListRequest request = const LifePostListRequest(),
   }) async {
-    throw StateError('backend unavailable');
+    throw readError ?? StateError('backend unavailable');
   }
 
   @override
@@ -96,7 +101,7 @@ class _FailingLifeRemoteDataSource extends LifeRemoteDataSource {
     String postId, {
     String? accessToken,
   }) async {
-    throw StateError('backend unavailable');
+    throw readError ?? StateError('backend unavailable');
   }
 
   @override
@@ -515,3 +520,18 @@ const _testAppConfig = AppConfig(
   apiBaseUrl: 'https://api.test/v1',
   useMockRemoteData: false,
 );
+
+/// Local storage that cannot be written, as on a full disk.
+class _UnwritableLifeLocalDataSource extends LifeLocalDataSource {
+  const _UnwritableLifeLocalDataSource({required super.database});
+
+  @override
+  Future<void> replaceLifePosts(List<LifePostDto> posts) async {
+    throw StateError('disk full');
+  }
+
+  @override
+  Future<void> upsertLifePost(LifePostDto post) async {
+    throw StateError('disk full');
+  }
+}

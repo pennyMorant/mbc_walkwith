@@ -2,10 +2,30 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/diagnostics/error_report_redaction.dart';
+import 'package:mbc_walkwith/core/diagnostics/unexpected_error_reporting.dart';
+import 'package:mbc_walkwith/core/identity/current_member.dart';
 
 void main() {
+  test('only failures the screen does not explain are reported', () {
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    for (final error in <Object>[
+      const ApiError(message: 'Network request failed'),
+      const MemberSignInRequired(),
+      StateError('broken'),
+    ]) {
+      reporter.reportUnlessExpected(
+        error,
+        StackTrace.current,
+        context: 'saving',
+      );
+    }
+
+    expect(reporter.recentReports.single.errorType, 'StateError');
+  });
+
   group('LocalAppErrorReporter', () {
     test('keeps only the most recent reports, oldest first', () {
       final reporter = LocalAppErrorReporter(capacity: 3, logToConsole: false);

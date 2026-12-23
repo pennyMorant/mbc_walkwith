@@ -54,6 +54,7 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
     MemberSession cached,
   ) async {
     final buildRef = ref;
+    final errorReporter = ref.read(appErrorReporterProvider);
     final MemberSession? verified;
     try {
       verified = await repository.verifySession(
@@ -62,9 +63,16 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
       );
       // Let the restored session land in state before it is replaced.
       await future;
-    } catch (_) {
-      // A malformed response keeps the cached session; the next member
-      // request reports the problem where it happens.
+    } catch (error, stack) {
+      // verifySession already keeps the cached session when the backend
+      // cannot be reached and signs out when the backend ended it. What gets
+      // here is a malformed response or a failed secure storage write: keep
+      // the cached session and report it.
+      errorReporter.report(
+        error,
+        stack,
+        context: 'verifying the restored member session',
+      );
       return;
     }
     if (!buildRef.mounted ||

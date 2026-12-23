@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/app/app_routes.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/study/application/reading_plan_reminder_controller.dart';
+import 'package:mbc_walkwith/features/study/data/reading_plan_reminder_repository.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_reminder_service.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan_reminder_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -87,9 +89,31 @@ void main() {
     expect(scheduler.calls.last, startsWith('schedule 21:5 '));
   });
 
-  test('a scheduling failure keeps the saved choice', () async {
+  test('a scheduling failure keeps the saved choice and is surfaced', () async {
     final (container, prefs, scheduler) = await _setUp({});
     scheduler.fail = true;
+
+    await expectLater(
+      container
+          .read(readingPlanReminderProvider.notifier)
+          .setEnabled(
+            enabled: true,
+            notificationTitle: 'Reminder',
+            notificationBody: 'Read today',
+          ),
+      throwsStateError,
+    );
+
+    expect(container.read(readingPlanReminderProvider).enabled, isTrue);
+    expect(prefs.getBool('reading_plan_reminder_enabled_v1'), isTrue);
+    expect(
+      _reporter(container).recentReports.single.context,
+      'scheduling the reading plan reminder',
+    );
+  });
+
+  test('a choice that cannot be saved is reported and still applies', () async {
+    final (container, _, scheduler) = await _setUp({}, unsaved: true);
 
     await container
         .read(readingPlanReminderProvider.notifier)
@@ -100,20 +124,49 @@ void main() {
         );
 
     expect(container.read(readingPlanReminderProvider).enabled, isTrue);
-    expect(prefs.getBool('reading_plan_reminder_enabled_v1'), isTrue);
+    expect(scheduler.calls.single, startsWith('schedule 7:30 '));
+    expect(
+      _reporter(container).recentReports.single.context,
+      'saving the reading plan reminder switch',
+    );
+  });
+
+  test('missing preferences are not read as a reminder that is off', () {
+    final container = ProviderContainer.test();
+
+    expect(
+      () => container.read(readingPlanReminderProvider),
+      throwsA(
+        predicate(
+          (error) => '$error'.contains('SharedPreferences must be overridden'),
+        ),
+      ),
+    );
   });
 }
 
+LocalAppErrorReporter _reporter(ProviderContainer container) {
+  return container.read(appErrorReporterProvider) as LocalAppErrorReporter;
+}
+
 Future<(ProviderContainer, SharedPreferences, _FakeScheduler)> _setUp(
-  Map<String, Object> saved,
-) async {
+  Map<String, Object> saved, {
+  bool unsaved = false,
+}) async {
   SharedPreferences.setMockInitialValues(saved);
   final prefs = await SharedPreferences.getInstance();
   final scheduler = _FakeScheduler();
   final container = ProviderContainer.test(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
+      appErrorReporterProvider.overrideWithValue(
+        LocalAppErrorReporter(logToConsole: false),
+      ),
       readingPlanReminderSchedulerProvider.overrideWithValue(scheduler),
+      if (unsaved)
+        readingPlanReminderRepositoryProvider.overrideWithValue(
+          _UnsavedReminderRepository(prefs),
+        ),
     ],
   );
   container.listen(readingPlanReminderProvider, (_, _) {});
@@ -144,5 +197,14 @@ class _FakeScheduler implements ReadingPlanReminderScheduler {
       throw StateError('notifications unavailable');
     }
     calls.add('cancel');
+  }
+}
+
+class _UnsavedReminderRepository extends ReadingPlanReminderRepository {
+  _UnsavedReminderRepository(super.preferences);
+
+  @override
+  Future<void> saveEnabled(bool enabled) async {
+    throw StateError('preferences write failed');
   }
 }

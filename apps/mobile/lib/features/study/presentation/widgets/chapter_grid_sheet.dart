@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/bible_book_intro_repository.dart';
 import '../../domain/bible_book.dart';
@@ -8,7 +9,7 @@ import 'chapter_grid_header.dart';
 import 'chapter_number_grid.dart';
 import 'chapter_range_chips.dart';
 
-class ChapterGridSheet extends StatefulWidget {
+class ChapterGridSheet extends ConsumerStatefulWidget {
   const ChapterGridSheet({
     super.key,
     required this.book,
@@ -23,29 +24,17 @@ class ChapterGridSheet extends StatefulWidget {
   final int? currentChapter;
 
   @override
-  State<ChapterGridSheet> createState() => _ChapterGridSheetState();
+  ConsumerState<ChapterGridSheet> createState() => _ChapterGridSheetState();
 }
 
-class _ChapterGridSheetState extends State<ChapterGridSheet> {
+class _ChapterGridSheetState extends ConsumerState<ChapterGridSheet> {
   static const int _rangeChunkSize = 50;
   late int _rangeStart;
-  String? _bookIntro;
-  Locale? _loadedLocale;
 
   @override
   void initState() {
     super.initState();
     _rangeStart = _initialRangeStart();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final locale = Localizations.localeOf(context);
-    if (_loadedLocale != locale) {
-      _loadedLocale = locale;
-      _loadBookIntro(locale);
-    }
   }
 
   @override
@@ -55,32 +44,6 @@ class _ChapterGridSheetState extends State<ChapterGridSheet> {
         oldWidget.currentChapter != widget.currentChapter) {
       _rangeStart = _initialRangeStart();
     }
-    if (oldWidget.book.id != widget.book.id) {
-      final locale = _loadedLocale ?? Localizations.localeOf(context);
-      _loadBookIntro(locale);
-    }
-  }
-
-  void _loadBookIntro(Locale locale) {
-    final cached = BibleBookIntroRepository.instance.introSync(
-      widget.book.id,
-      locale,
-    );
-    if (cached != null) {
-      _bookIntro = cached;
-      return;
-    }
-    final targetBookId = widget.book.id;
-    BibleBookIntroRepository.instance.loadIntro(targetBookId, locale).then((
-      intro,
-    ) {
-      if (!mounted || widget.book.id != targetBookId) {
-        return;
-      }
-      if (intro != _bookIntro) {
-        setState(() => _bookIntro = intro);
-      }
-    });
   }
 
   int _initialRangeStart() {
@@ -107,6 +70,14 @@ class _ChapterGridSheetState extends State<ChapterGridSheet> {
       widget.book,
       useEnglishNames: widget.useEnglishNames,
     );
+    final bookIntro = ref
+        .watch(
+          bibleBookIntroProvider((
+            bookId: widget.book.id,
+            locale: Localizations.localeOf(context),
+          )),
+        )
+        .value;
     final isShortBook = widget.book.chapterCount <= 6;
     final hasRanges = widget.book.chapterCount > _rangeChunkSize;
     final startChapter = hasRanges ? _rangeStart : 1;
@@ -162,9 +133,9 @@ class _ChapterGridSheetState extends State<ChapterGridSheet> {
                 onChapterSelected: widget.onChapterSelected,
               ),
             ),
-            if (_bookIntro != null && _bookIntro!.isNotEmpty) ...[
+            if (bookIntro != null && bookIntro.isNotEmpty) ...[
               const SizedBox(height: 14),
-              BibleBookIntroCard(intro: _bookIntro!),
+              BibleBookIntroCard(intro: bookIntro),
             ],
           ],
         ),

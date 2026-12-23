@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 
+import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../domain/sermon.dart';
 import 'sermon_audio_cache_models.dart';
 import 'sermon_audio_cache_store.dart';
@@ -16,29 +17,32 @@ export 'sermon_audio_transfer.dart' show SermonAudioDownloader;
 ///
 /// The app creates one manager at startup and calls [ensureInitialized] right
 /// away; every public async method also awaits it, so a failed start is
-/// retried on first use.
+/// reported and retried on first use.
 class SermonAudioCacheManager {
   SermonAudioCacheManager({
     required Directory rootDirectory,
+    required AppErrorReporter errorReporter,
     Dio? dio,
     SermonAudioDownloader? downloader,
-  }) : _store = SermonAudioCacheStore(rootDirectory: rootDirectory),
+  }) : _errorReporter = errorReporter,
+       _store = SermonAudioCacheStore(
+         rootDirectory: rootDirectory,
+         errorReporter: errorReporter,
+       ),
        _transfer = SermonAudioTransfer(
          dio: dio ?? Dio(),
          downloader: downloader,
        );
 
+  final AppErrorReporter _errorReporter;
   final SermonAudioCacheStore _store;
   final SermonAudioTransfer _transfer;
 
-  final Map<String, SermonAudioDownloadState> _activeStates =
-      <String, SermonAudioDownloadState>{};
-  final Map<String, CancelToken> _cancelTokens = <String, CancelToken>{};
-  final Map<String, Future<File>> _inFlightDownloads = <String, Future<File>>{};
-  final StreamController<String> _changesController =
-      StreamController<String>.broadcast();
-  final StreamController<SermonAudioCacheStats> _statsController =
-      StreamController<SermonAudioCacheStats>.broadcast();
+  final _activeStates = <String, SermonAudioDownloadState>{};
+  final _cancelTokens = <String, CancelToken>{};
+  final _inFlightDownloads = <String, Future<File>>{};
+  final _changesController = StreamController<String>.broadcast();
+  final _statsController = StreamController<SermonAudioCacheStats>.broadcast();
 
   bool _initialized = false;
   Future<void>? _initFuture;
@@ -47,9 +51,7 @@ class SermonAudioCacheManager {
   /// Loads the cache index and removes partial downloads left by an
   /// interrupted session.
   Future<void> ensureInitialized() {
-    if (_initialized) {
-      return Future.value();
-    }
+    if (_initialized) return Future.value();
     return _initFuture ??= _initializeInternal().catchError((
       Object error,
       StackTrace stackTrace,
@@ -76,9 +78,7 @@ class SermonAudioCacheManager {
   Future<File?> resolveLocalFile(String sermonId, {String? expectedUrl}) async {
     await ensureInitialized();
     final entry = _store.matchingEntry(sermonId, expectedUrl: expectedUrl);
-    if (entry == null) {
-      return null;
-    }
+    if (entry == null) return null;
     final file = _store.fileFor(entry.fileName);
     if (await file.exists() && await file.length() > 0) {
       return file;
@@ -225,7 +225,9 @@ class SermonAudioCacheManager {
       }
       _emitChange(sermonId);
       rethrow;
-    } catch (error) {
+    } catch (error, stack) {
+      // Not the network: the device storage or the App failed.
+      _errorReporter.report(error, stack, context: 'downloading sermon audio');
       await _store.deleteIfExists(partFile);
       _activeStates[sermonId] = SermonAudioDownloadState.failed(
         error.toString(),

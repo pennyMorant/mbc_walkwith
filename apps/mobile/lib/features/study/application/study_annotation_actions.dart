@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/identity/local_account_key.dart';
 import '../data/study_repository.dart';
 
@@ -10,6 +11,9 @@ final studyAnnotationActionsProvider = Provider<StudyAnnotationActions>(
 /// Local reading progress, bookmarks, highlights and private verse notes for
 /// whoever is using the App. Every write refreshes the cached views, even
 /// after the reader has closed.
+///
+/// These writes never leave the device, so no failure is expected: each one
+/// is reported here and rethrown for the caller to show or skip.
 class StudyAnnotationActions {
   const StudyAnnotationActions(this._ref);
 
@@ -23,49 +27,70 @@ class StudyAnnotationActions {
     required String bookId,
     required int chapter,
     String? verseId,
-  }) async {
-    await _repository.saveReadingProgress(
-      accountKey: await _accountKey(),
-      bookId: bookId,
-      chapter: chapter,
-      verseId: verseId,
-    );
-    _ref.invalidate(readingProgressProvider);
+  }) {
+    return _reportFailure('saving reading progress', () async {
+      await _repository.saveReadingProgress(
+        accountKey: await _accountKey(),
+        bookId: bookId,
+        chapter: chapter,
+        verseId: verseId,
+      );
+      _ref.invalidate(readingProgressProvider);
+    });
   }
 
   Future<void> setVerseBookmark({
     required String verseId,
     required bool isBookmarked,
-  }) async {
-    await _repository.setVerseBookmark(
-      accountKey: await _accountKey(),
-      verseId: verseId,
-      isBookmarked: isBookmarked,
-    );
-    _ref.invalidate(studyAnnotationsProvider);
+  }) {
+    return _reportFailure('saving a verse bookmark', () async {
+      await _repository.setVerseBookmark(
+        accountKey: await _accountKey(),
+        verseId: verseId,
+        isBookmarked: isBookmarked,
+      );
+      _ref.invalidate(studyAnnotationsProvider);
+    });
   }
 
   Future<void> setVerseHighlight({
     required String verseId,
     required String? highlightColor,
-  }) async {
-    await _repository.setVerseHighlight(
-      accountKey: await _accountKey(),
-      verseId: verseId,
-      highlightColor: highlightColor,
-    );
-    _ref.invalidate(studyAnnotationsProvider);
+  }) {
+    return _reportFailure('saving a verse highlight', () async {
+      await _repository.setVerseHighlight(
+        accountKey: await _accountKey(),
+        verseId: verseId,
+        highlightColor: highlightColor,
+      );
+      _ref.invalidate(studyAnnotationsProvider);
+    });
   }
 
   Future<void> saveVerseNote({
     required String verseId,
     required String noteText,
-  }) async {
-    await _repository.saveVerseNote(
-      accountKey: await _accountKey(),
-      verseId: verseId,
-      noteText: noteText,
-    );
-    _ref.invalidate(studyAnnotationsProvider);
+  }) {
+    return _reportFailure('saving a private verse note', () async {
+      await _repository.saveVerseNote(
+        accountKey: await _accountKey(),
+        verseId: verseId,
+        noteText: noteText,
+      );
+      _ref.invalidate(studyAnnotationsProvider);
+    });
+  }
+
+  Future<void> _reportFailure(
+    String context,
+    Future<void> Function() write,
+  ) async {
+    final errorReporter = _ref.read(appErrorReporterProvider);
+    try {
+      await write();
+    } catch (error, stack) {
+      errorReporter.report(error, stack, context: context);
+      rethrow;
+    }
   }
 }

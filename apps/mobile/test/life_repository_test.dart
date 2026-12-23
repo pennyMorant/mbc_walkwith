@@ -4,6 +4,7 @@ import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/life/data/dto/care_request_dto.dart';
 import 'package:mbc_walkwith/features/life/data/dto/life_post_dto.dart';
@@ -128,6 +129,7 @@ void main() {
     final repository = CachedLifeRepository(
       remoteDataSource: _FailingLifeRemoteDataSource(),
       localDataSource: localDataSource,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
     );
 
     final posts = await repository.getLifePosts();
@@ -139,6 +141,60 @@ void main() {
     expect(posts.single.ctaUrl, 'https://example.com/fellowship');
   });
 
+  test('offline lists use the cache without a report', () async {
+    final database = AppDatabase(openTestDatabaseConnection());
+    addTearDown(database.close);
+    final localDataSource = LifeLocalDataSource(database: database);
+    await localDataSource.replaceLifePosts([_cachedLifePostDto]);
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    final repository = CachedLifeRepository(
+      remoteDataSource: _FailingLifeRemoteDataSource(
+        const ApiError(message: 'offline'),
+      ),
+      localDataSource: localDataSource,
+      errorReporter: reporter,
+    );
+
+    expect(await repository.getLifePosts(), hasLength(1));
+    expect(reporter.recentReports, isEmpty);
+
+    // A failure that is not the backend's answer is reported even though
+    // the cache stands in for it.
+    final brokenRepository = CachedLifeRepository(
+      remoteDataSource: _FailingLifeRemoteDataSource(),
+      localDataSource: localDataSource,
+      errorReporter: reporter,
+    );
+    expect(await brokenRepository.getLifePosts(), hasLength(1));
+    expect(
+      await brokenRepository.getLifePostById(_cachedLifePostDto.id),
+      isNotNull,
+    );
+    expect(reporter.recentReports.map((report) => report.context), [
+      'loading life posts',
+      'loading a life post',
+    ]);
+  });
+
+  test('a failed cache write keeps the response and is reported', () async {
+    final database = AppDatabase(openTestDatabaseConnection());
+    addTearDown(database.close);
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    final repository = CachedLifeRepository(
+      remoteDataSource: _StaticLifeRemoteDataSource([_cachedLifePostDto]),
+      localDataSource: _UnwritableLifeLocalDataSource(database: database),
+      errorReporter: reporter,
+    );
+
+    final posts = await repository.getLifePosts();
+
+    expect(posts.single.id, _cachedLifePostDto.id);
+    expect(
+      reporter.recentReports.single.context,
+      'saving life posts for offline use',
+    );
+  });
+
   test('caches remote life posts for later offline use', () async {
     final database = AppDatabase(openTestDatabaseConnection());
     addTearDown(database.close);
@@ -146,6 +202,7 @@ void main() {
     final repository = CachedLifeRepository(
       remoteDataSource: _StaticLifeRemoteDataSource([_cachedLifePostDto]),
       localDataSource: localDataSource,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
     );
 
     await repository.getLifePosts();
@@ -168,6 +225,7 @@ void main() {
       final repository = CachedLifeRepository(
         remoteDataSource: _StaticLifeRemoteDataSource([rangedPost]),
         localDataSource: localDataSource,
+        errorReporter: LocalAppErrorReporter(logToConsole: false),
       );
 
       await repository.getLifePosts(
@@ -215,6 +273,7 @@ void main() {
     final repository = CachedLifeRepository(
       remoteDataSource: _StaticLifeRemoteDataSource([newPost]),
       localDataSource: local,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
     );
 
     await repository.getLifePosts(request: const LifePostListRequest(limit: 1));
@@ -237,6 +296,7 @@ void main() {
     final repository = CachedLifeRepository(
       remoteDataSource: remoteDataSource,
       localDataSource: LifeLocalDataSource(database: database),
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
     );
 
     await repository.getLifePosts(session: _memberSession);
@@ -263,6 +323,7 @@ void main() {
     final repository = CachedLifeRepository(
       remoteDataSource: _FailingLifeRemoteDataSource(),
       localDataSource: localDataSource,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
     );
 
     final posts = await repository.getLifePosts();
@@ -283,6 +344,7 @@ void main() {
     final repository = CachedLifeRepository(
       remoteDataSource: _FailingLifeRemoteDataSource(),
       localDataSource: localDataSource,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
     );
 
     final posts = await repository.getLifePosts(session: _memberSession);
@@ -303,6 +365,7 @@ void main() {
     final repository = CachedLifeRepository(
       remoteDataSource: _FailingLifeRemoteDataSource(),
       localDataSource: localDataSource,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
     );
 
     final post = await repository.getLifePostById('cached-life-post');
@@ -321,6 +384,7 @@ void main() {
       final repository = CachedLifeRepository(
         remoteDataSource: _ContractFailingLifeRemoteDataSource(),
         localDataSource: localDataSource,
+        errorReporter: LocalAppErrorReporter(logToConsole: false),
       );
 
       await expectLater(
@@ -342,6 +406,7 @@ void main() {
     final repository = CachedLifeRepository(
       remoteDataSource: _EmptyLifeRemoteDataSource(),
       localDataSource: localDataSource,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
     );
 
     final post = await repository.getLifePostById('cached-life-post');
@@ -360,6 +425,7 @@ void main() {
       final repository = CachedLifeRepository(
         remoteDataSource: _NotFoundLifeRemoteDataSource(),
         localDataSource: localDataSource,
+        errorReporter: LocalAppErrorReporter(logToConsole: false),
       );
 
       final post = await repository.getLifePostById('cached-life-post');
@@ -466,6 +532,7 @@ void main() {
         registeredPost,
       ),
       localDataSource: LifeLocalDataSource(database: database),
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
     );
 
     final registered = await repository.registerForEvent(

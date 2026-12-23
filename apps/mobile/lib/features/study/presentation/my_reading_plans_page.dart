@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/diagnostics/app_error_reporter.dart';
+import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_loading_state.dart';
@@ -12,6 +14,7 @@ import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/reading_plan_actions.dart';
 import '../application/reading_plan_checkin_notice.dart';
+import '../application/reading_plan_checkin_sync.dart';
 import '../data/reading_plan_repository.dart';
 import '../domain/reading_plan.dart';
 import 'reading_plan_navigation.dart';
@@ -41,9 +44,13 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
   bool _historyLoadMoreFailed = false;
   int _historyRequestSerial = 0;
 
+  /// Taken once: a request can fail after the page closed, when `ref` is gone.
+  late final AppErrorReporter _errorReporter;
+
   @override
   void initState() {
     super.initState();
+    _errorReporter = ref.read(appErrorReporterProvider);
     ref.listenManual<bool>(readingPlanCheckinRejectionNoticeProvider, (
       _,
       hasNotice,
@@ -54,7 +61,7 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
           ..ensureVisualUpdate();
       }
     }, fireImmediately: true);
-    unawaited(_flushPendingCheckins());
+    unawaited(ref.read(readingPlanCheckinSenderProvider).sendQueued());
   }
 
   @override
@@ -196,8 +203,8 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
       await ref
           .read(readingPlanActionsProvider)
           .updateStatus(assignment.id, status);
-    } catch (_) {
-      _showActionError();
+    } catch (error, stack) {
+      _showActionError(error, stack);
     } finally {
       if (mounted) {
         setState(() => _busyAssignmentIds.remove(assignment.id));
@@ -285,8 +292,8 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
           ),
         ),
       );
-    } catch (_) {
-      _showActionError();
+    } catch (error, stack) {
+      _showActionError(error, stack);
     } finally {
       if (mounted) {
         setState(() => _busyAssignmentIds.remove(assignment.id));
@@ -301,16 +308,8 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
     }
   }
 
-  Future<void> _flushPendingCheckins() async {
-    try {
-      await ref.read(readingPlanActionsProvider).flushPendingCheckins();
-    } catch (_) {
-      // Keep queued entries for next retry.
-    }
-  }
-
   Future<void> _refreshCurrentView() async {
-    await _flushPendingCheckins();
+    await ref.read(readingPlanCheckinSenderProvider).sendQueued();
     // The member may have left the page while check-ins were sent.
     if (!mounted) {
       return;
@@ -333,7 +332,12 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
     }
   }
 
-  void _showActionError() {
+  /// Reports a failure that is not the backend's answer or the network.
+  void _reportUnexpected(Object error, StackTrace stack, String context) =>
+      _errorReporter.reportUnlessExpected(error, stack, context: context);
+
+  void _showActionError(Object error, StackTrace stack) {
+    _reportUnexpected(error, stack, 'changing a reading plan');
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -400,7 +404,8 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
         ];
         _historyNextCursor = page.nextCursor;
       });
-    } catch (_) {
+    } catch (error, stack) {
+      _reportUnexpected(error, stack, 'loading reading plan history');
       if (_isCurrentHistoryRequest(requestSerial, baseKey)) {
         setState(() => _historyLoadMoreFailed = true);
       }

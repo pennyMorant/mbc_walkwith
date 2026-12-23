@@ -57,13 +57,16 @@ class ReadingPlanReminderCard extends ConsumerWidget {
                           minute: reminder.minute,
                         ),
                       );
-                      if (picked != null) {
-                        await controller.setTime(
-                          hour: picked.hour,
-                          minute: picked.minute,
-                          notificationTitle: l10n.readingPlanReminderTitle,
-                          notificationBody:
-                              l10n.readingPlanReminderNotificationBody,
+                      if (picked != null && context.mounted) {
+                        await _applyChange(
+                          context,
+                          controller.setTime(
+                            hour: picked.hour,
+                            minute: picked.minute,
+                            notificationTitle: l10n.readingPlanReminderTitle,
+                            notificationBody:
+                                l10n.readingPlanReminderNotificationBody,
+                          ),
                         );
                       }
                     },
@@ -93,10 +96,14 @@ class ReadingPlanReminderCard extends ConsumerWidget {
               value: reminder.enabled,
               onChanged: (enabled) {
                 unawaited(
-                  controller.setEnabled(
-                    enabled: enabled,
-                    notificationTitle: l10n.readingPlanReminderTitle,
-                    notificationBody: l10n.readingPlanReminderNotificationBody,
+                  _applyChange(
+                    context,
+                    controller.setEnabled(
+                      enabled: enabled,
+                      notificationTitle: l10n.readingPlanReminderTitle,
+                      notificationBody:
+                          l10n.readingPlanReminderNotificationBody,
+                    ),
                   ),
                 );
               },
@@ -105,5 +112,20 @@ class ReadingPlanReminderCard extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// The controller keeps the saved choice and reports a reminder the device
+  /// could not schedule; the member is told it did not take effect.
+  Future<void> _applyChange(BuildContext context, Future<void> change) async {
+    try {
+      await change;
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.readingPlanActionError),
+        ),
+      );
+    }
   }
 }

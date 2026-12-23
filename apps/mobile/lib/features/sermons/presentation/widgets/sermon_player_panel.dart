@@ -165,6 +165,8 @@ class _SermonPlayerPanelState extends ConsumerState<SermonPlayerPanel> {
         _syncSession(reloadSource: true);
       }
     } catch (_) {
+      // The cache manager already reported a failure that was not the
+      // network; here the member is told the download did not finish.
       if (!mounted) {
         return;
       }

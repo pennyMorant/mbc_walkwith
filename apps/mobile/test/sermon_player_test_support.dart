@@ -263,7 +263,13 @@ class RecordingSermonProgressRepository extends SermonProgressRepository {
     required bool completed,
   }) async {
     reports.add(ProgressReport(sermonId, position, completed));
+    final error = reportError;
+    if (error != null) {
+      throw error;
+    }
   }
+
+  Object? reportError;
 }
 
 class SavedPosition {

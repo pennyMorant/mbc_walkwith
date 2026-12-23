@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/diagnostics/app_error_reporter.dart';
+import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/reading_plan_actions.dart';
 import '../domain/reading_plan_session.dart';
@@ -46,6 +48,7 @@ class BibleReaderPlanDayActions {
     }
     onCompletingChanged(true);
     final l10n = AppLocalizations.of(context)!;
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       final result = await ref
           .read(readingPlanActionsProvider)
@@ -62,7 +65,14 @@ class BibleReaderPlanDayActions {
           ),
         );
       }
-    } catch (_) {
+    } catch (error, stack) {
+      // A day that cannot be sent is queued, so what gets here is a final
+      // rejection from the server or a failure in the App, which is reported.
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'completing a reading plan day',
+      );
       if (context.mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(l10n.readingPlanActionError)));

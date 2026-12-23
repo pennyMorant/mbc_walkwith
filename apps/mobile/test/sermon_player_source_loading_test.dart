@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/features/sermons/application/player/sermon_player_session.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_progress_models.dart';
 
@@ -12,6 +13,7 @@ void main() {
     final engine = BlockingSermonAudioEngine();
     final session = SermonPlayerSession(
       repository: () => repository,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       audioEngineFactory: () => engine,
     );
     addTearDown(session.dispose);
@@ -49,6 +51,7 @@ void main() {
     final engine = PausingOnSourceChangeAudioEngine();
     final session = SermonPlayerSession(
       repository: () => repository,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       audioEngineFactory: () => engine,
     );
     addTearDown(session.dispose);
@@ -94,6 +97,7 @@ void main() {
       final engine = FakeSermonAudioEngine();
       final session = SermonPlayerSession(
         repository: () => repository,
+        errorReporter: LocalAppErrorReporter(logToConsole: false),
         audioEngineFactory: () => engine,
       );
       addTearDown(session.dispose);
@@ -124,6 +128,7 @@ void main() {
       final engine = FakeSermonAudioEngine();
       final session = SermonPlayerSession(
         repository: () => repository,
+        errorReporter: LocalAppErrorReporter(logToConsole: false),
         audioEngineFactory: () => engine,
       );
       addTearDown(session.dispose);

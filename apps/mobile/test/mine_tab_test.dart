@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/settings/app_settings.dart';
 import 'package:mbc_walkwith/core/settings/app_settings_repository.dart';
@@ -230,7 +231,11 @@ void main() {
 }
 
 class _ClearRecordingAudioCache extends SermonAudioCacheManager {
-  _ClearRecordingAudioCache() : super(rootDirectory: Directory.systemTemp);
+  _ClearRecordingAudioCache()
+    : super(
+        rootDirectory: Directory.systemTemp,
+        errorReporter: LocalAppErrorReporter(logToConsole: false),
+      );
 
   bool cleared = false;
 

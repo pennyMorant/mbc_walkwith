@@ -184,6 +184,10 @@ class SermonAudioSourceLoader {
         ),
       );
     } catch (_) {
+      // The engine fails a load for ordinary reasons: no network, media it
+      // cannot play, or a newer load replacing this one. The player shows the
+      // sermon as unavailable with a retry, which is the handling for all of
+      // them.
       if (!_isCurrentLoad(loadVersion, sermon.id, audioUrl)) {
         return;
       }

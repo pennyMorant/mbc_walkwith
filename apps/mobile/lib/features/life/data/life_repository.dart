@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/identity/current_member.dart';
 import '../domain/life_post.dart';
 import '../domain/life_post_list_request.dart';
@@ -33,6 +34,7 @@ final lifeRepositoryProvider = Provider<LifeRepository>((ref) {
   return CachedLifeRepository(
     remoteDataSource: ref.watch(lifeRemoteDataSourceProvider),
     localDataSource: ref.watch(lifeLocalDataSourceProvider),
+    errorReporter: ref.watch(appErrorReporterProvider),
   );
 });
 

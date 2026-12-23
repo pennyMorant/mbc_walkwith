@@ -3,14 +3,17 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/features/sermons/data/local/sermon_audio_cache_manager.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';
 
 void main() {
   late Directory tempDir;
+  late LocalAppErrorReporter reporter;
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('sermon_audio_cache_test_');
+    reporter = LocalAppErrorReporter(logToConsole: false);
   });
 
   tearDown(() async {
@@ -48,7 +51,10 @@ void main() {
       '"downloadedAt":"2026-12-20T00:00:00Z"}]',
     );
 
-    final manager = SermonAudioCacheManager(rootDirectory: tempDir);
+    final manager = SermonAudioCacheManager(
+      rootDirectory: tempDir,
+      errorReporter: reporter,
+    );
     addTearDown(manager.dispose);
     await manager.ensureInitialized();
 
@@ -60,11 +66,61 @@ void main() {
     );
     expect(state.isDownloaded, isTrue);
     expect(state.filePath, '${cacheDir.path}/sermon-1.mp3');
+    expect(reporter.recentReports, isEmpty);
   });
+
+  test('a damaged index is reported and replaced by an empty one', () async {
+    final cacheDir = Directory('${tempDir.path}/sermon_audio')..createSync();
+    File('${cacheDir.path}/sermon-1.mp3').writeAsBytesSync(List.filled(64, 1));
+    File('${cacheDir.path}/index.json').writeAsStringSync('[{"sermonId":');
+
+    final manager = SermonAudioCacheManager(
+      rootDirectory: tempDir,
+      errorReporter: reporter,
+    );
+    addTearDown(manager.dispose);
+    await manager.ensureInitialized();
+
+    expect(manager.currentStats.count, 0);
+    expect(File('${cacheDir.path}/index.json').readAsStringSync(), '[]');
+    expect(
+      reporter.recentReports.single.context,
+      'reading the sermon audio cache index',
+    );
+    expect(reporter.recentReports.single.errorType, 'FormatException');
+  });
+
+  test(
+    'a cache folder that cannot be created is reported on each attempt',
+    () async {
+      // A file where the root directory should be makes every load fail.
+      final blocked = File('${tempDir.path}/blocked')..writeAsStringSync('x');
+      final manager = SermonAudioCacheManager(
+        rootDirectory: Directory(blocked.path),
+        errorReporter: reporter,
+      );
+      addTearDown(manager.dispose);
+
+      await expectLater(
+        manager.ensureInitialized(),
+        throwsA(isA<FileSystemException>()),
+      );
+      await expectLater(
+        manager.resolveLocalFile('sermon-1'),
+        throwsA(isA<FileSystemException>()),
+      );
+
+      expect(reporter.recentReports.map((report) => report.context), [
+        'loading the sermon audio cache',
+        'loading the sermon audio cache',
+      ]);
+    },
+  );
 
   test('downloads, resolves local file, persists index, and deletes', () async {
     final manager = SermonAudioCacheManager(
       rootDirectory: tempDir,
+      errorReporter: reporter,
       downloader:
           (
             url,
@@ -101,7 +157,10 @@ void main() {
     expect(mismatched, isNull);
 
     // Reloading a fresh manager restores the persisted index.
-    final reloaded = SermonAudioCacheManager(rootDirectory: tempDir);
+    final reloaded = SermonAudioCacheManager(
+      rootDirectory: tempDir,
+      errorReporter: reporter,
+    );
     addTearDown(reloaded.dispose);
     final restoredFile = await reloaded.resolveLocalFile(
       sermon.id,
@@ -118,6 +177,7 @@ void main() {
     final started = Completer<void>();
     final manager = SermonAudioCacheManager(
       rootDirectory: tempDir,
+      errorReporter: reporter,
       downloader:
           (
             url,
@@ -147,11 +207,53 @@ void main() {
       SermonAudioDownloadStatus.notDownloaded,
     );
     expect(await manager.resolveLocalFile(sermon.id), isNull);
+    // A cancelled download is not a failure.
+    expect(reporter.recentReports, isEmpty);
+  });
+
+  test('a network failure is not reported; a broken download is', () async {
+    Object? failure;
+    final manager = SermonAudioCacheManager(
+      rootDirectory: tempDir,
+      errorReporter: reporter,
+      downloader:
+          (
+            url,
+            savePath, {
+            required cancelToken,
+            required onReceiveProgress,
+          }) async {
+            if (failure case final error?) throw error;
+            // The server answered with an empty file.
+            await File(savePath).writeAsBytes(const [], flush: true);
+          },
+    );
+    addTearDown(manager.dispose);
+    final sermon = buildSermon(id: 'sermon-failing');
+
+    failure = DioException.connectionError(
+      requestOptions: RequestOptions(path: sermon.audioUrl!),
+      reason: 'offline',
+    );
+    await expectLater(manager.download(sermon), throwsA(isA<DioException>()));
+    expect(reporter.recentReports, isEmpty);
+
+    failure = null;
+    await expectLater(
+      manager.download(sermon),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(
+      manager.stateFor(sermon.id, expectedUrl: sermon.audioUrl).status,
+      SermonAudioDownloadStatus.failed,
+    );
+    expect(reporter.recentReports.single.context, 'downloading sermon audio');
   });
 
   test('clearAll removes all cached files and resets stats', () async {
     final manager = SermonAudioCacheManager(
       rootDirectory: tempDir,
+      errorReporter: reporter,
       downloader:
           (
             url,

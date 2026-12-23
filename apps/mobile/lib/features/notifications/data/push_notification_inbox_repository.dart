@@ -197,6 +197,9 @@ RecordedPushNotification? _decodeEntry(String raw) {
       }
     }
   } catch (_) {
+    // A damaged entry fails as bad JSON, a bad date or a field of the wrong
+    // type. It is skipped so the other pushes still show, and the next write
+    // leaves it out.
     return null;
   }
   return null;

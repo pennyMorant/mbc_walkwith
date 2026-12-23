@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/identity/local_account_key.dart';
 import 'reading_plan_actions.dart';
 
@@ -10,7 +11,7 @@ import 'reading_plan_actions.dart';
 /// Check-ins the server rejects for good leave a notice for the reading
 /// plans page to show, since no screen may be open here.
 final readingPlanCheckinSyncProvider = Provider<ReadingPlanCheckinSync>((ref) {
-  final sync = ReadingPlanCheckinSync(ref);
+  final sync = ref.watch(readingPlanCheckinSenderProvider);
   // Once per settled account: a reload still holds the previous key, and
   // sending then as well would flush the new account's queue twice.
   ref.listen<AsyncValue<String>>(localAccountKeyProvider, (_, next) {
@@ -21,16 +22,31 @@ final readingPlanCheckinSyncProvider = Provider<ReadingPlanCheckinSync>((ref) {
   return sync;
 });
 
+/// Sends queued check-ins only when asked, as the reading plans page does on
+/// open and refresh. Unlike [readingPlanCheckinSyncProvider], reading it does
+/// not start a send of its own.
+final readingPlanCheckinSenderProvider = Provider<ReadingPlanCheckinSync>(
+  ReadingPlanCheckinSync.new,
+);
+
 class ReadingPlanCheckinSync {
   const ReadingPlanCheckinSync(this._ref);
 
   final Ref _ref;
 
   Future<void> sendQueued() async {
+    final errorReporter = _ref.read(appErrorReporterProvider);
     try {
       await _ref.read(readingPlanActionsProvider).flushPendingCheckins();
-    } catch (_) {
-      // Check-ins stay queued for the next attempt.
+    } catch (error, stack) {
+      // The queue already keeps each check-in whose request fails. What gets
+      // here is the identity or local storage failing: the check-ins stay
+      // queued for the next attempt, and the failure is reported.
+      errorReporter.report(
+        error,
+        stack,
+        context: 'sending queued reading plan check-ins',
+      );
     }
   }
 }

@@ -110,8 +110,9 @@ Future<List<Map<String, Object?>>> _querySearchCandidates({
       if (rows.isNotEmpty) {
         return rows;
       }
-    } catch (_) {
-      // Fall through to SQL LIKE search if FTS query syntax fails.
+    } on sqflite.DatabaseException {
+      // Some searches are not valid FTS syntax; the LIKE search below still
+      // answers them.
     }
   }
 

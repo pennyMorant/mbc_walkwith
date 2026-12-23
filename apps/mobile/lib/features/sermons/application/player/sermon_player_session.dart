@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../data/player/sermon_audio_engine.dart';
 import '../../data/sermon_progress_models.dart';
 import '../../data/sermon_progress_repository.dart';
@@ -16,11 +17,13 @@ import 'sermon_sleep_timer.dart';
 class SermonPlayerSession extends ChangeNotifier {
   SermonPlayerSession({
     required SermonProgressRepository Function() repository,
+    required AppErrorReporter errorReporter,
     SermonAudioEngine Function()? audioEngineFactory,
     ValueChanged<String>? onRecentPlayedChanged,
     ValueChanged<String>? onProgressChanged,
   }) : _progress = SermonPlaybackProgressCoordinator(
          repository: repository,
+         errorReporter: errorReporter,
          onProgressChanged: onProgressChanged,
        ),
        _onRecentPlayedChanged = onRecentPlayedChanged {
@@ -82,11 +85,7 @@ class SermonPlayerSession extends ChangeNotifier {
       return;
     }
     _speedInitialized = true;
-    try {
-      _state.speed = _progress.savedSpeed();
-    } catch (_) {
-      _state.speed = 1.0;
-    }
+    _state.speed = _progress.savedSpeed();
   }
 
   // Kept in [SermonPlaybackState] so the engine binding and source loader

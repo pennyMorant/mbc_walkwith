@@ -20,12 +20,7 @@ Future<void> openLifePostAction({
   required LifePost post,
   required ExternalLinkService linkService,
 }) async {
-  var opened = false;
-  try {
-    opened = await linkService.openExternalUrl(post.ctaUrl);
-  } catch (_) {
-    opened = false;
-  }
+  final opened = await linkService.openExternalUrl(post.ctaUrl);
   if (opened || !context.mounted) {
     return;
   }

@@ -3,15 +3,20 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../../../../core/diagnostics/app_error_reporter.dart';
 import 'sermon_audio_cache_models.dart';
 
 /// The `<rootDirectory>/sermon_audio` folder and its `index.json`: which
 /// sermons have a complete audio file on disk, and where that file lives.
 class SermonAudioCacheStore {
-  SermonAudioCacheStore({required Directory rootDirectory})
-    : _cacheDir = Directory(p.join(rootDirectory.path, 'sermon_audio'));
+  SermonAudioCacheStore({
+    required Directory rootDirectory,
+    required AppErrorReporter errorReporter,
+  }) : _cacheDir = Directory(p.join(rootDirectory.path, 'sermon_audio')),
+       _errorReporter = errorReporter;
 
   final Directory _cacheDir;
+  final AppErrorReporter _errorReporter;
 
   final Map<String, SermonAudioCacheEntry> _entries =
       <String, SermonAudioCacheEntry>{};
@@ -56,16 +61,31 @@ class SermonAudioCacheStore {
 
   /// Loads the index, dropping entries whose file is missing or empty, and
   /// removes partial downloads left by an interrupted session.
+  ///
+  /// The folder is in the App's own support directory, so a failure here
+  /// means the device storage failed: it is reported and rethrown, and
+  /// offline audio stays unavailable until a later load succeeds.
   Future<void> load() async {
+    try {
+      await _load();
+    } catch (error, stack) {
+      _errorReporter.report(
+        error,
+        stack,
+        context: 'loading the sermon audio cache',
+      );
+      rethrow;
+    }
+  }
+
+  Future<void> _load() async {
     final dir = _cacheDir;
     await ensureDirectory();
 
     // Clean up stale partial files from interrupted sessions.
     await for (final entity in dir.list()) {
       if (entity is File && entity.path.endsWith('.part')) {
-        try {
-          await entity.delete();
-        } catch (_) {}
+        await deleteIfExists(entity);
       }
     }
 
@@ -94,7 +114,15 @@ class SermonAudioCacheStore {
             }
           }
         }
-      } catch (_) {
+      } catch (error, stack) {
+        // The App wrote this index, so one it cannot read means the file was
+        // damaged. Start from an empty index; audio files it listed stay on
+        // disk until the member clears downloads.
+        _errorReporter.report(
+          error,
+          stack,
+          context: 'reading the sermon audio cache index',
+        );
         dirty = true;
       }
     }
@@ -153,11 +181,20 @@ class SermonAudioCacheStore {
     return '$safeId$ext';
   }
 
+  /// Deletes [file] when it is there. A file the App cannot delete from its
+  /// own folder stays behind and is reported; callers carry on, since the
+  /// index decides what counts as downloaded.
   Future<void> deleteIfExists(File file) async {
     try {
-      if (await file.exists()) {
-        await file.delete();
-      }
-    } catch (_) {}
+      await file.delete();
+    } on PathNotFoundException {
+      // Already gone.
+    } on FileSystemException catch (error, stack) {
+      _errorReporter.report(
+        error,
+        stack,
+        context: 'deleting a sermon audio cache file',
+      );
+    }
   }
 }

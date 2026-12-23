@@ -133,7 +133,9 @@ class MemberSessionRepository {
       try {
         await sessionStore.clearSession();
       } catch (_) {
-        // Clearing is best effort; the next start reads and clears again.
+        // Clearing is best effort and must not hide the read failure thrown
+        // below, which the session owner reports; the next start reads and
+        // clears again.
       }
       Error.throwWithStackTrace(StoredSessionUnreadable(error), stack);
     }
@@ -205,6 +207,9 @@ class MemberSessionRepository {
       }
       return MemberProfile.fromJson(decoded);
     } catch (_) {
+      // A cached profile that no longer decodes (bad JSON, or a field of the
+      // wrong type after the profile format changed) is dropped; restore then
+      // loads the canonical profile from the backend.
       await sessionStore.clearMemberProfileJson();
       return null;
     }
@@ -223,7 +228,9 @@ class MemberSessionRepository {
         session.accessToken,
       );
     } catch (_) {
-      // Local sign-out should still work if the session already expired.
+      // Signing out of this device must not depend on the backend: it still
+      // happens when the backend cannot be reached, the session already
+      // expired there, or the request fails in any other way.
     }
     await sessionStore.clearSession();
   }

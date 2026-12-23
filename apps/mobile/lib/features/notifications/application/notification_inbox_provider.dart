@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_session_repository.dart';
@@ -157,11 +158,10 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
   }
 
   Future<void> clear() async {
-    if (state.isSyncing) {
-      return;
-    }
+    if (state.isSyncing) return;
     state = state.copyWith(isSyncing: true, clearError: true);
     final sessionSerial = _sessionSerial;
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       final session = await _currentSession();
       if (!_isCurrentSession(sessionSerial)) return;
@@ -177,8 +177,9 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
         await _localRepository.clear(
           accountKey: localAccountKeyFor(session.member.id),
         );
-      } catch (_) {
-        // The backend archive remains authoritative for signed-in members.
+      } catch (error, stack) {
+        // The backend archive stands for members; a local leftover is reported.
+        errorReporter.report(error, stack, context: 'clearing local pushes');
       }
       state = const NotificationInboxState(
         items: [],
@@ -281,9 +282,7 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
     }
   }
 
-  bool _isCurrentSession(int sessionSerial) {
-    return sessionSerial == _sessionSerial;
-  }
+  bool _isCurrentSession(int sessionSerial) => sessionSerial == _sessionSerial;
 
   void _preserveRemoteFailure(Object error) {
     state = state.copyWith(isSyncing: false, isRemote: true, lastError: error);

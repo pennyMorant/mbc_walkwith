@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/features/sermons/application/player/sermon_player_session.dart';
 import 'package:mbc_walkwith/features/sermons/application/player/sermon_sleep_timer.dart';
 import 'package:mbc_walkwith/features/sermons/data/local/sermons_local_data_source.dart';
@@ -175,6 +176,7 @@ void main() {
     final engine = _SleepTestAudioEngine();
     final session = SermonPlayerSession(
       repository: () => repo,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       audioEngineFactory: () => engine,
     );
     addTearDown(session.dispose);
@@ -214,6 +216,7 @@ void main() {
     final engine = _SleepTestAudioEngine();
     final session = SermonPlayerSession(
       repository: () => repo,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       audioEngineFactory: () => engine,
     );
     addTearDown(session.dispose);

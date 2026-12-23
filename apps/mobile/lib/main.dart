@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,10 +39,12 @@ Future<void> main() async {
   final supportDirectory = await getApplicationSupportDirectory();
   final sermonAudioCache = SermonAudioCacheManager(
     rootDirectory: supportDirectory,
+    errorReporter: errorReporter,
   );
   // Load the offline index in the background; screens that ask before it
-  // finishes wait for it, and a failure is retried on first use.
-  unawaited(sermonAudioCache.ensureInitialized().catchError((Object _) {}));
+  // finishes wait for it. The cache reports a failure itself and retries it
+  // on first use, so nothing is left to handle here.
+  sermonAudioCache.ensureInitialized().ignore();
 
   runApp(
     ProviderScope(

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/api/api_error.dart';
+import '../../../../core/diagnostics/app_error_reporter.dart';
+import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../data/sermon_progress_models.dart';
 import '../../data/sermon_progress_repository.dart';
 import '../../domain/sermon.dart';
@@ -10,14 +12,27 @@ import '../../domain/sermon.dart';
 class SermonPlaybackProgressCoordinator {
   const SermonPlaybackProgressCoordinator({
     required SermonProgressRepository Function() repository,
+    required AppErrorReporter errorReporter,
     ValueChanged<String>? onProgressChanged,
   }) : _repository = repository,
+       _errorReporter = errorReporter,
        _onProgressChanged = onProgressChanged;
 
   final SermonProgressRepository Function() _repository;
+  final AppErrorReporter _errorReporter;
   final ValueChanged<String>? _onProgressChanged;
 
-  double savedSpeed() => _repository().savedSpeed();
+  /// The saved playback speed, or normal speed when it cannot be read.
+  double savedSpeed() {
+    try {
+      return _repository().savedSpeed();
+    } catch (error, stack) {
+      // Reading a preference does not fail on its own; this is a broken
+      // progress repository. Play at normal speed and report it.
+      _errorReporter.report(error, stack, context: 'reading the sermon speed');
+      return 1;
+    }
+  }
 
   Future<void> saveSpeed(double speed) => _repository().saveSpeed(speed);
 
@@ -61,7 +76,14 @@ class SermonPlaybackProgressCoordinator {
     } on ApiError {
       // Playback recovery remains available when progress sync is offline.
       return null;
-    } catch (_) {
+    } catch (error, stack) {
+      // A malformed response or an identity that could not be resolved:
+      // keep the local position and report it.
+      _errorReporter.report(
+        error,
+        stack,
+        context: 'syncing sermon progress from the server',
+      );
       return null;
     }
 
@@ -187,8 +209,15 @@ class SermonPlaybackProgressCoordinator {
         position: position,
         completed: completed,
       );
-    } catch (_) {
-      // Local progress should not be blocked by a network-only sync failure.
+    } catch (error, stack) {
+      // Local progress is already saved and the next report sends the latest
+      // position, so a failed report changes nothing for the member. Only a
+      // failure that is not the backend's answer or the network is reported.
+      _errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'reporting sermon progress to the server',
+      );
     }
   }
 

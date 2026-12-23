@@ -186,6 +186,25 @@ void main() {
     expect(sessionStore.memberProfileJson, contains('Renamed Member'));
   });
 
+  test('a malformed session check keeps the member and is reported', () async {
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    final (container, sessionStore) = _startupContainer(
+      _MemberSessionDio.success(member: {..._memberJson, 'id': 42}),
+      reporter: reporter,
+    );
+    addTearDown(container.dispose);
+
+    expect(await container.read(memberSessionProvider.future), isNotNull);
+    await _waitUntil(() => reporter.recentReports.isNotEmpty);
+
+    expect(
+      reporter.recentReports.single.context,
+      'verifying the restored member session',
+    );
+    expect(container.read(memberSessionProvider).value?.member.id, 'member-1');
+    expect(sessionStore.accessToken, 'member-token');
+  });
+
   test('a session the backend ended signs out after startup', () async {
     final gate = Completer<void>();
     final (container, sessionStore) = _startupContainer(
@@ -444,8 +463,9 @@ MemberSession _cachedSession(String accessToken) {
 }
 
 (ProviderContainer, _FakeSessionStore) _startupContainer(
-  _MemberSessionDio dio,
-) {
+  _MemberSessionDio dio, {
+  AppErrorReporter? reporter,
+}) {
   final sessionStore = _FakeSessionStore()
     ..accessToken = 'member-token'
     ..memberProfileJson = jsonEncode(_memberJson);
@@ -453,6 +473,8 @@ MemberSession _cachedSession(String accessToken) {
   final container = ProviderContainer(
     overrides: [
       apiClientProvider.overrideWithValue(apiClient),
+      if (reporter != null)
+        appErrorReporterProvider.overrideWithValue(reporter),
       memberSessionRepositoryProvider.overrideWithValue(
         MemberSessionRepository(
           apiClient: apiClient,

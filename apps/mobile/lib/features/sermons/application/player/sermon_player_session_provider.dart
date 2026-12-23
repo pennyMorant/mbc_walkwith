@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/identity/local_account_key.dart';
 import '../../../../core/media/app_media_session_provider.dart';
 import '../../data/local/sermon_audio_cache_manager.dart';
@@ -36,6 +37,7 @@ final sermonPlayerSessionProvider = Provider<SermonPlayerSession>((ref) {
       progressRepository = current;
       return current;
     },
+    errorReporter: ref.read(appErrorReporterProvider),
     audioEngineFactory: ref.read(sermonAudioEngineFactoryProvider),
     onRecentPlayedChanged: (sermonId) {
       if (ref.mounted) {

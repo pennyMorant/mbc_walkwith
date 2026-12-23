@@ -2,24 +2,43 @@ import 'dart:convert';
 import 'dart:ui';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/diagnostics/app_error_reporter.dart';
+
+final bibleBookIntroRepositoryProvider = Provider<BibleBookIntroRepository>((
+  ref,
+) {
+  return BibleBookIntroRepository(
+    errorReporter: ref.watch(appErrorReporterProvider),
+  );
+});
+
+typedef BibleBookIntroRequest = ({String bookId, Locale locale});
+
+/// A book's short introduction in the reader's language, or null when there
+/// is none. Introductions ship with the App, so each answer is kept.
+final bibleBookIntroProvider =
+    FutureProvider.family<String?, BibleBookIntroRequest>((ref, request) {
+      return ref
+          .watch(bibleBookIntroRepositoryProvider)
+          .loadIntro(request.bookId, request.locale);
+    });
+
+/// The book introductions bundled in `assets/bible_knowledge/`.
 class BibleBookIntroRepository {
-  BibleBookIntroRepository._();
-
-  static final BibleBookIntroRepository instance = BibleBookIntroRepository._();
+  BibleBookIntroRepository({
+    required AppErrorReporter errorReporter,
+    AssetBundle? assetBundle,
+  }) : _errorReporter = errorReporter,
+       _assetBundle = assetBundle ?? rootBundle;
 
   static const String _assetPath = 'assets/bible_knowledge/book_intros.json';
 
+  final AppErrorReporter _errorReporter;
+  final AssetBundle _assetBundle;
   Map<String, Map<String, String>>? _cache;
   Future<Map<String, Map<String, String>>>? _pendingLoad;
-
-  String? introSync(String bookId, Locale locale) {
-    final cache = _cache;
-    if (cache == null) {
-      return null;
-    }
-    return _resolve(cache, bookId, locale);
-  }
 
   Future<String?> loadIntro(String bookId, Locale locale) async {
     final data = await _ensureLoaded();
@@ -32,16 +51,24 @@ class BibleBookIntroRepository {
       return Future.value(existing);
     }
     return _pendingLoad ??= _loadFromBundle().catchError((
-      Object _,
-      StackTrace _,
+      Object error,
+      StackTrace stack,
     ) {
+      // The introductions ship inside the App, so a failed load is a build or
+      // device defect. The chapter grid works without them, and the next book
+      // asked for loads them again.
+      _errorReporter.report(
+        error,
+        stack,
+        context: 'loading the bundled Bible book introductions',
+      );
       _pendingLoad = null;
       return const <String, Map<String, String>>{};
     });
   }
 
   Future<Map<String, Map<String, String>>> _loadFromBundle() async {
-    final raw = await rootBundle.loadString(_assetPath);
+    final raw = await _assetBundle.loadString(_assetPath);
     final decoded = jsonDecode(raw);
     if (decoded is! Map) {
       _cache = const <String, Map<String, String>>{};

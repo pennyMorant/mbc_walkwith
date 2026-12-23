@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/study_repository.dart';
@@ -25,20 +23,20 @@ class BibleChapterPrefetcher {
         continue;
       }
 
-      unawaited(
-        ref
-            .read(
-              bibleChapterVersesProvider(
-                BibleChapterRequest(
-                  bookId: book.id,
-                  chapter: adjacentChapter,
-                  translationId: translationId,
-                ),
-              ).future,
-            )
-            .then<void>((_) {})
-            .catchError((Object error, StackTrace stackTrace) {}),
-      );
+      // A prefetch failure stays in the provider, and the reader shows it
+      // with a retry if the member opens that chapter, so it is not handled
+      // here.
+      ref
+          .read(
+            bibleChapterVersesProvider(
+              BibleChapterRequest(
+                bookId: book.id,
+                chapter: adjacentChapter,
+                translationId: translationId,
+              ),
+            ).future,
+          )
+          .ignore();
     }
   }
 }

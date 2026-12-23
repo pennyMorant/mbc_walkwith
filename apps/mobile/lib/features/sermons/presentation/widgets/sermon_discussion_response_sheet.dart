@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/diagnostics/app_error_reporter.dart';
+import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -83,6 +85,7 @@ class _SermonDiscussionResponseSheetState
       return;
     }
     setState(() => _submitting = true);
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       await ref
           .read(sermonDiscussionActionsProvider)
@@ -90,7 +93,12 @@ class _SermonDiscussionResponseSheetState
       if (mounted) {
         Navigator.of(context).pop(true);
       }
-    } catch (_) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'sharing a sermon discussion response',
+      );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

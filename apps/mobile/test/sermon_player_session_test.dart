@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/features/sermons/application/player/sermon_player_session.dart';
 import 'package:mbc_walkwith/features/sermons/application/player/sermon_player_session_provider.dart';
 import 'package:mbc_walkwith/features/sermons/data/player/sermon_audio_engine.dart';
@@ -41,6 +42,7 @@ void main() {
       final engine = FakeSermonAudioEngine();
       final session = SermonPlayerSession(
         repository: () => repository,
+        errorReporter: LocalAppErrorReporter(logToConsole: false),
         audioEngineFactory: () => engine,
       );
       addTearDown(session.dispose);
@@ -84,6 +86,7 @@ void main() {
     final engine = FakeSermonAudioEngine();
     final session = SermonPlayerSession(
       repository: () => repository,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       audioEngineFactory: () => engine,
     );
     addTearDown(session.dispose);
@@ -118,6 +121,7 @@ void main() {
     String? recentSermonId;
     final session = SermonPlayerSession(
       repository: () => repository,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       audioEngineFactory: () => engine,
       onRecentPlayedChanged: (sermonId) => recentSermonId = sermonId,
     );
@@ -138,6 +142,7 @@ void main() {
     final changedSermonIds = <String>[];
     final session = SermonPlayerSession(
       repository: () => repository,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       audioEngineFactory: () => engine,
       onProgressChanged: changedSermonIds.add,
     );
@@ -168,6 +173,7 @@ void main() {
     final engine = FakeSermonAudioEngine();
     final session = SermonPlayerSession(
       repository: () => repository,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       audioEngineFactory: () => engine,
     );
     addTearDown(session.dispose);

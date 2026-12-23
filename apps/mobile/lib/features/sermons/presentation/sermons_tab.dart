@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/diagnostics/app_error_reporter.dart';
+import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
 import '../../../shared/widgets/filled_text_field.dart';
@@ -217,6 +219,7 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
 
   Future<void> _showFilters() async {
     final l10n = AppLocalizations.of(context)!;
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       final facets = await ref.read(sermonDiscoveryFacetsProvider.future);
       if (!mounted) {
@@ -230,7 +233,12 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
       if (selection != null && mounted) {
         setState(() => _filters = selection);
       }
-    } catch (_) {
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'loading sermon filters',
+      );
       if (mounted) {
         ref.invalidate(sermonDiscoveryFacetsProvider);
         ScaffoldMessenger.of(

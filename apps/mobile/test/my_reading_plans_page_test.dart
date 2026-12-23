@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dart';
 import 'package:mbc_walkwith/core/identity/local_account_key.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
@@ -13,9 +14,11 @@ import 'package:mbc_walkwith/features/study/application/reading_plan_checkin_not
 import 'package:mbc_walkwith/features/study/application/reading_plan_checkin_sync.dart';
 import 'package:mbc_walkwith/features/study/data/mock_reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_checkin_queue.dart';
+import 'package:mbc_walkwith/features/study/data/reading_plan_reminder_service.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
 import 'package:mbc_walkwith/features/study/presentation/my_reading_plans_page.dart';
+import 'package:mbc_walkwith/features/study/presentation/widgets/reading_plan_reminder_card.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,9 +26,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'member_session_test_support.dart';
 
 part 'my_reading_plans_checkin_notice_checks.dart';
+part 'my_reading_plans_reminder_checks.dart';
 
 void main() {
+  late SharedPreferences preferences;
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    preferences = await SharedPreferences.getInstance();
+  });
+
   registerCheckinNoticeChecks();
+  registerReminderChecks();
 
   testWidgets('switches between current plans and immutable history', (
     tester,
@@ -33,6 +44,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
           activeReadingPlanAssignmentsProvider.overrideWith(
             (ref) async => [_assignment(title: 'Current plan')],
           ),
@@ -95,6 +107,7 @@ void main() {
       ProviderScope(
         retry: (_, _) => null,
         overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
           activeReadingPlanAssignmentsProvider.overrideWith(
             (ref) async => const [],
           ),
@@ -157,6 +170,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
           memberSessionOverride(null),
           externalUserIdProvider.overrideWith((ref) async => 'ext-test'),
           readingPlanRepositoryProvider.overrideWithValue(repository),
@@ -200,6 +214,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
           readingPlanActionsProvider.overrideWith(
             (ref) => _GatedReadingPlanActions(ref, flush.future),
           ),
@@ -242,6 +257,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
           activeReadingPlanAssignmentsProvider.overrideWith(
             (ref) async => [
               _assignment(title: joinedPlan.title, planId: joinedPlan.id),
@@ -281,6 +297,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
           activeReadingPlanAssignmentsProvider.overrideWith(
             (ref) async => const [],
           ),
@@ -324,6 +341,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
           memberSessionOverride(null),
           externalUserIdProvider.overrideWith((ref) async => 'ext-test'),
           readingPlanRepositoryProvider.overrideWithValue(repository),
@@ -390,6 +408,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
           memberSessionOverride(null),
           externalUserIdProvider.overrideWith((ref) async => 'ext-test'),
           readingPlanRepositoryProvider.overrideWithValue(repository),

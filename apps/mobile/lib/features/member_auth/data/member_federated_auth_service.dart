@@ -127,6 +127,10 @@ class FirebaseMemberFederatedAuthService implements MemberFederatedAuthService {
     );
   }
 
+  /// The provider session only lasts long enough to get an ID token, and the
+  /// member's App session comes from the backend. This runs in `finally`, so
+  /// a failed provider sign-out is ignored: it must not replace the sign-in
+  /// result or error, and the provider replaces its session next time.
   Future<void> _clearTemporarySession(
     FirebaseAuth auth,
     MemberFederatedProvider provider,

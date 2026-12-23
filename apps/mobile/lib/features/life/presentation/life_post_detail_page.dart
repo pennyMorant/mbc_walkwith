@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/diagnostics/app_error_reporter.dart';
+import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../core/platform/external_link_service.dart';
 import '../../../l10n/app_localizations.dart';
@@ -325,11 +327,18 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
         return;
       }
       var didMarkRead = false;
+      final errorReporter = ref.read(appErrorReporterProvider);
       try {
         await ref.read(lifePostActionsProvider).markRead(post);
         didMarkRead = true;
-      } catch (_) {
-        // Read state is server-owned. A failed write should not interrupt reading.
+      } catch (error, stack) {
+        // Read state is server-owned, so a failed write must not interrupt
+        // reading; only a failure in the App is reported.
+        errorReporter.reportUnlessExpected(
+          error,
+          stack,
+          context: 'marking a life post read',
+        );
       } finally {
         if (mounted && _pendingReadKey == readKey) {
           _pendingReadKey = null;

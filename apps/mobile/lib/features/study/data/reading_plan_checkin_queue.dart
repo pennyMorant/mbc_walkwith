@@ -83,7 +83,9 @@ class ReadingPlanCheckinQueue {
         }
       }
       return items;
-    } catch (_) {
+    } on FormatException {
+      // Only a damaged value fails to decode. It cannot be recovered, and the
+      // next enqueue or flush replaces it.
       return const <PendingReadingPlanCheckin>[];
     }
   }

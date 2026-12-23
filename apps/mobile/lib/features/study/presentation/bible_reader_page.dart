@@ -402,7 +402,8 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
           .read(studyAnnotationActionsProvider)
           .saveReadingProgress(bookId: widget.bookId, chapter: widget.chapter);
     } catch (_) {
-      // Auxiliary progress must not prevent access to local Bible text.
+      // The action already reported it. Auxiliary progress must not keep the
+      // member from the Bible text, so the reader stays as it is.
     }
   }
 

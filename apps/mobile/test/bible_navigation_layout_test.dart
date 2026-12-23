@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_book.dart';
 import 'package:mbc_walkwith/features/study/presentation/widgets/bible_book_section.dart';
@@ -51,9 +52,7 @@ void main() {
       expect(introIcon, findsOneWidget);
       expect(
         tester.getTopLeft(introIcon).dy,
-        greaterThanOrEqualTo(
-          tester.getBottomLeft(find.byType(GridView)).dy,
-        ),
+        greaterThanOrEqualTo(tester.getBottomLeft(find.byType(GridView)).dy),
       );
       expect(tester.takeException(), isNull);
     },
@@ -104,16 +103,18 @@ Widget _app({
   required Widget child,
   TextScaler textScaler = TextScaler.noScaling,
 }) {
-  return MaterialApp(
-    locale: const Locale('es'),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    theme: AppTheme.build(null, Brightness.light),
-    builder: (context, appChild) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(textScaler: textScaler),
-      child: appChild!,
+  return ProviderScope(
+    child: MaterialApp(
+      locale: const Locale('es'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: AppTheme.build(null, Brightness.light),
+      builder: (context, appChild) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+        child: appChild!,
+      ),
+      home: Scaffold(body: child),
     ),
-    home: Scaffold(body: child),
   );
 }
 

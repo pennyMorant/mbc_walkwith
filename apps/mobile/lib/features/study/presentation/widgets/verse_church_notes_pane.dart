@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/diagnostics/app_error_reporter.dart';
+import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../application/bible_note_actions.dart';
 import '../../domain/bible_note.dart';
@@ -78,6 +80,7 @@ class _VerseChurchNotesPaneState extends ConsumerState<VerseChurchNotesPane> {
       _pendingAction = VerseChurchNotePendingAction.publish;
       _errorMessage = null;
     });
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       final saved = await ref
           .read(bibleNoteActionsProvider)
@@ -91,12 +94,13 @@ class _VerseChurchNotesPaneState extends ConsumerState<VerseChurchNotesPane> {
             externalDisplayName: _externalNameController.text,
           );
       _editingNoteId = saved.id;
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _errorMessage = AppLocalizations.of(context)!.verseNotesActionError;
-        });
-      }
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'saving a church verse note',
+      );
+      _showActionError();
     } finally {
       if (mounted) {
         setState(() => _pendingAction = null);
@@ -112,6 +116,7 @@ class _VerseChurchNotesPaneState extends ConsumerState<VerseChurchNotesPane> {
       _pendingAction = VerseChurchNotePendingAction.delete;
       _errorMessage = null;
     });
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       await ref
           .read(bibleNoteActionsProvider)
@@ -119,16 +124,24 @@ class _VerseChurchNotesPaneState extends ConsumerState<VerseChurchNotesPane> {
       _editingNoteId = null;
       _noteController.clear();
       _noteSeeded = true;
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _errorMessage = AppLocalizations.of(context)!.verseNotesActionError;
-        });
-      }
+    } catch (error, stack) {
+      errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'deleting a church verse note',
+      );
+      _showActionError();
     } finally {
       if (mounted) {
         setState(() => _pendingAction = null);
       }
     }
+  }
+
+  void _showActionError() {
+    if (!mounted) return;
+    setState(() {
+      _errorMessage = AppLocalizations.of(context)!.verseNotesActionError;
+    });
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/notifications/application/notification_inbox_provider.dart';
@@ -80,6 +81,37 @@ void main() {
     expect(state.items, isEmpty);
     expect(state.unreadCount, 0);
     expect(state.lastError, isNull);
+  });
+
+  test('a local clear that fails after the archive is reported', () async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    final container = ProviderContainer.test(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(preferences),
+        appErrorReporterProvider.overrideWithValue(reporter),
+        memberSessionOverride(_memberSession),
+        pushNotificationRepositoryProvider.overrideWithValue(
+          _FakePushNotificationRepository(),
+        ),
+        pushNotificationInboxRepositoryProvider.overrideWithValue(
+          _UnclearableInboxRepository(preferences: preferences),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final notifier = container.read(notificationInboxProvider.notifier);
+
+    await _waitFor(
+      () => container.read(notificationInboxProvider).items.isNotEmpty,
+    );
+    await notifier.clear();
+
+    final state = container.read(notificationInboxProvider);
+    expect(state.items, isEmpty);
+    expect(state.lastError, isNull);
+    expect(reporter.recentReports.single.context, 'clearing local pushes');
   });
 
   test(
@@ -251,3 +283,12 @@ const _testAppConfig = AppConfig(
   apiBaseUrl: 'http://localhost:3020/v1',
   useMockRemoteData: true,
 );
+
+class _UnclearableInboxRepository extends PushNotificationInboxRepository {
+  _UnclearableInboxRepository({required super.preferences});
+
+  @override
+  Future<void> clear({required String accountKey}) async {
+    throw StateError('preferences write failed');
+  }
+}

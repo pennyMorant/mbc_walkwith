@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/diagnostics/app_error_reporter.dart';
+import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../core/identity/local_account_key.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../application/reading_plan_actions.dart';
@@ -169,16 +171,11 @@ class _ReadingPlanDetailSheetState
 
   Future<void> _startPlan() async {
     setState(() => _starting = true);
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       await ref.read(readingPlanActionsProvider).start(widget.plan.id);
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(context)!.readingPlanActionError),
-          ),
-        );
-      }
+    } catch (error, stack) {
+      _showActionError(errorReporter, error, stack);
     } finally {
       if (mounted) {
         setState(() => _starting = false);
@@ -191,6 +188,7 @@ class _ReadingPlanDetailSheetState
     ReadingPlanDay day,
   ) async {
     setState(() => _busyDayId = day.id);
+    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       final result = await ref
           .read(readingPlanActionsProvider)
@@ -205,18 +203,31 @@ class _ReadingPlanDetailSheetState
           ),
         );
       }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(context)!.readingPlanActionError),
-          ),
-        );
-      }
+    } catch (error, stack) {
+      _showActionError(errorReporter, error, stack);
     } finally {
       if (mounted) {
         setState(() => _busyDayId = null);
       }
     }
+  }
+
+  /// Also reports a failure that is not the backend's answer or the network.
+  void _showActionError(
+    AppErrorReporter errorReporter,
+    Object error,
+    StackTrace stack,
+  ) {
+    errorReporter.reportUnlessExpected(
+      error,
+      stack,
+      context: 'changing a reading plan',
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context)!.readingPlanActionError),
+      ),
+    );
   }
 }

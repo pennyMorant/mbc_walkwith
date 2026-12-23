@@ -96,6 +96,7 @@ class _VerseAnnotationSheetState extends State<VerseAnnotationSheet> {
     try {
       await widget.onBookmarkChanged(value);
     } catch (_) {
+      // The save was reported where it failed; roll back and say so here.
       if (mounted) {
         setState(() {
           _isBookmarked = previousValue;
@@ -124,6 +125,7 @@ class _VerseAnnotationSheetState extends State<VerseAnnotationSheet> {
     try {
       await widget.onHighlightChanged(colorId);
     } catch (_) {
+      // The save was reported where it failed; roll back and say so here.
       if (mounted) {
         setState(() {
           _highlightColor = previousColor;
@@ -150,6 +152,7 @@ class _VerseAnnotationSheetState extends State<VerseAnnotationSheet> {
         Navigator.of(context).pop();
       }
     } catch (_) {
+      // The save was reported where it failed; keep the text and say so.
       if (mounted) {
         setState(() {
           _privateNoteError = AppLocalizations.of(context)!.noteSaveError;

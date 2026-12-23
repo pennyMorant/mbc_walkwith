@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/study/application/study_annotation_actions.dart';
 import 'package:mbc_walkwith/features/study/data/local/study_annotation_store.dart';
@@ -16,6 +17,7 @@ void main() {
   late AppDatabase database;
   late _StoreBackedStudyRepository repository;
   late ProviderContainer container;
+  late LocalAppErrorReporter reporter;
   MemberSession? currentSession;
 
   setUp(() async {
@@ -23,8 +25,10 @@ void main() {
     addTearDown(database.close);
     repository = _StoreBackedStudyRepository(StudyAnnotationStore(database));
     currentSession = _memberA;
+    reporter = LocalAppErrorReporter(logToConsole: false);
     container = ProviderContainer.test(
       overrides: [
+        appErrorReporterProvider.overrideWithValue(reporter),
         memberSessionOverrideWith(() => currentSession),
         studyRepositoryProvider.overrideWithValue(repository),
       ],
@@ -58,6 +62,26 @@ void main() {
 
     expect(progress.chapter, 3);
     expect(repository.progressReads, 2);
+    expect(reporter.recentReports, isEmpty);
+  });
+
+  test('a local write that fails is reported and rethrown', () async {
+    final actions = container.read(studyAnnotationActionsProvider);
+    repository.writeError = StateError('database is locked');
+
+    await expectLater(
+      actions.saveReadingProgress(bookId: 'jhn', chapter: 3),
+      throwsStateError,
+    );
+    await expectLater(
+      actions.saveVerseNote(verseId: 'jhn.3.16', noteText: 'Kept'),
+      throwsStateError,
+    );
+
+    expect(reporter.recentReports.map((report) => report.context), [
+      'saving reading progress',
+      'saving a private verse note',
+    ]);
   });
 
   test(
@@ -126,6 +150,9 @@ class _StoreBackedStudyRepository implements StudyRepository {
   final Map<String, int> _chapterByAccount = {};
   int progressReads = 0;
 
+  /// When set, saving progress or a note fails with it.
+  Object? writeError;
+
   @override
   Future<ReadingProgressEntry> getReadingProgress({
     required String accountKey,
@@ -145,6 +172,9 @@ class _StoreBackedStudyRepository implements StudyRepository {
     required int chapter,
     String? verseId,
   }) async {
+    if (writeError case final error?) {
+      throw error;
+    }
     _chapterByAccount[accountKey] = chapter;
   }
 
@@ -192,7 +222,10 @@ class _StoreBackedStudyRepository implements StudyRepository {
     required String accountKey,
     required String verseId,
     required String noteText,
-  }) {
+  }) async {
+    if (writeError case final error?) {
+      throw error;
+    }
     return _store.saveVerseNote(
       accountKey: accountKey,
       verseId: verseId,
