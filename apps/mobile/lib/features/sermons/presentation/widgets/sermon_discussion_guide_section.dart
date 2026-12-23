@@ -187,13 +187,18 @@ Future<void> _openResponseSheet({
   );
 }
 
-String _questionTypeLabel(AppLocalizations l10n, String type) {
+String _questionTypeLabel(
+  AppLocalizations l10n,
+  SermonDiscussionQuestionType type,
+) {
   return switch (type) {
-    'observation' => l10n.sermonDiscussionObservationChip,
-    'interpretation' => l10n.sermonDiscussionInterpretationChip,
-    'application' => l10n.sermonDiscussionApplicationChip,
-    'prayer' => l10n.sermonDiscussionPrayerChip,
-    'action' => l10n.sermonDiscussionActionChip,
-    _ => type,
+    SermonDiscussionQuestionType.observation =>
+      l10n.sermonDiscussionObservationChip,
+    SermonDiscussionQuestionType.interpretation =>
+      l10n.sermonDiscussionInterpretationChip,
+    SermonDiscussionQuestionType.application =>
+      l10n.sermonDiscussionApplicationChip,
+    SermonDiscussionQuestionType.prayer => l10n.sermonDiscussionPrayerChip,
+    SermonDiscussionQuestionType.action => l10n.sermonDiscussionActionChip,
   };
 }

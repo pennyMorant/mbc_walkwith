@@ -78,18 +78,6 @@ String sermonDiscussionString(
   return value;
 }
 
-String sermonDiscussionEnum(
-  Map<String, Object?> json,
-  String key,
-  Set<String> allowed,
-) {
-  final value = sermonDiscussionString(json, key);
-  if (!allowed.contains(value)) {
-    throw FormatException('$key is not supported.');
-  }
-  return value;
-}
-
 String? sermonDiscussionNullableString(Map<String, Object?> json, String key) {
   if (!json.containsKey(key)) {
     throw FormatException('$key is required.');

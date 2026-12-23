@@ -1,22 +1,6 @@
 import '../../domain/sermon_discussion_guide.dart';
 import 'sermon_discussion_json_reader.dart';
-
-const _publicGuideStatuses = {'published'};
-const _publicAudienceTypes = {'public'};
-const _questionTypes = {
-  'observation',
-  'interpretation',
-  'application',
-  'prayer',
-  'action',
-};
-const _responseUserTypes = {'member', 'external'};
-const _responseStatuses = {
-  'private',
-  'shared_with_group',
-  'hidden',
-  'archived',
-};
+import 'sermon_discussion_wire.dart';
 
 class SermonDiscussionGuideDto {
   const SermonDiscussionGuideDto({
@@ -35,18 +19,27 @@ class SermonDiscussionGuideDto {
     required this.updatedAt,
   });
 
+  /// Reads the public projection: the contract allows every status and
+  /// audience, but this endpoint must only return published public guides.
   factory SermonDiscussionGuideDto.fromJson(Map<String, Object?> json) {
+    final status = sermonDiscussionGuideStatusWire.read(json, 'status');
+    if (status != SermonDiscussionGuideStatus.published) {
+      throw const FormatException('status must be published.');
+    }
+    final audienceType = sermonDiscussionAudienceTypeWire.read(
+      json,
+      'audienceType',
+    );
+    if (audienceType != SermonDiscussionAudienceType.public) {
+      throw const FormatException('audienceType must be public.');
+    }
     return SermonDiscussionGuideDto(
       id: sermonDiscussionString(json, 'id'),
       sermonId: sermonDiscussionString(json, 'sermonId'),
       title: sermonDiscussionString(json, 'title'),
       summary: sermonDiscussionString(json, 'summary', allowEmpty: true),
-      status: sermonDiscussionEnum(json, 'status', _publicGuideStatuses),
-      audienceType: sermonDiscussionEnum(
-        json,
-        'audienceType',
-        _publicAudienceTypes,
-      ),
+      status: status,
+      audienceType: audienceType,
       audienceId: sermonDiscussionNull(json, 'audienceId'),
       questions: sermonDiscussionMappedList(
         json,
@@ -78,8 +71,8 @@ class SermonDiscussionGuideDto {
   final String sermonId;
   final String title;
   final String summary;
-  final String status;
-  final String audienceType;
+  final SermonDiscussionGuideStatus status;
+  final SermonDiscussionAudienceType audienceType;
   final String? audienceId;
   final List<SermonDiscussionQuestionDto> questions;
   final List<SermonDiscussionActionStepDto> actionSteps;
@@ -119,7 +112,7 @@ class SermonDiscussionQuestionDto {
   factory SermonDiscussionQuestionDto.fromJson(Map<String, Object?> json) {
     return SermonDiscussionQuestionDto(
       id: sermonDiscussionString(json, 'id'),
-      type: sermonDiscussionEnum(json, 'type', _questionTypes),
+      type: sermonDiscussionQuestionTypeWire.read(json, 'type'),
       prompt: sermonDiscussionString(json, 'prompt'),
       sort: sermonDiscussionInt(json, 'sort'),
       startSeconds: sermonDiscussionNullableInt(
@@ -131,7 +124,7 @@ class SermonDiscussionQuestionDto {
   }
 
   final String id;
-  final String type;
+  final SermonDiscussionQuestionType type;
   final String prompt;
   final int sort;
   final int? startSeconds;
@@ -201,9 +194,9 @@ class SermonDiscussionResponseDto {
       id: sermonDiscussionString(json, 'id'),
       guideId: sermonDiscussionString(json, 'guideId'),
       questionId: sermonDiscussionNullableString(json, 'questionId'),
-      userType: sermonDiscussionEnum(json, 'userType', _responseUserTypes),
+      userType: sermonDiscussionUserTypeWire.read(json, 'userType'),
       userId: sermonDiscussionString(json, 'userId'),
-      status: sermonDiscussionEnum(json, 'status', _responseStatuses),
+      status: sermonDiscussionResponseStatusWire.read(json, 'status'),
       content: sermonDiscussionString(json, 'content'),
       createdAt: sermonDiscussionDateTime(json, 'createdAt'),
       updatedAt: sermonDiscussionDateTime(json, 'updatedAt'),
@@ -213,9 +206,9 @@ class SermonDiscussionResponseDto {
   final String id;
   final String guideId;
   final String? questionId;
-  final String userType;
+  final SermonDiscussionUserType userType;
   final String userId;
-  final String status;
+  final SermonDiscussionResponseStatus status;
   final String content;
   final DateTime createdAt;
   final DateTime updatedAt;

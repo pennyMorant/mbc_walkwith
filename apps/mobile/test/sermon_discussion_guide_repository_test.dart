@@ -4,6 +4,7 @@ import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_discussion_guide_repository.dart';
+import 'package:mbc_walkwith/features/sermons/domain/sermon_discussion_guide.dart';
 
 void main() {
   test('fetches published sermon discussion guide', () async {
@@ -15,7 +16,10 @@ void main() {
     final guide = await repository.getGuideForSermon('sermon/1');
 
     expect(guide?.id, 'guide_1');
-    expect(guide?.questions.single.type, 'application');
+    expect(
+      guide?.questions.single.type,
+      SermonDiscussionQuestionType.application,
+    );
     expect(guide?.actionSteps.single.title, 'Serve someone this week');
     expect(dio.requests.single.path, '/sermons/sermon%2F1/discussion-guide');
   });
@@ -32,7 +36,8 @@ void main() {
       content: 'I will pray with my group this week.',
     );
 
-    expect(response.status, 'private');
+    expect(response.status, SermonDiscussionResponseStatus.private);
+    expect(response.userType, SermonDiscussionUserType.member);
     expect(
       dio.requests.single.path,
       '/sermon-discussion-guides/guide%2F1/responses',

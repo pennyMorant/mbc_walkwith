@@ -7,6 +7,7 @@ import '../../../core/identity/member_session_repository.dart';
 import '../domain/sermon_discussion_guide.dart';
 import 'dto/sermon_discussion_guide_dto.dart';
 import 'dto/sermon_discussion_json_reader.dart';
+import 'dto/sermon_discussion_wire.dart';
 
 final sermonDiscussionGuideRepositoryProvider =
     Provider<SermonDiscussionGuideRepository>((ref) {
@@ -83,7 +84,9 @@ class ApiSermonDiscussionGuideRepository
       '/sermon-discussion-guides/$encodedGuideId/responses',
       {
         'content': content.trim(),
-        'status': 'private',
+        'status': sermonDiscussionResponseStatusWire.wireName(
+          SermonDiscussionResponseStatus.private,
+        ),
         if (questionId != null && questionId.trim().isNotEmpty)
           'questionId': questionId.trim(),
       },
@@ -112,9 +115,11 @@ class MockSermonDiscussionGuideRepository
       id: 'mock_discussion_response',
       guideId: guideId,
       questionId: questionId,
-      userType: identity.session == null ? 'external' : 'member',
+      userType: identity.session == null
+          ? SermonDiscussionUserType.external
+          : SermonDiscussionUserType.member,
       userId: identity.session?.member.id ?? identity.externalUserId,
-      status: 'private',
+      status: SermonDiscussionResponseStatus.private,
       content: content.trim(),
       createdAt: DateTime.now().toUtc(),
       updatedAt: DateTime.now().toUtc(),

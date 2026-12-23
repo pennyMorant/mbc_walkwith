@@ -109,6 +109,70 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('labels every discussion question type', (tester) async {
+    const labels = {
+      SermonDiscussionQuestionType.observation: 'Observe',
+      SermonDiscussionQuestionType.interpretation: 'Interpret',
+      SermonDiscussionQuestionType.application: 'Apply',
+      SermonDiscussionQuestionType.prayer: 'Pray',
+      SermonDiscussionQuestionType.action: 'Act',
+    };
+    expect(labels.keys, unorderedEquals(SermonDiscussionQuestionType.values));
+    final guide = SermonDiscussionGuide(
+      id: _guide.id,
+      sermonId: _guide.sermonId,
+      title: _guide.title,
+      summary: _guide.summary,
+      status: _guide.status,
+      audienceType: _guide.audienceType,
+      audienceId: null,
+      questions: [
+        for (final type in labels.keys)
+          SermonDiscussionQuestion(
+            id: 'q-${type.name}',
+            type: type,
+            prompt: 'Prompt ${type.name}',
+            sort: type.index,
+            startSeconds: null,
+          ),
+      ],
+      actionSteps: const [],
+      prayerPrompts: const [],
+      publishedAt: _guide.publishedAt,
+      createdAt: _guide.createdAt,
+      updatedAt: _guide.updatedAt,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sermonDiscussionGuideRepositoryProvider.overrideWithValue(
+            _StaticDiscussionGuideRepository(guide),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.build(null, Brightness.light),
+          home: const Scaffold(
+            body: SingleChildScrollView(
+              child: SermonDiscussionGuideSection(sermonId: 'sermon-1'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (final entry in labels.entries) {
+      expect(
+        find.widgetWithText(AppChip, entry.value),
+        findsOneWidget,
+        reason: entry.key.name,
+      );
+    }
+  });
+
   testWidgets('submits a discussion response only once during rapid taps', (
     tester,
   ) async {
@@ -178,8 +242,8 @@ final _guide = SermonDiscussionGuide(
   sermonId: 'sermon-1',
   title: 'Discussion guide',
   summary: '',
-  status: 'published',
-  audienceType: 'public',
+  status: SermonDiscussionGuideStatus.published,
+  audienceType: SermonDiscussionAudienceType.public,
   audienceId: null,
   questions: const [],
   actionSteps: const [],
