@@ -44,7 +44,7 @@ class MockReadingPlanRepository implements ReadingPlanRepository {
       userId: identity.session?.member.id ?? identity.externalUserId,
       sourceType: 'self',
       sourceId: null,
-      status: 'active',
+      status: ReadingPlanAssignmentStatus.active,
       startedAt: DateTime.now().toUtc(),
       completedAt: null,
       endedAt: null,
@@ -80,7 +80,9 @@ class MockReadingPlanRepository implements ReadingPlanRepository {
             userId: assignment.userId,
             sourceType: assignment.sourceType,
             sourceId: assignment.sourceId,
-            status: completed ? 'completed' : assignment.status,
+            status: completed
+                ? ReadingPlanAssignmentStatus.completed
+                : assignment.status,
             startedAt: assignment.startedAt,
             completedAt: completed ? DateTime.now().toUtc() : null,
             endedAt: completed ? DateTime.now().toUtc() : assignment.endedAt,
@@ -129,7 +131,7 @@ class MockReadingPlanRepository implements ReadingPlanRepository {
   @override
   Future<ReadingPlanAssignment> updateAssignmentStatus({
     required String assignmentId,
-    required String status,
+    required ReadingPlanAssignmentStatus status,
     required ReadingPlanIdentity identity,
   }) async {
     final assignment = _assignments[assignmentId]!;
@@ -145,11 +147,11 @@ class MockReadingPlanRepository implements ReadingPlanRepository {
       sourceType: assignment.sourceType,
       sourceId: assignment.sourceId,
       status: status,
-      startedAt: status == 'active'
+      startedAt: status == ReadingPlanAssignmentStatus.active
           ? assignment.startedAt ?? now
           : assignment.startedAt,
       completedAt: assignment.completedAt,
-      endedAt: status == 'abandoned' ? now : null,
+      endedAt: status == ReadingPlanAssignmentStatus.abandoned ? now : null,
       progress: assignment.progress,
       createdAt: assignment.createdAt,
       updatedAt: now,

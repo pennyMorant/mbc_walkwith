@@ -74,7 +74,9 @@ void main() {
             return [_plan];
           }),
           activeReadingPlanAssignmentsProvider.overrideWith(
-            (ref) async => [_assignment(status: 'completed')],
+            (ref) async => [
+              _assignment(status: ReadingPlanAssignmentStatus.completed),
+            ],
           ),
         ],
         child: CustomScrollView(
@@ -228,7 +230,9 @@ final _day = ReadingPlanDay(
   updatedAt: DateTime.utc(2026, 1, 1),
 );
 
-ReadingPlanAssignment _assignment({String status = 'active'}) {
+ReadingPlanAssignment _assignment({
+  ReadingPlanAssignmentStatus status = ReadingPlanAssignmentStatus.active,
+}) {
   return ReadingPlanAssignment(
     id: 'assignment_1',
     planId: _plan.id,
@@ -241,8 +245,12 @@ ReadingPlanAssignment _assignment({String status = 'active'}) {
     sourceId: null,
     status: status,
     startedAt: DateTime.utc(2026, 1, 1),
-    completedAt: status == 'completed' ? DateTime.utc(2026, 1, 7) : null,
-    endedAt: status == 'completed' ? DateTime.utc(2026, 1, 7) : null,
+    completedAt: status == ReadingPlanAssignmentStatus.completed
+        ? DateTime.utc(2026, 1, 7)
+        : null,
+    endedAt: status == ReadingPlanAssignmentStatus.completed
+        ? DateTime.utc(2026, 1, 7)
+        : null,
     progress: const [],
     createdAt: DateTime.utc(2026, 1, 1),
     updatedAt: DateTime.utc(2026, 1, 1),

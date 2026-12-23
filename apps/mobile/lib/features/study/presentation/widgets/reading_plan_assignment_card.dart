@@ -106,8 +106,9 @@ class ReadingPlanAssignmentCard extends StatelessWidget {
                   AppChip(
                     label: readingPlanStatusLabel(l10n, assignment.status),
                     selected:
-                        assignment.status == 'active' ||
-                        assignment.status == 'completed',
+                        assignment.status ==
+                            ReadingPlanAssignmentStatus.active ||
+                        assignment.isCompleted,
                   ),
                   if (assignment.attemptNumber > 1)
                     AppChip(
@@ -151,14 +152,16 @@ class ReadingPlanAssignmentCard extends StatelessWidget {
   }
 }
 
-String readingPlanStatusLabel(AppLocalizations l10n, String status) {
+String readingPlanStatusLabel(
+  AppLocalizations l10n,
+  ReadingPlanAssignmentStatus status,
+) {
   return switch (status) {
-    'not_started' => l10n.readingPlanNotStartedLabel,
-    'active' => l10n.readingPlanActiveLabel,
-    'paused' => l10n.readingPlanPausedLabel,
-    'completed' => l10n.readingPlanCompletedLabel,
-    'abandoned' => l10n.readingPlanAbandonedLabel,
-    _ => l10n.commonStatusUnknownLabel,
+    ReadingPlanAssignmentStatus.notStarted => l10n.readingPlanNotStartedLabel,
+    ReadingPlanAssignmentStatus.active => l10n.readingPlanActiveLabel,
+    ReadingPlanAssignmentStatus.paused => l10n.readingPlanPausedLabel,
+    ReadingPlanAssignmentStatus.completed => l10n.readingPlanCompletedLabel,
+    ReadingPlanAssignmentStatus.abandoned => l10n.readingPlanAbandonedLabel,
   };
 }
 

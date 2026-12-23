@@ -125,7 +125,7 @@ class MineReadingPlanAssignmentRow extends StatelessWidget {
               label: l10n.mineReadingPlanProgressChip(
                 assignment.completedCount,
               ),
-              selected: assignment.status == 'completed',
+              selected: assignment.isCompleted,
             );
 
             if (stackContent) {

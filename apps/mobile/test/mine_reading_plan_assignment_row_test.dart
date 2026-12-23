@@ -84,7 +84,7 @@ const _assignment = ReadingPlanAssignment(
   userId: 'external-test',
   sourceType: 'self',
   sourceId: null,
-  status: 'active',
+  status: ReadingPlanAssignmentStatus.active,
   startedAt: null,
   completedAt: null,
   endedAt: null,

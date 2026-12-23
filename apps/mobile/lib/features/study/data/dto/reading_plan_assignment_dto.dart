@@ -1,16 +1,24 @@
+import '../../../../core/api/wire_enum.dart';
 import '../../domain/reading_plan.dart';
 import 'reading_plan_json_reader.dart';
 
 const _progressStatuses = {'available', 'completed', 'missed'};
 const _userTypes = {'member', 'external'};
 const _sourceTypes = {'self', 'admin', 'group', 'course', 'discipleship'};
-const _assignmentStatuses = {
-  'not_started',
-  'active',
-  'completed',
-  'paused',
-  'abandoned',
-};
+
+const readingPlanAssignmentStatusWire = WireEnum(
+  ReadingPlanAssignmentStatus.values,
+  _assignmentStatusWireName,
+);
+
+String _assignmentStatusWireName(ReadingPlanAssignmentStatus status) =>
+    switch (status) {
+      ReadingPlanAssignmentStatus.notStarted => 'not_started',
+      ReadingPlanAssignmentStatus.active => 'active',
+      ReadingPlanAssignmentStatus.completed => 'completed',
+      ReadingPlanAssignmentStatus.paused => 'paused',
+      ReadingPlanAssignmentStatus.abandoned => 'abandoned',
+    };
 
 class ReadingPlanDayProgressDto {
   const ReadingPlanDayProgressDto({
@@ -87,7 +95,7 @@ class ReadingPlanAssignmentDto {
       userId: readingPlanString(json, 'userId'),
       sourceType: readingPlanEnum(json, 'sourceType', _sourceTypes),
       sourceId: readingPlanNullableString(json, 'sourceId'),
-      status: readingPlanEnum(json, 'status', _assignmentStatuses),
+      status: readingPlanAssignmentStatusWire.read(json, 'status'),
       startedAt: readingPlanNullableDateTime(json, 'startedAt'),
       completedAt: readingPlanNullableDateTime(json, 'completedAt'),
       endedAt: readingPlanNullableDateTime(json, 'endedAt'),
@@ -109,7 +117,7 @@ class ReadingPlanAssignmentDto {
   final String userId;
   final String sourceType;
   final String? sourceId;
-  final String status;
+  final ReadingPlanAssignmentStatus status;
   final DateTime? startedAt;
   final DateTime? completedAt;
   final DateTime? endedAt;

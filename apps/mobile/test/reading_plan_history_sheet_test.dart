@@ -68,7 +68,7 @@ final _assignment = ReadingPlanAssignment(
   userId: 'ext-test',
   sourceType: 'self',
   sourceId: null,
-  status: 'completed',
+  status: ReadingPlanAssignmentStatus.completed,
   startedAt: DateTime.utc(2026, 9, 1),
   completedAt: DateTime.utc(2026, 9, 30),
   endedAt: DateTime.utc(2026, 9, 30),

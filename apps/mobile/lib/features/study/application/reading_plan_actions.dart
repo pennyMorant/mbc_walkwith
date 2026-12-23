@@ -36,7 +36,10 @@ class ReadingPlanActions {
     refreshAssignments();
   }
 
-  Future<void> updateStatus(String assignmentId, String status) async {
+  Future<void> updateStatus(
+    String assignmentId,
+    ReadingPlanAssignmentStatus status,
+  ) async {
     await _repository.updateAssignmentStatus(
       assignmentId: assignmentId,
       status: status,

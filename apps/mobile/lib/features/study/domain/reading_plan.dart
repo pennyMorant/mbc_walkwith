@@ -93,6 +93,15 @@ class ReadingPlanDayProgress {
   bool get isCompleted => status == 'completed';
 }
 
+/// `readingPlanAssignmentStatusSchema` in `packages/api_contracts`.
+enum ReadingPlanAssignmentStatus {
+  notStarted,
+  active,
+  completed,
+  paused,
+  abandoned,
+}
+
 class ReadingPlanAssignment {
   const ReadingPlanAssignment({
     required this.id,
@@ -122,7 +131,7 @@ class ReadingPlanAssignment {
   final String userId;
   final String sourceType;
   final String? sourceId;
-  final String status;
+  final ReadingPlanAssignmentStatus status;
   final DateTime? startedAt;
   final DateTime? completedAt;
   final DateTime? endedAt;
@@ -130,11 +139,24 @@ class ReadingPlanAssignment {
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
-  bool get isInProgress => status == 'not_started' || status == 'active';
+  bool get isInProgress =>
+      status == ReadingPlanAssignmentStatus.notStarted ||
+      status == ReadingPlanAssignmentStatus.active;
 
-  bool get isOpen => isInProgress || status == 'paused';
+  bool get isOpen =>
+      isInProgress || status == ReadingPlanAssignmentStatus.paused;
 
-  bool get isHistory => status == 'completed' || status == 'abandoned';
+  bool get isHistory =>
+      status == ReadingPlanAssignmentStatus.completed ||
+      status == ReadingPlanAssignmentStatus.abandoned;
+
+  bool get isCompleted => status == ReadingPlanAssignmentStatus.completed;
+
+  /// The member may pause an active plan and resume a paused one; the
+  /// backend accepts only these transitions.
+  bool get canPause => status == ReadingPlanAssignmentStatus.active;
+
+  bool get canResume => status == ReadingPlanAssignmentStatus.paused;
 
   int get completedCount {
     return progress.where((entry) => entry.isCompleted).length;

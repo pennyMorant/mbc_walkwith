@@ -141,11 +141,17 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
                           onTap: () => assignment.isHistory
                               ? _openHistory(assignment)
                               : _openActivePlan(assignment),
-                          onPause: assignment.status == 'active'
-                              ? () => _updateStatus(assignment, 'paused')
+                          onPause: assignment.canPause
+                              ? () => _updateStatus(
+                                  assignment,
+                                  ReadingPlanAssignmentStatus.paused,
+                                )
                               : null,
-                          onResume: assignment.status == 'paused'
-                              ? () => _updateStatus(assignment, 'active')
+                          onResume: assignment.canResume
+                              ? () => _updateStatus(
+                                  assignment,
+                                  ReadingPlanAssignmentStatus.active,
+                                )
                               : null,
                           onAbandon: assignment.isHistory
                               ? null
@@ -182,7 +188,7 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
 
   Future<void> _updateStatus(
     ReadingPlanAssignment assignment,
-    String status,
+    ReadingPlanAssignmentStatus status,
   ) async {
     if (_busyAssignmentIds.contains(assignment.id)) return;
     setState(() => _busyAssignmentIds.add(assignment.id));
@@ -291,7 +297,7 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
   Future<void> _confirmAbandon(ReadingPlanAssignment assignment) async {
     final confirmed = await showReadingPlanAbandonDialog(context);
     if (confirmed ?? false) {
-      await _updateStatus(assignment, 'abandoned');
+      await _updateStatus(assignment, ReadingPlanAssignmentStatus.abandoned);
     }
   }
 

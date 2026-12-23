@@ -41,7 +41,7 @@ void main() {
               items: [
                 _assignment(
                   title: 'Completed plan',
-                  status: 'completed',
+                  status: ReadingPlanAssignmentStatus.completed,
                   attemptNumber: 2,
                 ),
               ],
@@ -51,7 +51,7 @@ void main() {
             (ref, assignmentId) async => ReadingPlanAssignmentDetail(
               assignment: _assignment(
                 title: 'Completed plan',
-                status: 'completed',
+                status: ReadingPlanAssignmentStatus.completed,
                 attemptNumber: 2,
               ),
               days: const [],
@@ -101,7 +101,10 @@ void main() {
           readingPlanHistoryProvider.overrideWith(
             (ref) async => ReadingPlanAssignmentPage(
               items: [
-                _assignment(title: 'Completed plan', status: 'completed'),
+                _assignment(
+                  title: 'Completed plan',
+                  status: ReadingPlanAssignmentStatus.completed,
+                ),
               ],
             ),
           ),
@@ -334,7 +337,7 @@ void main() {
                 _assignment(
                   id: historyReads == 1 ? 'old-base' : 'new-base',
                   title: historyReads == 1 ? 'Old base' : 'New base',
-                  status: 'completed',
+                  status: ReadingPlanAssignmentStatus.completed,
                 ),
               ],
               nextCursor: historyReads == 1 ? 'old-cursor' : null,
@@ -368,7 +371,7 @@ void main() {
           _assignment(
             id: 'stale-page',
             title: 'Stale page',
-            status: 'completed',
+            status: ReadingPlanAssignmentStatus.completed,
           ),
         ],
       ),
@@ -431,12 +434,14 @@ ReadingPlanAssignment _assignment({
   required String title,
   String? id,
   String planId = 'plan-1',
-  String status = 'active',
+  ReadingPlanAssignmentStatus status = ReadingPlanAssignmentStatus.active,
   int attemptNumber = 1,
 }) {
-  final endedAt = status == 'completed' ? DateTime.utc(2026, 9, 7) : null;
+  final endedAt = status == ReadingPlanAssignmentStatus.completed
+      ? DateTime.utc(2026, 9, 7)
+      : null;
   return ReadingPlanAssignment(
-    id: id ?? '$status-$attemptNumber',
+    id: id ?? '${status.name}-$attemptNumber',
     planId: planId,
     planTitle: title,
     planDurationDays: 7,
@@ -475,7 +480,7 @@ class _PendingReadingPlanRepository extends MockReadingPlanRepository {
   @override
   Future<ReadingPlanAssignment> updateAssignmentStatus({
     required String assignmentId,
-    required String status,
+    required ReadingPlanAssignmentStatus status,
     required ReadingPlanIdentity identity,
   }) {
     final completer = Completer<ReadingPlanAssignment>();

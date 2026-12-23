@@ -176,12 +176,12 @@ class ApiReadingPlanRepository implements ReadingPlanRepository {
   @override
   Future<ReadingPlanAssignment> updateAssignmentStatus({
     required String assignmentId,
-    required String status,
+    required ReadingPlanAssignmentStatus status,
     required ReadingPlanIdentity identity,
   }) async {
     final response = await apiClient.patchJsonMapWithIdentity(
       '/reading-plans/assignments/$assignmentId/status',
-      {'status': status},
+      {'status': readingPlanAssignmentStatusWire.wireName(status)},
       accessToken: identity.accessToken,
       externalUserId: identity.externalUserId,
     );

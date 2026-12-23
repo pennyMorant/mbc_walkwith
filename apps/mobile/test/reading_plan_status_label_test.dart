@@ -6,9 +6,7 @@ import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
 void main() {
-  testWidgets('unknown reading plan statuses use a localized fallback', (
-    tester,
-  ) async {
+  testWidgets('reading plan statuses use localized labels', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -16,7 +14,9 @@ void main() {
         theme: AppTheme.build(null, Brightness.light),
         home: Scaffold(
           body: ReadingPlanAssignmentCard(
-            assignment: _assignment(status: 'requires_review'),
+            assignment: _assignment(
+              status: ReadingPlanAssignmentStatus.abandoned,
+            ),
             onTap: () {},
           ),
         ),
@@ -24,8 +24,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Unknown status'), findsOneWidget);
-    expect(find.text('requires_review'), findsNothing);
+    expect(find.text('Ended'), findsOneWidget);
+    expect(find.text('abandoned'), findsNothing);
   });
 
   testWidgets('busy reading plan card shows progress and disables actions', (
@@ -39,7 +39,7 @@ void main() {
         theme: AppTheme.build(null, Brightness.light),
         home: Scaffold(
           body: ReadingPlanAssignmentCard(
-            assignment: _assignment(status: 'active'),
+            assignment: _assignment(status: ReadingPlanAssignmentStatus.active),
             busy: true,
             onTap: () => tapCount += 1,
             onPause: () {},
@@ -58,7 +58,9 @@ void main() {
   });
 }
 
-ReadingPlanAssignment _assignment({required String status}) {
+ReadingPlanAssignment _assignment({
+  required ReadingPlanAssignmentStatus status,
+}) {
   return ReadingPlanAssignment(
     id: 'assignment-1',
     planId: 'plan-1',

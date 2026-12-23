@@ -21,9 +21,11 @@ abstract class ReadingPlanRepository {
     String assignmentId,
     ReadingPlanIdentity identity,
   );
+
+  /// The backend accepts only active, paused and abandoned here.
   Future<ReadingPlanAssignment> updateAssignmentStatus({
     required String assignmentId,
-    required String status,
+    required ReadingPlanAssignmentStatus status,
     required ReadingPlanIdentity identity,
   });
   Future<ReadingPlanDayProgress> updateDayProgress({

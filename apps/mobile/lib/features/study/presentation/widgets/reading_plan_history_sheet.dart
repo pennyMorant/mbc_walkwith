@@ -90,7 +90,7 @@ class _HistoryContent extends StatelessWidget {
                 children: [
                   AppChip(
                     label: readingPlanStatusLabel(l10n, assignment.status),
-                    selected: assignment.status == 'completed',
+                    selected: assignment.isCompleted,
                   ),
                   AppChip(
                     label: l10n.readingPlanProgressLabel(
