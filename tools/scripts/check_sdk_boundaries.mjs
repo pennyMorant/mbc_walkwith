@@ -167,6 +167,20 @@ function checkFlutterLayerBoundaries() {
     }
   }
 
+  // Riverpod state holders live in application/. Data keeps storage, API and
+  // platform access only, so a Notifier there mixes state with its source.
+  const stateHolderBase =
+    /\bclass\s+(\w+)(?:\s*<[^{]*?>)?\s+extends\s+(\$?(?:AutoDispose)?(?:Family)?(?:Async|Stream|State)?Notifier)\b/g;
+  for (const file of mobileFiles(isFeatureLayer("data"))) {
+    const source = read(file).replace(/\/\/.*$/gm, "");
+    for (const match of source.matchAll(stateHolderBase)) {
+      const feature = file.split(path.sep)[4];
+      errors.push(
+        `${file}: ${match[1]} extends ${match[2]}; move Riverpod state holders to features/${feature}/application/ and keep data to storage, API and platform access`
+      );
+    }
+  }
+
   // Domain models stay plain Dart so every layer can use them.
   for (const file of mobileFiles(isFeatureLayer("domain"))) {
     const source = read(file);
