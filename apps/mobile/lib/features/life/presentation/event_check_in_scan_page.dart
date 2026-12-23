@@ -7,11 +7,14 @@ import '../../../app/app_routes.dart';
 import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/life_post_actions.dart';
 import '../domain/life_post.dart';
 import 'event_check_in_error_message.dart';
+import 'widgets/life_error_view.dart';
 
 class EventCheckInScanPage extends ConsumerStatefulWidget {
   const EventCheckInScanPage({super.key});
@@ -39,33 +42,48 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // Only chooses the view; the check-in action resolves the member.
-    final isSignedIn = ref.watch(currentMemberProvider).value != null;
+    // Only chooses the view; the check-in action resolves the member. A
+    // restoring session is neither guest nor member.
+    final memberAsync = ref.watch(currentMemberProvider);
 
     return Scaffold(
       appBar: SecondaryAppBar(
         title: l10n.eventCheckInScanTitle,
         onBack: () => _goBack(context),
       ),
-      body: !isSignedIn
-          ? _SignInRequiredView(
-              onSignIn: () => context.pushNamed(AppRouteNames.memberLoginEmail),
-            )
-          : _checkedInPost == null
-          ? _ScannerView(
-              controller: _scannerController,
-              isSubmitting: _isSubmitting,
-              errorMessage: _errorMessage,
-              onDetect: _handleScan,
-            )
-          : _CheckInSuccessView(
-              post: _checkedInPost!,
-              onViewEvent: () => context.goNamed(
-                AppRouteNames.lifePostDetail,
-                pathParameters: {'postId': _checkedInPost!.id},
-              ),
-              onScanAgain: _scanAgain,
-            ),
+      body: memberAsync.when(
+        loading: () => const AppLoadingState(),
+        // Session restore failed. Restoring again is the only retry: the
+        // check-in waits on the same session.
+        error: (error, stackTrace) =>
+            LifeErrorView(onRetry: () => ref.invalidate(memberSessionProvider)),
+        data: (member) => member == null
+            ? _SignInRequiredView(
+                onSignIn: () =>
+                    context.pushNamed(AppRouteNames.memberLoginEmail),
+              )
+            : _memberView(),
+      ),
+    );
+  }
+
+  Widget _memberView() {
+    final checkedInPost = _checkedInPost;
+    if (checkedInPost == null) {
+      return _ScannerView(
+        controller: _scannerController,
+        isSubmitting: _isSubmitting,
+        errorMessage: _errorMessage,
+        onDetect: _handleScan,
+      );
+    }
+    return _CheckInSuccessView(
+      post: checkedInPost,
+      onViewEvent: () => context.goNamed(
+        AppRouteNames.lifePostDetail,
+        pathParameters: {'postId': checkedInPost.id},
+      ),
+      onScanAgain: _scanAgain,
     );
   }
 

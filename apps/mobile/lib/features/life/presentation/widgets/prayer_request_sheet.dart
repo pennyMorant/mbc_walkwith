@@ -46,8 +46,11 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
-    // Only chooses the form; the action resolves who submits.
-    final isMember = ref.watch(currentMemberProvider).value != null;
+    // Only chooses the form; the action resolves who submits. A restoring
+    // session is neither guest nor member: the form waits for it.
+    final member = ref.watch(currentMemberProvider);
+    final isMember = member.value != null;
+    final isGuest = member.hasValue && !isMember;
 
     return AppBottomSheetScaffold(
       child: Column(
@@ -60,11 +63,16 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
                 ?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 12),
-          Text(
-            isMember ? l10n.prayerMemberSubmitBody : l10n.prayerGuestSubmitBody,
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: colorScheme.onSurfaceVariant),
-          ),
+          if (member.hasValue)
+            Text(
+              isMember
+                  ? l10n.prayerMemberSubmitBody
+                  : l10n.prayerGuestSubmitBody,
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: colorScheme.onSurfaceVariant),
+            )
+          else
+            const LinearProgressIndicator(),
           const SizedBox(height: 18),
           AppFilledTextField(
             controller: _titleController,
@@ -81,7 +89,7 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
             textInputAction: TextInputAction.newline,
             hintText: l10n.prayerBodyLabel,
           ),
-          if (!isMember) ...[
+          if (isGuest) ...[
             const SizedBox(height: 10),
             AppFilledTextField(
               controller: _nameController,
@@ -131,7 +139,7 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
             variant: AppButtonVariant.filled,
             loading: _isSubmitting,
             expanded: true,
-            onPressed: _submit,
+            onPressed: member.hasValue ? _submit : null,
           ),
         ],
       ),

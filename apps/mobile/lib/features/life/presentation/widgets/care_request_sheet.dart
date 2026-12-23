@@ -44,8 +44,11 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
-    // Only enables the form; the action resolves who submits.
-    final isMember = ref.watch(currentMemberProvider).value != null;
+    // Only enables the form; the action resolves who submits. A restoring
+    // session keeps the form disabled without asking a guest to sign in.
+    final member = ref.watch(currentMemberProvider);
+    final isMember = member.value != null;
+    final isGuest = member.hasValue && !isMember;
 
     return AppBottomSheetScaffold(
       child: Column(
@@ -59,7 +62,7 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
           ),
           const SizedBox(height: 12),
           Text(
-            isMember ? l10n.careSubmitBody : l10n.careSignInRequired,
+            isGuest ? l10n.careSignInRequired : l10n.careSubmitBody,
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(color: colorScheme.onSurfaceVariant),
           ),

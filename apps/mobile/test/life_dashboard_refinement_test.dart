@@ -9,6 +9,7 @@ import 'package:mbc_walkwith/features/life/domain/ministry_group.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_groups_page.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_tab_bar.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_view.dart';
+import 'package:mbc_walkwith/features/life/presentation/widgets/life_hub_bento_cell.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_ministry_hub_grid.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_post_card.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_sunday_hero_state_view.dart';
@@ -129,6 +130,25 @@ void main() {
     },
   );
 
+  testWidgets('a restoring session locks nothing and offers no guest action', (
+    tester,
+  ) async {
+    Finder lock() => find.descendant(
+      of: find.widgetWithText(LifeHubBentoCell, 'Serving'),
+      matching: find.byIcon(Icons.lock_outline_rounded),
+    );
+
+    await tester.pumpWidget(_dashboardApp(memberSessionResolved: false));
+    await tester.pumpAndSettle();
+    expect(lock(), findsNothing);
+    expect(find.text('New here?'), findsNothing);
+
+    await tester.pumpWidget(_dashboardApp());
+    await tester.pumpAndSettle();
+    expect(lock(), findsOneWidget);
+    expect(find.text('New here?'), findsOneWidget);
+  });
+
   testWidgets('newcomer action is omitted for signed-in members', (
     tester,
   ) async {
@@ -209,6 +229,7 @@ Widget _dashboardApp({
   AsyncValue<LifePost?> heroPostAsync = const AsyncData(null),
   LifeDashboardTab selectedTab = LifeDashboardTab.week,
   MemberSession? memberSession,
+  bool memberSessionResolved = true,
   Locale locale = const Locale('en'),
   TextScaler? textScaler,
   ValueChanged<LifeHubDestination>? onOpenHubDestination,
@@ -233,7 +254,7 @@ Widget _dashboardApp({
       coursesAsync: const AsyncData([]),
       servingAsync: const AsyncData([]),
       careRequestsAsync: const AsyncData([]),
-      memberSessionResolved: true,
+      memberSessionResolved: memberSessionResolved,
       onOpenHubDestination: onOpenHubDestination,
     ),
   );

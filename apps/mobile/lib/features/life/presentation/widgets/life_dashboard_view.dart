@@ -149,7 +149,8 @@ class _LifeDashboardViewState extends State<LifeDashboardView>
             child: LifeMinistryHubGrid(
               subtitles: hubSubtitles,
               unreadCounts: buckets.hubUnreadCounts,
-              isGuest: memberSession == null,
+              // A restoring session is not a guest: serving stays unlocked.
+              isGuest: widget.memberSessionResolved && memberSession == null,
               onSelect: (destination) => _openHub(context, destination),
             ),
           ),

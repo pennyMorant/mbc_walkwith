@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/presentation/event_check_in_scan_page.dart';
+import 'package:mbc_walkwith/shared/widgets/app_loading_state.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'life_test_fakes.dart';
@@ -43,6 +45,56 @@ void main() {
     );
   }
 
+  for (final (restored, shows) in [
+    (null, 'the sign-in prompt'),
+    (lifeTestMember, 'the scanner'),
+  ]) {
+    testWidgets('a restoring session shows loading, then $shows', (
+      tester,
+    ) async {
+      final restore = Completer<MemberSession?>();
+      await pumpScanPage(
+        tester,
+        overrides: [
+          memberSessionProvider.overrideWith(
+            () => ControlledMemberSessionNotifier(restore.future),
+          ),
+        ],
+      );
+      await tester.pump();
+
+      expect(find.byType(AppLoadingState), findsOneWidget);
+      expect(find.text(_signInPrompt), findsNothing);
+      expect(find.byType(MobileScanner), findsNothing);
+
+      restore.complete(restored);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppLoadingState), findsNothing);
+      expect(find.text(_signInPrompt), findsNWidgets(restored == null ? 1 : 0));
+      expect(
+        find.byType(MobileScanner),
+        findsNWidgets(restored == null ? 0 : 1),
+      );
+    });
+  }
+
+  testWidgets('a failed restore offers a retry that restores it again', (
+    tester,
+  ) async {
+    final session = FlakySessionRestore();
+    await pumpScanPage(tester, overrides: [session.override]);
+    await tester.pumpAndSettle();
+
+    expect(find.text(_signInPrompt), findsNothing);
+    session.failing = false;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(session.restores, 2);
+    expect(find.text(_signInPrompt), findsOneWidget);
+  });
+
   testWidgets('an unexpected check-in failure is shown and reported', (
     tester,
   ) async {
@@ -65,6 +117,8 @@ void main() {
     );
   });
 }
+
+const _signInPrompt = 'Sign in before scanning an onsite check-in QR.';
 
 /// A camera that reports the codes a test scans.
 class _FakeScannerPlatform extends MobileScannerPlatform {

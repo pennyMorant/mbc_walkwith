@@ -30,6 +30,7 @@ void main() {
         child: const PrayerRequestSheet(),
       ),
     );
+    await tester.pumpAndSettle();
 
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'Prayer title');
@@ -45,7 +46,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a prayer sent while the session restores goes as the member', (
+  testWidgets('the prayer form waits for session restore, then the member', (
     tester,
   ) async {
     final restore = Completer<MemberSession?>();
@@ -62,22 +63,68 @@ void main() {
       ),
     );
 
+    // Neither the guest form (copy and name field) nor a submit yet.
     final fields = find.byType(TextField);
+    expect(find.textContaining('submit as a guest'), findsNothing);
+    expect(fields, findsNWidgets(2));
     await tester.enterText(fields.at(0), 'Prayer title');
     await tester.enterText(fields.at(1), 'Please pray for this request.');
-    await tester.enterText(fields.at(2), 'Visitor');
     await tester.tap(find.text('Submit'));
     await tester.pump();
     expect(repository.submitCount, 0);
 
     restore.complete(_memberSession);
     await tester.pump();
+    expect(find.textContaining('linked to your member profile'), findsOne);
+    await tester.tap(find.text('Submit'));
+    await tester.pump();
 
     expect(repository.submitCount, 1);
     expect(repository.lastSessionToken, 'member-token');
-    expect(repository.lastSubmitterName, isNull);
     repository.pending.completeError(StateError('test failure'));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('a guest prayer form asks for a name', (tester) async {
+    await tester.pumpWidget(
+      _testApp(
+        overrides: [memberSessionOverride(null)],
+        child: const PrayerRequestSheet(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('submit as a guest'), findsOneWidget);
+    expect(find.byType(TextField), findsNWidgets(3));
+  });
+
+  testWidgets('the care form stays disabled while the session restores', (
+    tester,
+  ) async {
+    final restore = Completer<MemberSession?>();
+    await tester.pumpWidget(
+      _testApp(
+        overrides: [
+          memberSessionProvider.overrideWith(
+            () => ControlledMemberSessionNotifier(restore.future),
+          ),
+        ],
+        child: const CareRequestSheet(),
+      ),
+    );
+    await tester.pump();
+
+    AppButton submit() =>
+        tester.widget(find.widgetWithText(AppButton, 'Request care'));
+    expect(
+      find.text('Sign in as a member to request pastoral care.'),
+      findsNothing,
+    );
+    expect(submit().onPressed, isNull);
+
+    restore.complete(_memberSession);
+    await tester.pumpAndSettle();
+    expect(submit().onPressed, isNotNull);
   });
 
   testWidgets('care submission ignores rapid duplicate taps', (tester) async {
