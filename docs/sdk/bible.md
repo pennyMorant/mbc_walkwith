@@ -37,15 +37,24 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   - The scheduler calls `zonedSchedule` with `DateTimeComponents.time` at the
     next chosen hour:minute in the device's IANA time zone (today while still
     ahead, otherwise tomorrow; a day whose clock skips that time for
-    daylight saving is passed over), so it repeats at the same wall-clock
-    time across daylight-saving changes. It uses
-    `AndroidScheduleMode.inexactAllowWhileIdle`: no exact-alarm permission.
+    daylight saving is passed over, so the plugin gets the chosen hour and
+    minute). It uses `AndroidScheduleMode.inexactAllowWhileIdle`: no
+    exact-alarm permission.
+  - iOS repeats a calendar trigger for that hour and minute in that zone, so
+    it keeps the wall-clock time across daylight-saving changes. Android
+    (plugin 21.0.0) works out each next date itself, from today, and stores
+    the local time it lands on. A time outside the skipped hour keeps its
+    wall-clock time; a chosen time inside the hour the spring change skips
+    (02:00-02:59 in the US) fires an hour late on that day and every day
+    after, until the next reschedule (App start or return to the
+    foreground).
   - The device zone comes from
     `apps/mobile/lib/core/platform/device_time_zone.dart` (`flutter_timezone`
     plus the full `timezone` database, because iOS still reports older names
     such as `Asia/Calcutta`). An unknown zone is reported and the reminder is
-    scheduled from the device clock in UTC; it can then be an hour off once
-    after a daylight-saving change, until the next App start.
+    scheduled from the device clock in UTC; after a daylight-saving change it
+    is then an hour off every day until the next reschedule (App start or
+    return to the foreground).
   - The scheduler never calls the plugin's `initialize`: the plugin is one
     object per App and `initialize` replaces the push notification tap
     handler. Each notification names its own Android icon and iOS

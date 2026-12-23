@@ -61,7 +61,7 @@ void main() {
 
     test('passes over a day whose clock skips the chosen time', () {
       // 02:30 does not exist on 14 March 2027 in Los Angeles; scheduling
-      // that day would make the daily repeat 03:30.
+      // that day would hand the plugin 03:30 to repeat.
       expect(
         nextDailyReminderTime(la(2027, 3, 13, 3), hour: 2, minute: 30),
         la(2027, 3, 15, 2, 30),

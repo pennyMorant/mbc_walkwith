@@ -110,9 +110,10 @@ class LocalNotificationsReadingPlanReminderScheduler
       );
     }
     // The device zone is unknown (already reported): the first reminder
-    // still comes at the device clock's hour:minute, and the repeat keeps
-    // that UTC time until the App starts again and reschedules, so after a
-    // daylight-saving change it can be an hour off once.
+    // still comes at the device clock's hour:minute, but the repeat keeps
+    // that UTC time. After a daylight-saving change it comes an hour off
+    // every day until the App reschedules it at its next start or return to
+    // the foreground.
     return tz.TZDateTime.from(
       nextLocalDailyReminderTime(now, hour: hour, minute: minute),
       tz.UTC,
@@ -124,8 +125,12 @@ class LocalNotificationsReadingPlanReminderScheduler
 /// later than [now]: today while it is still ahead, otherwise tomorrow.
 ///
 /// A day whose clock skips that time for daylight saving is passed over, so
-/// the daily repeat, which matches the hour and minute of this result, keeps
-/// the time the member chose.
+/// the hour and minute the plugin repeats are the ones the member chose. iOS
+/// repeats that wall-clock time in its zone. Android (plugin 21.0.0) works
+/// out each next date itself, from today, and stores the local time it
+/// lands on: a chosen time inside the hour the spring change skips (02:30
+/// in the US) fires an hour late that day and then every day after, until
+/// the App reschedules it at its next start or return to the foreground.
 tz.TZDateTime nextDailyReminderTime(
   tz.TZDateTime now, {
   required int hour,
