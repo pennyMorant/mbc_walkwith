@@ -202,7 +202,8 @@ This document covers system notification permission, device token registration, 
   looping over the currently loaded page. A failed remote mutation preserves
   the current remote inbox projection and surfaces an error; it must not switch
   an already-synced member inbox to unrelated local fallback items
-  (`NotificationInboxState.failedWith`).
+  (`NotificationInboxState.failedWith`). A failed sync or mutation is also
+  reported with `reportUnlessExpected`, which skips a backend answer.
 - Every member-session change invalidates in-flight inbox reads and mutations.
   The App clears the previous remote projection before synchronizing the new
   member, and stale responses from a signed-out or replaced account must never

@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
+import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
@@ -209,6 +210,52 @@ void main() {
       expect(state.isRemote, isTrue);
     },
   );
+
+  test('reports inbox sync and mutation failures the backend did not '
+      'answer', () async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    final remote = _FakePushNotificationRepository();
+    final container = ProviderContainer.test(
+      overrides: [
+        appErrorReporterProvider.overrideWithValue(reporter),
+        sharedPreferencesProvider.overrideWithValue(preferences),
+        memberSessionOverride(_memberSession),
+        pushNotificationRepositoryProvider.overrideWithValue(remote),
+      ],
+    );
+    final notifier = container.read(notificationInboxProvider.notifier);
+    await _waitFor(
+      () => container.read(notificationInboxProvider).items.isNotEmpty,
+    );
+
+    remote.listError = const ApiError(
+      message: 'The inbox is unavailable.',
+      statusCode: 503,
+      code: 'notification_inbox_unavailable',
+    );
+    await notifier.refresh();
+    expect(
+      container.read(notificationInboxProvider).lastError,
+      isA<ApiError>(),
+    );
+    expect(reporter.recentReports, isEmpty);
+
+    remote.listError = const FormatException('unreadCount must be an integer.');
+    await notifier.refresh();
+    remote.listError = null;
+    remote.failMarkRead = true;
+    await notifier.markRead('remote-1');
+
+    final state = container.read(notificationInboxProvider);
+    expect(state.isRemote, isTrue);
+    expect(state.lastError, isA<StateError>());
+    expect(reporter.recentReports.map((report) => report.context), [
+      'syncing the notification inbox',
+      'marking a notification read',
+    ]);
+  });
 }
 
 Future<void> _waitFor(bool Function() predicate) async {
@@ -224,6 +271,7 @@ class _FakePushNotificationRepository extends PushNotificationRepository {
     : super(apiClient: ApiClient(config: _testAppConfig));
 
   bool failList = false;
+  Object? listError;
   bool failMarkRead = false;
   int archiveAllCalls = 0;
 
@@ -235,6 +283,7 @@ class _FakePushNotificationRepository extends PushNotificationRepository {
     if (failList) {
       throw StateError('remote refresh failed');
     }
+    if (listError case final error?) throw error;
     return MemberNotificationInboxResult(items: [_remoteItem], unreadCount: 1);
   }
 

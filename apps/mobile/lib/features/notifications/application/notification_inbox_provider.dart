@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/diagnostics/app_error_reporter.dart';
+import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_session_repository.dart';
@@ -31,6 +32,9 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
   /// A push arrived during a sync, so refresh once that sync settles.
   bool _refreshQueued = false;
 
+  /// Read in [build], so no failure after an await reads `ref`.
+  late AppErrorReporter _reporter;
+
   PushNotificationInboxRepository get _localRepository =>
       ref.read(pushNotificationInboxRepositoryProvider);
 
@@ -44,6 +48,7 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
     _sessionSerial += 1;
     _accountKey = null;
     _refreshQueued = false;
+    _reporter = ref.read(appErrorReporterProvider);
     final recorded = ref
         .watch(pushNotificationInboxRepositoryProvider)
         .recorded
@@ -78,8 +83,8 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
         return;
       }
       await _syncRemote(session, sessionSerial);
-    } catch (error) {
-      if (_isCurrentSession(sessionSerial)) _handleFailure(error);
+    } catch (error, stack) {
+      _fail(sessionSerial, error, stack, 'syncing the notification inbox');
     }
   }
 
@@ -118,8 +123,8 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
         isRemote: true,
         clearError: true,
       );
-    } catch (error) {
-      if (_isCurrentSession(sessionSerial)) _handleFailure(error);
+    } catch (error, stack) {
+      _fail(sessionSerial, error, stack, 'marking a notification read');
     }
   }
 
@@ -152,8 +157,8 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
         isRemote: true,
         clearError: true,
       );
-    } catch (error) {
-      if (_isCurrentSession(sessionSerial)) _handleFailure(error);
+    } catch (error, stack) {
+      _fail(sessionSerial, error, stack, 'marking all notifications read');
     }
   }
 
@@ -161,7 +166,6 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
     if (state.isSyncing) return;
     state = state.copyWith(isSyncing: true, clearError: true);
     final sessionSerial = _sessionSerial;
-    final errorReporter = ref.read(appErrorReporterProvider);
     try {
       final session = await _currentSession();
       if (!_isCurrentSession(sessionSerial)) return;
@@ -179,7 +183,7 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
         );
       } catch (error, stack) {
         // The backend archive stands for members; a local leftover is reported.
-        errorReporter.report(error, stack, context: 'clearing local pushes');
+        _reporter.report(error, stack, context: 'clearing local pushes');
       }
       state = const NotificationInboxState(
         items: [],
@@ -187,8 +191,8 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
         isSyncing: false,
         isRemote: true,
       );
-    } catch (error) {
-      if (_isCurrentSession(sessionSerial)) _handleFailure(error);
+    } catch (error, stack) {
+      _fail(sessionSerial, error, stack, 'clearing the notification inbox');
     }
   }
 
@@ -278,14 +282,18 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
         isSyncing: false,
         isRemote: true,
       );
-    } catch (error) {
-      if (_isCurrentSession(sessionSerial)) _handleFailure(error);
+    } catch (error, stack) {
+      _fail(sessionSerial, error, stack, 'syncing the notification inbox');
     }
   }
 
   bool _isCurrentSession(int sessionSerial) => sessionSerial == _sessionSerial;
 
-  void _handleFailure(Object error) {
+  /// Reports [error], failing [what], unless it is expected, and shows it
+  /// while [sessionSerial] is still the account the inbox shows.
+  void _fail(int sessionSerial, Object error, StackTrace stack, String what) {
+    _reporter.reportUnlessExpected(error, stack, context: what);
+    if (!_isCurrentSession(sessionSerial)) return;
     state = state.failedWith(error, localItems: _localItems);
   }
 }
