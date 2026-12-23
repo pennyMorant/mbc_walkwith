@@ -136,7 +136,7 @@ BibleVerseNote _note(String id) {
     chapter: 8,
     verse: 28,
     content: 'A reflection',
-    authorType: 'member',
+    authorType: BibleVerseNoteAuthorType.member,
     authorDisplayName: 'Member',
     isMine: true,
     createdAt: DateTime.utc(2026, 7, 13),

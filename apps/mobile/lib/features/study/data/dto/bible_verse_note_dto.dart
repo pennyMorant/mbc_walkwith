@@ -1,6 +1,15 @@
+import '../../../../core/api/wire_enum.dart';
 import '../../domain/bible_note.dart';
 
-const _authorTypes = {'member', 'external'};
+const bibleVerseNoteAuthorTypeWire = WireEnum(
+  BibleVerseNoteAuthorType.values,
+  _authorTypeWireName,
+);
+
+String _authorTypeWireName(BibleVerseNoteAuthorType type) => switch (type) {
+  BibleVerseNoteAuthorType.member => 'member',
+  BibleVerseNoteAuthorType.external => 'external',
+};
 
 class BibleVerseNoteDto {
   const BibleVerseNoteDto({
@@ -41,7 +50,7 @@ class BibleVerseNoteDto {
       chapter: chapter,
       verse: verse,
       content: _readString(json, 'content', allowEmpty: false),
-      authorType: _readEnum(json, 'authorType', _authorTypes),
+      authorType: bibleVerseNoteAuthorTypeWire.read(json, 'authorType'),
       authorDisplayName: _readString(
         json,
         'authorDisplayName',
@@ -59,7 +68,7 @@ class BibleVerseNoteDto {
   final int chapter;
   final int verse;
   final String content;
-  final String authorType;
+  final BibleVerseNoteAuthorType authorType;
   final String authorDisplayName;
   final bool isMine;
   final DateTime createdAt;
@@ -119,14 +128,6 @@ String _readString(
   final value = json[key];
   if (value is! String || (!allowEmpty && value.trim().isEmpty)) {
     throw FormatException('Bible verse note $key must be a string.');
-  }
-  return value;
-}
-
-String _readEnum(Map<String, Object?> json, String key, Set<String> values) {
-  final value = _readString(json, key, allowEmpty: false);
-  if (!values.contains(value)) {
-    throw FormatException('Bible verse note $key is unsupported.');
   }
   return value;
 }

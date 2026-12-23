@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/features/study/data/dto/bible_verse_note_dto.dart';
+import 'package:mbc_walkwith/features/study/domain/bible_note.dart';
+
+import 'wire_enum_checks.dart';
 
 void main() {
   test('maps a complete verse note response', () {
@@ -7,7 +10,7 @@ void main() {
 
     expect(note.id, 'note_1');
     expect(note.verseId, 'rom.8.28');
-    expect(note.authorType, 'external');
+    expect(note.authorType, BibleVerseNoteAuthorType.external);
     expect(note.isMine, isTrue);
   });
 
@@ -36,16 +39,37 @@ void main() {
     );
   });
 
+  test('maps every author type in the contract', () {
+    const authorTypes = {
+      'member': BibleVerseNoteAuthorType.member,
+      'external': BibleVerseNoteAuthorType.external,
+    };
+    expectWireContract(bibleVerseNoteAuthorTypeWire, authorTypes);
+
+    for (final entry in authorTypes.entries) {
+      final note = readBibleVerseNoteResponse({
+        'data': _noteJson()..['authorType'] = entry.key,
+      });
+      expect(note.authorType, entry.value);
+    }
+  });
+
   test('rejects missing fields and unsupported author types', () {
     final missingId = _noteJson()..remove('id');
-    final unsupportedAuthor = _noteJson()..['authorType'] = 'admin';
 
     expect(
       () => readBibleVerseNoteResponse({'data': missingId}),
       throwsFormatException,
     );
+    expectRejectsInvalidWireValues(
+      (value) => readBibleVerseNoteResponse({
+        'data': _noteJson()..['authorType'] = value,
+      }),
+    );
     expect(
-      () => readBibleVerseNoteResponse({'data': unsupportedAuthor}),
+      () => readBibleVerseNoteResponse({
+        'data': _noteJson()..['authorType'] = 'admin',
+      }),
       throwsFormatException,
     );
   });

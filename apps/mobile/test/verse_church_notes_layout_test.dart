@@ -152,7 +152,7 @@ final _mine = BibleVerseNote(
   chapter: 8,
   verse: 28,
   content: 'Una reflexión compartida con la iglesia.',
-  authorType: 'external',
+  authorType: BibleVerseNoteAuthorType.external,
   authorDisplayName: 'Una persona con un nombre bastante largo',
   isMine: true,
   createdAt: DateTime.utc(2026, 11, 2),

@@ -1,3 +1,7 @@
+/// `bibleVerseNoteAuthorTypeSchema` in `packages/api_contracts`: whether a
+/// shared verse note was written by a signed-in member or a guest.
+enum BibleVerseNoteAuthorType { member, external }
+
 class BibleVerseNote {
   const BibleVerseNote({
     required this.id,
@@ -19,7 +23,7 @@ class BibleVerseNote {
   final int chapter;
   final int verse;
   final String content;
-  final String authorType;
+  final BibleVerseNoteAuthorType authorType;
   final String authorDisplayName;
   final bool isMine;
   final DateTime createdAt;
