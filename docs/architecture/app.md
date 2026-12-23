@@ -248,6 +248,14 @@ App 错误要能区分：
 
 UI 文案应该来自结构化错误，而不是随手拼字符串。错误需要给出下一步：重试、登录、刷新、联系管理员、稍后查看、重新下载。
 
+启动配置与错误上报：
+
+- `main.dart` 先用 `AppConfig.fromEnvironment()`（规则在纯函数 `AppConfig.resolve`）解析 `--dart-define`，再 override `appConfigProvider`。debug 构建缺省 `API_BASE_URL` 时用 `http://localhost:3020/v1`；release 和 profile 构建必须传 https 的 `API_BASE_URL`，否则启动即抛出 `AppConfigException`。
+- 会员调试绕过 `DEBUG_MEMBER_AUTH_BYPASS` 默认关闭，只在 debug 构建显式传 `true` 时生效；不传时 debug 构建同样以访客身份启动，可以直接验证访客链路。
+- `core/diagnostics/`：`installAppErrorHandlers` 把 `FlutterError.onError` 和 `PlatformDispatcher.onError` 接到 `AppErrorReporter`（`appErrorReporterProvider`，`main.dart` 注入同一个实例），原有 handler 和控制台输出保留。默认 `LocalAppErrorReporter` 在内存保留最近 20 条报告，debug 构建同时 `debugPrint`；还没有接入第三方崩溃平台。
+- 捕获后无法就地处理的错误交给 `AppErrorReporter`，不要 `catch (_)` 静默吞掉。报告文本经过 `describeErrorForReport`/`redactForReport`，去掉邮箱、令牌、密钥、URL 查询串和 JSON/map 内容，不含会员个人资料。
+- 内置圣经内容包 manifest 缺失或损坏时，`ContentPackManager` 上报一次，之后的查询都抛出说明原因的 `ContentPackException`，不再吞掉原因、只剩“没有可用译本”。
+
 ## 10. App Verification
 
 涉及 App 改动时至少验证：

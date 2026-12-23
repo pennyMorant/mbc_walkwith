@@ -138,8 +138,9 @@ bun run db:smoke
 需要：
 
 - Android 或 iOS 真机。
-- `API_BASE_URL` 指向测试 API。
+- `API_BASE_URL` 指向测试 API；release 和 profile 构建必须是 https 地址，缺失或为 http 时 App 启动即抛出 `AppConfigException`。
 - 默认不启用 `USE_MOCK_REMOTE_DATA`。
+- 不启用 `DEBUG_MEMBER_AUTH_BYPASS`，先以访客身份走一遍公开内容，再登录会员。
 
 关键动作：
 

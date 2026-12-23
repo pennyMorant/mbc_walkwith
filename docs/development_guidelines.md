@@ -318,6 +318,7 @@ apps/mobile/lib/
       tables/
       daos/
       converters/
+    diagnostics/
     identity/
     platform/
     settings/
@@ -525,7 +526,7 @@ Reasoning:
 
 ```text
 core/
-  Technical infrastructure: API, config, database, identity, platform, settings, storage.
+  Technical infrastructure: API, config, database, diagnostics, identity, platform, settings, storage.
 
 theme/
   Design system: Material 3, dynamic color, light/dark ThemeData, typography, component defaults.

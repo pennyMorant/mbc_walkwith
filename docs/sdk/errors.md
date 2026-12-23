@@ -21,6 +21,9 @@ Rules:
   `ApiClient.rejectedAccessTokens`; the member session owner signs out when it
   is the current token. Feature code does not handle session expiry itself.
 - UI should display user-safe error messages from `ApiError.message`.
+- `AppConfig.resolve` owns the API base URL: debug builds fall back to
+  `http://localhost:3020/v1`; release and profile builds require an https
+  `API_BASE_URL` and throw `AppConfigException` at startup without one.
 
 ## Admin Transport
 
@@ -40,7 +43,9 @@ Rules:
 
 - Preserve backend error messages when they are safe and intentional.
 - Preserve structured backend error fields: `code`, `category`, `sourceLayer`, `recoverable`, `retryable`, `evidence`, and `nextAction`.
-- Do not swallow errors silently in repositories.
+- Do not swallow errors silently in repositories. An error the App catches but
+  cannot handle where it happens goes to `AppErrorReporter`
+  (`apps/mobile/lib/core/diagnostics/`); reports carry no member personal data.
 - UI may show a snackbar, inline state, or fallback view depending on context.
 - Retried operations must be idempotent or explicitly safe.
 - Payment, giving, statement, and registration errors must not be masked as generic success states.

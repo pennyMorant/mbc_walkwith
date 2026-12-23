@@ -64,6 +64,15 @@ Flutter debug builds default to `http://localhost:3020/v1`. Use
 set `--dart-define=API_BASE_URL=...` for a test or production backend. Do not
 commit a private server address into App configuration.
 
+Release and profile builds have no fallback. They require an https
+`API_BASE_URL`; without one, or with an http URL, the App stops at startup with
+an `AppConfigException`:
+
+```sh
+flutter build appbundle --release --dart-define=API_BASE_URL=https://<api-host>/v1
+flutter build ipa --release --dart-define=API_BASE_URL=https://<api-host>/v1
+```
+
 Initialize and validate private local configuration with:
 
 ```sh
@@ -86,12 +95,21 @@ For desktop/iOS simulator local API testing:
 flutter run --debug --dart-define=API_BASE_URL=http://localhost:3020/v1
 ```
 
-Flutter debug builds enable member auth bypass by default so developers can
-open member-only App data without completing email-code login. The App sends
-`DEBUG_MEMBER_ACCESS_TOKEN` to member APIs, and the backend accepts it only when
-`NODE_ENV` is not `production` and `DEBUG_MEMBER_AUTH_BYPASS` is enabled. Disable
-it locally with `--dart-define=DEBUG_MEMBER_AUTH_BYPASS=false` or
-`DEBUG_MEMBER_AUTH_BYPASS=false` on the backend.
+A debug build has no signed-in member until someone logs in, so guest flows
+work out of the box. The member auth bypass is opt-in: add
+`--dart-define=DEBUG_MEMBER_AUTH_BYPASS=true` to sign in as a fixed debug member
+and open member-only App data without completing login:
+
+```sh
+flutter run --debug --dart-define=API_BASE_URL=http://localhost:3020/v1 \
+  --dart-define=DEBUG_MEMBER_AUTH_BYPASS=true
+```
+
+The App then sends `DEBUG_MEMBER_ACCESS_TOKEN` to member APIs, and the backend
+accepts it only when `NODE_ENV` is not `production` and the backend's own
+`DEBUG_MEMBER_AUTH_BYPASS` is enabled (set it to `false` there to refuse the
+token). Release and profile builds ignore the App flag. `bun run local:mobile`
+reads it from `private/local/mobile.json`.
 
 Firebase-backed features such as push notifications require a generated
 `apps/mobile/lib/firebase_options.dart` from `flutterfire configure`. Keep the
