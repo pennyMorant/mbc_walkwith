@@ -117,7 +117,9 @@ class MemberSessionRepository {
   /// A stored token with a cached profile returns at once, without the
   /// backend, and `verified` is false: pass it to [verifySession] afterwards.
   /// A token without a readable profile has nothing to show yet, so it is
-  /// verified before this returns.
+  /// verified before this returns; when the backend cannot be reached, the
+  /// [ApiError] fails restore rather than running as a guest for that token.
+  /// Throws [StoredSessionUnreadable] when secure storage cannot be read.
   Future<({MemberSession? session, bool verified})> restoreSession() async {
     final debugSession = debugMemberSession(apiClient.config);
     if (debugSession != null) {
@@ -130,13 +132,9 @@ class MemberSessionRepository {
       accessToken = await sessionStore.readAccessToken();
       rawProfile = await sessionStore.readMemberProfileJson();
     } catch (error, stack) {
-      try {
-        await sessionStore.clearSession();
-      } catch (_) {
-        // Clearing is best effort and must not hide the read failure thrown
-        // below, which the session owner reports; the next start reads and
-        // clears again.
-      }
+      // Keychain reads fail while the device is locked, for example when a
+      // push wakes the App in the background. The stored session is kept, so
+      // restoring again once storage can be read brings the member back.
       Error.throwWithStackTrace(StoredSessionUnreadable(error), stack);
     }
     if (accessToken == null) {
@@ -159,7 +157,9 @@ class MemberSessionRepository {
   /// Checks [accessToken] with the backend and saves the canonical profile.
   ///
   /// Returns null and clears this device when the backend ended the session,
-  /// and [cached] when the backend could not be reached. A canonical profile
+  /// and [cached] when the backend could not be reached; without [cached], the
+  /// [ApiError] is rethrown, since there is no session to keep. A canonical
+  /// profile
   /// equal to [cached]'s returns [cached] itself, so callers can skip an
   /// update that changes nothing.
   Future<MemberSession?> verifySession(
@@ -191,6 +191,9 @@ class MemberSessionRepository {
       if (_isTerminalSessionError(error)) {
         await sessionStore.clearSession();
         return null;
+      }
+      if (cached == null) {
+        rethrow;
       }
       return cached;
     }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_client.dart';
 import '../diagnostics/app_error_reporter.dart';
+import '../diagnostics/unexpected_error_reporting.dart';
 import 'member_session_repository.dart';
 
 /// The signed-in member session for the whole App, or `null` for guests.
@@ -31,13 +32,20 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
     final ({MemberSession? session, bool verified}) restored;
     try {
       restored = await repository.restoreSession();
-    } on StoredSessionUnreadable catch (error, stack) {
-      // Guests are first-class: an unreadable stored session starts the App
-      // as a guest instead of failing every screen that needs an identity.
+    } catch (error, stack) {
+      // A failed restore is an error, never a guest: running as a guest would
+      // register this device and save local data for the guest while the
+      // member's session is still stored. Riverpod retries a failed build,
+      // the App restores again when it resumes, and screens retry it through
+      // retryAfterSessionError.
       ref
           .read(appErrorReporterProvider)
-          .report(error, stack, context: 'restoring the stored member session');
-      return null;
+          .reportUnlessExpected(
+            error,
+            stack,
+            context: 'restoring the stored member session',
+          );
+      rethrow;
     }
     final session = restored.session;
     if (session != null && !restored.verified) {

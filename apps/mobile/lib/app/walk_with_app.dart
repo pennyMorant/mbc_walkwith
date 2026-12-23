@@ -4,6 +4,7 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../shared/utils/session_retry.dart';
 import '../core/settings/app_text_scale_provider.dart';
 import '../features/notifications/application/push_notifications_controller.dart';
 import '../features/study/application/reading_plan_checkin_sync.dart';
@@ -48,6 +49,9 @@ class _WalkWithAppState extends ConsumerState<WalkWithApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      // A launch in the background, for example for a push while the device
+      // was locked, can fail to read the stored session.
+      restoreSessionAgainIfFailed(ref);
       unawaited(
         ref
             .read(pushNotificationsControllerProvider.notifier)

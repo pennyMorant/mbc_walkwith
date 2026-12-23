@@ -97,9 +97,9 @@ This document covers system notification permission, device token registration, 
   runs.
 - A failed session restore skips registration and records `lastError`; it
   is not registered as a guest. The backend keeps the device's last
-  registration and the inbox its owner until the session is known. A stored
-  session that secure storage cannot read is already a guest upstream
-  (`StoredSessionUnreadable`).
+  registration and the inbox its owner until the session is known. This
+  includes a stored session secure storage cannot read, for example in a
+  background launch while the device is locked (`StoredSessionUnreadable`).
 - The local inbox is partitioned by registration owner: the account (`guest`
   or `member:<id>`, the `localAccountKeyFor` format) the backend last
   confirmed this device's push registration for. `PushNotificationsController`

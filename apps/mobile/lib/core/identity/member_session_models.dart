@@ -218,10 +218,11 @@ bool _requiredBool(Map<String, Object?> json, String key) {
   throw FormatException('Member preference is missing: $key');
 }
 
-/// Secure storage could not read the stored session, for example because a
-/// device restored from a backup cannot decrypt it. The repository has
-/// cleared the stored session, so the App can continue as a guest and the
-/// member signs in again.
+/// Secure storage could not read the stored session, for example while the
+/// device is locked. Restore fails with it and the stored session is kept:
+/// restoring again once storage can be read brings the member back. Storage
+/// that can no longer decrypt its data after a device restore is reset by the
+/// Android plugin (`resetOnError`) and reads as empty, a new device.
 class StoredSessionUnreadable implements Exception {
   const StoredSessionUnreadable(this.cause);
 

@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
+import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/current_member.dart';
@@ -245,35 +246,72 @@ void main() {
     },
   );
 
-  test('an unreadable stored session starts the App as a guest', () async {
-    final sessionStore = _UnreadableSessionStore()
-      ..accessToken = 'member-token'
-      ..memberProfileJson = jsonEncode(_memberJson);
-    final dio = _MemberSessionDio.success();
-    final apiClient = ApiClient(config: _normalConfig, dio: dio.instance);
-    final reporter = LocalAppErrorReporter(logToConsole: false);
-    final container = ProviderContainer(
-      overrides: [
-        apiClientProvider.overrideWithValue(apiClient),
-        appErrorReporterProvider.overrideWithValue(reporter),
-        memberSessionRepositoryProvider.overrideWithValue(
-          MemberSessionRepository(
-            apiClient: apiClient,
-            sessionStore: sessionStore,
-          ),
-        ),
-      ],
+  test('a stored token without a profile fails restore while the backend '
+      'cannot be reached', () async {
+    final sessionStore = _FakeSessionStore()..accessToken = 'member-token';
+    final dio = _MemberSessionDio.error(
+      statusCode: 503,
+      code: 'service_unavailable',
+      category: 'external_dependency_failed',
     );
-    addTearDown(container.dispose);
+    final repository = MemberSessionRepository(
+      apiClient: ApiClient(config: _normalConfig, dio: dio.instance),
+      sessionStore: sessionStore,
+    );
 
-    expect(await container.read(memberSessionProvider.future), isNull);
-    expect(await container.read(currentMemberProvider.future), isNull);
-    expect(sessionStore.accessToken, isNull);
-    expect(sessionStore.memberProfileJson, isNull);
-    expect(reporter.recentReports, hasLength(1));
-    expect(reporter.recentReports.single.errorType, 'StoredSessionUnreadable');
-    expect(dio.requestCount, 0);
+    await expectLater(repository.restoreSession(), throwsA(isA<ApiError>()));
+    expect(sessionStore.accessToken, 'member-token');
   });
+
+  test(
+    'an unreadable stored session fails restore, keeps the stored session and '
+    'restores the member once storage can be read',
+    () async {
+      final sessionStore = _UnreadableSessionStore()
+        ..accessToken = 'member-token'
+        ..memberProfileJson = jsonEncode(_memberJson);
+      final dio = _MemberSessionDio.success();
+      final apiClient = ApiClient(config: _normalConfig, dio: dio.instance);
+      final reporter = LocalAppErrorReporter(logToConsole: false);
+      final container = ProviderContainer(
+        retry: (_, _) => null,
+        overrides: [
+          apiClientProvider.overrideWithValue(apiClient),
+          appErrorReporterProvider.overrideWithValue(reporter),
+          memberSessionRepositoryProvider.overrideWithValue(
+            MemberSessionRepository(
+              apiClient: apiClient,
+              sessionStore: sessionStore,
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await expectLater(
+        container.read(memberSessionProvider.future),
+        throwsA(isA<StoredSessionUnreadable>()),
+      );
+      await expectLater(
+        container.read(currentMemberProvider.future),
+        throwsA(anything),
+      );
+      expect(sessionStore.accessToken, 'member-token');
+      expect(sessionStore.memberProfileJson, isNotNull);
+      expect(reporter.recentReports, hasLength(1));
+      expect(
+        reporter.recentReports.single.errorType,
+        'StoredSessionUnreadable',
+      );
+
+      sessionStore.readable = true;
+      container.invalidate(memberSessionProvider);
+      await container.read(memberSessionProvider.future);
+
+      final restored = await container.read(currentMemberProvider.future);
+      expect(restored?.accessToken, 'member-token');
+    },
+  );
 
   test('exchanges a Firebase token for the canonical member session', () async {
     final sessionStore = _FakeSessionStore();
@@ -495,9 +533,16 @@ Future<void> _waitUntil(bool Function() done) async {
 
 /// Secure storage that cannot decrypt what it holds, as after a device
 /// restore from a backup.
+/// Fails to read, as the keychain does while the device is locked, until
+/// [readable] is set.
 class _UnreadableSessionStore extends _FakeSessionStore {
+  bool readable = false;
+
   @override
   Future<String?> readAccessToken() async {
-    throw StateError('The stored key cannot be decrypted.');
+    if (!readable) {
+      throw StateError('Secure storage cannot be read while locked.');
+    }
+    return super.readAccessToken();
   }
 }

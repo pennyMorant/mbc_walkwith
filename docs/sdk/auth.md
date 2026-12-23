@@ -58,10 +58,12 @@ Current user:
   for a guest. It resolves only after session restore finishes and changes
   only when the access token or member id changes: sign-in, sign-out, account
   switch, or token expiry. Profile edits and the startup profile check do not
-  refetch member data. A stored session that secure storage cannot read is
-  cleared and reported, and the App starts as a guest
-  (`StoredSessionUnreadable`); any other failed restore is an error, never a
-  silent guest. The session
+  refetch member data. A failed restore is an error, never a silent guest,
+  and the stored session is kept: secure storage that cannot be read, for
+  example while the device is locked (`StoredSessionUnreadable`, reported),
+  or a stored token without a cached profile while the backend cannot be
+  reached. Riverpod retries the failed build, and the App restores again
+  when it resumes. The session
   it holds can carry an older profile than `memberSessionProvider`; widgets
   that show the profile watch `memberSessionProvider`.
 - `currentIdentityProvider` adds this installation's external user id and the
@@ -83,10 +85,12 @@ Current user:
   while it loads, and do not hand a session to actions. Giving checkout
   awaits `memberSessionProvider.future` instead, because it sends the
   donor's current name and email (see `giving.md`).
-- A screen whose `currentMemberProvider` failed shows the restore error, and
-  its retry invalidates `memberSessionProvider` to restore again: the member
-  data on that screen waits on the same session, so retrying that data alone
-  cannot recover.
+- Data that waits on `currentMemberProvider` fails with a failed restore,
+  public content included, and retrying that data alone awaits the same
+  failed restore again. Retry buttons call
+  `retryAfterSessionError(ref, provider)` (`shared/utils/session_retry.dart`),
+  which restores the session again when it failed. Member-only screens show
+  the restore error and retry by invalidating `memberSessionProvider`.
 - `localAccountKeyProvider` (`'guest'` or `'member:<id>'`) partitions local
   data. It selects the member id from the session directly so a read made
   right after a sign-in or sign-out already sees the new partition.
@@ -166,7 +170,8 @@ Rules:
   token with its secure cached profile at once (`verified: false`), and the
   notifier then calls `verifySession()` in the background. A stored token
   without a readable profile has nothing to show, so it is verified before
-  startup continues.
+  startup continues, and restore fails with the `ApiError` when the backend
+  cannot be reached.
 - `verifySession()` clears token and profile for authentication, permission,
   invalid-session, or inactive-member errors, and the notifier falls back to
   guest. A transient API failure keeps the cached session. An unchanged
