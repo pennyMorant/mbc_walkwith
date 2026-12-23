@@ -47,6 +47,7 @@ class SermonPlayerSession extends ChangeNotifier {
       progress: _progress,
       scheduler: _scheduler,
       restoreVolume: _restoreVolumeIfNeeded,
+      errorReporter: errorReporter,
     );
     _seeker = SermonPlaybackSeeker(
       state: _state,

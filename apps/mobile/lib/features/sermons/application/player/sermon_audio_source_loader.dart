@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/diagnostics/app_error_reporter.dart';
+import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../data/player/sermon_audio_engine.dart';
 import '../../data/sermon_progress_models.dart';
 import '../../domain/sermon.dart';
@@ -21,17 +23,20 @@ class SermonAudioSourceLoader {
     required SermonPlaybackProgressCoordinator progress,
     required SermonPlaybackScheduler scheduler,
     required VoidCallback restoreVolume,
+    required AppErrorReporter errorReporter,
   }) : _state = state,
        _engineBinding = engineBinding,
        _progress = progress,
        _scheduler = scheduler,
-       _restoreVolume = restoreVolume;
+       _restoreVolume = restoreVolume,
+       _errorReporter = errorReporter;
 
   final SermonPlaybackState _state;
   final SermonAudioEngineBinding _engineBinding;
   final SermonPlaybackProgressCoordinator _progress;
   final SermonPlaybackScheduler _scheduler;
   final VoidCallback _restoreVolume;
+  final AppErrorReporter _errorReporter;
 
   int _loadVersion = 0;
   int _userSeekVersion = 0;
@@ -160,11 +165,20 @@ class SermonAudioSourceLoader {
     _state.isCompleted = false;
     _state.notify();
 
+    final Duration? loadedDuration;
     try {
-      final loadedDuration = await engine.setSource(
-        sermon,
-        speed: _state.speed,
-      );
+      loadedDuration = await engine.setSource(sermon, speed: _state.speed);
+    } catch (_) {
+      // The engine fails a load for ordinary reasons: no network, media it
+      // cannot play, or a newer load replacing this one. The player shows the
+      // sermon as unavailable with a retry, which is the handling for all of
+      // them.
+      if (_isCurrentLoad(loadVersion, sermon.id, audioUrl)) {
+        _failLoad();
+      }
+      return;
+    }
+    try {
       if (!_isCurrentLoad(loadVersion, sermon.id, audioUrl)) {
         return;
       }
@@ -205,21 +219,29 @@ class SermonAudioSourceLoader {
           engine: engine,
         ),
       );
-    } catch (_) {
-      // The engine fails a load for ordinary reasons: no network, media it
-      // cannot play, or a newer load replacing this one. The player shows the
-      // sermon as unavailable with a retry, which is the handling for all of
-      // them.
+    } catch (error, stack) {
+      // Not the engine's load: the session restore failed, which its owner
+      // reported, or the App broke. A load a newer one replaced shows and
+      // reports nothing.
       if (!_isCurrentLoad(loadVersion, sermon.id, audioUrl)) {
         return;
       }
-      _state.loadedUrl = null;
-      _loadingUrl = null;
-      _state.loadError = 'unavailable';
-      _state.isLoadingSource = false;
-      _state.isCompleted = false;
-      _state.notify();
+      _errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'loading sermon audio',
+      );
+      _failLoad();
     }
+  }
+
+  void _failLoad() {
+    _state.loadedUrl = null;
+    _loadingUrl = null;
+    _state.loadError = 'unavailable';
+    _state.isLoadingSource = false;
+    _state.isCompleted = false;
+    _state.notify();
   }
 
   Future<void> _syncRemotePositionInBackground({
@@ -232,18 +254,32 @@ class SermonAudioSourceLoader {
     required SermonLocalProgress localProgress,
     required SermonAudioEngine engine,
   }) async {
-    final syncedPosition = await _progress.syncRemotePosition(
-      sermon: sermon,
-      accountKey: accountKey,
-      loadedDuration: loadedDuration,
-      localProgress: localProgress,
-      seek: engine.seek,
-      ownsPlayback: () => _state.accountKey == accountKey,
-      shouldApply: () =>
-          _isCurrentLoad(loadVersion, sermon.id, audioUrl) &&
-          _userSeekVersion == seekVersionAtLoad &&
-          !_state.isPlaying,
-    );
+    final Duration? syncedPosition;
+    try {
+      syncedPosition = await _progress.syncRemotePosition(
+        sermon: sermon,
+        accountKey: accountKey,
+        loadedDuration: loadedDuration,
+        localProgress: localProgress,
+        seek: engine.seek,
+        ownsPlayback: () => _state.accountKey == accountKey,
+        shouldApply: () =>
+            _isCurrentLoad(loadVersion, sermon.id, audioUrl) &&
+            _userSeekVersion == seekVersionAtLoad &&
+            !_state.isPlaying,
+      );
+    } catch (error, stack) {
+      // The engine could not move to the server position; the local one
+      // stays. Nobody awaits this, so the failure ends here.
+      if (_isCurrentLoad(loadVersion, sermon.id, audioUrl)) {
+        _errorReporter.reportUnlessExpected(
+          error,
+          stack,
+          context: 'applying server sermon progress',
+        );
+      }
+      return;
+    }
     if (syncedPosition != null &&
         _isCurrentLoad(loadVersion, sermon.id, audioUrl)) {
       _state.setPosition(syncedPosition);

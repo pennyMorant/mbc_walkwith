@@ -35,8 +35,9 @@ This document covers sermon listing, details, audio playback, transcripts, progr
   `apps/mobile/lib/features/sermons/application/player/sermon_player_session.dart`,
   with the sleep timer, progress coordinator, scheduler, shared state
   (`sermon_playback_state.dart`), engine binding
-  (`sermon_audio_engine_binding.dart`), and source loader
-  (`sermon_audio_source_loader.dart`) beside it. The
+  (`sermon_audio_engine_binding.dart`), source loader
+  (`sermon_audio_source_loader.dart`), seeking (`sermon_playback_seeker.dart`)
+  and progress on this device (`sermon_device_progress.dart`) beside it. The
   session provider keeps the progress repository it first used, so the final
   position save during dispose never reads through a disposed `ref`.
 - Remote API: `apps/mobile/lib/features/sermons/data/remote/api_sermons_remote_data_source.dart`
@@ -118,6 +119,14 @@ This document covers sermon listing, details, audio playback, transcripts, progr
 - Progress restore compares local and server `updatedAt`. A newer server record
   is applied locally, while network failure or an older server record cannot
   replace newer offline progress.
+- Local progress does not fail to save or read on its own, so
+  `SermonDeviceProgress` reports a failure and never throws: saves run
+  unawaited from engine events and timers, a position that cannot be read
+  plays from the start, and the next save writes the latest one again.
+- A source the engine cannot load (no network, media it cannot play) shows
+  the sermon as unavailable with a retry and is not reported. Any other load
+  failure shows the same retry and goes to `reportUnlessExpected`, which
+  skips a failed session restore its owner already reported.
 - The backend owns duration bounding and completion derivation. Clients report
   position and completion evidence but do not own canonical completion state.
 - System pause or playback completion must save/report progress the same way as App UI pause.

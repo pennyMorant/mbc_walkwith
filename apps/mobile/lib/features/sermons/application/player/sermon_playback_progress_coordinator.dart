@@ -8,22 +8,30 @@ import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../data/sermon_progress_models.dart';
 import '../../data/sermon_progress_repository.dart';
 import '../../domain/sermon.dart';
+import 'sermon_device_progress.dart';
 
 /// Reads and writes a sermon's playback progress for the account that started
 /// the playback: every read, save and report names that account, so nothing
-/// lands with whoever uses the App by the time it runs.
+/// lands with whoever uses the App by the time it runs. Progress on this
+/// device goes through [SermonDeviceProgress], which reports its own
+/// failures and never throws.
 class SermonPlaybackProgressCoordinator {
-  const SermonPlaybackProgressCoordinator({
+  SermonPlaybackProgressCoordinator({
     required SermonProgressRepository Function() repository,
     required AppErrorReporter errorReporter,
     ValueChanged<String>? onProgressChanged,
   }) : _repository = repository,
        _errorReporter = errorReporter,
-       _onProgressChanged = onProgressChanged;
+       _onProgressChanged = onProgressChanged,
+       _local = SermonDeviceProgress(
+         repository: repository,
+         errorReporter: errorReporter,
+       );
 
   final SermonProgressRepository Function() _repository;
   final AppErrorReporter _errorReporter;
   final ValueChanged<String>? _onProgressChanged;
+  final SermonDeviceProgress _local;
 
   /// The saved playback speed, or normal speed when it cannot be read.
   double savedSpeed() {
@@ -37,7 +45,7 @@ class SermonPlaybackProgressCoordinator {
     }
   }
 
-  Future<void> saveSpeed(double speed) => _repository().saveSpeed(speed);
+  Future<void> saveSpeed(double speed) => _local.saveSpeed(speed);
 
   /// The account using the App now, which a new playback belongs to.
   Future<String> currentAccountKey() => _repository().accountKey();
@@ -49,11 +57,7 @@ class SermonPlaybackProgressCoordinator {
     required Duration? loadedDuration,
     required Future<void> Function(Duration position) seek,
   }) async {
-    final repository = _repository();
-    final localProgress = await repository.savedLocalProgress(
-      sermon.id,
-      forAccount: accountKey,
-    );
+    final localProgress = await _local.read(sermon.id, accountKey: accountKey);
     final restoreDuration = loadedDuration ?? sermon.duration;
     if (!SermonProgressThresholds.hasResumableProgress(
       duration: restoreDuration,
@@ -81,10 +85,9 @@ class SermonPlaybackProgressCoordinator {
     required bool Function() ownsPlayback,
     required bool Function() shouldApply,
   }) async {
-    final repository = _repository();
     SermonRemoteProgress? remoteProgress;
     try {
-      remoteProgress = await repository.fetchRemoteProgress(
+      remoteProgress = await _repository().fetchRemoteProgress(
         sermon.id,
         forAccount: accountKey,
       );
@@ -112,11 +115,9 @@ class SermonPlaybackProgressCoordinator {
       return null;
     }
 
-    await repository.applyRemoteProgress(
-      remoteProgress,
-      forAccount: accountKey,
-    );
-    _onProgressChanged?.call(sermon.id);
+    if (await _local.applyRemote(remoteProgress, accountKey: accountKey)) {
+      _onProgressChanged?.call(sermon.id);
+    }
 
     if (!shouldApply()) {
       return null;
@@ -146,22 +147,21 @@ class SermonPlaybackProgressCoordinator {
     required Duration position,
     required String accountKey,
   }) async {
-    await _repository().savePosition(
+    final saved = await _local.savePosition(
       sermonId: sermonId,
       position: position,
-      forAccount: accountKey,
+      accountKey: accountKey,
     );
-    _onProgressChanged?.call(sermonId);
+    if (saved) {
+      _onProgressChanged?.call(sermonId);
+    }
   }
 
   Future<void> saveRecentPlayedSermonId(
     String sermonId, {
     required String accountKey,
   }) {
-    return _repository().saveRecentPlayedSermonId(
-      sermonId,
-      forAccount: accountKey,
-    );
+    return _local.saveRecentPlayedSermonId(sermonId, accountKey: accountKey);
   }
 
   Future<void> saveAndReport({
@@ -220,17 +220,15 @@ class SermonPlaybackProgressCoordinator {
     required bool completed,
     required String accountKey,
   }) async {
-    final repository = _repository();
-    if (completed) {
-      await repository.clearPosition(sermonId, forAccount: accountKey);
-    } else {
-      await repository.savePosition(
-        sermonId: sermonId,
-        position: position,
-        forAccount: accountKey,
-      );
+    final saved = await _local.savePosition(
+      sermonId: sermonId,
+      position: position,
+      accountKey: accountKey,
+      completed: completed,
+    );
+    if (saved) {
+      _onProgressChanged?.call(sermonId);
     }
-    _onProgressChanged?.call(sermonId);
   }
 
   Future<void> _reportProgress({
