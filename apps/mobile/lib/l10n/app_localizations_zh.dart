@@ -656,6 +656,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String bibleChapterChipLabel(int chapter) {
+    return '第 $chapter 章';
+  }
+
+  @override
   String get categoryLaw => '摩西五经';
 
   @override
@@ -2791,6 +2796,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
+  String bibleChapterChipLabel(int chapter) {
+    return '第 $chapter 章';
+  }
+
+  @override
   String get categoryLaw => '摩西五经';
 
   @override
@@ -4923,6 +4933,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String bibleChapterButtonSemanticLabel(String bookName, int chapter) {
     return '$bookName第 $chapter 章';
+  }
+
+  @override
+  String bibleChapterChipLabel(int chapter) {
+    return '第 $chapter 章';
   }
 
   @override

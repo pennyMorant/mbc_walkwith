@@ -726,6 +726,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String bibleChapterChipLabel(int chapter) {
+    return 'Cap. $chapter';
+  }
+
+  @override
   String get categoryLaw => 'Ley';
 
   @override

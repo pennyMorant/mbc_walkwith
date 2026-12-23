@@ -723,6 +723,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String bibleChapterChipLabel(int chapter) {
+    return 'Ch $chapter';
+  }
+
+  @override
   String get categoryLaw => 'Law';
 
   @override

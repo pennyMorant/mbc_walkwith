@@ -351,6 +351,14 @@
       }
     }
   },
+  "bibleChapterChipLabel": "Cap. {chapter}",
+  "@bibleChapterChipLabel": {
+    "placeholders": {
+      "chapter": {
+        "type": "int"
+      }
+    }
+  },
   "categoryLaw": "Ley",
   "categoryOldTestamentHistory": "Historia",
   "categoryWisdom": "Poesía y sabiduría",

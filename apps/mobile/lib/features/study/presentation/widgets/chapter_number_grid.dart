@@ -41,8 +41,6 @@ class ChapterNumberGrid extends StatelessWidget {
             constraints.maxWidth < 300 || textScale > 1.25;
         final crossAxisCount = isShortBook ? 2 : (isNarrowOrLargeText ? 3 : 4);
         final childAspectRatio = isShortBook ? 2.1 : 1.32;
-        final isChinese = Localizations.localeOf(context).languageCode
-            .startsWith('zh');
 
         return GridView.builder(
           shrinkWrap: true,
@@ -57,7 +55,7 @@ class ChapterNumberGrid extends StatelessWidget {
           itemBuilder: (context, index) {
             final chapter = startChapter + index;
             final chipLabel = isShortBook
-                ? (isChinese ? '第 $chapter 章' : 'Ch $chapter')
+                ? l10n.bibleChapterChipLabel(chapter)
                 : '$chapter';
             return AppButton(
               label: chipLabel,

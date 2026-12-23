@@ -351,6 +351,14 @@
       }
     }
   },
+  "bibleChapterChipLabel": "第 {chapter} 章",
+  "@bibleChapterChipLabel": {
+    "placeholders": {
+      "chapter": {
+        "type": "int"
+      }
+    }
+  },
   "categoryLaw": "摩西五經",
   "categoryOldTestamentHistory": "歷史書",
   "categoryWisdom": "詩歌智慧書",

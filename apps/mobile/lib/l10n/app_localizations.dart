@@ -1312,6 +1312,12 @@ abstract class AppLocalizations {
   /// **'{bookName}第 {chapter} 章'**
   String bibleChapterButtonSemanticLabel(String bookName, int chapter);
 
+  /// No description provided for @bibleChapterChipLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {chapter} 章'**
+  String bibleChapterChipLabel(int chapter);
+
   /// No description provided for @categoryLaw.
   ///
   /// In zh, this message translates to:
