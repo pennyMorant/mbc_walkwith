@@ -1,135 +1,16 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
 
 import '../../domain/sermon.dart';
+import 'sermon_audio_cache_models.dart';
+import 'sermon_audio_cache_store.dart';
+import 'sermon_audio_transfer.dart';
 
-enum SermonAudioDownloadStatus {
-  notDownloaded,
-  downloading,
-  downloaded,
-  failed,
-}
-
-class SermonAudioDownloadState {
-  const SermonAudioDownloadState({
-    required this.status,
-    this.progress = 0,
-    this.sizeBytes = 0,
-    this.filePath,
-    this.errorMessage,
-  });
-
-  const SermonAudioDownloadState.notDownloaded()
-    : this(status: SermonAudioDownloadStatus.notDownloaded);
-
-  const SermonAudioDownloadState.downloading(double progress)
-    : this(status: SermonAudioDownloadStatus.downloading, progress: progress);
-
-  const SermonAudioDownloadState.downloaded({
-    required String filePath,
-    required int sizeBytes,
-  }) : this(
-         status: SermonAudioDownloadStatus.downloaded,
-         progress: 1,
-         sizeBytes: sizeBytes,
-         filePath: filePath,
-       );
-
-  const SermonAudioDownloadState.failed(String message)
-    : this(status: SermonAudioDownloadStatus.failed, errorMessage: message);
-
-  final SermonAudioDownloadStatus status;
-  final double progress;
-  final int sizeBytes;
-  final String? filePath;
-  final String? errorMessage;
-
-  bool get isDownloaded => status == SermonAudioDownloadStatus.downloaded;
-  bool get isDownloading => status == SermonAudioDownloadStatus.downloading;
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        other is SermonAudioDownloadState &&
-            other.status == status &&
-            other.progress == progress &&
-            other.sizeBytes == sizeBytes &&
-            other.filePath == filePath &&
-            other.errorMessage == errorMessage;
-  }
-
-  @override
-  int get hashCode =>
-      Object.hash(status, progress, sizeBytes, filePath, errorMessage);
-}
-
-class SermonAudioCacheEntry {
-  const SermonAudioCacheEntry({
-    required this.sermonId,
-    required this.audioUrl,
-    required this.fileName,
-    required this.sizeBytes,
-    required this.downloadedAt,
-  });
-
-  factory SermonAudioCacheEntry.fromJson(Map<String, Object?> json) {
-    return SermonAudioCacheEntry(
-      sermonId: (json['sermonId'] ?? '').toString(),
-      audioUrl: (json['audioUrl'] ?? '').toString(),
-      fileName: (json['fileName'] ?? '').toString(),
-      sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 0,
-      downloadedAt:
-          DateTime.tryParse((json['downloadedAt'] ?? '').toString()) ??
-          DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-    );
-  }
-
-  final String sermonId;
-  final String audioUrl;
-  final String fileName;
-  final int sizeBytes;
-  final DateTime downloadedAt;
-
-  Map<String, Object?> toJson() => {
-    'sermonId': sermonId,
-    'audioUrl': audioUrl,
-    'fileName': fileName,
-    'sizeBytes': sizeBytes,
-    'downloadedAt': downloadedAt.toUtc().toIso8601String(),
-  };
-}
-
-class SermonAudioCacheStats {
-  const SermonAudioCacheStats({required this.count, required this.totalBytes});
-
-  static const empty = SermonAudioCacheStats(count: 0, totalBytes: 0);
-
-  final int count;
-  final int totalBytes;
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        other is SermonAudioCacheStats &&
-            other.count == count &&
-            other.totalBytes == totalBytes;
-  }
-
-  @override
-  int get hashCode => Object.hash(count, totalBytes);
-}
-
-typedef SermonAudioDownloader = Future<void> Function(
-  String url,
-  String savePath, {
-  required CancelToken cancelToken,
-  required void Function(int received, int total) onReceiveProgress,
-});
+export 'sermon_audio_cache_models.dart';
+export 'sermon_audio_cache_providers.dart';
+export 'sermon_audio_transfer.dart' show SermonAudioDownloader;
 
 /// Offline copies of sermon audio under `<rootDirectory>/sermon_audio`.
 ///
@@ -141,16 +22,15 @@ class SermonAudioCacheManager {
     required Directory rootDirectory,
     Dio? dio,
     SermonAudioDownloader? downloader,
-  }) : _cacheDir = Directory(p.join(rootDirectory.path, 'sermon_audio')),
-       _dio = dio ?? Dio(),
-       _downloader = downloader;
+  }) : _store = SermonAudioCacheStore(rootDirectory: rootDirectory),
+       _transfer = SermonAudioTransfer(
+         dio: dio ?? Dio(),
+         downloader: downloader,
+       );
 
-  final Directory _cacheDir;
-  final Dio _dio;
-  final SermonAudioDownloader? _downloader;
+  final SermonAudioCacheStore _store;
+  final SermonAudioTransfer _transfer;
 
-  final Map<String, SermonAudioCacheEntry> _entries =
-      <String, SermonAudioCacheEntry>{};
   final Map<String, SermonAudioDownloadState> _activeStates =
       <String, SermonAudioDownloadState>{};
   final Map<String, CancelToken> _cancelTokens = <String, CancelToken>{};
@@ -180,64 +60,12 @@ class SermonAudioCacheManager {
   }
 
   Future<void> _initializeInternal() async {
-    final dir = _cacheDir;
-    if (!await dir.exists()) {
-      await dir.create(recursive: true);
-    }
-
-    // Clean up stale partial files from interrupted sessions.
-    await for (final entity in dir.list()) {
-      if (entity is File && entity.path.endsWith('.part')) {
-        try {
-          await entity.delete();
-        } catch (_) {}
-      }
-    }
-
-    final indexFile = File(p.join(dir.path, 'index.json'));
-    var dirty = false;
-    if (await indexFile.exists()) {
-      try {
-        final raw = await indexFile.readAsString();
-        final decoded = jsonDecode(raw);
-        if (decoded is List) {
-          for (final item in decoded) {
-            if (item is Map) {
-              final entry = SermonAudioCacheEntry.fromJson(
-                item.map((k, v) => MapEntry(k.toString(), v)),
-              );
-              if (entry.sermonId.isEmpty || entry.fileName.isEmpty) {
-                dirty = true;
-                continue;
-              }
-              final file = File(p.join(dir.path, entry.fileName));
-              if (await file.exists() && await file.length() > 0) {
-                _entries[entry.sermonId] = entry;
-              } else {
-                dirty = true;
-              }
-            }
-          }
-        }
-      } catch (_) {
-        dirty = true;
-      }
-    }
-
-    if (dirty) {
-      await _persistIndex();
-    }
+    await _store.load();
     _initialized = true;
     _emitStats();
   }
 
-  SermonAudioCacheStats get currentStats {
-    var total = 0;
-    for (final entry in _entries.values) {
-      total += entry.sizeBytes;
-    }
-    return SermonAudioCacheStats(count: _entries.length, totalBytes: total);
-  }
+  SermonAudioCacheStats get currentStats => _store.stats;
 
   Stream<SermonAudioCacheStats> watchStats() async* {
     await ensureInitialized();
@@ -247,21 +75,16 @@ class SermonAudioCacheManager {
 
   Future<File?> resolveLocalFile(String sermonId, {String? expectedUrl}) async {
     await ensureInitialized();
-    final entry = _entries[sermonId];
+    final entry = _store.matchingEntry(sermonId, expectedUrl: expectedUrl);
     if (entry == null) {
       return null;
     }
-    if (expectedUrl != null &&
-        expectedUrl.isNotEmpty &&
-        entry.audioUrl != expectedUrl) {
-      return null;
-    }
-    final file = File(p.join(_cacheDir.path, entry.fileName));
+    final file = _store.fileFor(entry.fileName);
     if (await file.exists() && await file.length() > 0) {
       return file;
     }
-    _entries.remove(sermonId);
-    await _persistIndex();
+    _store.remove(sermonId);
+    await _store.persist();
     _emitChange(sermonId);
     _emitStats();
     return null;
@@ -272,17 +95,12 @@ class SermonAudioCacheManager {
     if (active != null) {
       return active;
     }
-    final entry = _entries[sermonId];
+    final entry = _store.matchingEntry(sermonId, expectedUrl: expectedUrl);
     if (entry == null) {
       return const SermonAudioDownloadState.notDownloaded();
     }
-    if (expectedUrl != null &&
-        expectedUrl.isNotEmpty &&
-        entry.audioUrl != expectedUrl) {
-      return const SermonAudioDownloadState.notDownloaded();
-    }
     return SermonAudioDownloadState.downloaded(
-      filePath: p.join(_cacheDir.path, entry.fileName),
+      filePath: _store.fileFor(entry.fileName).path,
       sizeBytes: entry.sizeBytes,
     );
   }
@@ -330,13 +148,10 @@ class SermonAudioCacheManager {
   }
 
   Future<File> _downloadInternal(String sermonId, String audioUrl) async {
-    final dir = _cacheDir;
-    if (!await dir.exists()) {
-      await dir.create(recursive: true);
-    }
+    await _store.ensureDirectory();
 
-    final fileName = _fileNameFor(sermonId, audioUrl);
-    final targetFile = File(p.join(dir.path, fileName));
+    final fileName = _store.fileNameFor(sermonId, audioUrl);
+    final targetFile = _store.fileFor(fileName);
     final partFile = File('${targetFile.path}.part');
     final cancelToken = CancelToken();
     _cancelTokens[sermonId] = cancelToken;
@@ -356,25 +171,15 @@ class SermonAudioCacheManager {
         }
       }
 
-      if (_downloader != null) {
-        await _downloader(
-          audioUrl,
-          partFile.path,
-          cancelToken: cancelToken,
-          onReceiveProgress: handleProgress,
-        );
-      } else {
-        await _dio.download(
-          audioUrl,
-          partFile.path,
-          cancelToken: cancelToken,
-          onReceiveProgress: handleProgress,
-          deleteOnError: true,
-        );
-      }
+      await _transfer.fetch(
+        audioUrl,
+        partFile.path,
+        cancelToken: cancelToken,
+        onReceiveProgress: handleProgress,
+      );
 
       if (cancelToken.isCancelled) {
-        await _deleteIfExists(partFile);
+        await _store.deleteIfExists(partFile);
         _activeStates.remove(sermonId);
         _emitChange(sermonId);
         throw DioException.requestCancelled(
@@ -385,32 +190,32 @@ class SermonAudioCacheManager {
 
       final length = await partFile.length();
       if (length <= 0) {
-        await _deleteIfExists(partFile);
+        await _store.deleteIfExists(partFile);
         throw const FileSystemException('Downloaded audio file is empty.');
       }
 
-      // Remove old cached file if extension changed.
-      final previousEntry = _entries[sermonId];
-      if (previousEntry != null && previousEntry.fileName != fileName) {
-        await _deleteIfExists(File(p.join(dir.path, previousEntry.fileName)));
-      }
-      await _deleteIfExists(targetFile);
-      await partFile.rename(targetFile.path);
-
-      _entries[sermonId] = SermonAudioCacheEntry(
-        sermonId: sermonId,
-        audioUrl: audioUrl,
+      await _store.installFile(
+        sermonId,
         fileName: fileName,
-        sizeBytes: length,
-        downloadedAt: DateTime.now().toUtc(),
+        partFile: partFile,
+      );
+
+      _store.put(
+        SermonAudioCacheEntry(
+          sermonId: sermonId,
+          audioUrl: audioUrl,
+          fileName: fileName,
+          sizeBytes: length,
+          downloadedAt: DateTime.now().toUtc(),
+        ),
       );
       _activeStates.remove(sermonId);
-      await _persistIndex();
+      await _store.persist();
       _emitChange(sermonId);
       _emitStats();
       return targetFile;
     } on DioException catch (error) {
-      await _deleteIfExists(partFile);
+      await _store.deleteIfExists(partFile);
       if (CancelToken.isCancel(error) || cancelToken.isCancelled) {
         _activeStates.remove(sermonId);
       } else {
@@ -421,7 +226,7 @@ class SermonAudioCacheManager {
       _emitChange(sermonId);
       rethrow;
     } catch (error) {
-      await _deleteIfExists(partFile);
+      await _store.deleteIfExists(partFile);
       _activeStates[sermonId] = SermonAudioDownloadState.failed(
         error.toString(),
       );
@@ -444,10 +249,10 @@ class SermonAudioCacheManager {
   Future<void> delete(String sermonId) async {
     await ensureInitialized();
     cancelDownload(sermonId);
-    final entry = _entries.remove(sermonId);
+    final entry = _store.remove(sermonId);
     if (entry != null) {
-      await _deleteIfExists(File(p.join(_cacheDir.path, entry.fileName)));
-      await _persistIndex();
+      await _store.deleteIfExists(_store.fileFor(entry.fileName));
+      await _store.persist();
     }
     _activeStates.remove(sermonId);
     _emitChange(sermonId);
@@ -459,17 +264,10 @@ class SermonAudioCacheManager {
     for (final sermonId in _cancelTokens.keys.toList(growable: false)) {
       cancelDownload(sermonId);
     }
-    final dir = _cacheDir;
-    if (await dir.exists()) {
-      await for (final entity in dir.list()) {
-        if (entity is File) {
-          await _deleteIfExists(entity);
-        }
-      }
-    }
-    _entries.clear();
+    await _store.deleteAllFiles();
+    _store.clear();
     _activeStates.clear();
-    await _persistIndex();
+    await _store.persist();
     _emitChange('*');
     _emitStats();
   }
@@ -486,38 +284,6 @@ class SermonAudioCacheManager {
     unawaited(_statsController.close());
   }
 
-  Future<void> _persistIndex() async {
-    final dir = _cacheDir;
-    if (!await dir.exists()) {
-      await dir.create(recursive: true);
-    }
-    final indexFile = File(p.join(dir.path, 'index.json'));
-    final tmpFile = File('${indexFile.path}.tmp');
-    final encoded = jsonEncode(
-      _entries.values.map((entry) => entry.toJson()).toList(growable: false),
-    );
-    await tmpFile.writeAsString(encoded, flush: true);
-    await _deleteIfExists(indexFile);
-    await tmpFile.rename(indexFile.path);
-  }
-
-  String _fileNameFor(String sermonId, String audioUrl) {
-    final safeId = sermonId.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
-    final uri = Uri.tryParse(audioUrl);
-    final rawExt = uri == null ? '' : p.extension(uri.path).toLowerCase();
-    const allowedExts = {'.mp3', '.m4a', '.aac', '.ogg', '.wav', '.opus'};
-    final ext = allowedExts.contains(rawExt) ? rawExt : '.mp3';
-    return '$safeId$ext';
-  }
-
-  Future<void> _deleteIfExists(File file) async {
-    try {
-      if (await file.exists()) {
-        await file.delete();
-      }
-    } catch (_) {}
-  }
-
   void _emitChange(String sermonId) {
     if (!_disposed && !_changesController.isClosed) {
       _changesController.add(sermonId);
@@ -530,29 +296,3 @@ class SermonAudioCacheManager {
     }
   }
 }
-
-/// Created in `main.dart`, which resolves the app support directory and
-/// starts loading the cache before the first screen.
-final sermonAudioCacheManagerProvider = Provider<SermonAudioCacheManager>(
-  (ref) => throw UnimplementedError(
-    'SermonAudioCacheManager must be overridden at startup.',
-  ),
-);
-
-typedef SermonAudioDownloadQuery = ({String sermonId, String? audioUrl});
-
-final sermonAudioDownloadProvider =
-    StreamProvider.family<SermonAudioDownloadState, SermonAudioDownloadQuery>((
-      ref,
-      query,
-    ) {
-      return ref
-          .watch(sermonAudioCacheManagerProvider)
-          .watchState(query.sermonId, expectedUrl: query.audioUrl);
-    });
-
-final sermonAudioCacheStatsProvider = StreamProvider<SermonAudioCacheStats>((
-  ref,
-) {
-  return ref.watch(sermonAudioCacheManagerProvider).watchStats();
-});
