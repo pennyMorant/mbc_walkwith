@@ -24,6 +24,9 @@ class AnnualStatementsPage extends ConsumerStatefulWidget {
 }
 
 class _AnnualStatementsPageState extends ConsumerState<AnnualStatementsPage> {
+  /// The year whose export is loading or showing. One at a time: a second
+  /// export of the member's giving would otherwise run alongside it and its
+  /// sheet stack on the first.
   int? _loadingYear;
 
   @override
@@ -63,6 +66,7 @@ class _AnnualStatementsPageState extends ConsumerState<AnnualStatementsPage> {
                 AnnualStatementCard(
                   statement: statement,
                   isLoading: _loadingYear == statement.taxYear,
+                  previewEnabled: _loadingYear == null,
                   onPreview: statement.downloadAvailable
                       ? () => _previewStatement(statement.taxYear)
                       : null,
@@ -77,6 +81,10 @@ class _AnnualStatementsPageState extends ConsumerState<AnnualStatementsPage> {
   }
 
   Future<void> _previewStatement(int year) async {
+    // A second tap can land in the same frame, before the cards disable.
+    if (_loadingYear != null) {
+      return;
+    }
     final messenger = ScaffoldMessenger.of(context);
     final actionError = AppLocalizations.of(context)!
         .annualStatementActionError;

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,8 +8,10 @@ import 'package:mbc_walkwith/features/giving/data/giving_repository.dart';
 import 'package:mbc_walkwith/features/giving/domain/giving_record.dart';
 import 'package:mbc_walkwith/features/giving/presentation/annual_statements_page.dart';
 import 'package:mbc_walkwith/features/giving/presentation/widgets/annual_statement_card.dart';
+import 'package:mbc_walkwith/features/giving/presentation/widgets/annual_statement_export_sheet.dart';
 import 'package:mbc_walkwith/features/giving/presentation/widgets/giving_history_cards.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
+import 'package:mbc_walkwith/shared/widgets/app_button.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
 import 'member_session_test_support.dart';
@@ -170,6 +174,74 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('annual statements preview one export at a time', (tester) async {
+    final exports = _HeldStatementExports();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          memberSessionOverride(_memberSession),
+          givingRepositoryProvider.overrideWithValue(exports),
+          memberGivingOverviewProvider.overrideWith(
+            (ref) async => GivingOverview(
+              transactions: const [],
+              summary: const GivingSummary(
+                year: 2026,
+                totalAmountCents: 0,
+                transactionCount: 0,
+                currency: 'USD',
+              ),
+              statements: [
+                for (final taxYear in [2025, 2024])
+                  _statement(
+                    taxYear: taxYear,
+                    status: GivingStatementStatus.ready,
+                    downloadAvailable: true,
+                  ),
+              ],
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.build(null, Brightness.light),
+          home: const AnnualStatementsPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Finder previewOf(int taxYear) => find.descendant(
+      of: find.byWidgetPredicate(
+        (widget) =>
+            widget is AnnualStatementCard &&
+            widget.statement.taxYear == taxYear,
+      ),
+      matching: find.byType(AppButton),
+    );
+
+    // Both taps land in the same frame, before the cards rebuild.
+    await tester.tap(previewOf(2025));
+    await tester.tap(previewOf(2024));
+    await tester.pump();
+    expect(exports.years, [2025]);
+
+    // While 2025 loads, the other card offers no preview.
+    expect(tester.widget<AppButton>(previewOf(2024)).onPressed, isNull);
+    await tester.tap(previewOf(2024));
+    await tester.pump();
+    expect(exports.years, [2025]);
+
+    exports.complete(2025);
+    // The 2025 card keeps its spinner while the sheet shows.
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(AnnualStatementExportSheet), findsOneWidget);
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(tester.widget<AppButton>(previewOf(2024)).onPressed, isNotNull);
+  });
 }
 
 GivingStatement _statement({
@@ -212,4 +284,31 @@ Widget _localizedApp({
     theme: AppTheme.build(null, Brightness.light),
     home: Scaffold(body: Center(child: child)),
   );
+}
+
+/// Holds each statement export until the test completes its year.
+class _HeldStatementExports implements GivingRepository {
+  final years = <int>[];
+  final _held = <int, Completer<GivingStatementExport>>{};
+
+  void complete(int year) => _held[year]!.complete(
+    GivingStatementExport(
+      filename: 'statement-$year.csv',
+      contentType: 'text/csv',
+      csv: 'year,$year',
+    ),
+  );
+
+  @override
+  Future<GivingStatementExport> fetchStatementExport({
+    required MemberSession session,
+    required int year,
+  }) {
+    years.add(year);
+    return (_held[year] = Completer<GivingStatementExport>()).future;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError(invocation.memberName.toString());
 }

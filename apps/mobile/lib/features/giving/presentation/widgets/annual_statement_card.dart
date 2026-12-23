@@ -12,11 +12,15 @@ class AnnualStatementCard extends StatelessWidget {
     required this.statement,
     required this.isLoading,
     required this.onPreview,
+    this.previewEnabled = true,
   });
 
   final GivingStatement statement;
   final bool isLoading;
   final VoidCallback? onPreview;
+
+  /// False while another statement's export is loading or showing.
+  final bool previewEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +71,7 @@ class AnnualStatementCard extends StatelessWidget {
             if (onPreview != null) ...[
               const SizedBox(height: 14),
               AppButton(
-                onPressed: isLoading ? null : onPreview,
+                onPressed: isLoading || !previewEnabled ? null : onPreview,
                 icon: Icons.visibility_outlined,
                 label: l10n.annualStatementPreviewAction,
                 loading: isLoading,

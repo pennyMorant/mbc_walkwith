@@ -43,7 +43,9 @@ This document covers giving, funds, transaction history, annual statements, PDF 
   sign-in. A guest gets `MemberSignInRequired` without a request.
 - `GivingStatementActions.fetchExport` resolves the member with
   `requireCurrentMember`; the export is shown only in the sheet that asked
-  for it.
+  for it. The annual statements page runs one export at a time: while one
+  loads or its sheet shows, the other statements' previews are disabled,
+  so two exports never run together or stack their sheets.
 - Annual statement PDF generation and sharing must be explicit user actions.
 - Annual statement exports come from the backend statement service's exact,
   unpaginated confirmed-gift query. A `statement_stale` response requires
