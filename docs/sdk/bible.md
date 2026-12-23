@@ -22,6 +22,7 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
 - Reading plan JSON contract reader: `apps/mobile/lib/features/study/data/dto/reading_plan_json_reader.dart`
 - External user identity: `apps/mobile/lib/core/identity/external_user_identity_repository.dart`
 - Bible text packs: `apps/mobile/lib/core/content_packs/content_pack_manager.dart`
+- App support directory for installed packs: `apps/mobile/lib/core/storage/application_directories.dart` (resolved in `main.dart`, passed in by override)
   (registry and read-only connections), with `content_pack_installer.dart`
   (install, checks, old-version cleanup) beside it
 - Reader UI: `apps/mobile/lib/features/study/presentation/bible_reader_page.dart`

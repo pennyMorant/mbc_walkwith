@@ -68,7 +68,7 @@ Feature actions（`features/<feature>/application/*_actions.dart`）：
 
 - 讲道播放会话（`sermons/application/player/`）和圣经朗读会话（`study/application/tts/`）是 application 层控制器，不放在 data 或 presentation。音频引擎、TTS 引擎、缓存文件和偏好存储留在 data 层。
 - 控制器在 dispose 时仍可能保存最后状态（播放位置、滚动位置）。这条保存路径不能经过 `ref`：provider 在创建时取得 repository 并跟随替换，页面在 `initState` 里取得 repository。
-- 需要平台目录或插件实例的 data 对象（`SharedPreferences`、媒体会话、讲道音频缓存）在 `main.dart` 启动时创建并通过 override 注入，provider 没有默认实现，不在首次读取时才调用插件。
+- 需要平台目录或插件实例的 data 对象（`SharedPreferences`、媒体会话、讲道音频缓存、应用支持目录 `applicationSupportDirectoryProvider`）在 `main.dart` 启动时创建并通过 override 注入，provider 没有默认实现，不在首次读取时才调用插件。圣经内容包和讲道音频缓存都放在这个支持目录下。例外：本地数据库由 drift 的 `LazyDatabase` 在首次查询时取文档目录，年度捐献收据在每次导出时取临时目录，这两处是按操作取目录。
 - 阅读器偏好（学习辅助开关、朗读语速、每章滚动位置）由 `ReaderSettingsRepository` 拥有，属于设备，不按账号隔离。
 - 播放归属开始播放的账户。讲道播放中账户切换（登出、换人登录、令牌失效）时，会话先停止播放状态，再暂停引擎，把位置存回原账户，然后卸载音频源，下次播放从新账户自己的位置恢复。
 
