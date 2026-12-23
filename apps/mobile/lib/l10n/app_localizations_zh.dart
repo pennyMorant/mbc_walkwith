@@ -203,6 +203,9 @@ class AppLocalizationsZh extends AppLocalizations {
       '年份请输入 1900 至 2100，日期请使用 YYYY-MM-DD 格式。';
 
   @override
+  String get memberProfileNameRequiredError => '请输入姓名。';
+
+  @override
   String get memberProfileRequestError => '暂时无法更新个人资料，请重试。';
 
   @override
@@ -2408,6 +2411,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '年份请输入 1900 至 2100，日期请使用 YYYY-MM-DD 格式。';
 
   @override
+  String get memberProfileNameRequiredError => '请输入姓名。';
+
+  @override
   String get memberProfileRequestError => '暂时无法更新个人资料，请重试。';
 
   @override
@@ -4611,6 +4617,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get memberProfileDateValidationError =>
       '年份請輸入 1900 至 2100，日期請使用 YYYY-MM-DD 格式。';
+
+  @override
+  String get memberProfileNameRequiredError => '請輸入姓名。';
 
   @override
   String get memberProfileRequestError => '暫時無法更新個人資料，請重試。';

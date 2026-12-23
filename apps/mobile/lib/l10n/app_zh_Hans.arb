@@ -64,6 +64,7 @@
   "memberBaptizedYearLabel": "受洗年份",
   "memberJoinedChurchAtLabel": "加入教会日期",
   "memberProfileDateValidationError": "年份请输入 1900 至 2100，日期请使用 YYYY-MM-DD 格式。",
+  "memberProfileNameRequiredError": "请输入姓名。",
   "memberProfileRequestError": "暂时无法更新个人资料，请重试。",
   "memberSignOutError": "暂时无法退出登录，请重试。",
   "memberEmergencyContactNameLabel": "紧急联系人",

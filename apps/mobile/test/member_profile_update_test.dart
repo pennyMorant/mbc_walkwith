@@ -32,7 +32,9 @@ void main() {
     });
   });
 
-  test('the display name is trimmed, never cleared', () {
+  // The profile form refuses a blank name before a save, so the display name
+  // is never sent empty or as null.
+  test('the display name is sent trimmed, as text', () {
     expect(
       memberProfileChangesRequest({
         MemberProfileField.displayName: '  Member  ',

@@ -486,6 +486,12 @@ abstract class AppLocalizations {
   /// **'年份请输入 1900 至 2100，日期请使用 YYYY-MM-DD 格式。'**
   String get memberProfileDateValidationError;
 
+  /// No description provided for @memberProfileNameRequiredError.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入姓名。'**
+  String get memberProfileNameRequiredError;
+
   /// No description provided for @memberProfileRequestError.
   ///
   /// In zh, this message translates to:

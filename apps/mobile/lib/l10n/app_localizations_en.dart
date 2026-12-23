@@ -212,6 +212,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enter years from 1900 to 2100 and use YYYY-MM-DD for the date.';
 
   @override
+  String get memberProfileNameRequiredError => 'Enter your name.';
+
+  @override
   String get memberProfileRequestError =>
       'Your profile could not be updated. Please try again.';
 

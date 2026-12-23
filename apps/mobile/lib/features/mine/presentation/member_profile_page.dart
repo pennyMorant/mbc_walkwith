@@ -132,6 +132,10 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
       return;
     }
     final edited = _form.values;
+    if (!isValidMemberDisplayName(edited.displayName)) {
+      setState(() => _error = l10n.memberProfileNameRequiredError);
+      return;
+    }
     if (!isValidOptionalMemberYear(edited.faithStartYear) ||
         !isValidOptionalMemberYear(edited.baptizedYear) ||
         !isValidOptionalIsoDate(edited.joinedChurchAt)) {

@@ -67,16 +67,16 @@ void main() {
     final l10n = await _pumpProfilePage(tester, repository, reporter);
 
     await tester.enterText(
-      find.widgetWithText(TextField, l10n.memberNameLabel),
-      ' ',
+      find.widgetWithText(TextField, l10n.memberAddressLabel),
+      '1 Synthetic Way',
     );
     repository.updateError = const ApiError(
-      message: 'Display name is required.',
+      message: 'Address is too long.',
       statusCode: 400,
       code: 'validation_failed',
     );
     await _tapSave(tester, l10n);
-    expect(find.text('Display name is required.'), findsOneWidget);
+    expect(find.text('Address is too long.'), findsOneWidget);
     expect(reporter.recentReports, isEmpty);
 
     // The backend saved, but the session could not be stored on the device.
@@ -86,6 +86,27 @@ void main() {
     expect(reporter.recentReports.map((report) => report.context), [
       'saving the member profile',
     ]);
+  });
+
+  testWidgets('a blank name is refused before the profile is sent', (
+    tester,
+  ) async {
+    final repository = _CanonicalProfileRepository();
+    final l10n = await _pumpProfilePage(
+      tester,
+      repository,
+      LocalAppErrorReporter(logToConsole: false),
+    );
+
+    await tester.enterText(
+      find.widgetWithText(TextField, l10n.memberNameLabel),
+      '   ',
+    );
+    await _tapSave(tester, l10n);
+
+    expect(find.text(l10n.memberProfileNameRequiredError), findsOneWidget);
+    expect(repository.updateCount, 0);
+    expect(repository.sentChanges, isNull);
   });
 
   testWidgets('a failed sign-out has its own message and is reported', (

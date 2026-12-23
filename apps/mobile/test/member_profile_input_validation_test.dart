@@ -2,6 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/features/mine/presentation/member_profile_input_validation.dart';
 
 void main() {
+  test('the display name is required', () {
+    expect(isValidMemberDisplayName('Member'), isTrue);
+    expect(isValidMemberDisplayName('  Member  '), isTrue);
+    expect(isValidMemberDisplayName(''), isFalse);
+    expect(isValidMemberDisplayName('   '), isFalse);
+  });
+
   test('optional member years follow the API range', () {
     expect(isValidOptionalMemberYear(''), isTrue);
     expect(isValidOptionalMemberYear('1900'), isTrue);

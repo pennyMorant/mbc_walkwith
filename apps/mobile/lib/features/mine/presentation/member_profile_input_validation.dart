@@ -1,3 +1,8 @@
+/// Whether [value] is a display name the backend takes: the name is
+/// required, so a blank one is refused before the profile is sent
+/// (`memberSelfUpdateRequestSchema`, at least one character once trimmed).
+bool isValidMemberDisplayName(String value) => value.trim().isNotEmpty;
+
 bool isValidOptionalMemberYear(String value) {
   final clean = value.trim();
   if (clean.isEmpty) {
