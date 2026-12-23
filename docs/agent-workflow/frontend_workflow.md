@@ -11,11 +11,23 @@ Follow existing Flutter structure:
 - repositories: `apps/mobile/lib/features/<feature>/data/`
 - remote data sources: `apps/mobile/lib/features/<feature>/data/remote/`
 - local data sources: `apps/mobile/lib/features/<feature>/data/local/`
+- actions and long-lived controllers: `apps/mobile/lib/features/<feature>/application/`
+  (`*_actions.dart`, the sermon player, Bible TTS, push registration)
 - screens and widgets: `apps/mobile/lib/features/<feature>/presentation/`
+
+Feature folders follow ownership: `giving` and `notifications` are separate
+from `life`, and reading plan screens live in `study` while `mine` keeps only
+summary cards that link to them.
 
 Rules:
 
 - UI calls repositories/providers, not raw HTTP.
+- User actions that change server or local state go through a feature action;
+  pages do not call `invalidate` after an `await` (see `docs/architecture/app.md`).
+- data, domain, application and core code never take a `WidgetRef` or import
+  presentation files; domain stays plain Dart. UI never imports storage,
+  audio, TTS, push or sign-in plugins. `bun run check:sdk-boundaries`
+  enforces these.
 - Preserve guest mode where public content exists.
 - Add l10n keys for visible text.
 - Keep pages quiet, readable, and church-appropriate.
