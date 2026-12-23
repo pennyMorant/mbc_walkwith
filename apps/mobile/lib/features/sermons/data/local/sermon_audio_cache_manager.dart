@@ -82,8 +82,13 @@ class SermonAudioCacheManager {
     if (await file.exists() && await file.length() > 0) {
       return file;
     }
-    _store.remove(sermonId);
-    await _store.persist();
+    await _store.inOrder(() async {
+      // Unless a download installed the sermon again meanwhile.
+      if (identical(_store.matchingEntry(sermonId), entry)) {
+        _store.remove(sermonId);
+        await _store.persist();
+      }
+    });
     _emitChange(sermonId);
     _emitStats();
     return null;
@@ -142,21 +147,27 @@ class SermonAudioCacheManager {
   Future<void> delete(String sermonId) async {
     await ensureInitialized();
     cancelDownload(sermonId);
-    final entry = _store.remove(sermonId);
-    if (entry != null) {
-      await _store.deleteIfExists(_store.fileFor(entry.fileName));
-      await _store.persist();
-    }
+    await _store.inOrder(() async {
+      final entry = _store.remove(sermonId);
+      if (entry != null) {
+        await _store.deleteIfExists(_store.fileFor(entry.fileName));
+        await _store.persist();
+      }
+    });
     _emitChange(sermonId);
     _emitStats();
   }
 
+  /// Removes every offline file. A download that is still running or being
+  /// installed ends cancelled and keeps nothing.
   Future<void> clearAll() async {
     await ensureInitialized();
     _downloads.cancelAll();
-    await _store.deleteAllFiles();
-    _store.clear();
-    await _store.persist();
+    await _store.inOrder(() async {
+      await _store.deleteAllFiles();
+      _store.clear();
+      await _store.persist();
+    });
     _emitChange('*');
     _emitStats();
   }

@@ -32,7 +32,13 @@ This document covers sermon listing, details, audio playback, transcripts, progr
   `main.dart` creates it with the app support directory and starts loading its
   index (and removing partial downloads) before the first screen; the provider
   has no default. Files live under `<support dir>/sermon_audio/` and are
-  device-wide, not per account.
+  device-wide, not per account. Everything that writes the folder or the
+  index (installing a finished download, removing one, dropping an entry
+  whose file is gone, clearing all) runs one at a time through
+  `SermonAudioCacheStore.inOrder`, so downloads that finish together are all
+  kept and clearing waits for an install under way. A download cancelled
+  before its install ends, by the member or by clearing all, keeps nothing
+  and ends cancelled.
 - Offline audio actions (download, cancel, remove one, clear all):
   `apps/mobile/lib/features/sermons/application/sermon_offline_audio_actions.dart`.
   The player panel and the Mine settings page call only these; screens watch

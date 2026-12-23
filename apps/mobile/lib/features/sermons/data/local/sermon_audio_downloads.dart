@@ -111,39 +111,16 @@ class SermonAudioDownloads {
         onReceiveProgress: handleProgress,
       );
 
-      if (cancelToken.isCancelled) {
-        await _store.deleteIfExists(partFile);
-        _states.remove(sermonId);
-        _onChanged(sermonId);
-        throw DioException.requestCancelled(
-          requestOptions: RequestOptions(path: audioUrl),
-          reason: 'Download cancelled',
-        );
-      }
-
-      final length = await partFile.length();
-      if (length <= 0) {
-        await _store.deleteIfExists(partFile);
-        throw const FileSystemException('Downloaded audio file is empty.');
-      }
-
-      await _store.installFile(
-        sermonId,
-        fileName: fileName,
-        partFile: partFile,
-      );
-
-      _store.put(
-        SermonAudioCacheEntry(
-          sermonId: sermonId,
-          audioUrl: audioUrl,
+      await _store.inOrder(
+        () => _install(
+          sermonId,
+          audioUrl,
           fileName: fileName,
-          sizeBytes: length,
-          downloadedAt: DateTime.now().toUtc(),
+          partFile: partFile,
+          cancelToken: cancelToken,
         ),
       );
       _states.remove(sermonId);
-      await _store.persist();
       _onChanged(sermonId);
       _onStatsChanged();
       return targetFile;
@@ -168,5 +145,54 @@ class SermonAudioDownloads {
     } finally {
       _cancelTokens.remove(sermonId);
     }
+  }
+
+  /// Moves the fetched [partFile] into the cache and saves the index; run in
+  /// [SermonAudioCacheStore.inOrder]. A download cancelled before its install
+  /// ends, by the member or by clearing every download, is not kept: it ends
+  /// cancelled, even when the cancel came while its file was being moved in.
+  Future<void> _install(
+    String sermonId,
+    String audioUrl, {
+    required String fileName,
+    required File partFile,
+    required CancelToken cancelToken,
+  }) async {
+    if (cancelToken.isCancelled) {
+      await _store.deleteIfExists(partFile);
+      throw _cancelled(audioUrl);
+    }
+
+    final length = await partFile.length();
+    if (length <= 0) {
+      await _store.deleteIfExists(partFile);
+      throw const FileSystemException('Downloaded audio file is empty.');
+    }
+
+    await _store.installFile(sermonId, fileName: fileName, partFile: partFile);
+    _store.put(
+      SermonAudioCacheEntry(
+        sermonId: sermonId,
+        audioUrl: audioUrl,
+        fileName: fileName,
+        sizeBytes: length,
+        downloadedAt: DateTime.now().toUtc(),
+      ),
+    );
+    await _store.persist();
+
+    if (cancelToken.isCancelled) {
+      _store.remove(sermonId);
+      await _store.deleteIfExists(_store.fileFor(fileName));
+      await _store.persist();
+      throw _cancelled(audioUrl);
+    }
+  }
+
+  static DioException _cancelled(String audioUrl) {
+    return DioException.requestCancelled(
+      requestOptions: RequestOptions(path: audioUrl),
+      reason: 'Download cancelled',
+    );
   }
 }

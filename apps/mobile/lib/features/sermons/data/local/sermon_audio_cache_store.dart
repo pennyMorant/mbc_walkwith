@@ -22,6 +22,20 @@ class SermonAudioCacheStore {
   final Map<String, SermonAudioCacheEntry> _entries =
       <String, SermonAudioCacheEntry>{};
 
+  /// The last write [inOrder] started; the next one waits for it.
+  Future<void> _writes = Future<void>.value();
+
+  /// Runs [write] once every write started before it has ended. Whatever
+  /// changes the folder or the index runs here, so two downloads that finish
+  /// together install their files and save the index one after the other,
+  /// and clearing every download waits for an install under way. [write]
+  /// must not call [inOrder] itself.
+  Future<T> inOrder<T>(Future<T> Function() write) {
+    final next = _writes.then((_) => write());
+    _writes = next.then<void>((_) {}, onError: (Object _) {});
+    return next;
+  }
+
   /// The entry for [sermonId], unless [expectedUrl] is given and the cached
   /// file was downloaded from a different URL.
   SermonAudioCacheEntry? matchingEntry(String sermonId, {String? expectedUrl}) {
@@ -131,10 +145,12 @@ class SermonAudioCacheStore {
     }
 
     if (dirty) {
-      await persist();
+      await inOrder(persist);
     }
   }
 
+  /// Saves the index. Run it in [inOrder]: every save writes the same
+  /// temporary file.
   Future<void> persist() async {
     await ensureDirectory();
     final indexFile = File(p.join(_cacheDir.path, 'index.json'));
@@ -148,6 +164,7 @@ class SermonAudioCacheStore {
   }
 
   /// Moves a finished `.part` download to [fileName] in the cache folder.
+  /// Run it in [inOrder].
   Future<void> installFile(
     String sermonId, {
     required String fileName,
@@ -164,6 +181,7 @@ class SermonAudioCacheStore {
   }
 
   /// Deletes every file in the cache folder, including the index itself.
+  /// Run it in [inOrder].
   Future<void> deleteAllFiles() async {
     final dir = _cacheDir;
     if (await dir.exists()) {
