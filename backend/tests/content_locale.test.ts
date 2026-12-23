@@ -17,6 +17,22 @@ describe("content locale", () => {
     expect(contentLocaleFromHeader("zh-Hans")).toBe("zh-Hans");
   });
 
+  it("lets a script decide Chinese before a region", () => {
+    expect(contentLocaleFromHeader("zh-Hans-HK")).toBe("zh-Hans");
+    expect(contentLocaleFromHeader("zh-Hans-TW")).toBe("zh-Hans");
+    expect(contentLocaleFromHeader("zh-Hant-CN")).toBe("zh-Hant");
+    expect(contentLocaleFromTag("zh_Hans_MO")).toBe("zh-Hans");
+  });
+
+  it("skips languages the client refuses and tags that name none", () => {
+    expect(contentLocaleFromHeader("zh-Hant;q=0, es;q=0.5")).toBe("es");
+    expect(contentLocaleFromHeader("es; q=0.0, zh-Hans")).toBe("zh-Hans");
+    expect(contentLocaleFromHeader("es;q=0.01")).toBe("es");
+    expect(contentLocaleFromHeader("*")).toBe("en");
+    expect(contentLocaleFromHeader("")).toBe("en");
+    expect(contentLocaleFromHeader(" , zh-TW")).toBe("zh-Hant");
+  });
+
   it("takes the first language the App translates, else English", () => {
     expect(contentLocaleFromHeader("ja-JP, es-MX;q=0.8")).toBe("es");
     expect(contentLocaleFromHeader("es-419")).toBe("es");

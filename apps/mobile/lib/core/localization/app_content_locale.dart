@@ -27,11 +27,14 @@ String contentLocaleFor(Locale locale) {
   if (locale.languageCode != 'zh') {
     return 'en';
   }
+  // A script decides (zh-Hans-HK is Simplified); only a locale without one
+  // is read by its region, as the backend reads tags.
+  final script = locale.scriptCode;
+  if (script != null) {
+    return script == 'Hant' ? 'zh-Hant' : 'zh-Hans';
+  }
   final countryCode = locale.countryCode;
-  if (locale.scriptCode == 'Hant' ||
-      countryCode == 'TW' ||
-      countryCode == 'HK' ||
-      countryCode == 'MO') {
+  if (countryCode == 'TW' || countryCode == 'HK' || countryCode == 'MO') {
     return 'zh-Hant';
   }
   return 'zh-Hans';

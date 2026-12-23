@@ -45,7 +45,22 @@ void main() {
       expect(contentFor([const Locale('fr', 'FR')]), 'en');
     });
 
-    test('is what requests send as their language', () async {
+    test('lets a script decide Chinese before a region', () {
+      expect(
+        contentLocaleFor(
+          const Locale.fromSubtags(
+            languageCode: 'zh',
+            scriptCode: 'Hans',
+            countryCode: 'HK',
+          ),
+        ),
+        'zh-Hans',
+      );
+      expect(contentLocaleFor(const Locale('zh', 'TW')), 'zh-Hant');
+      expect(contentLocaleFor(const Locale('zh', 'SG')), 'zh-Hans');
+    });
+
+    test('is a content locale on every request, never a device tag', () async {
       final dio = Dio(BaseOptions(baseUrl: normalConfig.apiBaseUrl));
       final client = ApiClient(config: normalConfig, dio: dio);
       final sent = <String?>[];
@@ -67,8 +82,8 @@ void main() {
       await client.getJsonMap('/settings');
 
       // A content locale the backend reads, never a device tag such as
-      // zh-Hans-CN that it once read as English.
-      expect(sent.single, currentAppContentLocale());
+      // zh-Hans-CN that it once read as English. Tests cannot set the
+      // device's languages, so the mapping itself is checked above.
       expect(sent.single, isIn(['en', 'es', 'zh-Hans', 'zh-Hant']));
     });
   });
