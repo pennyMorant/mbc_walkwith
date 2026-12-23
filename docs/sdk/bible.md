@@ -26,7 +26,7 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
 - Search UI: `apps/mobile/lib/features/study/presentation/bible_search_page.dart`
 - Reading plan Study UI: `apps/mobile/lib/features/study/presentation/widgets/reading_plan_section.dart`
 - Reading plan Mine summary: `apps/mobile/lib/features/mine/presentation/widgets/mine_reading_plan_card.dart`
-- Reading plan current/history page: `apps/mobile/lib/features/mine/presentation/my_reading_plans_page.dart`
+- Reading plan current/history page: `apps/mobile/lib/features/study/presentation/my_reading_plans_page.dart`
 - Reader settings storage: `apps/mobile/lib/features/study/data/reader_settings_repository.dart`
   owns every reader preference key (study aids, speech rate, per-chapter
   scroll offset). These are device preferences, not per-account data.

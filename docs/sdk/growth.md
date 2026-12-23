@@ -146,7 +146,7 @@ Mobile App repository and surface：
 - `apps/mobile/lib/features/study/data/reading_plan_repository.dart`
 - `apps/mobile/lib/features/study/presentation/widgets/reading_plan_section.dart`
 - `apps/mobile/lib/features/mine/presentation/widgets/mine_reading_plan_card.dart`
-- `apps/mobile/lib/features/mine/presentation/my_reading_plans_page.dart`
+- `apps/mobile/lib/features/study/presentation/my_reading_plans_page.dart`
 
 ## Reading Plan Rules
 
