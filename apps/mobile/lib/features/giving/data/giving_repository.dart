@@ -27,10 +27,22 @@ final memberGivingOverviewProvider = FutureProvider<GivingOverview?>((
   return ref.watch(givingRepositoryProvider).fetchMemberOverview(session);
 });
 
-final activeGivingFundsProvider =
-    FutureProvider.family<List<GivingFund>, MemberSession>((ref, session) {
-      return ref.watch(givingRepositoryProvider).fetchActiveFunds(session);
-    });
+/// Funds the signed-in member can give to. The route is member-only, so a
+/// guest gets none without a request; the giving page shows guests a sign-in
+/// card instead of checkout.
+///
+/// It follows [currentMemberProvider], so it waits for session restore and
+/// refetches only when the member or token changes, not on profile edits.
+/// It is dropped once no checkout card shows it.
+final activeGivingFundsProvider = FutureProvider.autoDispose<List<GivingFund>>((
+  ref,
+) async {
+  final session = await ref.watch(currentMemberProvider.future);
+  if (session == null) {
+    return const [];
+  }
+  return ref.watch(givingRepositoryProvider).fetchActiveFunds(session);
+});
 
 abstract class GivingRepository {
   Future<GivingOverview> fetchMemberOverview(MemberSession session);

@@ -33,7 +33,6 @@ void main() {
       final result = await container
           .read(givingCheckoutActionsProvider)
           .startCheckout(
-            session: _memberSession,
             fund: (await repository.fetchActiveFunds(_memberSession)).single,
             amountCents: 2500,
           );
@@ -54,6 +53,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          memberSessionOverride(_memberSession),
           givingRepositoryProvider.overrideWithValue(repository),
           externalLinkServiceProvider.overrideWithValue(linkService),
         ],
@@ -62,9 +62,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.build(null, Brightness.light),
           home: const Scaffold(
-            body: SingleChildScrollView(
-              child: GivingCheckoutCard(session: _memberSession),
-            ),
+            body: SingleChildScrollView(child: GivingCheckoutCard()),
           ),
         ),
       ),
@@ -93,6 +91,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          memberSessionOverride(_memberSession),
           givingRepositoryProvider.overrideWithValue(repository),
           externalLinkServiceProvider.overrideWithValue(linkService),
         ],
@@ -101,9 +100,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.build(null, Brightness.light),
           home: const Scaffold(
-            body: SingleChildScrollView(
-              child: GivingCheckoutCard(session: _memberSession),
-            ),
+            body: SingleChildScrollView(child: GivingCheckoutCard()),
           ),
         ),
       ),

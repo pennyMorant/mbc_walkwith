@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 
@@ -27,4 +28,17 @@ class _ResolvedMemberSessionNotifier extends MemberSessionNotifier {
 
   @override
   FutureOr<MemberSession?> build() => _resolve();
+}
+
+/// Restores the session from a future the test controls, so a test can hold
+/// startup with a pending restore, then switch accounts with [adopt].
+class ControlledMemberSessionNotifier extends MemberSessionNotifier {
+  ControlledMemberSessionNotifier(this._restore);
+
+  final Future<MemberSession?> _restore;
+
+  @override
+  FutureOr<MemberSession?> build() => _restore;
+
+  void adopt(MemberSession? session) => state = AsyncData(session);
 }

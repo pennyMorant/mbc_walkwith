@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
-import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_message_card.dart';
@@ -119,9 +118,8 @@ class _GivingHistoryPageState extends ConsumerState<GivingHistoryPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final session = ref
-        .watch(memberSessionProvider)
-        .maybeWhen(data: (session) => session, orElse: () => null);
+    // Null for a guest; it waits for session restore, so a member never sees
+    // the guest view while the session is restoring.
     final overviewAsync = ref.watch(memberGivingOverviewProvider);
 
     return Scaffold(
@@ -133,7 +131,7 @@ class _GivingHistoryPageState extends ConsumerState<GivingHistoryPage> {
           body: givingErrorMessage(error, fallback: l10n.givingLoadError),
         ),
         data: (overview) {
-          if (session == null || overview == null) {
+          if (overview == null) {
             return _GuestGivingView(
               onSignIn: () => context.pushNamed(AppRouteNames.memberLoginEmail),
             );
@@ -142,7 +140,7 @@ class _GivingHistoryPageState extends ConsumerState<GivingHistoryPage> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
             children: [
-              GivingCheckoutCard(session: session),
+              const GivingCheckoutCard(),
               const SizedBox(height: 12),
               GivingSummaryCard(overview: overview),
               const SizedBox(height: 20),

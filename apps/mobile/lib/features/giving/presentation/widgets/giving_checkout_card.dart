@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
 import '../../application/giving_checkout_actions.dart';
@@ -11,10 +10,10 @@ import '../../domain/giving_record.dart';
 import '../giving_error_message.dart';
 import 'giving_fund_dropdown.dart';
 
+/// Checkout for the signed-in member. The giving page shows it only to
+/// members; the checkout action resolves who is giving when they tap.
 class GivingCheckoutCard extends ConsumerStatefulWidget {
-  const GivingCheckoutCard({super.key, required this.session});
-
-  final MemberSession session;
+  const GivingCheckoutCard({super.key});
 
   @override
   ConsumerState<GivingCheckoutCard> createState() => _GivingCheckoutCardState();
@@ -36,7 +35,7 @@ class _GivingCheckoutCardState extends ConsumerState<GivingCheckoutCard> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
-    final fundsAsync = ref.watch(activeGivingFundsProvider(widget.session));
+    final fundsAsync = ref.watch(activeGivingFundsProvider);
     final activeFunds = fundsAsync.maybeWhen(
       data: (funds) => funds,
       orElse: () => const <GivingFund>[],
@@ -161,11 +160,7 @@ class _GivingCheckoutCardState extends ConsumerState<GivingCheckoutCard> {
     try {
       final opened = await ref
           .read(givingCheckoutActionsProvider)
-          .startCheckout(
-            session: widget.session,
-            fund: fund,
-            amountCents: amountCents,
-          );
+          .startCheckout(fund: fund, amountCents: amountCents);
       if (!opened && mounted) {
         setState(() => _error = l10n.givingCheckoutOpenError);
       }

@@ -81,11 +81,6 @@ const platformPackages = [
 
 const presentationRepositoryReads = [
   {
-    file: "features/giving/presentation/annual_statements_page.dart",
-    provider: "givingRepositoryProvider",
-    reason: "one-shot annual statement export preview"
-  },
-  {
     file: "features/life/presentation/widgets/newcomer_welcome_sheet.dart",
     provider: "newcomerRepositoryProvider",
     reason: "one-shot newcomer welcome submission"

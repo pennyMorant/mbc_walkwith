@@ -3,12 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
-import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_message_card.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
+import '../application/giving_statement_actions.dart';
 import '../data/giving_repository.dart';
 import '../domain/giving_record.dart';
 import 'giving_error_message.dart';
@@ -29,9 +29,7 @@ class _AnnualStatementsPageState extends ConsumerState<AnnualStatementsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final session = ref
-        .watch(memberSessionProvider)
-        .maybeWhen(data: (session) => session, orElse: () => null);
+    // Null for a guest; it waits for session restore.
     final overviewAsync = ref.watch(memberGivingOverviewProvider);
 
     return Scaffold(
@@ -45,7 +43,7 @@ class _AnnualStatementsPageState extends ConsumerState<AnnualStatementsPage> {
           ),
         ),
         data: (overview) {
-          if (session == null || overview == null) {
+          if (overview == null) {
             return _StatementsGuestView(
               onSignIn: () => context.pushNamed(AppRouteNames.memberLoginEmail),
             );
@@ -67,7 +65,7 @@ class _AnnualStatementsPageState extends ConsumerState<AnnualStatementsPage> {
                   statement: statement,
                   isLoading: _loadingYear == statement.taxYear,
                   onPreview: _canPreview(statement)
-                      ? () => _previewStatement(session, statement.taxYear)
+                      ? () => _previewStatement(statement.taxYear)
                       : null,
                 ),
                 const SizedBox(height: 8),
@@ -83,15 +81,15 @@ class _AnnualStatementsPageState extends ConsumerState<AnnualStatementsPage> {
     return statement.status == 'ready' || statement.status == 'sent';
   }
 
-  Future<void> _previewStatement(MemberSession session, int year) async {
+  Future<void> _previewStatement(int year) async {
     final messenger = ScaffoldMessenger.of(context);
     final actionError = AppLocalizations.of(context)!
         .annualStatementActionError;
     setState(() => _loadingYear = year);
     try {
       final export = await ref
-          .read(givingRepositoryProvider)
-          .fetchStatementExport(session: session, year: year);
+          .read(givingStatementActionsProvider)
+          .fetchExport(year);
       if (!mounted) {
         return;
       }

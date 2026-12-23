@@ -26,6 +26,29 @@ final currentMemberProvider = FutureProvider<MemberSession?>((ref) async {
   return credentials.session;
 });
 
+/// The signed-in member a member-only action runs as.
+///
+/// Actions call it when the person acts, not when a screen was built: it
+/// waits for session restore instead of reading a restoring session as a
+/// guest, and throws [MemberSignInRequired] for a guest. A failed restore
+/// throws its error.
+Future<MemberSession> requireCurrentMember(Ref ref) async {
+  final session = await ref.read(currentMemberProvider.future);
+  if (session == null) {
+    throw const MemberSignInRequired();
+  }
+  return session;
+}
+
+/// A member-only action was started by a guest, for example after the
+/// member signed out while the screen was open.
+class MemberSignInRequired implements Exception {
+  const MemberSignInRequired();
+
+  @override
+  String toString() => 'MemberSignInRequired';
+}
+
 /// Compares sessions by what member-scoped requests send: the access token
 /// and the member id. It keeps the session it was made from, so
 /// [currentMemberProvider] returns exactly the session whose credentials it
