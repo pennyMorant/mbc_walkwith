@@ -134,9 +134,12 @@ Rules:
   unexpected ones with `reportUnlessExpected` (`unexpected_error_reporting.dart`).
   It skips `ApiError` (the backend's answer, or a request that never reached it)
   and `MemberSignInRequired`, which the screen already explains, judged by the
-  failure a `ProviderException` wraps. It reports an error object once, so a
-  failed session restore, which its owner reports, is not reported again by
-  each screen or provider that waits on the session.
+  failure a `ProviderException` wraps. It reports an error object once to
+  each reporter, so a failed session restore, which its owner reports, is not
+  reported again by each screen or provider that waits on the session. The
+  rule is per reporter instance: a test's new reporter starts over, and code
+  that must report a repeating failure only once (a camera frame error) keeps
+  its own guard rather than relying on the same error object.
 - A provider that fails to load is reported by `ProviderFailureReporter`
   (`provider_failure_reporting.dart`, installed on the App's `ProviderScope`)
   under the same rules; screens show its error with a retry and do not report

@@ -288,8 +288,10 @@ void main() {
         'scanning goes on', (tester) async {
       await pumpMemberScanPage(tester);
 
-      scanner.barcodes.addError(const MobileScannerBarcodeException('frame'));
-      scanner.barcodes.addError(const MobileScannerBarcodeException('frame'));
+      // Two different errors: the page reports only the first frame, not
+      // the reporter's report-once rule for one error object.
+      scanner.barcodes.addError(const MobileScannerBarcodeException('frame 1'));
+      scanner.barcodes.addError(const MobileScannerBarcodeException('frame 2'));
       await tester.pumpAndSettle();
       scanner.scan('CHECK-IN-CODE');
       await tester.pumpAndSettle();

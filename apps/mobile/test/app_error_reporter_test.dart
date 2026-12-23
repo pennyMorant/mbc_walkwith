@@ -26,6 +26,19 @@ void main() {
     expect(reporter.recentReports.single.errorType, 'StateError');
   });
 
+  test('an error is reported once to each reporter', () {
+    final first = LocalAppErrorReporter(logToConsole: false);
+    final second = LocalAppErrorReporter(logToConsole: false);
+    final error = StateError('broken');
+
+    for (final reporter in [first, first, second, second]) {
+      reporter.reportUnlessExpected(error, StackTrace.current, context: 'x');
+    }
+
+    expect(first.recentReports, hasLength(1));
+    expect(second.recentReports, hasLength(1));
+  });
+
   group('LocalAppErrorReporter', () {
     test('keeps only the most recent reports, oldest first', () {
       final reporter = LocalAppErrorReporter(capacity: 3, logToConsole: false);

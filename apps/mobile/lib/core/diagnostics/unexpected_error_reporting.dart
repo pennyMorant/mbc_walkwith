@@ -21,9 +21,10 @@ extension UnexpectedErrorReporting on AppErrorReporter {
   /// a failed session restore, which its owner already reported, reaches
   /// every screen and provider that waits on the session.
   ///
-  /// An error is reported once: the same object reaching several catches, or
-  /// a catch and a failing provider, is one failure. A `const` error is the
-  /// same object at every throw, so it is reported once per App run.
+  /// An error is reported once to each reporter: the same object reaching
+  /// several catches, or a catch and a failing provider, is one failure. A
+  /// `const` error is the same object at every throw, so the App's reporter
+  /// reports it once per run; a new reporter (a test's) starts over.
   void reportUnlessExpected(
     Object error,
     StackTrace stack, {
@@ -38,23 +39,26 @@ extension UnexpectedErrorReporting on AppErrorReporter {
     if (cause is ApiError || cause is MemberSignInRequired) {
       return;
     }
-    if (!_markReported(cause)) {
+    if (!_markReported(this, cause)) {
       return;
     }
     report(cause, causeStack, context: context);
   }
 }
 
-final _reported = Expando<bool>('reported error');
+/// The errors each reporter has reported, keyed by the reporter so one
+/// reporter's errors never silence another's.
+final _reportedBy = Expando<Expando<bool>>('errors a reporter reported');
 
-/// Marks [error] as reported; false when it already was. Values an [Expando]
-/// cannot hold (strings, numbers) are always reported.
-bool _markReported(Object error) {
+/// Marks [error] as reported to [reporter]; false when it already was. Values
+/// an [Expando] cannot hold (strings, numbers) are always reported.
+bool _markReported(AppErrorReporter reporter, Object error) {
+  final reported = _reportedBy[reporter] ??= Expando<bool>('reported error');
   try {
-    if (_reported[error] ?? false) {
+    if (reported[error] ?? false) {
       return false;
     }
-    _reported[error] = true;
+    reported[error] = true;
   } on ArgumentError {
     // Not trackable: report it each time.
   }
