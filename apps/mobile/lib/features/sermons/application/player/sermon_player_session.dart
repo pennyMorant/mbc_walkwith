@@ -24,11 +24,9 @@ class SermonPlayerSession extends ChangeNotifier {
     SermonAudioEngine Function()? audioEngineFactory,
     AppMediaSession? mediaSession,
     ValueChanged<String>? onRecentPlayedChanged,
-    ValueChanged<String>? onProgressChanged,
   }) : _progress = SermonPlaybackProgressCoordinator(
          repository: repository,
          errorReporter: errorReporter,
-         onProgressChanged: onProgressChanged,
        ),
        _onRecentPlayedChanged = onRecentPlayedChanged {
     _state = SermonPlaybackState(onChanged: _handleStateChanged);

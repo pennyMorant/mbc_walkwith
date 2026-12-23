@@ -177,38 +177,6 @@ void main() {
     expect(repository.recentPlayedSermonId('guest'), playerTestSermon.id);
   });
 
-  test('notifies listeners after local playback progress changes', () async {
-    final (repository, database) = await createPlayerTestRepository();
-    addTearDown(() => closeWhenIdle(repository, database));
-    final engine = FakeSermonAudioEngine();
-    final changedSermonIds = <String>[];
-    final session = SermonPlayerSession(
-      repository: () => repository,
-      errorReporter: LocalAppErrorReporter(logToConsole: false),
-      audioEngineFactory: () => engine,
-      onProgressChanged: changedSermonIds.add,
-    );
-    addTearDown(session.dispose);
-
-    await session.update(sermon: playerTestSermon, speed: 1);
-    await session.togglePlayback();
-    engine.emitPosition(const Duration(minutes: 6));
-    engine.emitState(
-      const SermonAudioEngineState(
-        isPlaying: false,
-        isBuffering: false,
-        isCompleted: false,
-      ),
-    );
-    await flushAsync();
-
-    expect(changedSermonIds, contains(playerTestSermon.id));
-    expect(
-      await repository.savedPosition(playerTestSermon.id),
-      const Duration(minutes: 6),
-    );
-  });
-
   test('position ticks update positionNotifier without notifying session listeners', () async {
     final (repository, database) = await createPlayerTestRepository();
     addTearDown(() => closeWhenIdle(repository, database));

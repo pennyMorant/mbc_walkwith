@@ -1,0 +1,80 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/identity/local_account_key.dart';
+import 'package:mbc_walkwith/features/sermons/data/local/sermon_audio_cache_manager.dart';
+import 'package:mbc_walkwith/features/sermons/data/sermon_progress_repository.dart';
+import 'package:mbc_walkwith/features/sermons/presentation/widgets/sermon_list_content.dart';
+import 'package:mbc_walkwith/l10n/app_localizations.dart';
+import 'package:mbc_walkwith/theme/app_theme.dart';
+
+import 'sermon_player_test_support.dart';
+
+/// Sermon cards read the saved position from the progress repository's local
+/// store as it changes, so a position the player saves, clears or takes from
+/// the server shows as soon as the member is back on the list.
+void main() {
+  testWidgets('a sermon card follows the saved position', (tester) async {
+    final (repository, database) = (await tester.runAsync(
+      createPlayerTestRepository,
+    ))!;
+    addTearDown(() => tester.runAsync(database.close));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sermonProgressRepositoryProvider.overrideWithValue(repository),
+          localAccountKeyProvider.overrideWith((ref) async => 'guest'),
+          sermonAudioDownloadProvider.overrideWith(
+            (ref, query) =>
+                Stream.value(const SermonAudioDownloadState.notDownloaded()),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.build(null, Brightness.light),
+          home: Scaffold(
+            body: CustomScrollView(
+              slivers: [
+                SermonCardSliverList(
+                  sermons: const [playerTestSermon],
+                  selectedSermonId: null,
+                  onSermonSelected: (_) {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await _settle(tester);
+    expect(find.textContaining(' / 30:00'), findsNothing);
+
+    // The player saves a position while the list is not on screen.
+    await tester.runAsync(
+      () => repository.savePosition(
+        sermonId: playerTestSermon.id,
+        position: const Duration(minutes: 6),
+        forAccount: 'guest',
+      ),
+    );
+    await _settle(tester);
+    expect(find.text('6:00 / 30:00'), findsOneWidget);
+
+    // Finishing the sermon clears it.
+    await tester.runAsync(
+      () => repository.clearPosition(playerTestSermon.id, forAccount: 'guest'),
+    );
+    await _settle(tester);
+    expect(find.textContaining(' / 30:00'), findsNothing);
+  });
+}
+
+/// Lets the database answer and its watch emit.
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 5; i += 1) {
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+  }
+}

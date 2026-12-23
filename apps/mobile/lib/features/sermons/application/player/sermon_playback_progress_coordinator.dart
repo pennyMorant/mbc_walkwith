@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-
 import '../../../../core/api/api_error.dart';
 import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
@@ -19,10 +17,8 @@ class SermonPlaybackProgressCoordinator {
   SermonPlaybackProgressCoordinator({
     required SermonProgressRepository Function() repository,
     required AppErrorReporter errorReporter,
-    ValueChanged<String>? onProgressChanged,
   }) : _repository = repository,
        _errorReporter = errorReporter,
-       _onProgressChanged = onProgressChanged,
        _local = SermonDeviceProgress(
          repository: repository,
          errorReporter: errorReporter,
@@ -30,7 +26,6 @@ class SermonPlaybackProgressCoordinator {
 
   final SermonProgressRepository Function() _repository;
   final AppErrorReporter _errorReporter;
-  final ValueChanged<String>? _onProgressChanged;
   final SermonDeviceProgress _local;
 
   /// The saved playback speed, or normal speed when it cannot be read.
@@ -115,9 +110,7 @@ class SermonPlaybackProgressCoordinator {
       return null;
     }
 
-    if (await _local.applyRemote(remoteProgress, accountKey: accountKey)) {
-      _onProgressChanged?.call(sermon.id);
-    }
+    await _local.applyRemote(remoteProgress, accountKey: accountKey);
 
     if (!shouldApply()) {
       return null;
@@ -147,14 +140,11 @@ class SermonPlaybackProgressCoordinator {
     required Duration position,
     required String accountKey,
   }) async {
-    final saved = await _local.savePosition(
+    await _local.savePosition(
       sermonId: sermonId,
       position: position,
       accountKey: accountKey,
     );
-    if (saved) {
-      _onProgressChanged?.call(sermonId);
-    }
   }
 
   Future<void> saveRecentPlayedSermonId(
@@ -220,15 +210,12 @@ class SermonPlaybackProgressCoordinator {
     required bool completed,
     required String accountKey,
   }) async {
-    final saved = await _local.savePosition(
+    await _local.savePosition(
       sermonId: sermonId,
       position: position,
       accountKey: accountKey,
       completed: completed,
     );
-    if (saved) {
-      _onProgressChanged?.call(sermonId);
-    }
   }
 
   Future<void> _reportProgress({

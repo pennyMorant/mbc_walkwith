@@ -143,11 +143,12 @@ This document covers sermon listing, details, audio playback, transcripts, progr
   `GET/POST /sermons/:sermonId/progress`. The App sends both the valid member
   token when available and its installation `X-External-User-Id`; the backend
   gives member identity precedence; both come from `currentIdentityProvider`.
-- Local progress persistence emits a lightweight revision signal after save,
-  completion clear, or newer remote progress application. Sermon list cards
-  observe that signal and re-read the repository-owned position so returning
-  from playback never leaves stale progress UI or creates a second progress
-  source of truth in the presentation layer.
+- Sermon list cards and the resume banner watch the saved position through
+  `sermonSavedPositionProvider`, a Drift watch of the current account's local
+  progress (`SermonProgressRepository.watchSavedPosition`). A save, a
+  completion clear or newer server progress written by the player shows
+  there on its own, so returning from playback never leaves stale progress
+  and the presentation layer keeps no second copy of it.
 - Progress restore compares local and server `updatedAt`. A newer server record
   is applied locally, while network failure or an older server record cannot
   replace newer offline progress.

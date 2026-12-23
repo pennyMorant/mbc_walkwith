@@ -40,9 +40,8 @@ class SermonDeviceProgress {
     }
   }
 
-  /// Saves [position], or clears it once the sermon is [completed]. Returns
-  /// whether it was saved.
-  Future<bool> savePosition({
+  /// Saves [position], or clears it once the sermon is [completed].
+  Future<void> savePosition({
     required String sermonId,
     required Duration position,
     required String accountKey,
@@ -60,9 +59,8 @@ class SermonDeviceProgress {
     });
   }
 
-  /// Keeps server progress that is newer than this device's. Returns whether
-  /// it was saved.
-  Future<bool> applyRemote(
+  /// Keeps server progress that is newer than this device's.
+  Future<void> applyRemote(
     SermonRemoteProgress progress, {
     required String accountKey,
   }) {
@@ -75,8 +73,8 @@ class SermonDeviceProgress {
   Future<void> saveRecentPlayedSermonId(
     String sermonId, {
     required String accountKey,
-  }) async {
-    await _save(
+  }) {
+    return _save(
       () => _repository().saveRecentPlayedSermonId(
         sermonId,
         forAccount: accountKey,
@@ -85,23 +83,21 @@ class SermonDeviceProgress {
     );
   }
 
-  Future<void> saveSpeed(double speed) async {
-    await _save(
+  Future<void> saveSpeed(double speed) {
+    return _save(
       () => _repository().saveSpeed(speed),
       context: 'saving the sermon speed',
     );
   }
 
-  Future<bool> _save(
+  Future<void> _save(
     Future<void> Function() write, {
     String context = 'saving sermon progress locally',
   }) async {
     try {
       await write();
-      return true;
     } catch (error, stack) {
       _errorReporter.report(error, stack, context: context);
-      return false;
     }
   }
 }
