@@ -98,8 +98,11 @@ App 自己生成的类别（后端从不发出）：没有后端错误体时，
   `sourceLayer: surface`，`details` 带字段错误。
 - 服务端加载或构造的数据用普通 `schema.parse` 检查。失败说明存储数据偏离
   契约，是服务端故障：写入错误日志，返回 `500 internal_error`，`details` 为空。
-- 5xx 的 `message` 一律是 `Internal server error.`；`code`、`category` 保留，
-  内部细节只进服务端日志。
+- 5xx 的 `message` 一律是 `Internal server error.`，`details` 一律为空；
+  `code`、`category`、`retryable` 保留。`AppError` 的 `details`（例如 provider
+  或存储 driver 的原始错误文本）只随错误日志写入（`error-handler.ts`）。
+  5xx 的 `evidence` 只带 `requestId` 和结构化诊断 id（`provider`、`sermonId`
+  等），不放 provider 的原始错误文本。
 
 ## 4. Surface Rule
 

@@ -223,7 +223,8 @@ Rules:
   `validation_failed` carries the request's field errors there. When data the
   server loaded or built fails its own schema, the answer is `500
   internal_error` with empty `details`; the schema error goes to the server
-  log only.
+  log only. Every 5xx answer has empty `details`: an `AppError`'s details,
+  such as a provider's error text, are written to the error log instead.
 - `category` classifies the failure, for example `validation_error`,
   `authentication_required`, `permission_denied`, `not_found`,
   `state_conflict`, `rate_limited`, `external_dependency_failed`,

@@ -51,9 +51,13 @@ function handleError(
     ? error.category
     : errorCategoryForStatus(statusCode);
   const sourceLayer = isAppError(error) ? error.sourceLayer : "unknown";
+  const details = isAppError(error) ? error.details : {};
 
+  // A 5xx answer keeps `code`, `category` and `evidence` (request id and
+  // structured ids), but its message and details, which may hold provider or
+  // driver text, only go to the error log.
   if (statusCode >= 500) {
-    request.log.error({ err: error }, "request failed");
+    request.log.error({ err: error, details }, "request failed");
   }
 
   return reply.status(statusCode).send({
@@ -71,7 +75,7 @@ function handleError(
       nextAction: isAppError(error)
         ? error.nextAction
         : nextActionForStatus(statusCode),
-      details: isAppError(error) ? error.details : {}
+      details: statusCode >= 500 ? {} : details
     },
     requestId
   } satisfies ApiErrorEnvelope);

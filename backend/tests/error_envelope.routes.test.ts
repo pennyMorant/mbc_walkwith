@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { buildApp } from "../src/app.js";
 import { InMemorySermonRepository } from "../src/modules/sermons/in-memory-sermon.repository.js";
+import { appError } from "../src/shared/http/app-error.js";
 import { testConfig } from "./route_test_harness.js";
 
 type JsonResponse = { json(): unknown };
@@ -29,6 +30,7 @@ type ErrorLogLine = {
   level: number;
   reqId?: string;
   err?: { type?: string };
+  details?: Record<string, unknown>;
 };
 
 function errorLogLines(lines: string[], requestId: string) {
@@ -135,6 +137,48 @@ describe("backend error envelope", () => {
     const logged = errorLogLines(lines, "server-data-drift");
     expect(logged).toHaveLength(1);
     expect(logged[0]?.err?.type).toBe("ZodError");
+    await app.close();
+  });
+
+  it("keeps a 5xx AppError's details in the log, not the answer", async () => {
+    vi.spyOn(InMemorySermonRepository.prototype, "discoveryFacets")
+      .mockRejectedValue(
+        appError({
+          code: "object_delete_failed",
+          category: "external_dependency_failed",
+          sourceLayer: "capability",
+          statusCode: 503,
+          message: "Audio object deletion failed.",
+          evidence: { provider: "s3" },
+          details: { message: "AccessDenied: bucket policy rejected key x" }
+        })
+      );
+    const { app, lines } = await buildLoggedApp();
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/v1/sermons/facets",
+      headers: { "x-request-id": "provider-failure" }
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(expectErrorEnvelope(response).error).toEqual({
+      code: "object_delete_failed",
+      category: "external_dependency_failed",
+      sourceLayer: "capability",
+      message: "Internal server error.",
+      recoverable: false,
+      retryable: true,
+      evidence: { requestId: "provider-failure", provider: "s3" },
+      nextAction: "retry",
+      details: {}
+    });
+    expect(response.body).not.toContain("AccessDenied");
+    const logged = errorLogLines(lines, "provider-failure");
+    expect(logged).toHaveLength(1);
+    expect(logged[0]?.details).toEqual({
+      message: "AccessDenied: bucket policy rejected key x"
+    });
     await app.close();
   });
 
