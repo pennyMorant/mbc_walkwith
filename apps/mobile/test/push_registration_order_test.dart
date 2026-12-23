@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,7 +31,7 @@ void main() {
   });
 
   Future<ProviderContainer> containerFor(
-    _SessionNotifier Function() session, {
+    MemberSessionNotifier Function() session, {
     Map<String, Object> preferences = const {},
     _FakePlatformService? platform,
   }) async {
@@ -152,6 +153,44 @@ void main() {
     expect(state.lastError, isNotNull);
   });
 
+  for (final (restoredAs, registeredAs, savedOwner) in [
+    (null, 'guest', 'guest'),
+    (_member, 'member:member-token', 'member:member-1'),
+  ]) {
+    test('a retried restore that settles as ${savedOwner.split(':').first} '
+        'registers the device', () async {
+      var restoreFails = true;
+      final container = await containerFor(
+        () => _RestoringSessionNotifier(() {
+          if (restoreFails) throw StateError('restore failed');
+          return restoredAs;
+        }),
+        preferences: {
+          'push_notification_registration_owner': 'member:member-1',
+          'push_notification_inbox_items_v2': [
+            _storedPush('earlier-push', accountKey: 'member:member-1'),
+          ],
+        },
+      );
+      await controller(container).start(_router());
+      expect(backend.calls, isEmpty);
+
+      // The Mine tab retry, or the App resuming, restores again.
+      restoreFails = false;
+      container.invalidate(memberSessionProvider);
+      await container.read(memberSessionProvider.future);
+      await _settle();
+
+      expect(backend.registeredAs, registeredAs);
+      expect(owner(container), savedOwner);
+      final inbox = container.read(pushNotificationInboxRepositoryProvider);
+      expect(
+        inbox.listItems(accountKey: 'member:member-1'),
+        restoredAs == null ? isEmpty : hasLength(1),
+      );
+    });
+  }
+
   test('a registration that fails after an FCM token refresh lands in '
       'lastError', () async {
     final platform = _FakePlatformService();
@@ -187,6 +226,29 @@ GoRouter _router() {
       GoRoute(path: '/', builder: (context, state) => const SizedBox.shrink()),
     ],
   );
+}
+
+/// Restores asynchronously, as secure storage does, from [_restore] on every
+/// build.
+class _RestoringSessionNotifier extends MemberSessionNotifier {
+  _RestoringSessionNotifier(this._restore);
+
+  final MemberSession? Function() _restore;
+
+  @override
+  Future<MemberSession?> build() async => _restore();
+}
+
+String _storedPush(String id, {required String accountKey}) {
+  return jsonEncode({
+    'id': id,
+    'type': 'life_post_published',
+    'title': 'Members update',
+    'body': 'A synthetic members-only update.',
+    'receivedAt': '2026-07-14T12:00:00.000Z',
+    'data': <String, String>{},
+    'accountKey': accountKey,
+  });
 }
 
 class _SessionNotifier extends ControlledMemberSessionNotifier {

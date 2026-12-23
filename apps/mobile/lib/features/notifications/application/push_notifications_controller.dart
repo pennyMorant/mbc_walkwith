@@ -18,6 +18,7 @@ import '../domain/push_device.dart';
 import 'push_notifications_state.dart';
 import 'push_permission_requests.dart';
 import 'push_registration_queue.dart';
+import 'push_session_change.dart';
 
 export 'push_notifications_state.dart';
 
@@ -67,8 +68,7 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
       previous,
       next,
     ) {
-      if (next.isLoading ||
-          previous?.value?.accessToken == next.value?.accessToken) {
+      if (next.isLoading || keepsSettledSession(previous, next)) {
         return;
       }
       if (!next.hasError) {
