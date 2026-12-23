@@ -731,6 +731,7 @@
   "eventRegistrationSignInBody": "登录后即可报名参加这个活动。",
   "eventRegistrationFull": "报名名额已满。",
   "eventRegistrationClosed": "报名已截止。",
+  "eventRegistrationOfflineUnavailable": "离线时无法查看名额和你的报名状态。请连接网络后再报名或修改。",
   "eventRegistrationUnavailable": "这个活动目前不可报名或不可查看。",
   "eventRegistrationNotFound": "没有找到你的报名记录，请刷新后再试。",
   "eventRegistrationPartySizeInvalid": "请选择更少的参加人数。",

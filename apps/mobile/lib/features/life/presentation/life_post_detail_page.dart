@@ -97,7 +97,7 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
             widget.post.registrationSummary?.myNote) {
       _syncRegistrationFormFromPost(widget.post);
     }
-    final maxPartySize = widget.post.registrationMaxPartySize;
+    final maxPartySize = _partySizeLimit(widget.post);
     if (_registrationPartySize > maxPartySize) {
       _registrationPartySize = maxPartySize;
     }
@@ -315,7 +315,7 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
   void _syncRegistrationFormFromPost(LifePost post) {
     final summary = post.registrationSummary;
     _registrationPartySize = (summary?.myPartySize ?? 1)
-        .clamp(1, post.registrationMaxPartySize)
+        .clamp(1, _partySizeLimit(post))
         .toInt();
     _registrationNoteController.text = summary?.myNote ?? "";
   }
@@ -357,6 +357,11 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
     });
   }
 }
+
+/// The party size the form sends is the one it shows: within the backend's
+/// limit for this member (at least 1, as the form only shows when one fits).
+int _partySizeLimit(LifePost post) =>
+    post.registrationPartySizeLimit < 1 ? 1 : post.registrationPartySizeLimit;
 
 String _markReadKey(LifePost post) {
   return '${post.id}:${post.updatedAt?.toIso8601String() ?? ''}';

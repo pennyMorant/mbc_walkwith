@@ -731,6 +731,7 @@
   "eventRegistrationSignInBody": "Sign in to register for this event.",
   "eventRegistrationFull": "Registration is full.",
   "eventRegistrationClosed": "Registration is closed.",
+  "eventRegistrationOfflineUnavailable": "Spots and your registration are not available offline. Connect to the internet to register or make changes.",
   "eventRegistrationUnavailable": "This event is no longer available.",
   "eventRegistrationNotFound": "Your registration was not found. Refresh and try again.",
   "eventRegistrationPartySizeInvalid": "Choose a smaller party size.",

@@ -93,6 +93,22 @@ App 只缓存后端返回的 canonical 报名摘要。会员专属状态按会�
 不得写入未按账号分区的通用生活内容 SQLite 缓存；未知状态或不一致计数必须作为
 契约错误暴露，不能降级成“未报名”。
 
+后端始终是报名规则的权威。App 只为显示镜像 `LifeEventRegistrationService` 的规则，
+决定显示哪些按钮：规则写在 App domain（`life/domain/life_post.dart` 的
+`LifePost` / `EventRegistrationSummary` getter），widget 只渲染结果：
+
+- 报名和修改：帖子已发布、可见性为 `public` 或 `members`、开启报名，且截止时间
+  未到（后端 `deadline <= now` 即截止；App 只能用设备时钟比较）。
+- 人数上限：不超过帖子的 `registrationMaxPartySize`，也不超过
+  `capacity - registeredCount + 自己的 active 人数`（后端的容量校验）。
+- 修改和取消只对 `confirmed` 报名开放；已签到的报名不能由会友修改或取消。取消
+  不受截止时间限制，但需要帖子允许取消。
+- 没有报名摘要（离线时来自内容缓存的帖子）时，App 不编造名额或报名状态，而是
+  显示“离线时无法查看名额和你的报名状态”，不提供报名操作。
+
+即使 App 显示可操作，后端仍可能拒绝（名额刚被占满、设备时钟偏差）；这时显示后端
+错误并按 `nextAction: refresh` 重新读取。
+
 ## Admin Web Surface Boundary
 
 管理 Web 可以：

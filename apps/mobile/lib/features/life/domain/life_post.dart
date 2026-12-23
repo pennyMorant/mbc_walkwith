@@ -81,6 +81,79 @@ class LifePost {
   final DateTime? updatedAt;
   final bool isRead;
   final DateTime? readAt;
+
+  // Registration rules mirror `LifeEventRegistrationService`
+  // (`backend/src/modules/life/life_event_registration.service.ts`). The
+  // backend stays the authority: these only choose which controls the App
+  // shows, and a request it still refuses shows its error.
+
+  /// The backend takes member registrations, changes and cancellations only
+  /// for a published `public` or `members` post with registration enabled.
+  bool get takesMemberRegistrations =>
+      registrationEnabled &&
+      status == LifePostStatus.published &&
+      (visibility == VisibilityLevel.public ||
+          visibility == VisibilityLevel.members);
+
+  /// Registration closes when its deadline is reached (`deadline <= now`):
+  /// registering and changing a registration stop, cancelling does not. The
+  /// App can only compare with the device clock.
+  bool registrationClosedAt(DateTime now) {
+    final deadline = registrationDeadline;
+    return deadline != null && !now.isBefore(deadline);
+  }
+
+  /// The largest party size the backend accepts for this member's next
+  /// registration or change: at most the post's maximum and the capacity the
+  /// other registrations leave. 0 when not one more person fits, or when there
+  /// is no [registrationSummary] and so the spots are unknown.
+  int get registrationPartySizeLimit {
+    final summary = registrationSummary;
+    if (summary == null) {
+      return 0;
+    }
+    final capacityLeft = summary.capacityLeftForMe;
+    if (capacityLeft == null) {
+      return registrationMaxPartySize;
+    }
+    return capacityLeft.clamp(0, registrationMaxPartySize).toInt();
+  }
+
+  /// No active registration yet (none, cancelled or absent), registration
+  /// open and at least one spot left.
+  bool canRegisterAt(DateTime now) {
+    final summary = registrationSummary;
+    return summary != null &&
+        !summary.isRegistered &&
+        takesMemberRegistrations &&
+        !registrationClosedAt(now) &&
+        registrationPartySizeLimit >= 1;
+  }
+
+  /// Only a `confirmed` registration can be changed by the member, and only
+  /// while registration is open.
+  bool canUpdateRegistrationAt(DateTime now) {
+    final summary = registrationSummary;
+    return summary != null &&
+        summary.isConfirmed &&
+        takesMemberRegistrations &&
+        !registrationClosedAt(now) &&
+        registrationPartySizeLimit >= 1;
+  }
+
+  /// Only a `confirmed` registration can be cancelled, also after the
+  /// deadline, when the post allows cancelling. A checked-in one cannot.
+  bool get canCancelRegistration {
+    final summary = registrationSummary;
+    return summary != null &&
+        summary.isConfirmed &&
+        takesMemberRegistrations &&
+        registrationAllowCancellation;
+  }
+
+  /// Onsite check-in is for a `confirmed` registration; a checked-in one is
+  /// done.
+  bool get canCheckInRegistration => registrationSummary?.isConfirmed ?? false;
 }
 
 class EventRegistrationSummary {
@@ -107,9 +180,28 @@ class EventRegistrationSummary {
   final EventCheckInMethod? myCheckInMethod;
 
   bool get isFull => remainingCount != null && remainingCount! <= 0;
+
+  /// An active registration: it holds spots and blocks registering again.
   bool get isRegistered =>
       myRegistrationStatus == EventRegistrationStatus.confirmed ||
       myRegistrationStatus == EventRegistrationStatus.checkedIn;
   bool get isCheckedIn =>
       myRegistrationStatus == EventRegistrationStatus.checkedIn;
+
+  /// The only status a member may change or cancel themselves.
+  bool get isConfirmed =>
+      myRegistrationStatus == EventRegistrationStatus.confirmed;
+
+  /// Spots the other registrations leave for this member, or null without a
+  /// capacity. The backend checks
+  /// `registeredCount - myPartySize + partySize <= capacity`, where
+  /// [registeredCount] already includes this member's active party.
+  int? get capacityLeftForMe {
+    final total = capacity;
+    if (total == null) {
+      return null;
+    }
+    final mine = isRegistered ? myPartySize ?? 0 : 0;
+    return total - registeredCount + mine;
+  }
 }

@@ -731,6 +731,7 @@
   "eventRegistrationSignInBody": "Inicia sesión para administrar esta inscripción.",
   "eventRegistrationFull": "El evento está lleno.",
   "eventRegistrationClosed": "La inscripción está cerrada.",
+  "eventRegistrationOfflineUnavailable": "Los cupos y tu inscripción no están disponibles sin conexión. Conéctate a internet para inscribirte o hacer cambios.",
   "eventRegistrationUnavailable": "La inscripción no está disponible.",
   "eventRegistrationNotFound": "No se encontró la inscripción.",
   "eventRegistrationPartySizeInvalid": "El tamaño del grupo no es válido.",

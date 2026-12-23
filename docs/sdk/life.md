@@ -59,6 +59,13 @@ Rules:
   group, course and serving actions resolve it when they run (see `auth.md`).
 - Registration state comes from `registrationSummary`.
 - UI should treat `myRegistrationStatus` as the source of truth.
+- Which registration controls show comes from the `LifePost` and
+  `EventRegistrationSummary` getters (`registrationClosedAt`,
+  `registrationPartySizeLimit`, `canRegisterAt`, `canUpdateRegistrationAt`,
+  `canCancelRegistration`, `canCheckInRegistration`), which mirror
+  `LifeEventRegistrationService`; widgets only render them. A post without a
+  `registrationSummary` (an offline cache copy) shows that spots and the
+  member's registration are unavailable offline and offers no action.
 - App domain types post type, status and visibility, registration status and
   check-in method (`errors.md`); unknown values, bad dates, negative counts, or
   inconsistent summaries fail the request. Section classification lives in

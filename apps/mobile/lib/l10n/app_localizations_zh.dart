@@ -1554,6 +1554,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get eventRegistrationClosed => '报名已截止。';
 
   @override
+  String get eventRegistrationOfflineUnavailable =>
+      '离线时无法查看名额和你的报名状态。请连接网络后再报名或修改。';
+
+  @override
   String get eventRegistrationUnavailable => '这个活动目前不可报名或不可查看。';
 
   @override
@@ -3752,6 +3756,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get eventRegistrationClosed => '报名已截止。';
 
   @override
+  String get eventRegistrationOfflineUnavailable =>
+      '离线时无法查看名额和你的报名状态。请连接网络后再报名或修改。';
+
+  @override
   String get eventRegistrationUnavailable => '这个活动目前不可报名或不可查看。';
 
   @override
@@ -5948,6 +5956,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get eventRegistrationClosed => '報名已截止。';
+
+  @override
+  String get eventRegistrationOfflineUnavailable =>
+      '離線時無法查看名額和你的報名狀態。請連接網路後再報名或修改。';
 
   @override
   String get eventRegistrationUnavailable => '這個活動目前不可報名或不可查看。';

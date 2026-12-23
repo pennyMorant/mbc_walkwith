@@ -1708,6 +1708,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventRegistrationClosed => 'Registration is closed.';
 
   @override
+  String get eventRegistrationOfflineUnavailable =>
+      'Spots and your registration are not available offline. Connect to the internet to register or make changes.';
+
+  @override
   String get eventRegistrationUnavailable =>
       'This event is no longer available.';
 

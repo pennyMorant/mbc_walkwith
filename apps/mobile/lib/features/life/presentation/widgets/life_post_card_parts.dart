@@ -99,14 +99,18 @@ String lifePostTypeLabel(AppLocalizations l10n, LifePost post) {
   };
 }
 
+/// The spots the backend reported; an offline copy without a registration
+/// summary only says the post takes registrations.
 String lifePostRegistrationLabel(AppLocalizations l10n, LifePost post) {
   final summary = post.registrationSummary;
-  final registeredCount = summary?.registeredCount ?? 0;
-  final capacity = summary?.capacity ?? post.registrationCapacity;
-  if (capacity == null) {
-    return l10n.eventRegistrationUnlimitedSpots(registeredCount);
+  if (summary == null) {
+    return l10n.eventRegistrationTitle;
   }
-  return l10n.eventRegistrationSpots(registeredCount, capacity);
+  final capacity = summary.capacity;
+  if (capacity == null) {
+    return l10n.eventRegistrationUnlimitedSpots(summary.registeredCount);
+  }
+  return l10n.eventRegistrationSpots(summary.registeredCount, capacity);
 }
 
 bool lifePostHasRegistrationDetails(LifePost post) {

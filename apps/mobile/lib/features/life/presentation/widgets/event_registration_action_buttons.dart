@@ -4,17 +4,18 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_button.dart';
 import 'event_registration_pending_action.dart';
 
+/// The register, change, cancel and check-in buttons. Whether each is
+/// available is decided by the `LifePost` registration rules and passed in.
 class EventRegistrationActionButtons extends StatelessWidget {
   const EventRegistrationActionButtons({
     super.key,
     required this.isSignedIn,
     required this.isRegistered,
-    required this.isCheckedIn,
     required this.pendingAction,
-    required this.canUpdateRegistration,
-    required this.allowCancellation,
-    required this.registrationClosed,
-    required this.registrationFull,
+    required this.canRegister,
+    required this.canUpdate,
+    required this.canCancel,
+    required this.canCheckIn,
     required this.onSignIn,
     required this.onRegister,
     required this.onUpdate,
@@ -24,12 +25,11 @@ class EventRegistrationActionButtons extends StatelessWidget {
 
   final bool isSignedIn;
   final bool isRegistered;
-  final bool isCheckedIn;
   final EventRegistrationPendingAction? pendingAction;
-  final bool canUpdateRegistration;
-  final bool allowCancellation;
-  final bool registrationClosed;
-  final bool registrationFull;
+  final bool canRegister;
+  final bool canUpdate;
+  final bool canCancel;
+  final bool canCheckIn;
   final VoidCallback onSignIn;
   final VoidCallback? onRegister;
   final VoidCallback? onUpdate;
@@ -53,7 +53,6 @@ class EventRegistrationActionButtons extends StatelessWidget {
       );
     }
     if (!isRegistered) {
-      final disabled = isSubmitting || registrationClosed || registrationFull;
       return _ResponsiveRegistrationActions(
         children: [
           AppButton(
@@ -61,14 +60,14 @@ class EventRegistrationActionButtons extends StatelessWidget {
             icon: Icons.how_to_reg_outlined,
             variant: AppButtonVariant.filled,
             loading: pendingAction == EventRegistrationPendingAction.register,
-            onPressed: disabled ? null : onRegister,
+            onPressed: isSubmitting || !canRegister ? null : onRegister,
           ),
         ],
       );
     }
     return _ResponsiveRegistrationActions(
       children: [
-        if (!isCheckedIn)
+        if (canCheckIn)
           AppButton(
             label: l10n.eventCheckInScanAction,
             icon: Icons.qr_code_scanner_outlined,
@@ -80,14 +79,14 @@ class EventRegistrationActionButtons extends StatelessWidget {
           icon: Icons.save_outlined,
           variant: AppButtonVariant.filled,
           loading: pendingAction == EventRegistrationPendingAction.update,
-          onPressed: isSubmitting || !canUpdateRegistration ? null : onUpdate,
+          onPressed: isSubmitting || !canUpdate ? null : onUpdate,
         ),
         AppButton(
           label: l10n.eventRegistrationCancelAction,
           icon: Icons.event_busy_outlined,
           variant: AppButtonVariant.tonal,
           loading: pendingAction == EventRegistrationPendingAction.cancel,
-          onPressed: isSubmitting || !allowCancellation ? null : onCancel,
+          onPressed: isSubmitting || !canCancel ? null : onCancel,
         ),
       ],
     );

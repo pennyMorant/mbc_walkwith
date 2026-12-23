@@ -106,7 +106,7 @@ App 内可拥有的 source of truth：
 后端拥有的 source of truth，App 只能读取或请求变更：
 
 - 会员身份和权限。
-- 活动报名、取消、候补、签到。
+- 活动报名、取消、签到。
 - 奉献交易、退款、争议、费用、payout、对账。
 - 年度证明生成状态和下载授权。
 - 讲道、生活内容、代祷的审核和发布状态。
@@ -175,8 +175,14 @@ App 负责展示：
 - 是否需要登录。
 - 是否重复报名。
 - 是否还有名额。
-- 是否进入候补。
-- 是否允许取消或签到。
+- 是否允许修改、取消或签到。
+
+v1 没有候补（waitlist）：名额满时后端拒绝报名。
+
+App 只为显示镜像这些规则（`life/domain/life_post.dart` 的报名 getter），决定显示
+哪些按钮；widget 不自己计算截止、名额或可否取消。没有报名摘要时（离线内容缓存）
+显示“离线时无法查看报名状态”，不编造名额。详见
+[../features/event_registration.md](../features/event_registration.md)。
 
 报名链路：
 
@@ -186,7 +192,7 @@ tap register
 -> backend validates member/event/capacity/rules
 -> backend writes registration state
 -> App refreshes canonical event detail
--> UI shows confirmed/waitlisted/closed/error
+-> UI shows confirmed/full/closed/error
 ```
 
 ## 7. Prayer

@@ -3058,6 +3058,12 @@ abstract class AppLocalizations {
   /// **'报名已截止。'**
   String get eventRegistrationClosed;
 
+  /// No description provided for @eventRegistrationOfflineUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线时无法查看名额和你的报名状态。请连接网络后再报名或修改。'**
+  String get eventRegistrationOfflineUnavailable;
+
   /// No description provided for @eventRegistrationUnavailable.
   ///
   /// In zh, this message translates to:
