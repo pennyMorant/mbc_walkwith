@@ -178,6 +178,14 @@ class FakeLifeRepository extends LifeRepository {
   }) async => posts.where((post) => post.id == postId).firstOrNull;
 
   @override
+  Future<LifePost?> getLatestBulletin({
+    MemberSession? session,
+    required LifePostListRequest request,
+  }) async => selectLatestLifeBulletin(
+    await getLifePosts(session: session, request: request),
+  );
+
+  @override
   Future<LifePost> markLifePostRead(String postId, MemberSession session) =>
       _fail();
 

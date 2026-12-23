@@ -82,7 +82,6 @@ class LifePostActions {
   /// Drops cached Life post lists, the latest bulletin and, when given, one
   /// post's detail so every surface reloads the server-owned state.
   void refreshProjections({String? postId}) {
-    _ref.invalidate(lifePostsProvider);
     _ref.invalidate(lifePostListProvider);
     _ref.invalidate(latestLifeBulletinProvider);
     if (postId != null) {

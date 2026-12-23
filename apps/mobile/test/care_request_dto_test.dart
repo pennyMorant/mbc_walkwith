@@ -34,6 +34,87 @@ void main() {
     expectRejectsInvalidWireValues((value) => _care({'privacyLevel': value}));
   });
 
+  test('maps care requests without exposing admin-only fields', () {
+    final request = CareRequestDto.fromJson({
+      'id': 'care-1',
+      'userId': 'member-1',
+      'memberDisplayName': 'Grace Member',
+      'memberEmail': 'grace@example.com',
+      'title': 'Pastoral care',
+      'body': 'Please call me this week.',
+      'status': 'assigned',
+      'privacyLevel': 'pastoral_only',
+      'assigneeName': 'Pastor Lee',
+      'nextFollowUpAt': '2026-07-10T18:00:00.000Z',
+      'createdAt': '2026-06-20T18:00:00.000Z',
+      'updatedAt': '2026-06-21T18:00:00.000Z',
+      'internalNote': 'Admin-only note',
+      'followUps': [
+        {'note': 'Admin-only follow-up'},
+      ],
+    }).toDomain();
+
+    expect(request.id, 'care-1');
+    expect(request.status, CareRequestStatus.assigned);
+    expect(request.assigneeName, 'Pastor Lee');
+    expect(
+      () => (request as dynamic).internalNote,
+      throwsA(isA<NoSuchMethodError>()),
+    );
+    expect(
+      () => (request as dynamic).followUps,
+      throwsA(isA<NoSuchMethodError>()),
+    );
+  });
+
+  test('rejects malformed care response envelopes and items', () {
+    expect(
+      () => readCareRequestItems(const {}),
+      throwsA(isA<FormatException>()),
+    );
+    expect(
+      () => readCareRequestItems({
+        'data': {
+          'items': ['not-an-object'],
+        },
+      }),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
+  test('rejects unsupported care state and malformed timestamps', () {
+    final valid = <String, Object?>{
+      'id': 'care-1',
+      'userId': 'member-1',
+      'memberDisplayName': 'Grace Member',
+      'memberEmail': 'grace@example.com',
+      'title': 'Pastoral care',
+      'body': 'Please call me this week.',
+      'status': 'submitted',
+      'privacyLevel': 'pastoral_only',
+      'assigneeName': '',
+      'nextFollowUpAt': null,
+      'createdAt': '2026-06-20T18:00:00.000Z',
+      'updatedAt': '2026-06-21T18:00:00.000Z',
+    };
+
+    expect(
+      () => CareRequestDto.fromJson({...valid, 'status': 'unknown'}),
+      throwsA(isA<FormatException>()),
+    );
+    expect(
+      () => CareRequestDto.fromJson({...valid, 'createdAt': 'not-a-date'}),
+      throwsA(isA<FormatException>()),
+    );
+    expect(
+      () => CareRequestDto.fromJson({
+        ...valid,
+        'updatedAt': '2026-06-19T18:00:00.000Z',
+      }),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
   test('a request is active until it is resolved or archived', () {
     const active = {
       CareRequestStatus.submitted: true,

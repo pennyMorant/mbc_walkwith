@@ -81,7 +81,7 @@ class _RegistrationHarness extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.watch(lifePostsProvider);
+    ref.watch(lifePostListProvider(const LifePostListRequest()));
     return Scaffold(
       body: Center(
         child: FilledButton(
@@ -131,7 +131,7 @@ class _ProjectionHarness extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.watch(lifePostsProvider);
+    ref.watch(lifePostListProvider(const LifePostListRequest()));
     ref.watch(lifePostListProvider(request));
     ref.watch(latestLifeBulletinProvider(request));
     ref.watch(lifePostByIdProvider(_post.id));

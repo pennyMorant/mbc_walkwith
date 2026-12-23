@@ -79,7 +79,8 @@ App 可以：
 - 展示自己的报名状态。
 - 提交报名 intent。
 - 提交取消 intent。
-- 提交自助签到 intent。
+- 提交自助签到 intent（repository 已提供 `checkInEventRegistration`；当前页面只用现场
+  二维码签到，见 `docs/sdk/life.md`）。
 - 展示后端返回的错误和下一步。
 
 App 不可以：

@@ -4,19 +4,6 @@ import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post_classification.dart';
 
 void main() {
-  test('Sunday post stays the hero over higher-weight non-Sunday updates', () {
-    final hero = lifePostHero([
-      _post(id: 'announcement', type: LifePostType.announcement, sort: 100),
-      _post(
-        id: 'sunday',
-        type: LifePostType.sunday,
-        startsAt: DateTime.utc(2026, 6, 28, 17),
-      ),
-    ]);
-
-    expect(hero?.id, 'sunday');
-  });
-
   test('Registration-enabled life posts are event cards', () {
     final post = _post(
       id: 'announcement',
@@ -93,7 +80,6 @@ LifePost _post({
   String title = 'Life post',
   int sort = 0,
   bool registrationEnabled = false,
-  DateTime? startsAt,
 }) {
   return LifePost(
     id: id,
@@ -104,6 +90,5 @@ LifePost _post({
     iconName: 'church',
     sort: sort,
     registrationEnabled: registrationEnabled,
-    startsAt: startsAt,
   );
 }

@@ -6,14 +6,12 @@ import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
-import 'package:mbc_walkwith/features/life/data/dto/care_request_dto.dart';
 import 'package:mbc_walkwith/features/life/data/dto/life_post_dto.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/data/local/life_local_data_source.dart';
 import 'package:mbc_walkwith/features/life/data/remote/api_life_remote_data_source.dart';
 import 'package:mbc_walkwith/features/life/data/remote/life_remote_data_source.dart';
 import 'package:mbc_walkwith/features/life/data/remote/mock_life_remote_data_source.dart';
-import 'package:mbc_walkwith/features/life/domain/care_request.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post_list_request.dart';
 
@@ -25,98 +23,28 @@ void main() {
   test(
     'returns an empty life post list when the backend returns no posts',
     () async {
-      final repository = RemoteLifeRepository(
+      final database = AppDatabase(openTestDatabaseConnection());
+      addTearDown(database.close);
+      final localDataSource = LifeLocalDataSource(database: database);
+      await localDataSource.replaceLifePosts([_cachedLifePostDto]);
+      final repository = CachedLifeRepository(
         remoteDataSource: _EmptyLifeRemoteDataSource(),
+        localDataSource: localDataSource,
+        errorReporter: LocalAppErrorReporter(logToConsole: false),
       );
 
+      // The backend's empty answer wins over older cached posts.
       await expectLater(repository.getLifePosts(), completion(isEmpty));
     },
   );
 
-  test('maps care requests without exposing admin-only fields', () {
-    final request = CareRequestDto.fromJson({
-      'id': 'care-1',
-      'userId': 'member-1',
-      'memberDisplayName': 'Grace Member',
-      'memberEmail': 'grace@example.com',
-      'title': 'Pastoral care',
-      'body': 'Please call me this week.',
-      'status': 'assigned',
-      'privacyLevel': 'pastoral_only',
-      'assigneeName': 'Pastor Lee',
-      'nextFollowUpAt': '2026-07-10T18:00:00.000Z',
-      'createdAt': '2026-06-20T18:00:00.000Z',
-      'updatedAt': '2026-06-21T18:00:00.000Z',
-      'internalNote': 'Admin-only note',
-      'followUps': [
-        {'note': 'Admin-only follow-up'},
-      ],
-    }).toDomain();
-
-    expect(request.id, 'care-1');
-    expect(request.status, CareRequestStatus.assigned);
-    expect(request.assigneeName, 'Pastor Lee');
-    expect(
-      () => (request as dynamic).internalNote,
-      throwsA(isA<NoSuchMethodError>()),
-    );
-    expect(
-      () => (request as dynamic).followUps,
-      throwsA(isA<NoSuchMethodError>()),
-    );
-  });
-
-  test('rejects malformed care response envelopes and items', () {
-    expect(
-      () => readCareRequestItems(const {}),
-      throwsA(isA<FormatException>()),
-    );
-    expect(
-      () => readCareRequestItems({
-        'data': {
-          'items': ['not-an-object'],
-        },
-      }),
-      throwsA(isA<FormatException>()),
-    );
-  });
-
-  test('rejects unsupported care state and malformed timestamps', () {
-    final valid = <String, Object?>{
-      'id': 'care-1',
-      'userId': 'member-1',
-      'memberDisplayName': 'Grace Member',
-      'memberEmail': 'grace@example.com',
-      'title': 'Pastoral care',
-      'body': 'Please call me this week.',
-      'status': 'submitted',
-      'privacyLevel': 'pastoral_only',
-      'assigneeName': '',
-      'nextFollowUpAt': null,
-      'createdAt': '2026-06-20T18:00:00.000Z',
-      'updatedAt': '2026-06-21T18:00:00.000Z',
-    };
-
-    expect(
-      () => CareRequestDto.fromJson({...valid, 'status': 'unknown'}),
-      throwsA(isA<FormatException>()),
-    );
-    expect(
-      () => CareRequestDto.fromJson({...valid, 'createdAt': 'not-a-date'}),
-      throwsA(isA<FormatException>()),
-    );
-    expect(
-      () => CareRequestDto.fromJson({
-        ...valid,
-        'updatedAt': '2026-06-19T18:00:00.000Z',
-      }),
-      throwsA(isA<FormatException>()),
-    );
-  });
-
-  test('surfaces remote life failures instead of using local data', () async {
-    final repository = RemoteLifeRepository(
+  test('surfaces remote life failures when nothing is cached', () async {
+    final database = AppDatabase(openTestDatabaseConnection());
+    addTearDown(database.close);
+    final repository = CachedLifeRepository(
       remoteDataSource: _FailingLifeRemoteDataSource(),
+      localDataSource: LifeLocalDataSource(database: database),
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
     );
 
     await expectLater(repository.getLifePosts(), throwsA(isA<StateError>()));

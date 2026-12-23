@@ -15,10 +15,7 @@ abstract class LifeRepository {
   Future<LifePost?> getLatestBulletin({
     MemberSession? session,
     required LifePostListRequest request,
-  }) async {
-    final posts = await getLifePosts(session: session, request: request);
-    return selectLatestLifeBulletin(posts);
-  }
+  });
 
   Future<LifePost> markLifePostRead(String postId, MemberSession session);
 

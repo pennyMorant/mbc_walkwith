@@ -246,6 +246,14 @@ class _RefreshAwareLifeRepository extends LifeRepository {
   }
 
   @override
+  Future<LifePost?> getLatestBulletin({
+    MemberSession? session,
+    required LifePostListRequest request,
+  }) async => selectLatestLifeBulletin(
+    await getLifePosts(session: session, request: request),
+  );
+
+  @override
   Future<LifePost> markLifePostRead(String postId, MemberSession session) {
     throw UnimplementedError();
   }

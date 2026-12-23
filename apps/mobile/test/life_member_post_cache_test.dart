@@ -124,6 +124,12 @@ class _Remote extends LifeRemoteDataSource {
   }) => _answer(serverPost);
 
   @override
+  Future<LifePostDto?> fetchLatestBulletin({
+    String? accessToken,
+    required LifePostListRequest request,
+  }) => _answer(null);
+
+  @override
   Future<LifePostDto> markLifePostRead(String postId, String accessToken) =>
       _answer(serverPost);
 

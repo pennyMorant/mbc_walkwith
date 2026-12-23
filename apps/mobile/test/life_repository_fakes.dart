@@ -33,6 +33,14 @@ class _EmptyLifeRemoteDataSource extends LifeRemoteDataSource {
   }
 
   @override
+  Future<LifePostDto?> fetchLatestBulletin({
+    String? accessToken,
+    required LifePostListRequest request,
+  }) async {
+    return null;
+  }
+
+  @override
   Future<LifePostDto> markLifePostRead(String postId, String accessToken) {
     throw StateError('life post not found');
   }
@@ -100,6 +108,14 @@ class _FailingLifeRemoteDataSource extends LifeRemoteDataSource {
   Future<LifePostDto?> fetchLifePostById(
     String postId, {
     String? accessToken,
+  }) async {
+    throw readError ?? StateError('backend unavailable');
+  }
+
+  @override
+  Future<LifePostDto?> fetchLatestBulletin({
+    String? accessToken,
+    required LifePostListRequest request,
   }) async {
     throw readError ?? StateError('backend unavailable');
   }
@@ -212,6 +228,14 @@ class _NotFoundLifeRemoteDataSource extends LifeRemoteDataSource {
   }
 
   @override
+  Future<LifePostDto?> fetchLatestBulletin({
+    String? accessToken,
+    required LifePostListRequest request,
+  }) async {
+    return null;
+  }
+
+  @override
   Future<LifePostDto> markLifePostRead(String postId, String accessToken) {
     throw StateError('life post not found');
   }
@@ -280,6 +304,14 @@ class _StaticLifeRemoteDataSource extends LifeRemoteDataSource {
     String? accessToken,
   }) async {
     return posts.where((post) => post.id == postId).firstOrNull;
+  }
+
+  @override
+  Future<LifePostDto?> fetchLatestBulletin({
+    String? accessToken,
+    required LifePostListRequest request,
+  }) async {
+    return posts.where((post) => post.type.isBulletin).firstOrNull;
   }
 
   @override
@@ -368,6 +400,14 @@ class _RecordingLifeRemoteDataSource extends LifeRemoteDataSource {
   }) async {
     _lastDetailAccessToken = accessToken;
     return posts.where((post) => post.id == postId).firstOrNull;
+  }
+
+  @override
+  Future<LifePostDto?> fetchLatestBulletin({
+    String? accessToken,
+    required LifePostListRequest request,
+  }) async {
+    return posts.where((post) => post.type.isBulletin).firstOrNull;
   }
 
   @override

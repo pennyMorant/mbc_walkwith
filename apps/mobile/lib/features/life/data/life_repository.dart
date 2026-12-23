@@ -16,7 +16,6 @@ import 'remote/mock_life_remote_data_source.dart';
 
 export 'cached_life_repository.dart';
 export 'life_repository_contract.dart';
-export 'remote_life_repository.dart';
 
 final lifeRemoteDataSourceProvider = Provider<LifeRemoteDataSource>((ref) {
   final config = ref.watch(appConfigProvider);
@@ -44,11 +43,6 @@ final lifePostListProvider = FutureProvider.autoDispose
       final session = await ref.watch(currentMemberProvider.future);
       return repository.getLifePosts(session: session, request: request);
     });
-
-final lifePostsProvider = FutureProvider<List<LifePost>>((ref) async {
-  final session = await ref.watch(currentMemberProvider.future);
-  return ref.watch(lifeRepositoryProvider).getLifePosts(session: session);
-});
 
 final latestLifeBulletinProvider = FutureProvider.autoDispose
     .family<LifePost?, LifePostListRequest>((ref, request) async {

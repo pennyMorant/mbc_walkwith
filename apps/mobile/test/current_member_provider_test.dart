@@ -45,7 +45,10 @@ void main() {
     container.listen(ministryGroupsProvider, (_, _) {});
     container.listen(coursesProvider, (_, _) {});
     container.listen(myCoursesProvider, (_, _) {});
-    container.listen(lifePostsProvider, (_, _) {});
+    container.listen(
+      lifePostListProvider(const LifePostListRequest()),
+      (_, _) {},
+    );
     container.listen(publishedReadingPlansProvider, (_, _) {});
     container.listen<AsyncValue<List<CareRequest>>>(careRequestsProvider, (
       _,

@@ -12,6 +12,9 @@ This document covers church life content, weekly bulletin cards, event registrat
 - Registration summary DTO:
   `apps/mobile/lib/features/life/data/dto/event_registration_summary_dto.dart`
 - Repository: `apps/mobile/lib/features/life/data/life_repository.dart`
+  (providers) and `cached_life_repository.dart`, the only implementation; when
+  the backend does not answer, lists and details fall back through one helper
+  each, and every registration answer goes through one apply helper.
 - Remote API: `apps/mobile/lib/features/life/data/remote/api_life_remote_data_source.dart`
 - Offline mock API, only when `USE_MOCK_REMOTE_DATA=true`:
   `apps/mobile/lib/features/life/data/remote/mock_life_remote_data_source.dart`
@@ -45,6 +48,8 @@ Mobile repository methods:
 
 - `getLifePosts`
 - `getLifePostById`
+- `getLatestBulletin` (every repository asks the backend's bulletin read; only
+  the mock remote picks one with `selectLatestLifeBulletin`)
 - `markLifePostRead`
 - `registerForEvent`
 - `updateEventRegistration`
@@ -85,7 +90,10 @@ Rules:
   `readAt` on the backend and returns the fresh life post.
 - Onsite check-in is an App scan intent; backend validates the QR payload or
   short code, writes `myCheckedInAt`, and sets `myCheckInMethod` to `onsite_qr`.
-- Direct self check-in routes are not the primary App UI flow for onsite events.
+- Self check-in (`checkInEventRegistration`, `POST .../registration/check-in`,
+  method `member_self`, same window rule) stays in the repository because the
+  feature allows a self check-in intent (`event_registration.md`), but no
+  screen or action calls it yet: onsite events use the QR scan.
 - Checked-in registrations cannot be edited by members.
 - Capacity and deadline enforcement belongs on the backend. A registration
   change or check-in it refuses with `nextAction: refresh` reloads the post's

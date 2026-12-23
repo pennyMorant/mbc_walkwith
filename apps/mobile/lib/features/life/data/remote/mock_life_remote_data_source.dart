@@ -2,6 +2,7 @@ import '../../../../shared/utils/date_period.dart';
 import '../../domain/life_post.dart';
 import '../../domain/life_post_list_request.dart';
 import '../dto/life_post_dto.dart';
+import '../life_repository_contract.dart';
 import '../mock_life_data.dart' as mock;
 import 'life_remote_data_source.dart';
 
@@ -28,6 +29,21 @@ class MockLifeRemoteDataSource extends LifeRemoteDataSource {
           ),
         )
         .toList();
+  }
+
+  /// Picks the bulletin with the App's own rule ([selectLatestLifeBulletin]);
+  /// the real backend answers this from its own endpoint.
+  @override
+  Future<LifePostDto?> fetchLatestBulletin({
+    String? accessToken,
+    required LifePostListRequest request,
+  }) async {
+    final posts = await fetchLifePosts(
+      accessToken: accessToken,
+      request: request,
+    );
+    final latest = selectLatestLifeBulletin(posts.map((p) => p.toDomain()));
+    return posts.where((post) => post.id == latest?.id).firstOrNull;
   }
 
   @override
