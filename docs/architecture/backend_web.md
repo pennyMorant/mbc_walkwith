@@ -99,6 +99,7 @@ route/handler
 - Stripe webhook processed state：奉献交易最终状态和 provider 事件。
 - Jobs table：历史任务诊断和旧记录查询。
 - Audit log：敏感后台动作记录。
+- Rate limit buckets：所有限流计数的唯一来源，存于 Postgres，跨进程、跨主机共享；只存 key 的哈希，不存邮箱、IP 或安装 ID。
 
 不允许让 App、管理 Web、临时 JSON 文件或第三方 redirect success page 成为最终业务真相。
 

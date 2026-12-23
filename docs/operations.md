@@ -184,9 +184,12 @@ systemd units, host PostgreSQL, or host Nginx configuration.
 
 ## Rate Limit Env
 
-All limits are in-process fixed windows. They use the client IP that Fastify
-resolves through `TRUST_PROXY`; without the proxy allowlist every request
-behind Nginx shares one IP and one bucket.
+All limits are fixed windows stored in the Postgres `rate_limit_buckets` table,
+so they hold across API restarts, multiple processes, and multiple hosts that
+share one database. Each limited request costs one small upsert. Mock-data mode
+(`USE_MOCK_DATA=true`) has no database and keeps counters in process memory.
+Limits use the client IP that Fastify resolves through `TRUST_PROXY`; without
+the proxy allowlist every request behind Nginx shares one IP and one bucket.
 
 ```sh
 MEMBER_AUTH_RATE_LIMIT_WINDOW_MS=60000
@@ -214,7 +217,11 @@ ANONYMOUS_WRITE_RATE_LIMIT_PER_IP=120
   progress about every 15 seconds, so the default allows roughly 30 concurrent
   anonymous listeners per IP.
 - Signed-in member requests are not limited by the anonymous write limiter.
+- AI requests use `AI_RATE_LIMIT_WINDOW_MS`, `AI_ADMIN_RATE_LIMIT_PER_WINDOW`,
+  and `AI_MEMBER_RATE_LIMIT_PER_WINDOW` on the same shared store.
 - Set a limit or window to `0` to disable that limiter.
+- If Postgres is unavailable, limited endpoints fail with a server error rather
+  than silently skipping the limit.
 
 ## Media Storage Env
 

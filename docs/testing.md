@@ -50,6 +50,16 @@ Workflow/integration tests:
 - Admin publishing flow.
 - Giving statement generation.
 
+Postgres integration tests run only when `TEST_DATABASE_URL` is set. Vitest
+`globalSetup` (`backend/tests/postgres_global_setup.ts`) migrates that database
+once before any file starts; parallel per-file migrations of a fresh database
+race on extension and table creation. Use a disposable database.
+
+```sh
+cd backend
+TEST_DATABASE_URL=postgres://user@localhost:5432/mbc_walkwith_test bun run test
+```
+
 Integration tests:
 
 - Local sermon package import.

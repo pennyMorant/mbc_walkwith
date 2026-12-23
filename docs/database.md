@@ -215,6 +215,21 @@ data_exports
 audit_logs
 ```
 
+Rate limiting adds:
+
+```text
+rate_limit_buckets
+```
+
+`rate_limit_buckets` holds the fixed-window counters for every backend rate
+limiter (admin auth, member auth, anonymous App writes, AI). It is shared by all
+API processes, so a limit holds across restarts, multiple processes, and
+multiple hosts. `key_hash` is a SHA-256 of the namespaced limiter key; emails,
+IPs, and installation ids are never stored. One atomic upsert starts an expired
+window or increments the active one, capping `count` at `limit + 1`. Expired
+rows are deleted by the API at most once per minute per process. The table is
+operational state, not business history: losing it only resets current windows.
+
 Reading-plan persistence adds:
 
 ```text
@@ -388,6 +403,7 @@ notification_delivery_tasks(status, next_attempt_at)
 notification_delivery_tasks(audience)
 analytics_snapshots(metric_scope, generated_at)
 audit_logs(actor_user_id, created_at)
+rate_limit_buckets(reset_at)
 ```
 
 ## 9. Stage Two Schema Rules
