@@ -90,6 +90,11 @@ This document covers sermon listing, details, audio playback, transcripts, progr
   (`account_key`; the recent sermon under `sermon_recent_played_id:<account>`)
   so a different person signing in on the device does not resume or see
   someone else's listening.
+- Playback belongs to the account that started it. When the account changes
+  mid-playback, the player session pauses, saves the position to the previous
+  account (`savePosition(forAccount:)`) and unloads the source. That position
+  is not reported to the backend, because the previous token may already be
+  revoked.
 - Progress is saved locally with an update timestamp and synchronized through
   `GET/POST /sermons/:sermonId/progress`. The App sends both the valid member
   token when available and its installation `X-External-User-Id`; the backend

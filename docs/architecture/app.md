@@ -70,13 +70,14 @@ Feature actions（`features/<feature>/application/*_actions.dart`）：
 - 控制器在 dispose 时仍可能保存最后状态（播放位置、滚动位置）。这条保存路径不能经过 `ref`：provider 在创建时取得 repository 并跟随替换，页面在 `initState` 里取得 repository。
 - 需要平台目录或插件实例的 data 对象（`SharedPreferences`、媒体会话、讲道音频缓存）在 `main.dart` 启动时创建并通过 override 注入，provider 没有默认实现，不在首次读取时才调用插件。
 - 阅读器偏好（学习辅助开关、朗读语速、每章滚动位置）由 `ReaderSettingsRepository` 拥有，属于设备，不按账号隔离。
+- 播放归属开始播放的账户。讲道播放中账户切换（登出、换人登录、令牌失效）时，会话先停止播放状态，再暂停引擎，把位置存回原账户，然后卸载音频源，下次播放从新账户自己的位置恢复。
 
 ## 3. App Source Of Truth
 
 App 内可拥有的 source of truth：
 
 - 阅读主题、字体、语言、圣经版本偏好。
-- 最近阅读章节和本地阅读进度、私人笔记、高亮、书签、讲道本地播放位置：按账户分区保存（访客一份，每个会员一份），换人登录后互不可见。
+- 最近阅读章节和本地阅读进度、私人笔记、高亮、书签、讲道本地播放位置和最近播放的讲道：按账户分区保存（访客一份，每个会员一份），换人登录后互不可见。
 - 公共圣经文本的本地数据包或缓存。
 - 圣经 TTS 当前状态：idle、loading、speaking、paused、error。
 - 讲道播放器当前状态：playing、paused、position、speed、buffering。
