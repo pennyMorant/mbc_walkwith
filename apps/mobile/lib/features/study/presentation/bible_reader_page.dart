@@ -2,12 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../app/app_routes.dart';
-import '../../../features/sermons/domain/sermon.dart';
 import '../../../l10n/app_localizations.dart';
-import '../application/reading_plan_actions.dart';
 import '../application/study_annotation_actions.dart';
 import '../application/tts/bible_reader_tts_session.dart';
 import '../application/tts/bible_reader_tts_session_provider.dart';
@@ -18,11 +14,14 @@ import 'bible_book_display.dart';
 import 'bible_chapter_prefetcher.dart';
 import 'bible_reader_app_bar.dart';
 import 'bible_reader_chapter_state.dart';
+import 'bible_reader_navigation.dart';
+import 'bible_reader_plan_day_actions.dart';
 import 'bible_reader_scroll_session.dart';
 import 'bible_reader_sheet_actions.dart';
 import 'widgets/bible_reader_content_view.dart';
 import 'widgets/bible_reader_loading_view.dart';
 import 'widgets/reader_load_error.dart';
+import 'widgets/reading_plan_session_banner.dart';
 
 class BibleReaderPage extends ConsumerStatefulWidget {
   const BibleReaderPage({
@@ -142,16 +141,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
         : l10n.mineReadingPlansTitle;
 
     final planSession = widget.readingPlanSession;
-    final isPlanDayPendingCompleted =
-        planSession != null &&
-        planSession.assignmentId != null &&
-        planSession.assignmentId!.isNotEmpty &&
-        ref
-            .read(readingPlanActionsProvider)
-            .isDayQueued(
-              assignmentId: planSession.assignmentId!,
-              dayId: planSession.dayId,
-            );
+    final isPlanDayPendingCompleted = _planDay.isDayQueued;
     final isPlanDayCompleted =
         _completedPlanDayLocally ||
         (planSession?.isDayCompleted ?? false) ||
@@ -186,7 +176,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       body: Column(
         children: [
           if (isPlanSession)
-            _ReadingPlanSessionBanner(
+            ReadingPlanSessionBanner(
               title: planBannerTitle,
               session: planSession,
               isCompleted: isPlanDayCompleted,
@@ -321,8 +311,9 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
                               includeLexicon:
                                   chapterState.readerAssistSettings.showLexicon,
                             ),
-                        onSermonReferenceSelected: _openSermonReference,
-                        onChapterSelected: _openChapter,
+                        onSermonReferenceSelected:
+                            _navigation.openSermonReference,
+                        onChapterSelected: _navigation.openChapter,
                       );
                     },
                   );
@@ -350,95 +341,40 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
     );
   }
 
-  void _openChapter(int chapter) {
-    context.pushReplacementNamed(
-      AppRouteNames.studyReader,
-      pathParameters: {'bookId': widget.bookId, 'chapter': '$chapter'},
-      queryParameters: {
-        if (!widget.recordReadingProgress) 'source': 'plan',
-        if (!widget.recordReadingProgress &&
-            widget.readingPlanTitle != null &&
-            widget.readingPlanTitle!.isNotEmpty)
-          'planTitle': widget.readingPlanTitle!,
-      },
-      extra: widget.readingPlanSession,
-    );
-  }
-
-  void _openSermonReference(SermonReference reference) {
-    context.pushNamed(
-      AppRouteNames.studyReader,
-      pathParameters: {
-        'bookId': reference.bookId,
-        'chapter': '${reference.chapter}',
-      },
-      queryParameters: {'verseId': reference.verseId},
+  BibleReaderNavigation get _navigation {
+    return BibleReaderNavigation(
+      context: context,
+      bookId: widget.bookId,
+      recordReadingProgress: widget.recordReadingProgress,
+      readingPlanTitle: widget.readingPlanTitle,
+      readingPlanSession: widget.readingPlanSession,
     );
   }
 
   void _openNextPlanReference() {
-    final session = widget.readingPlanSession;
-    final nextRef = session?.nextReference;
-    if (session == null || nextRef == null) {
-      return;
-    }
-    final nextSession = session.copyWith(
-      currentIndex: session.safeIndex + 1,
-      isDayCompleted: _completedPlanDayLocally || session.isDayCompleted,
-    );
-    context.pushReplacementNamed(
-      AppRouteNames.studyReader,
-      pathParameters: {
-        'bookId': nextRef.bookId,
-        'chapter': '${nextRef.chapter}',
-      },
-      queryParameters: {
-        'verse': '${nextRef.startVerse}',
-        'source': 'plan',
-        if (nextSession.planTitle.isNotEmpty)
-          'planTitle': nextSession.planTitle,
-      },
-      extra: nextSession,
+    _navigation.openNextPlanReference(
+      completedPlanDayLocally: _completedPlanDayLocally,
     );
   }
 
-  Future<void> _completePlanDay() async {
-    final session = widget.readingPlanSession;
-    final assignmentId = session?.assignmentId;
-    if (session == null ||
-        assignmentId == null ||
-        assignmentId.isEmpty ||
-        _completingPlanDay) {
-      return;
-    }
-    setState(() => _completingPlanDay = true);
-    final l10n = AppLocalizations.of(context)!;
-    try {
-      final result = await ref
-          .read(readingPlanActionsProvider)
-          .completeDay(assignmentId: assignmentId, dayId: session.dayId);
-      if (mounted) {
+  BibleReaderPlanDayActions get _planDay {
+    return BibleReaderPlanDayActions(
+      context: context,
+      ref: ref,
+      session: widget.readingPlanSession,
+    );
+  }
+
+  Future<void> _completePlanDay() {
+    return _planDay.completeDay(
+      isCompleting: _completingPlanDay,
+      onCompletingChanged: (completing) {
+        setState(() => _completingPlanDay = completing);
+      },
+      onCompleted: () {
         setState(() => _completedPlanDayLocally = true);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              result == ReadingPlanDayCheckin.completed
-                  ? l10n.readingPlanDayCompletedMessage
-                  : l10n.readingPlanCheckinQueuedMessage,
-            ),
-          ),
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.readingPlanActionError)));
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _completingPlanDay = false);
-      }
-    }
+      },
+    );
   }
 
   void _closeReader() {
@@ -453,11 +389,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       return;
     }
 
-    if (context.canPop()) {
-      context.pop();
-      return;
-    }
-    context.goNamed(AppRouteNames.study);
+    _navigation.leaveReader();
   }
 
   void _recordReadingProgress() {
@@ -490,159 +422,5 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       unawaited(_scrollSession.bringVerseIntoView(verseId));
     }
     setState(() {});
-  }
-}
-
-class _ReadingPlanSessionBanner extends StatelessWidget {
-  const _ReadingPlanSessionBanner({
-    required this.title,
-    required this.onBackToPlan,
-    this.session,
-    this.isCompleted = false,
-    this.isCompleting = false,
-    this.onNextReference,
-    this.onCompleteDay,
-  });
-
-  final String title;
-  final VoidCallback onBackToPlan;
-  final ReadingPlanSessionContext? session;
-  final bool isCompleted;
-  final bool isCompleting;
-  final VoidCallback? onNextReference;
-  final VoidCallback? onCompleteDay;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final currentSession = session;
-    final subtitle = currentSession != null && currentSession.hasReferences
-        ? l10n.readingPlanSessionProgressLabel(
-            currentSession.dayNumber,
-            currentSession.safeIndex + 1,
-            currentSession.references.length,
-          )
-        : null;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-      child: Material(
-        color: colorScheme.tertiaryContainer,
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            children: [
-              InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: onBackToPlan,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 2,
-                  ),
-                  child: Icon(
-                    Icons.event_note_outlined,
-                    size: 18,
-                    color: colorScheme.onTertiaryContainer,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: onBackToPlan,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: colorScheme.onTertiaryContainer,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      if (subtitle != null)
-                        Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colorScheme.onTertiaryContainer.withValues(
-                              alpha: 0.82,
-                            ),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (onNextReference != null)
-                FilledButton.tonal(
-                  style: FilledButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                  ),
-                  onPressed: onNextReference,
-                  child: Text(l10n.readingPlanNextPassageAction),
-                )
-              else if (isCompleted)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.check_circle_rounded,
-                      size: 18,
-                      color: colorScheme.primary,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      l10n.readingPlanCompletedBadge,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colorScheme.onTertiaryContainer,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                )
-              else if (onCompleteDay != null)
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                  ),
-                  onPressed: isCompleting ? null : onCompleteDay,
-                  child: isCompleting
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(l10n.readingPlanCompleteTodayAction),
-                )
-              else
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  onPressed: onBackToPlan,
-                  icon: Icon(
-                    Icons.chevron_left_rounded,
-                    size: 18,
-                    color: colorScheme.onTertiaryContainer,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }
