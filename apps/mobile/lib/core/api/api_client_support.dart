@@ -65,9 +65,9 @@ ApiError apiErrorFromDioException(DioException error) {
       nextAction: 'retry',
     );
   }
-  // An answer without the backend's error body: a proxy or gateway page, or
-  // a route this backend does not have. Only a server-side failure may pass
-  // on a second try.
+  // An answer without the backend's error body: a proxy, gateway or captive
+  // portal page, or a web server in front of the API. Only a server-side
+  // failure may pass on a second try.
   final retryable = statusCode == 408 || statusCode == 429 || statusCode >= 500;
   return ApiError(
     message: error.message ?? 'Unexpected response ($statusCode)',
