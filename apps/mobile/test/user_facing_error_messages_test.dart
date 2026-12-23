@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
+import 'package:mbc_walkwith/core/identity/current_member.dart';
 import 'package:mbc_walkwith/features/life/presentation/event_check_in_error_message.dart';
 import 'package:mbc_walkwith/features/life/presentation/event_registration_error_message.dart';
 import 'package:mbc_walkwith/l10n/app_localizations_en.dart';
@@ -30,6 +31,19 @@ void main() {
       ),
       l10n.eventCheckInQrInvalid,
     );
+  });
+
+  test('event check-in asks to sign in with the check-in copy', () {
+    for (final error in [
+      const MemberSignInRequired(),
+      const ApiError(message: 'Sign in', code: 'authentication_required'),
+      const ApiError(message: 'Sign in', code: 'auth_required'),
+    ]) {
+      expect(
+        eventCheckInErrorMessage(l10n, error),
+        l10n.eventCheckInScanSignInRequired,
+      );
+    }
   });
 
   test('unknown event API errors do not expose backend messages', () {
