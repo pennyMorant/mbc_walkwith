@@ -1,4 +1,5 @@
 import '../../domain/sermon.dart';
+import 'sermon_json_reader.dart';
 
 const _sermonStatuses = {
   'draft',
@@ -47,20 +48,21 @@ class SermonDto {
   factory SermonDto.fromJson(Map<String, Object?> json, {String? apiBaseUrl}) {
     _validatePublicSermonMetadata(json);
     return SermonDto(
-      id: _readString(json, 'id', allowEmpty: false),
-      title: _readString(json, 'title'),
-      speaker: _readString(json, 'speaker'),
-      date: _readDate(json, 'sermonDate'),
-      series: _readNullableString(json, 'series') ?? '',
+      id: readSermonString(json, 'id', allowEmpty: false),
+      title: readSermonString(json, 'title'),
+      speaker: readSermonString(json, 'speaker'),
+      date: readSermonDate(json, 'sermonDate'),
+      series: readSermonNullableString(json, 'series') ?? '',
       topics: _stringListFromJson(json['topics']),
-      primaryReference: _readNullableString(json, 'primaryReference') ?? '',
-      durationSeconds: _readNonNegativeInt(json, 'durationSeconds'),
-      summary: _readNullableString(json, 'summary') ?? '',
-      outline: _readObjectList(
+      primaryReference:
+          readSermonNullableString(json, 'primaryReference') ?? '',
+      durationSeconds: readSermonNonNegativeInt(json, 'durationSeconds'),
+      summary: readSermonNullableString(json, 'summary') ?? '',
+      outline: readSermonObjectList(
         json,
         'outline',
       ).map(SermonOutlineItemDto.fromJson).toList(),
-      references: _readObjectList(
+      references: readSermonObjectList(
         json,
         'references',
       ).map(SermonReferenceDto.fromJson).toList(),
@@ -69,7 +71,7 @@ class SermonDto {
         _readAudio(json['audio']),
         apiBaseUrl: apiBaseUrl,
       ),
-      thumbnailUrl: _absoluteUrlFromJson(
+      thumbnailUrl: sermonAbsoluteUrl(
         json['thumbnailUrl'],
         apiBaseUrl: apiBaseUrl,
       ),
@@ -125,14 +127,14 @@ class SermonTranscriptDto {
     if (value is! Map<String, Object?>) {
       throw const FormatException('Sermon transcript must be an object.');
     }
-    final text = _readString(value, 'text');
+    final text = readSermonString(value, 'text');
     if (text.trim().isEmpty) {
       return null;
     }
     return SermonTranscriptDto(
       text: text,
-      source: _readNullableString(value, 'source'),
-      updatedAt: _readNullableString(value, 'updatedAt'),
+      source: readSermonNullableString(value, 'source'),
+      updatedAt: readSermonNullableString(value, 'updatedAt'),
     );
   }
 
@@ -154,9 +156,9 @@ class SermonOutlineItemDto {
 
   factory SermonOutlineItemDto.fromJson(Map<String, Object?> json) {
     return SermonOutlineItemDto(
-      title: _readString(json, 'title', allowEmpty: false),
-      startSeconds: _readNonNegativeInt(json, 'startSeconds'),
-      summary: _readString(json, 'summary'),
+      title: readSermonString(json, 'title', allowEmpty: false),
+      startSeconds: readSermonNonNegativeInt(json, 'startSeconds'),
+      summary: readSermonString(json, 'summary'),
     );
   }
 
@@ -184,10 +186,10 @@ class SermonReferenceDto {
 
   factory SermonReferenceDto.fromJson(Map<String, Object?> json) {
     return SermonReferenceDto(
-      reference: _readString(json, 'reference', allowEmpty: false),
-      verseId: _readString(json, 'verseId', allowEmpty: false),
-      note: _readString(json, 'note'),
-      startSeconds: _readNullableNonNegativeInt(json, 'startSeconds'),
+      reference: readSermonString(json, 'reference', allowEmpty: false),
+      verseId: readSermonString(json, 'verseId', allowEmpty: false),
+      note: readSermonString(json, 'note'),
+      startSeconds: readSermonNullableNonNegativeInt(json, 'startSeconds'),
     );
   }
 
@@ -200,17 +202,17 @@ String? _audioUrlFromJson(Map<String, Object?> value, {String? apiBaseUrl}) {
   if (value['status'] != 'ready') {
     return null;
   }
-  final url = _readNullableString(value, 'url');
-  return _absoluteUrlFromJson(url, apiBaseUrl: apiBaseUrl);
+  final url = readSermonNullableString(value, 'url');
+  return sermonAbsoluteUrl(url, apiBaseUrl: apiBaseUrl);
 }
 
 void _validatePublicSermonMetadata(Map<String, Object?> json) {
-  _readEnum(json, 'sourceLocale', _contentLocales);
-  _readEnum(json, 'status', _sermonStatuses);
-  _readNullableString(json, 'publishedAt');
-  _readNullableString(json, 'thumbnailUrl');
-  final createdAt = _readDateTime(json, 'createdAt');
-  final updatedAt = _readDateTime(json, 'updatedAt');
+  readSermonEnum(json, 'sourceLocale', _contentLocales);
+  readSermonEnum(json, 'status', _sermonStatuses);
+  readSermonNullableString(json, 'publishedAt');
+  readSermonNullableString(json, 'thumbnailUrl');
+  final createdAt = readSermonDateTime(json, 'createdAt');
+  final updatedAt = readSermonDateTime(json, 'updatedAt');
   if (updatedAt.isBefore(createdAt)) {
     throw const FormatException('Sermon updatedAt must not precede createdAt.');
   }
@@ -220,104 +222,11 @@ Map<String, Object?> _readAudio(Object? value) {
   if (value is! Map<String, Object?>) {
     throw const FormatException('Sermon audio must be an object.');
   }
-  _readEnum(value, 'status', _sermonAudioStatuses);
-  _readNullableString(value, 'url');
-  _readNullableString(value, 'fileName');
-  _readNullableString(value, 'mimeType');
-  _readNonNegativeInt(value, 'sizeBytes');
-  _readNullableString(value, 'uploadedAt');
+  readSermonEnum(value, 'status', _sermonAudioStatuses);
+  readSermonNullableString(value, 'url');
+  readSermonNullableString(value, 'fileName');
+  readSermonNullableString(value, 'mimeType');
+  readSermonNonNegativeInt(value, 'sizeBytes');
+  readSermonNullableString(value, 'uploadedAt');
   return value;
-}
-
-List<Map<String, Object?>> _readObjectList(
-  Map<String, Object?> json,
-  String key,
-) {
-  final value = json[key];
-  if (value is! List<Object?> ||
-      value.any((item) => item is! Map<String, Object?>)) {
-    throw FormatException('Sermon $key must be an object list.');
-  }
-  return value.cast<Map<String, Object?>>();
-}
-
-String _readString(
-  Map<String, Object?> json,
-  String key, {
-  bool allowEmpty = true,
-}) {
-  final value = json[key];
-  if (value is! String || (!allowEmpty && value.trim().isEmpty)) {
-    throw FormatException('Sermon $key must be a string.');
-  }
-  return value;
-}
-
-String? _readNullableString(Map<String, Object?> json, String key) {
-  final value = json[key];
-  if (value == null) return null;
-  if (value is! String) {
-    throw FormatException('Sermon $key must be null or a string.');
-  }
-  return value;
-}
-
-String _readEnum(Map<String, Object?> json, String key, Set<String> values) {
-  final value = _readString(json, key, allowEmpty: false);
-  if (!values.contains(value)) {
-    throw FormatException('Sermon $key is unsupported.');
-  }
-  return value;
-}
-
-int _readNonNegativeInt(Map<String, Object?> json, String key) {
-  final value = json[key];
-  if (value is! int || value < 0) {
-    throw FormatException('Sermon $key must be a non-negative integer.');
-  }
-  return value;
-}
-
-int? _readNullableNonNegativeInt(Map<String, Object?> json, String key) {
-  final value = json[key];
-  if (value == null) return null;
-  return _readNonNegativeInt(json, key);
-}
-
-String _readDate(Map<String, Object?> json, String key) {
-  final value = _readString(json, key, allowEmpty: false);
-  final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(value);
-  final parsed = DateTime.tryParse(value);
-  if (match == null ||
-      parsed == null ||
-      parsed.year != int.parse(match.group(1)!) ||
-      parsed.month != int.parse(match.group(2)!) ||
-      parsed.day != int.parse(match.group(3)!)) {
-    throw FormatException('Sermon $key must be an ISO date.');
-  }
-  return value;
-}
-
-DateTime _readDateTime(Map<String, Object?> json, String key) {
-  final value = _readString(json, key, allowEmpty: false);
-  final parsed = DateTime.tryParse(value);
-  if (parsed == null) {
-    throw FormatException('Sermon $key must be an ISO date-time.');
-  }
-  return parsed;
-}
-
-String? _absoluteUrlFromJson(Object? value, {String? apiBaseUrl}) {
-  if (value is! String || value.isEmpty) {
-    return null;
-  }
-  final uri = Uri.tryParse(value);
-  if (uri == null) {
-    return null;
-  }
-  if (uri.hasScheme) {
-    return value;
-  }
-  final baseUri = apiBaseUrl == null ? null : Uri.tryParse(apiBaseUrl);
-  return baseUri?.resolveUri(uri).toString() ?? value;
 }
