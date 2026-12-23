@@ -13,6 +13,7 @@ Primary files:
 - `apps/mobile/lib/core/identity/current_member.dart`
 - `apps/mobile/lib/core/identity/current_identity.dart`
 - `apps/mobile/lib/core/identity/local_account_key.dart`
+- `apps/mobile/lib/core/identity/session_restore_failure.dart`
 - `apps/mobile/lib/core/identity/external_user_identity_repository.dart`
 - `apps/mobile/lib/features/member_auth/application/member_sign_out_coordinator.dart`
 - `apps/mobile/lib/features/member_auth/presentation/`
@@ -100,6 +101,13 @@ Current user:
   providers that `selectAsync` the session keep the old error until the new
   restore answers. Member-only screens show the restore error and retry by
   invalidating `memberSessionProvider`.
+- The session owner reports a failed restore. Code that reports its own
+  failures and receives that failure through a provider that waits on the
+  session does not report it again: `isFailedSessionRestore(ref, error)`
+  recognizes it, as the `ProviderException` Riverpod rethrows whose
+  innermost `exception` is the error the session holds. The queued reading
+  plan check-in send, which runs on every return to the foreground, skips
+  it this way and keeps reporting its other failures.
 - `localAccountKeyProvider` (`'guest'` or `'member:<id>'`) partitions local
   data. A read in the same synchronous turn as a sign-in or sign-out still
   sees the previous key, as `currentMemberProvider` does; code that reacts
@@ -109,8 +117,8 @@ Current user:
   `settledAccountKey(...)`, which is null while the key is loading or
   failed, so they never show or act on the previous account's local data
   (reading plan queued days and check-in notice, the recent played sermon,
-  the check-in sync that sends once per settled account). Async code awaits
-  `localAccountKeyProvider.future`.
+  the check-in sync that sends once per settled account, Bible TTS verse
+  progress). Async code awaits `localAccountKeyProvider.future`.
 
 Current sign-in flow:
 
