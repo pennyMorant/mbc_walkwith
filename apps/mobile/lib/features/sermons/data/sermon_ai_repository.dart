@@ -4,7 +4,7 @@ import '../../../core/ai/ai_request_contract.dart';
 import '../../../core/ai/member_ai_study_response.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
-import '../../member_auth/data/member_session_repository.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../domain/sermon.dart';
 
 final sermonAiRepositoryProvider = Provider<SermonAiRepository>((ref) {

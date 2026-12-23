@@ -4,16 +4,16 @@ import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/life/data/dto/care_request_dto.dart';
 import 'package:mbc_walkwith/features/life/data/dto/life_post_dto.dart';
-import 'package:mbc_walkwith/features/life/data/local/life_local_data_source.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
+import 'package:mbc_walkwith/features/life/data/local/life_local_data_source.dart';
 import 'package:mbc_walkwith/features/life/data/remote/api_life_remote_data_source.dart';
 import 'package:mbc_walkwith/features/life/data/remote/life_remote_data_source.dart';
 import 'package:mbc_walkwith/features/life/data/remote/mock_life_remote_data_source.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post_list_request.dart';
-import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
 
 import 'test_database.dart';
 

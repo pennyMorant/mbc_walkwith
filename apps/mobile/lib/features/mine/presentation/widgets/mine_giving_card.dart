@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/app_routes.dart';
+import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../member_auth/data/member_session_repository.dart';
 
 class MineGivingCard extends ConsumerWidget {
   const MineGivingCard({super.key});

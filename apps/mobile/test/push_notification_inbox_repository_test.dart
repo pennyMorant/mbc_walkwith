@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
-import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_repository.dart';
 

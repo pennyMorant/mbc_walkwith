@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/ai/member_ai_study_response.dart';
-import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_ai_repository.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/widgets/sermon_ai_question_sheet.dart';

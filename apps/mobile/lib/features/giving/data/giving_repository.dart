@@ -2,11 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
-import '../../member_auth/data/member_session_repository.dart';
+import '../../../core/identity/member_session_repository.dart';
+import '../domain/giving_record.dart';
 import 'dto/giving_checkout_dto.dart';
 import 'dto/giving_fund_dto.dart';
 import 'dto/giving_record_dto.dart';
-import '../domain/giving_record.dart';
 
 final givingRepositoryProvider = Provider<GivingRepository>((ref) {
   final config = ref.watch(appConfigProvider);

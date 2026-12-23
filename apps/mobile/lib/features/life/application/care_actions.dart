@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../member_auth/data/member_session_repository.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../data/care_repository.dart';
 
 final careActionsProvider = Provider<CareActions>((ref) => CareActions(ref));

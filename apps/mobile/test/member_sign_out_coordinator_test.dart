@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/member_auth/application/member_sign_out_coordinator.dart';
-import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
 import 'package:mbc_walkwith/features/notifications/application/push_notifications_controller.dart';
 
 void main() {

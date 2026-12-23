@@ -1,5 +1,5 @@
 import '../../../core/api/api_error.dart';
-import '../../member_auth/data/member_session_repository.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../domain/life_post.dart';
 import '../domain/life_post_list_request.dart';
 import 'dto/life_post_dto.dart';

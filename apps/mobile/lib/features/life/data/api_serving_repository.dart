@@ -1,5 +1,5 @@
 import '../../../core/api/api_client.dart';
-import '../../member_auth/data/member_session_repository.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../domain/serving_assignment.dart';
 import '../domain/serving_availability.dart';
 import '../domain/serving_check_in.dart';

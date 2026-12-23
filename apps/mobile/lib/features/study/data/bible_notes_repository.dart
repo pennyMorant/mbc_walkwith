@@ -2,9 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/identity/external_user_identity_repository.dart';
-import '../../../features/member_auth/data/member_session_repository.dart';
-import 'dto/bible_verse_note_dto.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../domain/bible_note.dart';
+import 'dto/bible_verse_note_dto.dart';
 
 final bibleNotesRepositoryProvider = Provider<BibleNotesRepository>((ref) {
   return ApiBibleNotesRepository(apiClient: ref.watch(apiClientProvider));

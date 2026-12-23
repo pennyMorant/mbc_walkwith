@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/session_store.dart';
-import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
 
 void main() {
   test('restores debug member session when debug bypass is enabled', () async {

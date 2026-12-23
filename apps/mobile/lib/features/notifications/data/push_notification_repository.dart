@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
-import '../../member_auth/data/member_session_repository.dart';
+import '../../../core/identity/member_session_repository.dart';
 import 'push_notification_inbox_repository.dart';
 
 final pushNotificationRepositoryProvider = Provider<PushNotificationRepository>(

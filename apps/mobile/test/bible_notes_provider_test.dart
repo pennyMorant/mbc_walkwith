@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dart';
-import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/study/application/bible_note_actions.dart';
 import 'package:mbc_walkwith/features/study/data/bible_notes_repository.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_note.dart';

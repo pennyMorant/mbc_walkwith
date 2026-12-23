@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/member_auth/data/local_account_key.dart';
-import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
+import 'package:mbc_walkwith/core/identity/local_account_key.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/sermons/application/player/sermon_player_session_provider.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_progress_repository.dart';
 

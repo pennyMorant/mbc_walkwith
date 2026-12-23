@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/app_routes.dart';
+import '../../../../core/identity/member_session_repository.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_chip.dart';
 import '../../../life/domain/course_learning.dart';
 import '../../../life/domain/ministry_group.dart';
 import '../../../life/domain/serving_assignment.dart';
-import '../../../member_auth/data/member_session_repository.dart';
 import '../member_profile_labels.dart';
 import 'member_guest_session_content.dart';
 

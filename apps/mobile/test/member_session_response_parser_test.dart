@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/member_auth/data/member_session_response_parser.dart';
+import 'package:mbc_walkwith/core/identity/member_session_response_parser.dart';
 
 void main() {
   const parser = MemberSessionResponseParser();

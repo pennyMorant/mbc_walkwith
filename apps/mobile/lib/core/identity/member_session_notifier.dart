@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/api/api_client.dart';
+import '../api/api_client.dart';
 import 'member_session_repository.dart';
 
 /// The signed-in member session for the whole App, or `null` for guests.

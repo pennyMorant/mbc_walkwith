@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/filled_text_field.dart';
-import '../data/member_session_repository.dart';
 import 'member_auth_error_message.dart';
 import 'widgets/member_auth_account_row.dart';
 import 'widgets/member_auth_inline_error.dart';

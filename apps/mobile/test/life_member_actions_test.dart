@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/life/application/care_actions.dart';
 import 'package:mbc_walkwith/features/life/application/course_actions.dart';
 import 'package:mbc_walkwith/features/life/application/group_actions.dart';
@@ -17,7 +18,6 @@ import 'package:mbc_walkwith/features/life/domain/prayer_request.dart';
 import 'package:mbc_walkwith/features/life/domain/serving_assignment.dart';
 import 'package:mbc_walkwith/features/life/domain/serving_availability.dart';
 import 'package:mbc_walkwith/features/life/domain/serving_check_in.dart';
-import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
 
 import 'member_session_test_support.dart';
 

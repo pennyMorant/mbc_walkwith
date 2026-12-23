@@ -1,4 +1,4 @@
-import '../../../core/config/app_config.dart';
+import '../config/app_config.dart';
 import 'member_session_models.dart';
 
 /// The fixed member session that the debug auth bypass signs in as, or null

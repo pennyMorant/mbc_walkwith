@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/identity/member_session_repository.dart';
 import '../data/member_federated_auth_service.dart';
-import '../data/member_session_repository.dart';
 
 final memberFederatedAuthCoordinatorProvider =
     Provider<MemberFederatedAuthCoordinator>(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/settings/app_settings.dart';
 import 'package:mbc_walkwith/core/settings/app_settings_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
@@ -10,7 +11,6 @@ import 'package:mbc_walkwith/features/life/data/serving_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/course_learning.dart';
 import 'package:mbc_walkwith/features/life/domain/ministry_group.dart';
 import 'package:mbc_walkwith/features/life/domain/serving_assignment.dart';
-import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
 import 'package:mbc_walkwith/features/mine/presentation/mine_about_page.dart';
 import 'package:mbc_walkwith/features/mine/presentation/mine_settings_page.dart';
 import 'package:mbc_walkwith/features/mine/presentation/mine_tab.dart';

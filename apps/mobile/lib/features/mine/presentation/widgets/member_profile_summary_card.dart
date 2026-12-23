@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../member_auth/data/member_session_repository.dart';
 import '../member_profile_labels.dart';
 
 class MemberProfileSummaryCard extends StatelessWidget {

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/config/app_config.dart';
-import '../../member_auth/data/member_session_repository.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../domain/sermon_discussion_guide.dart';
 import 'dto/sermon_discussion_guide_dto.dart';
 import 'dto/sermon_discussion_json_reader.dart';

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
-import '../../../member_auth/data/member_session_repository.dart';
 import '../../application/giving_checkout_actions.dart';
 import '../../data/giving_repository.dart';
 import '../../domain/giving_checkout_amount.dart';

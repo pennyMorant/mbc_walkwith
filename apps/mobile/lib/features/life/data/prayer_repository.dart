@@ -2,9 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
-import '../../member_auth/data/member_session_repository.dart';
-import 'dto/prayer_request_dto.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../domain/prayer_request.dart';
+import 'dto/prayer_request_dto.dart';
 
 final prayerRepositoryProvider = Provider<PrayerRepository>((ref) {
   final config = ref.watch(appConfigProvider);

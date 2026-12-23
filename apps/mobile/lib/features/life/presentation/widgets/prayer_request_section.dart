@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
-import '../../../member_auth/data/member_session_repository.dart';
 import '../../data/prayer_repository.dart';
 import '../../domain/prayer_request.dart';
 import 'life_dashboard_support_widgets.dart';

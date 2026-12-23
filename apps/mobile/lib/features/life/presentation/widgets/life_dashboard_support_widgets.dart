@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/app_routes.dart';
+import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_button.dart';
-import '../../../member_auth/data/member_session_repository.dart';
 import '../../domain/life_post.dart';
 import '../life_post_detail_presentation.dart';
 import 'care_request_sheet.dart';

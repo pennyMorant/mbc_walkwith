@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../member_auth/data/member_session_repository.dart';
 import '../../domain/care_request.dart';
 import '../../domain/course_learning.dart';
 import '../../domain/ministry_group.dart';

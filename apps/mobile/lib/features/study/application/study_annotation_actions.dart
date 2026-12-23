@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../member_auth/data/local_account_key.dart';
+import '../../../core/identity/local_account_key.dart';
 import '../data/study_repository.dart';
 
 final studyAnnotationActionsProvider = Provider<StudyAnnotationActions>(

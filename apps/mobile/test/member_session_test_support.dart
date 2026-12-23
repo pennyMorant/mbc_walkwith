@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/misc.dart';
-import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 
 /// Pins the member session to [session] without restoring from storage or
 /// listening for rejected tokens.

@@ -2,11 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
-import '../../member_auth/data/member_session_repository.dart';
-import '../domain/ministry_group.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../domain/group_material_assignment.dart';
-import 'dto/ministry_group_dto.dart';
+import '../domain/ministry_group.dart';
 import 'dto/group_material_assignment_dto.dart';
+import 'dto/ministry_group_dto.dart';
 
 final groupRepositoryProvider = Provider<GroupRepository>((ref) {
   final config = ref.watch(appConfigProvider);

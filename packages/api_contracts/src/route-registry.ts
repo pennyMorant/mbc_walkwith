@@ -114,7 +114,7 @@ export const apiRouteContractRegistry = [
     sdkDocs: ["docs/sdk/auth.md"],
     backendRouteFiles: ["backend/src/modules/members/auth/member-auth.routes.ts"],
     clientFiles: [
-      "apps/mobile/lib/features/member_auth/data/member_session_repository.dart"
+      "apps/mobile/lib/core/identity/member_session_repository.dart"
     ],
     routes: [
       "GET /v1/member/auth/registration-settings",

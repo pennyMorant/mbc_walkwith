@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/api/api_client.dart';
-import '../../../core/api/api_error.dart';
-import '../../../core/storage/session_store.dart';
+import '../api/api_client.dart';
+import '../api/api_error.dart';
+import '../storage/session_store.dart';
 import 'member_debug_session.dart';
 import 'member_session_models.dart';
 import 'member_session_response_parser.dart';

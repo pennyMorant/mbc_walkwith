@@ -12,6 +12,7 @@ import 'package:mbc_walkwith/app/walk_with_app.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/settings/app_settings.dart';
 import 'package:mbc_walkwith/core/settings/app_settings_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
@@ -31,12 +32,12 @@ import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_v
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_post_card.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_post_image.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_sunday_hero_card.dart';
-import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon_discovery_facets.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon_list_request.dart';
 import 'package:mbc_walkwith/features/sermons/data/mock_sermon_data.dart'
     as mock_sermons;
+import 'package:go_router/go_router.dart';
 import 'package:mbc_walkwith/features/sermons/data/local/sermon_audio_cache_manager.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermons_repository.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/sermons_tab.dart';
@@ -49,11 +50,10 @@ import 'package:mbc_walkwith/shared/widgets/app_button.dart';
 import 'package:mbc_walkwith/shared/widgets/filled_text_field.dart';
 import 'package:mbc_walkwith/theme/app_colors.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
-import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'test_database.dart';
 import 'member_session_test_support.dart';
+import 'test_database.dart';
 import 'widget_test_fakes_study.dart';
 
 part 'widget_test_harness.dart';

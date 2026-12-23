@@ -2,8 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/giving/data/giving_repository.dart';
-import 'package:mbc_walkwith/features/member_auth/data/member_session_repository.dart';
 
 void main() {
   test('fetches active giving funds with bearer auth', () async {

@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/identity/member_session_repository.dart';
 import '../../notifications/application/push_notifications_controller.dart';
-import '../data/member_session_repository.dart';
 
 final memberSignOutCoordinatorProvider = Provider<MemberSignOutCoordinator>(
   (ref) => MemberSignOutCoordinator(ref),

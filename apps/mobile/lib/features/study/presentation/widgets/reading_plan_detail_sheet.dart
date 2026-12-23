@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/identity/local_account_key.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../member_auth/data/local_account_key.dart';
 import '../../application/reading_plan_actions.dart';
 import '../../data/reading_plan_repository.dart';
 import '../../domain/reading_plan.dart';

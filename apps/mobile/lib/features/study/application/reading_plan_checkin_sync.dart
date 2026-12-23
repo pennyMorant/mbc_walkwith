@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../member_auth/data/local_account_key.dart';
+import '../../../core/identity/local_account_key.dart';
 import 'reading_plan_actions.dart';
 
 /// Sends queued reading plan check-ins when the App starts, when a different

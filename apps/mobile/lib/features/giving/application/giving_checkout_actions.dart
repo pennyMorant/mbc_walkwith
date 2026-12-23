@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/identity/member_session_repository.dart';
 import '../../../core/platform/external_link_service.dart';
-import '../../member_auth/data/member_session_repository.dart';
 import '../data/giving_repository.dart';
 import '../domain/giving_record.dart';
 

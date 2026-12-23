@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/md3_expressive.dart';
@@ -11,7 +12,6 @@ import '../../life/data/course_repository.dart';
 import '../../life/domain/course_learning.dart';
 import '../../life/presentation/widgets/course_learning_card.dart';
 import '../../life/presentation/widgets/life_error_view.dart';
-import '../../member_auth/data/member_session_repository.dart';
 
 class MyCoursesPage extends ConsumerWidget {
   const MyCoursesPage({super.key});

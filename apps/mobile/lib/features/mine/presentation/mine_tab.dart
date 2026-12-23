@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/config/app_version.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/app_settings_repository.dart';
 import '../../../l10n/app_localizations.dart';
@@ -16,7 +17,6 @@ import '../../life/data/serving_repository.dart';
 import '../../life/domain/course_learning.dart';
 import '../../life/domain/ministry_group.dart';
 import '../../life/domain/serving_assignment.dart';
-import '../../member_auth/data/member_session_repository.dart';
 import '../../notifications/application/notification_inbox_provider.dart';
 import '../../shell/widgets/shell_app_bar.dart';
 import 'widgets/member_session_card.dart';

@@ -4,9 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
-import '../../member_auth/data/member_session_repository.dart';
 import '../application/life_post_actions.dart';
 import '../domain/life_post.dart';
 import 'event_check_in_error_message.dart';

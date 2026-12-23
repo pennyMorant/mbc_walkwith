@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/identity/external_user_identity_repository.dart';
-import '../../member_auth/data/member_session_repository.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../domain/reading_plan.dart';
 import 'dto/reading_plan_assignment_dto.dart';
 import 'dto/reading_plan_dto.dart';

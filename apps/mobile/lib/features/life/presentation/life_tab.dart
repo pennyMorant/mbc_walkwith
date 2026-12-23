@@ -4,13 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/app_settings_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
 import '../../../shared/widgets/app_chip.dart';
 import '../../../shared/widgets/period_picker_button.dart';
-import '../../member_auth/data/member_session_repository.dart';
 import '../../shell/widgets/shell_app_bar.dart';
 import '../data/care_repository.dart';
 import '../data/course_repository.dart';

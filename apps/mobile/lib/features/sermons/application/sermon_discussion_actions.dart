@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/identity/external_user_identity_repository.dart';
-import '../../member_auth/data/member_session_repository.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../data/sermon_discussion_guide_repository.dart';
 
 final sermonDiscussionActionsProvider = Provider<SermonDiscussionActions>(

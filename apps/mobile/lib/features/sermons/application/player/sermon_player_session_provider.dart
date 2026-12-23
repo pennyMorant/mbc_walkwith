@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/identity/local_account_key.dart';
 import '../../../../core/media/app_media_session_provider.dart';
-import '../../../member_auth/data/local_account_key.dart';
 import '../../data/local/sermon_audio_cache_manager.dart';
 import '../../data/player/sermon_audio_engine.dart';
 import '../../data/sermon_progress_repository.dart';

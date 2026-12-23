@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/identity/member_session_repository.dart';
 import '../features/giving/domain/giving_checkout_return.dart';
 import '../features/giving/presentation/annual_statements_page.dart';
 import '../features/giving/presentation/giving_history_page.dart';
@@ -16,7 +17,6 @@ import '../features/life/presentation/life_tab.dart';
 import '../features/life/presentation/my_event_registrations_page.dart';
 import '../features/life/presentation/my_serving_page.dart';
 import '../features/life/presentation/serving_assignment_detail_page.dart';
-import '../features/member_auth/data/member_session_repository.dart';
 import '../features/member_auth/presentation/member_email_verification_page.dart';
 import '../features/member_auth/presentation/member_login_email_page.dart';
 import '../features/member_auth/presentation/member_login_password_page.dart';

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/md3_expressive.dart';
@@ -11,7 +12,6 @@ import '../../life/data/group_repository.dart';
 import '../../life/domain/ministry_group.dart';
 import '../../life/presentation/widgets/life_error_view.dart';
 import '../../life/presentation/widgets/ministry_group_card.dart';
-import '../../member_auth/data/member_session_repository.dart';
 
 class MyGroupsPage extends ConsumerWidget {
   const MyGroupsPage({super.key});

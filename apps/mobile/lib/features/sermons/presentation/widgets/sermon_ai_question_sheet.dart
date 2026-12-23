@@ -7,13 +7,13 @@ import '../../../../core/ai/ai_locale.dart';
 import '../../../../core/ai/ai_request_contract.dart';
 import '../../../../core/ai/member_ai_request_guard.dart';
 import '../../../../core/ai/member_ai_study_response.dart';
+import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/ai_error_messages.dart';
 import '../../../../shared/widgets/ai_info_panel.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_markdown_body.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
-import '../../../member_auth/data/member_session_repository.dart';
 import '../../data/sermon_ai_repository.dart';
 import '../../domain/sermon.dart';
 

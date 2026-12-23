@@ -1,4 +1,4 @@
-import '../../member_auth/data/member_session_repository.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../domain/life_post.dart';
 import '../domain/life_post_list_request.dart';
 

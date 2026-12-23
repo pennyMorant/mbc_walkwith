@@ -3,12 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../../../core/platform/external_link_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
 import '../../../shared/widgets/app_markdown_body.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
-import '../../member_auth/data/member_session_repository.dart';
 import '../application/life_post_actions.dart';
 import '../data/life_repository.dart';
 import '../domain/life_post.dart';

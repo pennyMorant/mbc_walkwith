@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/content_packs/content_pack_providers.dart';
 import '../../../core/database/app_database.dart';
-import '../../member_auth/data/local_account_key.dart';
+import '../../../core/identity/local_account_key.dart';
 import '../domain/bible_book.dart';
 import '../domain/bible_search_result.dart';
 import '../domain/bible_verse.dart';

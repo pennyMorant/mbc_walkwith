@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/identity/external_user_identity_repository.dart';
-import '../../member_auth/data/local_account_key.dart';
-import '../../member_auth/data/member_session_repository.dart';
+import '../../../core/identity/local_account_key.dart';
+import '../../../core/identity/member_session_repository.dart';
 import '../data/reading_plan_checkin_queue.dart';
 import '../data/reading_plan_repository.dart';
 import '../domain/reading_plan.dart';
