@@ -30,14 +30,25 @@ void main() {
     expect(find.text('requires_review'), findsNothing);
   });
 
-  testWidgets('discipleship card does not display raw unknown statuses', (
+  testWidgets('discipleship card labels statuses and hides cancelled paths', (
     tester,
   ) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           myDiscipleshipAssignmentsProvider.overrideWith(
-            (ref) async => [_unknownDiscipleshipAssignment],
+            (ref) async => [
+              _discipleshipAssignment(
+                id: 'discipleship_blocked',
+                title: 'Foundations Path',
+                status: DiscipleshipAssignmentStatus.blocked,
+              ),
+              _discipleshipAssignment(
+                id: 'discipleship_cancelled',
+                title: 'Cancelled Path',
+                status: DiscipleshipAssignmentStatus.cancelled,
+              ),
+            ],
           ),
         ],
         child: _localizedApp(child: const MineDiscipleshipCard()),
@@ -47,8 +58,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Foundations Path'), findsOneWidget);
-    expect(find.text('Unknown status'), findsOneWidget);
-    expect(find.text('requires_review'), findsNothing);
+    expect(find.text('Blocked'), findsOneWidget);
+    expect(find.text('Cancelled Path'), findsNothing);
   });
 
   testWidgets('life post visibility labels distinguish public and unknown', (
@@ -100,20 +111,26 @@ const _unknownCourse = CourseLearning(
   lessons: [],
 );
 
-final _unknownDiscipleshipAssignment = DiscipleshipAssignment(
-  id: 'discipleship_unknown_status',
-  journeyId: 'foundations_path',
-  journeyTitle: 'Foundations Path',
-  assigneeName: 'Pastoral Team',
-  status: 'requires_review',
-  startedAt: null,
-  completedAt: null,
-  taskTotalCount: 2,
-  completedTaskCount: 0,
-  progress: const [],
-  createdAt: DateTime.utc(2026, 1, 4),
-  updatedAt: DateTime.utc(2026, 1, 4),
-);
+DiscipleshipAssignment _discipleshipAssignment({
+  required String id,
+  required String title,
+  required DiscipleshipAssignmentStatus status,
+}) {
+  return DiscipleshipAssignment(
+    id: id,
+    journeyId: '${id}_journey',
+    journeyTitle: title,
+    assigneeName: 'Pastoral Team',
+    status: status,
+    startedAt: null,
+    completedAt: null,
+    taskTotalCount: 2,
+    completedTaskCount: 0,
+    progress: const [],
+    createdAt: DateTime.utc(2026, 1, 4),
+    updatedAt: DateTime.utc(2026, 1, 4),
+  );
+}
 
 const _publicPost = LifePost(
   id: 'life_public_visibility',

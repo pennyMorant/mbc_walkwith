@@ -1,20 +1,32 @@
+import '../../../../core/api/wire_enum.dart';
 import '../../domain/discipleship_assignment.dart';
 
-const _assignmentStatuses = {
-  'not_started',
-  'in_progress',
-  'blocked',
-  'completed',
-  'paused',
-  'cancelled',
-};
-const _taskStatuses = {
-  'locked',
-  'available',
-  'in_progress',
-  'completed',
-  'skipped',
-  'needs_review',
+const discipleshipAssignmentStatusWire = WireEnum(
+  DiscipleshipAssignmentStatus.values,
+  _assignmentStatusWireName,
+);
+const discipleshipTaskStatusWire = WireEnum(
+  DiscipleshipTaskStatus.values,
+  _taskStatusWireName,
+);
+
+String _assignmentStatusWireName(DiscipleshipAssignmentStatus status) =>
+    switch (status) {
+      DiscipleshipAssignmentStatus.notStarted => 'not_started',
+      DiscipleshipAssignmentStatus.inProgress => 'in_progress',
+      DiscipleshipAssignmentStatus.blocked => 'blocked',
+      DiscipleshipAssignmentStatus.completed => 'completed',
+      DiscipleshipAssignmentStatus.paused => 'paused',
+      DiscipleshipAssignmentStatus.cancelled => 'cancelled',
+    };
+
+String _taskStatusWireName(DiscipleshipTaskStatus status) => switch (status) {
+  DiscipleshipTaskStatus.locked => 'locked',
+  DiscipleshipTaskStatus.available => 'available',
+  DiscipleshipTaskStatus.inProgress => 'in_progress',
+  DiscipleshipTaskStatus.completed => 'completed',
+  DiscipleshipTaskStatus.skipped => 'skipped',
+  DiscipleshipTaskStatus.needsReview => 'needs_review',
 };
 
 class DiscipleshipAssignmentDto {
@@ -39,7 +51,11 @@ class DiscipleshipAssignmentDto {
     final taskTotalCount = _nonNegativeInt(json, 'taskTotalCount');
     final completedTaskCount = _nonNegativeInt(json, 'completedTaskCount');
     if (completedTaskCount > taskTotalCount ||
-        progress.where((item) => item.status == 'completed').length !=
+        progress
+                .where(
+                  (item) => item.status == DiscipleshipTaskStatus.completed,
+                )
+                .length !=
             completedTaskCount) {
       throw const FormatException('Invalid discipleship progress summary.');
     }
@@ -48,7 +64,7 @@ class DiscipleshipAssignmentDto {
       journeyId: _requiredString(json, 'journeyId'),
       journeyTitle: _requiredString(json, 'journeyTitle'),
       assigneeName: _requiredString(json, 'assigneeName', allowEmpty: true),
-      status: _requiredEnum(json, 'status', _assignmentStatuses),
+      status: discipleshipAssignmentStatusWire.read(json, 'status'),
       startedAt: _nullableDateTime(json, 'startedAt'),
       completedAt: _nullableDateTime(json, 'completedAt'),
       taskTotalCount: taskTotalCount,
@@ -63,7 +79,7 @@ class DiscipleshipAssignmentDto {
   final String journeyId;
   final String journeyTitle;
   final String assigneeName;
-  final String status;
+  final DiscipleshipAssignmentStatus status;
   final DateTime? startedAt;
   final DateTime? completedAt;
   final int taskTotalCount;
@@ -103,7 +119,7 @@ class DiscipleshipTaskProgressDto {
       id: _requiredString(json, 'id'),
       assignmentId: _requiredString(json, 'assignmentId'),
       taskId: _requiredString(json, 'taskId'),
-      status: _requiredEnum(json, 'status', _taskStatuses),
+      status: discipleshipTaskStatusWire.read(json, 'status'),
       completedAt: _nullableDateTime(json, 'completedAt'),
       updatedAt: _requiredDateTime(json, 'updatedAt'),
     );
@@ -112,7 +128,7 @@ class DiscipleshipTaskProgressDto {
   final String id;
   final String assignmentId;
   final String taskId;
-  final String status;
+  final DiscipleshipTaskStatus status;
   final DateTime? completedAt;
   final DateTime updatedAt;
 
@@ -172,18 +188,6 @@ String _requiredString(
   final value = json[key];
   if (value is! String || (!allowEmpty && value.trim().isEmpty)) {
     throw FormatException('Expected string at $key.');
-  }
-  return value;
-}
-
-String _requiredEnum(
-  Map<String, Object?> json,
-  String key,
-  Set<String> allowed,
-) {
-  final value = _requiredString(json, key);
-  if (!allowed.contains(value)) {
-    throw FormatException('Unexpected value at $key.');
   }
   return value;
 }

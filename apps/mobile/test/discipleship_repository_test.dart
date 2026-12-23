@@ -5,6 +5,7 @@ import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/discipleship/data/discipleship_repository.dart';
 import 'package:mbc_walkwith/features/discipleship/data/dto/discipleship_assignment_dto.dart';
+import 'package:mbc_walkwith/features/discipleship/domain/discipleship_assignment.dart';
 
 void main() {
   test('fetches member discipleship assignments with progress', () async {
@@ -20,8 +21,75 @@ void main() {
     expect(assignments.single.journeyTitle, 'New Believer Path');
     expect(assignments.single.taskTotalCount, 2);
     expect(assignments.single.completedTaskCount, 1);
+    expect(assignments.single.status, DiscipleshipAssignmentStatus.inProgress);
+    expect(assignments.single.progress.map((item) => item.status), [
+      DiscipleshipTaskStatus.completed,
+      DiscipleshipTaskStatus.available,
+    ]);
     expect(dio.requests.single.path, '/me/discipleship');
     expect(dio.requests.single.authorization, 'Bearer member-token');
+  });
+
+  test('maps every assignment and task status in the contract', () {
+    const assignmentStatuses = {
+      'not_started': DiscipleshipAssignmentStatus.notStarted,
+      'in_progress': DiscipleshipAssignmentStatus.inProgress,
+      'blocked': DiscipleshipAssignmentStatus.blocked,
+      'completed': DiscipleshipAssignmentStatus.completed,
+      'paused': DiscipleshipAssignmentStatus.paused,
+      'cancelled': DiscipleshipAssignmentStatus.cancelled,
+    };
+    const taskStatuses = {
+      'locked': DiscipleshipTaskStatus.locked,
+      'available': DiscipleshipTaskStatus.available,
+      'in_progress': DiscipleshipTaskStatus.inProgress,
+      'skipped': DiscipleshipTaskStatus.skipped,
+      'needs_review': DiscipleshipTaskStatus.needsReview,
+    };
+    for (final entry in assignmentStatuses.entries) {
+      final assignment = DiscipleshipAssignmentDto.fromJson({
+        ..._assignmentJson,
+        'status': entry.key,
+      }).toDomain();
+      expect(assignment.status, entry.value);
+    }
+    for (final entry in taskStatuses.entries) {
+      final assignment = DiscipleshipAssignmentDto.fromJson(
+        _withSecondTaskStatus(entry.key),
+      ).toDomain();
+      expect(assignment.progress.last.status, entry.value);
+    }
+  });
+
+  test('rejects statuses outside the contract', () {
+    for (final status in ['requires_review', 'IN_PROGRESS', '', null]) {
+      expect(
+        () => DiscipleshipAssignmentDto.fromJson({
+          ..._assignmentJson,
+          'status': status,
+        }),
+        throwsFormatException,
+        reason: '$status',
+      );
+    }
+    expect(
+      () => DiscipleshipAssignmentDto.fromJson(_withSecondTaskStatus('done')),
+      throwsFormatException,
+    );
+  });
+
+  test('counts completed tasks by typed task status', () {
+    expect(
+      () => DiscipleshipAssignmentDto.fromJson(
+        _withSecondTaskStatus('completed'),
+      ),
+      throwsFormatException,
+    );
+    final consistent = DiscipleshipAssignmentDto.fromJson({
+      ..._withSecondTaskStatus('completed'),
+      'completedTaskCount': 2,
+    }).toDomain();
+    expect(consistent.completedTaskCount, 2);
   });
 
   test('rejects malformed assignments instead of applying fallbacks', () {
@@ -51,6 +119,17 @@ void main() {
       throwsA(isA<FormatException>()),
     );
   });
+}
+
+Map<String, Object?> _withSecondTaskStatus(String status) {
+  final progress = _assignmentJson['progress']! as List<Object?>;
+  return {
+    ..._assignmentJson,
+    'progress': [
+      progress.first,
+      {...progress.last! as Map<String, Object?>, 'status': status},
+    ],
+  };
 }
 
 class _DiscipleshipDio {

@@ -1,3 +1,23 @@
+/// `discipleshipAssignmentStatusSchema` in `packages/api_contracts`.
+enum DiscipleshipAssignmentStatus {
+  notStarted,
+  inProgress,
+  blocked,
+  completed,
+  paused,
+  cancelled,
+}
+
+/// `discipleshipTaskStatusSchema` in `packages/api_contracts`.
+enum DiscipleshipTaskStatus {
+  locked,
+  available,
+  inProgress,
+  completed,
+  skipped,
+  needsReview,
+}
+
 class DiscipleshipAssignment {
   const DiscipleshipAssignment({
     required this.id,
@@ -18,7 +38,7 @@ class DiscipleshipAssignment {
   final String journeyId;
   final String journeyTitle;
   final String assigneeName;
-  final String status;
+  final DiscipleshipAssignmentStatus status;
   final DateTime? startedAt;
   final DateTime? completedAt;
   final int taskTotalCount;
@@ -41,7 +61,7 @@ class DiscipleshipTaskProgress {
   final String id;
   final String assignmentId;
   final String taskId;
-  final String status;
+  final DiscipleshipTaskStatus status;
   final DateTime? completedAt;
   final DateTime updatedAt;
 }

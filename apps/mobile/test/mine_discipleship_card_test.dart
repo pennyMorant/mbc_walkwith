@@ -82,7 +82,7 @@ final _assignment = DiscipleshipAssignment(
   journeyId: 'journey-1',
   journeyTitle: 'Un camino de discipulado suficientemente largo',
   assigneeName: 'Equipo pastoral de acompañamiento y cuidado',
-  status: 'not_started',
+  status: DiscipleshipAssignmentStatus.notStarted,
   startedAt: null,
   completedAt: null,
   taskTotalCount: 8,

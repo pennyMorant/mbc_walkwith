@@ -35,7 +35,10 @@ class MineDiscipleshipCard extends ConsumerWidget {
           ),
           data: (assignments) {
             final visibleAssignments = assignments
-                .where((item) => item.status != 'cancelled')
+                .where(
+                  (item) =>
+                      item.status != DiscipleshipAssignmentStatus.cancelled,
+                )
                 .take(3)
                 .toList(growable: false);
             if (visibleAssignments.isEmpty) {
@@ -105,7 +108,8 @@ class _AssignmentTile extends StatelessWidget {
             final status = AppChip(
               icon: Icons.route_outlined,
               label: _statusLabel(l10n, assignment.status),
-              selected: assignment.status == 'completed',
+              selected:
+                  assignment.status == DiscipleshipAssignmentStatus.completed,
             );
 
             return Column(
@@ -186,14 +190,18 @@ class _CardBody extends StatelessWidget {
   }
 }
 
-String _statusLabel(AppLocalizations l10n, String status) {
+String _statusLabel(
+  AppLocalizations l10n,
+  DiscipleshipAssignmentStatus status,
+) {
   return switch (status) {
-    'not_started' => l10n.discipleshipStatusNotStarted,
-    'in_progress' => l10n.discipleshipStatusInProgress,
-    'blocked' => l10n.discipleshipStatusBlocked,
-    'completed' => l10n.discipleshipStatusCompleted,
-    'paused' => l10n.discipleshipStatusPaused,
-    'cancelled' => l10n.discipleshipStatusCancelled,
-    _ => l10n.commonStatusUnknownLabel,
+    DiscipleshipAssignmentStatus.notStarted =>
+      l10n.discipleshipStatusNotStarted,
+    DiscipleshipAssignmentStatus.inProgress =>
+      l10n.discipleshipStatusInProgress,
+    DiscipleshipAssignmentStatus.blocked => l10n.discipleshipStatusBlocked,
+    DiscipleshipAssignmentStatus.completed => l10n.discipleshipStatusCompleted,
+    DiscipleshipAssignmentStatus.paused => l10n.discipleshipStatusPaused,
+    DiscipleshipAssignmentStatus.cancelled => l10n.discipleshipStatusCancelled,
   };
 }
