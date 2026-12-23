@@ -222,9 +222,11 @@ void main() {
         status: PushPermissionStatus.denied,
         afterRequest: PushPermissionStatus.authorized,
       );
-      final (container, _, scheduler) = await _setUp({
-        'reading_plan_reminder_enabled_v1': true,
-      }, permissions: permissions);
+      final (container, _, scheduler) = await _setUp(
+        {'reading_plan_reminder_enabled_v1': true},
+        permissions: permissions,
+        listened: false,
+      );
       // My reading plans showed the card, then closed.
       final card = container.listen(readingPlanReminderProvider, (_, _) {});
       await container
@@ -232,6 +234,7 @@ void main() {
           .rescheduleIfEnabled();
       expect(_blocked(container), isTrue);
       card.close();
+      expect(container.exists(readingPlanReminderProvider), isTrue);
 
       // The Mine switch or the notification center.
       await container.read(notificationPermissionProvider.notifier).allow();
@@ -287,11 +290,14 @@ LocalAppErrorReporter _reporter(ProviderContainer container) {
   return container.read(appErrorReporterProvider) as LocalAppErrorReporter;
 }
 
+/// A container whose reminder is listened to for the whole test, unless
+/// [listened] is false, as in the App once no screen shows it.
 Future<(ProviderContainer, SharedPreferences, _FakeScheduler)> _setUp(
   Map<String, Object> saved, {
   bool unsaved = false,
   Locale locale = const Locale('en'),
   FakeNotificationPermissions? permissions,
+  bool listened = true,
 }) async {
   SharedPreferences.setMockInitialValues(saved);
   final prefs = await SharedPreferences.getInstance();
@@ -315,7 +321,9 @@ Future<(ProviderContainer, SharedPreferences, _FakeScheduler)> _setUp(
         ),
     ],
   );
-  container.listen(readingPlanReminderProvider, (_, _) {});
+  if (listened) {
+    container.listen(readingPlanReminderProvider, (_, _) {});
+  }
   return (container, prefs, scheduler);
 }
 
