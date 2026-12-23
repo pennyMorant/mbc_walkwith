@@ -1,10 +1,12 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/firebase/firebase_app_initializer.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_service.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_types.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -79,6 +81,42 @@ void main() {
       expect(recorded, isEmpty);
     },
   );
+
+  test('a start that fails after Firebase started is not kept: the next '
+      'start runs again and handles the opened push', () async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final inbox = PushNotificationInboxRepository(preferences: preferences);
+    addTearDown(inbox.dispose);
+    final messaging = _FakeMessaging(
+      initialMessage: _openedPush,
+      failingInitialMessageLookups: 1,
+    );
+    final service = FirebasePushNotificationPlatformService(
+      preferences: preferences,
+      firebaseInitializer: _FakeFirebaseInitializer(),
+      inboxRepository: inbox,
+      messaging: messaging,
+      localNotifications: _FakeLocalNotifications(),
+    );
+    addTearDown(service.dispose);
+    final routes = <String>[];
+    Future<PushNotificationPlatformStartResult> start() =>
+        service.start(onRoute: routes.add, onTokenRefresh: (_) async {});
+
+    await expectLater(start(), throwsA(isA<PlatformException>()));
+    expect(service.isReady, isFalse);
+
+    final result = await start();
+    expect(result.supported, isTrue);
+    expect(service.isReady, isTrue);
+    expect(messaging.initialMessageLookups, 2);
+    expect(routes, ['/sermons/sermon-1']);
+
+    // Started: a later start shares the result.
+    await start();
+    expect(messaging.initialMessageLookups, 2);
+  });
 }
 
 const _openedPush = RemoteMessage(
@@ -102,9 +140,11 @@ class _FakeFirebaseInitializer extends Fake implements FirebaseAppInitializer {
 class _FakeFirebaseApp extends Fake implements FirebaseApp {}
 
 class _FakeMessaging extends Fake implements FirebaseMessaging {
-  _FakeMessaging({this.initialMessage});
+  _FakeMessaging({this.initialMessage, this.failingInitialMessageLookups = 0});
 
   final RemoteMessage? initialMessage;
+  int failingInitialMessageLookups;
+  int initialMessageLookups = 0;
 
   @override
   Future<void> setForegroundNotificationPresentationOptions({
@@ -117,7 +157,14 @@ class _FakeMessaging extends Fake implements FirebaseMessaging {
   Stream<String> get onTokenRefresh => const Stream.empty();
 
   @override
-  Future<RemoteMessage?> getInitialMessage() async => initialMessage;
+  Future<RemoteMessage?> getInitialMessage() async {
+    initialMessageLookups += 1;
+    if (failingInitialMessageLookups > 0) {
+      failingInitialMessageLookups -= 1;
+      throw PlatformException(code: 'messaging_unavailable');
+    }
+    return initialMessage;
+  }
 }
 
 class _FakeLocalNotifications extends Fake

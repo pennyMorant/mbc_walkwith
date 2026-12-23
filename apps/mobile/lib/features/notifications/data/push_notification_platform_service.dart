@@ -67,7 +67,7 @@ class FirebasePushNotificationPlatformService
   StreamSubscription<RemoteMessage>? _foregroundMessageSubscription;
   StreamSubscription<RemoteMessage>? _openedMessageSubscription;
   StreamSubscription<String>? _tokenRefreshSubscription;
-  bool _started = false;
+  Future<PushNotificationPlatformStartResult>? _start;
   bool _ready = false;
 
   @override
@@ -82,6 +82,9 @@ class FirebasePushNotificationPlatformService
         preferences: _preferences,
       );
 
+  /// Starts once; a start under way or done is shared. A start that throws
+  /// leaves nothing subscribed and is not kept, so the next call starts
+  /// again. Without Firebase configured push stays unsupported.
   @override
   Future<PushNotificationPlatformStartResult> start({
     required PushNotificationRouteHandler onRoute,
@@ -91,11 +94,20 @@ class FirebasePushNotificationPlatformService
     if (kIsWeb) {
       return const PushNotificationPlatformStartResult.unsupported();
     }
-    if (_started) {
-      return PushNotificationPlatformStartResult(supported: _ready);
+    final start = _start ??= _startOnce(onTokenRefresh);
+    try {
+      return await start;
+    } catch (_) {
+      if (identical(_start, start)) {
+        _start = null;
+      }
+      rethrow;
     }
-    _started = true;
+  }
 
+  Future<PushNotificationPlatformStartResult> _startOnce(
+    PushNotificationTokenRefreshHandler onTokenRefresh,
+  ) async {
     try {
       await _firebaseInitializer.ensureInitialized();
     } on FirebaseSetupException {
@@ -105,32 +117,37 @@ class FirebasePushNotificationPlatformService
             'replace lib/firebase_options.dart with generated values.',
       );
     }
-    _ready = true;
 
-    await _localNotificationPresenter.initialize();
-    await _messaging.setForegroundNotificationPresentationOptions(
-      alert: false,
-      badge: true,
-      sound: true,
-    );
+    try {
+      await _localNotificationPresenter.initialize();
+      await _messaging.setForegroundNotificationPresentationOptions(
+        alert: false,
+        badge: true,
+        sound: true,
+      );
 
-    _foregroundMessageSubscription = FirebaseMessaging.onMessage.listen((
-      message,
-    ) {
-      unawaited(_recordAndShowForegroundMessage(message));
-    });
-    _openedMessageSubscription = FirebaseMessaging.onMessageOpenedApp.listen(
-      _handleOpenedMessage,
-    );
-    _tokenRefreshSubscription = _messaging.onTokenRefresh.listen((token) {
-      unawaited(onTokenRefresh(token));
-    });
+      _foregroundMessageSubscription = FirebaseMessaging.onMessage.listen((
+        message,
+      ) {
+        unawaited(_recordAndShowForegroundMessage(message));
+      });
+      _openedMessageSubscription = FirebaseMessaging.onMessageOpenedApp.listen(
+        _handleOpenedMessage,
+      );
+      _tokenRefreshSubscription = _messaging.onTokenRefresh.listen((token) {
+        unawaited(onTokenRefresh(token));
+      });
 
-    final initialMessage = await _messaging.getInitialMessage();
-    if (initialMessage != null) {
-      _handleOpenedMessage(initialMessage);
+      final initialMessage = await _messaging.getInitialMessage();
+      if (initialMessage != null) {
+        _handleOpenedMessage(initialMessage);
+      }
+    } catch (_) {
+      await _cancelSubscriptions();
+      rethrow;
     }
 
+    _ready = true;
     return const PushNotificationPlatformStartResult(supported: true);
   }
 
@@ -161,13 +178,17 @@ class FirebasePushNotificationPlatformService
 
   @override
   Future<void> dispose() async {
+    await _cancelSubscriptions();
+    _start = null;
+    _ready = false;
+  }
+
+  Future<void> _cancelSubscriptions() async {
     await _foregroundMessageSubscription?.cancel();
     await _openedMessageSubscription?.cancel();
     await _tokenRefreshSubscription?.cancel();
     _foregroundMessageSubscription = null;
     _openedMessageSubscription = null;
     _tokenRefreshSubscription = null;
-    _started = false;
-    _ready = false;
   }
 }

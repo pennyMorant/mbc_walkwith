@@ -40,6 +40,9 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
   /// The access token [signOutDevice] revoked, until its session ends.
   String? _signingOutToken;
 
+  /// Read in [build], so no failure after an await reads `ref`.
+  late AppErrorReporter _reporter;
+
   PushNotificationInboxRepository get _inboxRepository =>
       ref.read(pushNotificationInboxRepositoryProvider);
 
@@ -59,6 +62,7 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
 
   @override
   PushNotificationsState build() {
+    _reporter = ref.read(appErrorReporterProvider);
     // Sign-in, account switch, sign-out, and server-side expiry all change the
     // session here, so the device registration follows the session owner
     // instead of each auth screen re-syncing it.
@@ -99,8 +103,8 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
         await _permissionRequests.askOnFirstStart(
           (status) => state = state.copyWith(permissionStatus: status),
         );
-      } catch (error) {
-        state = state.copyWith(lastError: error);
+      } catch (error, stack) {
+        _fail(error, stack, 'reading notification permission');
       }
     }
 
@@ -120,8 +124,9 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
         return;
       }
       await _syncCurrentSession();
-    } catch (error) {
-      state = state.copyWith(lastError: error, isRegistered: false);
+    } catch (error, stack) {
+      // The next resume or registration starts again.
+      _fail(error, stack, 'starting push notifications');
     }
   }
 
@@ -129,13 +134,13 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     if (!_permissionService.isSupported) {
       return;
     }
-    state = state.copyWith(isLoading: true, clearError: true);
+    state = state.copyWith(isLoading: true, clearError: _platform.isReady);
     try {
       final permissionStatus = await _permissionRequests.askNow();
       state = state.copyWith(permissionStatus: permissionStatus);
       await _syncCurrentSession();
-    } catch (error) {
-      state = state.copyWith(lastError: error);
+    } catch (error, stack) {
+      _fail(error, stack, 'requesting notification permission');
     } finally {
       state = state.copyWith(isLoading: false);
     }
@@ -145,12 +150,12 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     if (!_permissionService.isSupported) {
       return;
     }
-    state = state.copyWith(isLoading: true, clearError: true);
+    state = state.copyWith(isLoading: true, clearError: _platform.isReady);
     try {
       await _permissionService.openSettings();
       await refreshPermissionAndSync();
-    } catch (error) {
-      state = state.copyWith(lastError: error);
+    } catch (error, stack) {
+      _fail(error, stack, 'opening notification settings');
     } finally {
       state = state.copyWith(isLoading: false);
     }
@@ -162,13 +167,14 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     }
     try {
       final permissionStatus = await _permissionService.currentStatus();
+      // A failed start keeps its error; the sync below starts again.
       state = state.copyWith(
         permissionStatus: permissionStatus,
-        clearError: true,
+        clearError: _platform.isReady,
       );
       await _syncCurrentSession();
-    } catch (error) {
-      state = state.copyWith(lastError: error);
+    } catch (error, stack) {
+      _fail(error, stack, 'syncing push notifications');
     }
   }
 
@@ -183,10 +189,17 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
   Future<void> _syncRecordingFailure({String? pushTokenOverride}) async {
     try {
       await _syncCurrentSession(pushTokenOverride: pushTokenOverride);
-    } catch (error) {
-      if (ref.mounted) {
-        state = state.copyWith(lastError: error);
-      }
+    } catch (error, stack) {
+      _fail(error, stack, 'registering for push notifications');
+    }
+  }
+
+  /// Shows [error] in state and reports it unless it is expected: a backend
+  /// answer, or a failed session restore its owner reported.
+  void _fail(Object error, StackTrace stack, String context) {
+    _reporter.reportUnlessExpected(error, stack, context: context);
+    if (ref.mounted) {
+      state = state.copyWith(lastError: error);
     }
   }
 
@@ -219,7 +232,6 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     if (!_platform.isReady) {
       return;
     }
-    final reporter = ref.read(appErrorReporterProvider);
     try {
       await _registrations.run(() async {
         await _registrar.revoke(session);
@@ -227,7 +239,7 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
       });
     } catch (error, stack) {
       // Local logout continues even if the backend revoke fails.
-      reporter.reportUnlessExpected(
+      _reporter.reportUnlessExpected(
         error,
         stack,
         context: 'revoking the push registration',
@@ -236,9 +248,13 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
   }
 
   /// Registers whoever uses the App when the step runs. Every session change
-  /// queues one, so the last registration matches the latest session.
-  Future<void> _syncCurrentSession({String? pushTokenOverride}) {
-    return _registrations.run(
+  /// queues one, so the last registration matches the latest session. A
+  /// platform start that failed starts again first.
+  Future<void> _syncCurrentSession({String? pushTokenOverride}) async {
+    if (!_platform.isReady) {
+      await _platform.ensureStarted();
+    }
+    await _registrations.run(
       () => _registerCurrentSession(pushTokenOverride: pushTokenOverride),
     );
   }
@@ -250,7 +266,8 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     final permissionStatus = await _permissionService.currentStatus();
     state = state.copyWith(permissionStatus: permissionStatus);
     if (!permissionStatus.allowsNotifications) {
-      state = state.copyWith(isRegistered: false);
+      // Nothing to register, so no earlier failure applies.
+      state = state.copyWith(isRegistered: false, clearError: true);
       return;
     }
 
@@ -266,7 +283,8 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     // A failed restore throws and skips registration, including a stored
     // session secure storage cannot read: the stored session is kept, so the
     // backend and the inbox keep the last owner rather than moving a member's
-    // pushes to a guest. Every caller records the error in lastError.
+    // pushes to a guest. Every caller records the error in lastError; its
+    // owner reported it.
     final session = await ref.read(currentMemberProvider.future);
     if (session != null && session.accessToken == _signingOutToken) {
       // Revoked for sign-out; the guest upsert follows the session change.

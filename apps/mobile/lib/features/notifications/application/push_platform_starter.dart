@@ -4,11 +4,22 @@ import '../data/push_notification_platform_types.dart';
 /// The platform push service (Firebase Messaging and the foreground
 /// notification presenter) of `PushNotificationsController`: created when
 /// first used, started by the controller's start, and disposed with it.
+///
+/// A start that throws, for example when the notification presenter cannot
+/// initialize, is not kept: [ensureStarted] starts the service again, so the
+/// next resume or registration recovers. A device without push support
+/// (Firebase not configured) is not started again.
 class PushPlatformStarter {
   PushPlatformStarter(this._create);
 
   final PushNotificationPlatformService Function() _create;
   PushNotificationPlatformService? _service;
+  ({
+    PushNotificationRouteHandler onRoute,
+    PushNotificationTokenRefreshHandler onTokenRefresh,
+  })?
+  _handlers;
+  Future<PushNotificationPlatformStartResult>? _start;
   bool _ready = false;
 
   PushNotificationPlatformService get service => _service ??= _create();
@@ -17,16 +28,41 @@ class PushPlatformStarter {
   /// can register.
   bool get isReady => _ready;
 
+  /// Starts the service with these handlers, which later starts reuse.
   Future<PushNotificationPlatformStartResult> start({
     required PushNotificationRouteHandler onRoute,
     required PushNotificationTokenRefreshHandler onTokenRefresh,
-  }) async {
-    final result = await service.start(
-      onRoute: onRoute,
-      onTokenRefresh: onTokenRefresh,
+  }) {
+    _handlers = (onRoute: onRoute, onTokenRefresh: onTokenRefresh);
+    return _startOnce();
+  }
+
+  /// Starts the service again when its last start threw, waits for a start
+  /// under way, and returns the result. Null before [start] ran.
+  Future<PushNotificationPlatformStartResult?> ensureStarted() async {
+    if (_handlers == null) {
+      return null;
+    }
+    return _startOnce();
+  }
+
+  Future<PushNotificationPlatformStartResult> _startOnce() async {
+    final handlers = _handlers!;
+    final start = _start ??= service.start(
+      onRoute: handlers.onRoute,
+      onTokenRefresh: handlers.onTokenRefresh,
     );
-    _ready = result.supported && service.isReady;
-    return result;
+    try {
+      final result = await start;
+      _ready = result.supported && service.isReady;
+      return result;
+    } catch (_) {
+      // Rethrown for the caller to record; the next start tries again.
+      if (identical(_start, start)) {
+        _start = null;
+      }
+      rethrow;
+    }
   }
 
   /// Disposes the service if it was created.

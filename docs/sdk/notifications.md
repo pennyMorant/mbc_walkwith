@@ -5,6 +5,7 @@ This document covers system notification permission, device token registration, 
 ## Mobile Files
 
 - Device permission controller: `apps/mobile/lib/features/notifications/application/push_notifications_controller.dart`
+- Platform push service start and retry: `apps/mobile/lib/features/notifications/application/push_platform_starter.dart`
 - Device registration (backend registration and inbox owner, moved together): `apps/mobile/lib/features/notifications/application/push_device_registrar.dart`
 - Native system permission adapter: `apps/mobile/lib/features/notifications/data/system_notification_permission_service.dart`
 - Firebase push adapter: `apps/mobile/lib/features/notifications/data/push_notification_platform_service.dart`
@@ -60,7 +61,18 @@ This document covers system notification permission, device token registration, 
   `memberSessionProvider`; auth screens do not call the sync themselves. The backend must treat it as the
   delivery-language preference for that installation, not as a member profile
   language. A registration no caller awaits (session change, locale change,
-  FCM token refresh) records its failure in `lastError`.
+  FCM token refresh) records its failure in `lastError`. Every start,
+  permission and registration failure in `lastError` is also reported with
+  `reportUnlessExpected` (see `errors.md`), which skips a backend answer and
+  a failed session restore its owner already reported.
+- `PushPlatformStarter` starts the platform push service when the App starts.
+  A start that throws (the notification presenter, Firebase Messaging or the
+  initial message lookup failing after Firebase initialized) keeps nothing
+  subscribed and is not kept: the next resume, permission change, session or
+  locale change starts it again before registering. Its error stays in
+  `lastError` until a start succeeds; a resume does not clear it. Firebase not
+  configured is not retried and keeps its setup error. A registration that has
+  nothing to register (notifications not allowed) clears `lastError`.
 - The Mine preference Switch reflects system permission. If permission is missing it requests permission; if permission is already granted it opens the native app notification settings so the user can turn it off there.
 - Guest push registration does not require a member session and may only be used
   for `public` audience push.
