@@ -111,6 +111,11 @@ TTS service 必须处理：
   系统 engine。
 - controller 已发布为 `error`/`interrupted` 的预期异常由 reader session 消化，
   UI 显示本地化恢复提示，不能形成未处理 Future。
+- 每节开始朗读时按当时已确定的账户记录本地阅读进度；账户加载中或会话恢复失败时
+  不记录。写入失败由 `StudyAnnotationActions` 报告一次，朗读继续，不形成未处理
+  Future。
+- 朗读归属开始朗读的账户：另一个账户确定后（登出、换人登录、令牌失效）朗读停止，
+  旧会话不再为新账户记录进度。见 `docs/sdk/bible.md`。
 
 系统中断后，状态必须回到 `paused`、`interrupted` 或 `error`，UI 给出恢复动作。
 
