@@ -49,7 +49,7 @@ function statusColor(value: SermonAudioCleanupStatus) {
 
   <AdminResponsiveTable>
     <template #desktop>
-  <v-table density="comfortable">
+  <v-table hover>
     <thead>
       <tr>
         <th>{{ t("Sermon") }}</th>

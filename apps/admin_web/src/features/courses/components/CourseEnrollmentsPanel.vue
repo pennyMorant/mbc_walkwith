@@ -112,7 +112,7 @@ const { optionItems, t } = useI18n();
     />
     <AdminResponsiveTable v-if="!errorMessage">
       <template #desktop>
-        <v-table density="compact">
+        <v-table density="compact" hover>
           <thead>
             <tr>
               <th>{{ t("Member") }}</th>

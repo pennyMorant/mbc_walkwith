@@ -78,7 +78,7 @@ function updateStatus(
     </AdminFilterToolbar>
     <AdminResponsiveTable>
       <template #desktop>
-        <v-table density="compact">
+        <v-table density="compact" hover>
           <thead>
             <tr>
               <th>{{ t("Member") }}</th>
@@ -103,6 +103,7 @@ function updateStatus(
               </td>
               <td style="min-width: 170px">
                 <v-select
+                  :aria-label="t('Status')"
                   :model-value="membership.status"
                   :items="optionItems(groupMembershipStatusOptions)"
                   :disabled="!canManage || updatePending"
@@ -142,6 +143,7 @@ function updateStatus(
             </template>
             <template #actions>
               <v-select
+                  :aria-label="t('Status')"
                 :model-value="membership.status"
                 :items="optionItems(groupMembershipStatusOptions)"
                 :disabled="!canManage || updatePending"

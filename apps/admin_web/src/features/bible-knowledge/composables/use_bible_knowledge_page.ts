@@ -14,6 +14,7 @@ import {
 } from "@/core/api/bible_knowledge";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { useAdminToast } from "@/core/ui/use_admin_toast";
 
 import {
   bibleKnowledgeEditorContext,
@@ -54,6 +55,7 @@ export function useBibleKnowledgePage() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
   const { t } = useI18n();
+  const toast = useAdminToast();
   const drawer = ref(false);
   const selectedEntity = ref<BibleKnowledgeEntity | null>(null);
   const commandErrorMessage = ref("");
@@ -89,6 +91,7 @@ export function useBibleKnowledgePage() {
       });
     },
     onSuccess: async (entity, intent) => {
+      toast.success(t("action.saved"));
       if (commandTargetsCurrentEditor(intent.context)) openEntity(entity);
       await invalidateDirectory();
     },
@@ -109,6 +112,7 @@ export function useBibleKnowledgePage() {
         translationId: intent.key.translationId
       }),
     onSuccess: async (_result, intent) => {
+      toast.success(t("action.saved"));
       if (commandTargetsCurrentEditor(intent.context)) {
         drawer.value = false;
         selectedEntity.value = null;

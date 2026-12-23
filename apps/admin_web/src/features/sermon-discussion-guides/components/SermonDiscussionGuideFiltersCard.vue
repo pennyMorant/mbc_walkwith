@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type {
   SermonDiscussionAudienceType,
   SermonDiscussionGuideStatus
@@ -18,12 +19,20 @@ const filters = defineModel<GuideFilters>({ required: true });
 defineProps<{ statusItems: unknown[]; audienceItems: unknown[] }>();
 defineEmits<{ apply: [] }>();
 const { t } = useI18n();
+const activeFilterCount = computed(() =>
+  [
+    filters.value.query?.trim(),
+    filters.value.sermonId?.trim(),
+    filters.value.status,
+    filters.value.audienceType
+  ].filter(Boolean).length
+);
 </script>
 
 <template>
   <v-card class="mt-5" variant="outlined">
     <v-card-text>
-      <AdminFilterToolbar @apply="$emit('apply')">
+      <AdminFilterToolbar :active-count="activeFilterCount" @apply="$emit('apply')">
         <v-text-field
           v-model="filters.query"
           class="admin-filter-control"

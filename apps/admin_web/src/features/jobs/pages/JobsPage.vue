@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AdminCopyButton from "@/core/ui/AdminCopyButton.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
@@ -110,16 +111,24 @@ const {
           @close="drawer = false"
         >
           <template #meta>
-            <v-chip :color="statusColor(selectedJob.status)">
-              {{ t(selectedJob.status) }}
-            </v-chip>
+            <div class="d-flex align-center ga-1">
+              <v-chip :color="statusColor(selectedJob.status)">
+                {{ t(selectedJob.status) }}
+              </v-chip>
+              <AdminCopyButton :value="selectedJob.id" :label="t('action.copy')" />
+            </div>
           </template>
         </AdminDrawerHeader>
 
         <v-divider class="my-5" />
         <div class="text-subtitle-2 font-weight-bold">{{ t("Resource") }}</div>
-        <div class="text-body-2 mt-1">
-          {{ selectedJob.resourceType || "-" }} / {{ selectedJob.resourceId || "-" }}
+        <div class="d-flex align-center ga-1 text-body-2 mt-1">
+          <span>{{ selectedJob.resourceType || "-" }} / {{ selectedJob.resourceId || "-" }}</span>
+          <AdminCopyButton
+            v-if="selectedJob.resourceId"
+            :value="selectedJob.resourceId"
+            :label="t('action.copy')"
+          />
         </div>
 
         <div class="text-subtitle-2 font-weight-bold mt-5">{{ t("Timing") }}</div>
@@ -138,10 +147,22 @@ const {
           />
         </v-list>
 
-        <div class="text-subtitle-2 font-weight-bold mt-5">{{ t("Payload") }}</div>
+        <div class="d-flex align-center justify-space-between mt-5">
+          <div class="text-subtitle-2 font-weight-bold">{{ t("Payload") }}</div>
+          <AdminCopyButton
+            :value="JSON.stringify(selectedJob.payload, null, 2)"
+            :label="t('action.copy')"
+          />
+        </div>
         <pre class="json-block">{{ JSON.stringify(selectedJob.payload, null, 2) }}</pre>
 
-        <div class="text-subtitle-2 font-weight-bold mt-5">{{ t("Result") }}</div>
+        <div class="d-flex align-center justify-space-between mt-5">
+          <div class="text-subtitle-2 font-weight-bold">{{ t("Result") }}</div>
+          <AdminCopyButton
+            :value="JSON.stringify(selectedJob.result, null, 2)"
+            :label="t('action.copy')"
+          />
+        </div>
         <pre class="json-block">{{ JSON.stringify(selectedJob.result, null, 2) }}</pre>
 
         <JobFailureDiagnostics :job="selectedJob" />

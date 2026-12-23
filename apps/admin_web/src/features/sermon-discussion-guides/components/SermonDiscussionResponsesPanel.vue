@@ -141,7 +141,7 @@ function responseStatusColor(status: SermonDiscussionResponse["status"]) {
       </v-alert>
       <AdminResponsiveTable>
         <template #desktop>
-          <v-table density="comfortable">
+          <v-table hover>
             <thead>
               <tr>
                 <th>{{ t("User") }}</th>

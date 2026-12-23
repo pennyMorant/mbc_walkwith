@@ -82,7 +82,7 @@ const { optionItems, t } = useI18n();
       <GivingRefreshError :error="refreshError" @retry="$emit('retry')" />
       <AdminResponsiveTable>
         <template #desktop>
-          <v-table density="comfortable">
+          <v-table hover>
       <thead>
         <tr>
           <th>{{ t("Provider") }}</th>

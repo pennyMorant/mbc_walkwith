@@ -27,6 +27,7 @@ import {
 } from "@/core/api/discipleship";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { useAdminToast } from "@/core/ui/use_admin_toast";
 
 import {
   buildDiscipleshipAssignmentPayload,
@@ -78,6 +79,7 @@ export function useDiscipleshipPageController() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
   const { optionItems, t } = useI18n();
+  const toast = useAdminToast();
   const selectedJourney = ref<DiscipleshipJourney | null>(null);
   const activePanel = ref<"journey" | "assignments">("journey");
   const lastCreatedStageId = ref("");
@@ -162,6 +164,7 @@ export function useDiscipleshipPageController() {
       ? createDiscipleshipJourney(intent.payload)
       : updateDiscipleshipJourney(intent.journeyId, intent.payload),
     onSuccess: async (journey, intent) => {
+      toast.success(t("action.saved"));
       if (commandTargetsSelection(intent.journeyId)) selectJourney(journey);
       await queryClient.invalidateQueries({ queryKey: ["discipleship-journeys"] });
     },
@@ -172,6 +175,7 @@ export function useDiscipleshipPageController() {
     mutationFn: (intent: StageCreateIntent) =>
       createDiscipleshipStage(intent.journeyId, intent.payload),
     onSuccess: async (stage, intent) => {
+      toast.success(t("action.saved"));
       if (commandTargetsSelection(intent.journeyId)) {
         lastCreatedStageId.value = stage.id;
         taskForm.stageId = stage.id;
@@ -188,6 +192,7 @@ export function useDiscipleshipPageController() {
     mutationFn: (intent: TaskCreateIntent) =>
       createDiscipleshipTask(intent.journeyId, intent.payload),
     onSuccess: async (_task, intent) => {
+      toast.success(t("action.saved"));
       if (commandTargetsSelection(intent.journeyId)) {
         taskForm.title = "";
         taskForm.description = "";
@@ -206,6 +211,7 @@ export function useDiscipleshipPageController() {
     mutationFn: (intent: AssignmentCreateIntent) =>
       createDiscipleshipAssignment(intent.payload),
     onSuccess: async (_assignment, intent) => {
+      toast.success(t("action.saved"));
       if (commandTargetsSelection(intent.journeyId)) {
         resetDiscipleshipAssignmentForm(assignmentForm, intent.journeyId);
       }
@@ -225,6 +231,7 @@ export function useDiscipleshipPageController() {
         intent.payload
       ),
     onSuccess: async (_progress, intent) => {
+      toast.success(t("action.saved"));
       await invalidateJourneyQuery(
         "discipleship-assignments",
         intent.journeyId

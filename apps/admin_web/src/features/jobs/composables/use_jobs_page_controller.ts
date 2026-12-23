@@ -13,6 +13,7 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { formatAdminDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
+import { useAdminToast } from "@/core/ui/use_admin_toast";
 
 import { useJobQueueQuery } from "./use_job_queue_query";
 
@@ -20,6 +21,7 @@ export function useJobsPageController() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
   const { locale, t } = useI18n();
+  const toast = useAdminToast();
   const selectedJob = ref<Job | null>(null);
   const drawer = ref(false);
 
@@ -60,6 +62,7 @@ export function useJobsPageController() {
   const cancelMutation = useMutation({
     mutationFn: (intent: { jobId: string }) => cancelJob(intent.jobId),
     onSuccess: (job, intent) => {
+      toast.success(t("action.saved"));
       applyCommandResult(intent.jobId, job);
       refreshAll();
     }
@@ -75,6 +78,7 @@ export function useJobsPageController() {
         result: intent.result
       }),
     onSuccess: (job, intent) => {
+      toast.success(t("action.saved"));
       applyCommandResult(intent.jobId, job);
       refreshAll();
     }

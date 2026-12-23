@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import type { GivingFund } from "@mbc/api-contracts";
-import { computed } from "vue";
+import { computed, nextTick, watch } from "vue";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { useI18n } from "@/core/i18n/i18n";
+import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 
-defineProps<{
+const props = defineProps<{
   fund: GivingFund | null;
   canManage: boolean;
   canSave: boolean;
@@ -29,6 +31,38 @@ defineProps<{
 const drawer = defineModel<boolean>({ required: true });
 const { t } = useI18n();
 
+const dirtyGuard = useDrawerDirtyGuard(() => props.form);
+
+watch(
+  [drawer, () => props.fund?.id],
+  async ([open]) => {
+    if (open) {
+      await nextTick();
+      dirtyGuard.markClean();
+    }
+  }
+);
+
+watch(
+  () => props.isSaving,
+  async (saving, prevSaving) => {
+    if (prevSaving && !saving && !props.error && drawer.value) {
+      await nextTick();
+      dirtyGuard.markClean();
+    }
+  }
+);
+
+function handleDrawerUpdate(open: boolean) {
+  if (!open) {
+    dirtyGuard.requestClose(() => {
+      drawer.value = false;
+    });
+    return;
+  }
+  drawer.value = true;
+}
+
 const statusItems = computed(() =>
   ["draft", "active", "paused", "archived"].map((status) => ({
     title: t(status),
@@ -38,7 +72,7 @@ const statusItems = computed(() =>
 </script>
 
 <template>
-  <AdminResponsiveDrawer v-model="drawer" :desktop-width="420">
+  <AdminResponsiveDrawer :model-value="drawer" :desktop-width="420" @update:model-value="handleDrawerUpdate">
     <div class="pa-5">
       <AdminDrawerHeader
         :title="fund ? fund.name : t('New giving fund')"
@@ -48,7 +82,7 @@ const statusItems = computed(() =>
             : t('Create a restricted giving purpose.')
         "
         :close-label="t('common.close')"
-        @close="drawer = false"
+        @close="handleDrawerUpdate(false)"
       />
       <v-divider class="my-4" />
 
@@ -156,4 +190,14 @@ const statusItems = computed(() =>
       </div>
     </div>
   </AdminResponsiveDrawer>
+  <AdminConfirmDialog
+    v-model="dirtyGuard.confirmOpen.value"
+    :title="t('action.unsavedTitle')"
+    :message="t('action.unsavedMessage')"
+    :confirm-label="t('action.discard')"
+    :cancel-label="t('action.keepEditing')"
+    confirm-color="warning"
+    @confirm="dirtyGuard.confirmDiscard"
+    @cancel="dirtyGuard.cancelDiscard"
+  />
 </template>

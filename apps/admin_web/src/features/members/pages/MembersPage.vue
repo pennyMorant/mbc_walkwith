@@ -13,6 +13,7 @@ import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { createMember, getMember, updateMember } from "@/core/api/members";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { useAdminToast } from "@/core/ui/use_admin_toast";
 import { useAdminResourceDeepLink } from "@/core/navigation/use_admin_resource_deep_link";
 import AdminDeepLinkState from "@/core/ui/AdminDeepLinkState.vue";
 import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
@@ -39,6 +40,7 @@ type MemberSaveIntent = {
 const queryClient = useQueryClient();
 const authStore = useAdminAuthStore();
 const { optionItems, t } = useI18n();
+const toast = useAdminToast();
 const selectedMember = ref<MemberProfile | null>(null);
 const drawer = ref(false);
 const drawerTitle = ref("");
@@ -72,6 +74,7 @@ const saveMutation = useMutation({
     }
   },
   onSuccess: async (member, intent) => {
+      toast.success(t("action.saved"));
     if (intent.contextVersion === editorContextVersion) {
       applyMember(member);
     }

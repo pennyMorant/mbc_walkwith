@@ -25,7 +25,10 @@ export default defineConfig(({ mode }) => {
     ],
     resolve: {
       alias: {
-        "@": fileURLToPath(new URL("./src", import.meta.url))
+        "@": fileURLToPath(new URL("./src", import.meta.url)),
+        "@mbc/ui-tokens": fileURLToPath(
+          new URL("../../packages/ui_tokens/src/index.ts", import.meta.url)
+        )
       }
     },
     build: {

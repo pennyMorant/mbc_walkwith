@@ -1,11 +1,28 @@
 <script setup lang="ts">
+const props = withDefaults(defineProps<{ activeCount?: number }>(), {
+  activeCount: 0
+});
+
 defineEmits<{ apply: [] }>();
 </script>
 
 <template>
   <div class="admin-filter-toolbar">
-    <div v-if="$slots.heading" class="admin-filter-toolbar__heading">
+    <div
+      v-if="$slots.heading || props.activeCount > 0"
+      class="admin-filter-toolbar__heading d-flex align-center flex-wrap ga-2"
+      :class="{ 'admin-filter-toolbar__heading--badge-only': !$slots.heading }"
+    >
       <slot name="heading" />
+      <v-chip
+        v-if="props.activeCount > 0"
+        size="x-small"
+        color="primary"
+        variant="tonal"
+        class="admin-tabular font-weight-semibold"
+      >
+        {{ props.activeCount }}
+      </v-chip>
     </div>
     <v-form
       class="admin-filter-toolbar__controls"
@@ -90,6 +107,10 @@ defineEmits<{ apply: [] }>();
 
   .admin-filter-toolbar__heading {
     flex: 1 1 260px;
+  }
+
+  .admin-filter-toolbar__heading--badge-only {
+    flex: 0 0 auto;
   }
 
   .admin-filter-toolbar__controls {

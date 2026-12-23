@@ -107,5 +107,8 @@ const { locale, t } = useI18n();
 
 <style scoped>
 .note-content { max-width: 420px; }
-.bible-note-record__content { color: rgba(var(--v-theme-on-surface), 0.78) !important; font-size: 13px !important; }
+.admin-mobile-record .bible-note-record__content {
+  color: rgba(var(--v-theme-on-surface), 0.78);
+  font-size: 13px;
+}
 </style>

@@ -16,6 +16,7 @@ import {
 } from "@/core/api/ai";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { useAdminToast } from "@/core/ui/use_admin_toast";
 
 import {
   budgetMatchesIntent,
@@ -39,6 +40,7 @@ export function useAiManagementController() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
   const { t } = useI18n();
+  const toast = useAdminToast();
   const selectedProviderId = ref("");
   const providerEditorSession = ref(0);
   const activeTab = ref("providers");
@@ -89,6 +91,7 @@ export function useAiManagementController() {
     mutationFn: (intent: AiProviderSaveIntent) =>
       saveAiProvider(intent.provider),
     onSuccess: async (provider, intent) => {
+      toast.success(t("action.saved"));
       if (
         intent.editorSession === providerEditorSession.value &&
         providerFormMatchesIntent(providerForm, intent)
@@ -103,6 +106,7 @@ export function useAiManagementController() {
     mutationFn: (intent: AiPolicySaveIntent) =>
       saveAiModelPolicy(intent.policy),
     onSuccess: async (policy, intent) => {
+      toast.success(t("action.saved"));
       const current = policyForms.value.find(
         (item) => item.capability === intent.policy.capability
       );
@@ -120,6 +124,7 @@ export function useAiManagementController() {
   const budgetMutation = useMutation({
     mutationFn: (intent: AiBudgetSaveIntent) => saveAiBudget(intent.budget),
     onSuccess: async (budget, intent) => {
+      toast.success(t("action.saved"));
       if (budgetMatchesIntent(budgetForm, intent)) {
         Object.assign(budgetForm, budget);
       }

@@ -22,6 +22,7 @@ import {
 } from "@/core/api/groups";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { useAdminToast } from "@/core/ui/use_admin_toast";
 import {
   groupApplicationFilterSnapshot,
   groupEditorPayload,
@@ -36,6 +37,7 @@ export function useGroupMinistryPage() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
   const { optionItems, t } = useI18n();
+  const toast = useAdminToast();
   const selectedGroup = ref<MinistryGroup | null>(null);
   const drawer = ref(false);
   const successMessage = ref("");
@@ -193,6 +195,7 @@ export function useGroupMinistryPage() {
         : createGroup(intent.payload);
     },
     onSuccess: async (group, intent, context) => {
+      toast.success(t("action.saved"));
       if (context && mutationFeedback.isCurrent(context)) {
         mutationFeedback.succeed(context, t("Group saved."));
         if (sameGroupIntent(groupEditorPayload(form), intent.payload)) {
@@ -216,6 +219,7 @@ export function useGroupMinistryPage() {
       });
     },
     onSuccess: async (_application, intent, context) => {
+      toast.success(t("action.saved"));
       mutationFeedback.succeed(context, t("Application updated."));
       await invalidateGroupQueries("group-applications", "group-memberships");
       await refreshCanonicalGroup(intent.groupId);
@@ -233,6 +237,7 @@ export function useGroupMinistryPage() {
       });
     },
     onSuccess: async (_membership, intent, context) => {
+      toast.success(t("action.saved"));
       mutationFeedback.succeed(context, t("Membership updated."));
       await invalidateGroupQueries("group-memberships");
       await refreshCanonicalGroup(intent.groupId);

@@ -3,6 +3,9 @@ import { computed } from "vue";
 import { useRoute } from "vue-router";
 
 import AdminShell from "./layouts/AdminShell.vue";
+import { useAdminTheme } from "./core/theme/use_admin_theme";
+
+useAdminTheme();
 
 const route = useRoute();
 const usesAuthLayout = computed(() => route.meta.layout === "auth");

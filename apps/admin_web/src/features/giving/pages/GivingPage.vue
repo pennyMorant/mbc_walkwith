@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatApiErrorMessage } from "@/core/api/api_errors";
+import AdminCopyButton from "@/core/ui/AdminCopyButton.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
@@ -249,8 +250,11 @@ const {
     </v-alert>
 
     <v-card v-if="exportedCsv" class="pa-5 mt-6">
-      <div class="text-subtitle-1 font-weight-bold">
-        {{ exportedFilename || t("Latest CSV export") }}
+      <div class="d-flex align-center justify-space-between ga-2">
+        <div class="text-subtitle-1 font-weight-bold">
+          {{ exportedFilename || t("Latest CSV export") }}
+        </div>
+        <AdminCopyButton :value="exportedCsv" show-text size="small" />
       </div>
       <v-textarea
         v-model="exportedCsv"

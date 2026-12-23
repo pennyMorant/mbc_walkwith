@@ -1,21 +1,30 @@
 <script setup lang="ts">
+import { computed } from "vue";
+
 import { useI18n } from "@/core/i18n/i18n";
 import AdminFilterActions from "@/core/ui/AdminFilterActions.vue";
 import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
 
 import type { LifePostLibraryFilterForm } from "../life_post_library_models";
 
-defineProps<{
+const props = defineProps<{
   filters: LifePostLibraryFilterForm;
   fetching: boolean;
 }>();
 
 const emit = defineEmits<{ apply: []; clear: [] }>();
 const { optionItems, t } = useI18n();
+const activeFilterCount = computed(() =>
+  [
+    props.filters.query?.trim(),
+    props.filters.visibility,
+    props.filters.status
+  ].filter(Boolean).length
+);
 </script>
 
 <template>
-  <AdminFilterToolbar @apply="emit('apply')">
+  <AdminFilterToolbar :active-count="activeFilterCount" @apply="emit('apply')">
     <v-text-field
       v-model="filters.query"
       class="admin-filter-control"

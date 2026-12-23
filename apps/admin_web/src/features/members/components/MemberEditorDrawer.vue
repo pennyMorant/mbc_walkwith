@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import type { MemberProfile } from "@mbc/api-contracts";
-import { computed } from "vue";
+import { computed, nextTick, watch } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
+import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 
 import type { MemberEditorForm } from "../member_workspace_models";
 import MemberNotificationFields from "./MemberNotificationFields.vue";
@@ -32,15 +34,46 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const editorDisabled = computed(() => !props.canManage || props.saving);
+const dirtyGuard = useDrawerDirtyGuard(() => props.form);
+
+watch(
+  [drawer, () => props.member?.id, () => props.detailLoading],
+  async ([open, , loading]) => {
+    if (open && !loading) {
+      await nextTick();
+      dirtyGuard.markClean();
+    }
+  }
+);
+
+watch(
+  () => props.saving,
+  async (saving, prevSaving) => {
+    if (prevSaving && !saving && !props.commandErrorMessage && drawer.value) {
+      await nextTick();
+      dirtyGuard.markClean();
+    }
+  }
+);
+
+function handleDrawerUpdate(open: boolean) {
+  if (!open) {
+    dirtyGuard.requestClose(() => {
+      drawer.value = false;
+    });
+    return;
+  }
+  drawer.value = true;
+}
 </script>
 
 <template>
-  <AdminResponsiveDrawer v-model="drawer" :desktop-width="500">
+  <AdminResponsiveDrawer :model-value="drawer" :desktop-width="500" @update:model-value="handleDrawerUpdate">
     <div class="pa-5">
       <AdminDrawerHeader
         :title="title"
         :close-label="t('common.close')"
-        @close="drawer = false"
+        @close="handleDrawerUpdate(false)"
       />
 
       <v-progress-linear
@@ -87,4 +120,14 @@ const editorDisabled = computed(() => !props.canManage || props.saving);
       </v-form>
     </div>
   </AdminResponsiveDrawer>
+  <AdminConfirmDialog
+    v-model="dirtyGuard.confirmOpen.value"
+    :title="t('action.unsavedTitle')"
+    :message="t('action.unsavedMessage')"
+    :confirm-label="t('action.discard')"
+    :cancel-label="t('action.keepEditing')"
+    confirm-color="warning"
+    @confirm="dirtyGuard.confirmDiscard"
+    @cancel="dirtyGuard.cancelDiscard"
+  />
 </template>

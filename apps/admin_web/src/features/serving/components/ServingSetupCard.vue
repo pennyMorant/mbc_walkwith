@@ -108,6 +108,7 @@ function updateRoleStatus(role: ServingRole, status: ServingStatus | null) {
           <v-list-item v-for="team in teams" :key="team.id" :title="team.name">
             <template #append>
               <v-select
+                  :aria-label="t('Status')"
                 :model-value="team.status"
                 :items="statusItems"
                 :disabled="!canManage || updatePending"
@@ -170,6 +171,7 @@ function updateRoleStatus(role: ServingRole, status: ServingStatus | null) {
           >
             <template #append>
               <v-select
+                  :aria-label="t('Status')"
                 :model-value="role.status"
                 :items="statusItems"
                 :disabled="!canManage || updatePending"

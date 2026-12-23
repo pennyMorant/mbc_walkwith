@@ -21,6 +21,7 @@ import {
 } from "@/core/api/care";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { useAdminToast } from "@/core/ui/use_admin_toast";
 import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
 import AdminMetricGrid from "@/core/ui/AdminMetricGrid.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
@@ -43,6 +44,7 @@ import {
 const queryClient = useQueryClient();
 const authStore = useAdminAuthStore();
 const { optionItems, t } = useI18n();
+const toast = useAdminToast();
 
 const filters = reactive<CareFilterDraft>({
   query: "",
@@ -90,6 +92,7 @@ const updateMutation = useMutation({
   mutationFn: (intent: CareUpdateIntent) =>
     updateCareRequest(intent.requestId, intent.payload),
   onSuccess: async (request, _variables, context) => {
+      toast.success(t("action.saved"));
     if (isCurrentCareContext(context)) {
       selectedRequest.value = request;
       loadCareRequestEditorForm(form, request);
@@ -115,6 +118,7 @@ const followUpMutation = useMutation({
   mutationFn: (intent: CareFollowUpIntent) =>
     createCareFollowUp(intent.requestId, intent.payload),
   onSuccess: async (_followUp, _variables, context) => {
+      toast.success(t("action.saved"));
     if (isCurrentCareContext(context)) {
       resetCareFollowUpEditorForm(followUpForm);
     }

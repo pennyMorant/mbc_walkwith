@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { density } from "@mbc/ui-tokens";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useDisplay } from "vuetify";
@@ -8,6 +9,9 @@ import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminCommandSearch from "@/core/navigation/AdminCommandSearch.vue";
 import { adminNavigationGroups } from "@/core/navigation/admin_navigation";
+import AdminThemeMenu from "@/core/theme/AdminThemeMenu.vue";
+import AdminDensityToggle from "@/core/ui/AdminDensityToggle.vue";
+import AdminToastHost from "@/core/ui/AdminToastHost.vue";
 import AdminPasswordDialog from "@/features/auth/components/AdminPasswordDialog.vue";
 
 const router = useRouter();
@@ -17,6 +21,25 @@ const { locale, localeOptions, setLocale, t } = useI18n();
 const { mobile } = useDisplay();
 const navigationDrawer = ref(false);
 const passwordDialog = ref(false);
+const railStorageKey = "mbc_admin_rail";
+const rail = ref(readRailPreference());
+
+function readRailPreference(): boolean {
+  try {
+    return localStorage.getItem(railStorageKey) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function toggleRail() {
+  rail.value = !rail.value;
+  try {
+    localStorage.setItem(railStorageKey, rail.value ? "1" : "0");
+  } catch {
+    // Ignore storage failures in restricted contexts.
+  }
+}
 
 const visibleGroups = computed(() =>
   adminNavigationGroups
@@ -73,15 +96,20 @@ async function handlePasswordChanged() {
       color="surface"
       :permanent="!mobile"
       :temporary="mobile"
-      :width="mobile ? 300 : 260"
+      :rail="!mobile && rail"
+      :rail-width="density.navRailWidth"
+      :width="mobile ? 300 : density.navWidth"
     >
-      <div class="admin-brand pa-5 d-flex align-center ga-3">
+      <div
+        class="admin-brand d-flex align-center ga-3"
+        :class="rail && !mobile ? 'justify-center px-2 py-5' : 'pa-5'"
+      >
         <div class="admin-brand__mark d-flex align-center justify-center">
-          <v-icon icon="mdi-church" size="25" />
+          <v-icon icon="mdi-church" size="24" />
         </div>
-        <div>
-          <div class="text-h6 font-weight-bold">{{ t("app.brand") }}</div>
-          <div class="text-caption text-medium-emphasis">
+        <div v-if="mobile || !rail" class="admin-brand__copy">
+          <div class="text-subtitle-1 font-weight-bold text-truncate">{{ t("app.brand") }}</div>
+          <div class="text-caption text-medium-emphasis text-truncate">
             {{ t("app.console") }}
           </div>
         </div>
@@ -95,7 +123,10 @@ async function handlePasswordChanged() {
       </div>
       <div class="admin-navigation px-3 pb-5">
         <section v-for="group in visibleGroups" :key="group.id" class="admin-navigation__group">
-          <div v-if="group.titleKey" class="admin-navigation__label px-3 mb-1">
+          <div
+            v-if="group.titleKey && (mobile || !rail)"
+            class="admin-navigation__label px-3 mb-1"
+          >
             {{ t(group.titleKey) }}
           </div>
           <v-list nav density="compact" class="pa-0">
@@ -115,12 +146,22 @@ async function handlePasswordChanged() {
       </div>
     </v-navigation-drawer>
 
-    <v-app-bar class="admin-app-bar" flat color="surface" height="72">
+    <v-app-bar class="admin-app-bar" flat :height="density.toolbarHeight">
       <template #prepend>
         <v-app-bar-nav-icon
           v-if="mobile"
           :aria-label="t('Open navigation')"
           @click="navigationDrawer = !navigationDrawer"
+        />
+        <v-btn
+          v-else
+          :icon="rail ? 'mdi-dock-left' : 'mdi-menu-open'"
+          variant="text"
+          size="small"
+          class="ml-1"
+          :aria-label="rail ? t('nav.expandRail') : t('nav.collapseRail')"
+          :title="rail ? t('nav.expandRail') : t('nav.collapseRail')"
+          @click="toggleRail"
         />
       </template>
       <v-app-bar-title class="font-weight-bold text-truncate">
@@ -132,23 +173,28 @@ async function handlePasswordChanged() {
         @navigate="navigateTo"
       />
       <template #append>
-        <div class="d-flex align-center ga-2 ga-sm-3 pr-1 pr-sm-3">
-          <v-menu>
+        <div class="d-flex align-center ga-1 ga-sm-2 pr-1 pr-sm-3">
+          <AdminDensityToggle class="d-none d-md-inline-flex" />
+          <AdminThemeMenu />
+          <v-menu location="bottom end">
             <template #activator="{ props }">
               <v-btn
                 v-bind="props"
                 icon="mdi-translate"
                 variant="tonal"
                 color="primary"
+                size="small"
                 :aria-label="t('Change language')"
+                :title="t('Change language')"
               />
             </template>
-            <v-list density="compact" min-width="150">
+            <v-list density="compact" min-width="156">
               <v-list-item
                 v-for="option in localeOptions"
                 :key="option.value"
                 :title="option.title"
                 :active="locale === option.value"
+                color="primary"
                 @click="setLocale(option.value)"
               />
             </v-list>
@@ -156,7 +202,7 @@ async function handlePasswordChanged() {
           <v-menu location="bottom end">
             <template #activator="{ props }">
               <v-btn v-bind="props" variant="text" class="admin-account-button px-2">
-                <v-avatar color="primary" size="34">
+                <v-avatar color="primary" size="32">
                   <span class="text-body-2 font-weight-bold">{{ authStore.user?.name?.slice(0, 1) }}</span>
                 </v-avatar>
                 <div class="text-left d-none d-md-block ml-2">
@@ -186,70 +232,46 @@ async function handlePasswordChanged() {
       v-model="passwordDialog"
       @changed="handlePasswordChanged"
     />
+    <AdminToastHost />
   </v-app>
 </template>
 
 <style scoped>
 .admin-brand {
-  min-height: 88px;
-  border-bottom: 1px solid rgba(var(--v-theme-outline-variant), 0.55);
+  min-height: 82px;
+  border-bottom: 1px solid var(--admin-border-subtle);
 }
-
+.admin-brand__copy { min-width: 0; }
 .admin-brand__mark {
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
-  border-radius: 16px;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 14px;
   color: rgb(var(--v-theme-on-primary-container));
   background: rgb(var(--v-theme-primary-container));
 }
-
-.admin-navigation {
-  padding-top: 18px;
-}
-
-.admin-navigation__group + .admin-navigation__group {
-  margin-top: 18px;
-}
-
+.admin-navigation { padding-top: 16px; }
+.admin-navigation__group + .admin-navigation__group { margin-top: 16px; }
 .admin-navigation__label {
-  color: rgba(var(--v-theme-on-surface), 0.58);
-  font-size: 12px;
+  color: rgba(var(--v-theme-on-surface), 0.56);
+  font-size: 11px;
   font-weight: 700;
+  letter-spacing: 0.04em;
 }
-
-.admin-navigation__item {
-  min-height: 42px;
-  margin-block: 2px;
-}
-
+.admin-navigation__item { min-height: 40px; margin-block: 2px; }
 .admin-navigation__item.v-list-item--active {
   color: rgb(var(--v-theme-on-primary-container));
-  background: rgba(var(--v-theme-primary-container), 0.72);
+  background: color-mix(in srgb, rgb(var(--v-theme-primary-container)) 76%, transparent);
   font-weight: 700;
 }
-
 .admin-app-bar {
-  border-bottom: 1px solid rgba(var(--v-theme-outline-variant), 0.55) !important;
+  background: var(--admin-surface-glass);
+  border-bottom: 1px solid var(--admin-border-subtle);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
-
-.admin-main {
-  background: rgb(var(--v-theme-background));
-}
-
-.admin-shell__content {
-  width: 100%;
-  max-width: 1680px;
-  margin-inline: auto;
-}
-
-.admin-account-button {
-  height: 48px;
-}
-
-@media (max-width: 600px) {
-  .admin-brand {
-    min-height: 78px;
-  }
-}
+.admin-main { background: rgb(var(--v-theme-background)); }
+.admin-shell__content { width: 100%; max-width: 1680px; margin-inline: auto; }
+.admin-account-button { height: 44px; }
+@media (max-width: 600px) { .admin-brand { min-height: 74px; } }
 </style>

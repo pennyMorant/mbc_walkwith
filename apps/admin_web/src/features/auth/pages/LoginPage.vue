@@ -170,10 +170,12 @@ function submit() {
   padding: 24px;
 }
 
-.login-card {
+.v-card.login-card {
   width: min(100%, 440px);
   padding: 32px;
-  box-shadow: 0 18px 56px rgba(25, 28, 26, 0.08) !important;
+  box-shadow:
+    0 18px 56px rgba(15, 22, 18, 0.1),
+    var(--admin-top-highlight);
 }
 
 .login-brand {

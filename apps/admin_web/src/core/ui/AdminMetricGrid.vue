@@ -50,13 +50,19 @@ defineProps<{ items: AdminMetricItem[] }>();
   padding: 20px;
 }
 
+@media (hover: hover) {
+  .admin-metric-card:hover {
+    border-color: var(--admin-border-hover);
+  }
+}
+
 .admin-metric-card__copy { min-width: 0; }
-.admin-metric-card__label { color: rgba(var(--v-theme-on-surface), 0.64); font-size: 13px; font-weight: 600; }
-.admin-metric-card__value { margin-top: 6px; overflow-wrap: anywhere; font-size: 28px; line-height: 1.1; font-weight: 800; }
-.admin-metric-card__icon { display: flex; width: 42px; height: 42px; flex: 0 0 42px; align-items: center; justify-content: center; border-radius: 14px; color: rgb(var(--v-theme-primary)); background: rgba(var(--v-theme-primary), 0.1); }
-.admin-metric-card__icon--secondary { color: rgb(var(--v-theme-secondary)); background: rgba(var(--v-theme-secondary), 0.1); }
-.admin-metric-card__icon--info { color: rgb(var(--v-theme-info)); background: rgba(var(--v-theme-info), 0.1); }
-.admin-metric-card__icon--warning { color: rgb(var(--v-theme-warning)); background: rgba(var(--v-theme-warning), 0.11); }
-.admin-metric-card__icon--success { color: rgb(var(--v-theme-success)); background: rgba(var(--v-theme-success), 0.1); }
-.admin-metric-card__icon--error { color: rgb(var(--v-theme-error)); background: rgba(var(--v-theme-error), 0.1); }
+.admin-metric-card__label { color: rgb(var(--v-theme-on-surface-variant)); font-size: 13px; font-weight: 600; }
+.admin-metric-card__value { margin-top: 6px; overflow-wrap: anywhere; font-size: 28px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.admin-metric-card__icon { display: flex; width: 42px; height: 42px; flex: 0 0 42px; align-items: center; justify-content: center; border-radius: 12px; color: rgb(var(--v-theme-primary)); background: color-mix(in srgb, rgb(var(--v-theme-primary)) 12%, transparent); }
+.admin-metric-card__icon--secondary { color: rgb(var(--v-theme-secondary)); background: color-mix(in srgb, rgb(var(--v-theme-secondary)) 12%, transparent); }
+.admin-metric-card__icon--info { color: rgb(var(--v-theme-info)); background: color-mix(in srgb, rgb(var(--v-theme-info)) 12%, transparent); }
+.admin-metric-card__icon--warning { color: rgb(var(--v-theme-warning)); background: color-mix(in srgb, rgb(var(--v-theme-warning)) 14%, transparent); }
+.admin-metric-card__icon--success { color: rgb(var(--v-theme-success)); background: color-mix(in srgb, rgb(var(--v-theme-success)) 12%, transparent); }
+.admin-metric-card__icon--error { color: rgb(var(--v-theme-error)); background: color-mix(in srgb, rgb(var(--v-theme-error)) 12%, transparent); }
 </style>

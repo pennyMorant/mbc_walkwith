@@ -15,6 +15,7 @@ import {
 } from "@/core/api/media";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { useAdminToast } from "@/core/ui/use_admin_toast";
 
 import { mediaCommandTargetsSelection } from "../media_workspace_models";
 import {
@@ -31,6 +32,7 @@ export function useMediaPageController() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
   const { t } = useI18n();
+  const toast = useAdminToast();
   const canRead = computed(() => authStore.can("media:read"));
   const canManage = computed(() => authStore.can("media:manage"));
   const library = useMediaLibraryQuery(queryClient);
@@ -59,6 +61,7 @@ export function useMediaPageController() {
     mutationFn: (intent: MediaUpdateIntent) =>
       updateMediaAsset(intent.assetId, intent.input),
     onSuccess: async (asset, intent) => {
+      toast.success(t("action.saved"));
       if (
         mediaCommandTargetsSelection(
           selectedAsset.value?.id ?? null,

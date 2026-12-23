@@ -32,7 +32,7 @@ function assignmentStatusColor(status: DiscipleshipAssignmentStatus) {
 <template>
   <AdminResponsiveTable class="mt-4">
     <template #desktop>
-      <v-table density="comfortable">
+      <v-table hover>
         <thead>
           <tr>
             <th>{{ t("User") }}</th>

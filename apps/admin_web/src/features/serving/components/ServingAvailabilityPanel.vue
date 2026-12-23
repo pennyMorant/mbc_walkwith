@@ -155,7 +155,7 @@ const filterMemberItems = computed(() =>
 
       <AdminResponsiveTable>
         <template #desktop>
-          <v-table density="compact">
+          <v-table density="compact" hover>
             <thead>
               <tr>
                 <th>{{ t("Member") }}</th>

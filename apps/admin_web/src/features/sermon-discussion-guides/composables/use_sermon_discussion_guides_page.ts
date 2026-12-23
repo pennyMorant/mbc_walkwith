@@ -14,6 +14,7 @@ import {
 } from "@/core/api/sermon_discussion_guides";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { useAdminToast } from "@/core/ui/use_admin_toast";
 
 import {
   canSubmitSermonDiscussionGuide,
@@ -50,6 +51,7 @@ export function useSermonDiscussionGuidesPage() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
   const { optionItems, t } = useI18n();
+  const toast = useAdminToast();
   const selectedGuide = ref<SermonDiscussionGuide | null>(null);
   const activePanel = ref<"guide" | "responses">("guide");
   const hidingResponseId = ref<string | null>(null);
@@ -99,6 +101,7 @@ export function useSermonDiscussionGuidesPage() {
       return updateSermonDiscussionGuide(intent.guideId, intent.payload);
     },
     onSuccess: async (guide, intent) => {
+      toast.success(t("action.saved"));
       if (
         sermonDiscussionCommandTargetsSelection(
           selectedGuide.value?.id ?? null,
@@ -134,6 +137,7 @@ export function useSermonDiscussionGuidesPage() {
       hidingResponseId.value = intent.responseId;
     },
     onSuccess: async (_response, intent) => {
+      toast.success(t("action.saved"));
       await queryClient.invalidateQueries({
         queryKey: ["sermon-discussion-responses", intent.guideId]
       });

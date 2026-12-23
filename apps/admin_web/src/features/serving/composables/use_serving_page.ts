@@ -25,6 +25,7 @@ import {
 } from "@/core/api/serving";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { useAdminToast } from "@/core/ui/use_admin_toast";
 import {
   assignmentPayload,
   availabilityPayload,
@@ -45,6 +46,7 @@ export function useServingPage() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
   const { optionItems, t } = useI18n();
+  const toast = useAdminToast();
   const workspace = useServingWorkspaceState();
   const canManage = computed(() => authStore.can("serving:manage"));
   const successMessage = ref("");
@@ -87,6 +89,7 @@ export function useServingPage() {
       return createServingTeam(input);
     },
     onSuccess: async (team, input, context) => {
+      toast.success(t("action.saved"));
       if (mutationFeedback.isCurrent(context)) {
         if (sameServingPayload(teamPayload(workspace.teamForm), input)) {
           Object.assign(workspace.teamForm, createTeamForm());
@@ -110,6 +113,7 @@ export function useServingPage() {
       return updateServingTeam(input.teamId, { status: input.status });
     },
     onSuccess: async (_team, _input, context) => {
+      toast.success(t("action.saved"));
       mutationFeedback.succeed(context, t("Team updated."));
       await invalidate("serving-teams");
     },
@@ -122,6 +126,7 @@ export function useServingPage() {
       return createServingRole(input);
     },
     onSuccess: async (role, input, context) => {
+      toast.success(t("action.saved"));
       if (mutationFeedback.isCurrent(context)) {
         if (sameServingPayload(rolePayload(workspace.roleForm), input)) {
           Object.assign(workspace.roleForm, createRoleForm(), {
@@ -145,6 +150,7 @@ export function useServingPage() {
       return updateServingRole(input.roleId, { status: input.status });
     },
     onSuccess: async (_role, _input, context) => {
+      toast.success(t("action.saved"));
       mutationFeedback.succeed(context, t("Role updated."));
       await invalidate("serving-roles");
     },
@@ -157,6 +163,7 @@ export function useServingPage() {
       return createServingAssignment(input);
     },
     onSuccess: async (_assignment, input, context) => {
+      toast.success(t("action.saved"));
       if (
         mutationFeedback.isCurrent(context) &&
         sameServingPayload(assignmentPayload(workspace.assignmentForm), input)
@@ -184,6 +191,7 @@ export function useServingPage() {
       });
     },
     onSuccess: async (_assignment, _input, context) => {
+      toast.success(t("action.saved"));
       mutationFeedback.succeed(context, t("Assignment updated."));
       await invalidate("serving-assignments");
     },
@@ -196,6 +204,7 @@ export function useServingPage() {
       return createServingAvailability(input);
     },
     onSuccess: async (_record, input, context) => {
+      toast.success(t("action.saved"));
       if (
         mutationFeedback.isCurrent(context) &&
         sameServingPayload(availabilityPayload(workspace.availabilityForm), input)
@@ -219,6 +228,7 @@ export function useServingPage() {
       });
     },
     onSuccess: async (_record, input, context) => {
+      toast.success(t("action.saved"));
       if (
         mutationFeedback.isCurrent(context) &&
         sameServingPayload(checkInPayload(workspace.checkInForm), input)

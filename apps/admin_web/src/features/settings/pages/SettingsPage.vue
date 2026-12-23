@@ -8,6 +8,7 @@ import { updateSetting } from "@/core/api/settings";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { formatAdminDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
+import { useAdminToast } from "@/core/ui/use_admin_toast";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
@@ -44,6 +45,7 @@ type SettingUpdateIntent = SettingEditorContext & { value: unknown };
 const queryClient = useQueryClient();
 const authStore = useAdminAuthStore();
 const { locale, resetLocaleToSystem, setLocale, t } = useI18n();
+const toast = useAdminToast();
 
 const selectedSetting = ref<AppSetting | null>(null);
 const drawer = ref(false);
@@ -74,6 +76,7 @@ const updateMutation = useMutation({
   mutationFn: (intent: SettingUpdateIntent) =>
     updateSetting(intent.settingKey, { value: intent.value }),
   onSuccess: async (setting, _intent, context) => {
+      toast.success(t("action.saved"));
     applyLocaleSideEffect(setting);
     if (isCurrentEditorContext(context)) {
       syncSettingEditor(setting);

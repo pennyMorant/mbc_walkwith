@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type { NewcomerStatus } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
@@ -16,11 +17,14 @@ const status = defineModel<NewcomerStatus | "">("status", {
   required: true
 });
 const { t } = useI18n();
+const activeFilterCount = computed(() =>
+  [query.value.trim(), status.value].filter(Boolean).length
+);
 </script>
 
 <template>
   <v-card variant="outlined">
-    <AdminFilterToolbar class="pa-5" @apply="$emit('apply')">
+    <AdminFilterToolbar class="pa-5" :active-count="activeFilterCount" @apply="$emit('apply')">
       <v-text-field
         v-model="query"
         class="admin-filter-control"

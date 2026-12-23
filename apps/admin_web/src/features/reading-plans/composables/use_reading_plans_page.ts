@@ -22,6 +22,7 @@ import {
 } from "@/core/api/reading_plans";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { useAdminToast } from "@/core/ui/use_admin_toast";
 
 import {
   readingPlanAssignmentPayload,
@@ -64,6 +65,7 @@ export function useReadingPlansPage() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
   const { optionItems, t } = useI18n();
+  const toast = useAdminToast();
   const selectedPlan = ref<ReadingPlan | null>(null);
   const activePanel = ref<"days" | "assignments">("days");
   const planErrorMessage = ref("");
@@ -156,6 +158,7 @@ export function useReadingPlansPage() {
         ? createReadingPlan(intent.payload)
         : updateReadingPlan(intent.planId, intent.payload),
     onSuccess: async (plan, intent) => {
+      toast.success(t("action.saved"));
       if (
         readingPlanCommandTargetsSelection(
           selectedPlan.value?.id ?? null,
@@ -185,6 +188,7 @@ export function useReadingPlansPage() {
     mutationFn: (intent: DaySaveIntent) =>
       upsertReadingPlanDay(intent.planId, intent.payload),
     onSuccess: async (_day, intent) => {
+      toast.success(t("action.saved"));
       if (selectedPlan.value?.id === intent.planId) clearTextAfterSave();
       await queryClient.invalidateQueries({
         queryKey: ["reading-plan-days", intent.planId]
@@ -202,6 +206,7 @@ export function useReadingPlansPage() {
     mutationFn: (intent: AssignmentCreateIntent) =>
       createReadingPlanAssignment(intent.payload),
     onSuccess: async (_assignment, intent) => {
+      toast.success(t("action.saved"));
       if (selectedPlan.value?.id === intent.planId) {
         resetReadingPlanAssignmentTarget(assignmentForm, intent.planId);
       }

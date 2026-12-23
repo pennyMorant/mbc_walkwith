@@ -5,6 +5,7 @@ import { nextTick, ref, watch } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDialogActions from "@/core/ui/AdminDialogActions.vue";
+import AdminCopyButton from "@/core/ui/AdminCopyButton.vue";
 import AdminDialogHeader from "@/core/ui/AdminDialogHeader.vue";
 import { formatDateTime } from "../life_post_presenters";
 
@@ -148,7 +149,10 @@ function escapeHtml(value: string) {
         <div class="text-center">
           <canvas ref="canvasRef" class="check-in-qr" />
           <div v-if="code" class="mt-3">
-            <div class="text-h6 font-weight-black">{{ code.shortCode }}</div>
+            <div class="d-inline-flex align-center justify-center ga-1">
+              <span class="text-h6 font-weight-black admin-tabular">{{ code.shortCode }}</span>
+              <AdminCopyButton :value="code.shortCode" size="small" />
+            </div>
             <div class="text-caption text-medium-emphasis">
               {{
                 code.expiresAt

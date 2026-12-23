@@ -113,7 +113,7 @@ const { locale, optionItems, t } = useI18n();
       />
       <AdminResponsiveTable>
         <template #desktop>
-      <v-table density="comfortable">
+      <v-table hover>
         <thead>
           <tr>
             <th>{{ t("Type") }}</th>

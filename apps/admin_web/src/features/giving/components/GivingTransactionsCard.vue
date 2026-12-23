@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type {
   GivingTransaction,
   GivingTransactionStatus
@@ -15,7 +16,7 @@ import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 import type { GivingTransactionFilterForm } from "../giving_workspace_models";
 import GivingRefreshError from "./GivingRefreshError.vue";
 
-defineProps<{
+const props = defineProps<{
   filters: GivingTransactionFilterForm;
   fundItems: Array<{ title: string; value: string }>;
   transactions: GivingTransaction[];
@@ -37,11 +38,19 @@ defineEmits<{
 }>();
 
 const { optionItems, t } = useI18n();
+const activeFilterCount = computed(() =>
+  [
+    props.filters.status,
+    props.filters.fundId,
+    props.filters.category.trim(),
+    props.filters.query.trim()
+  ].filter(Boolean).length
+);
 </script>
 
 <template>
   <v-card>
-    <AdminFilterToolbar class="pa-5" @apply="$emit('apply')">
+    <AdminFilterToolbar class="pa-5" :active-count="activeFilterCount" @apply="$emit('apply')">
       <v-text-field
         v-model.number="filters.year"
         class="admin-filter-control"
@@ -103,11 +112,11 @@ const { optionItems, t } = useI18n();
       <GivingRefreshError :error="refreshError" @retry="$emit('retry')" />
       <AdminResponsiveTable>
         <template #desktop>
-          <v-table density="comfortable">
+          <v-table hover>
       <thead>
         <tr>
           <th>{{ t("Donor") }}</th>
-          <th>{{ t("Amount") }}</th>
+          <th class="text-right">{{ t("Amount") }}</th>
           <th>{{ t("Fund") }}</th>
           <th>{{ t("Category") }}</th>
           <th>{{ t("Status") }}</th>
@@ -134,11 +143,11 @@ const { optionItems, t } = useI18n();
               {{ transaction.donorEmail || transaction.userId || t("No ID") }}
             </div>
           </td>
-          <td>{{ dollars(transaction.amountCents) }}</td>
+          <td class="admin-num font-weight-semibold">{{ dollars(transaction.amountCents) }}</td>
           <td>{{ fundName(transaction.fundId) }}</td>
           <td>{{ t(transaction.category) }}</td>
           <td>
-            <v-chip size="small" :color="statusColor(transaction.status)">
+            <v-chip size="small" variant="tonal" :color="statusColor(transaction.status)">
               {{ t(transaction.status) }}
             </v-chip>
           </td>

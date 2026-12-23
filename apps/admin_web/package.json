@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@mbc/api-contracts": "workspace:*",
+    "@mbc/ui-tokens": "workspace:*",
     "@mdi/font": "^7.4.47",
     "@tanstack/vue-query": "^5.103.2",
     "@types/markdown-it": "^14.2.0",

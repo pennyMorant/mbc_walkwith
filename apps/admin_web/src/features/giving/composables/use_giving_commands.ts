@@ -16,6 +16,7 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { downloadTextFile } from "@/core/files/download_text_file";
 import { useI18n } from "@/core/i18n/i18n";
+import { useAdminToast } from "@/core/ui/use_admin_toast";
 import {
   createGivingFundForm,
   fillGivingFundForm,
@@ -41,6 +42,7 @@ interface GivingCommandOptions {
 export function useGivingCommands(options: GivingCommandOptions) {
   const authStore = useAdminAuthStore();
   const { t } = useI18n();
+  const toast = useAdminToast();
   const selectedFund = ref<GivingFund | null>(null);
   const fundDrawer = ref(false);
   const exportedCsv = ref("");
@@ -67,6 +69,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
     onSuccess: async (statement) => {
       options.statementFilters.year = statement.taxYear;
       await options.applyStatementFilters();
+      toast.success(t("action.saved"));
     }
   });
 
@@ -120,6 +123,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
       await options.queryClient.invalidateQueries({
         queryKey: ["giving-reconciliation"]
       });
+      toast.success(t("action.saved"));
     }
   });
 
@@ -222,6 +226,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
       filename: result.filename,
       contentType: result.contentType
     });
+    toast.success(t("action.exported"));
   }
 
   return {

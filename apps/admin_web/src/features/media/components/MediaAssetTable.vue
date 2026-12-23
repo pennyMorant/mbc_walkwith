@@ -32,7 +32,7 @@ function formatSize(sizeBytes: number) {
 <template>
   <AdminResponsiveTable>
     <template #desktop>
-  <v-table density="comfortable">
+  <v-table hover>
     <thead>
       <tr>
         <th>{{ t("media.asset") }}</th>

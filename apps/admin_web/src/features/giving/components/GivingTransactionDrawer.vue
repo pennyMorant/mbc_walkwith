@@ -5,6 +5,7 @@ import type {
 } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import AdminCopyButton from "@/core/ui/AdminCopyButton.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 
@@ -30,7 +31,8 @@ const { t } = useI18n();
         @close="drawer = false"
       >
         <template #meta>
-          <v-chip size="small" :color="statusColor(transaction.status)">
+          <AdminCopyButton :value="transaction.id" :label="t('action.copy')" />
+          <v-chip size="small" variant="tonal" :color="statusColor(transaction.status)">
             {{ t(transaction.status) }}
           </v-chip>
         </template>
@@ -41,7 +43,7 @@ const { t } = useI18n();
           <div class="text-caption text-medium-emphasis">
             {{ t("Amount") }}
           </div>
-          <div class="text-h6 font-weight-bold">
+          <div class="text-h6 font-weight-bold admin-tabular">
             {{ dollars(transaction.amountCents) }}
           </div>
         </div>
@@ -55,7 +57,11 @@ const { t } = useI18n();
         <v-list-item
           :title="t('Donor email')"
           :subtitle="transaction.donorEmail || t('common.notSet')"
-        />
+        >
+          <template v-if="transaction.donorEmail" #append>
+            <AdminCopyButton :value="transaction.donorEmail" />
+          </template>
+        </v-list-item>
         <v-list-item
           :title="t('Fund')"
           :subtitle="fundName(transaction.fundId)"
@@ -77,7 +83,11 @@ const { t } = useI18n();
         <v-list-item
           :title="t('Payout ID')"
           :subtitle="transaction.payoutId || t('common.notSet')"
-        />
+        >
+          <template v-if="transaction.payoutId" #append>
+            <AdminCopyButton :value="transaction.payoutId" />
+          </template>
+        </v-list-item>
         <v-list-item
           :title="t('Available on')"
           :subtitle="dateTime(transaction.availableOn)"
@@ -98,13 +108,21 @@ const { t } = useI18n();
         <v-list-item
           :title="t('Provider transaction ID')"
           :subtitle="transaction.providerTransactionId || t('common.notSet')"
-        />
+        >
+          <template v-if="transaction.providerTransactionId" #append>
+            <AdminCopyButton :value="transaction.providerTransactionId" />
+          </template>
+        </v-list-item>
         <v-list-item
           :title="t('Checkout session ID')"
           :subtitle="
             transaction.providerCheckoutSessionId || t('common.notSet')
           "
-        />
+        >
+          <template v-if="transaction.providerCheckoutSessionId" #append>
+            <AdminCopyButton :value="transaction.providerCheckoutSessionId" />
+          </template>
+        </v-list-item>
         <v-list-item :title="t('Given')" :subtitle="dateTime(transaction.givenAt)" />
         <v-list-item :title="t('Created')" :subtitle="dateTime(transaction.createdAt)" />
       </v-list>

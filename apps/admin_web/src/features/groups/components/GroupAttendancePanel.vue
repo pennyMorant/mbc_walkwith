@@ -75,7 +75,7 @@ const memberItems = computed(() =>
     </AdminFilterToolbar>
     <AdminResponsiveTable>
       <template #desktop>
-        <v-table density="compact">
+        <v-table density="compact" hover>
           <thead>
             <tr>
               <th>{{ t("Date") }}</th>

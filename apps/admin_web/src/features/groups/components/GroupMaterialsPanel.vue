@@ -88,7 +88,7 @@ function updateStatus(
     </AdminFilterToolbar>
     <AdminResponsiveTable>
       <template #desktop>
-        <v-table density="compact">
+        <v-table density="compact" hover>
           <thead>
             <tr>
               <th>{{ t("Material") }}</th>
@@ -117,6 +117,7 @@ function updateStatus(
               </td>
               <td style="min-width: 180px">
                 <v-select
+                  :aria-label="t('Status')"
                   :model-value="material.status"
                   :items="optionItems(groupTaskStatusOptions)"
                   :disabled="!canManage || mutationPending"
@@ -154,6 +155,7 @@ function updateStatus(
             </template>
             <template #actions>
               <v-select
+                  :aria-label="t('Status')"
                 :model-value="material.status"
                 :items="optionItems(groupTaskStatusOptions)"
                 :disabled="!canManage || mutationPending"

@@ -5138,6 +5138,82 @@ Object.assign(messages["zh-Hant"], {
   "jobs.filterSubtitle": "按狀態、類型或資源篩選。"
 });
 
+Object.assign(messages.en, {
+  "theme.toggle": "Appearance",
+  "theme.light": "Light",
+  "theme.dark": "Dark",
+  "theme.system": "System",
+  "nav.collapseRail": "Collapse sidebar",
+  "nav.expandRail": "Expand sidebar",
+  "table.densityComfortable": "Comfortable",
+    "action.copied": "Copied to clipboard",
+    "action.copy": "Copy",
+    "action.saved": "Changes saved.",
+    "action.exported": "Export ready.",
+    "action.unsavedTitle": "Discard unsaved changes?",
+    "action.unsavedMessage": "You have unsaved edits in this drawer. Closing now will discard them.",
+    "action.discard": "Discard",
+    "action.keepEditing": "Keep editing",
+  "table.densityCompact": "Compact"
+});
+
+Object.assign(messages["zh-Hans"], {
+  "theme.toggle": "外观主题",
+  "theme.light": "浅色",
+  "theme.dark": "深色",
+  "theme.system": "跟随系统",
+  "nav.collapseRail": "收起侧边栏",
+  "nav.expandRail": "展开侧边栏",
+  "table.densityComfortable": "舒适",
+    "action.copied": "已复制到剪贴板",
+    "action.copy": "复制",
+    "action.saved": "更改已保存。",
+    "action.exported": "导出已生成。",
+    "action.unsavedTitle": "放弃未保存的更改？",
+    "action.unsavedMessage": "当前抽屉有未保存的修改，立即关闭将丢失这些更改。",
+    "action.discard": "放弃更改",
+    "action.keepEditing": "继续编辑",
+  "table.densityCompact": "紧凑"
+});
+
+Object.assign(messages.es, {
+  "theme.toggle": "Apariencia",
+  "theme.light": "Claro",
+  "theme.dark": "Oscuro",
+  "theme.system": "Sistema",
+  "nav.collapseRail": "Contraer barra lateral",
+  "nav.expandRail": "Expandir barra lateral",
+  "table.densityComfortable": "Cómoda",
+    "action.copied": "Copiado al portapapeles",
+    "action.copy": "Copiar",
+    "action.saved": "Cambios guardados.",
+    "action.exported": "Exportación lista.",
+    "action.unsavedTitle": "¿Descartar cambios sin guardar?",
+    "action.unsavedMessage": "Tienes cambios sin guardar en este panel. Si lo cierras ahora, se perderán.",
+    "action.discard": "Descartar",
+    "action.keepEditing": "Seguir editando",
+  "table.densityCompact": "Compacta"
+});
+
+Object.assign(messages["zh-Hant"], {
+  "theme.toggle": "外觀主題",
+  "theme.light": "淺色",
+  "theme.dark": "深色",
+  "theme.system": "跟隨系統",
+  "nav.collapseRail": "收合側邊欄",
+  "nav.expandRail": "展開側邊欄",
+  "table.densityComfortable": "舒適",
+    "action.copied": "已複製到剪貼簿",
+    "action.copy": "複製",
+    "action.saved": "變更已儲存。",
+    "action.exported": "匯出已產生。",
+    "action.unsavedTitle": "放棄未儲存的變更？",
+    "action.unsavedMessage": "目前抽屜有未儲存的修改，立即關閉將遺失這些變更。",
+    "action.discard": "放棄變更",
+    "action.keepEditing": "繼續編輯",
+  "table.densityCompact": "緊湊"
+});
+
 watchEffect(() => {
   document.documentElement.lang = currentLocale.value;
 });

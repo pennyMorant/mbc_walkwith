@@ -7,6 +7,7 @@ import { changeAdminPassword } from "@/core/api/auth";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDialogActions from "@/core/ui/AdminDialogActions.vue";
 import AdminDialogHeader from "@/core/ui/AdminDialogHeader.vue";
+import { useAdminToast } from "@/core/ui/use_admin_toast";
 
 const props = defineProps<{
   modelValue: boolean;
@@ -18,6 +19,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const toast = useAdminToast();
 const currentPassword = ref("");
 const newPassword = ref("");
 const confirmPassword = ref("");
@@ -43,6 +45,7 @@ const changePasswordMutation = useMutation({
       newPassword: newPassword.value
     }),
   onSuccess: () => {
+    toast.success(t("action.saved"));
     emit("update:modelValue", false);
     emit("changed");
     resetForm();

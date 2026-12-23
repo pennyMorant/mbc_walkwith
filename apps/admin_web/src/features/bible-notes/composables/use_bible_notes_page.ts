@@ -9,6 +9,7 @@ import {
 } from "@/core/api/bible_verse_notes";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { useAdminToast } from "@/core/ui/use_admin_toast";
 
 import {
   bibleNoteCommandTargetsSelection,
@@ -26,6 +27,7 @@ export function useBibleNotesPage() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
   const { t } = useI18n();
+  const toast = useAdminToast();
   const drawer = ref(false);
   const selectedNote = ref<AdminBibleVerseNote | null>(null);
   const commandErrorMessage = ref("");
@@ -49,6 +51,7 @@ export function useBibleNotesPage() {
           })
         : restoreBibleVerseNote(intent.noteId),
     onSuccess: async (note, intent) => {
+      toast.success(t("action.saved"));
       if (commandTargetsCurrentDrawer(intent.noteId)) openNote(note);
       await invalidateNotes();
     },

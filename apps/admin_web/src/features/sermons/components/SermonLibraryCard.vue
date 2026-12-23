@@ -130,7 +130,7 @@ const { optionItems, t } = useI18n();
     <template v-else>
       <AdminResponsiveTable>
         <template #desktop>
-      <v-table density="comfortable">
+      <v-table hover>
         <thead>
           <tr>
             <th>{{ t("Title") }}</th>

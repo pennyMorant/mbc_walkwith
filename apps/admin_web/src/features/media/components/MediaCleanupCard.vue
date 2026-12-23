@@ -103,7 +103,7 @@ function statusColor(value: MediaCleanupStatus) {
     >
       <AdminResponsiveTable>
         <template #desktop>
-      <v-table density="comfortable">
+      <v-table hover>
         <thead>
           <tr>
             <th>{{ t("media.asset") }}</th>

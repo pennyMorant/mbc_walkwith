@@ -40,12 +40,59 @@ function metricIcon(metric: DashboardMetric) {
 </template>
 
 <style scoped>
-.dashboard-metric { transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
-.dashboard-metric:hover { transform: translateY(-2px); border-color: rgba(var(--v-theme-primary), 0.28); }
-.dashboard-metric__value { font-size: 28px; line-height: 1.15; font-weight: 800; }
-.dashboard-metric__icon { display: flex; width: 44px; height: 44px; flex: 0 0 44px; align-items: center; justify-content: center; border-radius: 14px; color: rgb(var(--v-theme-primary)); background: rgba(var(--v-theme-primary), 0.1); }
-.dashboard-metric__icon--warning { color: rgb(var(--v-theme-warning)); background: rgba(var(--v-theme-warning), 0.11); }
-.dashboard-metric__icon--error { color: rgb(var(--v-theme-error)); background: rgba(var(--v-theme-error), 0.1); }
-.dashboard-metric__icon--info { color: rgb(var(--v-theme-info)); background: rgba(var(--v-theme-info), 0.1); }
-.dashboard-metric__icon--success { color: rgb(var(--v-theme-success)); background: rgba(var(--v-theme-success), 0.1); }
+.dashboard-metric {
+  border-color: var(--admin-border-subtle);
+  transition:
+    transform var(--motion-fast, 160ms) var(--ease-standard, cubic-bezier(0.2, 0, 0, 1)),
+    border-color var(--motion-fast, 160ms) var(--ease-standard, cubic-bezier(0.2, 0, 0, 1)),
+    box-shadow var(--motion-fast, 160ms) var(--ease-standard, cubic-bezier(0.2, 0, 0, 1));
+}
+
+@media (hover: hover) {
+  .dashboard-metric:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, rgb(var(--v-theme-primary)) 34%, var(--admin-border-subtle));
+    box-shadow: var(--admin-shadow-sm);
+  }
+}
+
+.dashboard-metric__value {
+  font-size: 28px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-metric__icon {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  color: rgb(var(--v-theme-primary));
+  background: color-mix(in srgb, rgb(var(--v-theme-primary)) 12%, transparent);
+}
+
+.dashboard-metric__icon--warning {
+  color: rgb(var(--v-theme-warning));
+  background: color-mix(in srgb, rgb(var(--v-theme-warning)) 12%, transparent);
+}
+
+.dashboard-metric__icon--error {
+  color: rgb(var(--v-theme-error));
+  background: color-mix(in srgb, rgb(var(--v-theme-error)) 12%, transparent);
+}
+
+.dashboard-metric__icon--info {
+  color: rgb(var(--v-theme-info));
+  background: color-mix(in srgb, rgb(var(--v-theme-info)) 12%, transparent);
+}
+
+.dashboard-metric__icon--success {
+  color: rgb(var(--v-theme-success));
+  background: color-mix(in srgb, rgb(var(--v-theme-success)) 12%, transparent);
+}
 </style>

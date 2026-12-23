@@ -30,7 +30,7 @@ const { locale, t } = useI18n();
 <template>
   <AdminResponsiveTable>
     <template #desktop>
-      <v-table density="compact">
+      <v-table density="compact" hover>
         <thead>
           <tr>
             <th>{{ t("Assignment") }}</th>

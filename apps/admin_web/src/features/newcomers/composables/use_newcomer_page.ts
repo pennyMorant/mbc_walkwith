@@ -19,6 +19,7 @@ import {
 } from "@/core/api/newcomers";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { useAdminToast } from "@/core/ui/use_admin_toast";
 import {
   dateTimeInputToIso,
   isoToDateTimeInput
@@ -33,6 +34,7 @@ export function useNewcomerPage() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
   const { t } = useI18n();
+  const toast = useAdminToast();
 
   const selectedNewcomer = ref<NewcomerProfile | null>(null);
   const mutationErrorMessage = ref("");
@@ -95,6 +97,7 @@ export function useNewcomerPage() {
         selectedNewcomer.value = newcomer;
       }
       await queryClient.invalidateQueries({ queryKey: ["newcomers"] });
+      toast.success(t("action.saved"));
     },
     onError: (error, _variables, context) => {
       if (context?.newcomerId === (selectedNewcomer.value?.id ?? null)) {
@@ -146,6 +149,7 @@ export function useNewcomerPage() {
           queryKey: ["newcomer-follow-ups"]
         });
       }
+      toast.success(t("action.saved"));
     },
     onError: (error, _variables, context) => {
       if (context?.newcomerId === (selectedNewcomer.value?.id ?? null)) {

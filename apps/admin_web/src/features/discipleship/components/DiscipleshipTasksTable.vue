@@ -26,7 +26,7 @@ function stageTitle(stageId: string | null) {
 <template>
   <AdminResponsiveTable class="mt-3">
     <template #desktop>
-      <v-table density="compact">
+      <v-table density="compact" hover>
         <thead>
           <tr>
             <th>{{ t("Order") }}</th>

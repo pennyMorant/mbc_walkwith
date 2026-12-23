@@ -22,6 +22,7 @@ import {
 } from "@/core/api/courses";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { useAdminToast } from "@/core/ui/use_admin_toast";
 import {
   buildCourseLessonPayload,
   clampLessonCount,
@@ -41,6 +42,7 @@ export function useCoursePageController() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
   const { optionItems, t } = useI18n();
+  const toast = useAdminToast();
   const selectedCourse = ref<Course | null>(null);
   const drawer = ref(false);
   const mutationFeedback = useCourseMutationFeedback(selectedCourse, t);
@@ -93,6 +95,7 @@ export function useCoursePageController() {
         : createCourse(intent.payload);
     },
     onSuccess: async (course, intent, context) => {
+      toast.success(t("action.saved"));
       await queryClient.invalidateQueries({ queryKey: ["courses"] });
       if (!context || !mutationFeedback.isCurrent(context)) {
         return;
@@ -126,6 +129,7 @@ export function useCoursePageController() {
       return createCourseLesson(input.courseId, input.payload);
     },
     onSuccess: async (lesson, variables, context) => {
+      toast.success(t("action.saved"));
       await invalidateCourseResources(lesson.courseId, "course-lessons");
       if (!context || !mutationFeedback.isCurrent(context)) {
         return;
@@ -150,6 +154,7 @@ export function useCoursePageController() {
       });
     },
     onSuccess: async (lesson, _variables, context) => {
+      toast.success(t("action.saved"));
       await invalidateCourseResources(lesson.courseId, "course-lessons");
       if (context && mutationFeedback.isCurrent(context)) {
         syncSelectedCourseFromCatalog(lesson.courseId);
@@ -176,6 +181,7 @@ export function useCoursePageController() {
       );
     },
     onSuccess: async (enrollment, _variables, context) => {
+      toast.success(t("action.saved"));
       await invalidateCourseResources(
         enrollment.courseId,
         "course-enrollments"

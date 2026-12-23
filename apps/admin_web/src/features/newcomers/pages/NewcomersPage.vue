@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, nextTick, watch } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
+import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
+import AdminCopyButton from "@/core/ui/AdminCopyButton.vue";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
+import AdminDistributionBar from "@/core/ui/AdminDistributionBar.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminMetricGrid from "@/core/ui/AdminMetricGrid.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
+import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 
 import NewcomerFiltersCard from "../components/NewcomerFiltersCard.vue";
 import NewcomerResults from "../components/NewcomerResults.vue";
@@ -52,10 +56,46 @@ const {
   selectedNewcomer,
   updateMutation
 } = useNewcomerPage();
+const dirtyGuard = useDrawerDirtyGuard(() => ({
+  profile: form,
+  followUpNote: followUpForm.note
+}));
+watch(
+  [drawer, () => selectedNewcomer.value?.id],
+  async ([open]) => {
+    if (open) {
+      await nextTick();
+      dirtyGuard.markClean();
+    }
+  }
+);
+watch(
+  [() => updateMutation.isPending.value, () => followUpMutation.isPending.value],
+  async ([uPending, fPending], [prevUPending, prevFPending]) => {
+    if (((prevUPending && !uPending) || (prevFPending && !fPending)) && !mutationErrorMessage.value && drawer.value) {
+      await nextTick();
+      dirtyGuard.markClean();
+    }
+  }
+);
+function handleDrawerUpdate(open: boolean) {
+  if (!open) {
+    dirtyGuard.requestClose(() => {
+      drawer.value = false;
+    });
+    return;
+  }
+  drawer.value = true;
+}
 const summaryMetrics = computed(() => [
   { id: "new", label: t("New newcomer profiles"), value: newCount.value, icon: "mdi-account-star-outline", tone: "primary" as const },
   { id: "follow_up", label: t("Active follow-up"), value: assignedCount.value, icon: "mdi-account-clock-outline", tone: "warning" as const },
   { id: "discipleship", label: t("In discipleship"), value: discipleshipCount.value, icon: "mdi-school-outline", tone: "success" as const }
+]);
+const pipelineSegments = computed(() => [
+  { id: "new", label: t("New newcomer profiles"), count: newCount.value, tone: "primary" as const },
+  { id: "follow_up", label: t("Active follow-up"), count: assignedCount.value, tone: "warning" as const },
+  { id: "discipleship", label: t("In discipleship"), count: discipleshipCount.value, tone: "success" as const }
 ]);
 </script>
 
@@ -72,6 +112,7 @@ const summaryMetrics = computed(() => [
     </AdminPageHeader>
 
     <AdminMetricGrid :items="summaryMetrics" />
+    <AdminDistributionBar :segments="pipelineSegments" />
 
     <NewcomerFiltersCard
       v-model:query="filters.query"
@@ -94,21 +135,28 @@ const summaryMetrics = computed(() => [
       />
     </v-card>
 
-    <AdminResponsiveDrawer v-model="drawer" :desktop-width="640">
+    <AdminResponsiveDrawer :model-value="drawer" :desktop-width="640" @update:model-value="handleDrawerUpdate">
       <div v-if="selectedNewcomer" class="pa-5">
         <AdminDrawerHeader
           :title="selectedNewcomer.displayName"
           :subtitle="newcomerContactLine(selectedNewcomer) || t('common.notSet')"
           :close-label="t('common.close')"
-          @close="drawer = false"
+          @close="handleDrawerUpdate(false)"
         >
           <template #meta>
-            <v-chip
-              size="small"
-              :color="newcomerStatusColor(selectedNewcomer.status)"
-            >
-              {{ t(selectedNewcomer.status) }}
-            </v-chip>
+            <div class="d-flex align-center ga-1">
+              <v-chip
+                size="small"
+                :color="newcomerStatusColor(selectedNewcomer.status)"
+              >
+                {{ t(selectedNewcomer.status) }}
+              </v-chip>
+              <AdminCopyButton
+                v-if="newcomerContactLine(selectedNewcomer)"
+                :value="newcomerContactLine(selectedNewcomer)"
+                :label="t('action.copy')"
+              />
+            </div>
           </template>
         </AdminDrawerHeader>
 
@@ -293,11 +341,15 @@ const summaryMetrics = computed(() => [
         </AdminDataState>
       </div>
     </AdminResponsiveDrawer>
+    <AdminConfirmDialog
+      v-model="dirtyGuard.confirmOpen.value"
+      :title="t('action.unsavedTitle')"
+      :message="t('action.unsavedMessage')"
+      :confirm-label="t('action.discard')"
+      :cancel-label="t('action.keepEditing')"
+      confirm-color="warning"
+      @confirm="dirtyGuard.confirmDiscard"
+      @cancel="dirtyGuard.cancelDiscard"
+    />
   </div>
 </template>
-
-<style scoped>
-.cursor-pointer {
-  cursor: pointer;
-}
-</style>
