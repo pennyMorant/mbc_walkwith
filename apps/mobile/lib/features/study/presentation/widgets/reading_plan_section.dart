@@ -5,6 +5,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../theme/app_colors.dart';
+import '../../application/reading_plan_progress.dart';
 import '../../data/reading_plan_repository.dart';
 import '../../domain/reading_plan.dart';
 import '../reading_plan_navigation.dart';
@@ -81,7 +82,13 @@ class ReadingPlanSection extends ConsumerWidget {
                   for (final plan in visiblePlans) ...[
                     ReadingPlanCard(
                       plan: plan,
-                      assignment: assignmentsByPlanId[plan.id]!,
+                      completedCount: ref
+                          .watch(
+                            readingPlanProgressProvider(
+                              assignmentsByPlanId[plan.id]!,
+                            ),
+                          )
+                          .completedCount,
                       onTap: () => _openPlan(context, plan),
                       onContinue: () => _openPlan(context, plan),
                     ),

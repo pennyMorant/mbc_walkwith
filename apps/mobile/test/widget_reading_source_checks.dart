@@ -1,7 +1,7 @@
 part of 'widget_test.dart';
 
 /// Reading a plan day is not the member's own reading: it leaves "continue
-/// reading" where it was.
+/// reading" where it was, and the day shows the state the plan screens show.
 void registerReadingSourceWidgetChecks() {
   testWidgets('opening a reading plan passage leaves continue reading as it '
       'was', (tester) async {
@@ -36,4 +36,80 @@ void registerReadingSourceWidgetChecks() {
       findsNothing,
     );
   });
+
+  testWidgets('the reader shows a plan day as the offline queue has it', (
+    tester,
+  ) async {
+    final harness = await _localizedApp(
+      locale: const Locale('zh'),
+      providerOverrides: [
+        activeReadingPlanAssignmentsProvider.overrideWith(
+          (ref) async => [_readerPlanAssignment],
+        ),
+      ],
+    );
+    addTearDown(harness.close);
+
+    await tester.pumpWidget(harness.widget);
+    final continueCard = find.byKey(const ValueKey('study-continue-reading'));
+    await _pumpUntilFound(tester, continueCard);
+    final container = ProviderScope.containerOf(tester.element(continueCard));
+    final queue = container.read(readingPlanCheckinQueueProvider);
+    await tester.runAsync(
+      () => queue.enqueue(
+        accountKey: localAccountKeyFor(null),
+        assignmentId: _readerPlanAssignment.id,
+        dayId: 'synthetic-day-2',
+      ),
+    );
+
+    // The route carries no completion: the plan screens' state does.
+    unawaited(
+      GoRouter.of(tester.element(continueCard)).pushNamed(
+        AppRouteNames.studyReader,
+        pathParameters: {'bookId': 'gen', 'chapter': '1'},
+        queryParameters: {'source': 'plan'},
+        extra: ReadingPlanSessionContext(
+          planId: _readerPlanAssignment.planId,
+          planTitle: _readerPlanAssignment.planTitle,
+          assignmentId: _readerPlanAssignment.id,
+          dayId: 'synthetic-day-2',
+          dayNumber: 2,
+          references: const [],
+        ),
+      ),
+    );
+    await _pumpUntilFound(tester, find.text('已完成'));
+
+    // The server turned the queued check-in down: the day is open again.
+    await tester.runAsync(
+      () => queue.remove(
+        accountKey: localAccountKeyFor(null),
+        assignmentId: _readerPlanAssignment.id,
+        dayId: 'synthetic-day-2',
+      ),
+    );
+    await tester.pump();
+    expect(find.text('已完成'), findsNothing);
+    expect(find.text('完成今日打卡'), findsOneWidget);
+  });
 }
+
+final _readerPlanAssignment = ReadingPlanAssignment(
+  id: 'synthetic-assignment',
+  planId: 'synthetic-plan',
+  planTitle: 'Synthetic plan',
+  planDurationDays: 3,
+  attemptNumber: 1,
+  userType: ReadingPlanUserType.external,
+  userId: 'ext-test',
+  sourceType: ReadingPlanAssignmentSourceType.self,
+  sourceId: null,
+  status: ReadingPlanAssignmentStatus.active,
+  startedAt: DateTime.utc(2026, 9, 1),
+  completedAt: null,
+  endedAt: null,
+  progress: const [],
+  createdAt: DateTime.utc(2026, 9, 1),
+  updatedAt: DateTime.utc(2026, 9, 1),
+);

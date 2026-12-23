@@ -5,6 +5,7 @@ import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/reading_plan_actions.dart';
+import '../application/reading_plan_progress.dart';
 import '../domain/reading_plan_session.dart';
 import 'reading_plan_action_error_message.dart';
 
@@ -20,33 +21,34 @@ class BibleReaderPlanDayActions {
   final WidgetRef ref;
   final ReadingPlanSessionContext? session;
 
-  /// Whether this day's check-in is waiting in the offline queue.
-  bool get isDayQueued {
+  /// The day as the plan screens show it, for use in `build`. A day
+  /// outside an assignment cannot be checked in.
+  ReadingPlanDayState watchDayState() {
     final planSession = session;
-    return planSession != null &&
-        planSession.assignmentId != null &&
-        planSession.assignmentId!.isNotEmpty &&
-        ref
-            .read(readingPlanActionsProvider)
-            .isDayQueued(
-              assignmentId: planSession.assignmentId!,
-              dayId: planSession.dayId,
-            );
+    if (planSession == null || !planSession.belongsToAssignment) {
+      return ReadingPlanDayState.closed;
+    }
+    return ref.watch(
+      readingPlanDayStateProvider((
+        assignmentId: planSession.assignmentId!,
+        dayId: planSession.dayId,
+      )),
+    );
   }
 
+  /// Checks the day in. The banner follows [watchDayState], which the queue
+  /// or the refreshed plans move to completed.
   Future<void> completeDay({
     required bool isCompleting,
     required ValueChanged<bool> onCompletingChanged,
-    required VoidCallback onCompleted,
   }) async {
     final planSession = session;
-    final assignmentId = planSession?.assignmentId;
     if (planSession == null ||
-        assignmentId == null ||
-        assignmentId.isEmpty ||
+        !planSession.belongsToAssignment ||
         isCompleting) {
       return;
     }
+    final assignmentId = planSession.assignmentId!;
     onCompletingChanged(true);
     final l10n = AppLocalizations.of(context)!;
     final errorReporter = ref.read(appErrorReporterProvider);
@@ -55,7 +57,6 @@ class BibleReaderPlanDayActions {
           .read(readingPlanActionsProvider)
           .completeDay(assignmentId: assignmentId, dayId: planSession.dayId);
       if (context.mounted) {
-        onCompleted();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(

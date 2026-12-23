@@ -1,23 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
 import 'package:mbc_walkwith/features/study/presentation/widgets/reading_plan_assignment_card.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'reading_plan_test_support.dart';
+
 void main() {
   testWidgets('reading plan statuses use localized labels', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: AppTheme.build(null, Brightness.light),
-        home: Scaffold(
-          body: ReadingPlanAssignmentCard(
-            assignment: _assignment(
-              status: ReadingPlanAssignmentStatus.abandoned,
+      ProviderScope(
+        overrides: [noQueuedReadingPlanDays],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.build(null, Brightness.light),
+          home: Scaffold(
+            body: ReadingPlanAssignmentCard(
+              assignment: _assignment(
+                status: ReadingPlanAssignmentStatus.abandoned,
+              ),
+              onTap: () {},
             ),
-            onTap: () {},
           ),
         ),
       ),
@@ -33,16 +39,21 @@ void main() {
   ) async {
     var tapCount = 0;
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: AppTheme.build(null, Brightness.light),
-        home: Scaffold(
-          body: ReadingPlanAssignmentCard(
-            assignment: _assignment(status: ReadingPlanAssignmentStatus.active),
-            busy: true,
-            onTap: () => tapCount += 1,
-            onPause: () {},
+      ProviderScope(
+        overrides: [noQueuedReadingPlanDays],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.build(null, Brightness.light),
+          home: Scaffold(
+            body: ReadingPlanAssignmentCard(
+              assignment: _assignment(
+                status: ReadingPlanAssignmentStatus.active,
+              ),
+              busy: true,
+              onTap: () => tapCount += 1,
+              onPause: () {},
+            ),
           ),
         ),
       ),

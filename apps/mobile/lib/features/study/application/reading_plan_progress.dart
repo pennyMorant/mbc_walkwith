@@ -1,0 +1,148 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/identity/local_account_key.dart';
+import '../data/reading_plan_checkin_queue.dart';
+import '../data/reading_plan_repository.dart';
+import '../domain/reading_plan.dart';
+
+/// One day of one assignment.
+typedef ReadingPlanDayRef = ({String assignmentId, String dayId});
+
+/// The current account's completed days waiting in the offline check-in
+/// queue. It follows the queue, so a day queued, sent or dropped shows on
+/// every screen at once. Empty until the account is known, and while a
+/// sign-in or sign-out still loads the next one.
+final queuedReadingPlanDaysProvider =
+    NotifierProvider<QueuedReadingPlanDays, Set<ReadingPlanDayRef>>(
+      QueuedReadingPlanDays.new,
+    );
+
+class QueuedReadingPlanDays extends Notifier<Set<ReadingPlanDayRef>> {
+  @override
+  Set<ReadingPlanDayRef> build() {
+    final accountKey = settledAccountKey(ref.watch(localAccountKeyProvider));
+    final queue = ref.watch(readingPlanCheckinQueueProvider);
+    final subscription = queue.changes.listen(
+      (_) => state = _queuedDays(queue, accountKey),
+    );
+    ref.onDispose(subscription.cancel);
+    return _queuedDays(queue, accountKey);
+  }
+
+  static Set<ReadingPlanDayRef> _queuedDays(
+    ReadingPlanCheckinQueue queue,
+    String? accountKey,
+  ) {
+    if (accountKey == null) {
+      return const {};
+    }
+    return {
+      for (final entry in queue.pendingEntries())
+        if (entry.accountKey == accountKey &&
+            entry.status == ReadingPlanDayProgressStatus.completed)
+          (assignmentId: entry.assignmentId, dayId: entry.dayId),
+    };
+  }
+}
+
+/// A plan's progress as every screen shows it: the days the server has as
+/// completed plus the current account's days waiting in the offline queue.
+class ReadingPlanEffectiveProgress {
+  const ReadingPlanEffectiveProgress._(this._completedDayIds, this._duration);
+
+  final Set<String> _completedDayIds;
+  final int _duration;
+
+  int get completedCount => _completedDayIds.length;
+
+  bool isDayCompleted(String dayId) => _completedDayIds.contains(dayId);
+
+  /// Completed days over the plan's length, from 0 to 1.
+  double get fraction =>
+      _duration <= 0 ? 0 : (completedCount / _duration).clamp(0.0, 1.0);
+}
+
+ReadingPlanEffectiveProgress effectiveAssignmentProgress(
+  ReadingPlanAssignment assignment,
+  Set<ReadingPlanDayRef> queuedDays,
+) {
+  return ReadingPlanEffectiveProgress._({
+    for (final entry in assignment.progress)
+      if (entry.isCompleted) entry.dayId,
+    for (final day in queuedDays)
+      if (day.assignmentId == assignment.id) day.dayId,
+  }, assignment.planDurationDays);
+}
+
+/// [effectiveAssignmentProgress] for [ReadingPlanAssignment] as loaded by
+/// any assignment list or detail; the Study, detail, history and Mine
+/// screens all read progress here.
+final readingPlanProgressProvider = Provider.autoDispose
+    .family<ReadingPlanEffectiveProgress, ReadingPlanAssignment>(
+      (ref, assignment) => effectiveAssignmentProgress(
+        assignment,
+        ref.watch(queuedReadingPlanDaysProvider),
+      ),
+    );
+
+/// A reading plan day as the Bible reader shows it.
+enum ReadingPlanDayState {
+  /// The assignments are still loading or reloading: neither completed nor
+  /// open for a check-in yet.
+  unknown,
+
+  /// It can be checked in.
+  open,
+  completed,
+
+  /// The plan no longer takes check-ins (paused, or ended without it).
+  closed,
+}
+
+/// The state of [day] from the same sources as [readingPlanProgressProvider]:
+/// the open assignments, then the history once the plan has left them
+/// (checking in its last day completes it), plus the offline queue.
+final readingPlanDayStateProvider = Provider.autoDispose
+    .family<ReadingPlanDayState, ReadingPlanDayRef>((ref, day) {
+      final queued = ref.watch(queuedReadingPlanDaysProvider);
+      if (queued.contains(day)) {
+        return ReadingPlanDayState.completed;
+      }
+      final active = ref.watch(activeReadingPlanAssignmentsProvider);
+      if (active.isLoading || !active.hasValue) {
+        return ReadingPlanDayState.unknown;
+      }
+      var assignment = _withId(active.requireValue, day.assignmentId);
+      if (assignment == null) {
+        final history = ref.watch(readingPlanHistoryProvider);
+        if (history.isLoading || !history.hasValue) {
+          return ReadingPlanDayState.unknown;
+        }
+        assignment = _withId(history.requireValue.items, day.assignmentId);
+      }
+      if (assignment == null) {
+        return ReadingPlanDayState.closed;
+      }
+      if (assignment.isCompleted ||
+          effectiveAssignmentProgress(
+            assignment,
+            queued,
+          ).isDayCompleted(day.dayId)) {
+        return ReadingPlanDayState.completed;
+      }
+      return assignment.isInProgress
+          ? ReadingPlanDayState.open
+          : ReadingPlanDayState.closed;
+    });
+
+ReadingPlanAssignment? _withId(
+  List<ReadingPlanAssignment> assignments,
+  String assignmentId,
+) {
+  for (final assignment in assignments) {
+    if (assignment.id == assignmentId) {
+      return assignment;
+    }
+  }
+  return null;
+}

@@ -228,6 +228,10 @@ Admin controller 在提交计划、日程或个人分配前冻结目标 `planId`
   所以不会变成访客的 `404` 而被当作最终拒绝丢弃）：App 让会员退出登录，打卡
   留在该会员账户的队列里，访客身份不会发送它；会员重新登录后再同步。
 - 当场完成某天时若后端最终拒绝，不进入队列：刷新 assignment 后提示操作失败。
+- 每个页面（学习页概览、计划详情和历史、我的读经计划、我的页面、读经器横幅）
+  显示的完成天数都是后端已完成的天加上当前账户队列里等待发送的天，来自同一个
+  application 层 selector；队列每次写入都通知，所以排队、发送成功或被拒绝后各
+  页面同时更新。读经器路由不带“已完成”快照；assignment 仍在加载时不能打卡。
 - 加入计划或改变状态被后端以 `nextAction: refresh` 拒绝（如
   `reading_plan_assignment_transition_invalid`）时刷新 assignment 列表。提示不说
   “请再试一次”：`reading_plan_progress_closed` 提示计划现在不能打卡，

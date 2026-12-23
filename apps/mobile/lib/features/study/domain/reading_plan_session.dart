@@ -10,7 +10,6 @@ class ReadingPlanSessionContext {
     this.assignmentId,
     this.dayTitle = '',
     this.currentIndex = 0,
-    this.isDayCompleted = false,
   });
 
   final String planId;
@@ -21,7 +20,6 @@ class ReadingPlanSessionContext {
   final String dayTitle;
   final List<ScriptureReference> references;
   final int currentIndex;
-  final bool isDayCompleted;
 
   bool get hasReferences => references.isNotEmpty;
 
@@ -41,13 +39,13 @@ class ReadingPlanSessionContext {
   ScriptureReference? get previousReference =>
       hasPreviousReference ? references[safeIndex - 1] : null;
 
-  bool get canCompleteDay =>
-      assignmentId != null && assignmentId!.trim().isNotEmpty && !isDayCompleted;
+  /// Whether the day belongs to an assignment and so can be checked in.
+  /// Whether it is completed comes from `readingPlanDayStateProvider`, not
+  /// from the route.
+  bool get belongsToAssignment =>
+      assignmentId != null && assignmentId!.trim().isNotEmpty;
 
-  ReadingPlanSessionContext copyWith({
-    int? currentIndex,
-    bool? isDayCompleted,
-  }) {
+  ReadingPlanSessionContext copyWith({int? currentIndex}) {
     return ReadingPlanSessionContext(
       planId: planId,
       planTitle: planTitle,
@@ -57,7 +55,6 @@ class ReadingPlanSessionContext {
       dayTitle: dayTitle,
       references: references,
       currentIndex: currentIndex ?? this.currentIndex,
-      isDayCompleted: isDayCompleted ?? this.isDayCompleted,
     );
   }
 }

@@ -7,6 +7,7 @@ import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
 import '../../../../shared/widgets/app_loading_state.dart';
+import '../../application/reading_plan_progress.dart';
 import '../../data/reading_plan_repository.dart';
 import '../../domain/reading_plan.dart';
 import 'reading_plan_assignment_card.dart';
@@ -44,6 +45,9 @@ class ReadingPlanHistorySheet extends ConsumerWidget {
             ),
             data: (detail) => _HistoryContent(
               detail: detail,
+              progress: ref.watch(
+                readingPlanProgressProvider(detail.assignment),
+              ),
               onRestart: () => onRestart(detail.assignment),
             ),
           ),
@@ -54,9 +58,14 @@ class ReadingPlanHistorySheet extends ConsumerWidget {
 }
 
 class _HistoryContent extends StatelessWidget {
-  const _HistoryContent({required this.detail, required this.onRestart});
+  const _HistoryContent({
+    required this.detail,
+    required this.progress,
+    required this.onRestart,
+  });
 
   final ReadingPlanAssignmentDetail detail;
+  final ReadingPlanEffectiveProgress progress;
   final VoidCallback onRestart;
 
   @override
@@ -96,7 +105,7 @@ class _HistoryContent extends StatelessWidget {
                   ),
                   AppChip(
                     label: l10n.readingPlanProgressLabel(
-                      assignment.completedCount,
+                      progress.completedCount,
                       assignment.planDurationDays,
                     ),
                   ),
@@ -122,12 +131,15 @@ class _HistoryContent extends StatelessWidget {
           SliverList(
             delegate: SliverChildBuilderDelegate((context, index) {
               final day = detail.days[index];
-              final progress = assignment.progressForDay(day.id);
               return Padding(
                 padding: EdgeInsets.only(
                   bottom: index == detail.days.length - 1 ? 0 : 8,
                 ),
-                child: _HistoryDay(day: day, progress: progress),
+                child: _HistoryDay(
+                  day: day,
+                  completed: progress.isDayCompleted(day.id),
+                  note: assignment.progressForDay(day.id)?.note ?? '',
+                ),
               );
             }, childCount: detail.days.length),
           ),
@@ -152,10 +164,15 @@ class _HistoryContent extends StatelessWidget {
 }
 
 class _HistoryDay extends StatelessWidget {
-  const _HistoryDay({required this.day, required this.progress});
+  const _HistoryDay({
+    required this.day,
+    required this.completed,
+    required this.note,
+  });
 
   final ReadingPlanDay day;
-  final ReadingPlanDayProgress? progress;
+  final bool completed;
+  final String note;
 
   @override
   Widget build(BuildContext context) {
@@ -180,18 +197,17 @@ class _HistoryDay extends StatelessWidget {
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
-                if (progress?.isCompleted ?? false)
-                  const Icon(Icons.check_circle_rounded, size: 20),
+                if (completed) const Icon(Icons.check_circle_rounded, size: 20),
               ],
             ),
             if (referenceText.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(referenceText),
             ],
-            if ((progress?.note.trim().isNotEmpty ?? false)) ...[
+            if (note.trim().isNotEmpty) ...[
               const SizedBox(height: 10),
               Text(
-                '${l10n.readingPlanNoteLabel}: ${progress!.note}',
+                '${l10n.readingPlanNoteLabel}: $note',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],

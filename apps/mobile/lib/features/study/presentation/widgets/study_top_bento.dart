@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../../../shared/widgets/md3_expressive.dart';
+import '../../application/reading_plan_progress.dart';
 import '../../data/study_repository.dart';
 import '../../domain/bible_translation.dart';
 import '../../domain/reading_plan.dart';
@@ -11,7 +12,7 @@ import '../bible_book_display.dart';
 import 'study_continue_hero_cell.dart';
 import 'study_quick_tile.dart';
 
-class StudyTopBento extends StatelessWidget {
+class StudyTopBento extends ConsumerWidget {
   const StudyTopBento({
     super.key,
     required this.translation,
@@ -31,7 +32,7 @@ class StudyTopBento extends StatelessWidget {
   final VoidCallback onOpenReadingPlans;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
@@ -39,9 +40,9 @@ class StudyTopBento extends StatelessWidget {
     final activePlans =
         activePlansAsync.value ?? const <ReadingPlanAssignment>[];
     final leadPlan = activePlans.isNotEmpty ? activePlans.first : null;
-    final leadProgress = leadPlan != null && leadPlan.planDurationDays > 0
-        ? (leadPlan.completedCount / leadPlan.planDurationDays).clamp(0.0, 1.0)
-        : 0.0;
+    final leadProgress = leadPlan == null
+        ? 0.0
+        : ref.watch(readingPlanProgressProvider(leadPlan)).fraction;
     final leadPercent = (leadProgress * 100).round();
 
     final heroWidget = progressAsync.maybeWhen(

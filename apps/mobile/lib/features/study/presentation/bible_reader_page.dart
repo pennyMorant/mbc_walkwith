@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/current_bible_translation_provider.dart';
+import '../application/reading_plan_progress.dart';
 import '../application/bible_reading_progress_recorder.dart';
 import '../application/tts/bible_reader_tts_session.dart';
 import '../application/tts/bible_reader_tts_session_provider.dart';
@@ -57,7 +58,6 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
   double _readerScale = 1;
   String? _lastVisibleTtsVerseId;
   bool _completingPlanDay = false;
-  bool _completedPlanDayLocally = false;
 
   @override
   void initState() {
@@ -96,10 +96,6 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       unawaited(_ttsSession.stop());
       _lastVisibleTtsVerseId = null;
       _scrollSession.resetRouteState();
-      if (oldWidget.readingPlanSession?.dayId !=
-          widget.readingPlanSession?.dayId) {
-        _completedPlanDayLocally = false;
-      }
       _recordChapterOpened();
     }
   }
@@ -158,11 +154,9 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
         : l10n.mineReadingPlansTitle;
 
     final planSession = widget.readingPlanSession;
-    final isPlanDayPendingCompleted = _planDay.isDayQueued;
-    final isPlanDayCompleted =
-        _completedPlanDayLocally ||
-        (planSession?.isDayCompleted ?? false) ||
-        isPlanDayPendingCompleted;
+    final planDayState = isPlanSession
+        ? _planDay.watchDayState()
+        : ReadingPlanDayState.closed;
 
     return Scaffold(
       appBar: BibleReaderAppBar(
@@ -196,14 +190,17 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
             ReadingPlanSessionBanner(
               title: planBannerTitle,
               session: planSession,
-              isCompleted: isPlanDayCompleted,
-              isCompleting: _completingPlanDay,
+              isCompleted: planDayState == ReadingPlanDayState.completed,
+              isCompleting:
+                  _completingPlanDay ||
+                  planDayState == ReadingPlanDayState.unknown,
               onBackToPlan: _closeReader,
               onNextReference: planSession?.hasNextReference == true
                   ? _openNextPlanReference
                   : null,
               onCompleteDay:
-                  !isPlanDayCompleted && (planSession?.canCompleteDay ?? false)
+                  planDayState == ReadingPlanDayState.open ||
+                      planDayState == ReadingPlanDayState.unknown
                   ? _completePlanDay
                   : null,
             ),
@@ -371,11 +368,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
     );
   }
 
-  void _openNextPlanReference() {
-    _navigation.openNextPlanReference(
-      completedPlanDayLocally: _completedPlanDayLocally,
-    );
-  }
+  void _openNextPlanReference() => _navigation.openNextPlanReference();
 
   BibleReaderPlanDayActions get _planDay {
     return BibleReaderPlanDayActions(
@@ -390,9 +383,6 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       isCompleting: _completingPlanDay,
       onCompletingChanged: (completing) {
         setState(() => _completingPlanDay = completing);
-      },
-      onCompleted: () {
-        setState(() => _completedPlanDayLocally = true);
       },
     );
   }

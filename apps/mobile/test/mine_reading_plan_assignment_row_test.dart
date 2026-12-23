@@ -18,7 +18,10 @@ void main() {
     await tester.pumpWidget(
       _app(
         textScaler: const TextScaler.linear(1.3),
-        child: const MineReadingPlanAssignmentRow(assignment: _assignment),
+        child: const MineReadingPlanAssignmentRow(
+          assignment: _assignment,
+          completedCount: 0,
+        ),
       ),
     );
 
@@ -38,7 +41,10 @@ void main() {
     await tester.pumpWidget(
       _app(
         width: 560,
-        child: const MineReadingPlanAssignmentRow(assignment: _assignment),
+        child: const MineReadingPlanAssignmentRow(
+          assignment: _assignment,
+          completedCount: 0,
+        ),
       ),
     );
 

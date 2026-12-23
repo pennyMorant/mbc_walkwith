@@ -31,7 +31,7 @@ void main() {
             padding: const EdgeInsets.all(20),
             child: ReadingPlanCard(
               plan: _plan,
-              assignment: _assignment,
+              completedCount: 0,
               onTap: () {},
               onContinue: () => continueCount += 1,
             ),
@@ -59,25 +59,6 @@ final _plan = ReadingPlan(
   visibility: ReadingPlanVisibility.public,
   locale: 'es',
   durationDays: 7,
-  createdAt: DateTime.utc(2026, 9, 1),
-  updatedAt: DateTime.utc(2026, 9, 1),
-);
-
-final _assignment = ReadingPlanAssignment(
-  id: 'assignment-1',
-  planId: _plan.id,
-  planTitle: _plan.title,
-  planDurationDays: _plan.durationDays,
-  attemptNumber: 1,
-  userType: ReadingPlanUserType.external,
-  userId: 'ext-test',
-  sourceType: ReadingPlanAssignmentSourceType.self,
-  sourceId: null,
-  status: ReadingPlanAssignmentStatus.active,
-  startedAt: DateTime.utc(2026, 9, 1),
-  completedAt: null,
-  endedAt: null,
-  progress: const [],
   createdAt: DateTime.utc(2026, 9, 1),
   updatedAt: DateTime.utc(2026, 9, 1),
 );

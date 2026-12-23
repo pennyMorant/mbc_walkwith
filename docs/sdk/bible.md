@@ -24,6 +24,12 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   signed in again (a new token) waits for that flush, whose token may be
   revoked, then sends what it left with the new token. `completeDay` queues
   a day for the account of the identity it sent the day with.
+- Plan progress every screen shows (Study bento, plan detail and history,
+  My reading plans, Mine, the Bible reader banner):
+  `apps/mobile/lib/features/study/application/reading_plan_progress.dart`.
+  `queuedReadingPlanDaysProvider` follows the queue's `changes` stream for
+  the settled account; `readingPlanProgressProvider` adds those days to the
+  server's; `readingPlanDayStateProvider` gives the reader's day state.
 - Queued check-in sending at App start, account change and foreground:
   `apps/mobile/lib/features/study/application/reading_plan_checkin_sync.dart`
 - Rejected check-in notice (per account, shown once by the reading plans page):
@@ -229,6 +235,15 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   shown to a different account or while the account is still loading.
 - Completing a day does not queue a final rejection: the action refreshes the
   assignment lists and reports the error to the screen instead.
+- A plan's completed days are the server's completed days plus the current
+  account's days waiting in the queue, read through
+  `readingPlanProgressProvider`; no screen counts `assignment.progress` on
+  its own or keeps its own "completed" flag. The queue notifies on every
+  write, so a day queued, sent or rejected shows everywhere at once. The
+  reader route carries no completion: the banner reads
+  `readingPlanDayStateProvider` (open assignments, then history once the last
+  day completed the plan) and takes no check-in while the plans are still
+  loading or the plan is paused or ended.
 - Starting a plan or changing its status refreshes the assignment lists when
   the server refuses it as out of date (`nextAction: refresh`). The screens
   word failures through `readingPlanActionErrorMessage`: a plan that takes no

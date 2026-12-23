@@ -10,6 +10,8 @@ import 'package:mbc_walkwith/features/study/presentation/widgets/reading_plan_se
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'reading_plan_test_support.dart';
+
 void main() {
   testWidgets('plan section stays hidden when no personal plans exist', (
     tester,
@@ -189,7 +191,7 @@ Widget _localizedApp({
 }) {
   return ProviderScope(
     retry: (_, _) => null,
-    overrides: overrides,
+    overrides: [noQueuedReadingPlanDays, ...overrides],
     child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,

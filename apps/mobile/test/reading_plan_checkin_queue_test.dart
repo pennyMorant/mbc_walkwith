@@ -427,15 +427,13 @@ void main() {
       expect(session.currentReference, ref1);
       expect(session.hasNextReference, isTrue);
       expect(session.nextReference, ref2);
-      expect(session.canCompleteDay, isTrue);
+      expect(session.belongsToAssignment, isTrue);
 
       final step2 = session.copyWith(currentIndex: 1);
       expect(step2.currentReference, ref2);
       expect(step2.hasNextReference, isFalse);
       expect(step2.hasPreviousReference, isTrue);
-
-      final done = step2.copyWith(isDayCompleted: true);
-      expect(done.canCompleteDay, isFalse);
+      expect(step2.belongsToAssignment, isTrue);
     },
   );
 }
@@ -481,9 +479,11 @@ bool _pending(
   String dayId, {
   String assignmentId = 'a1',
 }) {
-  return queue.isDayPendingCompleted(
-    accountKey: accountKey,
-    assignmentId: assignmentId,
-    dayId: dayId,
+  return queue.pendingEntries().any(
+    (entry) =>
+        entry.accountKey == accountKey &&
+        entry.assignmentId == assignmentId &&
+        entry.dayId == dayId &&
+        entry.status == ReadingPlanDayProgressStatus.completed,
   );
 }

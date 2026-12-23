@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/app_formatters.dart';
 import '../../../../shared/widgets/app_chip.dart';
+import '../../application/reading_plan_progress.dart';
 import '../../domain/reading_plan.dart';
 
-class ReadingPlanAssignmentCard extends StatelessWidget {
+class ReadingPlanAssignmentCard extends ConsumerWidget {
   const ReadingPlanAssignmentCard({
     super.key,
     required this.assignment,
@@ -24,12 +26,10 @@ class ReadingPlanAssignmentCard extends StatelessWidget {
   final VoidCallback? onAbandon;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
-    final progress = assignment.planDurationDays == 0
-        ? 0.0
-        : assignment.completedCount / assignment.planDurationDays;
+    final progress = ref.watch(readingPlanProgressProvider(assignment));
     final eventDate = assignment.endedAt ?? assignment.startedAt;
 
     return Card(
@@ -130,7 +130,7 @@ class ReadingPlanAssignmentCard extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               LinearProgressIndicator(
-                value: progress.clamp(0, 1),
+                value: progress.fraction,
                 minHeight: 6,
                 borderRadius: BorderRadius.circular(3),
                 backgroundColor: colorScheme.surfaceContainerHighest,
@@ -138,7 +138,7 @@ class ReadingPlanAssignmentCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 l10n.readingPlanProgressLabel(
-                  assignment.completedCount,
+                  progress.completedCount,
                   assignment.planDurationDays,
                 ),
                 style: Theme.of(context).textTheme.bodySmall

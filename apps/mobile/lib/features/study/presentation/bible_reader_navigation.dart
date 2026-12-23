@@ -49,16 +49,13 @@ class BibleReaderNavigation {
     );
   }
 
-  void openNextPlanReference({required bool completedPlanDayLocally}) {
+  void openNextPlanReference() {
     final session = readingPlanSession;
     final nextRef = session?.nextReference;
     if (session == null || nextRef == null) {
       return;
     }
-    final nextSession = session.copyWith(
-      currentIndex: session.safeIndex + 1,
-      isDayCompleted: completedPlanDayLocally || session.isDayCompleted,
-    );
+    final nextSession = session.copyWith(currentIndex: session.safeIndex + 1);
     context.pushReplacementNamed(
       AppRouteNames.studyReader,
       pathParameters: {

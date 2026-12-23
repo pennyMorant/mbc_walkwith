@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
-import '../../../../core/identity/local_account_key.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../application/reading_plan_actions.dart';
+import '../../application/reading_plan_progress.dart';
 import '../../data/reading_plan_repository.dart';
 import '../../domain/reading_plan.dart';
 import '../../domain/reading_plan_session.dart';
@@ -43,13 +43,13 @@ class _ReadingPlanDetailSheetState
     final l10n = AppLocalizations.of(context)!;
     final daysAsync = ref.watch(readingPlanDaysProvider(widget.plan.id));
     final assignmentsAsync = ref.watch(activeReadingPlanAssignmentsProvider);
-    // Rebuild once the current account is known so queued days show.
-    ref.watch(localAccountKeyProvider);
-    final actions = ref.read(readingPlanActionsProvider);
     final assignment = assignmentForPlan(
       assignmentsAsync.value ?? const <ReadingPlanAssignment>[],
       widget.plan.id,
     );
+    final progress = assignment == null
+        ? null
+        : ref.watch(readingPlanProgressProvider(assignment));
     final contentSliver = assignmentsAsync.isLoading
         ? _stateSliver(const CircularProgressIndicator())
         : assignmentsAsync.hasError
@@ -80,15 +80,8 @@ class _ReadingPlanDetailSheetState
                 : SliverList(
                     delegate: SliverChildBuilderDelegate((context, index) {
                       final day = days[index];
-                      final progress = assignment?.progressForDay(day.id);
-                      final isQueuedCompleted =
-                          assignment != null &&
-                          actions.isDayQueued(
-                            assignmentId: assignment.id,
-                            dayId: day.id,
-                          );
                       final completed =
-                          (progress?.isCompleted ?? false) || isQueuedCompleted;
+                          progress?.isDayCompleted(day.id) ?? false;
                       return Padding(
                         padding: EdgeInsets.only(
                           bottom: index == days.length - 1 ? 0 : 10,
@@ -100,11 +93,7 @@ class _ReadingPlanDetailSheetState
                           canComplete: assignment?.isInProgress ?? false,
                           onRead: day.references.isEmpty
                               ? null
-                              : () => _openDay(
-                                  day: day,
-                                  assignment: assignment,
-                                  completed: completed,
-                                ),
+                              : () => _openDay(day, assignment),
                           onComplete: !(assignment?.isInProgress ?? false)
                               ? null
                               : () => _completeDay(assignment!, day),
@@ -125,7 +114,7 @@ class _ReadingPlanDetailSheetState
               SliverToBoxAdapter(
                 child: ReadingPlanDetailHeader(
                   plan: widget.plan,
-                  assignment: assignment,
+                  completedCount: progress?.completedCount,
                   showStartAction:
                       !assignmentsAsync.isLoading &&
                       !assignmentsAsync.hasError &&
@@ -142,11 +131,7 @@ class _ReadingPlanDetailSheetState
     );
   }
 
-  void _openDay({
-    required ReadingPlanDay day,
-    required ReadingPlanAssignment? assignment,
-    required bool completed,
-  }) {
+  void _openDay(ReadingPlanDay day, ReadingPlanAssignment? assignment) {
     final onOpenSession = widget.onOpenSession;
     if (onOpenSession != null && day.references.isNotEmpty) {
       onOpenSession(
@@ -159,7 +144,6 @@ class _ReadingPlanDetailSheetState
           dayTitle: day.title,
           references: day.references,
           currentIndex: 0,
-          isDayCompleted: completed,
         ),
       );
       return;
@@ -199,7 +183,6 @@ class _ReadingPlanDetailSheetState
           .read(readingPlanActionsProvider)
           .completeDay(assignmentId: assignment.id, dayId: day.id);
       if (result == ReadingPlanDayCheckin.queued && mounted) {
-        setState(() {});
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(

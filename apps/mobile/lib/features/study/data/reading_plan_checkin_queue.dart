@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -71,6 +72,17 @@ class ReadingPlanCheckinQueue {
 
   final SharedPreferences _preferences;
   final AppErrorReporter _errorReporter;
+  // Synchronous, so what follows the queue is current once a write returns.
+  final _changes = StreamController<void>.broadcast(sync: true);
+
+  /// Fires after every write: a check-in queued, sent, or dropped. Screens
+  /// follow it through `queuedReadingPlanDaysProvider` rather than reading
+  /// the stored queue once.
+  Stream<void> get changes => _changes.stream;
+
+  void dispose() {
+    unawaited(_changes.close());
+  }
 
   List<PendingReadingPlanCheckin> pendingEntries() {
     final raw = _preferences.getString(storageKey);
@@ -102,22 +114,6 @@ class ReadingPlanCheckinQueue {
       // next enqueue or flush replaces it.
       return const <PendingReadingPlanCheckin>[];
     }
-  }
-
-  bool isDayPendingCompleted({
-    required String accountKey,
-    required String assignmentId,
-    required String dayId,
-  }) {
-    for (final item in pendingEntries()) {
-      if (item.accountKey == accountKey &&
-          item.assignmentId == assignmentId &&
-          item.dayId == dayId &&
-          item.status == ReadingPlanDayProgressStatus.completed) {
-        return true;
-      }
-    }
-    return false;
   }
 
   Future<void> enqueue({
@@ -219,12 +215,15 @@ class ReadingPlanCheckinQueue {
   Future<void> _save(List<PendingReadingPlanCheckin> entries) async {
     if (entries.isEmpty) {
       await _preferences.remove(storageKey);
-      return;
+    } else {
+      final encoded = jsonEncode(
+        entries.map((e) => e.toJson()).toList(growable: false),
+      );
+      await _preferences.setString(storageKey, encoded);
     }
-    final encoded = jsonEncode(
-      entries.map((e) => e.toJson()).toList(growable: false),
-    );
-    await _preferences.setString(storageKey, encoded);
+    if (!_changes.isClosed) {
+      _changes.add(null);
+    }
   }
 }
 
@@ -242,9 +241,13 @@ PendingReadingPlanCheckin? _readEntry(Map<String, Object?> json) {
   }
 }
 
-final readingPlanCheckinQueueProvider = Provider<ReadingPlanCheckinQueue>(
-  (ref) => ReadingPlanCheckinQueue(
+final readingPlanCheckinQueueProvider = Provider<ReadingPlanCheckinQueue>((
+  ref,
+) {
+  final queue = ReadingPlanCheckinQueue(
     preferences: ref.watch(sharedPreferencesProvider),
     errorReporter: ref.watch(appErrorReporterProvider),
-  ),
-);
+  );
+  ref.onDispose(queue.dispose);
+  return queue;
+});

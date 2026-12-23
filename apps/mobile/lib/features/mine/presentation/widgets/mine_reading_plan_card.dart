@@ -7,6 +7,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
+import '../../../study/application/reading_plan_progress.dart';
 import '../../../study/data/reading_plan_repository.dart';
 import '../../../study/domain/reading_plan.dart';
 
@@ -67,7 +68,12 @@ class MineReadingPlanCard extends ConsumerWidget {
               ),
               const SizedBox(height: 14),
               for (final assignment in visibleAssignments) ...[
-                MineReadingPlanAssignmentRow(assignment: assignment),
+                MineReadingPlanAssignmentRow(
+                  assignment: assignment,
+                  completedCount: ref
+                      .watch(readingPlanProgressProvider(assignment))
+                      .completedCount,
+                ),
                 if (assignment != visibleAssignments.last)
                   const SizedBox(height: 10),
               ],
@@ -96,9 +102,16 @@ Widget _readingPlanCard(Widget child) {
 }
 
 class MineReadingPlanAssignmentRow extends StatelessWidget {
-  const MineReadingPlanAssignmentRow({super.key, required this.assignment});
+  const MineReadingPlanAssignmentRow({
+    super.key,
+    required this.assignment,
+    required this.completedCount,
+  });
 
   final ReadingPlanAssignment assignment;
+
+  /// From `readingPlanProgressProvider`, offline check-ins included.
+  final int completedCount;
 
   @override
   Widget build(BuildContext context) {
@@ -124,9 +137,7 @@ class MineReadingPlanAssignmentRow extends StatelessWidget {
             );
             final progress = AppChip(
               icon: Icons.done_all_outlined,
-              label: l10n.mineReadingPlanProgressChip(
-                assignment.completedCount,
-              ),
+              label: l10n.mineReadingPlanProgressChip(completedCount),
               selected: assignment.isCompleted,
             );
 

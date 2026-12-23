@@ -9,13 +9,15 @@ class ReadingPlanCard extends StatelessWidget {
   const ReadingPlanCard({
     super.key,
     required this.plan,
-    required this.assignment,
+    required this.completedCount,
     required this.onTap,
     required this.onContinue,
   });
 
   final ReadingPlan plan;
-  final ReadingPlanAssignment assignment;
+
+  /// From `readingPlanProgressProvider`, offline check-ins included.
+  final int completedCount;
   final VoidCallback onTap;
   final VoidCallback onContinue;
 
@@ -51,7 +53,7 @@ class ReadingPlanCard extends StatelessWidget {
               final progress = AppChip(
                 icon: Icons.done_all_outlined,
                 label: l10n.readingPlanProgressLabel(
-                  assignment.completedCount,
+                  completedCount,
                   plan.durationDays,
                 ),
                 selected: true,

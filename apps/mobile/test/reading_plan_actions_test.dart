@@ -9,6 +9,7 @@ import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/study/application/reading_plan_actions.dart';
 import 'package:mbc_walkwith/features/study/application/reading_plan_checkin_notice.dart';
 import 'package:mbc_walkwith/features/study/application/reading_plan_checkin_sync.dart';
+import 'package:mbc_walkwith/features/study/application/reading_plan_progress.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_checkin_queue.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
@@ -34,7 +35,7 @@ void main() {
       ],
     );
     // The App keeps the account key loaded from start (the check-in sync
-    // listens to it); isDayQueued reads it without waiting.
+    // listens to it); the queued days follow it without waiting.
     container.listen(localAccountKeyProvider, (_, _) {});
     container.listen(activeReadingPlanAssignmentsProvider.future, (_, _) {});
     await container.read(activeReadingPlanAssignmentsProvider.future);
@@ -64,10 +65,8 @@ void main() {
 
     expect(result, ReadingPlanDayCheckin.queued);
     expect(
-      container
-          .read(readingPlanActionsProvider)
-          .isDayQueued(assignmentId: 'a1', dayId: 'd1'),
-      isTrue,
+      container.read(queuedReadingPlanDaysProvider),
+      contains((assignmentId: 'a1', dayId: 'd1')),
     );
     expect(repository.activeListCalls, 1);
 
@@ -96,8 +95,9 @@ void main() {
 
   ReadingPlanActions actions() => container.read(readingPlanActionsProvider);
   bool hasNotice() => container.read(readingPlanCheckinRejectionNoticeProvider);
-  bool isQueued(String dayId) =>
-      actions().isDayQueued(assignmentId: 'a1', dayId: dayId);
+  bool isQueued(String dayId) => container
+      .read(queuedReadingPlanDaysProvider)
+      .contains((assignmentId: 'a1', dayId: dayId));
 
   Future<void> queueOffline(String dayId) async {
     repository.offline = true;

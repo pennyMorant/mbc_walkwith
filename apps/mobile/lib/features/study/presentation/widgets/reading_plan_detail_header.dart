@@ -11,14 +11,16 @@ class ReadingPlanDetailHeader extends StatelessWidget {
   const ReadingPlanDetailHeader({
     super.key,
     required this.plan,
-    required this.assignment,
+    required this.completedCount,
     required this.showStartAction,
     required this.starting,
     required this.onStart,
   });
 
   final ReadingPlan plan;
-  final ReadingPlanAssignment? assignment;
+
+  /// Days completed, or null when the member has not started the plan.
+  final int? completedCount;
   final bool showStartAction;
   final bool starting;
   final VoidCallback onStart;
@@ -27,7 +29,7 @@ class ReadingPlanDetailHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
-    final assignment = this.assignment;
+    final completedCount = this.completedCount;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,11 +68,11 @@ class ReadingPlanDetailHeader extends StatelessWidget {
               label: l10n.readingPlanDaysLabel(plan.durationDays),
               selected: true,
             ),
-            if (assignment != null)
+            if (completedCount != null)
               AppChip(
                 icon: Icons.done_all_outlined,
                 label: l10n.readingPlanProgressLabel(
-                  assignment.completedCount,
+                  completedCount,
                   plan.durationDays,
                 ),
               ),

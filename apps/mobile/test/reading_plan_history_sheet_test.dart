@@ -7,6 +7,8 @@ import 'package:mbc_walkwith/features/study/presentation/widgets/reading_plan_hi
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'reading_plan_test_support.dart';
+
 void main() {
   testWidgets('history detail scrolls long content at large text', (
     tester,
@@ -20,6 +22,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          noQueuedReadingPlanDays,
           readingPlanAssignmentDetailProvider.overrideWith(
             (ref, assignmentId) async => _detail,
           ),

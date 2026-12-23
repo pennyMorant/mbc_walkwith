@@ -182,10 +182,6 @@ class ReadingPlanAssignment {
 
   bool get canResume => status == ReadingPlanAssignmentStatus.paused;
 
-  int get completedCount {
-    return progress.where((entry) => entry.isCompleted).length;
-  }
-
   ReadingPlanDayProgress? progressForDay(String dayId) {
     for (final entry in progress) {
       if (entry.dayId == dayId) {

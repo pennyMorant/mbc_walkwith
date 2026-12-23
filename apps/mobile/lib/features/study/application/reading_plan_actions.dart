@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_error.dart';
 import '../../../core/identity/current_identity.dart';
-import '../../../core/identity/local_account_key.dart';
 import '../data/reading_plan_checkin_queue.dart';
 import '../data/reading_plan_repository.dart';
 import '../domain/reading_plan.dart';
@@ -221,21 +220,6 @@ class ReadingPlanActions {
       limit: limit,
       cursor: cursor,
     );
-  }
-
-  /// Whether [dayId] is completed locally and waiting in the queue. False
-  /// until the current account is known, and while a sign-in or sign-out is
-  /// still loading the new account.
-  bool isDayQueued({required String assignmentId, required String dayId}) {
-    final accountKey = settledAccountKey(_ref.read(localAccountKeyProvider));
-    return accountKey != null &&
-        _ref
-            .read(readingPlanCheckinQueueProvider)
-            .isDayPendingCompleted(
-              accountKey: accountKey,
-              assignmentId: assignmentId,
-              dayId: dayId,
-            );
   }
 
   void refreshAssignments() {
