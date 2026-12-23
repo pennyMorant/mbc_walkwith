@@ -186,7 +186,7 @@ function checkFlutterLayerBoundaries() {
     const source = read(file);
     const forbidden = [
       [/^import '(\.\.\/)+[^']*data\//m, "data-layer files"],
-      [/package:flutter_riverpod\/|package:riverpod_annotation\//, "Riverpod"],
+      [/package:(?:flutter_)?riverpod\//, "Riverpod"],
       [/package:dio\/|package:drift\//, "transport or database packages"],
       [/package:flutter\/material\.dart/, "Material widgets"]
     ];

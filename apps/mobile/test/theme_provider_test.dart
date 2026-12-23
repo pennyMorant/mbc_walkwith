@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/study/application/reader_assist_settings_provider.dart';
@@ -46,6 +47,42 @@ void main() {
 
     expect(container.read(themeModeProvider), ThemeMode.dark);
     expect(prefs.getInt('theme_mode_index'), ThemeMode.dark.index);
+  });
+
+  test(
+    'theme mode reads the saved choice and ignores unknown values',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'theme_mode_index': ThemeMode.light.index,
+      });
+      final saved = await SharedPreferences.getInstance();
+      final container = ProviderContainer.test(
+        overrides: [sharedPreferencesProvider.overrideWithValue(saved)],
+      );
+      expect(container.read(themeModeProvider), ThemeMode.light);
+
+      SharedPreferences.setMockInitialValues({'theme_mode_index': 7});
+      final unknown = await SharedPreferences.getInstance();
+      final fallback = ProviderContainer.test(
+        overrides: [sharedPreferencesProvider.overrideWithValue(unknown)],
+      );
+      expect(fallback.read(themeModeProvider), ThemeMode.system);
+    },
+  );
+
+  test('shared preferences have no default and must be overridden', () {
+    final container = ProviderContainer.test();
+
+    expect(
+      () => container.read(sharedPreferencesProvider),
+      throwsA(
+        isA<ProviderException>().having(
+          (error) => error.exception,
+          'exception',
+          isA<UnimplementedError>(),
+        ),
+      ),
+    );
   });
 
   test('reader assist settings default and persist updates', () async {

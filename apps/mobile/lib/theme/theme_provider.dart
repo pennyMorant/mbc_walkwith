@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/storage/shared_preferences_provider.dart';
 
-part 'theme_provider.g.dart';
+final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
+  ThemeModeNotifier.new,
+);
 
-@Riverpod(keepAlive: true)
-class ThemeModeNotifier extends _$ThemeModeNotifier {
+class ThemeModeNotifier extends Notifier<ThemeMode> {
   static const String _key = 'theme_mode_index';
 
   @override
