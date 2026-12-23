@@ -23,14 +23,18 @@ class StudyAnnotationActions {
 
   Future<String> _accountKey() => _ref.read(localAccountKeyProvider.future);
 
+  /// Saves for the current account, or for [forAccount] when the caller
+  /// already knows whose reading it is: Bible TTS passes the account that
+  /// was using the App when the verse started.
   Future<void> saveReadingProgress({
     required String bookId,
     required int chapter,
     String? verseId,
+    String? forAccount,
   }) {
     return _reportFailure('saving reading progress', () async {
       await _repository.saveReadingProgress(
-        accountKey: await _accountKey(),
+        accountKey: forAccount ?? await _accountKey(),
         bookId: bookId,
         chapter: chapter,
         verseId: verseId,

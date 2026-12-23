@@ -216,6 +216,7 @@ class BibleReaderTtsSession extends ChangeNotifier {
       translationId: translation.id,
       startIndex: safeIndex,
       onVerseStarted: (verse, index) {
+        // Runs while the verse is read; the callback handles its failures.
         unawaited(
           _recordVerseProgress(bookId: bookId, chapter: chapter, verse: verse),
         );

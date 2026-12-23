@@ -123,6 +123,15 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
 
 - Bible text reading should work offline from packaged assets.
 - TTS reads local Bible text; it is not audio Bible playback.
+- TTS records each verse it starts as reading progress for the account using
+  the App when the verse starts (`settledAccountKey`, passed to
+  `StudyAnnotationActions.saveReadingProgress` as `forAccount`). While a
+  sign-in or sign-out still loads the next account, or the session restore
+  fails, the verse is not recorded. A write that fails is reported once by
+  the action and reading goes on.
+- Reading aloud belongs to the account that started it, as sermon playback
+  does: when another account settles, `bibleReaderTtsSessionProvider` stops
+  it, so the old session records no verses for the new account.
 - Reader assist should fall back to bundled knowledge only when the backend
   request fails with an API/transport error. A successful but malformed
   knowledge envelope or item is a contract failure and must remain visible.
