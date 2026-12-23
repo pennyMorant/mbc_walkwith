@@ -6,9 +6,14 @@ import 'package:go_router/go_router.dart';
 ///
 /// A tab is gone to: the shell that holds the tabs is always in the stack,
 /// and pushing it a second time breaks the navigator. Any other screen is
-/// pushed, so back returns to where the person was. A location no route
-/// matches is gone to, which opens the first tab.
+/// pushed, so back returns to where the person was, unless it is the screen
+/// shown now: a second tap on a reminder while its screen is open does not
+/// stack a copy. A location no route matches is gone to, which opens the
+/// first tab.
 void openAppLocation(GoRouter router, String location) {
+  if (router.state.uri.toString() == location) {
+    return;
+  }
   final match = router.configuration.findMatch(Uri.parse(location));
   final first = match.matches.firstOrNull;
   if (first == null || first is ShellRouteMatch) {

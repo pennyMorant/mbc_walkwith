@@ -33,6 +33,23 @@ void registerNotificationOpenWidgetChecks() {
     await _pumpUntilFound(tester, find.byType(MyReadingPlansPage));
   });
 
+  testWidgets('a tap for the screen shown now does not open a copy', (
+    tester,
+  ) async {
+    final plugin = await startApp(tester);
+    plugin.tap(AppRoutePaths.myReadingPlans);
+    await _pumpUntilFound(tester, find.byType(MyReadingPlansPage));
+    await tester.pumpAndSettle();
+
+    plugin.tap(AppRoutePaths.myReadingPlans);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byType(MyReadingPlansPage, skipOffstage: false),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a reminder tap that launched the App opens my reading plans', (
     tester,
   ) async {

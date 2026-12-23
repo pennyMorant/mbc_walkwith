@@ -51,7 +51,7 @@ screen/widget
 - repository：App 端 feature 数据访问 owner，隐藏 remote/local/mock 来源。
 - API client：HTTP transport、auth header、错误映射。
 - local data source：本地缓存、偏好、离线数据。
-- platform service：TTS、音频播放、系统分享、通知 token 等设备能力。本地通知能力在 `core/platform/local_notifications.dart`（`LocalNotifications`）：App 启动时初始化本地通知插件（不依赖 Firebase），拥有点击事件流和冷启动的启动通知；读经计划提醒和 App 打开时显示的推送只排程或显示，不再初始化插件。所有被点开的通知（本地通知、冷启动通知、从系统通知栏打开的推送、通知中心里的条目）都经过 `notifications/application/notification_opener.dart`，按 App 自己的路由表（`notifications/domain/notification_route.dart`）只打开允许的页面，其余回到第一个 tab；打开方式只有一条规则（`app/app_location_opening.dart`）：tab 用 go（shell 不能被 push 第二次），其他页面 push 到当前页面之上，返回时回到原处；路由器对没有匹配的地址同样回到第一个 tab。通知权限只有一个 owner（`notifications/application/notification_permission_controller.dart`）：推送注册和读经计划提醒监听它，Mine 设置、通知中心和提醒卡片都通过它请求权限或跳转系统设置，不各自保存权限状态。
+- platform service：TTS、音频播放、系统分享、通知 token 等设备能力。本地通知能力在 `core/platform/local_notifications.dart`（`LocalNotifications`）：App 启动时初始化本地通知插件（不依赖 Firebase），拥有点击事件流和冷启动的启动通知；读经计划提醒和 App 打开时显示的推送只排程或显示，不再初始化插件。所有被点开的通知（本地通知、冷启动通知、从系统通知栏打开的推送、通知中心里的条目）都经过 `notifications/application/notification_opener.dart`，按 App 自己的路由表（`notifications/domain/notification_route.dart`）只打开允许的页面，其余回到第一个 tab；打开方式只有一条规则（`app/app_location_opening.dart`）：tab 用 go（shell 不能被 push 第二次），其他页面 push 到当前页面之上，返回时回到原处；要打开的正是当前页面时不再叠一份；路由器对没有匹配的地址同样回到第一个 tab。通知权限只有一个 owner（`notifications/application/notification_permission_controller.dart`）：推送注册和读经计划提醒监听它，Mine 设置、通知中心和提醒卡片都通过它请求权限或跳转系统设置，不各自保存权限状态。
 
 UI 不直接调用 HTTP client、secure storage、TTS engine、audio engine 或分享插件，除非这是极小的纯展示工具且没有业务状态。
 
