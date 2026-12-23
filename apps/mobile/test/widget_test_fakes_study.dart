@@ -43,6 +43,9 @@ class WidgetTestFakeStudyRepository implements StudyRepository {
     if (_isGenesis(bookId) && chapter == 1) {
       return _genesis1Simplified;
     }
+    if (bookId == 'psa' && chapter == 119) {
+      return _psalm119Simplified;
+    }
     return const [];
   }
 
@@ -201,4 +204,14 @@ const _romans8Traditional = [
 const _genesis1Simplified = [
   BibleVerse(id: 'gen.1.1', number: 1, text: '起初， 神创造天地。'),
   BibleVerse(id: 'gen.1.19', number: 19, text: '有晚上，有早晨，是第四日。'),
+];
+
+/// Long enough to scroll on a test screen.
+final _psalm119Simplified = [
+  for (var number = 1; number <= 40; number += 1)
+    BibleVerse(
+      id: 'psa.119.$number',
+      number: number,
+      text: '第$number节：你的话是我脚前的灯，是我路上的光。',
+    ),
 ];

@@ -93,6 +93,60 @@ void registerReadingSourceWidgetChecks() {
     expect(find.text('已完成'), findsNothing);
     expect(find.text('完成今日打卡'), findsOneWidget);
   });
+
+  testWidgets('a plan day keeps no scroll position for the chapter; '
+      'personal reading does', (tester) async {
+    final harness = await _localizedApp(locale: const Locale('zh'));
+    addTearDown(harness.close);
+    final settings = ReaderSettingsRepository(harness.sharedPreferences);
+    const passageKey = 'cuvs:psa:119';
+
+    await tester.pumpWidget(harness.widget);
+    final continueCard = find.byKey(const ValueKey('study-continue-reading'));
+    await _pumpUntilFound(tester, continueCard);
+    final router = GoRouter.of(tester.element(continueCard));
+
+    Future<void> openAndScroll({required bool plan}) async {
+      unawaited(
+        router.pushNamed(
+          AppRouteNames.studyReader,
+          pathParameters: {'bookId': 'psa', 'chapter': '119'},
+          queryParameters: {if (plan) 'source': 'plan'},
+        ),
+      );
+      await _pumpUntilFound(tester, find.textContaining('第1节'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.drag(
+        find.byType(Scrollable).last,
+        const Offset(0, -600),
+        warnIfMissed: false,
+      );
+      // Past the delay after which a scroll is saved.
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    Future<void> backToStudy(Future<void> Function() leave) async {
+      await leave();
+      await _pumpUntilFound(tester, continueCard);
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    await openAndScroll(plan: true);
+    await backToStudy(
+      () => tester.tap(find.byIcon(Icons.arrow_back_rounded).first),
+    );
+    expect(settings.readScrollOffset(passageKey), isNull);
+
+    await openAndScroll(plan: true);
+    await backToStudy(() => tester.binding.handlePopRoute());
+    expect(settings.readScrollOffset(passageKey), isNull);
+
+    await openAndScroll(plan: false);
+    await backToStudy(
+      () => tester.tap(find.byIcon(Icons.arrow_back_rounded).first),
+    );
+    expect(settings.readScrollOffset(passageKey), greaterThan(0));
+  });
 }
 
 final _readerPlanAssignment = ReadingPlanAssignment(

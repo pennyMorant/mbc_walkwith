@@ -55,6 +55,7 @@ import 'package:mbc_walkwith/features/notifications/domain/push_device.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_checkin_queue.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_reminder_service.dart';
 import 'package:mbc_walkwith/features/study/data/reading_plan_repository.dart';
+import 'package:mbc_walkwith/features/study/data/reader_settings_repository.dart';
 import 'package:mbc_walkwith/features/study/data/study_repository.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
 import 'package:mbc_walkwith/features/study/domain/reading_plan_session.dart';

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../domain/bible_reading_source.dart';
 import '../domain/bible_verse.dart';
 
 class BibleReaderScrollSession extends ChangeNotifier {
@@ -10,7 +11,8 @@ class BibleReaderScrollSession extends ChangeNotifier {
     required this.contextProvider,
     required this.readOffset,
     required this.saveOffset,
-  }) {
+    required BibleReadingSource readingSource,
+  }) : _readingSource = readingSource {
     controller.addListener(_handleScroll);
   }
 
@@ -21,6 +23,9 @@ class BibleReaderScrollSession extends ChangeNotifier {
   /// `kjv:JHN:3`.
   final double? Function(String passageKey) readOffset;
   final Future<void> Function(String passageKey, double offset) saveOffset;
+
+  /// Only personal reading saves where a chapter was scrolled to.
+  BibleReadingSource _readingSource;
 
   final ScrollController controller = ScrollController();
   final _verseKeys = <String, GlobalKey>{};
@@ -38,6 +43,16 @@ class BibleReaderScrollSession extends ChangeNotifier {
 
   GlobalKey verseKey(String verseId) {
     return _verseKeys.putIfAbsent(verseId, GlobalKey.new);
+  }
+
+  /// Follows the reader to another [readingSource]: the chapter so far is
+  /// saved, or not, by its old source, and the next one starts afresh.
+  void updateReadingSource(BibleReadingSource readingSource) {
+    if (readingSource == _readingSource) return;
+    unawaited(saveCurrentScrollOffset());
+    _readingSource = readingSource;
+    _activeScrollOffsetKey = null;
+    _lastOffset = null;
   }
 
   void resetRouteState() {
@@ -150,10 +165,13 @@ class BibleReaderScrollSession extends ChangeNotifier {
     });
   }
 
+  /// Saves the chapter's current offset, for personal reading only.
   Future<void> saveCurrentScrollOffset() async {
     final key = _activeScrollOffsetKey;
     final offset = controller.hasClients ? controller.offset : _lastOffset;
-    if (key == null || offset == null) {
+    if (!_readingSource.countsAsPersonalProgress ||
+        key == null ||
+        offset == null) {
       return;
     }
 
@@ -217,10 +235,6 @@ class BibleReaderScrollSession extends ChangeNotifier {
     if (controller.hasClients) {
       _lastOffset = controller.offset;
     }
-    _scheduleSaveScrollOffset();
-  }
-
-  void _scheduleSaveScrollOffset() {
     _saveScrollOffsetTimer?.cancel();
     _saveScrollOffsetTimer = Timer(
       const Duration(milliseconds: 300),

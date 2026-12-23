@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/features/study/data/reader_settings_repository.dart';
+import 'package:mbc_walkwith/features/study/domain/bible_reading_source.dart';
 import 'package:mbc_walkwith/features/study/domain/reader_assist_settings.dart';
 import 'package:mbc_walkwith/features/study/presentation/bible_reader_scroll_session.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -61,6 +62,7 @@ void main() {
       contextProvider: () => tester.element(find.byType(ListView)),
       readOffset: (passageKey) => saved[passageKey],
       saveOffset: (passageKey, offset) async => saved[passageKey] = offset,
+      readingSource: BibleReadingSource.personal,
     );
     session.syncScrollOffsetKey(
       translationId: 'kjv',

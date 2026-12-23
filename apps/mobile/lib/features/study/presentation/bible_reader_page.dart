@@ -70,6 +70,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       contextProvider: () => context,
       readOffset: readerSettings.readScrollOffset,
       saveOffset: readerSettings.saveScrollOffset,
+      readingSource: widget.readingSource,
     )..addListener(_handleSessionStateChanged);
     _ttsSession = ref.read(bibleReaderTtsSessionProvider);
     if (_ttsSession.hasActivePassage &&
@@ -86,6 +87,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
   @override
   void didUpdateWidget(covariant BibleReaderPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _scrollSession.updateReadingSource(widget.readingSource);
     if (oldWidget.bookId != widget.bookId ||
         oldWidget.chapter != widget.chapter ||
         oldWidget.restoreScrollOffset != widget.restoreScrollOffset ||
@@ -392,9 +394,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
   }
 
   Future<void> _closeReaderAfterSaving() async {
-    if (widget.readingSource.countsAsPersonalProgress) {
-      await _scrollSession.saveCurrentScrollOffset();
-    }
+    await _scrollSession.saveCurrentScrollOffset();
     if (!mounted) {
       return;
     }

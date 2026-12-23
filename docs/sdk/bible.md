@@ -184,7 +184,10 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   which records only personal reading. Reading a plan day, on screen or
   aloud, never moves "continue reading"; the plan keeps its own progress
   through day check-ins. The scroll position is likewise saved only for
-  personal reading.
+  personal reading: the reader's `BibleReaderScrollSession` takes the same
+  source (and follows it when the route changes), so a plan day saves no
+  offset after a scroll, on another chapter, or when the reader closes by
+  the app bar or the system back.
 - Reading aloud belongs to the account that started it, as sermon playback
   does: when another account settles, `bibleReaderTtsSessionProvider` stops
   it, so the old session records no verses for the new account.
