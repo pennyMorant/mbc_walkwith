@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
@@ -207,6 +208,99 @@ void main() {
       ['stopping the check-in camera'],
     );
   });
+
+  group('camera failures', () {
+    Future<void> pumpMemberScanPage(WidgetTester tester) async {
+      await pumpScanPage(
+        tester,
+        overrides: [
+          memberSessionOverride(lifeTestMember),
+          lifeRepositoryProvider.overrideWithValue(_CheckInLifeRepository()),
+        ],
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('denied camera access offers system settings and a retry, '
+        'and is not reported', (tester) async {
+      final settingsCalls = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        _appSettingsChannel,
+        (call) async {
+          settingsCalls.add(call.method);
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          _appSettingsChannel,
+          null,
+        ),
+      );
+      scanner.startError = const MobileScannerException(
+        errorCode: MobileScannerErrorCode.permissionDenied,
+      );
+      await pumpMemberScanPage(tester);
+
+      expect(find.text('Camera access is off'), findsOneWidget);
+      expect(find.text(_scanPrompt), findsNothing);
+      await tester.tap(find.text('Open system settings'));
+      await tester.pumpAndSettle();
+      expect(settingsCalls, ['openSettings']);
+
+      // Access granted in settings takes effect when the camera starts again.
+      scanner.startError = null;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Camera access is off'), findsNothing);
+      expect(find.text(_scanPrompt), findsOneWidget);
+      expect(reporter.recentReports, isEmpty);
+    });
+
+    testWidgets('a camera that cannot start is reported and retried', (
+      tester,
+    ) async {
+      scanner.startError = const MobileScannerException(
+        errorCode: MobileScannerErrorCode.genericError,
+      );
+      await pumpMemberScanPage(tester);
+
+      expect(find.text('The camera could not start'), findsOneWidget);
+      expect(find.text('Open system settings'), findsNothing);
+      expect(
+        [for (final report in reporter.recentReports) report.context],
+        ['starting the check-in camera'],
+      );
+
+      scanner.startError = null;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      scanner.scan('CHECK-IN-CODE');
+      await tester.pumpAndSettle();
+
+      expect(scanner.starts, 2);
+      expect(find.text('Checked in'), findsOneWidget);
+      expect(reporter.recentReports, hasLength(1));
+    });
+
+    testWidgets('frames the scanner cannot read are reported once and '
+        'scanning goes on', (tester) async {
+      await pumpMemberScanPage(tester);
+
+      scanner.barcodes.addError(const MobileScannerBarcodeException('frame'));
+      scanner.barcodes.addError(const MobileScannerBarcodeException('frame'));
+      await tester.pumpAndSettle();
+      scanner.scan('CHECK-IN-CODE');
+      await tester.pumpAndSettle();
+
+      expect(
+        [for (final report in reporter.recentReports) report.context],
+        ['reading check-in codes from the camera'],
+      );
+      expect(find.text('Checked in'), findsOneWidget);
+    });
+  });
 }
 
 /// Checks in every scanned code.
@@ -222,6 +316,10 @@ class _CheckInLifeRepository extends FakeLifeRepository {
 }
 
 const _signInPrompt = 'Sign in before scanning an onsite check-in QR.';
+const _scanPrompt = 'Scan the event check-in QR printed by a leader.';
+const _appSettingsChannel = MethodChannel(
+  'com.spencerccf.app_settings/methods',
+);
 const _checkInFailed =
     'Check-in could not be completed. Please try again or ask a leader.';
 
@@ -232,6 +330,9 @@ class _FakeScannerPlatform extends MobileScannerPlatform {
   /// When set, starting the camera waits for it.
   Completer<void>? pendingStart;
   int starts = 0;
+
+  /// When set, starting the camera fails with it.
+  MobileScannerException? startError;
 
   /// When set, stopping the camera waits for it.
   Completer<void>? pendingStop;
@@ -259,6 +360,9 @@ class _FakeScannerPlatform extends MobileScannerPlatform {
   Future<MobileScannerViewAttributes> start(StartOptions startOptions) async {
     starts += 1;
     await pendingStart?.future;
+    if (startError case final error?) {
+      throw error;
+    }
     return const MobileScannerViewAttributes(
       cameraDirection: CameraFacing.back,
       currentTorchMode: TorchState.unavailable,

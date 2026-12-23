@@ -1646,6 +1646,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sign in before scanning an onsite check-in QR.';
 
   @override
+  String get eventCheckInCameraPermissionTitle => 'Camera access is off';
+
+  @override
+  String get eventCheckInCameraPermissionBody =>
+      'Allow camera access for this app in system settings to scan the check-in code, then try again.';
+
+  @override
+  String get eventCheckInCameraErrorTitle => 'The camera could not start';
+
+  @override
+  String get eventCheckInCameraErrorBody =>
+      'Try again. If the camera still does not start, close other apps that use it.';
+
+  @override
   String get eventCheckInQrInvalid =>
       'This check-in QR is invalid. Please scan again.';
 

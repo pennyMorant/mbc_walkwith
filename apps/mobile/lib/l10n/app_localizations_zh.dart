@@ -1502,6 +1502,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get eventCheckInScanSignInRequired => '请先登录，再扫描现场签到二维码。';
 
   @override
+  String get eventCheckInCameraPermissionTitle => '相机权限已关闭';
+
+  @override
+  String get eventCheckInCameraPermissionBody =>
+      '请在系统设置中允许本应用使用相机，以扫描签到二维码，然后重试。';
+
+  @override
+  String get eventCheckInCameraErrorTitle => '相机无法启动';
+
+  @override
+  String get eventCheckInCameraErrorBody => '请重试。如果相机仍无法启动，请关闭正在使用相机的其他应用。';
+
+  @override
   String get eventCheckInQrInvalid => '这个签到二维码无效，请重新扫描。';
 
   @override
@@ -3666,6 +3679,19 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get eventCheckInScanSignInRequired => '请先登录，再扫描现场签到二维码。';
 
   @override
+  String get eventCheckInCameraPermissionTitle => '相机权限已关闭';
+
+  @override
+  String get eventCheckInCameraPermissionBody =>
+      '请在系统设置中允许本应用使用相机，以扫描签到二维码，然后重试。';
+
+  @override
+  String get eventCheckInCameraErrorTitle => '相机无法启动';
+
+  @override
+  String get eventCheckInCameraErrorBody => '请重试。如果相机仍无法启动，请关闭正在使用相机的其他应用。';
+
+  @override
   String get eventCheckInQrInvalid => '这个签到二维码无效，请重新扫描。';
 
   @override
@@ -5828,6 +5854,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get eventCheckInScanSignInRequired => '請先登入，再掃描現場簽到二維碼。';
+
+  @override
+  String get eventCheckInCameraPermissionTitle => '相機權限已關閉';
+
+  @override
+  String get eventCheckInCameraPermissionBody =>
+      '請在系統設定中允許本應用程式使用相機，以掃描簽到二維碼，然後重試。';
+
+  @override
+  String get eventCheckInCameraErrorTitle => '相機無法啟動';
+
+  @override
+  String get eventCheckInCameraErrorBody => '請重試。如果相機仍無法啟動，請關閉正在使用相機的其他應用程式。';
 
   @override
   String get eventCheckInQrInvalid => '這個簽到二維碼無效，請重新掃描。';

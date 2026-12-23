@@ -26,7 +26,11 @@ show the outcome of actions. Repository, DTO and cache rules stay in the
   data that would await the same failed restore.
 - A restoring session is neither guest nor member. QR check-in shows loading
   while it restores, the sign-in prompt only for a settled guest, and on a
-  failed restore an error whose retry restores the session again. The Life
+  failed restore an error whose retry restores the session again. A camera
+  that cannot start replaces the preview (`EventCheckInCameraErrorView`):
+  denied camera access offers system settings and a retry, any other failure
+  a retry. Camera failures other than denied access are reported, and so is
+  the first frame the scanner could not read. The Life
   hub locks serving and offers the newcomer card only for a settled guest.
   The prayer form shows progress instead of guest or member copy, hides the
   guest name field and keeps submit disabled; the care form keeps its care

@@ -2956,6 +2956,30 @@ abstract class AppLocalizations {
   /// **'请先登录，再扫描现场签到二维码。'**
   String get eventCheckInScanSignInRequired;
 
+  /// No description provided for @eventCheckInCameraPermissionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'相机权限已关闭'**
+  String get eventCheckInCameraPermissionTitle;
+
+  /// No description provided for @eventCheckInCameraPermissionBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'请在系统设置中允许本应用使用相机，以扫描签到二维码，然后重试。'**
+  String get eventCheckInCameraPermissionBody;
+
+  /// No description provided for @eventCheckInCameraErrorTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'相机无法启动'**
+  String get eventCheckInCameraErrorTitle;
+
+  /// No description provided for @eventCheckInCameraErrorBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'请重试。如果相机仍无法启动，请关闭正在使用相机的其他应用。'**
+  String get eventCheckInCameraErrorBody;
+
   /// No description provided for @eventCheckInQrInvalid.
   ///
   /// In zh, this message translates to:

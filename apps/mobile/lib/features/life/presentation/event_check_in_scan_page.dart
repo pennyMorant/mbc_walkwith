@@ -1,3 +1,4 @@
+import 'package:app_settings/app_settings.dart' as device_settings;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +14,7 @@ import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/life_post_actions.dart';
 import '../domain/life_post.dart';
 import 'event_check_in_error_message.dart';
+import 'widgets/event_check_in_scanner_view.dart';
 import 'widgets/life_session_restore_error_view.dart';
 
 class EventCheckInScanPage extends ConsumerStatefulWidget {
@@ -31,9 +33,17 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
   bool _isSubmitting = false;
   String? _errorMessage;
   LifePost? _checkedInPost;
+  bool _reportedDetectError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scannerController.addListener(_reportCameraError);
+  }
 
   @override
   void dispose() {
+    _scannerController.removeListener(_reportCameraError);
     _scannerController.dispose();
     super.dispose();
   }
@@ -66,11 +76,14 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
   Widget _memberView() {
     final checkedInPost = _checkedInPost;
     if (checkedInPost == null) {
-      return _ScannerView(
+      return EventCheckInScannerView(
         controller: _scannerController,
         isSubmitting: _isSubmitting,
         errorMessage: _errorMessage,
         onDetect: _handleScan,
+        onDetectError: _reportDetectError,
+        onRetryCamera: _retryCamera,
+        onOpenSettings: _openCameraSettings,
       );
     }
     return _CheckInSuccessView(
@@ -155,6 +168,58 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
     }
   }
 
+  /// A camera that cannot start shows its error view. Denied camera access
+  /// is the member's choice; any other failure is reported, once per error.
+  void _reportCameraError() {
+    final error = _scannerController.value.error;
+    if (error == null ||
+        error.errorCode == MobileScannerErrorCode.permissionDenied) {
+      return;
+    }
+    ref
+        .read(appErrorReporterProvider)
+        .reportUnlessExpected(
+          error,
+          StackTrace.current,
+          context: 'starting the check-in camera',
+        );
+  }
+
+  /// A frame the scanner could not read leaves the camera running, and the
+  /// next frame is read again, so only the first such failure is reported.
+  void _reportDetectError(Object error, StackTrace stack) {
+    if (_reportedDetectError) {
+      return;
+    }
+    _reportedDetectError = true;
+    ref
+        .read(appErrorReporterProvider)
+        .reportUnlessExpected(
+          error,
+          stack,
+          context: 'reading check-in codes from the camera',
+        );
+  }
+
+  Future<void> _retryCamera() {
+    return _runCamera(
+      _scannerController.start,
+      ref.read(appErrorReporterProvider),
+      reportContext: 'restarting the check-in camera',
+    );
+  }
+
+  Future<void> _openCameraSettings() async {
+    final errorReporter = ref.read(appErrorReporterProvider);
+    try {
+      await device_settings.AppSettings.openAppSettings();
+    } catch (error, stack) {
+      // The member can still open settings from the home screen; settings
+      // that do not open on a supported device is reported.
+      errorReporter.report(error, stack, context: 'opening camera settings');
+    }
+  }
+
   void _scanAgain() {
     // The scanner view mounts again and its MobileScanner starts the camera
     // (autoStart); starting it here as well fails while that start runs.
@@ -171,83 +236,6 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
       return;
     }
     context.goNamed(AppRouteNames.life);
-  }
-}
-
-class _ScannerView extends StatelessWidget {
-  const _ScannerView({
-    required this.controller,
-    required this.isSubmitting,
-    required this.errorMessage,
-    required this.onDetect,
-  });
-
-  final MobileScannerController controller;
-  final bool isSubmitting;
-  final String? errorMessage;
-  final ValueChanged<BarcodeCapture> onDetect;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        MobileScanner(controller: controller, onDetect: onDetect),
-        Container(color: Colors.black.withValues(alpha: 0.28)),
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              children: [
-                const Spacer(),
-                Container(
-                  width: 260,
-                  height: 260,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(32),
-                    border: Border.all(color: Colors.white, width: 3),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          l10n.eventCheckInScanPrompt,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                        if (isSubmitting) ...[
-                          const SizedBox(height: 14),
-                          const LinearProgressIndicator(),
-                        ],
-                        if (errorMessage != null) ...[
-                          const SizedBox(height: 12),
-                          Text(
-                            errorMessage!,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: colorScheme.error),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-                const Spacer(),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
   }
 }
 

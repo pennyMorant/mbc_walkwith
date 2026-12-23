@@ -1653,6 +1653,21 @@ class AppLocalizationsEs extends AppLocalizations {
       'Inicia sesion antes de escanear un QR de asistencia.';
 
   @override
+  String get eventCheckInCameraPermissionTitle =>
+      'El acceso a la cámara está desactivado';
+
+  @override
+  String get eventCheckInCameraPermissionBody =>
+      'Permite el acceso a la cámara para esta app en la configuración del sistema para escanear el código de asistencia y vuelve a intentarlo.';
+
+  @override
+  String get eventCheckInCameraErrorTitle => 'No se pudo iniciar la cámara';
+
+  @override
+  String get eventCheckInCameraErrorBody =>
+      'Inténtalo de nuevo. Si la cámara sigue sin iniciar, cierra otras apps que la estén usando.';
+
+  @override
   String get eventCheckInQrInvalid =>
       'Este QR de asistencia no es valido. Escanealo de nuevo.';
 
