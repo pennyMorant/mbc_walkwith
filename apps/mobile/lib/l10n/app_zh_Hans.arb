@@ -126,6 +126,7 @@
   "churchEmailTitle": "联系邮箱",
   "privacyPolicyTitle": "隐私政策",
   "termsOfUseTitle": "使用条款",
+  "aboutLinkOpenError": "无法在此设备上打开这个链接。",
   "appVersionTitle": "App 版本",
   "appVersionValue": "版本 {version}",
   "@appVersionValue": {

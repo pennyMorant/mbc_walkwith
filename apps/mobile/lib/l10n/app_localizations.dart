@@ -714,6 +714,12 @@ abstract class AppLocalizations {
   /// **'使用条款'**
   String get termsOfUseTitle;
 
+  /// No description provided for @aboutLinkOpenError.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法在此设备上打开这个链接。'**
+  String get aboutLinkOpenError;
+
   /// No description provided for @appVersionTitle.
   ///
   /// In zh, this message translates to:

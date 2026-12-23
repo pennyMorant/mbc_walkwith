@@ -352,6 +352,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get termsOfUseTitle => 'Terms of use';
 
   @override
+  String get aboutLinkOpenError =>
+      'This link could not be opened on this device.';
+
+  @override
   String get appVersionTitle => 'App version';
 
   @override

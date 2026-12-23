@@ -323,6 +323,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get termsOfUseTitle => '使用条款';
 
   @override
+  String get aboutLinkOpenError => '无法在此设备上打开这个链接。';
+
+  @override
   String get appVersionTitle => 'App 版本';
 
   @override
@@ -2503,6 +2506,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get termsOfUseTitle => '使用条款';
 
   @override
+  String get aboutLinkOpenError => '无法在此设备上打开这个链接。';
+
+  @override
   String get appVersionTitle => 'App 版本';
 
   @override
@@ -4681,6 +4687,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get termsOfUseTitle => '使用條款';
+
+  @override
+  String get aboutLinkOpenError => '無法在此裝置上開啟這個連結。';
 
   @override
   String get appVersionTitle => 'App 版本';

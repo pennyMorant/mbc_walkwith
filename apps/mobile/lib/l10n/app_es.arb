@@ -126,6 +126,7 @@
   "churchEmailTitle": "Correo de contacto",
   "privacyPolicyTitle": "Política de privacidad",
   "termsOfUseTitle": "Términos de uso",
+  "aboutLinkOpenError": "No se pudo abrir este enlace en este dispositivo.",
   "appVersionTitle": "Versión de la App",
   "appVersionValue": "Versión {version}",
   "@appVersionValue": {

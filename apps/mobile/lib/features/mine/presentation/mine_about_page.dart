@@ -37,19 +37,35 @@ class MineAboutPage extends ConsumerWidget {
           AboutChurchCard(
             settings: settings,
             appVersion: AppVersion.display,
-            onOpenUrl: (url) {
-              unawaited(
+            onOpenUrl: (url) => unawaited(
+              _showIfNotOpened(
+                context,
                 ref.read(externalLinkServiceProvider).openExternalUrl(url),
-              );
-            },
-            onOpenUri: (uri) {
-              unawaited(
+              ),
+            ),
+            onOpenUri: (uri) => unawaited(
+              _showIfNotOpened(
+                context,
                 ref.read(externalLinkServiceProvider).openExternalUri(uri),
-              );
-            },
+              ),
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  /// No app on the device opens the link (no phone app for a `tel:` link,
+  /// no mail app), or the church's link is invalid.
+  Future<void> _showIfNotOpened(
+    BuildContext context,
+    Future<bool> opening,
+  ) async {
+    if (await opening || !context.mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context)!.aboutLinkOpenError)),
     );
   }
 
