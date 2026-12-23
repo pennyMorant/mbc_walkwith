@@ -8,6 +8,8 @@ import {
   readingPlanDayProgressSchema,
   readingPlanDaySchema,
   readingPlanSchema,
+  sermonDiscussionGuideSchema,
+  sermonDiscussionResponseSchema,
   sermonProgressSchema
 } from "@mbc/api-contracts";
 import type { LightMyRequestResponse } from "fastify";
@@ -308,6 +310,68 @@ describe("optional member routes with a rejected member token", () => {
       await harness.close();
     }
   });
+
+  it("rejects sermon discussion responses but keeps guest and member writes", async () => {
+    const harness = await buildTestApp();
+    const { app } = harness;
+    try {
+      const guideId = await publishDiscussionGuide(app);
+      const url = `/v1/sermon-discussion-guides/${guideId}/responses`;
+      const externalId = "ext_optional_auth_discussion";
+      const email = "optional-auth-discussion@example.com";
+      const member = await loginMember(app, {
+        email,
+        displayName: "Optional Auth Discussion"
+      });
+      const answer = (content: string) => ({
+        questionId: "q1",
+        content,
+        status: "private"
+      });
+      await signOut(app, member.accessToken);
+
+      expectSessionRejected(
+        await app.inject({
+          method: "POST",
+          url,
+          headers: identity(member.accessToken, externalId),
+          payload: answer("Written after the session expired.")
+        })
+      );
+
+      const guestResponse = await app.inject({
+        method: "POST",
+        url,
+        headers: identity(null, externalId),
+        payload: answer("Written as a guest.")
+      });
+      expect(guestResponse.statusCode).toBe(200);
+      expect(
+        expectResponseData(
+          guestResponse,
+          sermonDiscussionResponseSchema,
+          "guest discussion response"
+        )
+      ).toMatchObject({ userType: "external", userId: externalId });
+
+      const memberResponse = await app.inject({
+        method: "POST",
+        url,
+        headers: identity(await signIn(app, email), externalId),
+        payload: answer("Written after signing in again.")
+      });
+      expect(memberResponse.statusCode).toBe(200);
+      expect(
+        expectResponseData(
+          memberResponse,
+          sermonDiscussionResponseSchema,
+          "member discussion response"
+        )
+      ).toMatchObject({ userType: "member", userId: member.memberId });
+    } finally {
+      await harness.close();
+    }
+  });
 });
 
 describe("optional member routes when the session store fails", () => {
@@ -412,6 +476,39 @@ function notePayload(content: string) {
     verse: 28,
     content
   };
+}
+
+async function publishDiscussionGuide(app: TestApp) {
+  const { accessToken } = await login(app);
+  const admin = { authorization: `Bearer ${accessToken}` };
+  const draftResponse = await app.inject({
+    method: "POST",
+    url: "/v1/admin/sermon-discussion-guides",
+    headers: admin,
+    payload: {
+      sermonId: "sermon-romans-hope",
+      title: "Optional Auth Discussion",
+      status: "review",
+      audienceType: "public",
+      questions: [
+        { id: "q1", type: "application", prompt: "What will you do?", sort: 10 }
+      ]
+    }
+  });
+  expect(draftResponse.statusCode).toBe(200);
+  const draft = expectResponseData(
+    draftResponse,
+    sermonDiscussionGuideSchema,
+    "optional auth discussion guide draft"
+  );
+  const publishResponse = await app.inject({
+    method: "PATCH",
+    url: `/v1/admin/sermon-discussion-guides/${draft.id}`,
+    headers: admin,
+    payload: { status: "published", expectedRevision: draft.revision }
+  });
+  expect(publishResponse.statusCode).toBe(200);
+  return draft.id;
 }
 
 async function publishOneDayPlan(app: TestApp) {
