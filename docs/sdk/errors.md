@@ -18,10 +18,11 @@ Rules:
   not a JSON object breaks the contract and throws `FormatException`, which is
   reported and not retried.
 - Network and server errors are converted to `ApiError`. A request with no
-  answer has code `network_request_failed` (retryable); an answer without the
-  backend's error body (a proxy or gateway page) has code
-  `unexpected_response`, retryable only for 408, 429 and 5xx. A path the
-  backend has no route for still gets its error body, with code
+  answer has code `network_request_failed` (retryable, category `network`);
+  an answer without the backend's error body (a proxy or gateway page) has
+  code `unexpected_response`, retryable only for 408, 429 and 5xx (category
+  `network`, otherwise `request_failed`). The backend never sends `network`.
+  A path the backend has no route for still gets its error body, with code
   `route_not_found`.
 - Authenticated member calls use bearer token helpers.
 - A `401` on a request that carried a bearer token is reported on
@@ -139,7 +140,11 @@ Mobile maps backend failures to `ApiError`:
 
 - `message` is safe display text.
 - `code` is the stable backend error code.
-- `category` is the high-level recovery category.
+- `category` is the high-level recovery category. The values and their HTTP
+  statuses are listed in [Error Model](../core/error_model.md#2-categories).
+  A server fault, including stored data that fails its schema, is
+  `internal_error` (500) with the message `Internal server error.` and empty
+  `details`; `validation_failed` (400) is always the request's own input.
 - `sourceLayer` identifies surface, feature, domain, capability, repository, external, or unknown.
 - `recoverable` and `retryable` guide UI actions.
 - `evidence` carries diagnostic metadata such as request id.

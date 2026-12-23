@@ -226,7 +226,9 @@ Rules:
   log only.
 - `category` classifies the failure, for example `validation_error`,
   `authentication_required`, `permission_denied`, `not_found`,
-  `state_conflict`, `external_dependency_failed`, or `configuration_missing`.
+  `state_conflict`, `rate_limited`, `external_dependency_failed`,
+  `configuration_missing`, or `internal_error`. The full list is in
+  [core/error_model.md](core/error_model.md#2-categories).
 - `sourceLayer` identifies the owner layer: `surface`, `feature`, `domain`,
   `capability`, `repository`, `external`, or `unknown`.
 - `recoverable`, `retryable`, and `nextAction` must be preserved by SDK and UI
