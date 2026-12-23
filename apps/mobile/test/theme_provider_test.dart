@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
-import 'package:mbc_walkwith/features/study/presentation/reader_assist_settings_provider.dart';
+import 'package:mbc_walkwith/features/study/application/reader_assist_settings_provider.dart';
 import 'package:mbc_walkwith/theme/app_colors.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 import 'package:mbc_walkwith/theme/theme_provider.dart';

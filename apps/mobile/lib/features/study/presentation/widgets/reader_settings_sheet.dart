@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
-import '../reader_assist_settings_provider.dart';
+import '../../application/reader_assist_settings_provider.dart';
 
 class ReaderSettingsSheet extends ConsumerStatefulWidget {
   const ReaderSettingsSheet({

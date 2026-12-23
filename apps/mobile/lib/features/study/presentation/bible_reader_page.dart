@@ -5,13 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
-import '../../../core/storage/shared_preferences_provider.dart';
 import '../../../features/sermons/domain/sermon.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/reading_plan_actions.dart';
 import '../application/study_annotation_actions.dart';
 import '../application/tts/bible_reader_tts_session.dart';
 import '../application/tts/bible_reader_tts_session_provider.dart';
+import '../data/reader_settings_repository.dart';
 import '../data/study_repository.dart';
 import '../domain/reading_plan_session.dart';
 import 'bible_book_display.dart';
@@ -60,13 +60,14 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
   @override
   void initState() {
     super.initState();
+    // Captured once: the scroll session saves its last offset while the page
+    // is being disposed, when `ref` can no longer be used.
+    final readerSettings = ref.read(readerSettingsRepositoryProvider);
     _scrollSession = BibleReaderScrollSession(
       isMounted: () => mounted,
       contextProvider: () => context,
-      readOffset: (key) => ref.read(sharedPreferencesProvider).getDouble(key),
-      saveOffset: (key, offset) {
-        return ref.read(sharedPreferencesProvider).setDouble(key, offset);
-      },
+      readOffset: readerSettings.readScrollOffset,
+      saveOffset: readerSettings.saveScrollOffset,
     )..addListener(_handleSessionStateChanged);
     _ttsSession = ref.read(bibleReaderTtsSessionProvider);
     if (_ttsSession.hasActivePassage &&
@@ -394,7 +395,8 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       queryParameters: {
         'verse': '${nextRef.startVerse}',
         'source': 'plan',
-        if (nextSession.planTitle.isNotEmpty) 'planTitle': nextSession.planTitle,
+        if (nextSession.planTitle.isNotEmpty)
+          'planTitle': nextSession.planTitle,
       },
       extra: nextSession,
     );
@@ -429,9 +431,8 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.readingPlanActionError)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.readingPlanActionError)));
       }
     } finally {
       if (mounted) {

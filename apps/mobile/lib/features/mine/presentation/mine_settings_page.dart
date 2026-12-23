@@ -15,8 +15,8 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/theme_provider.dart';
 import '../../life/presentation/push_notifications_controller.dart';
 import '../../sermons/data/local/sermon_audio_cache_manager.dart';
+import '../../study/application/reader_assist_settings_provider.dart';
 import '../../study/domain/bible_translation.dart';
-import '../../study/presentation/reader_assist_settings_provider.dart';
 import 'widgets/preference_settings_card.dart';
 
 class MineSettingsPage extends ConsumerWidget {

@@ -3,19 +3,17 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/media/app_media_session_provider.dart';
-import '../../../../core/storage/shared_preferences_provider.dart';
+import '../../data/reader_settings_repository.dart';
 import '../../domain/bible_tts_rate.dart';
 import '../study_annotation_actions.dart';
 import 'bible_reader_tts_session.dart';
 
-const _ttsRatePreferenceKey = 'reader_tts_rate';
-
 final bibleReaderTtsSessionProvider = Provider<BibleReaderTtsSession>((ref) {
-  final preferences = ref.read(sharedPreferencesProvider);
+  final readerSettings = ref.read(readerSettingsRepositoryProvider);
   final session = BibleReaderTtsSession(
     initialRate: bibleTtsDefaultRate,
     mediaSession: ref.read(appMediaSessionProvider),
-    saveRate: (rate) => preferences.setDouble(_ttsRatePreferenceKey, rate),
+    saveRate: readerSettings.saveTtsRate,
     recordVerseProgress: ({required bookId, required chapter, required verse}) {
       return ref
           .read(studyAnnotationActionsProvider)
@@ -27,9 +25,7 @@ final bibleReaderTtsSessionProvider = Provider<BibleReaderTtsSession>((ref) {
     },
   );
 
-  unawaited(
-    session.restoreSavedRate(preferences.getDouble(_ttsRatePreferenceKey)),
-  );
+  unawaited(session.restoreSavedRate(readerSettings.readTtsRate()));
   ref.onDispose(session.dispose);
   return session;
 });

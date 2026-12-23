@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/settings/app_text_scale_provider.dart';
 import '../../../life/presentation/push_notifications_controller.dart';
 import '../../../study/domain/bible_translation.dart';
-import '../../../study/presentation/reader_assist_settings_provider.dart';
+import '../../../study/domain/reader_assist_settings.dart';
 import 'preference_display_section.dart';
 import 'preference_reader_assist_section.dart';
 import 'preference_system_section.dart';

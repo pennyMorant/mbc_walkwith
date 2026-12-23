@@ -11,15 +11,16 @@ class BibleReaderScrollSession extends ChangeNotifier {
     required this.readOffset,
     required this.saveOffset,
   }) {
-    controller.addListener(_scheduleSaveScrollOffset);
+    controller.addListener(_handleScroll);
   }
-
-  static const _scrollOffsetKeyPrefix = 'reader_scroll_offset';
 
   final bool Function() isMounted;
   final BuildContext Function() contextProvider;
-  final double? Function(String key) readOffset;
-  final Future<void> Function(String key, double offset) saveOffset;
+
+  /// Reads and saves the offset of one translation's chapter, keyed like
+  /// `kjv:JHN:3`.
+  final double? Function(String passageKey) readOffset;
+  final Future<void> Function(String passageKey, double offset) saveOffset;
 
   final ScrollController controller = ScrollController();
   final _verseKeys = <String, GlobalKey>{};
@@ -28,6 +29,10 @@ class BibleReaderScrollSession extends ChangeNotifier {
   String? _activeScrollOffsetKey;
   String? _restoredScrollOffsetKey;
   String? _scrolledTargetVerseId;
+
+  /// The offset last seen while the list was attached. The list detaches
+  /// before this session is disposed, so the final save relies on it.
+  double? _lastOffset;
 
   String? highlightedVerseId;
 
@@ -47,7 +52,7 @@ class BibleReaderScrollSession extends ChangeNotifier {
     required String bookId,
     required int chapter,
   }) {
-    final nextKey = '$_scrollOffsetKeyPrefix:$translationId:$bookId:$chapter';
+    final nextKey = '$translationId:$bookId:$chapter';
     if (_activeScrollOffsetKey == nextKey) {
       return;
     }
@@ -55,6 +60,7 @@ class BibleReaderScrollSession extends ChangeNotifier {
     unawaited(saveCurrentScrollOffset());
     _activeScrollOffsetKey = nextKey;
     _restoredScrollOffsetKey = null;
+    _lastOffset = null;
   }
 
   void restoreScrollOffsetIfNeeded({
@@ -146,11 +152,12 @@ class BibleReaderScrollSession extends ChangeNotifier {
 
   Future<void> saveCurrentScrollOffset() async {
     final key = _activeScrollOffsetKey;
-    if (key == null || !controller.hasClients) {
+    final offset = controller.hasClients ? controller.offset : _lastOffset;
+    if (key == null || offset == null) {
       return;
     }
 
-    await saveOffset(key, controller.offset);
+    await saveOffset(key, offset);
   }
 
   int? firstVisibleVerseIndex(List<BibleVerse> verses) {
@@ -204,6 +211,13 @@ class BibleReaderScrollSession extends ChangeNotifier {
     _clearHighlightTimer?.cancel();
     controller.dispose();
     super.dispose();
+  }
+
+  void _handleScroll() {
+    if (controller.hasClients) {
+      _lastOffset = controller.offset;
+    }
+    _scheduleSaveScrollOffset();
   }
 
   void _scheduleSaveScrollOffset() {

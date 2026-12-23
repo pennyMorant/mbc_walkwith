@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../sermons/data/sermons_repository.dart';
 import '../../sermons/domain/sermon.dart';
+import '../application/reader_assist_settings_provider.dart';
 import '../data/bible_people_repository.dart';
 import '../data/bible_places_repository.dart';
 import '../data/study_repository.dart';
@@ -14,8 +15,8 @@ import '../domain/bible_place.dart';
 import '../domain/bible_place_matcher.dart';
 import '../domain/bible_translation.dart';
 import '../domain/bible_verse.dart';
+import '../domain/reader_assist_settings.dart';
 import '../domain/study_annotation.dart';
-import 'reader_assist_settings_provider.dart';
 
 class BibleReaderChapterState {
   const BibleReaderChapterState({
