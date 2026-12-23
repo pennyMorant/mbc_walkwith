@@ -60,6 +60,7 @@ class FakeSermonAudioEngine implements SermonAudioEngine {
   final _positionController = StreamController<Duration>.broadcast();
   final _durationController = StreamController<Duration?>.broadcast();
   final _stateController = StreamController<SermonAudioEngineState>.broadcast();
+  final _errorController = StreamController<Object>.broadcast();
 
   Sermon? lastSource;
   double? lastSpeed;
@@ -76,6 +77,9 @@ class FakeSermonAudioEngine implements SermonAudioEngine {
 
   @override
   Stream<SermonAudioEngineState> get stateStream => _stateController.stream;
+
+  @override
+  Stream<Object> get errorStream => _errorController.stream;
 
   @override
   Future<Duration?> setSource(Sermon sermon, {required double speed}) async {
@@ -140,11 +144,17 @@ class FakeSermonAudioEngine implements SermonAudioEngine {
     _stateController.add(state);
   }
 
+  /// A failure of the loaded source while it plays.
+  void emitError(Object error) {
+    _errorController.add(error);
+  }
+
   @override
   Future<void> dispose() async {
     await _positionController.close();
     await _durationController.close();
     await _stateController.close();
+    await _errorController.close();
   }
 }
 

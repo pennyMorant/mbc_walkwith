@@ -32,6 +32,10 @@ abstract class SermonAudioEngine {
 
   Stream<SermonAudioEngineState> get stateStream;
 
+  /// Failures of the loaded source while it plays, such as the network
+  /// dropping mid-stream. A failed [setSource] throws instead.
+  Stream<Object> get errorStream;
+
   Future<Duration?> setSource(Sermon sermon, {required double speed});
 
   Future<void> setSpeed(double speed);
@@ -84,6 +88,11 @@ class JustAudioSermonAudioEngine
         _publishCurrentState();
         return _mapPlayerState(state);
       });
+
+  /// just_audio reports a playback failure only here: the player goes idle
+  /// and still says it is playing.
+  @override
+  Stream<Object> get errorStream => _player.errorStream;
 
   @override
   Future<Duration?> setSource(Sermon sermon, {required double speed}) async {

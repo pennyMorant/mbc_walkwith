@@ -6,26 +6,31 @@ class SermonPlaybackSubscriptions {
   StreamSubscription<Duration>? _position;
   StreamSubscription<Duration?>? _duration;
   StreamSubscription<SermonAudioEngineState>? _state;
+  StreamSubscription<Object>? _error;
 
   void bind({
     required SermonAudioEngine engine,
     required void Function(Duration) onPosition,
     required void Function(Duration?) onDuration,
     required void Function(SermonAudioEngineState) onState,
+    required void Function(Object) onError,
   }) {
     cancel();
     _position = engine.positionStream.listen(onPosition);
     _duration = engine.durationStream.listen(onDuration);
     _state = engine.stateStream.listen(onState);
+    _error = engine.errorStream.listen(onError);
   }
 
   void cancel() {
     unawaited(_position?.cancel());
     unawaited(_duration?.cancel());
     unawaited(_state?.cancel());
+    unawaited(_error?.cancel());
     _position = null;
     _duration = null;
     _state = null;
+    _error = null;
   }
 }
 

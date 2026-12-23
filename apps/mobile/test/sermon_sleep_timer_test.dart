@@ -124,6 +124,9 @@ class _SleepTestAudioEngine
   Stream<SermonAudioEngineState> get stateStream => _stateController.stream;
 
   @override
+  Stream<Object> get errorStream => const Stream<Object>.empty();
+
+  @override
   Future<Duration?> setSource(Sermon sermon, {required double speed}) async {
     return sermon.duration;
   }

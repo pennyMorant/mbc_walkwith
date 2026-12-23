@@ -127,6 +127,12 @@ This document covers sermon listing, details, audio playback, transcripts, progr
   the sermon as unavailable with a retry and is not reported. Any other load
   failure shows the same retry and goes to `reportUnlessExpected`, which
   skips a failed session restore its owner already reported.
+- just_audio reports a failure of the loaded audio while it plays (the
+  network dropping mid-stream) only on its `errorStream`; the player goes
+  idle and still says it plays. `SermonAudioEngine.errorStream` passes it on,
+  and the engine binding stops playback, saves the position and shows the
+  unavailable state with a retry that reloads and resumes there. It is an
+  ordinary failure and is not reported.
 - The backend owns duration bounding and completion derivation. Clients report
   position and completion evidence but do not own canonical completion state.
 - System pause or playback completion must save/report progress the same way as App UI pause.

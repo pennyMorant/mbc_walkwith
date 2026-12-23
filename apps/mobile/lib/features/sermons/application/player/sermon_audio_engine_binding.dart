@@ -8,7 +8,8 @@ import 'sermon_playback_progress_coordinator.dart';
 import 'sermon_playback_state.dart';
 
 /// Creates the audio engine on first use and keeps the playback state in step
-/// with its position, duration, and play, buffering and completion events.
+/// with its position, duration, and play, buffering, completion and error
+/// events.
 class SermonAudioEngineBinding {
   SermonAudioEngineBinding({
     required SermonPlaybackState state,
@@ -70,6 +71,7 @@ class SermonAudioEngineBinding {
         _state.notify();
       },
       onState: _handleEngineState,
+      onError: (_) => _handlePlaybackError(engine),
     );
     return engine;
   }
@@ -92,6 +94,30 @@ class SermonAudioEngineBinding {
         accountKey: accountKey,
       ),
     );
+  }
+
+  /// The loaded audio failed while it played, usually because the network
+  /// dropped. That is an ordinary failure, so it is not reported: playback
+  /// stops where it was, that position is saved, and the sermon shows its
+  /// retry, which loads the source again and resumes from there. A load
+  /// fails through its own error instead, and a released source has nothing
+  /// left to stop.
+  void _handlePlaybackError(SermonAudioEngine engine) {
+    if (_state.isLoadingSource ||
+        _state.loadedUrl == null ||
+        _state.accountKey == null) {
+      return;
+    }
+    _scheduler.stopProgressReporting();
+    _state.isPlaying = false;
+    _state.isBuffering = false;
+    _state.loadedUrl = null;
+    _state.loadError = 'unavailable';
+    _state.notify();
+    unawaited(_saveAndReportProgress());
+    // The player still says it is playing; this only clears that. It has
+    // already failed, so a failed pause changes nothing.
+    unawaited(engine.pause().catchError((Object _) {}));
   }
 
   void _handleEngineState(SermonAudioEngineState nextState) {

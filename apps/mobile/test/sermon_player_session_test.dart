@@ -114,6 +114,48 @@ void main() {
     expect(repository.reports.last.completed, isFalse);
   });
 
+  test('an audio error mid-sermon stops playback, keeps the position and '
+      'offers a retry that resumes there', () async {
+    final (repository, database) = await createPlayerTestRepository();
+    addTearDown(() => closeWhenIdle(repository, database));
+    final engine = FakeSermonAudioEngine();
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    final session = SermonPlayerSession(
+      repository: () => repository,
+      errorReporter: reporter,
+      audioEngineFactory: () => engine,
+    );
+    addTearDown(session.dispose);
+
+    await session.update(sermon: playerTestSermon, speed: 1);
+    await session.togglePlayback();
+    await flushAsync();
+    const failedAt = Duration(minutes: 12);
+    engine.emitPosition(failedAt);
+    await flushAsync();
+
+    // just_audio goes idle and keeps saying it plays; only the error says
+    // the stream broke.
+    engine.emitError(Exception('(2) Source error'));
+    await waitFor(() => repository.reports.any((r) => r.position == failedAt));
+
+    expect(session.isPlaying, isFalse);
+    expect(session.loadError, 'unavailable');
+    expect(engine.pauseCount, 1);
+    expect(repository.savedPositions.last.position, failedAt);
+    expect(reporter.recentReports, isEmpty);
+
+    await session.update(
+      sermon: playerTestSermon,
+      speed: 1,
+      reloadSource: true,
+    );
+
+    expect(session.loadError, isNull);
+    expect(session.loadedUrl, playerTestSermon.audioUrl);
+    expect(session.position, failedAt);
+  });
+
   test('records recently played sermon when playback starts', () async {
     final (repository, database) = await createPlayerTestRepository();
     addTearDown(() => closeWhenIdle(repository, database));
