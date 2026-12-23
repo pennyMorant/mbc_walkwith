@@ -16,6 +16,7 @@ import '../data/system_notification_permission_service.dart';
 import 'push_device_registrar.dart';
 import 'push_notifications_state.dart';
 import 'push_permission_requests.dart';
+import 'push_platform_starter.dart';
 import 'push_registration_queue.dart';
 import 'push_session_change.dart';
 
@@ -28,8 +29,10 @@ final pushNotificationsControllerProvider =
 
 class PushNotificationsController extends Notifier<PushNotificationsState> {
   bool _started = false;
-  bool _pushReady = false;
-  PushNotificationPlatformService? _platformServiceInstance;
+
+  late final _platform = PushPlatformStarter(
+    () => ref.read(pushNotificationPlatformServiceProvider),
+  );
 
   /// Guest and member upserts and the member revoke, in order.
   late final _registrations = PushRegistrationQueue(isOpen: () => ref.mounted);
@@ -40,20 +43,10 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
   PushNotificationInboxRepository get _inboxRepository =>
       ref.read(pushNotificationInboxRepositoryProvider);
 
-  PushNotificationPlatformService get _platformService {
-    final existing = _platformServiceInstance;
-    if (existing != null) {
-      return existing;
-    }
-    final created = ref.read(pushNotificationPlatformServiceProvider);
-    _platformServiceInstance = created;
-    return created;
-  }
-
   PushDeviceRegistrar get _registrar => PushDeviceRegistrar(
     backend: ref.read(pushNotificationRepositoryProvider),
     inbox: _inboxRepository,
-    platform: _platformService,
+    platform: _platform.service,
   );
 
   PushPermissionRequests get _permissionRequests => PushPermissionRequests(
@@ -87,12 +80,7 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
       }
       unawaited(_syncRecordingFailure());
     });
-    ref.onDispose(() {
-      final platformService = _platformServiceInstance;
-      if (platformService != null) {
-        unawaited(platformService.dispose());
-      }
-    });
+    ref.onDispose(() => unawaited(_platform.dispose()));
     return PushNotificationsState.initial;
   }
 
@@ -117,14 +105,13 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     }
 
     try {
-      final startResult = await _platformService.start(
+      final startResult = await _platform.start(
         onRoute: router.go,
         // The platform service does not await this, so a failed upsert
         // lands in state as it does for a session change.
         onTokenRefresh: (token) =>
             _syncRecordingFailure(pushTokenOverride: token),
       );
-      _pushReady = startResult.supported && _platformService.isReady;
       if (!startResult.supported) {
         state = state.copyWith(
           lastError: startResult.setupError,
@@ -229,7 +216,7 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
 
   /// Queued after any upsert under way, which could otherwise land after it.
   Future<void> _revokeCurrentDevice(MemberSession session) async {
-    if (!_pushReady) {
+    if (!_platform.isReady) {
       return;
     }
     final reporter = ref.read(appErrorReporterProvider);
@@ -259,7 +246,7 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
   }
 
   Future<void> _registerCurrentSession({String? pushTokenOverride}) async {
-    if (!_pushReady) {
+    if (!_platform.isReady) {
       return;
     }
     final permissionStatus = await _permissionService.currentStatus();
@@ -269,7 +256,7 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
       return;
     }
 
-    final pushToken = await _platformService.resolvePushToken(
+    final pushToken = await _platform.service.resolvePushToken(
       pushTokenOverride,
     );
     if (pushToken == null || pushToken.isEmpty) {
