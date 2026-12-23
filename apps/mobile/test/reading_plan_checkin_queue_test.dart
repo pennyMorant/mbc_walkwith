@@ -301,7 +301,7 @@ void main() {
         code: 'reading_plan_day_not_found',
       ),
       'invalid request': _apiError(400, 'validation_error'),
-      'permission denied': _apiError(403, 'permission'),
+      'permission denied': _apiError(403, 'permission_denied'),
       'progress closed': _apiError(
         409,
         'state_conflict',
@@ -326,7 +326,7 @@ void main() {
       'expired sign-in': _apiError(401, 'authentication_required'),
       'request without identity': _apiError(
         400,
-        'validation',
+        'validation_error',
         code: 'reading_plan_user_required',
       ),
       'not an ApiError': Exception('offline'),

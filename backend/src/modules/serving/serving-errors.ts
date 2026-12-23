@@ -106,7 +106,7 @@ export function servingTimeRangeInvalid(
 ) {
   return appError({
     code: "serving_time_range_invalid",
-    category: "validation",
+    category: "validation_error",
     sourceLayer: "domain",
     statusCode: 409,
     message: "Serving end time must be later than start time.",
@@ -148,7 +148,7 @@ export function servingCheckInInvalid(assignmentId: string) {
 export function servingCheckInReasonRequired(assignmentId: string) {
   return appError({
     code: "serving_check_in_reason_required",
-    category: "validation",
+    category: "validation_error",
     sourceLayer: "domain",
     statusCode: 409,
     message: "A reason is required to correct this serving check-in.",

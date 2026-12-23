@@ -47,7 +47,7 @@ describe("giving checkout recovery", () => {
       })
     ).rejects.toMatchObject({
       code: "checkout_session_failed",
-      category: "repository_write_failed",
+      category: "internal_error",
       sourceLayer: "repository",
       nextAction: "inspect_pending_transaction"
     });

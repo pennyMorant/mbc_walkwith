@@ -79,7 +79,7 @@ export function discipleshipReferenceInvalid(
 ) {
   return appError({
     code: "discipleship_reference_invalid",
-    category: "validation",
+    category: "validation_error",
     sourceLayer: "domain",
     statusCode: 409,
     message: "Discipleship task reference is invalid.",
@@ -97,7 +97,7 @@ export function discipleshipSourceInvalid(
 ) {
   return appError({
     code: "discipleship_source_invalid",
-    category: "validation",
+    category: "validation_error",
     sourceLayer: "domain",
     statusCode: 409,
     message: "Discipleship assignment source is invalid.",

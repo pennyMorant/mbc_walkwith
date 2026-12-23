@@ -36,7 +36,7 @@ describe("member Firebase auth route", () => {
     expect(limited.headers["retry-after"]).toEqual(expect.any(String));
     expect(limited.json().error).toMatchObject({
       code: "member_auth_rate_limit_exceeded",
-      category: "retry_exhausted",
+      category: "rate_limited",
       retryable: true,
       evidence: { action: "firebase", limit: 1 }
     });

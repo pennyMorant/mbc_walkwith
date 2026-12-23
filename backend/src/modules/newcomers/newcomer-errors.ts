@@ -31,7 +31,7 @@ export function newcomerTransitionInvalid(newcomerId: string) {
 export function newcomerExternalIdentityConflict() {
   return appError({
     code: "newcomer_external_identity_conflict",
-    category: "validation_failed",
+    category: "validation_error",
     sourceLayer: "feature",
     statusCode: 400,
     message: "Newcomer external identity does not match this installation.",
@@ -47,7 +47,7 @@ export function newcomerFollowUpInvalid(
 ) {
   return appError({
     code: "newcomer_followup_invalid",
-    category: "validation_failed",
+    category: "validation_error",
     sourceLayer: "domain",
     statusCode: 400,
     message: "Newcomer follow-up lifecycle is invalid.",

@@ -208,7 +208,7 @@ export class GivingService {
       if (!failed) {
         throw appError({
           code: "checkout_session_failed",
-          category: "repository_write_failed",
+          category: "internal_error",
           sourceLayer: "repository",
           statusCode: 500,
           message: "Failed to close the pending giving transaction.",
@@ -234,7 +234,7 @@ export class GivingService {
     if (!updated) {
       throw appError({
         code: "checkout_session_failed",
-        category: "repository_write_failed",
+        category: "internal_error",
         sourceLayer: "repository",
         statusCode: 500,
         message: "Failed to attach Stripe checkout session to transaction.",

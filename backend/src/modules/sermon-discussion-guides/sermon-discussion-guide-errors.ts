@@ -157,7 +157,7 @@ export function sermonDiscussionResponseInvalid(
 ) {
   return appError({
     code: "sermon_discussion_response_invalid",
-    category: "validation",
+    category: "validation_error",
     sourceLayer: "feature",
     statusCode: 409,
     message: "Sermon discussion response does not match the guide.",
@@ -174,7 +174,7 @@ export function sermonDiscussionVisibilityDenied(
 ) {
   return appError({
     code: "sermon_discussion_visibility_denied",
-    category: "permission",
+    category: "permission_denied",
     sourceLayer: "feature",
     statusCode: 403,
     message: "Sermon discussion response visibility is not allowed.",
@@ -188,7 +188,7 @@ export function sermonDiscussionVisibilityDenied(
 export function sermonDiscussionUserRequired() {
   return appError({
     code: "sermon_discussion_user_required",
-    category: "validation",
+    category: "validation_error",
     sourceLayer: "feature",
     statusCode: 400,
     message: "A member session or external user id is required.",

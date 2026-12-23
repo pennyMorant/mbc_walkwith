@@ -112,7 +112,7 @@ describe("MinistryAnalyticsService", () => {
 
     await expect(service.dashboard("finance")).rejects.toMatchObject({
       code: "analytics_build_failed",
-      category: "dependency_failure",
+      category: "external_dependency_failed",
       sourceLayer: "feature",
       retryable: true
     });
@@ -172,7 +172,7 @@ describe("MinistryAnalyticsService", () => {
 
     await expect(service.dashboard("owner")).rejects.toMatchObject({
       code: "analytics_build_failed",
-      category: "dependency_failure",
+      category: "external_dependency_failed",
       sourceLayer: "feature",
       statusCode: 503,
       recoverable: true,

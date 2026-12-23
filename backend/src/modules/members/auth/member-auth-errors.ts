@@ -111,7 +111,7 @@ export function memberAuthRateLimitExceeded(
 ) {
   return appError({
     code: "member_auth_rate_limit_exceeded",
-    category: "retry_exhausted",
+    category: "rate_limited",
     sourceLayer: "surface",
     statusCode: 429,
     message: "Too many authentication attempts.",

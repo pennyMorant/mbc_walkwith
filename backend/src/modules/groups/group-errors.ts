@@ -82,7 +82,7 @@ export function groupMaterialReferenceNotFound(
 ) {
   return appError({
     code: "group_material_reference_not_found",
-    category: "validation",
+    category: "state_conflict",
     sourceLayer: "feature",
     statusCode: 409,
     message: "The selected group material no longer exists.",
@@ -179,7 +179,7 @@ export function groupApplicationTransitionInvalid(
 export function groupAttendanceInvalid(groupId: string, memberUserId: string) {
   return appError({
     code: "group_attendance_invalid",
-    category: "validation",
+    category: "state_conflict",
     sourceLayer: "domain",
     statusCode: 409,
     message: "Attendance can only be recorded for an active group member.",

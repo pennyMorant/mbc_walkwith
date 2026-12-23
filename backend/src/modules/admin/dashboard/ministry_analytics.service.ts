@@ -75,7 +75,7 @@ export class MinistryAnalyticsService {
       }
       throw appError({
         code: "analytics_build_failed",
-        category: "dependency_failure",
+        category: "external_dependency_failed",
         sourceLayer: "feature",
         statusCode: 503,
         message: "Dashboard analytics could not be built.",

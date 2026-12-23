@@ -80,7 +80,7 @@ export function readingPlanAssignmentTransitionInvalid(
 export function readingPlanPermissionDenied(planId: string) {
   return appError({
     code: "reading_plan_permission_denied",
-    category: "permission",
+    category: "permission_denied",
     sourceLayer: "feature",
     statusCode: 403,
     message: "This reading plan requires member access.",
@@ -94,7 +94,7 @@ export function readingPlanPermissionDenied(planId: string) {
 export function readingPlanUserRequired() {
   return appError({
     code: "reading_plan_user_required",
-    category: "validation",
+    category: "validation_error",
     sourceLayer: "feature",
     statusCode: 400,
     message: "A member session or external user id is required.",

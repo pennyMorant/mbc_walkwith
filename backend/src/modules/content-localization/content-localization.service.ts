@@ -14,7 +14,7 @@ export class ContentLocalizationService {
   async assertWritable(resourceType: LocalizedResourceType, resourceId: string, sourceVersion: number, directory: ContentLocalizationResourceDirectory) {
     const source = await directory.get(resourceType, resourceId);
     if (!source) throw appError({ code: "content_localization_resource_not_found", message: "Localized resource was not found.", statusCode: 404, category: "not_found", sourceLayer: "feature", retryable: false, nextAction: "refresh" });
-    if (source.version !== sourceVersion) throw appError({ code: "content_localization_source_changed", message: "The source content changed. Refresh before saving a translation.", statusCode: 409, category: "conflict", sourceLayer: "feature", retryable: false, nextAction: "refresh" });
+    if (source.version !== sourceVersion) throw appError({ code: "content_localization_source_changed", message: "The source content changed. Refresh before saving a translation.", statusCode: 409, category: "state_conflict", sourceLayer: "feature", retryable: false, nextAction: "refresh" });
   }
 
   async assertResource(resourceType: LocalizedResourceType, resourceId: string, directory: ContentLocalizationResourceDirectory) {

@@ -32,7 +32,7 @@ export function carePrivacyDenied(careRequestId: string) {
 export function careAssigneeInvalid(assigneeAdminUserId: string) {
   return appError({
     code: "care_assignee_invalid",
-    category: "validation_failed",
+    category: "validation_error",
     sourceLayer: "domain",
     statusCode: 400,
     message: "Care assignee must be an active administrator with care access.",

@@ -66,7 +66,7 @@ export function courseProgressOutOfRange(
 ) {
   return appError({
     code: "course_progress_out_of_range",
-    category: "validation",
+    category: "validation_error",
     sourceLayer: "domain",
     statusCode: 409,
     message: "Completed lesson count exceeds the course lesson count.",

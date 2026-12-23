@@ -55,7 +55,7 @@ export function mediaUploadBodyInvalid() {
     code: "media_upload_body_invalid",
     message: "Upload body must contain an image.",
     statusCode: 400,
-    category: "validation",
+    category: "validation_error",
     sourceLayer: "surface"
   });
 }
@@ -65,7 +65,7 @@ export function mediaImageUnsupportedType(mimeType: string) {
     code: "media_image_unsupported_type",
     message: "Unsupported image type.",
     statusCode: 415,
-    category: "validation",
+    category: "validation_error",
     sourceLayer: "capability",
     details: { mimeType }
   });
@@ -76,7 +76,7 @@ export function mediaImageInvalid() {
     code: "media_image_invalid",
     message: "The uploaded file does not match its image content type.",
     statusCode: 400,
-    category: "validation",
+    category: "validation_error",
     sourceLayer: "capability"
   });
 }
@@ -86,7 +86,7 @@ export function mediaImageTooLarge(sizeBytes: number) {
     code: "media_image_too_large",
     message: "Image exceeds the 12 MB upload limit.",
     statusCode: 413,
-    category: "validation",
+    category: "validation_error",
     sourceLayer: "capability",
     details: { sizeBytes, maxSizeBytes: 12 * 1024 * 1024 }
   });
@@ -97,7 +97,7 @@ export function mediaObjectUploadFailed() {
     code: "object_upload_failed",
     message: "Media upload failed.",
     statusCode: 502,
-    category: "external_failure",
+    category: "external_dependency_failed",
     sourceLayer: "external",
     retryable: true
   });
