@@ -1,20 +1,27 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 
-/// The calendar day of [value] as it stands. Pass an instant from the API
-/// `.toLocal()` so it shows the member's own day; a calendar date parsed
-/// from `YYYY-MM-DD` is already local midnight and must not be shifted.
+/// The calendar day of [value] on the member's device.
+///
+/// These formatters show a UTC instant (an API time parsed from `...Z`) in
+/// the device's time zone, so a gift given late in the evening shows the
+/// member's own day; a local value, such as a calendar date parsed from
+/// `YYYY-MM-DD`, is shown as it stands and never shifted.
 String formatDateOnly(BuildContext context, DateTime value) {
-  return DateFormat.yMMMd(_localeTag(context)).format(value);
+  return DateFormat.yMMMd(_localeTag(context)).format(_onDevice(value));
 }
 
 String formatDateTime(BuildContext context, DateTime value) {
-  return DateFormat.yMMMd(_localeTag(context)).add_Hm().format(value);
+  return DateFormat.yMMMd(_localeTag(context))
+      .add_Hm()
+      .format(_onDevice(value));
 }
 
 String formatTimeOnly(BuildContext context, DateTime value) {
-  return DateFormat.Hm(_localeTag(context)).format(value);
+  return DateFormat.Hm(_localeTag(context)).format(_onDevice(value));
 }
+
+DateTime _onDevice(DateTime value) => value.isUtc ? value.toLocal() : value;
 
 String formatDurationClock(Duration duration) {
   final cleanDuration = duration.isNegative ? Duration.zero : duration;
@@ -44,9 +51,8 @@ String formatMoneyAmount({
 
 num? parseDecimalInput(BuildContext context, String value) {
   final clean = value.trim();
-  return NumberFormat.decimalPattern(
-    _localeTag(context),
-  ).tryParse(clean.isEmpty ? '0' : clean);
+  return NumberFormat.decimalPattern(_localeTag(context))
+      .tryParse(clean.isEmpty ? '0' : clean);
 }
 
 String formatDateRangeByDay(

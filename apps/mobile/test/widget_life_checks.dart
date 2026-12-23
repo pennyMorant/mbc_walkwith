@@ -192,8 +192,9 @@ void registerLifeWidgetChecks() {
                 body: '管理员发布的活动说明和报名提醒。',
                 meta: '',
                 iconName: 'meal',
-                startsAt: DateTime.utc(2026, 5, 30, 2, 30),
-                endsAt: DateTime.utc(2026, 5, 30, 4),
+                // Local, as the DTO hands event times to the domain.
+                startsAt: DateTime(2026, 5, 30, 2, 30),
+                endsAt: DateTime(2026, 5, 30, 4),
                 visibility: VisibilityLevel.members,
                 imageUrl: 'https://example.com/life.jpg',
                 sort: 100,
