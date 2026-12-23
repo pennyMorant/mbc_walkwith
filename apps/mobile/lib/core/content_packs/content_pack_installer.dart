@@ -27,16 +27,16 @@ class ContentPackInstaller {
   ContentPackInstaller({
     required AssetBundle assetBundle,
     required Dio dio,
-    required Future<Directory> Function() rootDirectoryProvider,
+    required Directory rootDirectory,
     PackChecksumVerifier? checksumVerifier,
   }) : _assetBundle = assetBundle,
        _dio = dio,
-       _rootDirectoryProvider = rootDirectoryProvider,
+       _rootDirectory = rootDirectory,
        _checksumVerifier = checksumVerifier;
 
   final AssetBundle _assetBundle;
   final Dio _dio;
-  final Future<Directory> Function() _rootDirectoryProvider;
+  final Directory _rootDirectory;
   final PackChecksumVerifier? _checksumVerifier;
 
   /// Installs [descriptor] at [target] from its bundled asset or the first
@@ -144,8 +144,9 @@ class ContentPackInstaller {
   }
 
   Future<Directory> kindDirectory(ContentPackKind kind) async {
-    final root = await _rootDirectoryProvider();
-    return Directory(p.join(root.path, 'content_packs', kind.storageValue));
+    return Directory(
+      p.join(_rootDirectory.path, 'content_packs', kind.storageValue),
+    );
   }
 
   Future<File> packFile(ContentPackDescriptor descriptor) async {

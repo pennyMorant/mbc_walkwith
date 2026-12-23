@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app/walk_with_app.dart';
 import 'core/media/app_media_session.dart';
 import 'core/media/app_media_session_provider.dart';
+import 'core/storage/application_directories.dart';
 import 'core/storage/shared_preferences_provider.dart';
 import 'features/sermons/data/local/sermon_audio_cache_manager.dart';
 
@@ -27,8 +28,9 @@ Future<void> main() async {
   );
 
   final sharedPreferences = await SharedPreferences.getInstance();
+  final supportDirectory = await getApplicationSupportDirectory();
   final sermonAudioCache = SermonAudioCacheManager(
-    rootDirectory: await getApplicationSupportDirectory(),
+    rootDirectory: supportDirectory,
   );
   // Load the offline index in the background; screens that ask before it
   // finishes wait for it, and a failure is retried on first use.
@@ -38,6 +40,7 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(sharedPreferences),
+        applicationSupportDirectoryProvider.overrideWithValue(supportDirectory),
         appMediaSessionProvider.overrideWithValue(mediaSession),
         sermonAudioCacheManagerProvider.overrideWithValue(sermonAudioCache),
       ],

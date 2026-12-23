@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
 
 import 'content_pack_installer.dart';
@@ -17,10 +16,11 @@ export 'content_pack_installer.dart'
 typedef ReadOnlyDatabaseOpener = Future<sqflite.Database> Function(String path);
 
 class ContentPackManager {
+  /// Installs and opens packs under `content_packs/` in [rootDirectory].
   ContentPackManager({
+    required Directory rootDirectory,
     AssetBundle? assetBundle,
     Dio? dio,
-    Future<Directory> Function()? rootDirectoryProvider,
     ReadOnlyDatabaseOpener? databaseOpener,
     PackChecksumVerifier? checksumVerifier,
     this.bundledManifestAssetPath = 'assets/bible_packs/manifest.json',
@@ -31,8 +31,7 @@ class ContentPackManager {
     _installer = ContentPackInstaller(
       assetBundle: _assetBundle,
       dio: _dio,
-      rootDirectoryProvider:
-          rootDirectoryProvider ?? getApplicationSupportDirectory,
+      rootDirectory: rootDirectory,
       checksumVerifier: checksumVerifier,
     );
   }

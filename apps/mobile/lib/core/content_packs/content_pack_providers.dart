@@ -3,11 +3,15 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../storage/application_directories.dart';
 import 'content_pack_manager.dart';
 import 'content_pack_models.dart';
 
 final contentPackManagerProvider = Provider<ContentPackManager>((ref) {
-  final manager = ContentPackManager(dio: Dio());
+  final manager = ContentPackManager(
+    rootDirectory: ref.watch(applicationSupportDirectoryProvider),
+    dio: Dio(),
+  );
   ref.onDispose(() {
     unawaited(manager.closeAll());
   });

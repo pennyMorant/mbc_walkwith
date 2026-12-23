@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:mbc_walkwith/core/content_packs/content_pack_manager.dart';
 import 'package:mbc_walkwith/core/content_packs/content_pack_models.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
@@ -22,7 +23,7 @@ void main() {
       addTearDown(() => tempDir.delete(recursive: true));
 
       final manager = ContentPackManager(
-        rootDirectoryProvider: () async => tempDir,
+        rootDirectory: tempDir,
         databaseOpener: (path) => databaseFactoryFfi.openDatabase(
           path,
           options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
@@ -40,10 +41,7 @@ void main() {
       );
 
       final packs = await manager.listPacks(kind: ContentPackKind.bibleText);
-      expect(
-        packs.map((p) => p.packId),
-        containsAll(['cuvs', 'cuvt', 'web']),
-      );
+      expect(packs.map((p) => p.packId), containsAll(['cuvs', 'cuvt', 'web']));
 
       final cuvsBooks = await repository.getBibleBooks('cuvs');
       expect(cuvsBooks, hasLength(66));
@@ -67,6 +65,13 @@ void main() {
         translationId: 'cuvs',
       );
       expect(cuvsSearch.any((r) => r.verseId == 'gen.1.1'), isTrue);
+
+      // Packs install under the directory the App passed in at startup.
+      final installed = await manager.ensureInstalled('cuvs');
+      expect(
+        installed.path,
+        startsWith(p.join(tempDir.path, 'content_packs', 'bible_text')),
+      );
     },
   );
 }
