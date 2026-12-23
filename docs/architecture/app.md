@@ -74,6 +74,12 @@ Feature actions（`features/<feature>/application/*_actions.dart`）：
 - 阅读器偏好（学习辅助开关、朗读语速、每章滚动位置）由 `ReaderSettingsRepository` 拥有，属于设备，不按账号隔离。
 - 播放归属开始播放的账户。讲道播放中账户切换（登出、换人登录、令牌失效）时，会话先停止播放状态，再暂停引擎，把位置存回原账户，然后卸载音频源，下次播放从新账户自己的位置恢复。
 
+状态持有者：
+
+- Riverpod 的 `Notifier`、`AsyncNotifier`、`StreamNotifier` 放在 `features/<feature>/application/`；全 App 共用的放在 `core/`（会员会话、字号）或 `theme/`（主题）。feature 的 `data/` 只做存储、API 和平台访问，在那里声明 Notifier 会让 `bun run check:sdk-boundaries` 失败。
+- 例：读经计划提醒的设置模型在 `study/domain/`，偏好键在 `study/data/reading_plan_reminder_repository.dart`，本地通知排程在 `study/data/reading_plan_reminder_service.dart`，状态和排程协调在 `study/application/reading_plan_reminder_controller.dart`；最近播放的讲道（按账户）在 `sermons/application/recent_played_sermon_provider.dart`，读写仍经过 `SermonProgressRepository`。
+- provider 全部手写，不用 Riverpod 代码生成；`build_runner` 只生成 Drift 数据库（`core/database/app_database.g.dart`）。
+
 ## 3. App Source Of Truth
 
 App 内可拥有的 source of truth：

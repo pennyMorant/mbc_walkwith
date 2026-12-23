@@ -11,7 +11,8 @@ Follow existing Flutter structure:
 - repositories: `apps/mobile/lib/features/<feature>/data/`
 - remote data sources: `apps/mobile/lib/features/<feature>/data/remote/`
 - local data sources: `apps/mobile/lib/features/<feature>/data/local/`
-- actions and long-lived controllers: `apps/mobile/lib/features/<feature>/application/`
+- actions, Riverpod Notifiers and long-lived controllers:
+  `apps/mobile/lib/features/<feature>/application/`
   (`*_actions.dart`, the sermon player, Bible TTS, push registration)
 - screens and widgets: `apps/mobile/lib/features/<feature>/presentation/`
 
@@ -26,8 +27,10 @@ Rules:
   pages do not call `invalidate` after an `await` (see `docs/architecture/app.md`).
 - data, domain, application and core code never take a `WidgetRef` or import
   presentation files; domain stays plain Dart. UI never imports storage,
-  audio, TTS, push or sign-in plugins. `bun run check:sdk-boundaries`
+  audio, TTS, push or sign-in plugins. A feature's `data/` declares no
+  Notifier, AsyncNotifier or StreamNotifier. `bun run check:sdk-boundaries`
   enforces these.
+- Providers are hand-written; the App does not use Riverpod code generation.
 - Preserve guest mode where public content exists.
 - Add l10n keys for visible text.
 - Keep pages quiet, readable, and church-appropriate.

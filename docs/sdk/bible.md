@@ -20,6 +20,15 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   `apps/mobile/lib/features/study/application/reading_plan_checkin_sync.dart`
 - Rejected check-in notice (per account, shown once by the reading plans page):
   `apps/mobile/lib/features/study/application/reading_plan_checkin_notice.dart`
+- Daily reading plan reminder: state and scheduling in
+  `apps/mobile/lib/features/study/application/reading_plan_reminder_controller.dart`,
+  the device preference keys in
+  `apps/mobile/lib/features/study/data/reading_plan_reminder_repository.dart`,
+  the local notification scheduler in
+  `apps/mobile/lib/features/study/data/reading_plan_reminder_service.dart`, and
+  the settings model in
+  `apps/mobile/lib/features/study/domain/reading_plan_reminder_settings.dart`.
+  The reminder is a device setting, not per account.
 - Bible verse note DTOs: `apps/mobile/lib/features/study/data/dto/bible_verse_note_dto.dart`
 - Reading plan repository: `apps/mobile/lib/features/study/data/reading_plan_repository.dart`
 - Reading plan DTOs: `apps/mobile/lib/features/study/data/dto/reading_plan_dto.dart`

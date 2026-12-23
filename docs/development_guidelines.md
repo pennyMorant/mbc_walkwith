@@ -690,19 +690,22 @@ Recommended dependencies:
 ```yaml
 dependencies:
   flutter_riverpod: ^3.0.0
-  riverpod_annotation: ^4.0.2
-
-dev_dependencies:
-  riverpod_generator: ^4.0.3
-  build_runner: ^2.0.0
 ```
 
 Rules:
 
 - Use providers for repositories, DAOs, API clients, and controllers.
-- Prefer `riverpod_annotation` for new persistent controllers and shared providers.
-- Commit generated `.g.dart` files when provider codegen is used.
-- Keep generated provider names as produced by Riverpod; for a class ending in `Notifier`, the generated provider strips that suffix by default.
+- Write providers by hand (`Provider`, `FutureProvider`, `StreamProvider`,
+  `NotifierProvider`, `AsyncNotifierProvider`). The App does not use Riverpod
+  code generation (`riverpod_annotation`, `riverpod_generator`); the only
+  `build_runner` output is the Drift database (`core/database/app_database.g.dart`).
+- Name a provider after what it gives, such as `themeModeProvider` for
+  `ThemeModeNotifier`, and declare it next to its Notifier.
+- Notifiers and other Riverpod state holders live in
+  `features/<feature>/application/`, or in `core/` when they are App-wide
+  (`MemberSessionNotifier`, `AppTextScaleNotifier`). A feature's `data/` folder
+  keeps storage, API and platform access only; `bun run check:sdk-boundaries`
+  fails on a Notifier, AsyncNotifier, StreamNotifier or StateNotifier there.
 - Use `AsyncValue` for API/database loading states.
 - Keep widget local state only for short-lived UI concerns such as selected tab, slider value, text field value, and animation state.
 - Do not call HTTP clients directly from widgets.
@@ -1277,7 +1280,6 @@ just_audio
 mobile_scanner
 path
 path_provider
-riverpod_annotation
 share_plus
 shared_preferences
 sqflite
@@ -1291,9 +1293,12 @@ build_runner
 drift_dev
 flutter_lints
 flutter_test
-riverpod_generator
 sqflite_common_ffi
 ```
+
+`build_runner` and `drift_dev` only generate the Drift database. After a
+schema change run `dart run build_runner build --delete-conflicting-outputs`
+in `apps/mobile` and commit `app_database.g.dart`.
 
 Feature-specific packages:
 

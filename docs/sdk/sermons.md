@@ -21,6 +21,7 @@ This document covers sermon listing, details, audio playback, transcripts, progr
 - Discussion guide repository: `apps/mobile/lib/features/sermons/data/sermon_discussion_guide_repository.dart`
 - Discussion reply action: `apps/mobile/lib/features/sermons/application/sermon_discussion_actions.dart`
 - Progress repository: `apps/mobile/lib/features/sermons/data/sermon_progress_repository.dart`
+- Recently played sermon state: `apps/mobile/lib/features/sermons/application/recent_played_sermon_provider.dart`
 - Audio engine: `apps/mobile/lib/features/sermons/data/player/sermon_audio_engine.dart`
 - Offline audio cache: `apps/mobile/lib/features/sermons/data/local/sermon_audio_cache_manager.dart`,
   with `sermon_audio_cache_models.dart`, `sermon_audio_cache_providers.dart`,
