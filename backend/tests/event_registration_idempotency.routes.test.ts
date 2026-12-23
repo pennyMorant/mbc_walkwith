@@ -1,0 +1,189 @@
+import {
+  auditLogListResponseSchema,
+  lifePostSchema,
+  publicLifePostSchema
+} from "@mbc/api-contracts";
+import { describe, expect, it } from "vitest";
+
+import { expectResponseData } from "./contract_assertions.js";
+import { buildTestApp, login, loginMember } from "./route_test_harness.js";
+
+type TestApp = Awaited<ReturnType<typeof buildTestApp>>["app"];
+
+/**
+ * Registering and cancelling are idempotent: a repeated intent (a retry
+ * after a lost answer, a second tap) returns the member's current state.
+ */
+describe("event registration idempotency routes", () => {
+  it("returns the member's registration when they register again after the deadline", async () => {
+    const harness = await buildTestApp();
+    const { app } = harness;
+    const { accessToken } = await login(app);
+    const member = await loginMember(app, {
+      email: "repeat-register-member@example.com",
+      displayName: "Repeat Register Member"
+    });
+    const latecomer = await loginMember(app, {
+      email: "late-register-member@example.com",
+      displayName: "Late Register Member"
+    });
+    const published = await publishEvent(app, accessToken, {
+      title: "Repeat Registration Event",
+      registrationCapacity: 10,
+      registrationMaxPartySize: 3,
+      registrationDeadline: "2030-07-01T00:00:00.000Z"
+    });
+
+    const first = await register(app, published.id, member.accessToken, 2);
+    expect(first.statusCode).toBe(200);
+    expect(
+      expectResponseData(first, publicLifePostSchema, "first registration")
+        .registrationSummary
+    ).toMatchObject({ myRegistrationStatus: "confirmed", myPartySize: 2 });
+
+    const closeResponse = await app.inject({
+      method: "PATCH",
+      url: `/v1/admin/life-posts/${published.id}`,
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        "x-life-post-revision": String(published.revision)
+      },
+      payload: {
+        registrationDeadline: "2000-01-01T00:00:00.000Z",
+        registrationMaxPartySize: 1
+      }
+    });
+    expect(closeResponse.statusCode).toBe(200);
+
+    const repeated = await register(app, published.id, member.accessToken, 2);
+    expect(repeated.statusCode).toBe(200);
+    expect(
+      expectResponseData(repeated, publicLifePostSchema, "repeated registration")
+        .registrationSummary
+    ).toMatchObject({
+      registeredCount: 2,
+      myRegistrationStatus: "confirmed",
+      myPartySize: 2
+    });
+
+    const late = await register(app, published.id, latecomer.accessToken, 1);
+    expect(late.statusCode).toBe(409);
+    expect(late.json().error).toMatchObject({
+      code: "event_not_open",
+      nextAction: "refresh"
+    });
+
+    await harness.close();
+  });
+
+  it("answers a repeated cancel with the current state", async () => {
+    const harness = await buildTestApp();
+    const { app } = harness;
+    const { accessToken } = await login(app);
+    const member = await loginMember(app, {
+      email: "repeat-cancel-member@example.com",
+      displayName: "Repeat Cancel Member"
+    });
+    const published = await publishEvent(app, accessToken, {
+      title: "Repeat Cancel Event",
+      registrationCapacity: 10,
+      registrationMaxPartySize: 2
+    });
+    const registered = await register(app, published.id, member.accessToken, 2);
+    expect(registered.statusCode).toBe(200);
+
+    for (const attempt of ["first cancel", "repeated cancel"]) {
+      const response = await app.inject({
+        method: "POST",
+        url: `/v1/member/life/posts/${published.id}/registration/cancel`,
+        headers: { authorization: `Bearer ${member.accessToken}` }
+      });
+      expect(response.statusCode, attempt).toBe(200);
+      expect(
+        expectResponseData(response, publicLifePostSchema, attempt)
+          .registrationSummary
+      ).toMatchObject({
+        registeredCount: 0,
+        myRegistrationStatus: null,
+        myPartySize: null
+      });
+    }
+
+    const auditResponse = await app.inject({
+      method: "GET",
+      url: "/v1/admin/audit-logs?action=life_post.registration.member_cancel&resourceType=event_registration&limit=20",
+      headers: { authorization: `Bearer ${accessToken}` }
+    });
+    expect(auditResponse.statusCode).toBe(200);
+    expect(
+      expectResponseData(
+        auditResponse,
+        auditLogListResponseSchema,
+        "member cancel audit"
+      ).items
+    ).toHaveLength(1);
+
+    await harness.close();
+  });
+});
+
+async function publishEvent(
+  app: TestApp,
+  accessToken: string,
+  settings: {
+    title: string;
+    registrationCapacity: number;
+    registrationMaxPartySize: number;
+    registrationDeadline?: string;
+  }
+) {
+  const createResponse = await app.inject({
+    method: "POST",
+    url: "/v1/admin/life-posts",
+    headers: { authorization: `Bearer ${accessToken}` },
+    payload: {
+      type: "fellowship",
+      body: "Registration stays idempotent.",
+      iconName: "event",
+      startsAt: "2030-08-01T18:00:00.000Z",
+      visibility: "private",
+      registrationEnabled: true,
+      ...settings
+    }
+  });
+  expect(createResponse.statusCode).toBe(200);
+  const created = expectResponseData(
+    createResponse,
+    lifePostSchema,
+    `${settings.title} create`
+  );
+  const publishResponse = await app.inject({
+    method: "POST",
+    url: `/v1/admin/life-posts/${created.id}/publish`,
+    headers: {
+      authorization: `Bearer ${accessToken}`,
+      "x-life-post-revision": String(created.revision)
+    },
+    payload: { visibility: "members" }
+  });
+  expect(publishResponse.statusCode).toBe(200);
+  return expectResponseData(
+    publishResponse,
+    lifePostSchema,
+    `${settings.title} publish`
+  );
+}
+
+function register(
+  app: TestApp,
+  postId: string,
+  memberAccessToken: string,
+  partySize: number
+) {
+  return app.inject({
+    method: "POST",
+    url: `/v1/member/life/posts/${postId}/register`,
+    headers: { authorization: `Bearer ${memberAccessToken}` },
+    payload: { partySize }
+  });
+}

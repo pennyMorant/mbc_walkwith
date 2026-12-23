@@ -1,4 +1,5 @@
 import type {
+  EventRegistration,
   EventRegistrationAdminCreateRequest,
   EventRegistrationListQuery,
   EventRegistrationMemberUpdateRequest,
@@ -53,6 +54,17 @@ export class LifeEventRegistrationService {
         if (!["public", "members"].includes(post.visibility)) {
           throw eventNotFound(lifePostId);
         }
+        // Registering is idempotent: a repeated intent (a retry after a lost
+        // answer, a second tap) returns the member's active registration
+        // unchanged, even once the deadline has passed, the maximum was
+        // lowered or the event filled up.
+        const existing = await store.getActiveRegistrationForUser(
+          lifePostId,
+          user.id
+        );
+        if (existing) {
+          return existing;
+        }
         if (!post.registrationEnabled) {
           throw eventNotOpen(
             "Registration is not enabled for this event.",
@@ -71,13 +83,6 @@ export class LifeEventRegistrationService {
             lifePostId,
             post.registrationMaxPartySize
           );
-        }
-        const existing = await store.getActiveRegistrationForUser(
-          lifePostId,
-          user.id
-        );
-        if (existing) {
-          return existing;
         }
         const registeredCount =
           await store.countActiveRegistrationPartySize(lifePostId);
@@ -150,7 +155,15 @@ export class LifeEventRegistrationService {
     );
   }
 
-  async cancelEventRegistration(lifePostId: string, userId: string) {
+  /**
+   * Cancels the member's active registration and returns it, or returns null
+   * when they have none: cancelling is idempotent, so a repeated intent (a
+   * retry after a lost answer) answers with the current state, not an error.
+   */
+  async cancelEventRegistration(
+    lifePostId: string,
+    userId: string
+  ): Promise<EventRegistration | null> {
     return this.repository.withEventRegistrationLock(
       lifePostId,
       async (store) => {
@@ -162,18 +175,18 @@ export class LifeEventRegistrationService {
         ) {
           throw eventNotFound(lifePostId);
         }
-        if (!post.registrationEnabled || !post.registrationAllowCancellation) {
-          throw eventNotOpen(
-            "Registration cancellation is not allowed.",
-            lifePostId
-          );
-        }
         const existing = await store.getActiveRegistrationForUser(
           lifePostId,
           userId
         );
         if (!existing) {
-          throw registrationNotFound(lifePostId);
+          return null;
+        }
+        if (!post.registrationEnabled || !post.registrationAllowCancellation) {
+          throw eventNotOpen(
+            "Registration cancellation is not allowed.",
+            lifePostId
+          );
         }
         if (existing.status !== "confirmed") {
           throw checkInNotAllowed(lifePostId, existing.id);

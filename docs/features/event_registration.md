@@ -171,7 +171,12 @@ Event service 负责：
 
 ## Lifecycle And Recovery
 
-报名操作必须幂等。重复提交同一报名 intent 时，返回当前 canonical state。
+报名操作必须幂等。重复提交同一报名 intent 时，返回当前 canonical state：
+
+- 会友已有 active 报名时，再次报名直接返回这份报名（人数不变），不再检查是否开放、
+  截止时间、人数上限或名额，所以丢失响应后的重试在截止后也成功。
+- 会友没有 active 报名时，再次取消返回当前状态（未报名），不报
+  `registration_not_found`，也不再写取消审计。
 
 需要恢复：
 
@@ -195,7 +200,8 @@ Event service 负责：
 
 会员登录缺失或失效返回 category `authentication_required`，code 为
 `member_auth_required`、`member_session_invalid` 或 `member_account_inactive`。
-重复报名不是错误：后端返回会友现有的 active 报名。
+重复报名不是错误：后端返回会友现有的 active 报名。重复取消也不是错误：后端返回
+当前活动状态。
 
 ## Main Logic Chain
 

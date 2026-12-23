@@ -164,13 +164,17 @@ export async function registerLifeRoutes(
         params.postId,
         request.member!.id
       );
-      await auditService.record({
-        actorUserId: request.member!.id,
-        action: "life_post.registration.member_cancel",
-        resourceType: "event_registration",
-        resourceId: registration.id,
-        afterJson: registrationAuditSnapshot(registration)
-      });
+      // Null: nothing was active to cancel (a repeated cancel); no change to
+      // audit, and the answer is the current state.
+      if (registration) {
+        await auditService.record({
+          actorUserId: request.member!.id,
+          action: "life_post.registration.member_cancel",
+          resourceType: "event_registration",
+          resourceId: registration.id,
+          afterJson: registrationAuditSnapshot(registration)
+        });
+      }
       return ok(
         await service.getByIdForMemberWithRegistration(
           params.postId,
