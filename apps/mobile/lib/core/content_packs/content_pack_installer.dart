@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
@@ -16,40 +15,33 @@ class ContentPackException implements Exception {
 }
 
 /// Writes content pack databases to disk: where each pack's file lives,
-/// installing it from the bundled asset or a download mirror, checking it,
-/// and removing older versions.
+/// installing it from its bundled asset, checking it, and removing older
+/// versions. Packs ship inside the App; there is no download path.
 class ContentPackInstaller {
   ContentPackInstaller({
     required AssetBundle assetBundle,
-    required Dio dio,
     required Directory rootDirectory,
   }) : _assetBundle = assetBundle,
-       _dio = dio,
        _rootDirectory = rootDirectory;
 
   final AssetBundle _assetBundle;
-  final Dio _dio;
   final Directory _rootDirectory;
 
-  /// Installs [descriptor] at [target] from its bundled asset or the first
-  /// download mirror that answers, after checking its SQLite header.
+  /// Installs [descriptor] at [target] from its bundled asset, after checking
+  /// its SQLite header.
   Future<File> install(ContentPackDescriptor descriptor, File target) async {
     await target.parent.create(recursive: true);
 
-    final List<int> compressedBytes;
-    if (descriptor.isBundled) {
-      final byteData = await _assetBundle.load(descriptor.bundledAssetPath!);
-      compressedBytes = byteData.buffer.asUint8List(
-        byteData.offsetInBytes,
-        byteData.lengthInBytes,
-      );
-    } else if (descriptor.isDownloadable) {
-      compressedBytes = await _downloadWithFallback(descriptor.downloadUrls);
-    } else {
+    if (!descriptor.isBundled) {
       throw ContentPackException(
-        'Pack ${descriptor.packId} has neither a bundled asset nor download URLs.',
+        'Pack ${descriptor.packId} has no bundled asset.',
       );
     }
+    final byteData = await _assetBundle.load(descriptor.bundledAssetPath!);
+    final compressedBytes = byteData.buffer.asUint8List(
+      byteData.offsetInBytes,
+      byteData.lengthInBytes,
+    );
 
     final rawDbBytes = gzip.decode(compressedBytes);
     if (!_bytesHaveSqliteHeader(rawDbBytes)) {
@@ -69,27 +61,6 @@ class ContentPackInstaller {
       keepFileName: p.basename(target.path),
     );
     return target;
-  }
-
-  Future<List<int>> _downloadWithFallback(List<String> urls) async {
-    Object? lastError;
-    for (final url in urls) {
-      try {
-        final response = await _dio.get<List<int>>(
-          url,
-          options: Options(responseType: ResponseType.bytes),
-        );
-        final data = response.data;
-        if (data != null && data.isNotEmpty) {
-          return data;
-        }
-      } catch (error) {
-        lastError = error;
-      }
-    }
-    throw ContentPackException(
-      'Failed to download pack from all mirrors: $lastError',
-    );
   }
 
   Future<void> _cleanupOldVersions(

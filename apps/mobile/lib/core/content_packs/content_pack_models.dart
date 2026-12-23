@@ -40,9 +40,7 @@ enum ContentTextDirection {
   rtl;
 
   static ContentTextDirection fromStorage(String? value) {
-    return value == 'rtl'
-        ? ContentTextDirection.rtl
-        : ContentTextDirection.ltr;
+    return value == 'rtl' ? ContentTextDirection.rtl : ContentTextDirection.ltr;
   }
 }
 
@@ -74,7 +72,6 @@ class ContentPackDescriptor {
     this.scope = ContentPackScope.full,
     this.capabilities = const ContentPackCapabilities(),
     this.bundledAssetPath,
-    this.downloadUrls = const [],
   });
 
   final String packId;
@@ -87,18 +84,11 @@ class ContentPackDescriptor {
   final ContentPackScope scope;
   final ContentPackCapabilities capabilities;
   final String? bundledAssetPath;
-  final List<String> downloadUrls;
 
   bool get isBundled =>
       bundledAssetPath != null && bundledAssetPath!.trim().isNotEmpty;
 
-  bool get isDownloadable => downloadUrls.isNotEmpty;
-
   factory ContentPackDescriptor.fromJson(Map<String, Object?> json) {
-    final rawUrls = json['download_urls'];
-    final urls = rawUrls is List
-        ? rawUrls.whereType<String>().where((u) => u.trim().isNotEmpty).toList()
-        : const <String>[];
     final rawCaps = json['capabilities'];
     final capabilities = rawCaps is Map
         ? ContentPackCapabilities.fromJson(
@@ -119,7 +109,6 @@ class ContentPackDescriptor {
       scope: ContentPackScope.fromStorage(json['scope'] as String?),
       capabilities: capabilities,
       bundledAssetPath: json['bundled_asset'] as String?,
-      downloadUrls: urls,
     );
   }
 }

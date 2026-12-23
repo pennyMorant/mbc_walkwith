@@ -2,7 +2,6 @@ import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
 
@@ -20,7 +19,6 @@ class ContentPackManager {
     required Directory rootDirectory,
     required AppErrorReporter errorReporter,
     AssetBundle? assetBundle,
-    Dio? dio,
     ReadOnlyDatabaseOpener? databaseOpener,
     this.maxOpenConnections = 4,
   }) : _errorReporter = errorReporter,
@@ -28,7 +26,6 @@ class ContentPackManager {
        _databaseOpener = databaseOpener ?? sqflite.openReadOnlyDatabase {
     _installer = ContentPackInstaller(
       assetBundle: _assetBundle,
-      dio: dio ?? Dio(),
       rootDirectory: rootDirectory,
     );
   }

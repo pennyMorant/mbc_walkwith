@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -80,6 +81,39 @@ void main() {
       expect(reporter.recentReports, isEmpty);
     },
   );
+
+  test('a pack without a bundled asset is never downloaded', () async {
+    final root = await Directory.systemTemp.createTemp('content_pack_test');
+    addTearDown(() => root.delete(recursive: true));
+    final bundle = _ManifestBundle(
+      jsonEncode({
+        'packs': [
+          {
+            'pack_id': 'remote-only',
+            'kind': 'bible_text',
+            'version': '1',
+            'download_urls': ['https://packs.example.test/remote-only.db.gz'],
+          },
+        ],
+      }),
+    );
+    final manager = ContentPackManager(
+      rootDirectory: root,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
+      assetBundle: bundle,
+    );
+
+    await expectLater(
+      manager.ensureInstalled('remote-only'),
+      throwsA(
+        isA<ContentPackException>().having(
+          (error) => error.message,
+          'message',
+          contains('no bundled asset'),
+        ),
+      ),
+    );
+  });
 
   group('bundled manifest failures', () {
     for (final scenario in <String, String?>{

@@ -20,7 +20,6 @@
         "reference_only": false
       },
       "bundled_asset": "assets/bible_packs/cuvs.db.gz",
-      "download_urls": [],
       "sha256": "41c7eb4cbe68abe01466fca5aed43d6565539a9b7d50e5a8264a5fab33da4f7c",
       "compressed_bytes": 1984223,
       "copyright": "Public Domain",
@@ -44,7 +43,6 @@
         "reference_only": false
       },
       "bundled_asset": "assets/bible_packs/cuvt.db.gz",
-      "download_urls": [],
       "sha256": "950a88f8e697341d984d91cc8d8cf9a0fd1bcceef611f11dae6354cf2281f805",
       "compressed_bytes": 1987859,
       "copyright": "Public Domain",
@@ -68,7 +66,6 @@
         "reference_only": false
       },
       "bundled_asset": "assets/bible_packs/web.db.gz",
-      "download_urls": [],
       "sha256": "ec690b51b7f4c79609c5b986853b49c9833b0dc70c3e6a21ff75fd6bba511a86",
       "compressed_bytes": 3630858,
       "copyright": "Public Domain",
@@ -92,7 +89,6 @@
         "reference_only": true
       },
       "bundled_asset": "assets/bible_packs/hebwlc.db.gz",
-      "download_urls": [],
       "sha256": "68bc51586ab0173051af91cb584276b620cf4075dc0e386364fc1ff7e4b8b840",
       "compressed_bytes": 2021233,
       "copyright": "Public Domain",
