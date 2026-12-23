@@ -8,6 +8,8 @@ import LandingMediaImage from "@/components/LandingMediaImage.vue";
 defineProps<{
   service: PublicLandingServiceSection;
 }>();
+
+const editorialEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
 </script>
 
 <template>
@@ -19,10 +21,10 @@ defineProps<{
     <motion.div
       v-if="service.imageUrl.trim()"
       class="service-photo"
-      :initial="{ opacity: 0, scale: 0.97 }"
+      :initial="{ opacity: 0, scale: 0.985 }"
       :whileInView="{ opacity: 1, scale: 1 }"
-      :inViewOptions="{ once: true, margin: '-80px' }"
-      :transition="{ duration: 0.8, ease: 'easeOut' }"
+      :inViewOptions="{ once: true, margin: '-70px' }"
+      :transition="{ duration: 0.58, ease: editorialEase }"
     >
       <LandingMediaImage
         :src="service.imageUrl"
@@ -33,10 +35,10 @@ defineProps<{
 
     <motion.div
       class="service-panel"
-      :initial="{ opacity: 0, y: 28 }"
+      :initial="{ opacity: 0, y: 18 }"
       :whileInView="{ opacity: 1, y: 0 }"
-      :inViewOptions="{ once: true, margin: '-80px' }"
-      :transition="{ duration: 0.7, ease: 'easeOut' }"
+      :inViewOptions="{ once: true, margin: '-70px' }"
+      :transition="{ duration: 0.54, delay: 0.05, ease: editorialEase }"
     >
       <p class="eyebrow">{{ service.eyebrow }}</p>
       <h2>{{ service.title }}</h2>

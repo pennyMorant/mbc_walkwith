@@ -8,6 +8,8 @@ import LandingSectionHeading from "@/components/LandingSectionHeading.vue";
 defineProps<{
   people: PublicLandingPeopleSection;
 }>();
+
+const editorialEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
 </script>
 
 <template>
@@ -23,10 +25,14 @@ defineProps<{
         v-for="(person, index) in people.items"
         :key="person.id"
         class="person-card"
-        :initial="{ opacity: 0, y: 26 }"
+        :initial="{ opacity: 0, y: 18 }"
         :whileInView="{ opacity: 1, y: 0 }"
         :inViewOptions="{ once: true, margin: '-60px' }"
-        :transition="{ duration: 0.6, delay: index * 0.07, ease: 'easeOut' }"
+        :transition="{
+          duration: 0.54,
+          delay: Math.min(index, 4) * 0.045,
+          ease: editorialEase
+        }"
       >
         <div class="person-photo">
           <LandingMediaImage

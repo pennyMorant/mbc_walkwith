@@ -1,12 +1,19 @@
 import "@mdi/font/css/materialdesignicons.css";
 import "vuetify/styles";
 
+import { publicPalette } from "@mbc/ui-tokens";
 import { createVuetify } from "vuetify";
 
 export const vuetify = createVuetify({
   theme: {
-    defaultTheme: "publicLight",
+    defaultTheme: "publicDark",
     themes: {
+      publicDark: {
+        dark: true,
+        colors: {
+          ...publicPalette.dark
+        }
+      },
       publicLight: {
         dark: false,
         colors: {
@@ -25,14 +32,21 @@ export const vuetify = createVuetify({
   },
   defaults: {
     VBtn: {
-      rounded: "sm"
+      rounded: "pill",
+      elevation: 0
     },
     VCard: {
-      rounded: "sm",
+      rounded: "lg",
       elevation: 0
     },
     VChip: {
-      rounded: "sm"
+      rounded: "pill"
+    },
+    VDialog: {
+      scrim: "rgba(5, 9, 7, 0.78)"
+    },
+    VMenu: {
+      transition: "fade-transition"
     }
   }
 });

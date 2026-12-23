@@ -9,7 +9,11 @@ import { stepGalleryIndex } from "@/core/gallery_navigation";
 import { usePublicLocale } from "@/core/locale";
 
 const props = defineProps<{ gallery: PublicLandingGallerySection }>();
+const editorialEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const selectedIndex = ref(-1);
+let touchStartX = 0;
+let touchStartY = 0;
+
 const dialogOpen = computed({
   get: () => selectedIndex.value >= 0,
   set: (open: boolean) => {
@@ -19,6 +23,9 @@ const dialogOpen = computed({
   }
 });
 const selectedItem = computed(() => props.gallery.items[selectedIndex.value] ?? null);
+const photoCounter = computed(() =>
+  selectedIndex.value >= 0 ? `${selectedIndex.value + 1} / ${props.gallery.items.length}` : ""
+);
 const { t } = usePublicLocale();
 
 function openPhoto(index: number) {
@@ -37,6 +44,24 @@ function stepPhoto(direction: -1 | 1) {
     props.gallery.items.length,
     direction
   );
+}
+
+function handleTouchStart(event: TouchEvent) {
+  const touch = event.changedTouches[0];
+  if (!touch) return;
+  touchStartX = touch.clientX;
+  touchStartY = touch.clientY;
+}
+
+function handleTouchEnd(event: TouchEvent) {
+  if (props.gallery.items.length < 2) return;
+  const touch = event.changedTouches[0];
+  if (!touch) return;
+  const dx = touch.clientX - touchStartX;
+  const dy = touch.clientY - touchStartY;
+  if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+    stepPhoto(dx < 0 ? 1 : -1);
+  }
 }
 
 function handleKeydown(event: KeyboardEvent) {
@@ -72,13 +97,13 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleKeydown));
         :class="{ 'gallery-item--wide': index % 5 === 0 }"
         type="button"
         :aria-label="photoLabel(index)"
-        :initial="{ opacity: 0, y: 24, scale: 0.98 }"
+        :initial="{ opacity: 0, y: 18, scale: 0.985 }"
         :whileInView="{ opacity: 1, y: 0, scale: 1 }"
         :inViewOptions="{ once: true, margin: '-60px' }"
         :transition="{
-          duration: 0.62,
-          delay: Math.min(index, 5) * 0.06,
-          ease: 'easeOut'
+          duration: 0.54,
+          delay: Math.min(index, 4) * 0.045,
+          ease: editorialEase
         }"
         @click="openPhoto(index)"
       >
@@ -104,7 +129,11 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleKeydown));
           @click="dialogOpen = false"
         />
 
-        <div class="gallery-viewer-stage">
+        <div
+          class="gallery-viewer-stage"
+          @touchstart.passive="handleTouchStart"
+          @touchend.passive="handleTouchEnd"
+        >
           <v-btn
             v-if="gallery.items.length > 1"
             class="gallery-viewer-nav gallery-viewer-nav--previous"
@@ -130,11 +159,34 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleKeydown));
           />
         </div>
 
-        <div v-if="selectedItem.title || selectedItem.body" class="gallery-viewer-caption">
-          <strong v-if="selectedItem.title">{{ selectedItem.title }}</strong>
+        <div class="gallery-viewer-caption">
+          <div class="gallery-viewer-meta">
+            <strong v-if="selectedItem.title">{{ selectedItem.title }}</strong>
+            <span v-if="gallery.items.length > 1" class="gallery-viewer-counter">
+              {{ photoCounter }}
+            </span>
+          </div>
           <span v-if="selectedItem.body">{{ selectedItem.body }}</span>
         </div>
       </v-card>
     </v-dialog>
   </section>
 </template>
+
+<style scoped>
+.gallery-viewer-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gallery-viewer-counter {
+  margin-inline-start: auto;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: rgba(246, 223, 159, 0.88);
+  white-space: nowrap;
+}
+</style>

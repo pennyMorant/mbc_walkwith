@@ -7,6 +7,8 @@ import LandingSectionHeading from "@/components/LandingSectionHeading.vue";
 defineProps<{
   mission: PublicLandingMissionSection;
 }>();
+
+const editorialEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
 </script>
 
 <template>
@@ -22,10 +24,14 @@ defineProps<{
         v-for="(pillar, index) in mission.pillars"
         :key="`${pillar.title}-${index}`"
         class="mission-card"
-        :initial="{ opacity: 0, y: 32 }"
+        :initial="{ opacity: 0, y: 18 }"
         :whileInView="{ opacity: 1, y: 0 }"
-        :inViewOptions="{ once: true, margin: '-80px' }"
-        :transition="{ duration: 0.65, delay: index * 0.08, ease: 'easeOut' }"
+        :inViewOptions="{ once: true, margin: '-70px' }"
+        :transition="{
+          duration: 0.54,
+          delay: Math.min(index, 4) * 0.045,
+          ease: editorialEase
+        }"
       >
         <div class="icon-box">
           <v-icon :icon="pillar.iconName" />

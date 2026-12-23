@@ -14,6 +14,7 @@ const props = defineProps<{
   identity: PublicLandingIdentity;
 }>();
 
+const editorialEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const missionPhrases = computed(() => splitMissionPhrases(props.hero.mission));
 
 const heroStyle = computed(() => ({
@@ -21,16 +22,6 @@ const heroStyle = computed(() => ({
     ? `url("${props.hero.imageUrl}")`
     : "none"
 }));
-
-function missionInitial(index: number) {
-  if (index % 3 === 0) {
-    return { opacity: 0, x: -120, y: -44, scale: 0.92 };
-  }
-  if (index % 3 === 1) {
-    return { opacity: 0, x: 0, y: -90, scale: 0.92 };
-  }
-  return { opacity: 0, x: 120, y: -44, scale: 0.92 };
-}
 </script>
 
 <template>
@@ -43,9 +34,9 @@ function missionInitial(index: number) {
     <div class="hero-content">
       <motion.div
         class="hero-symbol"
-        :initial="{ opacity: 0, y: -18, scale: 0.94 }"
+        :initial="{ opacity: 0, y: -10, scale: 0.96 }"
         :animate="{ opacity: 1, y: 0, scale: 1 }"
-        :transition="{ duration: 0.82, ease: 'easeOut' }"
+        :transition="{ duration: 0.56, ease: editorialEase }"
         aria-hidden="true"
       >
         <span class="hero-symbol-cross" />
@@ -58,17 +49,17 @@ function missionInitial(index: number) {
 
       <motion.div
         class="hero-kicker"
-        :initial="{ opacity: 0, y: 18 }"
+        :initial="{ opacity: 0, y: 12 }"
         :animate="{ opacity: 1, y: 0 }"
-        :transition="{ duration: 0.7, ease: 'easeOut' }"
+        :transition="{ duration: 0.48, delay: 0.05, ease: editorialEase }"
       >
         {{ hero.kicker }}
       </motion.div>
 
       <motion.h1
-        :initial="{ opacity: 0, y: 28 }"
+        :initial="{ opacity: 0, y: 18 }"
         :animate="{ opacity: 1, y: 0 }"
-        :transition="{ duration: 0.85, delay: 0.1, ease: 'easeOut' }"
+        :transition="{ duration: 0.58, delay: 0.1, ease: editorialEase }"
       >
         {{ hero.title }}
       </motion.h1>
@@ -78,20 +69,20 @@ function missionInitial(index: number) {
       <motion.div
         v-if="missionPhrases.length"
         class="hero-mission-declaration"
-        :initial="{ opacity: 0, y: 24 }"
+        :initial="{ opacity: 0, y: 14 }"
         :animate="{ opacity: 1, y: 0 }"
-        :transition="{ duration: 0.85, delay: 0.3, ease: 'easeOut' }"
+        :transition="{ duration: 0.54, delay: 0.16, ease: editorialEase }"
         aria-hidden="true"
       >
         <motion.span
           v-for="(phrase, index) in missionPhrases"
           :key="phrase"
-          :initial="missionInitial(index)"
-          :animate="{ opacity: 1, x: 0, y: 0, scale: 1 }"
+          :initial="{ opacity: 0, y: 14 }"
+          :animate="{ opacity: 1, y: 0 }"
           :transition="{
-            duration: 0.75,
-            delay: 0.42 + index * 0.12,
-            ease: 'easeOut'
+            duration: 0.5,
+            delay: 0.2 + Math.min(index, 4) * 0.045,
+            ease: editorialEase
           }"
         >
           {{ phrase }}
@@ -100,18 +91,18 @@ function missionInitial(index: number) {
 
       <motion.p
         class="hero-copy"
-        :initial="{ opacity: 0, y: 24 }"
+        :initial="{ opacity: 0, y: 14 }"
         :animate="{ opacity: 1, y: 0 }"
-        :transition="{ duration: 0.85, delay: 0.34, ease: 'easeOut' }"
+        :transition="{ duration: 0.54, delay: 0.22, ease: editorialEase }"
       >
         {{ hero.body }}
       </motion.p>
 
       <motion.div
         class="hero-actions"
-        :initial="{ opacity: 0, y: 20 }"
+        :initial="{ opacity: 0, y: 14 }"
         :animate="{ opacity: 1, y: 0 }"
-        :transition="{ duration: 0.75, delay: 0.45, ease: 'easeOut' }"
+        :transition="{ duration: 0.5, delay: 0.28, ease: editorialEase }"
       >
         <v-btn
           v-for="(action, index) in hero.primaryActions"
@@ -131,9 +122,9 @@ function missionInitial(index: number) {
 
     <motion.div
       class="hero-quick-actions"
-      :initial="{ opacity: 0, y: 30 }"
+      :initial="{ opacity: 0, y: 16 }"
       :animate="{ opacity: 1, y: 0 }"
-      :transition="{ duration: 0.8, delay: 0.55, ease: 'easeOut' }"
+      :transition="{ duration: 0.52, delay: 0.34, ease: editorialEase }"
     >
       <a
         v-for="action in hero.quickActions"

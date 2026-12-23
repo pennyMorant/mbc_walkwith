@@ -15,11 +15,13 @@ const props = withDefaults(
 );
 
 const failed = ref(false);
+const loaded = ref(false);
 
 watch(
   () => props.src,
   () => {
     failed.value = false;
+    loaded.value = false;
   }
 );
 </script>
@@ -27,11 +29,12 @@ watch(
 <template>
   <img
     v-if="src && !failed"
-    class="landing-media-image"
+    :class="['landing-media-image', { 'is-loaded': loaded }]"
     :src="src"
     :alt="alt"
     :loading="loading"
     decoding="async"
+    @load="loaded = true"
     @error="failed = true"
   />
   <div
@@ -54,6 +57,19 @@ watch(
 .landing-media-image {
   display: block;
   object-fit: cover;
+  opacity: 0;
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.landing-media-image.is-loaded {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-media-image {
+    opacity: 1;
+    transition: none;
+  }
 }
 
 .landing-media-fallback {

@@ -8,6 +8,8 @@ import LandingSectionHeading from "@/components/LandingSectionHeading.vue";
 defineProps<{
   entrance: PublicLandingEntranceSection;
 }>();
+
+const editorialEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
 </script>
 
 <template>
@@ -27,10 +29,14 @@ defineProps<{
         :href="action.href"
         :target="actionTarget(action)"
         :rel="actionRel(action)"
-        :initial="{ opacity: 0, y: 30 }"
+        :initial="{ opacity: 0, y: 18 }"
         :whileInView="{ opacity: 1, y: 0 }"
         :inViewOptions="{ once: true, margin: '-70px' }"
-        :transition="{ duration: 0.62, delay: index * 0.08, ease: 'easeOut' }"
+        :transition="{
+          duration: 0.54,
+          delay: Math.min(index, 4) * 0.045,
+          ease: editorialEase
+        }"
       >
         <div class="icon-box">
           <v-icon :icon="action.iconName" />

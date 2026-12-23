@@ -6,6 +6,7 @@ import type {
 import { motion } from "motion-v";
 import { computed, onBeforeUnmount, onMounted } from "vue";
 
+import { usePublicLocale } from "@/core/locale";
 import { splitMissionPhrases } from "@/core/mission_phrases";
 
 const props = defineProps<{
@@ -17,10 +18,19 @@ const emit = defineEmits<{
   complete: [];
 }>();
 
+const { locale } = usePublicLocale();
 let timer: number | undefined;
+let completed = false;
 const reduceMotion =
   typeof window !== "undefined" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const skipLabel = computed(() => {
+  if (locale.value === "zh-Hans") return "跳过";
+  if (locale.value === "zh-Hant") return "跳過";
+  if (locale.value === "es") return "Omitir";
+  return "Skip";
+});
 
 const missionPhrases = computed(() => splitMissionPhrases(props.hero.mission));
 
@@ -30,14 +40,33 @@ const introStyle = computed(() => ({
     : "none"
 }));
 
+function finishIntro() {
+  if (completed) return;
+  completed = true;
+  if (timer) {
+    window.clearTimeout(timer);
+    timer = undefined;
+  }
+  emit("complete");
+}
+
+function handleKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    finishIntro();
+  }
+}
+
 onMounted(() => {
-  timer = window.setTimeout(() => emit("complete"), reduceMotion ? 120 : 4860);
+  timer = window.setTimeout(finishIntro, reduceMotion ? 120 : 4860);
+  window.addEventListener("keydown", handleKeydown);
 });
 
 onBeforeUnmount(() => {
   if (timer) {
     window.clearTimeout(timer);
   }
+  window.removeEventListener("keydown", handleKeydown);
 });
 
 type MotionState = Record<string, number | string>;
@@ -169,5 +198,53 @@ function missionTransition(index: number) {
         {{ identity.welcome }}
       </motion.p>
     </div>
+
+    <button
+      type="button"
+      class="opening-skip-btn"
+      :aria-label="skipLabel"
+      @click="finishIntro"
+    >
+      {{ skipLabel }}
+    </button>
   </motion.section>
 </template>
+
+<style scoped>
+.opening-skip-btn {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 4;
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 244, 214, 0.28);
+  border-radius: 999px;
+  background: rgba(7, 17, 13, 0.56);
+  color: rgba(255, 248, 232, 0.88);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  pointer-events: auto;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.opening-skip-btn:focus-visible {
+  outline: 2px solid #f6df9f;
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .opening-skip-btn:hover {
+    background: rgba(49, 95, 69, 0.72);
+    border-color: rgba(246, 223, 159, 0.52);
+    color: #fff8e8;
+  }
+}
+</style>

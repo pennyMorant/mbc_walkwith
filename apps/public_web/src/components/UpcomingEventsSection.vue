@@ -15,6 +15,8 @@ const props = defineProps<{
   timeZone: string;
 }>();
 
+const editorialEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
 const dateLocales: Record<SupportedLocale, string> = {
   en: "en-US",
   es: "es-US",
@@ -48,10 +50,14 @@ function eventDate(event: PublicLandingEvent) {
         v-for="(event, index) in events.items"
         :key="event.id"
         class="event-card"
-        :initial="{ opacity: 0, y: 28 }"
+        :initial="{ opacity: 0, y: 18 }"
         :whileInView="{ opacity: 1, y: 0 }"
         :inViewOptions="{ once: true, margin: '-70px' }"
-        :transition="{ duration: 0.62, delay: index * 0.07, ease: 'easeOut' }"
+        :transition="{
+          duration: 0.54,
+          delay: Math.min(index, 4) * 0.045,
+          ease: editorialEase
+        }"
       >
         <div v-if="event.imageUrl" class="event-image">
           <LandingMediaImage

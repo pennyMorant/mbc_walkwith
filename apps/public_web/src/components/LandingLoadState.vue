@@ -44,6 +44,7 @@ defineEmits<{
           class="landing-load-retry"
           color="primary"
           prepend-icon="mdi-refresh"
+          rounded="pill"
           size="large"
           variant="flat"
           @click="$emit('retry')"
@@ -66,8 +67,13 @@ defineEmits<{
   background:
     radial-gradient(circle at 50% 32%, rgba(246, 223, 159, 0.18), transparent 28%),
     radial-gradient(circle at 78% 72%, rgba(112, 178, 130, 0.12), transparent 32%),
-    linear-gradient(180deg, #07110d 0%, #0b1711 58%, #07100c 100%);
-  color: #f8f2e4;
+    linear-gradient(
+      180deg,
+      var(--public-bg-deep, #07110d) 0%,
+      var(--public-bg-mid, #0b1711) 58%,
+      var(--public-bg-deep, #07100c) 100%
+    );
+  color: var(--public-ink, #f8f2e4);
 }
 
 .landing-load-content {
@@ -133,16 +139,15 @@ defineEmits<{
   width: 48%;
   height: 100%;
   border-radius: inherit;
-  background: #f2d48f;
+  background: var(--public-gold, #f2d48f);
   box-shadow: 0 0 14px rgba(242, 212, 143, 0.48);
   animation: landing-load-progress 1.35s ease-in-out infinite;
 }
 
-.landing-load-retry {
+.v-btn.landing-load-retry {
   min-height: 46px;
   margin-top: 28px;
-  padding-inline: 22px !important;
-  border-radius: 999px !important;
+  padding-inline: 22px;
 }
 
 @keyframes landing-load-progress {
@@ -157,9 +162,6 @@ defineEmits<{
 @media (prefers-reduced-motion: reduce) {
   .landing-load-progress span {
     animation: none;
-  }
-
-  .landing-load-progress span {
     width: 100%;
   }
 }

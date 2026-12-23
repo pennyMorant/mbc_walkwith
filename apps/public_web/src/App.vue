@@ -19,7 +19,7 @@ import {
 } from "@/core/document_metadata";
 import { usePublicLocale } from "@/core/locale";
 import { MotionConfig } from "motion-v";
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 const { locale, localeOptions, setLocale, t } = usePublicLocale();
 const { content, hasError, isLoading, retry } = useLandingContent(locale);
@@ -27,6 +27,8 @@ const { content, hasError, isLoading, retry } = useLandingContent(locale);
 const introStorageKey = "mbc_public_intro_seen";
 const introDismissed = ref(hasSeenIntro());
 const showIntro = computed(() => Boolean(content.value) && !introDismissed.value);
+const scrollProgress = ref(0);
+let rafId: number | null = null;
 
 watch(content, (nextContent) => {
   if (!nextContent) {
@@ -37,6 +39,38 @@ watch(content, (nextContent) => {
     createLandingDocumentMetadata(nextContent, window.location.href)
   );
 }, { immediate: true });
+
+function updateScrollProgress() {
+  rafId = null;
+  const scrollable =
+    document.documentElement.scrollHeight - window.innerHeight;
+  if (scrollable <= 0) {
+    scrollProgress.value = 0;
+    return;
+  }
+  scrollProgress.value = Math.min(1, Math.max(0, window.scrollY / scrollable));
+}
+
+function handleScroll() {
+  if (rafId !== null) {
+    return;
+  }
+  rafId = window.requestAnimationFrame(updateScrollProgress);
+}
+
+onMounted(() => {
+  updateScrollProgress();
+  window.addEventListener("scroll", handleScroll, { passive: true });
+  window.addEventListener("resize", handleScroll, { passive: true });
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("scroll", handleScroll);
+  window.removeEventListener("resize", handleScroll);
+  if (rafId !== null) {
+    window.cancelAnimationFrame(rafId);
+  }
+});
 
 function completeIntro() {
   introDismissed.value = true;
@@ -53,12 +87,22 @@ function hasSeenIntro() {
 function shouldReplayIntro() {
   return new URLSearchParams(window.location.search).has("intro");
 }
-
 </script>
 
 <template>
   <MotionConfig reduced-motion="user">
     <v-app :class="{ 'intro-active': showIntro }">
+      <div
+        v-if="content && !showIntro"
+        class="landing-scroll-progress"
+        aria-hidden="true"
+      >
+        <span
+          class="landing-scroll-progress__bar"
+          :style="{ transform: `scaleX(${scrollProgress})` }"
+        />
+      </div>
+
       <a
         v-if="content && !showIntro"
         class="landing-skip-link"

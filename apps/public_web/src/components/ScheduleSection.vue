@@ -7,6 +7,8 @@ import LandingSectionHeading from "@/components/LandingSectionHeading.vue";
 defineProps<{
   schedule: PublicLandingScheduleSection;
 }>();
+
+const editorialEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
 </script>
 
 <template>
@@ -23,10 +25,14 @@ defineProps<{
         v-for="(item, index) in schedule.items"
         :key="item.id"
         class="schedule-card"
-        :initial="{ opacity: 0, y: 24 }"
+        :initial="{ opacity: 0, y: 18 }"
         :whileInView="{ opacity: 1, y: 0 }"
         :inViewOptions="{ once: true, margin: '-60px' }"
-        :transition="{ duration: 0.55, delay: index * 0.06, ease: 'easeOut' }"
+        :transition="{
+          duration: 0.52,
+          delay: Math.min(index, 4) * 0.045,
+          ease: editorialEase
+        }"
       >
         <div class="schedule-icon"><v-icon :icon="item.iconName" /></div>
         <div>
