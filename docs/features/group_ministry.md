@@ -53,7 +53,9 @@ Life 页展示可见小组并提交/撤回加入申请；小组卡片进入公�
 membership。Life 生活中心和 Mine 的小组、课程、服事数量都来自同一个
 `memberParticipationProvider`（`/me/groups`、`/me/courses`、
 `/me/serving-assignments`），按同一条规则计数；App 从不显示会员资料的
-`fellowshipGroupId`，小组名取自 `/me/groups`。访客打开 public 详情后，执行
+`fellowshipGroupId`，小组名取自 `/me/groups`。Mine 的小组卡和资料页按同一条规则
+（`memberGroupLabel`）命名小组：先取会员的 fellowship 小组，否则取第一个在籍小组；
+资料指向的小组不在 `/me/groups` 里时不显示“没有小组”。访客打开 public 详情后，执行
 申请时进入登录流程。
 
 v2 中，小组长可以在 App 或后续轻量 surface 中查看本小组任务、记录出席和提交关怀提醒。普通成员只能看到自己的小组、材料和允许范围内的通知。当前代码阶段已先接入 Admin 材料分配和出席记录基础 API；小组长 App 工作台需要成员 leader 管理链路补齐后再开放。

@@ -1,4 +1,5 @@
 import '../../../core/identity/member_session_repository.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../life/domain/ministry_group.dart';
 
 /// The name of [member]'s group among [groups], the groups the member
@@ -17,4 +18,23 @@ String? memberGroupName(MemberProfile member, List<MinistryGroup> groups) {
     }
   }
   return null;
+}
+
+/// The group line Mine and the profile both show for [member]: the group's
+/// name, "no group" for a member without one, or null when it cannot be told:
+/// [groups] (the member's groups) have not loaded or failed, or the profile
+/// names a group they do not include.
+String? memberGroupLabel(
+  AppLocalizations l10n,
+  MemberProfile member,
+  List<MinistryGroup>? groups,
+) {
+  if (groups == null) {
+    return null;
+  }
+  final name = memberGroupName(member, groups);
+  if (name != null) {
+    return name;
+  }
+  return member.fellowshipGroupId == null ? l10n.memberNoGroupLabel : null;
 }

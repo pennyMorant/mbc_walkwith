@@ -2,15 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/app_routes.dart';
+import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/md3_expressive.dart';
 import '../../../life/domain/member_participation.dart';
+import '../member_group_name.dart';
 import 'mine_bento_tile.dart';
 
 /// The member's groups, courses and serving, counted by
-/// [MemberParticipation] like the Life hub.
+/// [MemberParticipation] like the Life hub. The group is named by
+/// [memberGroupLabel], like the profile page.
 class MineParticipationBento extends StatelessWidget {
-  const MineParticipationBento({super.key, required this.participation});
+  const MineParticipationBento({
+    super.key,
+    required this.member,
+    required this.participation,
+  });
+
+  final MemberProfile member;
 
   /// Null until it loads, or when it could not: the tiles then show no count
   /// rather than "no group" or zero.
@@ -31,9 +40,8 @@ class MineParticipationBento extends StatelessWidget {
               Expanded(
                 child: MineBentoTile(
                   title: l10n.groupMyGroupsTitle,
-                  subtitle: mine == null
-                      ? _unknown
-                      : mine.primaryGroupName ?? l10n.memberNoGroupLabel,
+                  subtitle:
+                      memberGroupLabel(l10n, member, mine?.groups) ?? _unknown,
                   icon: Icons.groups_outlined,
                   badgeBg: colorScheme.primary,
                   badgeFg: colorScheme.onPrimary,

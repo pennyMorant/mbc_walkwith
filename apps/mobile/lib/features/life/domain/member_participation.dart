@@ -5,7 +5,8 @@ import 'serving_assignment.dart';
 /// What the signed-in member takes part in, read from the member's own lists
 /// (`/me/groups`, `/me/courses`, `/me/serving-assignments`), never from a
 /// public catalog page or the profile's `fellowshipGroupId` projection. The
-/// Life hub and Mine show the same counts from this one rule.
+/// Life hub and Mine show the same counts from this one rule; which group
+/// Mine names is `memberGroupLabel`'s rule, shared with the profile page.
 class MemberParticipation {
   MemberParticipation({
     required Iterable<MinistryGroup> groups,
@@ -41,8 +42,4 @@ class MemberParticipation {
   /// Assignments still waiting for the member's answer.
   int get servingAwaitingResponseCount =>
       servingAssignments.where((a) => a.isAwaitingResponse).length;
-
-  /// The group shown as the member's own: the backend lists the most
-  /// recently joined first.
-  String? get primaryGroupName => groups.firstOrNull?.name;
 }

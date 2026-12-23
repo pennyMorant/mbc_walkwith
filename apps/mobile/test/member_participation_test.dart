@@ -53,7 +53,10 @@ void main() {
     );
 
     expect(participation.groupCount, 2);
-    expect(participation.primaryGroupName, 'Young adults');
+    expect(participation.groups.map((group) => group.name), [
+      'Young adults',
+      'Choir',
+    ]);
     expect(participation.courseCount, 4);
     expect(participation.servingCount, 2);
     expect(participation.servingAwaitingResponseCount, 1);
@@ -76,11 +79,45 @@ void main() {
     expect(find.text('1 serving role'), findsOneWidget);
   });
 
-  testWidgets('Mine never shows the profile\'s group ID', (tester) async {
+  testWidgets('Mine never shows the profile\'s group ID, nor "no group" for '
+      'a group it cannot find', (tester) async {
     await _pumpTab(tester, const MineTab(), myGroups: const []);
 
     expect(find.text(_groupIdMember.member.fellowshipGroupId!), findsNothing);
+    expect(find.text('No group'), findsNothing);
+  });
+
+  testWidgets('Mine says "no group" for a member without one', (tester) async {
+    await _pumpTab(
+      tester,
+      const MineTab(),
+      member: _memberWithGroup(null),
+      myGroups: const [],
+    );
+
     expect(find.text('No group'), findsOneWidget);
+  });
+
+  testWidgets('Mine and the profile name the same group: the member\'s '
+      'fellowship group before other groups', (tester) async {
+    final member = _memberWithGroup('group-b');
+    final groups = [
+      _youngAdults,
+      _group('group-b', 'Choir', GroupMembershipStatus.active),
+    ];
+    await _pumpTab(tester, const MineTab(), member: member, myGroups: groups);
+    expect(find.text('Choir'), findsOneWidget);
+    expect(find.text('Young adults'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      lifeTestApp(
+        overrides: _overrides(member: member, myGroups: groups),
+        home: Scaffold(body: MemberProfileSummaryCard(member: member.member)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Choir'), findsOneWidget);
   });
 
   testWidgets('the profile summary shows the member\'s group name, not its '
@@ -103,6 +140,7 @@ void main() {
 Future<void> _pumpTab(
   WidgetTester tester,
   Widget home, {
+  MemberSession member = _groupIdMember,
   List<MinistryGroup>? myGroups,
 }) async {
   SharedPreferences.setMockInitialValues({});
@@ -111,7 +149,7 @@ Future<void> _pumpTab(
     lifeTestApp(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(preferences),
-        ..._overrides(myGroups: myGroups ?? [_youngAdults]),
+        ..._overrides(member: member, myGroups: myGroups ?? [_youngAdults]),
       ],
       home: home,
     ),
@@ -119,8 +157,11 @@ Future<void> _pumpTab(
   await tester.pumpAndSettle();
 }
 
-List<Override> _overrides({required List<MinistryGroup> myGroups}) => [
-  memberSessionOverride(_groupIdMember),
+List<Override> _overrides({
+  MemberSession member = _groupIdMember,
+  required List<MinistryGroup> myGroups,
+}) => [
+  memberSessionOverride(member),
   appSettingsProvider.overrideWith((ref) async => AppSettings.defaults),
   lifeRepositoryProvider.overrideWithValue(FakeLifeRepository()),
   // The visible catalogs know nothing about this member's participation.
@@ -155,6 +196,19 @@ const _groupIdMember = MemberSession(
     roles: ['member'],
     appLocale: 'en',
     fellowshipGroupId: '3f6c1a52-9d2e-4b7a-8c11-5e0f2a9b7d44',
+    notificationSettings: MemberNotificationSettings.defaults,
+  ),
+);
+
+MemberSession _memberWithGroup(String? fellowshipGroupId) => MemberSession(
+  accessToken: 'member-token',
+  member: MemberProfile(
+    id: 'member-1',
+    email: 'member@example.com',
+    displayName: 'Member',
+    roles: const ['member'],
+    appLocale: 'en',
+    fellowshipGroupId: fellowshipGroupId,
     notificationSettings: MemberNotificationSettings.defaults,
   ),
 );

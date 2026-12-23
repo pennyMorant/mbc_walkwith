@@ -96,7 +96,10 @@ class MineTab extends ConsumerWidget {
             ),
           if (memberSession != null) ...[
             const SizedBox(height: 14),
-            MineParticipationBento(participation: participation),
+            MineParticipationBento(
+              member: memberSession.member,
+              participation: participation,
+            ),
           ],
           const SizedBox(height: 14),
           const MineReadingPlanCard(),

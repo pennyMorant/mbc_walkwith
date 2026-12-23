@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../life/data/group_repository.dart';
-import '../../../life/domain/ministry_group.dart';
 import '../member_group_name.dart';
 import '../member_profile_labels.dart';
 
@@ -16,7 +15,13 @@ class MemberProfileSummaryCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final group = _groupLabel(l10n, ref.watch(myMinistryGroupsProvider));
+    // The row is hidden while the group cannot be told (memberGroupLabel).
+    final groupsAsync = ref.watch(myMinistryGroupsProvider);
+    final group = memberGroupLabel(
+      l10n,
+      member,
+      groupsAsync.hasError ? null : groupsAsync.value,
+    );
 
     return Card(
       child: Padding(
@@ -41,27 +46,6 @@ class MemberProfileSummaryCard extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  /// The group's name, "no group" for a member without one, or null (the
-  /// row is hidden) while the groups load, when they failed, or when the
-  /// profile names a group the member's groups do not include.
-  String? _groupLabel(
-    AppLocalizations l10n,
-    AsyncValue<List<MinistryGroup>> groupsAsync,
-  ) {
-    if (groupsAsync.hasError) {
-      return null;
-    }
-    final groups = groupsAsync.value;
-    if (groups == null) {
-      return null;
-    }
-    final name = memberGroupName(member, groups);
-    if (name != null) {
-      return name;
-    }
-    return member.fellowshipGroupId == null ? l10n.memberNoGroupLabel : null;
   }
 }
 

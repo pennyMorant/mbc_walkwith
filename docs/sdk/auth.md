@@ -186,7 +186,9 @@ Self profile updates:
   (the startup check, an admin edit) while it has no unsaved edits; unsaved
   edits are kept and only they are sent.
 - The profile page shows the member's group by name, from the member's
-  groups, or no group row; never the `fellowshipGroupId`.
+  groups, or no group row; never the `fellowshipGroupId`. Mine's group tile
+  names it with the same rule (`memberGroupLabel` in
+  `mine/presentation/member_group_name.dart`).
 - The member's `appLocale` follows the language the App shows
   (`member_app_locale.dart`): it is saved when a member's session settles and
   when the device language changes, once per session and language. The
