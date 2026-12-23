@@ -98,6 +98,7 @@ class FirebasePushNotificationPlatformService
     try {
       return await start;
     } catch (_) {
+      // Rethrown for the caller to record; the next start runs again.
       if (identical(_start, start)) {
         _start = null;
       }
@@ -143,6 +144,7 @@ class FirebasePushNotificationPlatformService
         _handleOpenedMessage(initialMessage);
       }
     } catch (_) {
+      // Nothing stays half subscribed before the error goes to the caller.
       await _cancelSubscriptions();
       rethrow;
     }
