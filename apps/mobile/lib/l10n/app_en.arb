@@ -214,6 +214,8 @@
   "readingPlanLoadErrorTitle": "Reading plans failed to load",
   "readingPlanLoadErrorBody": "Please refresh and try again.",
   "readingPlanActionError": "Could not update the reading plan. Please try again.",
+  "readingPlanProgressClosedError": "This plan isn't taking check-ins right now. Your plans now show its latest status.",
+  "readingPlanChangedError": "This plan changed since it was loaded. Your plans now show its latest status.",
   "readingPlanDaysLabel": "{count, plural, =1{1 day} other{{count} days}}",
   "@readingPlanDaysLabel": {
     "placeholders": {

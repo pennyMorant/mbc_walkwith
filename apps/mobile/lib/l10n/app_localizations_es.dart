@@ -549,6 +549,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo actualizar el plan. Inténtalo de nuevo.';
 
   @override
+  String get readingPlanProgressClosedError =>
+      'Este plan no acepta registros por ahora. Tus planes ya muestran su estado más reciente.';
+
+  @override
+  String get readingPlanChangedError =>
+      'Este plan cambió desde que se cargó. Tus planes ya muestran su estado más reciente.';
+
+  @override
   String readingPlanDaysLabel(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

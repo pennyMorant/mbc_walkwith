@@ -1066,6 +1066,18 @@ abstract class AppLocalizations {
   /// **'读经计划更新失败，请再试一次。'**
   String get readingPlanActionError;
 
+  /// No description provided for @readingPlanProgressClosedError.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个计划目前不能打卡，读经计划已显示最新状态。'**
+  String get readingPlanProgressClosedError;
+
+  /// No description provided for @readingPlanChangedError.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个计划已有变化，读经计划已显示最新状态。'**
+  String get readingPlanChangedError;
+
   /// No description provided for @readingPlanDaysLabel.
   ///
   /// In zh, this message translates to:

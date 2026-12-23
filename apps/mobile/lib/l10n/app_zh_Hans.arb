@@ -214,6 +214,8 @@
   "readingPlanLoadErrorTitle": "读经计划载入失败",
   "readingPlanLoadErrorBody": "请刷新后再试一次。",
   "readingPlanActionError": "读经计划更新失败，请再试一次。",
+  "readingPlanProgressClosedError": "这个计划目前不能打卡，读经计划已显示最新状态。",
+  "readingPlanChangedError": "这个计划已有变化，读经计划已显示最新状态。",
   "readingPlanDaysLabel": "{count} 天",
   "@readingPlanDaysLabel": {
     "placeholders": {

@@ -214,6 +214,8 @@
   "readingPlanLoadErrorTitle": "No se pudieron cargar los planes",
   "readingPlanLoadErrorBody": "Actualiza e inténtalo de nuevo.",
   "readingPlanActionError": "No se pudo actualizar el plan. Inténtalo de nuevo.",
+  "readingPlanProgressClosedError": "Este plan no acepta registros por ahora. Tus planes ya muestran su estado más reciente.",
+  "readingPlanChangedError": "Este plan cambió desde que se cargó. Tus planes ya muestran su estado más reciente.",
   "readingPlanDaysLabel": "{count, plural, =1{1 día} other{{count} días}}",
   "@readingPlanDaysLabel": {
     "placeholders": {

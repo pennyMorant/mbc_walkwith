@@ -547,6 +547,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not update the reading plan. Please try again.';
 
   @override
+  String get readingPlanProgressClosedError =>
+      'This plan isn\'t taking check-ins right now. Your plans now show its latest status.';
+
+  @override
+  String get readingPlanChangedError =>
+      'This plan changed since it was loaded. Your plans now show its latest status.';
+
+  @override
   String readingPlanDaysLabel(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

@@ -300,6 +300,46 @@ void main() {
     expect(repository.activeListCalls, listsBefore + 1);
   });
 
+  test('a status change refused as out of date refreshes the plans', () async {
+    final listsBefore = repository.activeListCalls;
+    repository.statusError = const ApiError(
+      message: 'Reading plan assignment status transition is invalid.',
+      statusCode: 409,
+      code: 'reading_plan_assignment_transition_invalid',
+      category: 'state_conflict',
+      retryable: false,
+      nextAction: 'refresh',
+    );
+
+    await expectLater(
+      actions().updateStatus('a1', ReadingPlanAssignmentStatus.paused),
+      throwsA(isA<ApiError>()),
+    );
+    await container.read(activeReadingPlanAssignmentsProvider.future);
+
+    expect(repository.activeListCalls, listsBefore + 1);
+  });
+
+  test(
+    'a status change that did not reach the server keeps the plans',
+    () async {
+      final listsBefore = repository.activeListCalls;
+      repository.statusError = const ApiError(
+        message: 'Network request failed',
+        code: 'network_request_failed',
+        retryable: true,
+      );
+
+      await expectLater(
+        actions().updateStatus('a1', ReadingPlanAssignmentStatus.paused),
+        throwsA(isA<ApiError>()),
+      );
+      await _settle();
+
+      expect(repository.activeListCalls, listsBefore);
+    },
+  );
+
   test('a day the server rejects for good is not queued', () async {
     final listsBefore = repository.activeListCalls;
     repository.errorsByDayId['d1'] = _apiError(409, 'state_conflict');
@@ -351,6 +391,16 @@ class _FakeReadingPlanRepository implements ReadingPlanRepository {
   final List<String> sentDays = [];
   final Map<String, Object> errorsByDayId = {};
   final Map<String, int> attempts = {};
+  Object? statusError;
+
+  @override
+  Future<ReadingPlanAssignment> updateAssignmentStatus({
+    required String assignmentId,
+    required ReadingPlanAssignmentStatus status,
+    required ReadingPlanIdentity identity,
+  }) async {
+    throw statusError ?? UnimplementedError('No status change expected.');
+  }
 
   @override
   Future<ReadingPlanAssignmentPage> listMyAssignments(

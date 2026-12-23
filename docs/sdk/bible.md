@@ -189,6 +189,12 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   shown to a different account or while the account is still loading.
 - Completing a day does not queue a final rejection: the action refreshes the
   assignment lists and reports the error to the screen instead.
+- Starting a plan or changing its status refreshes the assignment lists when
+  the server refuses it as out of date (`nextAction: refresh`). The screens
+  word failures through `readingPlanActionErrorMessage`: a plan that takes no
+  check-ins now (`reading_plan_progress_closed`) or that changed meanwhile
+  (`reading_plan_assignment_transition_invalid`, `nextAction: refresh`) says
+  so instead of "try again"; other server refusals show `userMessage`.
 - Reading plan list visibility is based on authenticated member identity, not on
   the mere presence of `X-External-User-Id`; external installations can list
   public plans only.

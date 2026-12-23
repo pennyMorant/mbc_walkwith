@@ -214,6 +214,8 @@
   "readingPlanLoadErrorTitle": "讀經計畫載入失敗",
   "readingPlanLoadErrorBody": "請重新整理後再試一次。",
   "readingPlanActionError": "讀經計畫更新失敗，請再試一次。",
+  "readingPlanProgressClosedError": "這個計畫目前不能打卡，讀經計畫已顯示最新狀態。",
+  "readingPlanChangedError": "這個計畫已有變化，讀經計畫已顯示最新狀態。",
   "readingPlanDaysLabel": "{count} 天",
   "@readingPlanDaysLabel": {
     "placeholders": {

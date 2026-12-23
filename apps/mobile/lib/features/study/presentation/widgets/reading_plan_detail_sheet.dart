@@ -10,6 +10,7 @@ import '../../application/reading_plan_actions.dart';
 import '../../data/reading_plan_repository.dart';
 import '../../domain/reading_plan.dart';
 import '../../domain/reading_plan_session.dart';
+import '../reading_plan_action_error_message.dart';
 import 'reading_plan_day_card.dart';
 import 'reading_plan_detail_header.dart';
 import 'reading_plan_sheet_states.dart';
@@ -228,10 +229,9 @@ class _ReadingPlanDetailSheetState
       context: 'changing a reading plan',
     );
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(AppLocalizations.of(context)!.readingPlanActionError),
-      ),
+      SnackBar(content: Text(readingPlanActionErrorMessage(l10n, error))),
     );
   }
 }

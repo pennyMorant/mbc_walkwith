@@ -20,6 +20,10 @@ enum ReadingPlanDayCheckin {
   queued,
 }
 
+/// The `nextAction` of a server refusal that means the plans the screen
+/// shows are out of date, so trying again cannot succeed.
+const readingPlanRefreshAction = 'refresh';
+
 typedef _RunningFlush = ({
   CurrentIdentity identity,
   Future<ReadingPlanCheckinFlushResult> done,
@@ -41,20 +45,39 @@ class ReadingPlanActions {
       _ref.read(readingPlanRepositoryProvider);
 
   /// Starts a plan, or restarts one from history.
-  Future<void> start(String planId) async {
-    await _repository.selfAssign(planId, await _identity());
-    refreshAssignments();
+  Future<void> start(String planId) {
+    return _write(() async {
+      await _repository.selfAssign(planId, await _identity());
+    });
   }
 
   Future<void> updateStatus(
     String assignmentId,
     ReadingPlanAssignmentStatus status,
-  ) async {
-    await _repository.updateAssignmentStatus(
-      assignmentId: assignmentId,
-      status: status,
-      identity: await _identity(),
-    );
+  ) {
+    return _write(() async {
+      await _repository.updateAssignmentStatus(
+        assignmentId: assignmentId,
+        status: status,
+        identity: await _identity(),
+      );
+    });
+  }
+
+  /// Runs [write], then refreshes the assignment lists. When the server
+  /// refuses it because what the screen shows is out of date
+  /// ([readingPlanRefreshAction], such as pausing a plan that was completed
+  /// meanwhile), the lists are refreshed as well and the error goes on to
+  /// the screen.
+  Future<void> _write(Future<void> Function() write) async {
+    try {
+      await write();
+    } on ApiError catch (error) {
+      if (error.nextAction == readingPlanRefreshAction) {
+        refreshAssignments();
+      }
+      rethrow;
+    }
     refreshAssignments();
   }
 

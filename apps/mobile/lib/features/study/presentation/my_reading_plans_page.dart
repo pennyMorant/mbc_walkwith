@@ -19,6 +19,7 @@ import '../application/reading_plan_checkin_notice.dart';
 import '../application/reading_plan_checkin_sync.dart';
 import '../data/reading_plan_repository.dart';
 import '../domain/reading_plan.dart';
+import 'reading_plan_action_error_message.dart';
 import 'reading_plan_navigation.dart';
 import 'widgets/reading_plan_abandon_dialog.dart';
 import 'widgets/reading_plan_assignment_card.dart';
@@ -339,10 +340,9 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
   void _showActionError(Object error, StackTrace stack) {
     _reportUnexpected(error, stack, 'changing a reading plan');
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(AppLocalizations.of(context)!.readingPlanActionError),
-      ),
+      SnackBar(content: Text(readingPlanActionErrorMessage(l10n, error))),
     );
   }
 

@@ -227,6 +227,11 @@ Admin controller 在提交计划、日程或个人分配前冻结目标 `planId`
   所以不会变成访客的 `404` 而被当作最终拒绝丢弃）：App 让会员退出登录，打卡
   留在该会员账户的队列里，访客身份不会发送它；会员重新登录后再同步。
 - 当场完成某天时若后端最终拒绝，不进入队列：刷新 assignment 后提示操作失败。
+- 加入计划或改变状态被后端以 `nextAction: refresh` 拒绝（如
+  `reading_plan_assignment_transition_invalid`）时刷新 assignment 列表。提示不说
+  “请再试一次”：`reading_plan_progress_closed` 提示计划现在不能打卡，
+  `nextAction: refresh` 提示计划已有变化并已显示最新状态；其他后端拒绝显示
+  `userMessage`。
 - 只有 `ApiError`（后端的回答或没发到后端的请求）决定打卡是否入队。2xx 响应不
   符合契约（如 `FormatException`）或 App 自身失败时：当场完成不存为“离线已保存”，
   刷新 assignment（后端可能已保存）并提示操作失败，页面用

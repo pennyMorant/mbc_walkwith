@@ -6,6 +6,7 @@ import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/reading_plan_actions.dart';
 import '../domain/reading_plan_session.dart';
+import 'reading_plan_action_error_message.dart';
 
 /// Check-in for the reading-plan day a Bible reader session belongs to.
 class BibleReaderPlanDayActions {
@@ -74,8 +75,9 @@ class BibleReaderPlanDayActions {
         context: 'completing a reading plan day',
       );
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.readingPlanActionError)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(readingPlanActionErrorMessage(l10n, error))),
+        );
       }
     } finally {
       if (context.mounted) {

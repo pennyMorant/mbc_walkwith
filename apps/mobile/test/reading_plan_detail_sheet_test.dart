@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/study/data/mock_reading_plan_repository.dart';
@@ -64,40 +65,10 @@ void main() {
 
   testWidgets('a check-in whose response breaks the contract is shown and '
       'reported, not saved offline', (tester) async {
-    SharedPreferences.setMockInitialValues({'external_user_id': 'ext-test'});
-    final preferences = await SharedPreferences.getInstance();
-    final reporter = LocalAppErrorReporter(logToConsole: false);
-    final container = ProviderContainer.test(
-      overrides: [
-        memberSessionOverride(null),
-        sharedPreferencesProvider.overrideWithValue(preferences),
-        appErrorReporterProvider.overrideWithValue(reporter),
-        readingPlanRepositoryProvider.overrideWithValue(
-          _MalformedProgressRepository(),
-        ),
-        activeReadingPlanAssignmentsProvider.overrideWith(
-          (ref) async => [_assignment],
-        ),
-        readingPlanDaysProvider.overrideWith((ref, planId) async => [_day]),
-      ],
+    final (container, reporter) = await _completeDayFailing(
+      tester,
+      const FormatException('status has an unsupported value.'),
     );
-
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: AppTheme.build(null, Brightness.light),
-          home: Scaffold(
-            body: ReadingPlanDetailSheet(plan: _plan, onOpenReference: (_) {}),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Mark complete'));
-    await tester.pumpAndSettle();
 
     expect(
       find.text('Could not update the reading plan. Please try again.'),
@@ -110,10 +81,87 @@ void main() {
     expect(reporter.recentReports.single.context, 'changing a reading plan');
     expect(reporter.recentReports.single.errorType, 'FormatException');
   });
+
+  testWidgets('a check-in for a plan that no longer takes them says so '
+      'instead of asking to try again', (tester) async {
+    final (container, reporter) = await _completeDayFailing(
+      tester,
+      const ApiError(
+        message: 'Reading plan progress is not open for updates.',
+        statusCode: 409,
+        code: 'reading_plan_progress_closed',
+        category: 'state_conflict',
+        retryable: false,
+        evidence: {'assignmentStatus': 'paused'},
+        nextAction: 'refresh',
+      ),
+    );
+
+    expect(
+      find.text(
+        "This plan isn't taking check-ins right now. Your plans now show its "
+        'latest status.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Please try again'), findsNothing);
+    expect(
+      container.read(readingPlanCheckinQueueProvider).pendingEntries(),
+      isEmpty,
+    );
+    expect(reporter.recentReports, isEmpty);
+  });
 }
 
-/// Answers a check-in with a body the App cannot read.
-class _MalformedProgressRepository extends MockReadingPlanRepository {
+/// Opens the detail sheet with a repository whose check-ins fail with
+/// [error], and marks the day complete.
+Future<(ProviderContainer, LocalAppErrorReporter)> _completeDayFailing(
+  WidgetTester tester,
+  Object error,
+) async {
+  SharedPreferences.setMockInitialValues({'external_user_id': 'ext-test'});
+  final preferences = await SharedPreferences.getInstance();
+  final reporter = LocalAppErrorReporter(logToConsole: false);
+  final container = ProviderContainer.test(
+    overrides: [
+      memberSessionOverride(null),
+      sharedPreferencesProvider.overrideWithValue(preferences),
+      appErrorReporterProvider.overrideWithValue(reporter),
+      readingPlanRepositoryProvider.overrideWithValue(
+        _FailingProgressRepository(error),
+      ),
+      activeReadingPlanAssignmentsProvider.overrideWith(
+        (ref) async => [_assignment],
+      ),
+      readingPlanDaysProvider.overrideWith((ref, planId) async => [_day]),
+    ],
+  );
+
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: AppTheme.build(null, Brightness.light),
+        home: Scaffold(
+          body: ReadingPlanDetailSheet(plan: _plan, onOpenReference: (_) {}),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Mark complete'));
+  await tester.pumpAndSettle();
+  return (container, reporter);
+}
+
+/// Answers every check-in with [error].
+class _FailingProgressRepository extends MockReadingPlanRepository {
+  _FailingProgressRepository(this.error);
+
+  final Object error;
+
   @override
   Future<ReadingPlanDayProgress> updateDayProgress({
     required String assignmentId,
@@ -122,7 +170,7 @@ class _MalformedProgressRepository extends MockReadingPlanRepository {
     required ReadingPlanIdentity identity,
     String note = '',
   }) async {
-    throw const FormatException('status has an unsupported value.');
+    throw error;
   }
 }
 

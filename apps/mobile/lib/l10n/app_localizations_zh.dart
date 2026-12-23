@@ -509,6 +509,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readingPlanActionError => '读经计划更新失败，请再试一次。';
 
   @override
+  String get readingPlanProgressClosedError => '这个计划目前不能打卡，读经计划已显示最新状态。';
+
+  @override
+  String get readingPlanChangedError => '这个计划已有变化，读经计划已显示最新状态。';
+
+  @override
   String readingPlanDaysLabel(int count) {
     return '$count 天';
   }
@@ -2695,6 +2701,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get readingPlanActionError => '读经计划更新失败，请再试一次。';
 
   @override
+  String get readingPlanProgressClosedError => '这个计划目前不能打卡，读经计划已显示最新状态。';
+
+  @override
+  String get readingPlanChangedError => '这个计划已有变化，读经计划已显示最新状态。';
+
+  @override
   String readingPlanDaysLabel(int count) {
     return '$count 天';
   }
@@ -4879,6 +4891,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get readingPlanActionError => '讀經計畫更新失敗，請再試一次。';
+
+  @override
+  String get readingPlanProgressClosedError => '這個計畫目前不能打卡，讀經計畫已顯示最新狀態。';
+
+  @override
+  String get readingPlanChangedError => '這個計畫已有變化，讀經計畫已顯示最新狀態。';
 
   @override
   String readingPlanDaysLabel(int count) {
