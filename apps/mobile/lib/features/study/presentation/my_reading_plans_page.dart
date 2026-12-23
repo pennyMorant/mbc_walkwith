@@ -10,16 +10,16 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
-import '../../../theme/app_colors.dart';
 import '../application/reading_plan_actions.dart';
-import '../data/reading_plan_reminder_service.dart';
 import '../data/reading_plan_repository.dart';
 import '../domain/reading_plan.dart';
 import 'reading_plan_navigation.dart';
+import 'widgets/reading_plan_abandon_dialog.dart';
 import 'widgets/reading_plan_assignment_card.dart';
 import 'widgets/reading_plan_collection_states.dart';
 import 'widgets/reading_plan_detail_sheet.dart';
 import 'widgets/reading_plan_history_sheet.dart';
+import 'widgets/reading_plan_reminder_card.dart';
 
 class MyReadingPlansPage extends ConsumerStatefulWidget {
   const MyReadingPlansPage({super.key});
@@ -107,7 +107,7 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
                   children: [
                     if (_view == _ReadingPlanView.current) ...[
-                      const _ReadingPlanReminderCard(),
+                      const ReadingPlanReminderCard(),
                       const SizedBox(height: 12),
                     ],
                     if (assignments.isEmpty)
@@ -278,24 +278,7 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
   }
 
   Future<void> _confirmAbandon(ReadingPlanAssignment assignment) async {
-    final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.readingPlanAbandonAction),
-        content: Text(l10n.readingPlanAbandonConfirmBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.readingPlanAbandonAction),
-          ),
-        ],
-      ),
-    );
+    final confirmed = await showReadingPlanAbandonDialog(context);
     if (confirmed ?? false) {
       await _updateStatus(assignment, 'abandoned');
     }
@@ -422,99 +405,3 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
 }
 
 enum _ReadingPlanView { current, history }
-
-class _ReadingPlanReminderCard extends ConsumerWidget {
-  const _ReadingPlanReminderCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final reminder = ref.watch(readingPlanReminderProvider);
-    final controller = ref.read(readingPlanReminderProvider.notifier);
-
-    return Material(
-      color: colorScheme.tintedCardColor,
-      borderRadius: BorderRadius.circular(Md3ExpressiveTokens.outerRadius),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-        child: Row(
-          children: [
-            Md3ExpressiveIconBadge(
-              icon: Icons.notifications_active_outlined,
-              backgroundColor: colorScheme.tertiaryContainer,
-              foregroundColor: colorScheme.onTertiaryContainer,
-              shape: Md3ExpressiveBadgeShape.squircle,
-              size: 36,
-              iconSize: 19,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.readingPlanReminderTitle,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(6),
-                    onTap: () async {
-                      final picked = await showTimePicker(
-                        context: context,
-                        initialTime: reminder.timeOfDay,
-                      );
-                      if (picked != null) {
-                        await controller.setTime(
-                          time: picked,
-                          notificationTitle: l10n.readingPlanReminderTitle,
-                          notificationBody:
-                              l10n.readingPlanReminderNotificationBody,
-                        );
-                      }
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Text(
-                        reminder.enabled
-                            ? l10n.readingPlanReminderTimeLabel(
-                                reminder.formattedTime,
-                              )
-                            : l10n.readingPlanReminderDisabledBody,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: reminder.enabled
-                              ? colorScheme.primary
-                              : colorScheme.onSurfaceVariant,
-                          fontWeight: reminder.enabled
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Switch.adaptive(
-              value: reminder.enabled,
-              onChanged: (enabled) {
-                unawaited(
-                  controller.setEnabled(
-                    enabled: enabled,
-                    notificationTitle: l10n.readingPlanReminderTitle,
-                    notificationBody: l10n.readingPlanReminderNotificationBody,
-                  ),
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
