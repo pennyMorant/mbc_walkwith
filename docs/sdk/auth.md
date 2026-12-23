@@ -74,13 +74,19 @@ Current user:
 - Member-only actions resolve the member when the person acts, not when the
   screen was built: `requireCurrentMember(ref)` awaits
   `currentMemberProvider` and throws `MemberSignInRequired` for a guest
-  (care requests, life post read and event actions, annual statement
-  export). Actions that also serve guests await `currentMemberProvider` or
+  (care requests, life post read and event actions, group applications,
+  course enrollment, serving responses, annual statement export). Actions
+  that also serve guests await `currentMemberProvider` or
   `currentIdentityProvider` themselves (prayer requests, reading plans,
   sermon discussion responses). Screens watch `currentMemberProvider` only
-  to choose guest or member controls and do not hand a session to actions.
-  Giving checkout awaits `memberSessionProvider.future` instead, because it
-  sends the donor's current name and email (see `giving.md`).
+  to choose guest or member controls, show a loading or disabled state
+  while it loads, and do not hand a session to actions. Giving checkout
+  awaits `memberSessionProvider.future` instead, because it sends the
+  donor's current name and email (see `giving.md`).
+- A screen whose `currentMemberProvider` failed shows the restore error, and
+  its retry invalidates `memberSessionProvider` to restore again: the member
+  data on that screen waits on the same session, so retrying that data alone
+  cannot recover.
 - `localAccountKeyProvider` (`'guest'` or `'member:<id>'`) partitions local
   data. It selects the member id from the session directly so a read made
   right after a sign-in or sign-out already sees the new partition.

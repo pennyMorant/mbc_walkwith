@@ -26,6 +26,16 @@ This document covers event attendance, group ministry, course learning, and serv
   Group, course, serving and discipleship providers take that identity from
   `currentMemberProvider`: they load once after session restore and reload
   only on sign-in, sign-out or an account switch.
+- `GroupActions`, `CourseActions` and `ServingActions` take no session. Each
+  method calls `requireCurrentMember` when it runs: it waits for session
+  restore, throws `MemberSignInRequired` for a guest before sending, and sends
+  the member signed in at that moment (see `auth.md`).
+- Life and Mine group, course and serving pages watch `currentMemberProvider`
+  only to choose guest or member controls. While the session restores, apply
+  and enroll stay disabled and no guest prompt shows; a guest gets the sign-in
+  card, and the detail pages' apply and enroll open sign-in. An action that
+  finds nobody signed in shows `groupSignInRequired`,
+  `courseSignInToEnrollBody` or `servingSignInRequired`.
 - Group DTO mapping is strict: malformed envelopes, unknown enums, invalid
   timestamps, negative counts, and capacity overflow fail visibly.
 - Group apply and withdraw actions use `/v1/groups/:groupId/applications` and

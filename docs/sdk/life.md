@@ -53,8 +53,8 @@ Mobile repository methods:
 Rules:
 
 - Public users can see public life content.
-- Member session should be passed when loading member-visible content; life
-  providers read it from `currentMemberProvider` (see `auth.md`).
+- Member-visible reads take the member from `currentMemberProvider`; Life,
+  group, course and serving actions resolve it when they run (see `auth.md`).
 - Registration state comes from `registrationSummary`.
 - UI should treat `myRegistrationStatus` as the source of truth.
 - App domain types post type, registration status and check-in method (`errors.md`);
