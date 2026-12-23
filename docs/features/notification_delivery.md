@@ -39,7 +39,7 @@
 
 ## App Surface Boundary
 
-App 展示系统通知权限、设备注册结果和通知中心。系统通知权限由独立的原生权限 adapter 查询和申请，不依赖 Firebase 初始化、FCM token 或会员登录。首次安装打开 App 时主动请求一次通知权限；之后 Mine 偏好里的通知权限 Switch 只反映系统权限，关闭动作跳转原生系统通知设置。Firebase 可用且系统权限允许时，App 才继续注册 FCM token；Firebase 不可用只关闭远程推送，不得禁用系统权限、本地通知或媒体播放通知。未登录 App 可以注册访客设备 token，但只能接收 `public` audience 的 push；登录会员注册会员 token，并通过会员 inbox API 同步服务端通知。App 不决定通知任务是否发送，也不自建通知类别开关。
+App 展示系统通知权限、设备注册结果和通知中心。系统通知权限由独立的原生权限 adapter 查询和申请，不依赖 Firebase 初始化、FCM token 或会员登录。通知权限在 App 内只有一个 owner（`NotificationPermissionController`）：首次安装打开 App 时主动请求一次通知权限；之后 Mine 偏好、通知中心里的同一个通知权限 Switch 和读经计划提醒卡片都走同一个动作——App 还没问过时弹系统授权框，问过之后跳转原生系统通知设置；关闭动作跳转原生系统通知设置。推送注册和读经计划提醒都跟随这个 owner，在任何页面或系统设置里打开通知后立即注册推送、排程已开启的提醒。Firebase 可用且系统权限允许时，App 才继续注册 FCM token；Firebase 不可用只关闭远程推送，不得禁用系统权限、本地通知或媒体播放通知。未登录 App 可以注册访客设备 token，但只能接收 `public` audience 的 push；登录会员注册会员 token，并通过会员 inbox API 同步服务端通知。App 不决定通知任务是否发送，也不自建通知类别开关。
 
 登录会员清空通知中心时，App 必须调用后端原子归档全部接口，不能只遍历当前加载页。远端 mutation 或刷新失败时保留已同步的远端投影并呈现错误；只有尚未取得远端 inbox 时才使用本地 FCM inbox 兜底。
 

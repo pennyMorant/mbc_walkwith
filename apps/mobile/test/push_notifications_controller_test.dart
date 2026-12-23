@@ -11,6 +11,7 @@ import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/member_auth/application/member_sign_out_coordinator.dart';
 import 'package:mbc_walkwith/features/notifications/application/notification_inbox_provider.dart';
+import 'package:mbc_walkwith/features/notifications/application/notification_permission_controller.dart';
 import 'package:mbc_walkwith/features/notifications/application/push_notifications_controller.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
 import 'package:mbc_walkwith/features/notifications/domain/push_notification_inbox_item.dart';
@@ -48,9 +49,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    await container
-        .read(pushNotificationsControllerProvider.notifier)
-        .start();
+    await container.read(pushNotificationsControllerProvider.notifier).start();
     expect(pushRepository.guestRegistrations, 1);
 
     currentSession = _memberSession;
@@ -114,9 +113,7 @@ void main() {
       pushRepository: pushRepository,
     );
     final inbox = container.read(pushNotificationInboxRepositoryProvider);
-    await container
-        .read(pushNotificationsControllerProvider.notifier)
-        .start();
+    await container.read(pushNotificationsControllerProvider.notifier).start();
     expect(inbox.registrationOwner, 'guest');
 
     currentSession = _memberSession;
@@ -142,9 +139,7 @@ void main() {
       ],
     );
     final inbox = container.read(pushNotificationInboxRepositoryProvider);
-    await container
-        .read(pushNotificationsControllerProvider.notifier)
-        .start();
+    await container.read(pushNotificationsControllerProvider.notifier).start();
     container.read(notificationInboxProvider);
     expect(inbox.registrationOwner, 'member:member-1');
     await inbox.recordRemoteMessage(_push('while-signed-in'));
@@ -186,9 +181,7 @@ void main() {
         memberSessionProvider.overrideWith(_SignOutSessionNotifier.new),
       ],
     );
-    await container
-        .read(pushNotificationsControllerProvider.notifier)
-        .start();
+    await container.read(pushNotificationsControllerProvider.notifier).start();
 
     await container.read(memberSignOutCoordinatorProvider).signOut();
     await _settle();
@@ -199,77 +192,60 @@ void main() {
     ]);
   });
 
-  test(
-    'first start requests permission once and registers guest token',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      final preferences = await SharedPreferences.getInstance();
-      final permission = _FakeSystemNotificationPermissionService();
-      final platform = _FakePushNotificationPlatformService();
-      final pushRepository = _FakePushNotificationRepository();
-      final container = ProviderContainer(
-        overrides: [
-          appConfigProvider.overrideWithValue(_testAppConfig),
-          memberSessionOverride(null),
-          sharedPreferencesProvider.overrideWithValue(preferences),
-          systemNotificationPermissionServiceProvider.overrideWithValue(
-            permission,
-          ),
-          pushNotificationPlatformServiceProvider.overrideWithValue(platform),
-          pushNotificationRepositoryProvider.overrideWithValue(pushRepository),
-        ],
-      );
-      addTearDown(container.dispose);
-
-      await container
-          .read(pushNotificationsControllerProvider.notifier)
-          .start();
-
-      final state = container.read(pushNotificationsControllerProvider);
-      expect(permission.requestPermissionCount, 1);
-      expect(state.permissionGranted, isTrue);
-      expect(pushRepository.guestRegistrations, 1);
-      expect(
-        pushRepository.lastPermissionStatus,
-        PushPermissionStatus.authorized,
-      );
-    },
-  );
-
-  test('granted switch path opens native notification settings', () async {
-    SharedPreferences.setMockInitialValues({
-      'push_notification_permission_requested_once': true,
-    });
+  test('the first start registers once the permission prompt is answered, '
+      'with that answer', () async {
+    SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();
-    final permission = _FakeSystemNotificationPermissionService(
-      permissionStatus: PushPermissionStatus.authorized,
-    );
-    final platform = _FakePushNotificationPlatformService();
-    final container = ProviderContainer(
-      overrides: [
-        appConfigProvider.overrideWithValue(_testAppConfig),
-        memberSessionOverride(null),
-        sharedPreferencesProvider.overrideWithValue(preferences),
-        systemNotificationPermissionServiceProvider.overrideWithValue(
-          permission,
-        ),
-        pushNotificationPlatformServiceProvider.overrideWithValue(platform),
-        pushNotificationRepositoryProvider.overrideWithValue(
-          _FakePushNotificationRepository(),
-        ),
-      ],
-    );
-    addTearDown(container.dispose);
-    final controller = container.read(
-      pushNotificationsControllerProvider.notifier,
+    final permission = _FakeSystemNotificationPermissionService();
+    final pushRepository = _FakePushNotificationRepository();
+    final container = _permissionContainer(
+      preferences,
+      permission,
+      pushRepository,
     );
 
-    await controller.start();
-    await controller.openSystemNotificationSettingsAndRefresh();
+    unawaited(
+      container.read(notificationPermissionProvider.notifier).askOnFirstStart(),
+    );
+    await container.read(pushNotificationsControllerProvider.notifier).start();
 
-    expect(permission.openSettingsCount, 1);
+    expect(permission.requestPermissionCount, 1);
+    expect(pushRepository.guestRegistrations, 1);
     expect(
-      container.read(pushNotificationsControllerProvider).permissionGranted,
+      pushRepository.lastPermissionStatus,
+      PushPermissionStatus.authorized,
+    );
+  });
+
+  test('notifications turned on from another screen register without a '
+      'return to the App', () async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final permission = _FakeSystemNotificationPermissionService();
+    final pushRepository = _FakePushNotificationRepository();
+    final container = _permissionContainer(
+      preferences,
+      permission,
+      pushRepository,
+    );
+    await container.read(pushNotificationsControllerProvider.notifier).start();
+    expect(pushRepository.guestRegistrations, 0);
+    expect(
+      container.read(pushNotificationsControllerProvider).isRegistered,
+      isFalse,
+    );
+
+    // The reading plan reminder card or the Mine switch.
+    await container.read(notificationPermissionProvider.notifier).allow();
+    await _settle();
+
+    expect(pushRepository.guestRegistrations, 1);
+    expect(
+      pushRepository.lastPermissionStatus,
+      PushPermissionStatus.authorized,
+    );
+    expect(
+      container.read(pushNotificationsControllerProvider).isRegistered,
       isTrue,
     );
   });
@@ -280,78 +256,56 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final preferences = await SharedPreferences.getInstance();
       final permission = _FakeSystemNotificationPermissionService();
-      final platform = _FakePushNotificationPlatformService(
-        supported: false,
-        setupError: 'Firebase is not configured.',
-      );
       final pushRepository = _FakePushNotificationRepository();
-      final container = ProviderContainer(
-        overrides: [
-          appConfigProvider.overrideWithValue(_testAppConfig),
-          memberSessionOverride(null),
-          sharedPreferencesProvider.overrideWithValue(preferences),
-          systemNotificationPermissionServiceProvider.overrideWithValue(
-            permission,
-          ),
-          pushNotificationPlatformServiceProvider.overrideWithValue(platform),
-          pushNotificationRepositoryProvider.overrideWithValue(pushRepository),
-        ],
+      final container = _permissionContainer(
+        preferences,
+        permission,
+        pushRepository,
+        platform: _FakePushNotificationPlatformService(
+          supported: false,
+          setupError: 'Firebase is not configured.',
+        ),
       );
-      addTearDown(container.dispose);
 
+      await container
+          .read(notificationPermissionProvider.notifier)
+          .askOnFirstStart();
       await container
           .read(pushNotificationsControllerProvider.notifier)
           .start();
 
       final state = container.read(pushNotificationsControllerProvider);
       expect(permission.requestPermissionCount, 1);
-      expect(state.supported, isTrue);
-      expect(state.permissionGranted, isTrue);
+      expect(
+        container.read(notificationPermissionProvider).allowsNotifications,
+        isTrue,
+      );
       expect(state.isRegistered, isFalse);
       expect(state.lastError, 'Firebase is not configured.');
       expect(pushRepository.guestRegistrations, 0);
     },
   );
-
-  test(
-    'failed initial permission request does not consume the first request',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      final preferences = await SharedPreferences.getInstance();
-      final permission = _FakeSystemNotificationPermissionService(
-        failRequest: true,
-      );
-      final container = ProviderContainer(
-        overrides: [
-          appConfigProvider.overrideWithValue(_testAppConfig),
-          memberSessionOverride(null),
-          sharedPreferencesProvider.overrideWithValue(preferences),
-          systemNotificationPermissionServiceProvider.overrideWithValue(
-            permission,
-          ),
-          pushNotificationPlatformServiceProvider.overrideWithValue(
-            _FakePushNotificationPlatformService(),
-          ),
-          pushNotificationRepositoryProvider.overrideWithValue(
-            _FakePushNotificationRepository(),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-
-      await container
-          .read(pushNotificationsControllerProvider.notifier)
-          .start();
-
-      expect(permission.requestPermissionCount, 1);
-      expect(
-        preferences.getBool('push_notification_permission_requested_once'),
-        isNot(true),
-      );
-    },
-  );
 }
 
+ProviderContainer _permissionContainer(
+  SharedPreferences preferences,
+  _FakeSystemNotificationPermissionService permission,
+  _FakePushNotificationRepository pushRepository, {
+  _FakePushNotificationPlatformService? platform,
+}) {
+  return ProviderContainer.test(
+    overrides: [
+      appConfigProvider.overrideWithValue(_testAppConfig),
+      memberSessionOverride(null),
+      sharedPreferencesProvider.overrideWithValue(preferences),
+      systemNotificationPermissionServiceProvider.overrideWithValue(permission),
+      pushNotificationPlatformServiceProvider.overrideWithValue(
+        platform ?? _FakePushNotificationPlatformService(),
+      ),
+      pushNotificationRepositoryProvider.overrideWithValue(pushRepository),
+    ],
+  );
+}
 
 class _FakePushNotificationPlatformService
     implements PushNotificationPlatformService {
@@ -395,12 +349,10 @@ class _FakePushNotificationPlatformService
 class _FakeSystemNotificationPermissionService
     implements SystemNotificationPermissionService {
   _FakeSystemNotificationPermissionService({
-    this.permissionStatus = PushPermissionStatus.notDetermined,
-    this.failRequest = false,
+    this.permissionStatus = PushPermissionStatus.denied,
   });
 
   PushPermissionStatus permissionStatus;
-  final bool failRequest;
   @override
   bool get isSupported => true;
   int requestPermissionCount = 0;
@@ -412,9 +364,6 @@ class _FakeSystemNotificationPermissionService
   @override
   Future<PushPermissionStatus> requestStatus() async {
     requestPermissionCount += 1;
-    if (failRequest) {
-      throw StateError('permission service unavailable');
-    }
     permissionStatus = PushPermissionStatus.authorized;
     return permissionStatus;
   }

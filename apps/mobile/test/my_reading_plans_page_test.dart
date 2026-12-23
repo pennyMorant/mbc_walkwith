@@ -9,6 +9,7 @@ import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dar
 import 'package:mbc_walkwith/core/identity/local_account_key.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
+import 'package:mbc_walkwith/features/notifications/application/notification_permission_controller.dart';
 import 'package:mbc_walkwith/features/notifications/data/system_notification_permission_service.dart';
 import 'package:mbc_walkwith/features/notifications/domain/push_device.dart';
 import 'package:mbc_walkwith/features/study/application/reading_plan_actions.dart';

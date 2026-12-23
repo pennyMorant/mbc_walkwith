@@ -50,6 +50,35 @@ void registerReminderWidgetChecks() {
     ]);
   });
 
+  testWidgets('a return to the foreground reads the notification permission '
+      'once for push and the reminder', (tester) async {
+    final permissions = FakeNotificationPermissions();
+    await startApp(tester, permissions: permissions);
+    final readsAtStart = permissions.readCount;
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+
+    expect(permissions.readCount, readsAtStart + 1);
+  });
+
+  testWidgets('notifications allowed in the system settings schedule it on '
+      'the return to the App', (tester) async {
+    final permissions = FakeNotificationPermissions(
+      status: PushPermissionStatus.denied,
+    );
+    final scheduler = await startApp(tester, permissions: permissions);
+    expect(scheduler.scheduled, isEmpty);
+
+    permissions.status = PushPermissionStatus.authorized;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+
+    expect(scheduler.scheduled, contains('7:30 Daily reading reminder'));
+  });
+
   testWidgets('a new device language schedules it again in that language', (
     tester,
   ) async {

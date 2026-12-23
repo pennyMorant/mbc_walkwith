@@ -7,6 +7,7 @@ import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
+import 'package:mbc_walkwith/features/notifications/application/notification_permission_controller.dart';
 import 'package:mbc_walkwith/features/notifications/application/push_notifications_controller.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_service.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_types.dart';
@@ -32,7 +33,7 @@ void main() {
     expect(harness.backend.guestUpserts, 0);
 
     // A resume starts again; this start fails too.
-    await controller.refreshPermissionAndSync();
+    await controller.syncOnResume();
     expect(platform.starts, 2);
     expect(harness.state.lastError, isA<PlatformException>());
     expect(harness.state.isRegistered, isFalse);
@@ -41,7 +42,7 @@ void main() {
       'syncing push notifications',
     ]);
 
-    await controller.refreshPermissionAndSync();
+    await controller.syncOnResume();
     expect(platform.starts, 3);
     expect(harness.backend.guestUpserts, 1);
     expect(harness.state.isRegistered, isTrue);
@@ -59,11 +60,18 @@ void main() {
     final harness = await _Harness.create(platform: platform);
 
     await harness.controller.start();
-    await harness.controller.refreshPermissionAndSync();
-    await harness.controller.requestPermissionAndSync();
+    await harness.controller.syncOnResume();
+    await harness.container
+        .read(notificationPermissionProvider.notifier)
+        .allow();
 
     expect(harness.state.lastError, 'Firebase is not configured.');
-    expect(harness.state.permissionGranted, isTrue);
+    expect(
+      harness.container
+          .read(notificationPermissionProvider)
+          .allowsNotifications,
+      isTrue,
+    );
     expect(platform.starts, 1);
     expect(harness.backend.guestUpserts, 0);
     expect(harness.reportContexts, isEmpty);
@@ -130,7 +138,6 @@ class _Harness {
   List<String?> get reportContexts =>
       reporter.recentReports.map((report) => report.context).toList();
 }
-
 
 /// Its first [failingStarts] starts throw, as when the notification
 /// presenter or the initial message lookup fails after Firebase started.

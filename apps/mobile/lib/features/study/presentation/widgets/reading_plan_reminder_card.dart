@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/md3_expressive.dart';
 import '../../../../theme/app_colors.dart';
+import '../../../notifications/application/notification_permission_controller.dart';
 import '../../application/reading_plan_reminder_controller.dart';
 
 class ReadingPlanReminderCard extends ConsumerWidget {
@@ -17,7 +18,7 @@ class ReadingPlanReminderCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final reminder = ref.watch(readingPlanReminderProvider);
-    final blocked = ref.watch(readingPlanReminderBlockedProvider);
+    final permission = ref.watch(notificationPermissionProvider);
     final controller = ref.read(readingPlanReminderProvider.notifier);
 
     return Material(
@@ -87,11 +88,16 @@ class ReadingPlanReminderCard extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  if (reminder.enabled && blocked)
+                  if (reminder.enabled && permission.blocksNotifications)
                     _NotificationsOffNotice(
-                      onAllow: () => unawaited(
-                        _applyChange(context, controller.allowNotifications()),
-                      ),
+                      failed: permission.lastError != null,
+                      onAllow: permission.isAsking
+                          ? null
+                          : () => unawaited(
+                              ref
+                                  .read(notificationPermissionProvider.notifier)
+                                  .allow(),
+                            ),
                     ),
                 ],
               ),
@@ -130,11 +136,13 @@ class ReadingPlanReminderCard extends ConsumerWidget {
 }
 
 /// The reminder is on, but the system blocks this App's notifications, so
-/// it cannot arrive.
+/// it cannot arrive. Turning them on is the same action as the Mine switch.
 class _NotificationsOffNotice extends StatelessWidget {
-  const _NotificationsOffNotice({required this.onAllow});
+  const _NotificationsOffNotice({required this.failed, required this.onAllow});
 
-  final VoidCallback onAllow;
+  /// The last try to turn them on failed.
+  final bool failed;
+  final VoidCallback? onAllow;
 
   @override
   Widget build(BuildContext context) {
@@ -144,7 +152,9 @@ class _NotificationsOffNotice extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          l10n.readingPlanReminderNotificationsOff,
+          failed
+              ? l10n.notificationPermissionActionError
+              : l10n.readingPlanReminderNotificationsOff,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.error,
           ),

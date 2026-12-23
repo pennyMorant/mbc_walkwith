@@ -8,11 +8,11 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/notification_inbox_provider.dart';
-import '../application/push_notifications_controller.dart';
 import '../domain/notification_type.dart';
 import '../domain/push_notification_inbox_item.dart';
 import 'notification_error_message.dart';
 import 'widgets/notification_inbox_header.dart';
+import 'widgets/notification_permission_switch.dart';
 
 class NotificationCenterPage extends ConsumerWidget {
   const NotificationCenterPage({super.key});
@@ -24,10 +24,6 @@ class NotificationCenterPage extends ConsumerWidget {
     final inboxItems = inboxState.items;
     final inboxNotifier = ref.read(notificationInboxProvider.notifier);
     final unreadCount = inboxState.unreadCount;
-    final pushState = ref.watch(pushNotificationsControllerProvider);
-    final pushController = ref.read(
-      pushNotificationsControllerProvider.notifier,
-    );
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -110,78 +106,11 @@ class NotificationCenterPage extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
-          Card(
+          // The same switch as the Mine settings.
+          const Card(
             child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.notificationPermissionTitle,
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    pushState.supported
-                        ? pushState.permissionGranted
-                              ? l10n.notificationPermissionEnabledBody
-                              : l10n.notificationPermissionDisabledBody
-                        : l10n.notificationDeviceUnavailableBody,
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(color: colorScheme.onSurfaceVariant),
-                  ),
-                  if (pushState.lastError case final error?) ...[
-                    const SizedBox(height: 12),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.error_outline,
-                          size: 20,
-                          color: colorScheme.error,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            notificationErrorMessage(
-                              error,
-                              fallback: l10n.notificationPermissionActionError,
-                            ),
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: colorScheme.error),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                  if (pushState.supported) ...[
-                    const SizedBox(height: 14),
-                    SwitchListTile.adaptive(
-                      contentPadding: EdgeInsets.zero,
-                      secondary: const Icon(
-                        Icons.notifications_active_outlined,
-                      ),
-                      title: Text(l10n.notificationPermissionTitle),
-                      value: pushState.permissionGranted,
-                      onChanged: pushState.isLoading
-                          ? null
-                          : (_) {
-                              if (pushState.permissionGranted) {
-                                unawaited(
-                                  pushController
-                                      .openSystemNotificationSettingsAndRefresh(),
-                                );
-                              } else {
-                                unawaited(
-                                  pushController.requestPermissionAndSync(),
-                                );
-                              }
-                            },
-                    ),
-                  ],
-                ],
-              ),
+              padding: EdgeInsets.fromLTRB(18, 8, 18, 8),
+              child: NotificationPermissionSwitch(),
             ),
           ),
         ],

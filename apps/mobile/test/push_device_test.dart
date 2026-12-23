@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/notifications/application/push_notifications_state.dart';
+import 'package:mbc_walkwith/features/notifications/application/notification_permission_state.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_device_wire.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_repository.dart';
 import 'package:mbc_walkwith/features/notifications/domain/push_device.dart';
@@ -35,14 +35,19 @@ void main() {
         reason: status.name,
       );
       expect(
-        PushNotificationsState.initial
-            .copyWith(permissionStatus: status)
-            .permissionGranted,
+        NotificationPermissionState(
+          supported: true,
+          status: status,
+        ).allowsNotifications,
         allowed.contains(status),
         reason: status.name,
       );
     }
-    expect(PushNotificationsState.initial.permissionGranted, isFalse);
+    // Not read yet.
+    expect(
+      const NotificationPermissionState(supported: true).allowsNotifications,
+      isFalse,
+    );
   });
 
   test('registration payload sends contract wire names', () {

@@ -127,8 +127,7 @@ void main() {
         ),
         (
           'a resume',
-          (container, platform) =>
-              controller(container).refreshPermissionAndSync(),
+          (container, platform) => controller(container).syncOnResume(),
         ),
         (
           'a locale change',
@@ -315,7 +314,6 @@ Future<void> _settle() async {
     await Future<void>.delayed(Duration.zero);
   }
 }
-
 
 /// Restores asynchronously, as secure storage does, from [_restore] on every
 /// build.

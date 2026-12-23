@@ -7,15 +7,13 @@ import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_session_repository.dart';
-import '../../../core/storage/shared_preferences_provider.dart';
 import '../data/push_notification_inbox_repository.dart';
 import '../data/push_notification_platform_service.dart';
 import '../data/push_notification_repository.dart';
-import '../data/system_notification_permission_service.dart';
 import 'notification_opener.dart';
+import 'notification_permission_controller.dart';
 import 'push_device_registrar.dart';
 import 'push_notifications_state.dart';
-import 'push_permission_requests.dart';
 import 'push_platform_starter.dart';
 import 'push_registration_queue.dart';
 import 'push_session_change.dart';
@@ -52,14 +50,6 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     platform: _platform.service,
   );
 
-  PushPermissionRequests get _permissionRequests => PushPermissionRequests(
-    permissions: _permissionService,
-    preferences: ref.read(sharedPreferencesProvider),
-  );
-
-  SystemNotificationPermissionService get _permissionService =>
-      ref.read(systemNotificationPermissionServiceProvider);
-
   @override
   PushNotificationsState build() {
     _reporter = ref.read(appErrorReporterProvider);
@@ -84,32 +74,32 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
       }
       unawaited(_syncRecordingFailure());
     });
+    // Notifications allowed or blocked on any screen, or in the system
+    // settings: register again. The first reading is the start's own.
+    ref.listen<bool?>(
+      notificationPermissionProvider.select(
+        (permission) => permission.status?.allowsNotifications,
+      ),
+      (previous, next) {
+        if (_started && previous != null && next != null) {
+          unawaited(_syncRecordingFailure());
+        }
+      },
+    );
     ref.onDispose(() => unawaited(_platform.dispose()));
     return PushNotificationsState.initial;
   }
 
-  /// Asks for notification permission on the first start, then starts the
-  /// platform push service and registers. A push opened from the system
-  /// tray goes to [NotificationOpener].
+  /// Starts the platform push service and registers, once the permission
+  /// the App asks for on its first start is answered. A push opened from
+  /// the system tray goes to [NotificationOpener].
   Future<void> start() async {
     if (_started) {
       return;
     }
     _started = true;
-
-    final permissionService = _permissionService;
-    state = state.copyWith(supported: permissionService.isSupported);
-    if (permissionService.isSupported) {
-      try {
-        final permissionStatus = await permissionService.currentStatus();
-        state = state.copyWith(permissionStatus: permissionStatus);
-        await _permissionRequests.askOnFirstStart(
-          (status) => state = state.copyWith(permissionStatus: status),
-        );
-      } catch (error, stack) {
-        _fail(error, stack, 'reading notification permission');
-      }
-    }
+    // The platform starts once the App's first-start prompt is answered.
+    await ref.read(notificationPermissionProvider.notifier).settle();
 
     try {
       final startResult = await _platform.start(
@@ -133,48 +123,15 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     }
   }
 
-  Future<void> requestPermissionAndSync() async {
-    if (!_permissionService.isSupported) {
+  /// On each return to the foreground, once `WalkWithApp` read the
+  /// permission again: starts a failed platform start again and registers.
+  Future<void> syncOnResume() async {
+    if (!ref.read(notificationPermissionProvider).supported) {
       return;
     }
-    state = state.copyWith(isLoading: true, clearError: _platform.isReady);
+    // A failed start keeps its error; the sync below starts again.
+    state = state.copyWith(clearError: _platform.isReady);
     try {
-      final permissionStatus = await _permissionRequests.askNow();
-      state = state.copyWith(permissionStatus: permissionStatus);
-      await _syncCurrentSession();
-    } catch (error, stack) {
-      _fail(error, stack, 'requesting notification permission');
-    } finally {
-      state = state.copyWith(isLoading: false);
-    }
-  }
-
-  Future<void> openSystemNotificationSettingsAndRefresh() async {
-    if (!_permissionService.isSupported) {
-      return;
-    }
-    state = state.copyWith(isLoading: true, clearError: _platform.isReady);
-    try {
-      await _permissionService.openSettings();
-      await refreshPermissionAndSync();
-    } catch (error, stack) {
-      _fail(error, stack, 'opening notification settings');
-    } finally {
-      state = state.copyWith(isLoading: false);
-    }
-  }
-
-  Future<void> refreshPermissionAndSync() async {
-    if (!_permissionService.isSupported) {
-      return;
-    }
-    try {
-      final permissionStatus = await _permissionService.currentStatus();
-      // A failed start keeps its error; the sync below starts again.
-      state = state.copyWith(
-        permissionStatus: permissionStatus,
-        clearError: _platform.isReady,
-      );
       await _syncCurrentSession();
     } catch (error, stack) {
       _fail(error, stack, 'syncing push notifications');
@@ -252,10 +209,11 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
 
   /// Registers whoever uses the App when the step runs. Every session change
   /// queues one, so the last registration matches the latest session. A
-  /// platform start that failed starts again first.
+  /// platform start that failed starts again first. Before [start] starts
+  /// the platform there is nothing to do: its own registration follows.
   Future<void> _syncCurrentSession({String? pushTokenOverride}) async {
-    if (!_platform.isReady) {
-      await _platform.ensureStarted();
+    if (!_platform.isReady && await _platform.ensureStarted() == null) {
+      return;
     }
     await _registrations.run(
       () => _registerCurrentSession(pushTokenOverride: pushTokenOverride),
@@ -266,8 +224,9 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     if (!_platform.isReady) {
       return;
     }
-    final permissionStatus = await _permissionService.currentStatus();
-    state = state.copyWith(permissionStatus: permissionStatus);
+    final permissionStatus = await ref
+        .read(notificationPermissionProvider.notifier)
+        .current();
     if (!permissionStatus.allowsNotifications) {
       // Nothing to register, so no earlier failure applies.
       state = state.copyWith(isRegistered: false, clearError: true);

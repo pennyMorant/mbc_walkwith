@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/settings/app_text_scale_provider.dart';
-import '../../../notifications/application/push_notifications_controller.dart';
+import '../../../notifications/presentation/widgets/notification_permission_switch.dart';
 import '../../../study/domain/bible_translation.dart';
 import '../../../study/domain/reader_assist_settings.dart';
 import 'preference_display_section.dart';
@@ -18,8 +18,6 @@ class PreferenceSettingsCard extends StatelessWidget {
     required this.locale,
     required this.translation,
     required this.onOpenLanguageSettings,
-    required this.pushState,
-    required this.onNotificationPermissionPressed,
     required this.readerAssistSettings,
     required this.onChapterPeopleChanged,
     required this.onChapterPlacesChanged,
@@ -35,8 +33,6 @@ class PreferenceSettingsCard extends StatelessWidget {
   /// Null until the translation for [locale] is known.
   final BibleTranslation? translation;
   final VoidCallback onOpenLanguageSettings;
-  final PushNotificationsState pushState;
-  final VoidCallback onNotificationPermissionPressed;
   final ReaderAssistSettings readerAssistSettings;
   final ValueChanged<bool> onChapterPeopleChanged;
   final ValueChanged<bool> onChapterPlacesChanged;
@@ -67,10 +63,7 @@ class PreferenceSettingsCard extends StatelessWidget {
               onOpenSettings: onOpenLanguageSettings,
             ),
             const Divider(height: 28),
-            PreferenceNotificationPermissionControl(
-              state: pushState,
-              onPressed: onNotificationPermissionPressed,
-            ),
+            const NotificationPermissionSwitch(),
             const Divider(height: 28),
             PreferenceReaderAssistSection(
               settings: readerAssistSettings,

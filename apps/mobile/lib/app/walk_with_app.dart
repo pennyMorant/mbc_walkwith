@@ -8,6 +8,7 @@ import '../shared/utils/session_retry.dart';
 import '../core/identity/member_app_locale.dart';
 import '../core/settings/app_text_scale_provider.dart';
 import '../features/notifications/application/notification_opener.dart';
+import '../features/notifications/application/notification_permission_controller.dart';
 import '../features/notifications/application/push_notifications_controller.dart';
 import '../features/study/application/reading_plan_checkin_sync.dart';
 import '../features/study/application/reading_plan_reminder_controller.dart';
@@ -35,6 +36,10 @@ class _WalkWithAppState extends ConsumerState<WalkWithApp>
       // Local notifications start without Firebase, so the reading plan
       // reminder opens its screen, also when its tap launched the App.
       _startNotificationOpener();
+      // Push registration and the reminder below wait for its answer.
+      unawaited(
+        ref.read(notificationPermissionProvider.notifier).askOnFirstStart(),
+      );
       unawaited(ref.read(pushNotificationsControllerProvider.notifier).start());
       // Listened, not read: a provider nobody listens to is inactive, and
       // its listener misses the sign-ins and sign-outs it sends for.
@@ -58,15 +63,23 @@ class _WalkWithAppState extends ConsumerState<WalkWithApp>
       restoreSessionAgainIfFailed(ref);
       // Starts local notifications again if their start failed.
       _startNotificationOpener();
-      unawaited(
-        ref
-            .read(pushNotificationsControllerProvider.notifier)
-            .refreshPermissionAndSync(),
-      );
+      unawaited(_syncNotificationsOnResume());
       unawaited(ref.read(readingPlanCheckinSyncProvider).sendQueued());
-      // The member may be back in another time zone without a cold start.
-      _rescheduleReminder();
     }
+  }
+
+  /// The notification permission changes only outside the App, so it is read
+  /// once here; push registration and the reminder use that reading.
+  Future<void> _syncNotificationsOnResume() async {
+    await ref.read(notificationPermissionProvider.notifier).refresh();
+    if (!mounted) {
+      return;
+    }
+    unawaited(
+      ref.read(pushNotificationsControllerProvider.notifier).syncOnResume(),
+    );
+    // The member may be back in another time zone without a cold start.
+    _rescheduleReminder();
   }
 
   @override

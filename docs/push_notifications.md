@@ -30,7 +30,10 @@ The first release uses a single delivery path:
 System notification permission is independent from this remote delivery path.
 Android/iOS permission can be queried and requested without Firebase, an FCM
 token, or a signed-in member. Firebase setup failure disables only remote push
-registration; it does not disable local or media notifications.
+registration; it does not disable local or media notifications. One App
+owner, `NotificationPermissionController`, asks for it and reads it; push
+registration and the reading plan reminder follow it (see
+`docs/sdk/notifications.md`).
 
 Each device registration also includes its current App/system locale. The App
 updates that locale at start, after system-language changes, sign-in, sign-out,

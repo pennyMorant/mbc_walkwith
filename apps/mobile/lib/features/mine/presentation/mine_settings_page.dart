@@ -13,7 +13,6 @@ import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/theme_provider.dart';
-import '../../notifications/application/push_notifications_controller.dart';
 import '../../sermons/application/sermon_offline_audio_actions.dart';
 import '../../sermons/data/local/sermon_audio_cache_manager.dart';
 import '../../study/application/current_bible_translation_provider.dart';
@@ -33,7 +32,6 @@ class MineSettingsPage extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final textScale = ref.watch(appTextScaleProvider);
     final readerAssistSettings = ref.watch(readerAssistSettingsProvider);
-    final pushState = ref.watch(pushNotificationsControllerProvider);
     final cacheStats =
         ref.watch(sermonAudioCacheStatsProvider).value ??
         SermonAudioCacheStats.empty;
@@ -58,19 +56,6 @@ class MineSettingsPage extends ConsumerWidget {
             locale: locale,
             translation: translation,
             onOpenLanguageSettings: _openLanguageSettings,
-            pushState: pushState,
-            onNotificationPermissionPressed: () {
-              final controller = ref.read(
-                pushNotificationsControllerProvider.notifier,
-              );
-              if (pushState.permissionGranted) {
-                unawaited(
-                  controller.openSystemNotificationSettingsAndRefresh(),
-                );
-              } else {
-                unawaited(controller.requestPermissionAndSync());
-              }
-            },
             readerAssistSettings: readerAssistSettings,
             onChapterPeopleChanged: ref
                 .read(readerAssistSettingsProvider.notifier)

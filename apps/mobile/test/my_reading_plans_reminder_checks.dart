@@ -126,7 +126,57 @@ void registerReminderChecks() {
     expect(find.text(_notificationsOff), findsNothing);
     expect(reporter.recentReports, isEmpty);
   });
+
+  testWidgets('turning notifications on that fails says so on the card', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'reading_plan_reminder_enabled_v1': true,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final permissions = FakeNotificationPermissions(
+      status: PushPermissionStatus.denied,
+    )..requestFailure = StateError('permission prompt unavailable');
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          appErrorReporterProvider.overrideWithValue(
+            LocalAppErrorReporter(logToConsole: false),
+          ),
+          readingPlanReminderSchedulerProvider.overrideWithValue(
+            _CountingReminderScheduler(),
+          ),
+          systemNotificationPermissionServiceProvider.overrideWithValue(
+            permissions,
+          ),
+        ],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: ReadingPlanReminderCard()),
+        ),
+      ),
+    );
+    // The App reads the permission at start.
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ReadingPlanReminderCard)),
+    );
+    await container.read(notificationPermissionProvider.notifier).current();
+    await tester.pumpAndSettle();
+    expect(find.text(_notificationsOff), findsOneWidget);
+
+    await tester.tap(find.text('Turn on notifications'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(_permissionActionError), findsOneWidget);
+    expect(find.textContaining('permission prompt unavailable'), findsNothing);
+  });
 }
+
+const _permissionActionError =
+    'Notification settings could not be updated. Please try again.';
 
 const _notificationsOff =
     "Notifications are off for this app, so the reminder can't arrive.";

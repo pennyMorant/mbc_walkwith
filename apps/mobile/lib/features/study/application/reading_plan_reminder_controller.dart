@@ -1,11 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/platform/platform_localizations.dart';
-import '../../../core/storage/shared_preferences_provider.dart';
-import '../../notifications/application/push_permission_requests.dart';
-import '../../notifications/data/system_notification_permission_service.dart';
+import '../../notifications/application/notification_permission_controller.dart';
 import '../data/reading_plan_reminder_repository.dart';
 import '../data/reading_plan_reminder_service.dart';
 import '../domain/reading_plan_reminder_settings.dart';
@@ -16,21 +16,6 @@ final readingPlanReminderProvider =
       ReadingPlanReminderSettings
     >(ReadingPlanReminderController.new);
 
-/// Whether the system blocks this App's notifications, as the reminder found
-/// when it last scheduled; false until then. A reminder that is on cannot
-/// arrive while they are blocked, so the card says so.
-final readingPlanReminderBlockedProvider =
-    NotifierProvider<ReadingPlanReminderBlocked, bool>(
-      ReadingPlanReminderBlocked.new,
-    );
-
-class ReadingPlanReminderBlocked extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void update({required bool blocked}) => state = blocked;
-}
-
 /// The daily reading plan reminder: keeps the saved switch and time, and
 /// schedules or cancels the device notification to match.
 ///
@@ -38,12 +23,12 @@ class ReadingPlanReminderBlocked extends Notifier<bool> {
 /// reported. A change the device cannot schedule keeps the saved choice, is
 /// reported, and is rethrown so the screen tells the member.
 ///
-/// Every schedule first checks that the system shows this App's
-/// notifications. While it does not, nothing is scheduled (iOS refuses it,
-/// Android would drop it) and [readingPlanReminderBlockedProvider] says so;
-/// the member's own choice is not a failure, so nothing is reported. The
-/// card offers [allowNotifications], and the next reschedule picks the
-/// reminder up once they are allowed.
+/// Every schedule first checks with [notificationPermissionProvider] that
+/// the system shows this App's notifications. While it does not, nothing is
+/// scheduled (iOS refuses it, Android would drop it) and the card says so
+/// from the same provider; the member's own choice is not a failure, so
+/// nothing is reported. Notifications allowed anywhere (the card, the Mine
+/// switch, the system settings) schedule a reminder that is on.
 ///
 /// Scheduling takes several platform calls and cancelling one, so the device
 /// calls run one at a time, in the order they were asked for, and each reads
@@ -61,6 +46,16 @@ class ReadingPlanReminderController
 
   @override
   ReadingPlanReminderSettings build() {
+    ref.listen<bool?>(
+      notificationPermissionProvider.select(
+        (permission) => permission.status?.allowsNotifications,
+      ),
+      (previous, next) {
+        if (previous == false && next == true) {
+          unawaited(rescheduleIfEnabled());
+        }
+      },
+    );
     return ref.watch(readingPlanReminderRepositoryProvider).readSettings();
   }
 
@@ -116,33 +111,6 @@ class ReadingPlanReminderController
     }
   }
 
-  /// Asks for notifications, for the card's "turn on" action: the system
-  /// prompt while it can still ask, otherwise the App's notification
-  /// settings, after which the return to the App reschedules. The ask counts
-  /// as the member's own, so the App's first start does not ask again.
-  Future<void> allowNotifications() async {
-    final errorReporter = ref.read(appErrorReporterProvider);
-    final permissions = ref.read(systemNotificationPermissionServiceProvider);
-    try {
-      await PushPermissionRequests(
-        permissions: permissions,
-        preferences: ref.read(sharedPreferencesProvider),
-      ).askNow();
-      if (!(await permissions.currentStatus()).allowsNotifications) {
-        await permissions.openSettings();
-        return;
-      }
-    } catch (error, stack) {
-      errorReporter.report(
-        error,
-        stack,
-        context: 'turning on notifications for the reading plan reminder',
-      );
-      rethrow;
-    }
-    await _syncSchedule();
-  }
-
   /// Makes the device match the settings as they are when this call's turn
   /// comes, not when it was asked for.
   Future<void> _syncSchedule() async {
@@ -175,14 +143,8 @@ class ReadingPlanReminderController
   }
 
   Future<void> _schedule(ReadingPlanReminderSettings settings) async {
-    final permissions = ref.read(systemNotificationPermissionServiceProvider);
-    final blocked =
-        permissions.isSupported &&
-        !(await permissions.currentStatus()).allowsNotifications;
-    ref
-        .read(readingPlanReminderBlockedProvider.notifier)
-        .update(blocked: blocked);
-    if (blocked) {
+    await ref.read(notificationPermissionProvider.notifier).current();
+    if (ref.read(notificationPermissionProvider).blocksNotifications) {
       return;
     }
     final scheduler = ref.read(readingPlanReminderSchedulerProvider);

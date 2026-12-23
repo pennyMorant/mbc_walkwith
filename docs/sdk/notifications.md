@@ -4,7 +4,9 @@ This document covers system notification permission, device token registration, 
 
 ## Mobile Files
 
-- Device permission controller: `apps/mobile/lib/features/notifications/application/push_notifications_controller.dart`
+- Notification permission owner: `apps/mobile/lib/features/notifications/application/notification_permission_controller.dart` (state in `notification_permission_state.dart`)
+- Notification permission switch (Mine settings and notification center): `apps/mobile/lib/features/notifications/presentation/widgets/notification_permission_switch.dart`
+- Push registration controller: `apps/mobile/lib/features/notifications/application/push_notifications_controller.dart`
 - Platform push service start and retry: `apps/mobile/lib/features/notifications/application/push_platform_starter.dart`
 - Device registration (backend registration and inbox owner, moved together): `apps/mobile/lib/features/notifications/application/push_device_registrar.dart`
 - Native system permission adapter: `apps/mobile/lib/features/notifications/data/system_notification_permission_service.dart`
@@ -66,7 +68,35 @@ This document covers system notification permission, device token registration, 
   `com.google.firebase.messaging.default_notification_icon` manifest
   meta-data) and the media notification (`AudioServiceConfig` in
   `main.dart`). `res/raw/keep.xml` keeps it in release builds.
-- The App requests notification permission once on first launch when native system notifications are supported.
+- `NotificationPermissionController` (`notificationPermissionProvider`) is
+  the one owner of the notification permission: status, reads, the ask, the
+  hand-off to the system settings and the asked-once flag
+  (`push_notification_permission_requested_once`). Push registration and the
+  reading plan reminder listen to it, so notifications allowed on any screen
+  (the Mine switch, the notification center, the reminder card) or in the
+  system settings register push and schedule a reminder that is on, without
+  waiting for a resume. Nothing else stores a permission or a "blocked" flag.
+- The system only reports allowed or not. The controller reports not allowed
+  as `notDetermined` until the App asked once and as `denied` after. Turning
+  notifications on (`allow`) shows the system prompt while it is
+  `notDetermined` and opens the App's notification settings once it is
+  `denied`; a refused prompt stands, so the App does not jump to the settings
+  right after it. Turning them off (`openSettings`) opens the settings, the
+  only place that can.
+- The App asks by itself once per install, on the first start that finds
+  notifications not allowed (`askOnFirstStart` from `WalkWithApp`). The ask
+  counts once the system answered, so a failed ask is tried on the next
+  start. Push starts the platform and registers, and the reminder schedules,
+  once that answer is in.
+- The permission changes only outside the App, so `WalkWithApp` reads it
+  once on each return to the foreground (`refresh`), then calls
+  `PushNotificationsController.syncOnResume` and reschedules the reminder;
+  everyone else uses that reading (`current`). A permission that changed
+  while the App was away also reaches the listeners, so that return can
+  register and schedule twice; both are idempotent.
+- Permission failures are reported with `reportUnlessExpected` and kept in
+  `NotificationPermissionState.lastError` until the next read or action
+  succeeds; `allow` and `openSettings` do not throw.
 - Device registration sends `platform`, `provider` and `permissionStatus` from
   the `PushDevicePlatform`, `PushDeviceProvider` and `PushPermissionStatus`
   enums (`push.ts`, `notifications/domain/push_device.dart`) through their
@@ -78,19 +108,26 @@ This document covers system notification permission, device token registration, 
   `memberSessionProvider`; auth screens do not call the sync themselves. The backend must treat it as the
   delivery-language preference for that installation, not as a member profile
   language. A registration no caller awaits (session change, locale change,
-  FCM token refresh) records its failure in `lastError`. Every start,
-  permission and registration failure in `lastError` is also reported with
+  FCM token refresh) records its failure in `lastError`. Every start and
+  registration failure in `lastError` is also reported with
   `reportUnlessExpected` (see `errors.md`), which skips a backend answer and
   a failed session restore its owner already reported.
 - `PushPlatformStarter` starts the platform push service when the App starts.
   A start that throws (the notification presenter, Firebase Messaging or the
   initial message lookup failing after Firebase initialized) keeps nothing
   subscribed and is not kept: the next resume, permission change, session or
-  locale change starts it again before registering. Its error stays in
+  locale change starts it again before registering; a session change before
+  the first start registers nothing, as that start's own registration
+  follows. Its error stays in
   `lastError` until a start succeeds; a resume does not clear it. Firebase not
   configured is not retried and keeps its setup error. A registration that has
   nothing to register (notifications not allowed) clears `lastError`.
-- The Mine preference Switch reflects system permission. If permission is missing it requests permission; if permission is already granted it opens the native app notification settings so the user can turn it off there.
+- The Mine settings and the notification center show the same
+  `NotificationPermissionSwitch`: on while notifications are allowed;
+  turning it on calls `allow` (the reminder card's action too), turning it
+  off calls `openSettings`. It shows a permission or push registration
+  failure as `notificationPermissionActionError` unless the backend sent a
+  message.
 - Guest push registration does not require a member session and may only be used
   for `public` audience push.
 - Member-linked push registration requires a member session and is the only path

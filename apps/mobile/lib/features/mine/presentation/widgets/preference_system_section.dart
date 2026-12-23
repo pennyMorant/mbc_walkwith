@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
-import '../../../notifications/application/push_notifications_controller.dart';
-import '../../../notifications/presentation/notification_error_message.dart';
 import '../../../study/domain/bible_translation.dart';
 
 class PreferenceLanguageControl extends StatelessWidget {
@@ -38,58 +36,6 @@ class PreferenceLanguageControl extends StatelessWidget {
       subtitle: Text(subtitle),
       trailing: const Icon(Icons.chevron_right),
       onTap: onOpenSettings,
-    );
-  }
-}
-
-class PreferenceNotificationPermissionControl extends StatelessWidget {
-  const PreferenceNotificationPermissionControl({
-    super.key,
-    required this.state,
-    required this.onPressed,
-  });
-
-  final PushNotificationsState state;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final enabled = state.permissionGranted;
-    final subtitle = !state.supported
-        ? l10n.notificationDeviceUnavailableBody
-        : enabled
-        ? l10n.notificationPermissionEnabledBody
-        : l10n.notificationPermissionDisabledBody;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
-          secondary: const Icon(Icons.notifications_active_outlined),
-          title: Text(l10n.notificationPermissionTitle),
-          subtitle: Text(subtitle),
-          value: enabled,
-          onChanged: state.supported && !state.isLoading
-              ? (_) => onPressed()
-              : null,
-        ),
-        if (state.lastError case final error?)
-          Padding(
-            padding: const EdgeInsets.only(left: 56, right: 16, bottom: 8),
-            child: Text(
-              notificationErrorMessage(
-                error,
-                fallback: l10n.notificationPermissionActionError,
-              ),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.error,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-      ],
     );
   }
 }
