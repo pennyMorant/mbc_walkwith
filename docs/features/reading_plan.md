@@ -213,6 +213,14 @@ Admin controller 在提交计划、日程或个人分配前冻结目标 `planId`
   application 层，直到“我的 > 读经计划”页面展示后清除，不会展示给其他账户，
   账户仍在加载时也不展示。无响应、408、429、5xx、标记 retryable、认证失效和
   `reading_plan_user_required` 只是暂时失败，打卡保留在队列。
+- 记录最后一天会把 assignment 变成 `completed`，之后对它的任何进度写入都是
+  `409 reading_plan_progress_closed`（evidence 带 `assignmentStatus`）。完成的
+  assignment 每一天都已完成，所以“标记完成”的打卡收到这个 409 且
+  `assignmentStatus` 为 `completed` 时，App 当作后端已有这一天：移出队列、刷新
+  assignment，不提示；当场完成时按完成处理。重发来自响应在后端保存后丢失，或
+  两次发送重叠。暂停、放弃的 assignment 和未发布的计划仍是最终拒绝。
+- 同一账户同时只运行一次队列发送：回到前台和打开“我的 > 读经计划”同时触发
+  时，后来的调用加入正在进行的那一次，不重复发送。
 - 会员 token 失效后，队列里该会员的打卡收到 `401`（后端不再按访客执行写入，
   所以不会变成访客的 `404` 而被当作最终拒绝丢弃）：App 让会员退出登录，打卡
   留在该会员账户的队列里，访客身份不会发送它；会员重新登录后再同步。

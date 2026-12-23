@@ -1126,7 +1126,11 @@ After the first assignment, days, duration, visibility, and locale are locked;
 attempted changes return `409 reading_plan_structure_locked`. Day progress is
 accepted only while the plan is published and the assignment is not paused,
 completed, or abandoned; otherwise it returns
-`409 reading_plan_progress_closed`.
+`409 reading_plan_progress_closed`, whose `evidence` carries `planId`,
+`assignmentId`, `planStatus`, and `assignmentStatus`. Recording the last day
+completes the assignment, so a repeated send of that day gets this error with
+`assignmentStatus: "completed"`; the App treats a completed day as already
+recorded in that case.
 Admin member assignments require an existing member id; a missing target
 returns `404 reading_plan_assignment_user_not_found`. Assignment creation is
 idempotent by `(planId, userType, userId)` and concurrent duplicate requests

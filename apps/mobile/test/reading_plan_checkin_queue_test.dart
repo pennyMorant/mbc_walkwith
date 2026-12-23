@@ -304,6 +304,59 @@ void main() {
     }
   });
 
+  group('isReadingPlanCheckinAlreadyRecorded', () {
+    ApiError progressClosed(String assignmentStatus) => ApiError(
+      message: 'Reading plan progress is not open for updates.',
+      statusCode: 409,
+      category: 'state_conflict',
+      code: 'reading_plan_progress_closed',
+      retryable: false,
+      evidence: {
+        'planStatus': 'published',
+        'assignmentStatus': assignmentStatus,
+      },
+    );
+    const completed = ReadingPlanDayProgressStatus.completed;
+
+    test('a completed day sent to a completed assignment', () {
+      expect(
+        isReadingPlanCheckinAlreadyRecorded(
+          progressClosed('completed'),
+          completed,
+        ),
+        isTrue,
+      );
+    });
+
+    final notRecorded = <String, (Object, ReadingPlanDayProgressStatus)>{
+      'a paused assignment': (progressClosed('paused'), completed),
+      'an abandoned assignment': (progressClosed('abandoned'), completed),
+      'a day marked missed': (
+        progressClosed('completed'),
+        ReadingPlanDayProgressStatus.missed,
+      ),
+      'a conflict without the assignment status': (
+        _apiError(409, 'state_conflict', code: 'reading_plan_progress_closed'),
+        completed,
+      ),
+      'another conflict': (
+        _apiError(
+          409,
+          'state_conflict',
+          code: 'reading_plan_transition_invalid',
+        ),
+        completed,
+      ),
+      'not an ApiError': (Exception('offline'), completed),
+    };
+    for (final entry in notRecorded.entries) {
+      test('not for ${entry.key}', () {
+        final (error, status) = entry.value;
+        expect(isReadingPlanCheckinAlreadyRecorded(error, status), isFalse);
+      });
+    }
+  });
+
   test(
     'ReadingPlanSessionContext navigates multi-reference day accurately',
     () {

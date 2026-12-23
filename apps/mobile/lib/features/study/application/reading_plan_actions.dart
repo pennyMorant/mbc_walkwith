@@ -23,9 +23,12 @@ enum ReadingPlanDayCheckin {
 /// refreshes the assignment lists shown in Study and Mine, whichever screen
 /// started it and whether or not that screen is still open.
 class ReadingPlanActions {
-  const ReadingPlanActions(this._ref);
+  ReadingPlanActions(this._ref);
 
   final Ref _ref;
+
+  /// The queue flush running for each account, which later calls join.
+  final _flushes = <String, Future<ReadingPlanCheckinFlushResult>>{};
 
   ReadingPlanRepository get _repository =>
       _ref.read(readingPlanRepositoryProvider);
@@ -51,7 +54,8 @@ class ReadingPlanActions {
   /// Marks a day completed. When the request cannot be sent, the check-in is
   /// queued for this account and sent by [flushPendingCheckins] later. When
   /// the server rejects it for good, nothing is queued: the plans are
-  /// refreshed to the server's state and the error is rethrown.
+  /// refreshed to the server's state and the error is rethrown. A day the
+  /// server already has ([isReadingPlanCheckinAlreadyRecorded]) is completed.
   Future<ReadingPlanDayCheckin> completeDay({
     required String assignmentId,
     required String dayId,
@@ -66,21 +70,26 @@ class ReadingPlanActions {
         identity: await _identity(),
       );
     } catch (error) {
-      if (isFinalReadingPlanCheckinRejection(error)) {
-        await queue.remove(
+      if (!isReadingPlanCheckinAlreadyRecorded(
+        error,
+        ReadingPlanDayProgressStatus.completed,
+      )) {
+        if (isFinalReadingPlanCheckinRejection(error)) {
+          await queue.remove(
+            accountKey: accountKey,
+            assignmentId: assignmentId,
+            dayId: dayId,
+          );
+          refreshAssignments();
+          rethrow;
+        }
+        await queue.enqueue(
           accountKey: accountKey,
           assignmentId: assignmentId,
           dayId: dayId,
         );
-        refreshAssignments();
-        rethrow;
+        return ReadingPlanDayCheckin.queued;
       }
-      await queue.enqueue(
-        accountKey: accountKey,
-        assignmentId: assignmentId,
-        dayId: dayId,
-      );
-      return ReadingPlanDayCheckin.queued;
     }
     await queue.remove(
       accountKey: accountKey,
@@ -94,12 +103,30 @@ class ReadingPlanActions {
   /// Sends the current account's queued check-ins. Other accounts'
   /// check-ins wait until they sign in.
   ///
+  /// One flush runs per account at a time: a call while one is running (the
+  /// App returning to the foreground as the reading plans page opens) joins
+  /// it rather than sending the same check-ins again.
+  ///
   /// Check-ins the server rejected for good leave the queue: the plans are
   /// refreshed so those days show the server's state, and the account gets a
   /// one-time notice ([readingPlanCheckinRejectionNoticeProvider]).
   Future<ReadingPlanCheckinFlushResult> flushPendingCheckins() async {
+    // The account and the credentials its check-ins are sent with come from
+    // the same identity.
+    final identity = await _ref.read(currentIdentityProvider.future);
+    final accountKey = identity.accountKey;
+    return _flushes[accountKey] ??= _flush(accountKey, _planIdentity(identity))
+        .whenComplete(() {
+          // A block body: returning the removed future would wait on itself.
+          _flushes.remove(accountKey);
+        });
+  }
+
+  Future<ReadingPlanCheckinFlushResult> _flush(
+    String accountKey,
+    ReadingPlanIdentity identity,
+  ) async {
     final queue = _ref.read(readingPlanCheckinQueueProvider);
-    final accountKey = await _accountKey();
     if (!queue.pendingEntries().any(
       (entry) => entry.accountKey == accountKey,
     )) {
@@ -108,7 +135,7 @@ class ReadingPlanActions {
     final result = await queue.flush(
       accountKey: accountKey,
       repository: _repository,
-      identity: await _identity(),
+      identity: identity,
     );
     if (result.rejected.isNotEmpty) {
       _ref
@@ -157,7 +184,10 @@ class ReadingPlanActions {
   Future<String> _accountKey() => _ref.read(localAccountKeyProvider.future);
 
   Future<ReadingPlanIdentity> _identity() async {
-    final identity = await _ref.read(currentIdentityProvider.future);
+    return _planIdentity(await _ref.read(currentIdentityProvider.future));
+  }
+
+  ReadingPlanIdentity _planIdentity(CurrentIdentity identity) {
     return ReadingPlanIdentity(
       session: identity.session,
       externalUserId: identity.externalUserId,

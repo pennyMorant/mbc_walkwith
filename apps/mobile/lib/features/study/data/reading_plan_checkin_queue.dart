@@ -7,7 +7,10 @@ import '../../../core/api/api_error.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
 import '../domain/reading_plan.dart';
 import 'dto/reading_plan_assignment_dto.dart';
+import 'reading_plan_checkin_outcome.dart';
 import 'reading_plan_repository_contract.dart';
+
+export 'reading_plan_checkin_outcome.dart';
 
 /// A day check-in that could not be sent yet. It belongs to the account that
 /// made it and is only ever sent with that account's identity.
@@ -144,7 +147,8 @@ class ReadingPlanCheckinQueue {
 
   /// Sends [accountKey]'s queued check-ins with that account's [identity].
   /// Other accounts' entries stay queued. An entry leaves the queue when the
-  /// server accepts it or rejects it for good
+  /// server accepts it, already has it
+  /// ([isReadingPlanCheckinAlreadyRecorded]) or rejects it for good
   /// ([isFinalReadingPlanCheckinRejection]); any other failure keeps it for
   /// the next attempt.
   Future<ReadingPlanCheckinFlushResult> flush({
@@ -167,10 +171,14 @@ class ReadingPlanCheckinQueue {
           identity: identity,
         );
         sentKeys.add(entry.key);
-      } catch (error) {
-        if (isFinalReadingPlanCheckinRejection(error)) {
+      } on ApiError catch (error) {
+        if (isReadingPlanCheckinAlreadyRecorded(error, entry.status)) {
+          sentKeys.add(entry.key);
+        } else if (isFinalReadingPlanCheckinRejection(error)) {
           rejected.add(entry);
         }
+        // Any other answer, or none, may pass later and stays queued.
+      } catch (_) {
         // Anything else stays queued.
       }
     }
@@ -218,51 +226,6 @@ PendingReadingPlanCheckin? _readEntry(Map<String, Object?> json) {
   } on FormatException {
     return null;
   }
-}
-
-/// What one [ReadingPlanCheckinQueue.flush] did with an account's check-ins.
-class ReadingPlanCheckinFlushResult {
-  const ReadingPlanCheckinFlushResult({
-    this.sentCount = 0,
-    this.rejected = const <PendingReadingPlanCheckin>[],
-  });
-
-  /// Check-ins the server accepted.
-  final int sentCount;
-
-  /// Check-ins the server rejected for good. They have left the queue, so
-  /// their days show the server's state again.
-  final List<PendingReadingPlanCheckin> rejected;
-}
-
-/// Whether the server rejected a reading plan check-in for good, so sending
-/// it again cannot succeed: the assignment, plan or day is gone (not found),
-/// the request is invalid, this identity may not use the plan, or the plan or
-/// assignment no longer takes progress (state conflict: paused, completed,
-/// abandoned or archived).
-///
-/// Everything else may pass on a later attempt and keeps the check-in queued:
-/// no response, 408, 429, 5xx, errors the server marks retryable, an expired
-/// sign-in, a request that reached the server without an identity, and
-/// errors that are not an [ApiError].
-bool isFinalReadingPlanCheckinRejection(Object error) {
-  if (error is! ApiError) {
-    return false;
-  }
-  final statusCode = error.statusCode;
-  if (statusCode == null ||
-      statusCode == 408 ||
-      statusCode == 429 ||
-      statusCode >= 500 ||
-      (error.retryable ?? false) ||
-      error.isAuthenticationRequired ||
-      error.hasCode(const {'reading_plan_user_required'})) {
-    return false;
-  }
-  return error.isNotFound ||
-      error.isValidationFailure ||
-      error.isPermissionDenied ||
-      error.isStateConflict;
 }
 
 final readingPlanCheckinQueueProvider = Provider<ReadingPlanCheckinQueue>(

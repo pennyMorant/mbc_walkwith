@@ -14,8 +14,13 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
 - Reading plan actions (start, status, day check-in with offline queue, queue
   flush, history paging):
   `apps/mobile/lib/features/study/application/reading_plan_actions.dart`
-- Reading plan check-in queue and its final-rejection rule:
-  `apps/mobile/lib/features/study/data/reading_plan_checkin_queue.dart`
+- Reading plan check-in queue:
+  `apps/mobile/lib/features/study/data/reading_plan_checkin_queue.dart`; its
+  final-rejection and already-recorded rules (a completed assignment has the
+  day) in
+  `apps/mobile/lib/features/study/data/reading_plan_checkin_outcome.dart`.
+  `ReadingPlanActions.flushPendingCheckins` runs one flush per account at a
+  time; a call while it runs joins it.
 - Queued check-in sending at App start, account change and foreground:
   `apps/mobile/lib/features/study/application/reading_plan_checkin_sync.dart`
 - Rejected check-in notice (per account, shown once by the reading plans page):
