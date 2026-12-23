@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { GivingService } from "../src/modules/giving/giving.service.js";
 import { InMemoryGivingRepository } from "../src/modules/giving/in-memory-giving.repository.js";
 import { createStripeGivingProvider } from "../src/modules/giving/stripe-giving.provider.js";
+import { AnonymousWriteRateLimiter } from "../src/shared/http/anonymous-write-rate-limiter.js";
 import { externalUserIdFromRequest } from "../src/shared/http/external-user-id.js";
 import { BoundedFixedWindowRateLimiter } from "../src/shared/http/rate-limiter.js";
 import { buildTestApp, login, testConfig } from "./route_test_harness.js";
@@ -87,6 +88,105 @@ describe("P0 underlying architecture hardening", () => {
     } finally {
       await harness.close();
     }
+  });
+
+  it("resets the account counter after a successful admin login", async () => {
+    const harness = await buildTestApp({
+      adminAuthRateLimitWindowMs: 60_000,
+      adminAuthRateLimitPerIp: 20,
+      adminAuthRateLimitPerAccount: 2
+    });
+    const { app } = harness;
+    const attempt = (password: string) =>
+      app.inject({
+        method: "POST",
+        url: "/v1/admin/auth/login",
+        payload: { email: testConfig.devAdminEmail, password }
+      });
+
+    try {
+      const failed = await attempt("wrong-secret-password-1");
+      expect(failed.statusCode).toBe(401);
+      expect(failed.headers["x-ratelimit-remaining"]).toBe("1");
+
+      const succeeded = await attempt(testConfig.devAdminPassword);
+      expect(succeeded.statusCode).toBe(200);
+
+      expect((await attempt("wrong-secret-password-2")).statusCode).toBe(401);
+      expect((await attempt("wrong-secret-password-3")).statusCode).toBe(401);
+      expect((await attempt("wrong-secret-password-4")).statusCode).toBe(429);
+    } finally {
+      await harness.close();
+    }
+  });
+
+  it("limits admin refresh by its own IP ceiling without consuming login attempts", async () => {
+    const harness = await buildTestApp({
+      adminAuthRateLimitWindowMs: 60_000,
+      adminAuthRateLimitPerIp: 1,
+      adminAuthRefreshRateLimitPerIp: 3,
+      adminAuthRateLimitPerAccount: 10
+    });
+    const { app } = harness;
+    const refresh = () =>
+      app.inject({ method: "POST", url: "/v1/admin/auth/refresh", payload: {} });
+
+    try {
+      for (let i = 0; i < 3; i += 1) {
+        expect((await refresh()).statusCode).not.toBe(429);
+      }
+      const limited = await refresh();
+      expect(limited.statusCode).toBe(429);
+      expect(limited.json().error).toMatchObject({
+        code: "admin_auth_rate_limit_exceeded",
+        category: "rate_limited"
+      });
+
+      await login(app);
+    } finally {
+      await harness.close();
+    }
+  });
+
+  it("lets many identified guests share one IP up to the shared ceiling", () => {
+    const limiter = new AnonymousWriteRateLimiter({
+      windowMs: 60_000,
+      limit: 2,
+      ipLimit: 5
+    });
+    const nowMs = 1_000;
+    const ip = "203.0.113.10";
+
+    for (let guest = 0; guest < 5; guest += 1) {
+      const result = limiter.check(
+        "sermon_progress",
+        ip,
+        `ext_shared_wifi_guest_${guest}`,
+        nowMs
+      );
+      expect(result.decision.allowed).toBe(true);
+    }
+    expect(
+      limiter.check("sermon_progress", ip, "ext_shared_wifi_guest_5", nowMs)
+    ).toMatchObject({ decision: { allowed: false }, dimension: "ip" });
+
+    const perGuest = new AnonymousWriteRateLimiter({
+      windowMs: 60_000,
+      limit: 2,
+      ipLimit: 100
+    });
+    perGuest.check("newcomer", ip, "ext_single_guest_01", nowMs);
+    perGuest.check("newcomer", ip, "ext_single_guest_01", nowMs);
+    expect(
+      perGuest.check("newcomer", ip, "ext_single_guest_01", nowMs)
+    ).toMatchObject({ decision: { allowed: false }, dimension: "external_user" });
+
+    perGuest.check("newcomer", ip, null, nowMs);
+    perGuest.check("newcomer", ip, null, nowMs);
+    expect(perGuest.check("newcomer", ip, null, nowMs)).toMatchObject({
+      decision: { allowed: false },
+      dimension: "ip"
+    });
   });
 
   it("serializes concurrent Stripe webhook replays and rolls back on mid-transaction failure", async () => {

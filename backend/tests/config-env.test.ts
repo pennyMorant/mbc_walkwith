@@ -28,6 +28,18 @@ const originalAiEnv = {
 const originalNotificationEnv = {
   FIREBASE_SERVICE_ACCOUNT_JSON: process.env.FIREBASE_SERVICE_ACCOUNT_JSON,
   FCM_SERVICE_ACCOUNT_JSON: process.env.FCM_SERVICE_ACCOUNT_JSON,
+  ADMIN_AUTH_RATE_LIMIT_WINDOW_MS: process.env.ADMIN_AUTH_RATE_LIMIT_WINDOW_MS,
+  ADMIN_AUTH_RATE_LIMIT_PER_IP: process.env.ADMIN_AUTH_RATE_LIMIT_PER_IP,
+  ADMIN_AUTH_REFRESH_RATE_LIMIT_PER_IP:
+    process.env.ADMIN_AUTH_REFRESH_RATE_LIMIT_PER_IP,
+  ADMIN_AUTH_RATE_LIMIT_PER_ACCOUNT:
+    process.env.ADMIN_AUTH_RATE_LIMIT_PER_ACCOUNT,
+  ANONYMOUS_WRITE_RATE_LIMIT_WINDOW_MS:
+    process.env.ANONYMOUS_WRITE_RATE_LIMIT_WINDOW_MS,
+  ANONYMOUS_WRITE_RATE_LIMIT_PER_WINDOW:
+    process.env.ANONYMOUS_WRITE_RATE_LIMIT_PER_WINDOW,
+  ANONYMOUS_WRITE_RATE_LIMIT_PER_IP:
+    process.env.ANONYMOUS_WRITE_RATE_LIMIT_PER_IP,
   MEMBER_AUTH_RATE_LIMIT_WINDOW_MS:
     process.env.MEMBER_AUTH_RATE_LIMIT_WINDOW_MS,
   MEMBER_AUTH_RATE_LIMIT_PER_WINDOW:
@@ -207,6 +219,34 @@ describe("loadConfig", () => {
     expect(loadConfig()).toMatchObject({
       memberAuthRateLimitWindowMs: 45000,
       memberAuthRateLimitPerWindow: 7
+    });
+  });
+
+  it("defaults and parses admin auth and anonymous write rate limits", () => {
+    delete process.env.ADMIN_AUTH_RATE_LIMIT_WINDOW_MS;
+    delete process.env.ADMIN_AUTH_RATE_LIMIT_PER_IP;
+    delete process.env.ADMIN_AUTH_REFRESH_RATE_LIMIT_PER_IP;
+    delete process.env.ADMIN_AUTH_RATE_LIMIT_PER_ACCOUNT;
+    delete process.env.ANONYMOUS_WRITE_RATE_LIMIT_WINDOW_MS;
+    delete process.env.ANONYMOUS_WRITE_RATE_LIMIT_PER_WINDOW;
+    delete process.env.ANONYMOUS_WRITE_RATE_LIMIT_PER_IP;
+
+    expect(loadConfig()).toMatchObject({
+      adminAuthRateLimitWindowMs: 900000,
+      adminAuthRateLimitPerIp: 20,
+      adminAuthRefreshRateLimitPerIp: 120,
+      adminAuthRateLimitPerAccount: 10,
+      anonymousWriteRateLimitWindowMs: 60000,
+      anonymousWriteRateLimitPerWindow: 20,
+      anonymousWriteRateLimitPerIp: 120
+    });
+
+    process.env.ADMIN_AUTH_REFRESH_RATE_LIMIT_PER_IP = "240";
+    process.env.ANONYMOUS_WRITE_RATE_LIMIT_PER_IP = "60";
+
+    expect(loadConfig()).toMatchObject({
+      adminAuthRefreshRateLimitPerIp: 240,
+      anonymousWriteRateLimitPerIp: 60
     });
   });
 

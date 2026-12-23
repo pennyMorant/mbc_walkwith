@@ -55,6 +55,10 @@ export class ApiRequestError extends Error {
     return this.category === "state_conflict" || this.statusCode === 409;
   }
 
+  get isRateLimited() {
+    return this.category === "rate_limited" || this.statusCode === 429;
+  }
+
   get isConfigurationMissing() {
     return this.category === "configuration_missing";
   }

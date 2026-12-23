@@ -16,6 +16,7 @@ import { adminRefreshTokenRequired } from "./admin-auth-errors.js";
 import { requireAdmin } from "./admin-auth.middleware.js";
 import {
   enforceAdminAuthRateLimit,
+  mostRestrictiveAdminAuthCheck,
   type AdminAuthRateLimiter
 } from "./admin_auth_rate_limiter.js";
 
@@ -51,12 +52,16 @@ export async function registerAdminAuthRoutes(
         ipAddress: context.ipAddress,
         retryAfterSeconds: accountCheck.decision.retryAfterSeconds
       });
-      enforceAdminAuthRateLimit(reply, accountCheck, "login");
     }
-    enforceAdminAuthRateLimit(reply, accountCheck, "login");
+    enforceAdminAuthRateLimit(
+      reply,
+      mostRestrictiveAdminAuthCheck(ipCheck, accountCheck),
+      "login"
+    );
 
     try {
       const session = await authService.login(body, context);
+      rateLimiter.resetAccount("login", body.email);
       setRefreshCookie(reply, session.refreshToken, authService.isProduction);
       return ok(session);
     } catch (error) {

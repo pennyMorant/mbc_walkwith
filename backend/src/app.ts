@@ -183,6 +183,7 @@ export async function buildApp(config: AppConfig) {
   const adminAuthRateLimiter = new AdminAuthRateLimiter({
     windowMs: config.adminAuthRateLimitWindowMs ?? 900_000,
     ipLimit: config.adminAuthRateLimitPerIp ?? 20,
+    refreshIpLimit: config.adminAuthRefreshRateLimitPerIp ?? 120,
     accountLimit: config.adminAuthRateLimitPerAccount ?? 10
   });
   const auditRepository = db
@@ -399,7 +400,8 @@ export async function buildApp(config: AppConfig) {
   });
   const anonymousWriteRateLimiter = new AnonymousWriteRateLimiter({
     windowMs: config.anonymousWriteRateLimitWindowMs ?? 60_000,
-    limit: config.anonymousWriteRateLimitPerWindow ?? 20
+    limit: config.anonymousWriteRateLimitPerWindow ?? 20,
+    ipLimit: config.anonymousWriteRateLimitPerIp ?? 120
   });
   const pushRepository = db
     ? new PostgresPushRepository(db)

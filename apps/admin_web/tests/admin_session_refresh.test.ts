@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
-import { createSingleFlightSessionRefresh } from "../src/core/auth/admin_session_refresh";
+import {
+  adminRefreshFailureDisposition,
+  createSingleFlightSessionRefresh
+} from "../src/core/auth/admin_session_refresh";
 
 describe("admin session refresh", () => {
   test("shares one rotating refresh request across concurrent callers", async () => {
@@ -48,6 +51,20 @@ describe("admin session refresh", () => {
     await expect(refresh()).rejects.toThrow("temporary refresh failure");
     expect(await refresh()).toBe("recovered-access-token");
     expect(calls).toBe(2);
+  });
+});
+
+describe("admin session refresh failure disposition", () => {
+  test("clears the session only when the refresh session is rejected", () => {
+    expect(adminRefreshFailureDisposition(400)).toBe("clear_session");
+    expect(adminRefreshFailureDisposition(401)).toBe("clear_session");
+    expect(adminRefreshFailureDisposition(403)).toBe("clear_session");
+  });
+
+  test("keeps the session for rate limits and temporary server failures", () => {
+    expect(adminRefreshFailureDisposition(429)).toBe("keep_session");
+    expect(adminRefreshFailureDisposition(500)).toBe("keep_session");
+    expect(adminRefreshFailureDisposition(503)).toBe("keep_session");
   });
 });
 

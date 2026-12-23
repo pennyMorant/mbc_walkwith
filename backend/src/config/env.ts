@@ -31,11 +31,13 @@ export type AppConfig = {
   firebaseServiceAccountJson: string | undefined;
   adminAuthRateLimitWindowMs: number;
   adminAuthRateLimitPerIp: number;
+  adminAuthRefreshRateLimitPerIp: number;
   adminAuthRateLimitPerAccount: number;
   memberAuthRateLimitWindowMs: number;
   memberAuthRateLimitPerWindow: number;
   anonymousWriteRateLimitWindowMs: number;
   anonymousWriteRateLimitPerWindow: number;
+  anonymousWriteRateLimitPerIp: number;
   fcmHttpTimeoutMs: number;
   notificationRetrySchedulerEnabled: boolean;
   notificationRetrySchedulerIntervalMs: number;
@@ -134,6 +136,10 @@ export function loadConfig(): AppConfig {
       "ADMIN_AUTH_RATE_LIMIT_PER_IP",
       20
     ),
+    adminAuthRefreshRateLimitPerIp: numberFromEnv(
+      "ADMIN_AUTH_REFRESH_RATE_LIMIT_PER_IP",
+      120
+    ),
     adminAuthRateLimitPerAccount: numberFromEnv(
       "ADMIN_AUTH_RATE_LIMIT_PER_ACCOUNT",
       10
@@ -153,6 +159,10 @@ export function loadConfig(): AppConfig {
     anonymousWriteRateLimitPerWindow: numberFromEnv(
       "ANONYMOUS_WRITE_RATE_LIMIT_PER_WINDOW",
       20
+    ),
+    anonymousWriteRateLimitPerIp: numberFromEnv(
+      "ANONYMOUS_WRITE_RATE_LIMIT_PER_IP",
+      120
     ),
     fcmHttpTimeoutMs: numberFromEnv("FCM_HTTP_TIMEOUT_MS", 10000),
     notificationRetrySchedulerEnabled: boolFromEnv(

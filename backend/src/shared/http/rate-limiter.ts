@@ -56,6 +56,10 @@ export class BoundedFixedWindowRateLimiter {
     };
   }
 
+  reset(key: string) {
+    this.buckets.delete(key);
+  }
+
   bucketCountForTest(): number {
     return this.buckets.size;
   }

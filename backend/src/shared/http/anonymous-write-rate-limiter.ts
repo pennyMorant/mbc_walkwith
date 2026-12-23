@@ -17,18 +17,33 @@ export type AnonymousWriteScope =
 
 export type AnonymousWriteRateLimiterOptions = {
   windowMs: number;
+  /** Per App installation (`x-external-user-id`), and per IP without one. */
   limit: number;
+  /**
+   * Shared ceiling for identified installations behind one IP. Church Wi-Fi
+   * and carrier NAT put many guests on one address, so this must stay well
+   * above `limit`.
+   */
+  ipLimit: number;
   maxBuckets?: number;
 };
 
+export type AnonymousWriteDimension = "ip" | "external_user";
+
 export class AnonymousWriteRateLimiter {
-  private readonly ipLimiter: BoundedFixedWindowRateLimiter;
+  private readonly unidentifiedIpLimiter: BoundedFixedWindowRateLimiter;
+  private readonly sharedIpLimiter: BoundedFixedWindowRateLimiter;
   private readonly identityLimiter: BoundedFixedWindowRateLimiter;
 
   constructor(options: AnonymousWriteRateLimiterOptions) {
-    this.ipLimiter = new BoundedFixedWindowRateLimiter({
+    this.unidentifiedIpLimiter = new BoundedFixedWindowRateLimiter({
       windowMs: options.windowMs,
       limit: options.limit,
+      maxBuckets: options.maxBuckets
+    });
+    this.sharedIpLimiter = new BoundedFixedWindowRateLimiter({
+      windowMs: options.windowMs,
+      limit: options.ipLimit,
       maxBuckets: options.maxBuckets
     });
     this.identityLimiter = new BoundedFixedWindowRateLimiter({
@@ -43,10 +58,12 @@ export class AnonymousWriteRateLimiter {
     ipAddress: string,
     externalUserId: string | null,
     nowMs = Date.now()
-  ): { decision: RateLimitDecision; dimension: "ip" | "external_user" } {
-    const ipDecision = this.ipLimiter.check(`${scope}:ip:${ipAddress}`, nowMs);
-    if (!ipDecision.allowed || !externalUserId) {
-      return { decision: ipDecision, dimension: "ip" };
+  ): { decision: RateLimitDecision; dimension: AnonymousWriteDimension } {
+    if (!externalUserId) {
+      return {
+        decision: this.unidentifiedIpLimiter.check(`${scope}:ip:${ipAddress}`, nowMs),
+        dimension: "ip"
+      };
     }
     const idDecision = this.identityLimiter.check(
       `${scope}:ext:${externalUserId}`,
@@ -55,7 +72,14 @@ export class AnonymousWriteRateLimiter {
     if (!idDecision.allowed) {
       return { decision: idDecision, dimension: "external_user" };
     }
-    return idDecision.remaining < ipDecision.remaining
+    const ipDecision = this.sharedIpLimiter.check(
+      `${scope}:shared-ip:${ipAddress}`,
+      nowMs
+    );
+    if (!ipDecision.allowed) {
+      return { decision: ipDecision, dimension: "ip" };
+    }
+    return idDecision.remaining <= ipDecision.remaining
       ? { decision: idDecision, dimension: "external_user" }
       : { decision: ipDecision, dimension: "ip" };
   }
