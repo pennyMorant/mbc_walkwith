@@ -334,7 +334,9 @@ Bible content pack rule:
 - `packages/bible_content/tools/build_packs.py` compiles normalized sources into
   read-only SQLite content packs: `apps/mobile/assets/bible_packs/<packId>.db.gz`
   plus `manifest.json` (pack id, locale, scope, text direction, capabilities,
-  SHA-256, and source URL). Do not hand-edit packs; rebuild them.
+  SHA-256, and source URL). Do not hand-edit packs; rebuild them. The App reads
+  only what it needs to list, install and open a pack; it does not check the
+  SHA-256, because the packs ship inside the App bundle.
 - `ContentPackManager` (`apps/mobile/lib/core/content_packs/`) installs a pack on
   first use by decompressing the bundled asset into the application support
   directory, then opens it read-only through a small connection pool. Packs are

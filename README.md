@@ -66,7 +66,8 @@ commit a private server address into App configuration.
 
 Release and profile builds have no fallback. They require an https
 `API_BASE_URL`; without one, or with an http URL, the App stops at startup with
-an `AppConfigException`:
+an `AppConfigException`. They also stop with it when built with
+`USE_MOCK_REMOTE_DATA=true`, so a release can never ship mock data:
 
 ```sh
 flutter build appbundle --release --dart-define=API_BASE_URL=https://<api-host>/v1

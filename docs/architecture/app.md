@@ -264,11 +264,13 @@ UI 文案应该来自结构化错误，而不是随手拼字符串。错误需�
 
 启动配置与错误上报：
 
-- `main.dart` 先用 `AppConfig.fromEnvironment()`（规则在纯函数 `AppConfig.resolve`）解析 `--dart-define`，再 override `appConfigProvider`。debug 构建缺省 `API_BASE_URL` 时用 `http://localhost:3020/v1`；release 和 profile 构建必须传 https 的 `API_BASE_URL`，否则启动即抛出 `AppConfigException`。
+- `main.dart` 先用 `AppConfig.fromEnvironment()`（规则在纯函数 `AppConfig.resolve`）解析 `--dart-define`，再 override `appConfigProvider`。debug 构建缺省 `API_BASE_URL` 时用 `http://localhost:3020/v1`；release 和 profile 构建必须传 https 的 `API_BASE_URL`，否则启动即抛出 `AppConfigException`。`USE_MOCK_REMOTE_DATA=true` 只在 debug 构建生效，release 和 profile 构建带上它同样启动即抛出 `AppConfigException`。
 - 会员调试绕过 `DEBUG_MEMBER_AUTH_BYPASS` 默认关闭，只在 debug 构建显式传 `true` 时生效；不传时 debug 构建同样以访客身份启动，可以直接验证访客链路。
 - `core/diagnostics/`：`installAppErrorHandlers` 把 `FlutterError.onError` 和 `PlatformDispatcher.onError` 接到 `AppErrorReporter`（`appErrorReporterProvider`，`main.dart` 注入同一个实例），原有 handler 和控制台输出保留。默认 `LocalAppErrorReporter` 在内存保留最近 20 条报告，debug 构建同时 `debugPrint`；还没有接入第三方崩溃平台。
 - 捕获后无法就地处理的错误交给 `AppErrorReporter`，不要 `catch (_)` 静默吞掉。报告文本经过 `describeErrorForReport`/`redactForReport`，去掉邮箱、令牌、密钥、URL 查询串和 JSON/map 内容，不含会员个人资料。
-- 内置圣经内容包 manifest 缺失或损坏时，`ContentPackManager` 上报一次，之后的查询都抛出说明原因的 `ContentPackException`，不再吞掉原因、只剩“没有可用译本”。
+- 每个 `catch` 属于三类之一（细则见 `docs/sdk/errors.md`）：预期且已处理的，捕获最窄的类型并在注释里写明理由；意外但可恢复的，保留回退并上报，repository/service 通过构造函数拿到 reporter，application 代码在第一个 `await` 前读取 `appErrorReporterProvider`；属于缺陷的，让错误进入功能已有的错误界面。
+- 对任何失败都显示同一条提示的界面，用 `reportUnlessExpected`（`core/diagnostics/unexpected_error_reporting.dart`）上报意外错误：`ApiError` 和 `MemberSignInRequired` 已经由界面说明，不上报。上报的 `context` 只写操作名，不写邮箱、姓名、令牌或笔记内容。
+- 内置圣经内容包 manifest 缺失或损坏时，`ContentPackManager` 上报一次，之后的查询都抛出说明原因的 `ContentPackException`，不再吞掉原因、只剩“没有可用译本”。App 只读取 manifest 里的包 id、种类、版本、名称和缩写、语言、文字方向、范围、`referenceOnly` 能力、内置资源路径和下载地址；manifest 里的 SHA-256 等字段由打包工具写入，App 不校验。
 
 ## 10. App Verification
 

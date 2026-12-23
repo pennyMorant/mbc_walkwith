@@ -80,7 +80,9 @@ The mobile command uses `--dart-define-from-file=private/local/mobile.json`.
 Set `DEBUG_MEMBER_AUTH_BYPASS` there to `true` to sign in as the debug member,
 or `false` to start as a guest; the App honors it only in debug builds. The
 example's `http://` API address works only in debug builds, because release and
-profile builds require an https `API_BASE_URL`.
+profile builds require an https `API_BASE_URL`. `USE_MOCK_REMOTE_DATA=true` also
+works only in debug builds; release and profile builds stop at startup with an
+`AppConfigException` when it is set.
 Firebase platform files are separate: generate them with FlutterFire for the
 local Firebase project. `google-services.json`, `GoogleService-Info.plist`, and
 generated project-specific Firebase options remain untracked.

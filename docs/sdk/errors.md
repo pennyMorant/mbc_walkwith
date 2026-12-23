@@ -23,7 +23,9 @@ Rules:
 - UI should display user-safe error messages from `ApiError.message`.
 - `AppConfig.resolve` owns the API base URL: debug builds fall back to
   `http://localhost:3020/v1`; release and profile builds require an https
-  `API_BASE_URL` and throw `AppConfigException` at startup without one.
+  `API_BASE_URL` and throw `AppConfigException` at startup without one. They
+  also throw it when built with `USE_MOCK_REMOTE_DATA=true`: mock data is for
+  debug builds only.
 
 ## Mobile Contract Enums
 
@@ -61,6 +63,27 @@ Rules:
 - Do not swallow errors silently in repositories. An error the App catches but
   cannot handle where it happens goes to `AppErrorReporter`
   (`apps/mobile/lib/core/diagnostics/`); reports carry no member personal data.
+- Every App `catch` is one of three kinds:
+  - Expected and handled: catch the narrowest type (`on FormatException`,
+    `on PlatformException`, `on DioException`) and say in a comment why the
+    fallback is right. A catch-all stays only where any failure must be
+    ignored, such as cleanup in `finally` or local sign-out, with that reason
+    in a comment.
+  - Unexpected but recoverable: keep the fallback and report the error.
+    Repositories and services get the reporter through their constructor
+    from the provider; application code reads `appErrorReporterProvider`
+    before its first `await`.
+  - A bug: let it reach the feature's error UI instead of a silent default.
+- A contract `FormatException` (for example an unknown wire enum value) keeps
+  failing visibly; a catch never turns it into a fallback.
+- A screen that shows a failure message for any error still reports the
+  unexpected ones with `reportUnlessExpected` (`unexpected_error_reporting.dart`).
+  It skips `ApiError` (the backend's answer, or a request that never reached it)
+  and `MemberSignInRequired`, which the screen already explains. When an
+  application action reports its own failures, as `StudyAnnotationActions`
+  does, the screen only shows the message.
+- A report `context` names the operation, such as `'loading life posts'`. It
+  never carries emails, names, tokens, note text or other personal data.
 - UI may show a snackbar, inline state, or fallback view depending on context.
 - Retried operations must be idempotent or explicitly safe.
 - Payment, giving, statement, and registration errors must not be masked as generic success states.
