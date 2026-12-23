@@ -6,8 +6,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
 import 'reading_plan_repository_contract.dart';
 
+/// A day check-in that could not be sent yet. It belongs to the account that
+/// made it and is only ever sent with that account's identity.
 class PendingReadingPlanCheckin {
   const PendingReadingPlanCheckin({
+    required this.accountKey,
     required this.assignmentId,
     required this.dayId,
     required this.status,
@@ -17,6 +20,7 @@ class PendingReadingPlanCheckin {
 
   factory PendingReadingPlanCheckin.fromJson(Map<String, Object?> json) {
     return PendingReadingPlanCheckin(
+      accountKey: (json['accountKey'] ?? '').toString(),
       assignmentId: (json['assignmentId'] ?? '').toString(),
       dayId: (json['dayId'] ?? '').toString(),
       status: (json['status'] ?? 'completed').toString(),
@@ -27,15 +31,17 @@ class PendingReadingPlanCheckin {
     );
   }
 
+  final String accountKey;
   final String assignmentId;
   final String dayId;
   final String status;
   final String note;
   final DateTime queuedAt;
 
-  String get key => '$assignmentId::$dayId';
+  String get key => '$accountKey::$assignmentId::$dayId';
 
   Map<String, Object?> toJson() => {
+    'accountKey': accountKey,
     'assignmentId': assignmentId,
     'dayId': dayId,
     'status': status,
@@ -69,7 +75,9 @@ class ReadingPlanCheckinQueue {
           final parsed = PendingReadingPlanCheckin.fromJson(
             entry.map((k, v) => MapEntry(k.toString(), v)),
           );
-          if (parsed.assignmentId.isNotEmpty && parsed.dayId.isNotEmpty) {
+          if (parsed.accountKey.isNotEmpty &&
+              parsed.assignmentId.isNotEmpty &&
+              parsed.dayId.isNotEmpty) {
             items.add(parsed);
           }
         }
@@ -80,9 +88,14 @@ class ReadingPlanCheckinQueue {
     }
   }
 
-  bool isDayPendingCompleted(String assignmentId, String dayId) {
+  bool isDayPendingCompleted({
+    required String accountKey,
+    required String assignmentId,
+    required String dayId,
+  }) {
     for (final item in pendingEntries()) {
-      if (item.assignmentId == assignmentId &&
+      if (item.accountKey == accountKey &&
+          item.assignmentId == assignmentId &&
           item.dayId == dayId &&
           item.status == 'completed') {
         return true;
@@ -92,6 +105,7 @@ class ReadingPlanCheckinQueue {
   }
 
   Future<void> enqueue({
+    required String accountKey,
     required String assignmentId,
     required String dayId,
     String status = 'completed',
@@ -101,6 +115,7 @@ class ReadingPlanCheckinQueue {
       for (final entry in pendingEntries()) entry.key: entry,
     };
     final next = PendingReadingPlanCheckin(
+      accountKey: accountKey,
       assignmentId: assignmentId,
       dayId: dayId,
       status: status,
@@ -111,26 +126,34 @@ class ReadingPlanCheckinQueue {
     await _save(map.values.toList(growable: false));
   }
 
-  Future<void> remove(String assignmentId, String dayId) async {
-    final remaining = pendingEntries()
-        .where(
-          (entry) =>
-              !(entry.assignmentId == assignmentId && entry.dayId == dayId),
-        )
-        .toList(growable: false);
-    await _save(remaining);
+  Future<void> remove({
+    required String accountKey,
+    required String assignmentId,
+    required String dayId,
+  }) async {
+    final key = PendingReadingPlanCheckin(
+      accountKey: accountKey,
+      assignmentId: assignmentId,
+      dayId: dayId,
+      status: '',
+      note: '',
+      queuedAt: DateTime.utc(0),
+    ).key;
+    await _removeKeys({key});
   }
 
+  /// Sends [accountKey]'s queued check-ins with that account's [identity].
+  /// Other accounts' entries stay queued; entries that fail stay for the next
+  /// attempt. Returns how many were sent.
   Future<int> flush({
+    required String accountKey,
     required ReadingPlanRepository repository,
     required ReadingPlanIdentity identity,
   }) async {
-    final entries = pendingEntries();
-    if (entries.isEmpty) {
-      return 0;
-    }
-    final remaining = <PendingReadingPlanCheckin>[];
-    var flushedCount = 0;
+    final entries = pendingEntries()
+        .where((entry) => entry.accountKey == accountKey)
+        .toList(growable: false);
+    final sentKeys = <String>{};
     for (final entry in entries) {
       try {
         await repository.updateDayProgress(
@@ -140,13 +163,26 @@ class ReadingPlanCheckinQueue {
           note: entry.note,
           identity: identity,
         );
-        flushedCount++;
+        sentKeys.add(entry.key);
       } catch (_) {
-        remaining.add(entry);
+        // Stays queued.
       }
     }
-    await _save(remaining);
-    return flushedCount;
+    await _removeKeys(sentKeys);
+    return sentKeys.length;
+  }
+
+  /// Re-reads the queue before writing so entries queued while a flush was
+  /// running are kept.
+  Future<void> _removeKeys(Set<String> keys) async {
+    if (keys.isEmpty) {
+      return;
+    }
+    await _save(
+      pendingEntries()
+          .where((entry) => !keys.contains(entry.key))
+          .toList(growable: false),
+    );
   }
 
   Future<void> _save(List<PendingReadingPlanCheckin> entries) async {

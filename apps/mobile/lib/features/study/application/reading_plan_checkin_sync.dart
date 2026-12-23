@@ -1,0 +1,32 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../member_auth/data/local_account_key.dart';
+import 'reading_plan_actions.dart';
+
+/// Sends queued reading plan check-ins when the App starts, when a different
+/// person signs in or out, and when the App returns to the foreground.
+final readingPlanCheckinSyncProvider = Provider<ReadingPlanCheckinSync>((ref) {
+  final sync = ReadingPlanCheckinSync(ref);
+  ref.listen<AsyncValue<String>>(localAccountKeyProvider, (_, next) {
+    if (next.hasValue) {
+      unawaited(sync.sendQueued());
+    }
+  }, fireImmediately: true);
+  return sync;
+});
+
+class ReadingPlanCheckinSync {
+  const ReadingPlanCheckinSync(this._ref);
+
+  final Ref _ref;
+
+  Future<void> sendQueued() async {
+    try {
+      await _ref.read(readingPlanActionsProvider).flushPendingCheckins();
+    } catch (_) {
+      // Check-ins stay queued for the next attempt.
+    }
+  }
+}

@@ -10,7 +10,6 @@ import '../../../features/sermons/domain/sermon.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/reading_plan_actions.dart';
 import '../application/study_annotation_actions.dart';
-import '../data/reading_plan_checkin_queue.dart';
 import '../data/study_repository.dart';
 import '../domain/reading_plan_session.dart';
 import 'bible_book_display.dart';
@@ -147,10 +146,10 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
         planSession.assignmentId != null &&
         planSession.assignmentId!.isNotEmpty &&
         ref
-            .read(readingPlanCheckinQueueProvider)
-            .isDayPendingCompleted(
-              planSession.assignmentId!,
-              planSession.dayId,
+            .read(readingPlanActionsProvider)
+            .isDayQueued(
+              assignmentId: planSession.assignmentId!,
+              dayId: planSession.dayId,
             );
     final isPlanDayCompleted =
         _completedPlanDayLocally ||

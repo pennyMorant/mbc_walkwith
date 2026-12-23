@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
+import '../../../member_auth/data/local_account_key.dart';
 import '../../application/reading_plan_actions.dart';
-import '../../data/reading_plan_checkin_queue.dart';
 import '../../data/reading_plan_repository.dart';
 import '../../domain/reading_plan.dart';
 import '../../domain/reading_plan_session.dart';
@@ -41,7 +41,9 @@ class _ReadingPlanDetailSheetState
     final colorScheme = Theme.of(context).colorScheme;
     final daysAsync = ref.watch(readingPlanDaysProvider(widget.plan.id));
     final assignmentsAsync = ref.watch(activeReadingPlanAssignmentsProvider);
-    final checkinQueue = ref.watch(readingPlanCheckinQueueProvider);
+    // Rebuild once the current account is known so queued days show.
+    ref.watch(localAccountKeyProvider);
+    final actions = ref.read(readingPlanActionsProvider);
     final assignment = assignmentForPlan(
       assignmentsAsync.value ?? const <ReadingPlanAssignment>[],
       widget.plan.id,
@@ -76,9 +78,9 @@ class _ReadingPlanDetailSheetState
                       final progress = assignment?.progressForDay(day.id);
                       final isQueuedCompleted =
                           assignment != null &&
-                          checkinQueue.isDayPendingCompleted(
-                            assignment.id,
-                            day.id,
+                          actions.isDayQueued(
+                            assignmentId: assignment.id,
+                            dayId: day.id,
                           );
                       final completed =
                           (progress?.isCompleted ?? false) || isQueuedCompleted;

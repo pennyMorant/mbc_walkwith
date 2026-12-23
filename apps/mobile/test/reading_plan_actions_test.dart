@@ -51,7 +51,12 @@ void main() {
         .completeDay(assignmentId: 'a1', dayId: 'd1');
 
     expect(result, ReadingPlanDayCheckin.queued);
-    expect(queue().isDayPendingCompleted('a1', 'd1'), isTrue);
+    expect(
+      container
+          .read(readingPlanActionsProvider)
+          .isDayQueued(assignmentId: 'a1', dayId: 'd1'),
+      isTrue,
+    );
     expect(repository.activeListCalls, 1);
 
     repository.offline = false;

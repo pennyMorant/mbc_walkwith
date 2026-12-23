@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/identity/external_user_identity_repository.dart';
+import '../../member_auth/data/local_account_key.dart';
 import '../../member_auth/data/member_session_repository.dart';
 import '../data/reading_plan_checkin_queue.dart';
 import '../data/reading_plan_repository.dart';
@@ -45,12 +46,13 @@ class ReadingPlanActions {
   }
 
   /// Marks a day completed. When the request cannot be sent, the check-in is
-  /// queued and sent by [flushPendingCheckins] later.
+  /// queued for this account and sent by [flushPendingCheckins] later.
   Future<ReadingPlanDayCheckin> completeDay({
     required String assignmentId,
     required String dayId,
   }) async {
     final queue = _ref.read(readingPlanCheckinQueueProvider);
+    final accountKey = await _accountKey();
     try {
       await _repository.updateDayProgress(
         assignmentId: assignmentId,
@@ -59,21 +61,34 @@ class ReadingPlanActions {
         identity: await _identity(),
       );
     } catch (_) {
-      await queue.enqueue(assignmentId: assignmentId, dayId: dayId);
+      await queue.enqueue(
+        accountKey: accountKey,
+        assignmentId: assignmentId,
+        dayId: dayId,
+      );
       return ReadingPlanDayCheckin.queued;
     }
-    await queue.remove(assignmentId, dayId);
+    await queue.remove(
+      accountKey: accountKey,
+      assignmentId: assignmentId,
+      dayId: dayId,
+    );
     refreshAssignments();
     return ReadingPlanDayCheckin.completed;
   }
 
-  /// Sends queued check-ins and returns how many the server accepted.
+  /// Sends the current account's queued check-ins and returns how many the
+  /// server accepted. Other accounts' check-ins wait until they sign in.
   Future<int> flushPendingCheckins() async {
     final queue = _ref.read(readingPlanCheckinQueueProvider);
-    if (queue.pendingEntries().isEmpty) {
+    final accountKey = await _accountKey();
+    if (!queue.pendingEntries().any(
+      (entry) => entry.accountKey == accountKey,
+    )) {
       return 0;
     }
     final flushed = await queue.flush(
+      accountKey: accountKey,
       repository: _repository,
       identity: await _identity(),
     );
@@ -95,11 +110,27 @@ class ReadingPlanActions {
     );
   }
 
+  /// Whether [dayId] is completed locally and waiting in the queue. False
+  /// until the current account is known.
+  bool isDayQueued({required String assignmentId, required String dayId}) {
+    final accountKey = _ref.read(localAccountKeyProvider).value;
+    return accountKey != null &&
+        _ref
+            .read(readingPlanCheckinQueueProvider)
+            .isDayPendingCompleted(
+              accountKey: accountKey,
+              assignmentId: assignmentId,
+              dayId: dayId,
+            );
+  }
+
   void refreshAssignments() {
     _ref.invalidate(myReadingPlanAssignmentsProvider);
     _ref.invalidate(activeReadingPlanAssignmentsProvider);
     _ref.invalidate(readingPlanHistoryProvider);
   }
+
+  Future<String> _accountKey() => _ref.read(localAccountKeyProvider.future);
 
   Future<ReadingPlanIdentity> _identity() async {
     final session = await _ref.read(memberSessionProvider.future);
