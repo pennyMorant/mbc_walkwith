@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/identity/member_session_repository.dart';
+import '../../../../core/identity/current_member.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -45,9 +45,8 @@ class _NewcomerWelcomeSheetState extends ConsumerState<NewcomerWelcomeSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
-    final session = ref
-        .watch(memberSessionProvider)
-        .maybeWhen(data: (session) => session, orElse: () => null);
+    // Only chooses the intro text; the submission resolves its own identity.
+    final isMember = ref.watch(currentMemberProvider).value != null;
 
     return AppBottomSheetScaffold(
       child: Column(
@@ -69,9 +68,9 @@ class _NewcomerWelcomeSheetState extends ConsumerState<NewcomerWelcomeSheet> {
           ),
           const SizedBox(height: 12),
           Text(
-            session == null
-                ? l10n.newcomerSheetGuestBody
-                : l10n.newcomerSheetMemberBody,
+            isMember
+                ? l10n.newcomerSheetMemberBody
+                : l10n.newcomerSheetGuestBody,
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(color: colorScheme.onSurfaceVariant),
           ),

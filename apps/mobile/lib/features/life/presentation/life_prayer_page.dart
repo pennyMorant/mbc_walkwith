@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
-import '../../../core/identity/member_session_repository.dart';
+import '../../../core/identity/current_member.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/app_settings_repository.dart';
 import '../../../l10n/app_localizations.dart';
@@ -51,7 +51,9 @@ class _LifePrayerPageState extends ConsumerState<LifePrayerPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final monthRequest = _monthRequest;
-    final memberSession = ref.watch(memberSessionProvider).value;
+    // Only chooses guest or member views; prayer and care actions resolve
+    // the member themselves.
+    final memberSession = ref.watch(currentMemberProvider).value;
     final settings = ref
         .watch(appSettingsProvider)
         .maybeWhen(
