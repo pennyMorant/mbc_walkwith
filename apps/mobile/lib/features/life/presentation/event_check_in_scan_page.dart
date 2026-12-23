@@ -103,12 +103,12 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
       _isSubmitting = true;
       _errorMessage = null;
     });
+    // The page can close while the camera stops; ref is unusable then.
     final errorReporter = ref.read(appErrorReporterProvider);
+    final actions = ref.read(lifePostActionsProvider);
     await _scannerController.stop();
     try {
-      final post = await ref
-          .read(lifePostActionsProvider)
-          .checkInWithCode(code);
+      final post = await actions.checkInWithCode(code);
       if (!mounted) {
         return;
       }

@@ -33,6 +33,7 @@ void main() {
   Future<void> pumpScanPage(
     WidgetTester tester, {
     required List<Override> overrides,
+    ValueNotifier<bool>? pageOpen,
   }) {
     return tester.pumpWidget(
       lifeTestApp(
@@ -40,7 +41,11 @@ void main() {
           appErrorReporterProvider.overrideWithValue(reporter),
           ...overrides,
         ],
-        home: const EventCheckInScanPage(),
+        home: ValueListenableBuilder(
+          valueListenable: pageOpen ?? ValueNotifier(true),
+          builder: (context, open, _) =>
+              open ? const EventCheckInScanPage() : const SizedBox(),
+        ),
       ),
     );
   }
@@ -115,6 +120,32 @@ void main() {
       [for (final report in reporter.recentReports) report.context],
       ['checking in to an event with a code'],
     );
+  });
+
+  testWidgets('a scan still checks in when the page closes as the camera '
+      'stops', (tester) async {
+    final repository = FakeLifeRepository();
+    final pageOpen = ValueNotifier(true);
+    await pumpScanPage(
+      tester,
+      pageOpen: pageOpen,
+      overrides: [
+        memberSessionOverride(lifeTestMember),
+        lifeRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    await tester.pumpAndSettle();
+
+    final stopping = scanner.pendingStop = Completer<void>();
+    scanner.scan('CHECK-IN-CODE');
+    await tester.pump();
+    pageOpen.value = false;
+    await tester.pump();
+    stopping.complete();
+    await tester.pumpAndSettle();
+
+    expect(repository.checkInCodes, ['CHECK-IN-CODE']);
+    expect(tester.takeException(), isNull);
   });
 }
 

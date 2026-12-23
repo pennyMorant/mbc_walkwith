@@ -45,6 +45,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a form sent while the identity resolves is still sent after '
+      'the sheet closes', (tester) async {
+    final repository = _PendingNewcomerRepository();
+    final identity = Completer<NewcomerIdentity>();
+    final sheetOpen = ValueNotifier(true);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          newcomerRepositoryProvider.overrideWithValue(repository),
+          newcomerIdentityProvider.overrideWith((ref) => identity.future),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: ValueListenableBuilder(
+              valueListenable: sheetOpen,
+              builder: (context, open, _) =>
+                  open ? const NewcomerWelcomeSheet() : const SizedBox(),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'Grace Visitor');
+    await tester.enterText(fields.at(1), 'grace@example.com');
+    await tester.tap(find.text('Send to church team'));
+    await tester.pump();
+    sheetOpen.value = false;
+    await tester.pump();
+    identity.complete(
+      const NewcomerIdentity(externalUserId: 'ext_test', session: null),
+    );
+    await tester.pump();
+
+    expect(repository.submitCount, 1);
+    repository.pending.completeError(StateError('test failure'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 }
 
 class _PendingNewcomerRepository implements NewcomerRepository {

@@ -162,19 +162,19 @@ class _NewcomerWelcomeSheetState extends ConsumerState<NewcomerWelcomeSheet> {
       _isSubmitting = true;
       _error = null;
     });
+    // The sheet can close while the identity resolves; ref is unusable then.
     final errorReporter = ref.read(appErrorReporterProvider);
+    final repository = ref.read(newcomerRepositoryProvider);
+    final identityFuture = ref.read(newcomerIdentityProvider.future);
     try {
-      final identity = await ref.read(newcomerIdentityProvider.future);
-      await ref
-          .read(newcomerRepositoryProvider)
-          .submitNewcomer(
-            identity: identity,
-            displayName: displayName,
-            preferredLanguage: preferredLanguage,
-            email: email.isEmpty ? null : email,
-            phone: phone.isEmpty ? null : phone,
-            interest: interest.isEmpty ? null : interest,
-          );
+      await repository.submitNewcomer(
+        identity: await identityFuture,
+        displayName: displayName,
+        preferredLanguage: preferredLanguage,
+        email: email.isEmpty ? null : email,
+        phone: phone.isEmpty ? null : phone,
+        interest: interest.isEmpty ? null : interest,
+      );
       if (mounted) {
         navigator.pop();
         messenger.showSnackBar(

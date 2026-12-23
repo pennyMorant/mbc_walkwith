@@ -156,6 +156,7 @@ class FakeLifeRepository extends LifeRepository {
 
   final List<LifePost> posts;
   final Object writeError;
+  final checkInCodes = <String>[];
 
   @override
   Future<List<LifePost>> getLifePosts({
@@ -205,7 +206,10 @@ class FakeLifeRepository extends LifeRepository {
   Future<LifePost> checkInEventRegistrationWithCode(
     String code,
     MemberSession session,
-  ) => _fail();
+  ) {
+    checkInCodes.add(code);
+    return _fail();
+  }
 
   Future<LifePost> _fail() async => throw writeError;
 }
