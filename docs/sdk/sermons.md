@@ -13,7 +13,11 @@ This document covers sermon listing, details, audio playback, transcripts, progr
 - Discussion reply action: `apps/mobile/lib/features/sermons/application/sermon_discussion_actions.dart`
 - Progress repository: `apps/mobile/lib/features/sermons/data/sermon_progress_repository.dart`
 - Audio engine: `apps/mobile/lib/features/sermons/data/player/sermon_audio_engine.dart`
-- Playback session: `apps/mobile/lib/features/sermons/data/player/sermon_player_session.dart`
+- Playback session (application layer):
+  `apps/mobile/lib/features/sermons/application/player/sermon_player_session.dart`,
+  with the sleep timer, progress coordinator, and scheduler beside it. The
+  session provider keeps the progress repository it first used, so the final
+  position save during dispose never reads through a disposed `ref`.
 - Remote API: `apps/mobile/lib/features/sermons/data/remote/api_sermons_remote_data_source.dart`
 - UI: `apps/mobile/lib/features/sermons/presentation/`
 
