@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
-import '../../../core/identity/member_session_repository.dart';
+import '../../../core/identity/current_member.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
@@ -43,18 +43,18 @@ class _LifeCoursesPageState extends ConsumerState<LifeCoursesPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final monthRequest = _monthRequest;
-    final memberSessionAsync = ref.watch(memberSessionProvider);
-    final memberSession = memberSessionAsync.value;
-    final memberSessionResolved =
-        memberSessionAsync.hasValue || memberSessionAsync.hasError;
+    // Only chooses guest or member controls; course actions resolve the
+    // member. A restoring session is neither guest nor member.
+    final member = ref.watch(currentMemberProvider);
+    final isSignedIn = member.value != null;
+    final isGuest = member.hasValue && !isSignedIn;
     final coursesAsync = ref.watch(coursesProvider);
     final monthPostsAsync = ref.watch(lifePostListProvider(monthRequest));
     final coursePostsAsync = monthPostsAsync.whenData(
       (posts) => posts.where(lifePostIsCourseLike).toList(),
     );
     final allCourses = coursesAsync.value ?? const <CourseLearning>[];
-    final activeFilter =
-        memberSession == null && _filter == _LifeCoursesFilter.inProgress
+    final activeFilter = !isSignedIn && _filter == _LifeCoursesFilter.inProgress
         ? _LifeCoursesFilter.all
         : _filter;
     final filteredCoursesAsync = coursesAsync.whenData(
@@ -81,7 +81,7 @@ class _LifeCoursesPageState extends ConsumerState<LifeCoursesPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             const SliverToBoxAdapter(child: SizedBox(height: 4)),
-            if (memberSession != null && continueCourse != null)
+            if (isSignedIn && continueCourse != null)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
@@ -104,7 +104,7 @@ class _LifeCoursesPageState extends ConsumerState<LifeCoursesPage> {
                     label: l10n.lifeFilterAll,
                     count: hasLoadedCourses ? allCourses.length : null,
                   ),
-                  if (memberSession != null)
+                  if (isSignedIn)
                     LifeSubpageFilterOption(
                       value: _LifeCoursesFilter.inProgress,
                       label: l10n.lifeCoursesFilterInProgress,
@@ -125,14 +125,14 @@ class _LifeCoursesPageState extends ConsumerState<LifeCoursesPage> {
               showEmpty: false,
               compactBody: true,
               showRegistrationDetails: true,
-              showUnreadBadge: memberSession != null,
+              showUnreadBadge: isSignedIn,
             ),
-            if (memberSessionResolved && memberSession == null)
+            if (isGuest)
               const SliverToBoxAdapter(child: LifeMemberSignInCard()),
             SliverToBoxAdapter(
               child: CourseLearningSection(
                 coursesAsync: filteredCoursesAsync,
-                memberSession: memberSession,
+                signedIn: isSignedIn,
               ),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 28)),

@@ -1391,6 +1391,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Inicia sesión para ver tus grupos en todos tus dispositivos.';
 
   @override
+  String get groupSignInRequired =>
+      'Inicia sesión como miembro para solicitar unirte a un grupo o retirar una solicitud.';
+
+  @override
   String groupMemberCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1607,6 +1611,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get servingResponseNoteTitle => 'Mi respuesta';
+
+  @override
+  String get servingSignInRequired =>
+      'Inicia sesión como miembro para actualizar tu calendario de servicio.';
 
   @override
   String get eventRegistrationTitle => 'Inscripción al evento';

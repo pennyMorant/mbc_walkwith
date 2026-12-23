@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
+import 'package:mbc_walkwith/core/identity/current_member.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_action_error_message.dart';
 
 void main() {
@@ -17,6 +18,24 @@ void main() {
     expect(
       lifeActionErrorMessage(
         StateError('database connection leaked'),
+        fallback: 'Try again.',
+      ),
+      'Try again.',
+    );
+  });
+
+  test('asks a signed-out person to sign in when the action says so', () {
+    expect(
+      lifeActionErrorMessage(
+        const MemberSignInRequired(),
+        fallback: 'Try again.',
+        signInRequired: 'Sign in first.',
+      ),
+      'Sign in first.',
+    );
+    expect(
+      lifeActionErrorMessage(
+        const MemberSignInRequired(),
         fallback: 'Try again.',
       ),
       'Try again.',

@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
-import '../../../core/identity/member_session_repository.dart';
+import '../../../core/identity/current_member.dart';
+import '../../../core/identity/member_session_models.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
 import '../../../shared/widgets/app_loading_state.dart';
@@ -31,6 +32,8 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
   @override
   Widget build(BuildContext context) {
     final groupAsync = ref.watch(ministryGroupByIdProvider(widget.groupId));
+    // Only chooses the apply control; group actions resolve the member.
+    final member = ref.watch(currentMemberProvider);
     return Scaffold(
       appBar: SecondaryAppBar(title: '', onBack: () => _goBack(context)),
       body: groupAsync.when(
@@ -67,7 +70,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
                   group: group,
                   isSubmitting: _isSubmitting,
                   descriptionMaxLines: null,
-                  onApply: group.canApply ? () => _apply(group) : null,
+                  onApply: group.canApply ? _applyControl(member, group) : null,
                   onWithdraw: group.hasSubmittedApplication
                       ? () => _withdraw(group)
                       : null,
@@ -84,30 +87,33 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
     );
   }
 
-  Future<void> _apply(MinistryGroup group) async {
-    final session = await ref.read(memberSessionProvider.future);
-    if (!mounted) {
-      return;
+  /// A guest's apply opens sign-in; it stays disabled while the session
+  /// restores, so a member is never sent to sign-in during startup.
+  VoidCallback? _applyControl(
+    AsyncValue<MemberSession?> member,
+    MinistryGroup group,
+  ) {
+    if (!member.hasValue) {
+      return null;
     }
-    if (session == null) {
-      await context.pushNamed(AppRouteNames.memberLoginEmail);
-      return;
+    if (member.value == null) {
+      return () => context.pushNamed(AppRouteNames.memberLoginEmail);
     }
-    await _submit(
+    return () => _apply(group);
+  }
+
+  Future<void> _apply(MinistryGroup group) {
+    return _submit(
       group,
-      () => ref.read(groupActionsProvider).apply(group, session),
+      () => ref.read(groupActionsProvider).apply(group),
       AppLocalizations.of(context)!.groupApplicationSubmitSuccess,
     );
   }
 
-  Future<void> _withdraw(MinistryGroup group) async {
-    final session = await ref.read(memberSessionProvider.future);
-    if (!mounted || session == null) {
-      return;
-    }
-    await _submit(
+  Future<void> _withdraw(MinistryGroup group) {
+    return _submit(
       group,
-      () => ref.read(groupActionsProvider).withdraw(group, session),
+      () => ref.read(groupActionsProvider).withdraw(group),
       AppLocalizations.of(context)!.groupApplicationWithdrawSuccess,
     );
   }
@@ -135,6 +141,8 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
               lifeActionErrorMessage(
                 error,
                 fallback: AppLocalizations.of(context)!.lifeActionError,
+                signInRequired: AppLocalizations.of(context)!
+                    .groupSignInRequired,
               ),
             ),
           ),

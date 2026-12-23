@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -13,20 +12,15 @@ import '../serving_presenters.dart';
 import 'serving_date_time_field.dart';
 
 class ServingAvailabilitySheet extends ConsumerStatefulWidget {
-  const ServingAvailabilitySheet({super.key, required this.session});
+  const ServingAvailabilitySheet({super.key});
 
-  final MemberSession session;
-
-  static Future<bool> show(
-    BuildContext context, {
-    required MemberSession session,
-  }) async {
+  static Future<bool> show(BuildContext context) async {
     return await showModalBottomSheet<bool>(
           context: context,
           isScrollControlled: true,
           useSafeArea: true,
           showDragHandle: true,
-          builder: (context) => ServingAvailabilitySheet(session: session),
+          builder: (context) => const ServingAvailabilitySheet(),
         ) ??
         false;
   }
@@ -186,7 +180,6 @@ class _ServingAvailabilitySheetState
               status: _status,
               note: _noteController.text,
             ),
-            widget.session,
           );
       if (mounted) {
         Navigator.of(context).pop(true);
@@ -200,6 +193,8 @@ class _ServingAvailabilitySheetState
               lifeActionErrorMessage(
                 error,
                 fallback: AppLocalizations.of(context)!.lifeActionError,
+                signInRequired: AppLocalizations.of(context)!
+                    .servingSignInRequired,
               ),
             ),
           ),

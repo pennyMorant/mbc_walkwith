@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
@@ -24,7 +25,8 @@ class MyServingPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final sessionAsync = ref.watch(memberSessionProvider);
+    // Only chooses guest or member views; serving actions resolve the member.
+    final memberAsync = ref.watch(currentMemberProvider);
     return DefaultTabController(
       length: 2,
       child: Scaffold(
@@ -32,12 +34,14 @@ class MyServingPage extends ConsumerWidget {
           title: l10n.servingTitle,
           onBack: () => _goBack(context),
         ),
-        body: sessionAsync.when(
+        body: memberAsync.when(
           loading: () => const AppLoadingState(),
+          // Session restore failed. Restoring again is the only retry: the
+          // schedule and availability reads wait on the same session.
           error: (error, stackTrace) => LifeErrorView(
             onRetry: () => ref.invalidate(memberSessionProvider),
           ),
-          data: (session) => session == null
+          data: (member) => member == null
               ? const LifeMemberSignInCard()
               : Column(
                   children: [
@@ -60,13 +64,11 @@ class MyServingPage extends ConsumerWidget {
                       child: TabBarView(
                         children: [
                           _ServingScheduleView(
-                            session: session,
                             assignmentsAsync: ref.watch(
                               servingAssignmentsProvider,
                             ),
                           ),
                           _ServingAvailabilityView(
-                            session: session,
                             availabilityAsync: ref.watch(
                               servingAvailabilityProvider,
                             ),
@@ -91,12 +93,8 @@ class MyServingPage extends ConsumerWidget {
 }
 
 class _ServingScheduleView extends ConsumerWidget {
-  const _ServingScheduleView({
-    required this.session,
-    required this.assignmentsAsync,
-  });
+  const _ServingScheduleView({required this.assignmentsAsync});
 
-  final MemberSession session;
   final AsyncValue<List<ServingAssignment>> assignmentsAsync;
 
   @override
@@ -108,7 +106,6 @@ class _ServingScheduleView extends ConsumerWidget {
         children: [
           ServingAssignmentSection(
             assignmentsAsync: assignmentsAsync,
-            memberSession: session,
             onOpen: (assignment) => context.pushNamed(
               AppRouteNames.servingDetail,
               pathParameters: {'assignmentId': assignment.id},
@@ -121,12 +118,8 @@ class _ServingScheduleView extends ConsumerWidget {
 }
 
 class _ServingAvailabilityView extends ConsumerWidget {
-  const _ServingAvailabilityView({
-    required this.session,
-    required this.availabilityAsync,
-  });
+  const _ServingAvailabilityView({required this.availabilityAsync});
 
-  final MemberSession session;
   final AsyncValue<List<ServingAvailability>> availabilityAsync;
 
   @override
@@ -172,10 +165,7 @@ class _ServingAvailabilityView extends ConsumerWidget {
   }
 
   Future<void> _addAvailability(BuildContext context) async {
-    final created = await ServingAvailabilitySheet.show(
-      context,
-      session: session,
-    );
+    final created = await ServingAvailabilitySheet.show(context);
     if (created && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

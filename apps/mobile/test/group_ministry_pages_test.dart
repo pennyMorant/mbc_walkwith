@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -35,6 +37,34 @@ void main() {
     expect(find.text(_longDescription), findsOneWidget);
     expect(find.text('Leader Lee'), findsOneWidget);
     expect(find.text('8/20 members'), findsOneWidget);
+  });
+
+  testWidgets('group detail keeps apply disabled while session restores', (
+    tester,
+  ) async {
+    final restore = Completer<MemberSession?>();
+    await tester.pumpWidget(
+      _localizedApp(
+        overrides: [
+          memberSessionProvider.overrideWith(
+            () => ControlledMemberSessionNotifier(restore.future),
+          ),
+          ministryGroupByIdProvider.overrideWith(
+            (ref, groupId) async => _publicGroup,
+          ),
+        ],
+        child: const GroupDetailPage(groupId: 'public-fellowship'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Public Fellowship'), findsOneWidget);
+    expect(_applyButton(tester).onPressed, isNull);
+
+    restore.complete(null);
+    await tester.pumpAndSettle();
+
+    expect(_applyButton(tester).onPressed, isNotNull);
   });
 
   testWidgets('submitted application can be withdrawn from group detail', (
@@ -100,6 +130,12 @@ void main() {
     );
     expect(button.onPressed, isNull);
   });
+}
+
+FilledButton _applyButton(WidgetTester tester) {
+  return tester.widget<FilledButton>(
+    find.widgetWithText(FilledButton, 'Apply to join'),
+  );
 }
 
 Widget _localizedApp({

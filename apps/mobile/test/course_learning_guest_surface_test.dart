@@ -19,7 +19,7 @@ void main() {
             postsAsync: AsyncData([]),
             onRetryPosts: _noop,
             coursesAsync: AsyncData([_publicCourse]),
-            memberSession: null,
+            signedIn: false,
             showMemberSignInCard: true,
             showUnreadBadges: false,
           ),

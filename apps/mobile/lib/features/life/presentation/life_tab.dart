@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/app_routes.dart';
-import '../../../core/identity/member_session_repository.dart';
+import '../../../core/identity/current_member.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/app_settings_repository.dart';
 import '../../../l10n/app_localizations.dart';
@@ -56,8 +56,10 @@ class _LifeTabState extends ConsumerState<LifeTab> {
     final weekPostsAsync = ref.watch(lifePostListProvider(weekRequest));
     final monthPostsAsync = ref.watch(lifePostListProvider(monthRequest));
     final heroPostAsync = ref.watch(latestLifeBulletinProvider(weekRequest));
-    final memberSessionAsync = ref.watch(memberSessionProvider);
-    final memberSession = memberSessionAsync.value;
+    // Only chooses guest or member content; nothing here sends it. A
+    // restoring session is neither guest nor member.
+    final member = ref.watch(currentMemberProvider);
+    final memberSession = member.value;
     final settings = ref
         .watch(appSettingsProvider)
         .maybeWhen(
@@ -118,8 +120,7 @@ class _LifeTabState extends ConsumerState<LifeTab> {
           careRequestsAsync: memberSession != null
               ? _watchIfLoaded(careRequestsProvider)
               : const AsyncData([]),
-          memberSessionResolved:
-              memberSessionAsync.hasValue || memberSessionAsync.hasError,
+          memberSessionResolved: member.hasValue,
         ),
       ),
     );

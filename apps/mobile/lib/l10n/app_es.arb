@@ -594,6 +594,7 @@
   "groupMyGroupsTitle": "Mis grupos",
   "groupMyGroupsEmptyBody": "Actualmente no perteneces a ningún grupo.",
   "groupSignInToViewMineBody": "Inicia sesión para ver tus grupos en todos tus dispositivos.",
+  "groupSignInRequired": "Inicia sesión como miembro para solicitar unirte a un grupo o retirar una solicitud.",
   "groupMemberCount": "{count, plural, =1{1 miembro} other{{count} miembros}}",
   "@groupMemberCount": {
     "placeholders": {
@@ -701,6 +702,7 @@
   "servingCheckInStatusMissed": "Ausente",
   "servingAssignmentNoteTitle": "Nota de servicio",
   "servingResponseNoteTitle": "Mi respuesta",
+  "servingSignInRequired": "Inicia sesión como miembro para actualizar tu calendario de servicio.",
   "eventRegistrationTitle": "Inscripción al evento",
   "eventRegistrationRegisterAction": "Inscribirse",
   "eventRegistrationUpdateAction": "Actualizar inscripción",

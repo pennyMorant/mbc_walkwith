@@ -594,6 +594,7 @@
   "groupMyGroupsTitle": "我的小組",
   "groupMyGroupsEmptyBody": "你目前還沒有加入小組。",
   "groupSignInToViewMineBody": "登入後可在不同裝置查看你的小組。",
+  "groupSignInRequired": "請先以會友身份登入後再申請加入小組或撤回申請。",
   "groupMemberCount": "{count} 位成員",
   "@groupMemberCount": {
     "placeholders": {
@@ -701,6 +702,7 @@
   "servingCheckInStatusMissed": "未到崗",
   "servingAssignmentNoteTitle": "服事說明",
   "servingResponseNoteTitle": "我的回覆",
+  "servingSignInRequired": "請先以會友身份登入後再更新服事安排。",
   "eventRegistrationTitle": "活動報名",
   "eventRegistrationRegisterAction": "報名",
   "eventRegistrationUpdateAction": "保存修改",

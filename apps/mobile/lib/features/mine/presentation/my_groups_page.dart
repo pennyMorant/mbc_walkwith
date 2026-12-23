@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_loading_state.dart';
@@ -19,18 +20,21 @@ class MyGroupsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final sessionAsync = ref.watch(memberSessionProvider);
+    // Only chooses the guest or member view.
+    final memberAsync = ref.watch(currentMemberProvider);
 
     return Scaffold(
       appBar: SecondaryAppBar(
         title: l10n.groupMyGroupsTitle,
         onBack: () => _goBack(context),
       ),
-      body: sessionAsync.when(
+      body: memberAsync.when(
         loading: () => const AppLoadingState(),
+        // Session restore failed. Restoring again is the only retry: the
+        // group list waits on the same session.
         error: (error, stackTrace) =>
             LifeErrorView(onRetry: () => ref.invalidate(memberSessionProvider)),
-        data: (session) => session == null
+        data: (member) => member == null
             ? _GuestGroupsView(
                 onSignIn: () =>
                     context.pushNamed(AppRouteNames.memberLoginEmail),

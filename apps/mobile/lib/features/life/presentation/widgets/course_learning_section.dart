@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/app_routes.dart';
-import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../application/course_actions.dart';
@@ -17,11 +16,14 @@ class CourseLearningSection extends ConsumerStatefulWidget {
   const CourseLearningSection({
     super.key,
     required this.coursesAsync,
-    required this.memberSession,
+    required this.signedIn,
   });
 
   final AsyncValue<List<CourseLearning>> coursesAsync;
-  final MemberSession? memberSession;
+
+  /// Whether a member is signed in, which only enables the enroll button;
+  /// [CourseActions] resolves the member when it runs.
+  final bool signedIn;
 
   @override
   ConsumerState<CourseLearningSection> createState() =>
@@ -67,9 +69,7 @@ class _CourseLearningSectionState extends ConsumerState<CourseLearningSection> {
             CourseLearningCard(
               course: course,
               isSubmitting: _submittingCourseId == course.id,
-              onEnroll: widget.memberSession == null
-                  ? null
-                  : () => _enroll(course),
+              onEnroll: widget.signedIn ? () => _enroll(course) : null,
               onOpen: () => context.pushNamed(
                 AppRouteNames.courseDetail,
                 pathParameters: {'courseId': course.id},
@@ -83,13 +83,12 @@ class _CourseLearningSectionState extends ConsumerState<CourseLearningSection> {
   }
 
   Future<void> _enroll(CourseLearning course) async {
-    final memberSession = widget.memberSession;
-    if (_submittingCourseId != null || memberSession == null) {
+    if (_submittingCourseId != null) {
       return;
     }
     setState(() => _submittingCourseId = course.id);
     try {
-      await ref.read(courseActionsProvider).enroll(course.id, memberSession);
+      await ref.read(courseActionsProvider).enroll(course.id);
       if (!mounted) {
         return;
       }
@@ -110,6 +109,8 @@ class _CourseLearningSectionState extends ConsumerState<CourseLearningSection> {
             lifeActionErrorMessage(
               error,
               fallback: AppLocalizations.of(context)!.lifeActionError,
+              signInRequired: AppLocalizations.of(context)!
+                  .courseSignInToEnrollBody,
             ),
           ),
         ),

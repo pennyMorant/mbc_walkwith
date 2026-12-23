@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -34,12 +36,37 @@ void main() {
     expect(find.text('Foundations'), findsOneWidget);
     expect(find.text('Course lessons'), findsOneWidget);
     expect(find.text('1. Gospel and Grace'), findsOneWidget);
-    expect(
-      find.text(
-        'Sign in to enroll and keep your course progress across devices.',
+    expect(find.text(_signInToEnroll), findsOneWidget);
+  });
+
+  testWidgets('course detail keeps enroll disabled while session restores', (
+    tester,
+  ) async {
+    final restore = Completer<MemberSession?>();
+    await tester.pumpWidget(
+      _localizedApp(
+        overrides: [
+          memberSessionProvider.overrideWith(
+            () => ControlledMemberSessionNotifier(restore.future),
+          ),
+          courseByIdProvider.overrideWith((ref, courseId) async {
+            return _publicCourse;
+          }),
+        ],
+        child: const CourseDetailPage(courseId: 'course-1'),
       ),
-      findsOneWidget,
     );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Foundations'), findsOneWidget);
+    expect(find.text(_signInToEnroll), findsNothing);
+    expect(_enrollButton(tester).onPressed, isNull);
+
+    restore.complete(null);
+    await tester.pumpAndSettle();
+
+    expect(find.text(_signInToEnroll), findsOneWidget);
+    expect(_enrollButton(tester).onPressed, isNotNull);
   });
 
   testWidgets('my courses renders canonical member enrollment history', (
@@ -80,6 +107,15 @@ void main() {
     );
     expect(find.text('Sign in'), findsOneWidget);
   });
+}
+
+const _signInToEnroll =
+    'Sign in to enroll and keep your course progress across devices.';
+
+FilledButton _enrollButton(WidgetTester tester) {
+  return tester.widget<FilledButton>(
+    find.widgetWithText(FilledButton, 'Enroll'),
+  );
 }
 
 Widget _localizedApp({

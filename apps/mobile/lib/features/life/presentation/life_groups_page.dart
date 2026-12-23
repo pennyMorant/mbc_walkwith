@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
-import '../../../core/identity/member_session_repository.dart';
+import '../../../core/identity/current_member.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
@@ -43,18 +43,18 @@ class _LifeGroupsPageState extends ConsumerState<LifeGroupsPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final monthRequest = _monthRequest;
-    final memberSessionAsync = ref.watch(memberSessionProvider);
-    final memberSession = memberSessionAsync.value;
-    final memberSessionResolved =
-        memberSessionAsync.hasValue || memberSessionAsync.hasError;
+    // Only chooses guest or member controls; group actions resolve the
+    // member. A restoring session is neither guest nor member.
+    final member = ref.watch(currentMemberProvider);
+    final isSignedIn = member.value != null;
+    final isGuest = member.hasValue && !isSignedIn;
     final groupsAsync = ref.watch(ministryGroupsProvider);
     final monthPostsAsync = ref.watch(lifePostListProvider(monthRequest));
     final groupPostsAsync = monthPostsAsync.whenData(
       (posts) => posts.where(lifePostIsGroupLike).toList(),
     );
     final allGroups = groupsAsync.value ?? const <MinistryGroup>[];
-    final activeFilter =
-        memberSession == null && _filter == _LifeGroupsFilter.mine
+    final activeFilter = !isSignedIn && _filter == _LifeGroupsFilter.mine
         ? _LifeGroupsFilter.all
         : _filter;
     final filteredGroupsAsync = groupsAsync.whenData(
@@ -92,7 +92,7 @@ class _LifeGroupsPageState extends ConsumerState<LifeGroupsPage> {
                     label: l10n.lifeFilterAll,
                     count: hasLoadedGroups ? allGroups.length : null,
                   ),
-                  if (memberSession != null)
+                  if (isSignedIn)
                     LifeSubpageFilterOption(
                       value: _LifeGroupsFilter.mine,
                       label: l10n.groupMyGroupsTitle,
@@ -113,14 +113,14 @@ class _LifeGroupsPageState extends ConsumerState<LifeGroupsPage> {
               showEmpty: false,
               compactBody: true,
               showRegistrationDetails: true,
-              showUnreadBadge: memberSession != null,
+              showUnreadBadge: isSignedIn,
             ),
-            if (memberSessionResolved && memberSession == null)
+            if (isGuest)
               const SliverToBoxAdapter(child: LifeMemberSignInCard()),
             SliverToBoxAdapter(
               child: MinistryGroupSection(
                 groupsAsync: filteredGroupsAsync,
-                memberSession: memberSession,
+                signedIn: isSignedIn,
               ),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 28)),

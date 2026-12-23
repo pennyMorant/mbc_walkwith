@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../application/serving_actions.dart';
@@ -15,12 +14,10 @@ class ServingAssignmentSection extends ConsumerStatefulWidget {
   const ServingAssignmentSection({
     super.key,
     required this.assignmentsAsync,
-    required this.memberSession,
     this.onOpen,
   });
 
   final AsyncValue<List<ServingAssignment>> assignmentsAsync;
-  final MemberSession memberSession;
   final ValueChanged<ServingAssignment>? onOpen;
 
   @override
@@ -104,9 +101,9 @@ class _ServingAssignmentSectionState
     try {
       final actions = ref.read(servingActionsProvider);
       if (confirm) {
-        await actions.confirm(assignment.id, widget.memberSession);
+        await actions.confirm(assignment.id);
       } else {
-        await actions.requestLeave(assignment.id, widget.memberSession);
+        await actions.requestLeave(assignment.id);
       }
       if (!mounted) {
         return;
@@ -130,6 +127,8 @@ class _ServingAssignmentSectionState
             lifeActionErrorMessage(
               error,
               fallback: AppLocalizations.of(context)!.lifeActionError,
+              signInRequired: AppLocalizations.of(context)!
+                  .servingSignInRequired,
             ),
           ),
         ),

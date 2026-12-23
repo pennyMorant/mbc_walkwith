@@ -2500,6 +2500,12 @@ abstract class AppLocalizations {
   /// **'登录后可在不同设备查看你的小组。'**
   String get groupSignInToViewMineBody;
 
+  /// No description provided for @groupSignInRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先以会友身份登录后再申请加入小组或撤回申请。'**
+  String get groupSignInRequired;
+
   /// No description provided for @groupMemberCount.
   ///
   /// In zh, this message translates to:
@@ -2877,6 +2883,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'我的回复'**
   String get servingResponseNoteTitle;
+
+  /// No description provided for @servingSignInRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先以会友身份登录后再更新服事安排。'**
+  String get servingSignInRequired;
 
   /// No description provided for @eventRegistrationTitle.
   ///

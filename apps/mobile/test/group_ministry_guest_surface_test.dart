@@ -22,7 +22,7 @@ void main() {
               postsAsync: AsyncData([]),
               onRetryPosts: _noop,
               groupsAsync: AsyncData([_publicGroup]),
-              memberSession: null,
+              signedIn: false,
               showMemberSignInCard: true,
               showUnreadBadges: false,
             ),

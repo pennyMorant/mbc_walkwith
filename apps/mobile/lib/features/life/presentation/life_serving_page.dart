@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
-import '../../../core/identity/member_session_repository.dart';
+import '../../../core/identity/current_member.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
@@ -43,11 +43,12 @@ class _LifeServingPageState extends ConsumerState<LifeServingPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final monthRequest = _monthRequest;
-    final memberSessionAsync = ref.watch(memberSessionProvider);
-    final memberSession = memberSessionAsync.value;
-    final memberSessionResolved =
-        memberSessionAsync.hasValue || memberSessionAsync.hasError;
-    final servingAsync = memberSession != null
+    // Only chooses guest or member controls; serving actions resolve the
+    // member. A restoring session is neither guest nor member.
+    final member = ref.watch(currentMemberProvider);
+    final isSignedIn = member.value != null;
+    final isGuest = member.hasValue && !isSignedIn;
+    final servingAsync = isSignedIn
         ? ref.watch(servingAssignmentsProvider)
         : const AsyncData<List<ServingAssignment>>([]);
     final monthPostsAsync = ref.watch(lifePostListProvider(monthRequest));
@@ -66,7 +67,7 @@ class _LifeServingPageState extends ConsumerState<LifeServingPage> {
         title: l10n.lifeTabServing,
         onBack: () => _goBack(context),
         actions: [
-          if (memberSession != null)
+          if (isSignedIn)
             IconButton(
               tooltip: l10n.servingAvailabilityTab,
               onPressed: () => context.pushNamed(AppRouteNames.myServing),
@@ -79,7 +80,7 @@ class _LifeServingPageState extends ConsumerState<LifeServingPage> {
           final futures = <Future<Object?>>[
             ref.refresh(lifePostListProvider(monthRequest).future),
           ];
-          if (memberSession != null) {
+          if (isSignedIn) {
             futures.add(ref.refresh(servingAssignmentsProvider.future));
           }
           await Future.wait(futures);
@@ -88,7 +89,7 @@ class _LifeServingPageState extends ConsumerState<LifeServingPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             const SliverToBoxAdapter(child: SizedBox(height: 4)),
-            if (memberSession != null && servingAsync.hasValue) ...[
+            if (isSignedIn && servingAsync.hasValue) ...[
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
@@ -133,15 +134,14 @@ class _LifeServingPageState extends ConsumerState<LifeServingPage> {
               showEmpty: false,
               compactBody: true,
               showRegistrationDetails: true,
-              showUnreadBadge: memberSession != null,
+              showUnreadBadge: isSignedIn,
             ),
-            if (memberSessionResolved && memberSession == null)
+            if (isGuest)
               const SliverToBoxAdapter(child: LifeMemberSignInCard())
-            else if (memberSession != null)
+            else if (isSignedIn)
               SliverToBoxAdapter(
                 child: ServingAssignmentSection(
                   assignmentsAsync: filteredServingAsync,
-                  memberSession: memberSession,
                   onOpen: (assignment) => context.pushNamed(
                     AppRouteNames.servingDetail,
                     pathParameters: {'assignmentId': assignment.id},

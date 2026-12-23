@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/app_routes.dart';
-import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../application/group_actions.dart';
@@ -17,11 +16,14 @@ class MinistryGroupSection extends ConsumerStatefulWidget {
   const MinistryGroupSection({
     super.key,
     required this.groupsAsync,
-    required this.memberSession,
+    required this.signedIn,
   });
 
   final AsyncValue<List<MinistryGroup>> groupsAsync;
-  final MemberSession? memberSession;
+
+  /// Whether a member is signed in, which only enables the apply and
+  /// withdraw buttons; [GroupActions] resolves the member when it runs.
+  final bool signedIn;
 
   @override
   ConsumerState<MinistryGroupSection> createState() =>
@@ -67,13 +69,10 @@ class _MinistryGroupSectionState extends ConsumerState<MinistryGroupSection> {
             MinistryGroupCard(
               group: group,
               isSubmitting: _submittingGroupId == group.id,
-              onApply: widget.memberSession == null
-                  ? null
-                  : () => _apply(group),
-              onWithdraw:
-                  widget.memberSession == null || !group.hasSubmittedApplication
-                  ? null
-                  : () => _withdraw(group),
+              onApply: widget.signedIn ? () => _apply(group) : null,
+              onWithdraw: widget.signedIn && group.hasSubmittedApplication
+                  ? () => _withdraw(group)
+                  : null,
               onOpen: () => context.pushNamed(
                 AppRouteNames.groupDetail,
                 pathParameters: {'groupId': group.id},
@@ -87,13 +86,12 @@ class _MinistryGroupSectionState extends ConsumerState<MinistryGroupSection> {
   }
 
   Future<void> _apply(MinistryGroup group) async {
-    final memberSession = widget.memberSession;
-    if (_submittingGroupId != null || memberSession == null) {
+    if (_submittingGroupId != null) {
       return;
     }
     setState(() => _submittingGroupId = group.id);
     try {
-      await ref.read(groupActionsProvider).apply(group, memberSession);
+      await ref.read(groupActionsProvider).apply(group);
       if (!mounted) {
         return;
       }
@@ -114,6 +112,7 @@ class _MinistryGroupSectionState extends ConsumerState<MinistryGroupSection> {
             lifeActionErrorMessage(
               error,
               fallback: AppLocalizations.of(context)!.lifeActionError,
+              signInRequired: AppLocalizations.of(context)!.groupSignInRequired,
             ),
           ),
         ),
@@ -126,13 +125,12 @@ class _MinistryGroupSectionState extends ConsumerState<MinistryGroupSection> {
   }
 
   Future<void> _withdraw(MinistryGroup group) async {
-    final memberSession = widget.memberSession;
-    if (_submittingGroupId != null || memberSession == null) {
+    if (_submittingGroupId != null) {
       return;
     }
     setState(() => _submittingGroupId = group.id);
     try {
-      await ref.read(groupActionsProvider).withdraw(group, memberSession);
+      await ref.read(groupActionsProvider).withdraw(group);
       if (!mounted) {
         return;
       }
@@ -153,6 +151,7 @@ class _MinistryGroupSectionState extends ConsumerState<MinistryGroupSection> {
             lifeActionErrorMessage(
               error,
               fallback: AppLocalizations.of(context)!.lifeActionError,
+              signInRequired: AppLocalizations.of(context)!.groupSignInRequired,
             ),
           ),
         ),

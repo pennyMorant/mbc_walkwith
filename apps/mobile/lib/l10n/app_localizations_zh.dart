@@ -1264,6 +1264,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get groupSignInToViewMineBody => '登录后可在不同设备查看你的小组。';
 
   @override
+  String get groupSignInRequired => '请先以会友身份登录后再申请加入小组或撤回申请。';
+
+  @override
   String groupMemberCount(int count) {
     return '$count 位成员';
   }
@@ -1461,6 +1464,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get servingResponseNoteTitle => '我的回复';
+
+  @override
+  String get servingSignInRequired => '请先以会友身份登录后再更新服事安排。';
 
   @override
   String get eventRegistrationTitle => '活动报名';
@@ -3407,6 +3413,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get groupSignInToViewMineBody => '登录后可在不同设备查看你的小组。';
 
   @override
+  String get groupSignInRequired => '请先以会友身份登录后再申请加入小组或撤回申请。';
+
+  @override
   String groupMemberCount(int count) {
     return '$count 位成员';
   }
@@ -3604,6 +3613,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get servingResponseNoteTitle => '我的回复';
+
+  @override
+  String get servingSignInRequired => '请先以会友身份登录后再更新服事安排。';
 
   @override
   String get eventRegistrationTitle => '活动报名';
@@ -5550,6 +5562,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get groupSignInToViewMineBody => '登入後可在不同裝置查看你的小組。';
 
   @override
+  String get groupSignInRequired => '請先以會友身份登入後再申請加入小組或撤回申請。';
+
+  @override
   String groupMemberCount(int count) {
     return '$count 位成員';
   }
@@ -5747,6 +5762,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get servingResponseNoteTitle => '我的回覆';
+
+  @override
+  String get servingSignInRequired => '請先以會友身份登入後再更新服事安排。';
 
   @override
   String get eventRegistrationTitle => '活動報名';

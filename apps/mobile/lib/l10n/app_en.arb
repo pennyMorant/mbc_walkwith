@@ -594,6 +594,7 @@
   "groupMyGroupsTitle": "My groups",
   "groupMyGroupsEmptyBody": "You are not currently in a group.",
   "groupSignInToViewMineBody": "Sign in to view your groups across devices.",
+  "groupSignInRequired": "Sign in as a member to apply to a group or withdraw an application.",
   "groupMemberCount": "{count, plural, =1{1 member} other{{count} members}}",
   "@groupMemberCount": {
     "placeholders": {
@@ -701,6 +702,7 @@
   "servingCheckInStatusMissed": "Missed",
   "servingAssignmentNoteTitle": "Serving note",
   "servingResponseNoteTitle": "My response",
+  "servingSignInRequired": "Sign in as a member to update your serving schedule.",
   "eventRegistrationTitle": "Event registration",
   "eventRegistrationRegisterAction": "Register",
   "eventRegistrationUpdateAction": "Save changes",

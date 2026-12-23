@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/app_routes.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../core/identity/member_session_repository.dart';
 import '../../domain/course_learning.dart';
 import '../../domain/life_post.dart';
 import '../../domain/ministry_group.dart';
@@ -98,7 +97,7 @@ class LifeGroupsTabView extends StatelessWidget {
     required this.postsAsync,
     required this.onRetryPosts,
     required this.groupsAsync,
-    required this.memberSession,
+    required this.signedIn,
     required this.showMemberSignInCard,
     required this.showUnreadBadges,
   });
@@ -106,7 +105,7 @@ class LifeGroupsTabView extends StatelessWidget {
   final AsyncValue<List<LifePost>> postsAsync;
   final VoidCallback onRetryPosts;
   final AsyncValue<List<MinistryGroup>> groupsAsync;
-  final MemberSession? memberSession;
+  final bool signedIn;
   final bool showMemberSignInCard;
   final bool showUnreadBadges;
 
@@ -129,7 +128,7 @@ class LifeGroupsTabView extends StatelessWidget {
         SliverToBoxAdapter(
           child: MinistryGroupSection(
             groupsAsync: groupsAsync,
-            memberSession: memberSession,
+            signedIn: signedIn,
           ),
         ),
       ],
@@ -143,7 +142,7 @@ class LifeCoursesTabView extends StatelessWidget {
     required this.postsAsync,
     required this.onRetryPosts,
     required this.coursesAsync,
-    required this.memberSession,
+    required this.signedIn,
     required this.showMemberSignInCard,
     required this.showUnreadBadges,
   });
@@ -151,7 +150,7 @@ class LifeCoursesTabView extends StatelessWidget {
   final AsyncValue<List<LifePost>> postsAsync;
   final VoidCallback onRetryPosts;
   final AsyncValue<List<CourseLearning>> coursesAsync;
-  final MemberSession? memberSession;
+  final bool signedIn;
   final bool showMemberSignInCard;
   final bool showUnreadBadges;
 
@@ -174,7 +173,7 @@ class LifeCoursesTabView extends StatelessWidget {
         SliverToBoxAdapter(
           child: CourseLearningSection(
             coursesAsync: coursesAsync,
-            memberSession: memberSession,
+            signedIn: signedIn,
           ),
         ),
       ],
@@ -188,7 +187,7 @@ class LifeServingTabView extends StatelessWidget {
     required this.postsAsync,
     required this.onRetryPosts,
     required this.servingAsync,
-    required this.memberSession,
+    required this.signedIn,
     required this.showMemberSignInCard,
     required this.showUnreadBadges,
   });
@@ -196,13 +195,12 @@ class LifeServingTabView extends StatelessWidget {
   final AsyncValue<List<LifePost>> postsAsync;
   final VoidCallback onRetryPosts;
   final AsyncValue<List<ServingAssignment>> servingAsync;
-  final MemberSession? memberSession;
+  final bool signedIn;
   final bool showMemberSignInCard;
   final bool showUnreadBadges;
 
   @override
   Widget build(BuildContext context) {
-    final session = memberSession;
     return LifeTabScrollView(
       storageKey: const PageStorageKey<String>('life-serving-tab'),
       slivers: [
@@ -217,11 +215,10 @@ class LifeServingTabView extends StatelessWidget {
         ),
         if (showMemberSignInCard)
           const SliverToBoxAdapter(child: LifeMemberSignInCard())
-        else if (session != null)
+        else if (signedIn)
           SliverToBoxAdapter(
             child: ServingAssignmentSection(
               assignmentsAsync: servingAsync,
-              memberSession: session,
               onOpen: (assignment) => context.pushNamed(
                 AppRouteNames.servingDetail,
                 pathParameters: {'assignmentId': assignment.id},

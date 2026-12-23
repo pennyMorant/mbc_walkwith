@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/identity/member_session_repository.dart';
+import '../../../core/identity/current_member.dart';
 import '../data/serving_repository.dart';
 import '../domain/serving_availability.dart';
 
@@ -9,6 +9,9 @@ final servingActionsProvider = Provider<ServingActions>(
 );
 
 /// Member responses to serving assignments and availability.
+///
+/// Each action resolves the signed-in member when it runs (after session
+/// restore; [MemberSignInRequired] for a guest, with nothing sent).
 class ServingActions {
   const ServingActions(this._ref);
 
@@ -16,25 +19,26 @@ class ServingActions {
 
   ServingRepository get _repository => _ref.read(servingRepositoryProvider);
 
-  Future<void> confirm(String assignmentId, MemberSession session) async {
+  Future<void> confirm(String assignmentId) async {
+    final session = await requireCurrentMember(_ref);
     await _repository.confirm(assignmentId, session);
     _ref.invalidate(servingAssignmentsProvider);
   }
 
-  Future<void> requestLeave(String assignmentId, MemberSession session) async {
+  Future<void> requestLeave(String assignmentId) async {
+    final session = await requireCurrentMember(_ref);
     await _repository.requestLeave(assignmentId, session);
     _ref.invalidate(servingAssignmentsProvider);
   }
 
-  Future<void> checkIn(String assignmentId, MemberSession session) async {
+  Future<void> checkIn(String assignmentId) async {
+    final session = await requireCurrentMember(_ref);
     await _repository.checkIn(assignmentId, session);
     _ref.invalidate(servingCheckInsProvider);
   }
 
-  Future<void> addAvailability(
-    ServingAvailabilityDraft draft,
-    MemberSession session,
-  ) async {
+  Future<void> addAvailability(ServingAvailabilityDraft draft) async {
+    final session = await requireCurrentMember(_ref);
     await _repository.createAvailability(draft, session);
     _ref.invalidate(servingAvailabilityProvider);
   }

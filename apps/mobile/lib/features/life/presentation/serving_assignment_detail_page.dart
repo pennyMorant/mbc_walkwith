@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
@@ -36,15 +37,18 @@ class _ServingAssignmentDetailPageState
 
   @override
   Widget build(BuildContext context) {
-    final sessionAsync = ref.watch(memberSessionProvider);
+    // Only chooses guest or member views; serving actions resolve the member.
+    final memberAsync = ref.watch(currentMemberProvider);
     return Scaffold(
       appBar: SecondaryAppBar(title: '', onBack: () => _goBack(context)),
-      body: sessionAsync.when(
+      body: memberAsync.when(
         loading: () => const AppLoadingState(),
+        // Session restore failed. Restoring again is the only retry: the
+        // assignment and check-in reads below wait on the same session.
         error: (error, stackTrace) =>
             LifeErrorView(onRetry: () => ref.invalidate(memberSessionProvider)),
-        data: (session) {
-          if (session == null) {
+        data: (member) {
+          if (member == null) {
             return ListView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
               children: const [LifeMemberSignInCard()],
@@ -134,17 +138,13 @@ class _ServingAssignmentDetailPageState
       return;
     }
     final l10n = AppLocalizations.of(context)!;
-    final session = await ref.read(memberSessionProvider.future);
-    if (session == null || !mounted) {
-      return;
-    }
     setState(() => _pendingAction = confirm ? 'confirm' : 'leave');
     try {
       final actions = ref.read(servingActionsProvider);
       if (confirm) {
-        await actions.confirm(assignment.id, session);
+        await actions.confirm(assignment.id);
       } else {
-        await actions.requestLeave(assignment.id, session);
+        await actions.requestLeave(assignment.id);
       }
       _showSuccess(
         confirm ? l10n.servingConfirmSuccess : l10n.servingLeaveSuccess,
@@ -163,13 +163,9 @@ class _ServingAssignmentDetailPageState
       return;
     }
     final successMessage = AppLocalizations.of(context)!.servingCheckInSuccess;
-    final session = await ref.read(memberSessionProvider.future);
-    if (session == null || !mounted) {
-      return;
-    }
     setState(() => _pendingAction = 'check_in');
     try {
-      await ref.read(servingActionsProvider).checkIn(assignment.id, session);
+      await ref.read(servingActionsProvider).checkIn(assignment.id);
       _showSuccess(successMessage);
     } catch (error) {
       _showError(error);
@@ -193,7 +189,11 @@ class _ServingAssignmentDetailPageState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            lifeActionErrorMessage(error, fallback: l10n.lifeActionError),
+            lifeActionErrorMessage(
+              error,
+              fallback: l10n.lifeActionError,
+              signInRequired: l10n.servingSignInRequired,
+            ),
           ),
         ),
       );

@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/identity/member_session_repository.dart';
+import '../../../core/identity/current_member.dart';
 import '../data/course_repository.dart';
 
 final courseActionsProvider = Provider<CourseActions>(
@@ -14,7 +14,10 @@ class CourseActions {
 
   final Ref _ref;
 
-  Future<void> enroll(String courseId, MemberSession session) async {
+  /// Enrolls the member signed in when it runs, after session restore.
+  /// Throws [MemberSignInRequired] for a guest, with nothing sent.
+  Future<void> enroll(String courseId) async {
+    final session = await requireCurrentMember(_ref);
     await _ref.read(courseRepositoryProvider).enroll(courseId, session);
     _ref.invalidate(coursesProvider);
     _ref.invalidate(courseByIdProvider(courseId));

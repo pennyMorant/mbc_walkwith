@@ -36,11 +36,11 @@ void main() {
     final group = (await container.read(ministryGroupsProvider.future))
         .firstWhere((group) => group.id == 'friday-fellowship');
 
-    await container.read(groupActionsProvider).apply(group, _session);
+    await container.read(groupActionsProvider).apply(group);
     await _watchAll(container, watched);
     expect(repository.reads, {'groups': 2, 'group': 2, 'mine': 2});
 
-    await container.read(groupActionsProvider).withdraw(group, _session);
+    await container.read(groupActionsProvider).withdraw(group);
     await _watchAll(container, watched);
     expect(repository.reads, {'groups': 3, 'group': 3, 'mine': 3});
   });
@@ -57,9 +57,7 @@ void main() {
     ];
     await _watchAll(container, watched);
 
-    await container
-        .read(courseActionsProvider)
-        .enroll('foundations-course', _session);
+    await container.read(courseActionsProvider).enroll('foundations-course');
     await _watchAll(container, watched);
 
     expect(repository.reads, {'courses': 2, 'course': 2, 'mine': 2});
@@ -78,7 +76,7 @@ void main() {
     await _watchAll(container, watched);
     final actions = container.read(servingActionsProvider);
 
-    await actions.confirm('usher-assignment', _session);
+    await actions.confirm('usher-assignment');
     await _watchAll(container, watched);
     expect(repository.reads, {
       'assignments': 2,
@@ -86,15 +84,14 @@ void main() {
       'checkIns': 1,
     });
 
-    await actions.requestLeave('usher-assignment', _session);
-    await actions.checkIn('usher-assignment', _session);
+    await actions.requestLeave('usher-assignment');
+    await actions.checkIn('usher-assignment');
     await actions.addAvailability(
       ServingAvailabilityDraft(
         startsAt: DateTime.utc(2026, 1, 4, 9),
         endsAt: DateTime.utc(2026, 1, 4, 12),
         status: ServingAvailabilityStatus.available,
       ),
-      _session,
     );
     await _watchAll(container, watched);
     expect(repository.reads, {

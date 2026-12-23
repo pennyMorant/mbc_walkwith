@@ -1383,6 +1383,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sign in to view your groups across devices.';
 
   @override
+  String get groupSignInRequired =>
+      'Sign in as a member to apply to a group or withdraw an application.';
+
+  @override
   String groupMemberCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1599,6 +1603,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get servingResponseNoteTitle => 'My response';
+
+  @override
+  String get servingSignInRequired =>
+      'Sign in as a member to update your serving schedule.';
 
   @override
   String get eventRegistrationTitle => 'Event registration';

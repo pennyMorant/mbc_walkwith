@@ -23,6 +23,8 @@ import 'package:mbc_walkwith/features/life/presentation/widgets/serving_assignme
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'member_session_test_support.dart';
+
 void main() {
   testWidgets('life member sections show explicit empty states', (
     tester,
@@ -33,15 +35,14 @@ void main() {
           children: const [
             MinistryGroupSection(
               groupsAsync: AsyncData<List<MinistryGroup>>([]),
-              memberSession: _memberSession,
+              signedIn: true,
             ),
             CourseLearningSection(
               coursesAsync: AsyncData<List<CourseLearning>>([]),
-              memberSession: _memberSession,
+              signedIn: true,
             ),
             ServingAssignmentSection(
               assignmentsAsync: AsyncData<List<ServingAssignment>>([]),
-              memberSession: _memberSession,
             ),
           ],
         ),
@@ -73,21 +74,20 @@ void main() {
                 error,
                 StackTrace.empty,
               ),
-              memberSession: _memberSession,
+              signedIn: true,
             ),
             CourseLearningSection(
               coursesAsync: AsyncError<List<CourseLearning>>(
                 error,
                 StackTrace.empty,
               ),
-              memberSession: _memberSession,
+              signedIn: true,
             ),
             ServingAssignmentSection(
               assignmentsAsync: AsyncError<List<ServingAssignment>>(
                 error,
                 StackTrace.empty,
               ),
-              memberSession: _memberSession,
             ),
             PrayerRequestSection(
               publicPrayerRequestsAsync: AsyncError<List<PrayerRequest>>(
@@ -124,6 +124,7 @@ void main() {
     await tester.pumpWidget(
       _localizedApp(
         overrides: [
+          memberSessionOverride(_memberSession),
           groupRepositoryProvider.overrideWithValue(_FailingGroupRepository()),
           courseRepositoryProvider.overrideWithValue(
             _FailingCourseRepository(),
@@ -136,19 +137,18 @@ void main() {
           children: [
             MinistryGroupSection(
               groupsAsync: const AsyncData<List<MinistryGroup>>([_openGroup]),
-              memberSession: _memberSession,
+              signedIn: true,
             ),
             CourseLearningSection(
               coursesAsync: const AsyncData<List<CourseLearning>>([
                 _openCourse,
               ]),
-              memberSession: _memberSession,
+              signedIn: true,
             ),
             ServingAssignmentSection(
               assignmentsAsync: AsyncData<List<ServingAssignment>>([
                 _scheduledAssignment,
               ]),
-              memberSession: _memberSession,
             ),
           ],
         ),
@@ -180,6 +180,67 @@ void main() {
     await tester.pump();
     expect(find.text(_friendlyFailure), findsOneWidget);
     expect(find.textContaining('ApiError'), findsNothing);
+  });
+  testWidgets('life member actions ask a signed-out person to sign in', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _localizedApp(
+        overrides: [
+          memberSessionOverride(null),
+          groupRepositoryProvider.overrideWithValue(_FailingGroupRepository()),
+          courseRepositoryProvider.overrideWithValue(
+            _FailingCourseRepository(),
+          ),
+          servingRepositoryProvider.overrideWithValue(
+            _FailingServingRepository(),
+          ),
+        ],
+        // Member controls are still on screen, as just after a sign-out;
+        // each action finds nobody signed in and sends nothing.
+        child: Column(
+          children: [
+            MinistryGroupSection(
+              groupsAsync: const AsyncData<List<MinistryGroup>>([_openGroup]),
+              signedIn: true,
+            ),
+            CourseLearningSection(
+              coursesAsync: const AsyncData<List<CourseLearning>>([
+                _openCourse,
+              ]),
+              signedIn: true,
+            ),
+            ServingAssignmentSection(
+              assignmentsAsync: AsyncData<List<ServingAssignment>>([
+                _scheduledAssignment,
+              ]),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    for (final (action, message) in [
+      (
+        'Apply to join',
+        'Sign in as a member to apply to a group or withdraw an application.',
+      ),
+      (
+        'Enroll',
+        'Sign in to enroll and keep your course progress across devices.',
+      ),
+      ('Confirm', 'Sign in as a member to update your serving schedule.'),
+    ]) {
+      await tester.ensureVisible(find.text(action));
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+      expect(find.text(message), findsOneWidget);
+      expect(find.text(_friendlyFailure), findsNothing);
+
+      ScaffoldMessenger.of(tester.element(find.text(message)))
+          .hideCurrentSnackBar();
+      await tester.pumpAndSettle();
+    }
   });
 }
 

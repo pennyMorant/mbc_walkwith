@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
-import '../../../core/identity/member_session_repository.dart';
+import '../../../core/identity/current_member.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
 import '../../../shared/widgets/app_loading_state.dart';
@@ -48,20 +48,12 @@ class _CourseDetailPageState extends ConsumerState<CourseDetailPage> {
   }
 
   Future<void> _enroll(CourseLearning course) async {
-    final session = await ref.read(memberSessionProvider.future);
-    if (!mounted) {
-      return;
-    }
-    if (session == null) {
-      await context.pushNamed(AppRouteNames.memberLoginEmail);
-      return;
-    }
     if (_isSubmitting || !course.canEnroll) {
       return;
     }
     setState(() => _isSubmitting = true);
     try {
-      await ref.read(courseActionsProvider).enroll(course.id, session);
+      await ref.read(courseActionsProvider).enroll(course.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -77,7 +69,11 @@ class _CourseDetailPageState extends ConsumerState<CourseDetailPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              lifeActionErrorMessage(error, fallback: l10n.lifeActionError),
+              lifeActionErrorMessage(
+                error,
+                fallback: l10n.lifeActionError,
+                signInRequired: l10n.courseSignInToEnrollBody,
+              ),
             ),
           ),
         );
@@ -112,9 +108,17 @@ class _CourseDetailContent extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final session = ref
-        .watch(memberSessionProvider)
-        .maybeWhen(data: (value) => value, orElse: () => null);
+    // Only chooses the enroll control; the course action resolves the
+    // member. While the session restores the button stays disabled and the
+    // guest prompt stays hidden.
+    final member = ref.watch(currentMemberProvider);
+    final isGuest = member.hasValue && member.value == null;
+    void openSignIn() => context.pushNamed(AppRouteNames.memberLoginEmail);
+    final enrollControl = !course.canEnroll || !member.hasValue
+        ? null
+        : isGuest
+        ? openSignIn
+        : onEnroll;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
@@ -122,9 +126,9 @@ class _CourseDetailContent extends ConsumerWidget {
         CourseLearningCard(
           course: course,
           isSubmitting: isSubmitting,
-          onEnroll: course.canEnroll ? onEnroll : null,
+          onEnroll: enrollControl,
         ),
-        if (session == null && course.canEnroll) ...[
+        if (isGuest && course.canEnroll) ...[
           const SizedBox(height: 12),
           Card(
             child: Padding(
@@ -135,8 +139,7 @@ class _CourseDetailContent extends ConsumerWidget {
                   Text(l10n.courseSignInToEnrollBody),
                   const SizedBox(height: 12),
                   FilledButton.icon(
-                    onPressed: () =>
-                        context.pushNamed(AppRouteNames.memberLoginEmail),
+                    onPressed: openSignIn,
                     icon: const Icon(Icons.login),
                     label: Text(l10n.memberSignInAction),
                   ),
