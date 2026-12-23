@@ -1,0 +1,195 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../../data/player/sermon_audio_engine.dart';
+import '../../data/sermon_progress_models.dart';
+import '../../domain/sermon.dart';
+import 'sermon_audio_engine_binding.dart';
+import 'sermon_playback_lifecycle.dart';
+import 'sermon_playback_progress_coordinator.dart';
+import 'sermon_playback_state.dart';
+
+/// Loads a sermon's audio into the engine and restores where the listener
+/// left off: the local position right away, newer server progress in the
+/// background. Every load and user seek bumps a version, so a slower earlier
+/// load or a late server reply cannot move a newer sermon or position.
+class SermonAudioSourceLoader {
+  SermonAudioSourceLoader({
+    required SermonPlaybackState state,
+    required SermonAudioEngineBinding engineBinding,
+    required SermonPlaybackProgressCoordinator progress,
+    required SermonPlaybackScheduler scheduler,
+    required VoidCallback restoreVolume,
+  }) : _state = state,
+       _engineBinding = engineBinding,
+       _progress = progress,
+       _scheduler = scheduler,
+       _restoreVolume = restoreVolume;
+
+  final SermonPlaybackState _state;
+  final SermonAudioEngineBinding _engineBinding;
+  final SermonPlaybackProgressCoordinator _progress;
+  final SermonPlaybackScheduler _scheduler;
+  final VoidCallback _restoreVolume;
+
+  int _loadVersion = 0;
+  int _userSeekVersion = 0;
+  String? _loadingUrl;
+
+  /// Starts switching to another source and returns that switch's version.
+  int beginSourceSwitch() {
+    final switchVersion = ++_loadVersion;
+    _userSeekVersion++;
+    return switchVersion;
+  }
+
+  /// Whether no other load or switch has started since [version].
+  bool isLatestLoad(int version) => version == _loadVersion;
+
+  /// A user seek wins over server progress that arrives later.
+  void markUserSeek() => _userSeekVersion++;
+
+  Future<void> prepareForSourceSwitch(Sermon? previous) async {
+    _scheduler.cancelAll();
+    _restoreVolume();
+
+    final previousPosition = _state.position;
+    final previousDuration = previous == null
+        ? Duration.zero
+        : _state.effectiveDuration(previous);
+    final shouldSave =
+        previous != null &&
+        previous.hasAudio &&
+        (_state.loadedUrl == previous.audioUrl ||
+            previousPosition > Duration.zero);
+
+    _state.isPlaying = false;
+    _state.isBuffering = false;
+    if (!shouldSave) {
+      return;
+    }
+    await _progress.saveForSourceSwitch(
+      sermon: previous,
+      position: previousPosition,
+      duration: previousDuration,
+    );
+  }
+
+  Future<void> syncAudioSource(
+    Sermon sermon, {
+    bool reloadSource = false,
+  }) async {
+    final audioUrl = sermon.audioUrl;
+    if (audioUrl == null || audioUrl.isEmpty) {
+      _loadVersion++;
+      _loadingUrl = null;
+      _state.loadedUrl = null;
+      _state.loadError = null;
+      _state.setPosition(Duration.zero);
+      _state.duration = sermon.duration;
+      _state.isCompleted = false;
+      await _engineBinding.engine?.stop();
+      _state.notify();
+      return;
+    }
+    if (!reloadSource) {
+      if (_state.loadedUrl == audioUrl) {
+        return;
+      }
+      if (_state.isLoadingSource && _loadingUrl == audioUrl) {
+        return;
+      }
+    }
+
+    final engine = _engineBinding.ensureEngine();
+    final loadVersion = ++_loadVersion;
+    final seekVersionAtLoad = _userSeekVersion;
+    _loadingUrl = audioUrl;
+    _state.isLoadingSource = true;
+    _state.loadError = null;
+    _state.setPosition(Duration.zero);
+    _state.duration = sermon.duration;
+    _state.isCompleted = false;
+    _state.notify();
+
+    try {
+      final loadedDuration = await engine.setSource(
+        sermon,
+        speed: _state.speed,
+      );
+      if (!_isCurrentLoad(loadVersion, sermon.id, audioUrl)) {
+        return;
+      }
+      final localRestore = await _progress.restoreLocalPosition(
+        sermon: sermon,
+        loadedDuration: loadedDuration,
+        seek: engine.seek,
+      );
+      if (!_isCurrentLoad(loadVersion, sermon.id, audioUrl)) {
+        return;
+      }
+      _state.loadedUrl = audioUrl;
+      _loadingUrl = null;
+      if (localRestore.restoredPosition != null) {
+        _state.setPosition(localRestore.restoredPosition!);
+      }
+      _state.duration = loadedDuration ?? sermon.duration;
+      _state.isLoadingSource = false;
+      _state.notify();
+
+      unawaited(
+        _syncRemotePositionInBackground(
+          sermon: sermon,
+          audioUrl: audioUrl,
+          loadVersion: loadVersion,
+          seekVersionAtLoad: seekVersionAtLoad,
+          loadedDuration: loadedDuration,
+          localProgress: localRestore.localProgress,
+          engine: engine,
+        ),
+      );
+    } catch (_) {
+      if (!_isCurrentLoad(loadVersion, sermon.id, audioUrl)) {
+        return;
+      }
+      _state.loadedUrl = null;
+      _loadingUrl = null;
+      _state.loadError = 'unavailable';
+      _state.isLoadingSource = false;
+      _state.isCompleted = false;
+      _state.notify();
+    }
+  }
+
+  Future<void> _syncRemotePositionInBackground({
+    required Sermon sermon,
+    required String audioUrl,
+    required int loadVersion,
+    required int seekVersionAtLoad,
+    required Duration? loadedDuration,
+    required SermonLocalProgress localProgress,
+    required SermonAudioEngine engine,
+  }) async {
+    final syncedPosition = await _progress.syncRemotePosition(
+      sermon: sermon,
+      loadedDuration: loadedDuration,
+      localProgress: localProgress,
+      seek: engine.seek,
+      shouldApply: () =>
+          _isCurrentLoad(loadVersion, sermon.id, audioUrl) &&
+          _userSeekVersion == seekVersionAtLoad &&
+          !_state.isPlaying,
+    );
+    if (syncedPosition != null &&
+        _isCurrentLoad(loadVersion, sermon.id, audioUrl)) {
+      _state.setPosition(syncedPosition);
+    }
+  }
+
+  bool _isCurrentLoad(int version, String sermonId, String audioUrl) =>
+      !_state.disposed &&
+      version == _loadVersion &&
+      _state.sermon?.id == sermonId &&
+      _state.sermon?.audioUrl == audioUrl;
+}
