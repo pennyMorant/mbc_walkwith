@@ -9,7 +9,6 @@ import '../../../core/settings/app_settings_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_unread_count_badge.dart';
 import '../../../shared/widgets/md3_expressive.dart';
-import '../../../theme/app_colors.dart';
 import '../../discipleship/presentation/widgets/mine_discipleship_card.dart';
 import '../../life/data/course_repository.dart';
 import '../../life/data/group_repository.dart';
@@ -21,6 +20,7 @@ import '../../member_auth/data/member_session_repository.dart';
 import '../../notifications/application/notification_inbox_provider.dart';
 import '../../shell/widgets/shell_app_bar.dart';
 import 'widgets/member_session_card.dart';
+import 'widgets/mine_participation_bento.dart';
 import 'widgets/mine_reading_plan_card.dart';
 
 class MineTab extends ConsumerWidget {
@@ -85,9 +85,7 @@ class MineTab extends ConsumerWidget {
     ];
 
     return Scaffold(
-      appBar: ShellAppBar(
-        title: l10n.mineTitle,
-      ),
+      appBar: ShellAppBar(title: l10n.mineTitle),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
         children: [
@@ -101,7 +99,7 @@ class MineTab extends ConsumerWidget {
           ),
           if (memberSession != null) ...[
             const SizedBox(height: 14),
-            _MineParticipationBento(
+            MineParticipationBento(
               primaryGroupName: _primaryGroupName(
                 memberSession.member,
                 groupsAsync,
@@ -131,207 +129,6 @@ class MineTab extends ConsumerWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _MineParticipationBento extends StatelessWidget {
-  const _MineParticipationBento({
-    required this.primaryGroupName,
-    required this.coursesCount,
-    required this.servingCount,
-  });
-
-  final String? primaryGroupName;
-  final int coursesCount;
-  final int servingCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Column(
-      children: [
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _MineBentoTile(
-                  title: l10n.groupMyGroupsTitle,
-                  subtitle: primaryGroupName ?? l10n.memberNoGroupLabel,
-                  icon: Icons.groups_outlined,
-                  badgeBg: colorScheme.primary,
-                  badgeFg: colorScheme.onPrimary,
-                  badgeShape: Md3ExpressiveBadgeShape.pill,
-                  isFocal: true,
-                  borderRadius: Md3ExpressiveTokens.bentoCellRadius(
-                    isTop: true,
-                    isBottom: false,
-                    isLeft: true,
-                    isRight: false,
-                  ),
-                  onTap: () => context.pushNamed(AppRouteNames.myGroups),
-                ),
-              ),
-              const SizedBox(width: Md3ExpressiveTokens.seamGap),
-              Expanded(
-                child: _MineBentoTile(
-                  title: l10n.courseMyCoursesTitle,
-                  subtitle: l10n.mineLifeCoursesCountLabel(coursesCount),
-                  icon: Icons.school_outlined,
-                  badgeBg: colorScheme.secondaryContainer,
-                  badgeFg: colorScheme.onSecondaryContainer,
-                  badgeShape: Md3ExpressiveBadgeShape.squircle,
-                  isFocal: false,
-                  borderRadius: Md3ExpressiveTokens.bentoCellRadius(
-                    isTop: true,
-                    isBottom: false,
-                    isLeft: false,
-                    isRight: true,
-                  ),
-                  onTap: () => context.pushNamed(AppRouteNames.myCourses),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: Md3ExpressiveTokens.seamGap),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _MineBentoTile(
-                  title: l10n.servingTitle,
-                  subtitle: l10n.mineLifeServingCountLabel(servingCount),
-                  icon: Icons.volunteer_activism_outlined,
-                  badgeBg: colorScheme.tertiaryContainer,
-                  badgeFg: colorScheme.onTertiaryContainer,
-                  badgeShape: Md3ExpressiveBadgeShape.leaf,
-                  isFocal: false,
-                  borderRadius: Md3ExpressiveTokens.bentoCellRadius(
-                    isTop: false,
-                    isBottom: true,
-                    isLeft: true,
-                    isRight: false,
-                  ),
-                  onTap: () => context.pushNamed(AppRouteNames.myServing),
-                ),
-              ),
-              const SizedBox(width: Md3ExpressiveTokens.seamGap),
-              Expanded(
-                child: _MineBentoTile(
-                  title: l10n.myEventRegistrationsTitle,
-                  subtitle: l10n.lifeTabEvents,
-                  icon: Icons.event_available_outlined,
-                  badgeBg: colorScheme.secondaryContainer,
-                  badgeFg: colorScheme.onSecondaryContainer,
-                  badgeShape: Md3ExpressiveBadgeShape.arch,
-                  isFocal: false,
-                  borderRadius: Md3ExpressiveTokens.bentoCellRadius(
-                    isTop: false,
-                    isBottom: true,
-                    isLeft: false,
-                    isRight: true,
-                  ),
-                  onTap: () =>
-                      context.pushNamed(AppRouteNames.myEventRegistrations),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _MineBentoTile extends StatelessWidget {
-  const _MineBentoTile({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.badgeBg,
-    required this.badgeFg,
-    required this.badgeShape,
-    required this.isFocal,
-    required this.borderRadius,
-    required this.onTap,
-  });
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final Color badgeBg;
-  final Color badgeFg;
-  final Md3ExpressiveBadgeShape badgeShape;
-  final bool isFocal;
-  final BorderRadius borderRadius;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final bgColor = isFocal
-        ? colorScheme.primaryContainer
-        : colorScheme.tintedCardColor;
-    final fgColor = isFocal
-        ? colorScheme.onPrimaryContainer
-        : colorScheme.onSurface;
-    final subColor = isFocal
-        ? colorScheme.onPrimaryContainer.withValues(alpha: 0.78)
-        : colorScheme.onSurfaceVariant;
-
-    return Material(
-      color: bgColor,
-      borderRadius: borderRadius,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        borderRadius: borderRadius,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Md3ExpressiveIconBadge(
-                    icon: icon,
-                    backgroundColor: badgeBg,
-                    foregroundColor: badgeFg,
-                    shape: badgeShape,
-                    size: 36,
-                    iconSize: 19,
-                  ),
-                  const Spacer(),
-                  Icon(Icons.chevron_right_rounded, size: 18, color: subColor),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: fgColor,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(color: subColor),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
