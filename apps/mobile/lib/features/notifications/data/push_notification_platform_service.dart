@@ -18,6 +18,7 @@ final pushNotificationPlatformServiceProvider =
       (ref) => FirebasePushNotificationPlatformService(
         preferences: ref.watch(sharedPreferencesProvider),
         firebaseInitializer: ref.watch(firebaseAppInitializerProvider),
+        inboxRepository: ref.watch(pushNotificationInboxRepositoryProvider),
       ),
     );
 
@@ -43,10 +44,12 @@ class FirebasePushNotificationPlatformService
   FirebasePushNotificationPlatformService({
     required SharedPreferences preferences,
     required FirebaseAppInitializer firebaseInitializer,
+    required PushNotificationInboxRepository inboxRepository,
     FirebaseMessaging? messaging,
     FlutterLocalNotificationsPlugin? localNotifications,
   }) : _preferences = preferences,
        _firebaseInitializer = firebaseInitializer,
+       _inboxRepository = inboxRepository,
        _messagingOverride = messaging,
        _localNotificationPresenter = PushLocalNotificationPresenter(
          localNotifications: localNotifications,
@@ -54,12 +57,12 @@ class FirebasePushNotificationPlatformService
 
   final SharedPreferences _preferences;
   final FirebaseAppInitializer _firebaseInitializer;
+  final PushNotificationInboxRepository _inboxRepository;
   final FirebaseMessaging? _messagingOverride;
   final PushLocalNotificationPresenter _localNotificationPresenter;
 
   FirebaseMessaging? _messagingInstance;
   FirebasePushDeviceRegistration? _deviceRegistrationInstance;
-  PushNotificationInboxRepository? _inboxRepositoryInstance;
   StreamSubscription<RemoteMessage>? _foregroundMessageSubscription;
   StreamSubscription<RemoteMessage>? _openedMessageSubscription;
   StreamSubscription<String>? _tokenRefreshSubscription;
@@ -75,11 +78,6 @@ class FirebasePushNotificationPlatformService
   FirebasePushDeviceRegistration get _deviceRegistration =>
       _deviceRegistrationInstance ??= FirebasePushDeviceRegistration(
         messaging: _messaging,
-        preferences: _preferences,
-      );
-
-  PushNotificationInboxRepository get _inboxRepository =>
-      _inboxRepositoryInstance ??= PushNotificationInboxRepository(
         preferences: _preferences,
       );
 

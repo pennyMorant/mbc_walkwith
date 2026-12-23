@@ -1,0 +1,101 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/firebase/firebase_app_initializer.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  test(
+    'records a cold-start opened push under the persisted registration owner',
+    () async {
+      // A registration from an earlier run left the owner; this run starts
+      // before the member session is restored.
+      SharedPreferences.setMockInitialValues({
+        'push_notification_registration_owner': 'member:member-1',
+      });
+      final preferences = await SharedPreferences.getInstance();
+      final inbox = PushNotificationInboxRepository(preferences: preferences);
+      addTearDown(inbox.dispose);
+      final recorded = <RecordedPushNotification>[];
+      final subscription = inbox.recorded.listen(recorded.add);
+      addTearDown(subscription.cancel);
+      final service = FirebasePushNotificationPlatformService(
+        preferences: preferences,
+        firebaseInitializer: _FakeFirebaseInitializer(),
+        inboxRepository: inbox,
+        messaging: _FakeMessaging(initialMessage: _openedPush),
+        localNotifications: _FakeLocalNotifications(),
+      );
+      addTearDown(service.dispose);
+      final routes = <String>[];
+
+      final result = await service.start(
+        onRoute: routes.add,
+        onTokenRefresh: (_) async {},
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(result.supported, isTrue);
+      expect(routes, ['/sermons/sermon-1']);
+      final memberItems = inbox.listItems(accountKey: 'member:member-1');
+      expect(memberItems.single.id, 'opened-push');
+      expect(memberItems.single.isRead, isTrue);
+      expect(inbox.listItems(accountKey: 'guest'), isEmpty);
+      expect(recorded.single.accountKey, 'member:member-1');
+    },
+  );
+}
+
+const _openedPush = RemoteMessage(
+  messageId: 'opened-push',
+  notification: RemoteNotification(
+    title: 'New sermon',
+    body: 'A synthetic sermon for testing.',
+  ),
+  data: {'type': 'sermon_published', 'sermonId': 'sermon-1'},
+);
+
+class _FakeFirebaseInitializer extends Fake implements FirebaseAppInitializer {
+  @override
+  Future<FirebaseApp> ensureInitialized() async => _FakeFirebaseApp();
+}
+
+class _FakeFirebaseApp extends Fake implements FirebaseApp {}
+
+class _FakeMessaging extends Fake implements FirebaseMessaging {
+  _FakeMessaging({this.initialMessage});
+
+  final RemoteMessage? initialMessage;
+
+  @override
+  Future<void> setForegroundNotificationPresentationOptions({
+    bool alert = false,
+    bool badge = false,
+    bool sound = false,
+  }) async {}
+
+  @override
+  Stream<String> get onTokenRefresh => const Stream.empty();
+
+  @override
+  Future<RemoteMessage?> getInitialMessage() async => initialMessage;
+}
+
+class _FakeLocalNotifications extends Fake
+    implements FlutterLocalNotificationsPlugin {
+  @override
+  Future<bool?> initialize({
+    required InitializationSettings settings,
+    DidReceiveNotificationResponseCallback? onDidReceiveNotificationResponse,
+    DidReceiveBackgroundNotificationResponseCallback?
+    onDidReceiveBackgroundNotificationResponse,
+  }) async => true;
+
+  @override
+  T? resolvePlatformSpecificImplementation<
+    T extends FlutterLocalNotificationsPlatform
+  >() => null;
+}

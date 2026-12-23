@@ -2,61 +2,32 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../data/push_notification_inbox_repository.dart';
 import '../data/push_notification_repository.dart';
+import 'notification_inbox_state.dart';
+
+export 'notification_inbox_state.dart';
 
 final notificationInboxProvider =
     NotifierProvider<NotificationInboxNotifier, NotificationInboxState>(
       NotificationInboxNotifier.new,
     );
 
-class NotificationInboxState {
-  const NotificationInboxState({
-    required this.items,
-    required this.unreadCount,
-    required this.isSyncing,
-    required this.isRemote,
-    this.lastError,
-  });
-
-  factory NotificationInboxState.local(List<PushNotificationInboxItem> items) {
-    return NotificationInboxState(
-      items: items,
-      unreadCount: items.where((item) => !item.isRead).length,
-      isSyncing: false,
-      isRemote: false,
-    );
-  }
-
-  final List<PushNotificationInboxItem> items;
-  final int unreadCount;
-  final bool isSyncing;
-  final bool isRemote;
-  final Object? lastError;
-
-  NotificationInboxState copyWith({
-    List<PushNotificationInboxItem>? items,
-    int? unreadCount,
-    bool? isSyncing,
-    bool? isRemote,
-    Object? lastError,
-    bool clearError = false,
-  }) {
-    final nextItems = items ?? this.items;
-    return NotificationInboxState(
-      items: nextItems,
-      unreadCount:
-          unreadCount ?? nextItems.where((item) => !item.isRead).length,
-      isSyncing: isSyncing ?? this.isSyncing,
-      isRemote: isRemote ?? this.isRemote,
-      lastError: clearError ? null : lastError ?? this.lastError,
-    );
-  }
-}
-
+/// Guests read the pushes this device received while registered as a guest;
+/// members read the backend inbox. Each push the device records reloads
+/// whichever inbox is showing.
 class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
+  static final _guestAccountKey = localAccountKeyFor(null);
+
   int _sessionSerial = 0;
+
+  /// The account the inbox shows; null until the member session resolves.
+  String? _accountKey;
+
+  /// A push arrived during a sync, so refresh once that sync settles.
+  bool _refreshQueued = false;
 
   PushNotificationInboxRepository get _localRepository =>
       ref.read(pushNotificationInboxRepositoryProvider);
@@ -66,32 +37,25 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
 
   @override
   NotificationInboxState build() {
-    final localState = NotificationInboxState.local(
-      _localRepository.listItems(),
+    _accountKey = null;
+    _refreshQueued = false;
+    final recorded = ref
+        .watch(pushNotificationInboxRepositoryProvider)
+        .recorded
+        .listen(_onPushRecorded);
+    ref.onDispose(recorded.cancel);
+    listenSelf((_, next) {
+      if (_refreshQueued && !next.isSyncing) {
+        _refreshQueued = false;
+        scheduleMicrotask(_refreshWhenIdle);
+      }
+    });
+    ref.listen(
+      memberSessionProvider,
+      (_, next) => _onSessionChanged(next),
+      fireImmediately: true,
     );
-    ref.listen(memberSessionProvider, (previous, next) {
-      next.whenData((session) {
-        final sessionSerial = ++_sessionSerial;
-        unawaited(
-          Future<void>.microtask(() async {
-            if (session == null) {
-              state = NotificationInboxState.local(
-                _localRepository.listItems(),
-              );
-              return;
-            }
-            state = const NotificationInboxState(
-              items: [],
-              unreadCount: 0,
-              isSyncing: true,
-              isRemote: true,
-            );
-            await _syncRemote(session, sessionSerial);
-          }),
-        );
-      });
-    }, fireImmediately: true);
-    return localState;
+    return NotificationInboxState.pending;
   }
 
   Future<void> refresh() async {
@@ -104,7 +68,7 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
       final session = await _currentSession();
       if (!_isCurrentSession(sessionSerial)) return;
       if (session == null) {
-        state = NotificationInboxState.local(_localRepository.listItems());
+        state = NotificationInboxState.local(_localItems());
         return;
       }
       await _syncRemote(session, sessionSerial);
@@ -123,9 +87,12 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
       final session = await _currentSession();
       if (!_isCurrentSession(sessionSerial)) return;
       if (session == null || !state.isRemote) {
-        await _localRepository.markRead(itemId);
+        await _localRepository.markRead(
+          itemId,
+          accountKey: localAccountKeyFor(session?.member.id),
+        );
         if (!_isCurrentSession(sessionSerial)) return;
-        state = NotificationInboxState.local(_localRepository.listItems());
+        state = NotificationInboxState.local(_localItems());
         return;
       }
       final updated = await _remoteRepository.markInboxItemRead(
@@ -160,9 +127,11 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
       final session = await _currentSession();
       if (!_isCurrentSession(sessionSerial)) return;
       if (session == null || !state.isRemote) {
-        await _localRepository.markAllRead();
+        await _localRepository.markAllRead(
+          accountKey: localAccountKeyFor(session?.member.id),
+        );
         if (!_isCurrentSession(sessionSerial)) return;
-        state = NotificationInboxState.local(_localRepository.listItems());
+        state = NotificationInboxState.local(_localItems());
         return;
       }
       await _remoteRepository.markAllInboxRead(session: session);
@@ -192,15 +161,17 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
       final session = await _currentSession();
       if (!_isCurrentSession(sessionSerial)) return;
       if (session == null) {
-        await _localRepository.clear();
+        await _localRepository.clear(accountKey: _guestAccountKey);
         if (!_isCurrentSession(sessionSerial)) return;
-        state = NotificationInboxState.local(_localRepository.listItems());
+        state = NotificationInboxState.local(_localItems());
         return;
       }
       await _remoteRepository.archiveAllInbox(session: session);
       if (!_isCurrentSession(sessionSerial)) return;
       try {
-        await _localRepository.clear();
+        await _localRepository.clear(
+          accountKey: localAccountKeyFor(session.member.id),
+        );
       } catch (_) {
         // The backend archive remains authoritative for signed-in members.
       }
@@ -215,8 +186,71 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
     }
   }
 
+  void _onSessionChanged(AsyncValue<MemberSession?> next) {
+    // A reload keeps showing the previous account until the new one resolves.
+    if (next.isLoading) return;
+    final sessionSerial = ++_sessionSerial;
+    final session = next.value;
+    final accountKey = next.hasValue
+        ? localAccountKeyFor(session?.member.id)
+        : null;
+    _accountKey = accountKey;
+    _refreshQueued = false;
+    if (accountKey != null) _dropOtherMembersPushes(accountKey);
+    unawaited(
+      Future<void>.microtask(() async {
+        if (!ref.mounted || !_isCurrentSession(sessionSerial)) return;
+        if (accountKey == null) {
+          state = NotificationInboxState.pending.copyWith(
+            isSyncing: false,
+            lastError: next.error,
+          );
+        } else if (session == null) {
+          state = NotificationInboxState.local(_localItems());
+        } else {
+          state = NotificationInboxState.remoteSyncing;
+          await _syncRemote(session, sessionSerial);
+        }
+      }),
+    );
+  }
+
+  void _onPushRecorded(RecordedPushNotification recorded) {
+    final accountKey = _accountKey;
+    if (accountKey == null) return;
+    if ({accountKey, _guestAccountKey}.contains(recorded.accountKey)) {
+      _refreshWhenIdle();
+    } else {
+      // A member's push that arrived after their session ended, before this
+      // device registered again.
+      _dropOtherMembersPushes(accountKey);
+    }
+  }
+
+  /// A guest never keeps members' pushes and a member never keeps another
+  /// member's; members read their own from the backend inbox.
+  void _dropOtherMembersPushes(String accountKey) {
+    unawaited(_localRepository.retainAccounts({_guestAccountKey, accountKey}));
+  }
+
+  void _refreshWhenIdle() {
+    if (!ref.mounted) return;
+    if (state.isSyncing) {
+      _refreshQueued = true;
+      return;
+    }
+    unawaited(refresh());
+  }
+
   Future<MemberSession?> _currentSession() =>
       ref.read(memberSessionProvider.future);
+
+  /// The pushes kept for the account the inbox shows.
+  List<PushNotificationInboxItem> _localItems() {
+    final accountKey = _accountKey;
+    if (accountKey == null) return const [];
+    return _localRepository.listItems(accountKey: accountKey);
+  }
 
   Future<void> _syncRemote(MemberSession session, int sessionSerial) async {
     if (!_isCurrentSession(sessionSerial)) return;
@@ -235,7 +269,7 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
       if (state.isRemote) {
         _preserveRemoteFailure(error);
       } else {
-        state = NotificationInboxState.local(_localRepository.listItems())
+        state = NotificationInboxState.local(_localItems())
             .copyWith(lastError: error);
       }
     }
@@ -254,7 +288,7 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
       _preserveRemoteFailure(error);
       return;
     }
-    state = NotificationInboxState.local(_localRepository.listItems())
+    state = NotificationInboxState.local(_localItems())
         .copyWith(lastError: error);
   }
 }

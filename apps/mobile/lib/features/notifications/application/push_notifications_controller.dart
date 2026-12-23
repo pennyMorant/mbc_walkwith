@@ -4,59 +4,21 @@ import 'dart:ui';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
+import '../data/push_notification_inbox_repository.dart';
 import '../data/push_notification_platform_service.dart';
 import '../data/push_notification_repository.dart';
 import '../data/system_notification_permission_service.dart';
+import 'push_notifications_state.dart';
+
+export 'push_notifications_state.dart';
 
 final pushNotificationsControllerProvider =
     NotifierProvider<PushNotificationsController, PushNotificationsState>(
       PushNotificationsController.new,
     );
-
-class PushNotificationsState {
-  const PushNotificationsState({
-    required this.supported,
-    required this.permissionStatus,
-    required this.isRegistered,
-    required this.isLoading,
-    this.lastError,
-  });
-
-  static const initial = PushNotificationsState(
-    supported: true,
-    permissionStatus: 'not_determined',
-    isRegistered: false,
-    isLoading: false,
-  );
-
-  final bool supported;
-  final String permissionStatus;
-  final bool isRegistered;
-  final bool isLoading;
-  final Object? lastError;
-
-  bool get permissionGranted =>
-      permissionStatus == 'authorized' || permissionStatus == 'provisional';
-
-  PushNotificationsState copyWith({
-    bool? supported,
-    String? permissionStatus,
-    bool? isRegistered,
-    bool? isLoading,
-    Object? lastError,
-    bool clearError = false,
-  }) {
-    return PushNotificationsState(
-      supported: supported ?? this.supported,
-      permissionStatus: permissionStatus ?? this.permissionStatus,
-      isRegistered: isRegistered ?? this.isRegistered,
-      isLoading: isLoading ?? this.isLoading,
-      lastError: clearError ? null : lastError ?? this.lastError,
-    );
-  }
-}
 
 class PushNotificationsController extends Notifier<PushNotificationsState> {
   static const _firstPermissionRequestKey =
@@ -68,6 +30,9 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
 
   PushNotificationRepository get _pushNotificationRepository =>
       ref.read(pushNotificationRepositoryProvider);
+
+  PushNotificationInboxRepository get _inboxRepository =>
+      ref.read(pushNotificationInboxRepositoryProvider);
 
   PushNotificationPlatformService get _platformService {
     final existing = _platformServiceInstance;
@@ -211,6 +176,9 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
       return;
     }
     try {
+      // From here until the device registers as a guest, a push may still be
+      // the member's, so the inbox keeps none.
+      await _inboxRepository.saveRegistrationOwner(null);
       await _pushNotificationRepository.revokeCurrentDevice(
         session: session,
         installationId: await _platformService.installationId(),
@@ -270,16 +238,23 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
       locale: PlatformDispatcher.instance.locale.toLanguageTag(),
     );
     final session = await _restoreSessionOrNull();
+    final owner = localAccountKeyFor(session?.member.id);
+    final inbox = _inboxRepository;
+    if (inbox.registrationOwner != owner) {
+      // Until the backend confirms the move, a push may be the old owner's.
+      await inbox.saveRegistrationOwner(null);
+    }
     if (session == null) {
       await _pushNotificationRepository.upsertGuestDevice(payload: payload);
-      state = state.copyWith(isRegistered: true, clearError: true);
-      return;
+    } else {
+      await _pushNotificationRepository.upsertCurrentDevice(
+        session: session,
+        payload: payload,
+      );
     }
-
-    await _pushNotificationRepository.upsertCurrentDevice(
-      session: session,
-      payload: payload,
-    );
+    // Saved even if the session changed meanwhile: the backend now holds this
+    // registration, so its pushes belong to [owner] until the next one lands.
+    await inbox.saveRegistrationOwner(owner);
     state = state.copyWith(isRegistered: true, clearError: true);
   }
 

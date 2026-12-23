@@ -1,12 +1,19 @@
+import 'dart:async';
+
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
+import 'package:mbc_walkwith/features/member_auth/application/member_sign_out_coordinator.dart';
+import 'package:mbc_walkwith/features/notifications/application/notification_inbox_provider.dart';
 import 'package:mbc_walkwith/features/notifications/application/push_notifications_controller.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_service.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_types.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_repository.dart';
@@ -59,6 +66,109 @@ void main() {
   });
 
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'each registration saves the account its pushes are kept under',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'push_notification_permission_requested_once': true,
+      });
+      final preferences = await SharedPreferences.getInstance();
+      MemberSession? currentSession;
+      final container = _registrationContainer(
+        preferences,
+        session: () => currentSession,
+      );
+      final inbox = container.read(pushNotificationInboxRepositoryProvider);
+      await container
+          .read(pushNotificationsControllerProvider.notifier)
+          .start(_testRouter());
+      expect(inbox.registrationOwner, 'guest');
+
+      currentSession = _memberSession;
+      container.invalidate(memberSessionProvider);
+      await container.read(memberSessionProvider.future);
+      await _settle();
+      expect(inbox.registrationOwner, 'member:member-1');
+
+      currentSession = null;
+      container.invalidate(memberSessionProvider);
+      await container.read(memberSessionProvider.future);
+      await _settle();
+      expect(inbox.registrationOwner, 'guest');
+    },
+  );
+
+  test('a failed move to another account leaves no owner for pushes', () async {
+    SharedPreferences.setMockInitialValues({
+      'push_notification_permission_requested_once': true,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final pushRepository = _FakePushNotificationRepository()
+      ..failMemberRegistration = true;
+    MemberSession? currentSession;
+    final container = _registrationContainer(
+      preferences,
+      session: () => currentSession,
+      pushRepository: pushRepository,
+    );
+    final inbox = container.read(pushNotificationInboxRepositoryProvider);
+    await container
+        .read(pushNotificationsControllerProvider.notifier)
+        .start(_testRouter());
+    expect(inbox.registrationOwner, 'guest');
+
+    currentSession = _memberSession;
+    container.invalidate(memberSessionProvider);
+    await container.read(memberSessionProvider.future);
+    await _settle();
+
+    // The backend may hold either registration, so no push is kept as the
+    // guest's until one is confirmed.
+    expect(inbox.registrationOwner, isNull);
+  });
+
+  test('pushes around member sign-out never reach the guest inbox', () async {
+    SharedPreferences.setMockInitialValues({
+      'push_notification_permission_requested_once': true,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final pushRepository = _FakePushNotificationRepository();
+    final container = ProviderContainer.test(
+      overrides: [
+        ..._registrationOverrides(preferences, pushRepository),
+        memberSessionProvider.overrideWith(_SignOutSessionNotifier.new),
+      ],
+    );
+    final inbox = container.read(pushNotificationInboxRepositoryProvider);
+    await container
+        .read(pushNotificationsControllerProvider.notifier)
+        .start(_testRouter());
+    container.read(notificationInboxProvider);
+    expect(inbox.registrationOwner, 'member:member-1');
+    await inbox.recordRemoteMessage(_push('while-signed-in'));
+
+    // Pushes still reach the device after the revoke and before the guest
+    // registration lands; neither is kept for anyone.
+    final keptInBetween = <PushNotificationInboxItem?>[];
+    pushRepository.onRevoke = () async => keptInBetween.add(
+      await inbox.recordRemoteMessage(_push('after-revoke')),
+    );
+    pushRepository.onGuestRegistration = () async => keptInBetween.add(
+      await inbox.recordRemoteMessage(_push('before-guest-registration')),
+    );
+    await container.read(memberSignOutCoordinatorProvider).signOut();
+    await _settle();
+
+    expect(keptInBetween, [isNull, isNull]);
+    expect(pushRepository.revokedTokens, ['member-token']);
+    expect(inbox.registrationOwner, 'guest');
+    final guestInbox = container.read(notificationInboxProvider);
+    expect(guestInbox.isRemote, isFalse);
+    expect(guestInbox.items, isEmpty);
+    expect(inbox.listItems(accountKey: 'guest'), isEmpty);
+    expect(inbox.listItems(accountKey: 'member:member-1'), isEmpty);
+  });
 
   test(
     'first start requests permission once and registers guest token',
@@ -296,12 +406,17 @@ class _FakePushNotificationRepository extends PushNotificationRepository {
 
   int guestRegistrations = 0;
   final List<String> memberRegistrations = [];
+  final List<String> revokedTokens = [];
   String? lastPermissionStatus;
+  bool failMemberRegistration = false;
+  Future<void> Function()? onRevoke;
+  Future<void> Function()? onGuestRegistration;
 
   @override
   Future<void> upsertGuestDevice({
     required PushDeviceRegistrationPayload payload,
   }) async {
+    await onGuestRegistration?.call();
     guestRegistrations += 1;
     lastPermissionStatus = payload.permissionStatus;
   }
@@ -311,9 +426,83 @@ class _FakePushNotificationRepository extends PushNotificationRepository {
     required MemberSession session,
     required PushDeviceRegistrationPayload payload,
   }) async {
+    if (failMemberRegistration) {
+      throw StateError('member registration failed');
+    }
     memberRegistrations.add(session.accessToken);
     lastPermissionStatus = payload.permissionStatus;
   }
+
+  @override
+  Future<void> revokeCurrentDevice({
+    required MemberSession session,
+    required String installationId,
+  }) async {
+    await onRevoke?.call();
+    revokedTokens.add(session.accessToken);
+  }
+
+  @override
+  Future<MemberNotificationInboxResult> listInbox({
+    required MemberSession session,
+    int limit = 50,
+  }) async {
+    return const MemberNotificationInboxResult(items: [], unreadCount: 0);
+  }
+}
+
+class _SignOutSessionNotifier extends MemberSessionNotifier {
+  @override
+  FutureOr<MemberSession?> build() => _memberSession;
+
+  @override
+  Future<void> signOut() async {
+    state = const AsyncData(null);
+  }
+}
+
+ProviderContainer _registrationContainer(
+  SharedPreferences preferences, {
+  required MemberSession? Function() session,
+  _FakePushNotificationRepository? pushRepository,
+}) {
+  return ProviderContainer.test(
+    overrides: [
+      ..._registrationOverrides(
+        preferences,
+        pushRepository ?? _FakePushNotificationRepository(),
+      ),
+      memberSessionOverrideWith(session),
+    ],
+  );
+}
+
+List<Override> _registrationOverrides(
+  SharedPreferences preferences,
+  _FakePushNotificationRepository pushRepository,
+) {
+  return [
+    appConfigProvider.overrideWithValue(_testAppConfig),
+    sharedPreferencesProvider.overrideWithValue(preferences),
+    systemNotificationPermissionServiceProvider.overrideWithValue(
+      _FakeSystemNotificationPermissionService(permissionStatus: 'authorized'),
+    ),
+    pushNotificationPlatformServiceProvider.overrideWithValue(
+      _FakePushNotificationPlatformService(),
+    ),
+    pushNotificationRepositoryProvider.overrideWithValue(pushRepository),
+  ];
+}
+
+RemoteMessage _push(String id) {
+  return RemoteMessage(
+    messageId: id,
+    notification: const RemoteNotification(
+      title: 'Members update',
+      body: 'A synthetic members-only update.',
+    ),
+    data: const {'type': 'life_post_published', 'lifePostId': 'post-1'},
+  );
 }
 
 const _testAppConfig = AppConfig(

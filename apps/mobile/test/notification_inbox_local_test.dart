@@ -1,0 +1,257 @@
+import 'dart:async';
+
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/api_client.dart';
+import 'package:mbc_walkwith/core/config/app_config.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
+import 'package:mbc_walkwith/features/notifications/application/notification_inbox_provider.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_notification_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'member_session_test_support.dart';
+
+void main() {
+  test(
+    'a guest sees a new push and its unread count without refreshing',
+    () async {
+      final container = await _container(session: () => null);
+      final inbox = container.read(pushNotificationInboxRepositoryProvider);
+      await inbox.saveRegistrationOwner('guest');
+      container.read(notificationInboxProvider);
+      await _waitFor(() => !_state(container).isSyncing);
+      expect(_state(container).items, isEmpty);
+
+      await inbox.recordRemoteMessage(_push('guest-push'));
+      await _waitFor(() => _state(container).items.isNotEmpty);
+
+      final state = _state(container);
+      expect(state.items.single.id, 'guest-push');
+      expect(state.unreadCount, 1);
+      expect(state.isRemote, isFalse);
+    },
+  );
+
+  test(
+    'a member push recorded before sign-out stays out of the guest inbox',
+    () async {
+      MemberSession? currentSession = _memberSession;
+      final container = await _container(session: () => currentSession);
+      final inbox = container.read(pushNotificationInboxRepositoryProvider);
+      await inbox.saveRegistrationOwner('guest');
+      await inbox.recordRemoteMessage(_push('guest-push'));
+      await inbox.saveRegistrationOwner('member:member-1');
+      container.read(notificationInboxProvider);
+      await _waitFor(() => _state(container).isRemote);
+      await inbox.recordRemoteMessage(_push('members-only-push'));
+
+      currentSession = null;
+      container.invalidate(memberSessionProvider);
+      await container.read(memberSessionProvider.future);
+      await _waitFor(() => !_state(container).isRemote);
+
+      expect(_ids(_state(container).items), ['guest-push']);
+      expect(inbox.listItems(accountKey: 'member:member-1'), isEmpty);
+    },
+  );
+
+  test('a member push that arrives after sign-out is not kept', () async {
+    final container = await _container(session: () => null);
+    final inbox = container.read(pushNotificationInboxRepositoryProvider);
+    container.read(notificationInboxProvider);
+    await _waitFor(() => !_state(container).isSyncing);
+
+    // The session ended without a revoke, so the device is still registered
+    // to the member until it registers as a guest.
+    await inbox.saveRegistrationOwner('member:member-1');
+    await inbox.recordRemoteMessage(_push('members-only-push'));
+    await _waitFor(
+      () => inbox.listItems(accountKey: 'member:member-1').isEmpty,
+    );
+
+    expect(_state(container).items, isEmpty);
+  });
+
+  test('a push for a member resyncs the backend inbox', () async {
+    final remote = _CountingPushNotificationRepository();
+    final container = await _container(
+      session: () => _memberSession,
+      remote: remote,
+    );
+    final inbox = container.read(pushNotificationInboxRepositoryProvider);
+    await inbox.saveRegistrationOwner('member:member-1');
+    container.read(notificationInboxProvider);
+    await _waitFor(() => remote.listCalls == 1 && !_state(container).isSyncing);
+
+    await inbox.recordRemoteMessage(_push('members-only-push'));
+    await _waitFor(() => remote.listCalls == 2 && !_state(container).isSyncing);
+
+    final state = _state(container);
+    expect(state.isRemote, isTrue);
+    expect(_ids(state.items), ['remote-2']);
+    expect(state.unreadCount, 2);
+  });
+
+  test(
+    'pushes during a sync queue one more sync instead of overlapping',
+    () async {
+      final remote = _CountingPushNotificationRepository(hold: true);
+      final container = await _container(
+        session: () => _memberSession,
+        remote: remote,
+      );
+      final inbox = container.read(pushNotificationInboxRepositoryProvider);
+      await inbox.saveRegistrationOwner('member:member-1');
+      container.read(notificationInboxProvider);
+      await _waitFor(() => remote.held.length == 1);
+
+      await inbox.recordRemoteMessage(_push('first-push'));
+      await inbox.recordRemoteMessage(_push('second-push'));
+      await _settle();
+      expect(remote.listCalls, 1);
+
+      remote.releaseNext();
+      await _waitFor(() => remote.held.length == 1);
+      expect(remote.listCalls, 2);
+      remote.releaseNext();
+      await _settle();
+
+      expect(remote.listCalls, 2);
+      expect(_state(container).isSyncing, isFalse);
+      expect(_ids(_state(container).items), ['remote-2']);
+    },
+  );
+
+  test('shows no account until the member session resolves', () async {
+    final session = Completer<MemberSession?>();
+    final container = await _container(session: () => session.future);
+    final inbox = container.read(pushNotificationInboxRepositoryProvider);
+    await inbox.saveRegistrationOwner('guest');
+    await inbox.recordRemoteMessage(_push('guest-push'));
+
+    container.read(notificationInboxProvider);
+    await _settle();
+    expect(_state(container).items, isEmpty);
+    expect(_state(container).isSyncing, isTrue);
+
+    session.complete(null);
+    await _waitFor(() => _state(container).items.isNotEmpty);
+    expect(_ids(_state(container).items), ['guest-push']);
+  });
+}
+
+Future<ProviderContainer> _container({
+  required FutureOr<MemberSession?> Function() session,
+  PushNotificationRepository? remote,
+}) async {
+  SharedPreferences.setMockInitialValues({});
+  final preferences = await SharedPreferences.getInstance();
+  return ProviderContainer.test(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(preferences),
+      memberSessionOverrideWith(session),
+      pushNotificationRepositoryProvider.overrideWithValue(
+        remote ?? _CountingPushNotificationRepository(),
+      ),
+    ],
+  );
+}
+
+NotificationInboxState _state(ProviderContainer container) {
+  return container.read(notificationInboxProvider);
+}
+
+List<String> _ids(List<PushNotificationInboxItem> items) {
+  return items.map((item) => item.id).toList();
+}
+
+Future<void> _waitFor(bool Function() predicate) async {
+  for (var attempt = 0; attempt < 20; attempt += 1) {
+    if (predicate()) return;
+    await Future<void>.delayed(Duration.zero);
+  }
+  fail('Condition was not reached.');
+}
+
+Future<void> _settle() async {
+  for (var attempt = 0; attempt < 10; attempt += 1) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
+RemoteMessage _push(String id) {
+  return RemoteMessage(
+    messageId: id,
+    sentTime: DateTime.utc(2026, 7, 14, 12),
+    notification: const RemoteNotification(
+      title: 'Church update',
+      body: 'A synthetic update for testing.',
+    ),
+    data: const {'type': 'life_post_published', 'lifePostId': 'post-1'},
+  );
+}
+
+/// Answers the n-th inbox read with `remote-<n>` and an unread count of n.
+class _CountingPushNotificationRepository extends PushNotificationRepository {
+  _CountingPushNotificationRepository({this.hold = false})
+    : super(apiClient: ApiClient(config: _testAppConfig));
+
+  /// Keeps each read open until [releaseNext].
+  final bool hold;
+  final List<Completer<MemberNotificationInboxResult>> held = [];
+  int listCalls = 0;
+
+  @override
+  Future<MemberNotificationInboxResult> listInbox({
+    required MemberSession session,
+    int limit = 50,
+  }) {
+    listCalls += 1;
+    final result = MemberNotificationInboxResult(
+      items: [
+        PushNotificationInboxItem(
+          id: 'remote-$listCalls',
+          type: 'life_post_published',
+          title: 'Members update',
+          body: 'A synthetic member update.',
+          receivedAt: DateTime.utc(2026, 7, 14, 12),
+          data: const {},
+        ),
+      ],
+      unreadCount: listCalls,
+    );
+    if (!hold) return Future.value(result);
+    final completer = Completer<MemberNotificationInboxResult>();
+    held.add(completer);
+    return completer.future.then((_) => result);
+  }
+
+  void releaseNext() {
+    held
+        .removeAt(0)
+        .complete(
+          const MemberNotificationInboxResult(items: [], unreadCount: 0),
+        );
+  }
+}
+
+const _memberSession = MemberSession(
+  accessToken: 'member-token',
+  member: MemberProfile(
+    id: 'member-1',
+    email: 'member@example.com',
+    displayName: 'Member',
+    roles: ['member'],
+    appLocale: 'en',
+    fellowshipGroupId: null,
+    notificationSettings: MemberNotificationSettings.defaults,
+  ),
+);
+
+const _testAppConfig = AppConfig(
+  apiBaseUrl: 'http://localhost:3020/v1',
+  useMockRemoteData: true,
+);

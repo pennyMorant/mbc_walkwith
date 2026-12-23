@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -10,93 +11,181 @@ import 'push_notification_inbox_item.dart';
 export 'push_notification_inbox_item.dart';
 export 'push_notification_route.dart';
 
+/// The App's one local push inbox: the push platform service records into it
+/// and the inbox notifier listens to [PushNotificationInboxRepository.recorded].
 final pushNotificationInboxRepositoryProvider =
-    Provider<PushNotificationInboxRepository>(
-      (ref) => PushNotificationInboxRepository(
+    Provider<PushNotificationInboxRepository>((ref) {
+      final repository = PushNotificationInboxRepository(
         preferences: ref.watch(sharedPreferencesProvider),
-      ),
-    );
+      );
+      ref.onDispose(repository.dispose);
+      return repository;
+    });
 
+/// A push saved to the local inbox under the account it was delivered to.
+typedef RecordedPushNotification = ({
+  String accountKey,
+  PushNotificationInboxItem item,
+});
+
+/// Pushes received on this device. Each one is kept under the account the
+/// device was registered to when it arrived (`guest` or `member:<id>`, the
+/// `localAccountKeyFor` format), so one account never reads another's pushes.
 class PushNotificationInboxRepository {
-  const PushNotificationInboxRepository({required this.preferences});
-
-  static const _storageKey = 'push_notification_inbox_items_v1';
-  static const _maxItems = 50;
-
-  final SharedPreferences preferences;
-
-  List<PushNotificationInboxItem> listItems() {
-    final rawItems = preferences.getStringList(_storageKey) ?? const [];
-    final items =
-        rawItems
-            .map(_decodeItem)
-            .whereType<PushNotificationInboxItem>()
-            .toList()
-          ..sort((left, right) => right.receivedAt.compareTo(left.receivedAt));
-    return items;
+  PushNotificationInboxRepository({required SharedPreferences preferences})
+    : _preferences = preferences {
+    // Items under the retired key carry no account, so no one may read them.
+    unawaited(preferences.remove(_retiredItemsKey));
   }
 
+  static const _itemsKey = 'push_notification_inbox_items_v2';
+  static const _retiredItemsKey = 'push_notification_inbox_items_v1';
+  static const _registrationOwnerKey = 'push_notification_registration_owner';
+  static const _maxItemsPerAccount = 50;
+
+  final SharedPreferences _preferences;
+  final _recorded = StreamController<RecordedPushNotification>.broadcast();
+
+  /// Emits each push once it is saved.
+  Stream<RecordedPushNotification> get recorded => _recorded.stream;
+
+  /// The account the backend last confirmed this device's push registration
+  /// for, or null while none is confirmed: after sign-out, or while the device
+  /// moves to another account.
+  String? get registrationOwner =>
+      _preferences.getString(_registrationOwnerKey);
+
+  Future<void> saveRegistrationOwner(String? accountKey) async {
+    if (accountKey == null) {
+      await _preferences.remove(_registrationOwnerKey);
+    } else {
+      await _preferences.setString(_registrationOwnerKey, accountKey);
+    }
+  }
+
+  List<PushNotificationInboxItem> listItems({required String accountKey}) {
+    return [
+      for (final entry in _readEntries())
+        if (entry.accountKey == accountKey) entry.item,
+    ]..sort(_newestFirst);
+  }
+
+  /// Saves [message] under the current [registrationOwner]. A push that
+  /// arrives while no owner is confirmed is not kept.
   Future<PushNotificationInboxItem?> recordRemoteMessage(
     RemoteMessage message, {
     bool markRead = false,
   }) async {
+    final accountKey = registrationOwner;
     final item = PushNotificationInboxItem.fromRemoteMessage(
       message,
       markRead: markRead,
     );
-    if (item == null) {
+    if (accountKey == null || item == null) {
       return null;
     }
-    final existing = listItems();
-    final next = [
-      item,
-      ...existing.where((candidate) => candidate.id != item.id),
-    ].take(_maxItems).toList();
-    await _writeItems(next);
+    final entries = _readEntries();
+    final sameAccount = [
+      for (final entry in entries)
+        if (entry.accountKey == accountKey && entry.item.id != item.id)
+          entry.item,
+    ]..sort(_newestFirst);
+    await _writeEntries([
+      (accountKey: accountKey, item: item),
+      for (final kept in sameAccount.take(_maxItemsPerAccount - 1))
+        (accountKey: accountKey, item: kept),
+      ...entries.where((entry) => entry.accountKey != accountKey),
+    ]);
+    if (!_recorded.isClosed) {
+      _recorded.add((accountKey: accountKey, item: item));
+    }
     return item;
   }
 
-  Future<void> markRead(String itemId) async {
+  Future<void> markRead(String itemId, {required String accountKey}) async {
     final now = DateTime.now().toUtc();
-    final next = listItems()
-        .map(
-          (item) => item.id == itemId && item.readAt == null
-              ? item.copyWith(readAt: now)
-              : item,
-        )
-        .toList();
-    await _writeItems(next);
-  }
-
-  Future<void> markAllRead() async {
-    final now = DateTime.now().toUtc();
-    final next = listItems()
-        .map((item) => item.readAt == null ? item.copyWith(readAt: now) : item)
-        .toList();
-    await _writeItems(next);
-  }
-
-  Future<void> clear() async {
-    await preferences.remove(_storageKey);
-  }
-
-  Future<void> _writeItems(List<PushNotificationInboxItem> items) async {
-    await preferences.setStringList(
-      _storageKey,
-      items.map((item) => jsonEncode(item.toJson())).toList(),
+    await _updateAccount(
+      accountKey,
+      (item) => item.id == itemId && item.readAt == null
+          ? item.copyWith(readAt: now)
+          : item,
     );
+  }
+
+  Future<void> markAllRead({required String accountKey}) async {
+    final now = DateTime.now().toUtc();
+    await _updateAccount(
+      accountKey,
+      (item) => item.readAt == null ? item.copyWith(readAt: now) : item,
+    );
+  }
+
+  Future<void> clear({required String accountKey}) async {
+    await _writeEntries(
+      _readEntries().where((entry) => entry.accountKey != accountKey).toList(),
+    );
+  }
+
+  /// Deletes the pushes of every account not in [accountKeys].
+  Future<void> retainAccounts(Set<String> accountKeys) async {
+    final entries = _readEntries();
+    final kept = entries
+        .where((entry) => accountKeys.contains(entry.accountKey))
+        .toList();
+    if (kept.length != entries.length) {
+      await _writeEntries(kept);
+    }
+  }
+
+  void dispose() {
+    unawaited(_recorded.close());
+  }
+
+  Future<void> _updateAccount(
+    String accountKey,
+    PushNotificationInboxItem Function(PushNotificationInboxItem) update,
+  ) async {
+    await _writeEntries([
+      for (final entry in _readEntries())
+        entry.accountKey == accountKey
+            ? (accountKey: accountKey, item: update(entry.item))
+            : entry,
+    ]);
+  }
+
+  List<RecordedPushNotification> _readEntries() {
+    final rawEntries = _preferences.getStringList(_itemsKey) ?? const [];
+    return rawEntries.map(_decodeEntry).nonNulls.toList();
+  }
+
+  Future<void> _writeEntries(List<RecordedPushNotification> entries) async {
+    await _preferences.setStringList(_itemsKey, [
+      for (final entry in entries)
+        jsonEncode({...entry.item.toJson(), 'accountKey': entry.accountKey}),
+    ]);
   }
 }
 
-PushNotificationInboxItem? _decodeItem(String raw) {
+int _newestFirst(
+  PushNotificationInboxItem left,
+  PushNotificationInboxItem right,
+) {
+  return right.receivedAt.compareTo(left.receivedAt);
+}
+
+RecordedPushNotification? _decodeEntry(String raw) {
   try {
     final decoded = jsonDecode(raw);
     if (decoded is Map) {
-      final item = PushNotificationInboxItem.fromJson(
-        decoded.map((key, value) => MapEntry(key.toString(), value)),
-      );
-      if (item.id.isNotEmpty && item.title.isNotEmpty && item.body.isNotEmpty) {
-        return item;
+      final json = decoded.map((key, value) => MapEntry(key.toString(), value));
+      final accountKey = json['accountKey'];
+      final item = PushNotificationInboxItem.fromJson(json);
+      if (accountKey is String &&
+          accountKey.isNotEmpty &&
+          item.id.isNotEmpty &&
+          item.title.isNotEmpty &&
+          item.body.isNotEmpty) {
+        return (accountKey: accountKey, item: item);
       }
     }
   } catch (_) {
