@@ -265,9 +265,113 @@ void main() {
     final tooLarge = answer(413, '<html>Request Entity Too Large</html>');
 
     expect(missingRoute.userMessage, isNull);
+    expect(missingRoute.code, ApiError.unexpectedResponseCode);
     expect(tooLarge.retryable, isFalse);
     expect(appProviderRetry(0, tooLarge), isNull);
     expect(appProviderRetry(0, answer(503, '<html></html>')), isNotNull);
+  });
+
+  test('a status without the backend error body is not the backend\'s '
+      'decision', () {
+    ApiError page(int statusCode, Object? data) => apiErrorFromDioException(
+      DioException.badResponse(
+        statusCode: statusCode,
+        requestOptions: RequestOptions(path: '/v1/member/auth/me'),
+        response: Response(
+          requestOptions: RequestOptions(path: '/v1/member/auth/me'),
+          statusCode: statusCode,
+          data: data,
+        ),
+      ),
+    );
+
+    for (final data in <Object?>[
+      '<html>Access denied</html>',
+      {'message': 'Forbidden'},
+      {'error': 'Forbidden', 'statusCode': 403},
+    ]) {
+      expect(
+        page(401, data).isAuthenticationRequired,
+        isFalse,
+        reason: '$data',
+      );
+      expect(page(403, data).isPermissionDenied, isFalse, reason: '$data');
+      expect(page(404, data).isNotFound, isFalse, reason: '$data');
+      expect(page(400, data).isValidationFailure, isFalse, reason: '$data');
+      expect(page(409, data).isStateConflict, isFalse, reason: '$data');
+    }
+    // The backend's own answers keep matching by status.
+    final backend = page(404, {
+      'error': {'code': 'sermon_not_found', 'message': 'Sermon not found.'},
+    });
+    expect(backend.isNotFound, isTrue);
+    expect(backend.userMessage, 'Sermon not found.');
+  });
+
+  test('route_not_found is not a missing resource', () {
+    final missingRoute = apiErrorFromDioException(
+      DioException.badResponse(
+        statusCode: 404,
+        requestOptions: RequestOptions(path: '/v1/new-feature'),
+        response: Response(
+          requestOptions: RequestOptions(path: '/v1/new-feature'),
+          statusCode: 404,
+          data: const {
+            'error': {
+              'code': 'route_not_found',
+              'category': 'not_found',
+              'message': 'Endpoint not found.',
+            },
+          },
+        ),
+      ),
+    );
+
+    expect(missingRoute.code, ApiError.routeNotFoundCode);
+    expect(missingRoute.isNotFound, isFalse);
+  });
+
+  test('a 401 page without the backend error body does not reject the '
+      'token', () async {
+    final dio = Dio(BaseOptions(baseUrl: _testAppConfig.apiBaseUrl));
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          handler.reject(
+            DioException.badResponse(
+              statusCode: 401,
+              requestOptions: options,
+              response: Response<Object?>(
+                requestOptions: options,
+                statusCode: 401,
+                data: options.path == '/member/html'
+                    ? '<html>Sign in to the Wi-Fi</html>'
+                    : const {'message': 'Unauthorized'},
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    final client = ApiClient(config: _testAppConfig, dio: dio);
+    addTearDown(client.dispose);
+    final rejected = <String>[];
+    final subscription = client.rejectedAccessTokens.listen(rejected.add);
+    addTearDown(subscription.cancel);
+
+    for (final path in ['/member/html', '/member/json']) {
+      await expectLater(
+        client.getJsonMapWithBearer(path, 'live-token'),
+        throwsA(
+          isA<ApiError>()
+              .having((error) => error.code, 'code', 'unexpected_response')
+              .having((error) => error.isAuthenticationRequired, 'auth', false),
+        ),
+      );
+    }
+    await Future<void>.delayed(Duration.zero);
+
+    expect(rejected, isEmpty);
   });
 }
 

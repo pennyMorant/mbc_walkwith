@@ -32,7 +32,11 @@ Session owner:
   stored session and the App falls back to guest state; member pages switch
   to their sign-in view. A rejection for an earlier token is ignored.
   Credential failures without a bearer token and `403` permission decisions
-  never sign the member out.
+  never sign the member out, and neither does a `401` or `403` page without
+  the backend's error body (a proxy, firewall or captive portal; see
+  [Errors and Transport SDK](errors.md)). A backend that cannot check the
+  session (its session store or member lookup failing) answers a retryable
+  `500`, not a `401`.
 - Routes that serve guests as well as members (verse notes, reading plans,
   sermon progress, sermon discussion responses, prayer request submission, and
   the group and course catalogs) treat the bearer token by method. Without a

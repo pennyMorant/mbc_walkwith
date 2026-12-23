@@ -226,6 +226,38 @@ void main() {
     expect(sessionStore.accessToken, isNull);
   });
 
+  for (final (name, dio) in [
+    (
+      'a 401 portal page',
+      () => MemberSessionDio.page(statusCode: 401, body: '<html>Wi-Fi</html>'),
+    ),
+    (
+      'a 403 firewall page',
+      () => MemberSessionDio.page(statusCode: 403, body: '<html>Denied</html>'),
+    ),
+    (
+      'a 403 gateway JSON body',
+      () => MemberSessionDio.page(
+        statusCode: 403,
+        body: const {'message': 'Forbidden'},
+      ),
+    ),
+  ]) {
+    test('$name answering the session check keeps the member', () async {
+      final sessionDio = dio();
+      final (container, sessionStore) = startupContainer(sessionDio);
+      addTearDown(container.dispose);
+
+      expect(await container.read(memberSessionProvider.future), isNotNull);
+      await waitUntil(() => sessionDio.requestCount == 1);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      expect(container.read(memberSessionProvider).value, isNotNull);
+      expect(sessionStore.accessToken, 'member-token');
+      expect(sessionStore.memberProfileJson, isNotNull);
+    });
+  }
+
   test(
     'loads the canonical profile when only a secured token exists',
     () async {

@@ -24,14 +24,21 @@ Rules:
   reported and not retried.
 - Network and server errors are converted to `ApiError`. A request with no
   answer has code `network_request_failed` (retryable, category `network`);
-  an answer without the backend's error body (a proxy or gateway page) has
-  code `unexpected_response`, retryable only for 408, 429 and 5xx (category
+  an answer without the backend's error body (a proxy, firewall, gateway or
+  captive portal page, HTML or JSON without an `error` object that has a
+  `code`; `backendErrorBody` in `api_client_support.dart`) has code
+  `unexpected_response`, retryable only for 408, 429 and 5xx (category
   `network`, otherwise `request_failed`). The backend never sends `network`.
+  Its status is not the backend's decision: `isNotFound`,
+  `isAuthenticationRequired`, `isPermissionDenied`, `isValidationFailure` and
+  `isStateConflict` do not match it, so it never ends the session, drops a
+  queued write or deletes cached content.
   A path the backend has no route for still gets its error body, with code
-  `route_not_found`.
+  `route_not_found`. That is an App newer than the backend it reached (for
+  example during a deploy), not a missing resource: it is not `isNotFound`.
 - Authenticated member calls use bearer token helpers.
-- A `401` on a request that carried a bearer token is reported on
-  `ApiClient.rejectedAccessTokens`; the member session owner signs out when it
+- A `401` with the backend's error body on a request that carried a bearer
+  token is reported on `ApiClient.rejectedAccessTokens`; the member session owner signs out when it
   is the current token. Feature code does not handle session expiry itself.
 - UI shows `ApiError.userMessage`, the backend's message, and its own
   localized copy when that is null. Only the backend's error body, which

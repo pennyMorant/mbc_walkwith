@@ -14,42 +14,44 @@ Map<String, String> apiIdentityHeaders({
   };
 }
 
+/// The backend's error body in a response's [data], or null for any other
+/// answer. Every backend failure answers with an `error` object that has a
+/// string `code` (`apiErrorSchema` in `packages/api_contracts`); a proxy,
+/// gateway or captive portal page, HTML or JSON, does not.
+Map<String, Object?>? backendErrorBody(Object? data) {
+  if (data is! Map<String, Object?>) {
+    return null;
+  }
+  final body = data['error'];
+  if (body is Map<String, Object?> && body['code'] is String) {
+    return body;
+  }
+  return null;
+}
+
 ApiError apiErrorFromDioException(DioException error) {
   final response = error.response;
   final data = response?.data;
   final requestIdFromHeader = response?.headers.value('x-request-id');
 
-  if (data is Map<String, Object?>) {
-    final errorBody = data['error'];
-    final requestId = data['requestId'] as String? ?? requestIdFromHeader;
-    final message =
-        data['message'] as String? ??
-        (errorBody is Map<String, Object?>
-            ? errorBody['message'] as String?
-            : null) ??
-        data['error'] as String?;
-    if (message != null && message.isNotEmpty) {
-      if (errorBody is Map<String, Object?>) {
-        return ApiError(
-          message: message,
-          statusCode: response?.statusCode,
-          requestId: requestId,
-          code: errorBody['code'] as String?,
-          category: errorBody['category'] as String?,
-          sourceLayer: errorBody['sourceLayer'] as String?,
-          recoverable: errorBody['recoverable'] as bool?,
-          retryable: errorBody['retryable'] as bool?,
-          evidence: _asMap(errorBody['evidence']),
-          nextAction: errorBody['nextAction'] as String?,
-          details: _asMap(errorBody['details']),
-        );
-      }
-      return ApiError(
-        message: message,
-        statusCode: response?.statusCode,
-        requestId: requestId,
-      );
-    }
+  final errorBody = backendErrorBody(data);
+  if (errorBody != null) {
+    final requestId =
+        (data as Map<String, Object?>)['requestId'] as String? ??
+        requestIdFromHeader;
+    return ApiError(
+      message: errorBody['message'] as String? ?? '',
+      statusCode: response?.statusCode,
+      requestId: requestId,
+      code: errorBody['code'] as String?,
+      category: errorBody['category'] as String?,
+      sourceLayer: errorBody['sourceLayer'] as String?,
+      recoverable: errorBody['recoverable'] as bool?,
+      retryable: errorBody['retryable'] as bool?,
+      evidence: _asMap(errorBody['evidence']),
+      nextAction: errorBody['nextAction'] as String?,
+      details: _asMap(errorBody['details']),
+    );
   }
 
   final statusCode = response?.statusCode;
@@ -66,8 +68,9 @@ ApiError apiErrorFromDioException(DioException error) {
     );
   }
   // An answer without the backend's error body: a proxy, gateway or captive
-  // portal page, or a web server in front of the API. Only a server-side
-  // failure may pass on a second try.
+  // portal page, or a web server in front of the API. Its status is not the
+  // backend's decision (see [ApiError.unexpectedResponseCode]). Only a
+  // server-side failure may pass on a second try.
   final retryable = statusCode == 408 || statusCode == 429 || statusCode >= 500;
   return ApiError(
     message: error.message ?? 'Unexpected response ($statusCode)',

@@ -40,7 +40,9 @@ App 的 `ApiError` 和 admin Web 的 `ApiRequestError` 用 `isNotFound`、
 `isStateConflict`、`isConfigurationMissing`、`isCapabilityFailure`（admin Web
 另有 `isRateLimited`）读取下面的通用类别。前五个和 `isRateLimited` 也认
 对应的 HTTP 状态（404、401、403、400、409、429），所以 409 的
-`validation_error` 同时是 `isValidationFailure` 和 `isStateConflict`。
+`validation_error` 同时是 `isValidationFailure` 和 `isStateConflict`。App 不认
+`unexpected_response`（没有后端错误体的回答，状态来自代理或门户页）的状态；
+`route_not_found` 不算 `isNotFound`（App 比所连后端新，不是资源不存在）。
 
 后端发出的通用类别：
 

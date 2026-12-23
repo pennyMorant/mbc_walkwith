@@ -94,6 +94,13 @@ class MemberSessionDio {
     _installInterceptor();
   }
 
+  /// A proxy, firewall or captive portal page instead of the backend.
+  MemberSessionDio.page({required int statusCode, required Object body})
+    : _statusCode = statusCode,
+      _response = body {
+    _installInterceptor();
+  }
+
   MemberSessionDio.firebaseSession()
     : _statusCode = 200,
       _response = const {
@@ -113,7 +120,7 @@ class MemberSessionDio {
 
   final Dio instance = Dio(BaseOptions(baseUrl: normalConfig.apiBaseUrl));
   final int _statusCode;
-  final Map<String, Object?> _response;
+  final Object _response;
   String? lastPath;
   Object? lastData;
   int requestCount = 0;

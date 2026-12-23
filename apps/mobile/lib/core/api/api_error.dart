@@ -44,21 +44,34 @@ class ApiError implements Exception {
   /// The [code] of a request that got no answer.
   static const networkRequestFailedCode = 'network_request_failed';
 
-  /// The [code] of an answer without the backend's error body.
+  /// The [code] of an answer without the backend's error body. Its
+  /// [statusCode] came from a proxy, gateway or captive portal, so the
+  /// helpers below never read it as the backend's decision: a 404 page is
+  /// not a missing resource, a 401 or 403 page does not end the session.
   static const unexpectedResponseCode = 'unexpected_response';
 
-  bool get isNotFound => category == 'not_found' || statusCode == 404;
+  /// The [code] the backend gives a path it has no route for, for example an
+  /// App newer than the backend it reached during a deploy. It is not a
+  /// missing resource, so [isNotFound] is false.
+  static const routeNotFoundCode = 'route_not_found';
+
+  bool get _statusIsBackend => code != unexpectedResponseCode;
+
+  bool _hasStatus(int status) => _statusIsBackend && statusCode == status;
+
+  bool get isNotFound =>
+      code != routeNotFoundCode && (category == 'not_found' || _hasStatus(404));
 
   bool get isAuthenticationRequired =>
-      category == 'authentication_required' || statusCode == 401;
+      category == 'authentication_required' || _hasStatus(401);
 
   bool get isPermissionDenied =>
-      category == 'permission_denied' || statusCode == 403;
+      category == 'permission_denied' || _hasStatus(403);
 
   bool get isValidationFailure =>
-      category == 'validation_error' || statusCode == 400;
+      category == 'validation_error' || _hasStatus(400);
 
-  bool get isStateConflict => category == 'state_conflict' || statusCode == 409;
+  bool get isStateConflict => category == 'state_conflict' || _hasStatus(409);
 
   bool get isConfigurationMissing => category == 'configuration_missing';
 

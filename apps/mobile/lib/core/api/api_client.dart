@@ -221,8 +221,13 @@ class ApiClient {
     }
   }
 
+  /// Only the backend rejects a token: a 401 page from a proxy or captive
+  /// portal, without the backend's error body, keeps the session.
   void _reportRejectedAccessToken(DioException error) {
-    if (error.response?.statusCode != 401 || _rejectedAccessTokens.isClosed) {
+    final response = error.response;
+    if (response?.statusCode != 401 ||
+        backendErrorBody(response?.data) == null ||
+        _rejectedAccessTokens.isClosed) {
       return;
     }
     final authorization = error.requestOptions.headers['authorization'];
