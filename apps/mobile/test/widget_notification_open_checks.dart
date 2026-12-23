@@ -41,15 +41,21 @@ void registerNotificationOpenWidgetChecks() {
     await _pumpUntilFound(tester, find.byType(MyReadingPlansPage));
   });
 
-  testWidgets('a tap that names a screen notifications may not open stays '
-      'on the first tab', (tester) async {
+  testWidgets('a tap that names a screen notifications may not open goes '
+      'to the first tab', (tester) async {
     final plugin = await startApp(tester);
+    await tester.tap(find.byIcon(Icons.graphic_eq_outlined));
+    await _pumpUntilFound(tester, find.byType(SermonsTab));
+    await tester.pumpAndSettle();
+    final router = GoRouter.of(tester.element(find.byType(SermonsTab)));
+    expect(find.byType(StudyTab), findsNothing);
 
     plugin.tap(AppRoutePaths.givingHistory);
-    await tester.pump();
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    expect(find.text('Bible'), findsWidgets);
+    expect(find.byType(GivingHistoryPage), findsNothing);
+    expect(find.byType(StudyTab), findsOneWidget);
+    expect(router.state.uri.path, AppRoutePaths.study);
     expect(tester.takeException(), isNull);
   });
 
