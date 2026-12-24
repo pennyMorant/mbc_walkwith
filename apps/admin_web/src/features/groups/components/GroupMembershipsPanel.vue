@@ -6,7 +6,8 @@ import type {
 
 import { groupMembershipStatusOptions } from "@/core/api/groups";
 import { useI18n } from "@/core/i18n/i18n";
-import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import { formatGroupDateTime } from "../group_presenters";
@@ -18,6 +19,7 @@ const status = defineModel<GroupMembershipStatus | "">("status", {
 const query = defineModel<string>("query", { required: true });
 
 defineProps<{
+  filterState: AdminFilterBarState;
   memberships: GroupMembership[];
   pending: boolean;
   errorMessage: string;
@@ -52,15 +54,17 @@ function updateStatus(
     :command-error-message="commandErrorMessage"
     @retry="emit('retry')"
   >
-    <AdminFilterToolbar class="mb-3" @apply="emit('retry')">
-      <v-text-field
-        v-model="query"
-        class="admin-filter-control"
-        :label="t('Search members')"
-        density="compact"
-        variant="outlined"
-        hide-details
-      />
+    <AdminFilterBar class="mb-3" :state="filterState">
+      <template #search>
+        <v-text-field
+          v-model="query"
+          :label="t('Search members')"
+          density="compact"
+          variant="outlined"
+          hide-details
+          prepend-inner-icon="mdi-magnify"
+        />
+      </template>
       <v-select
         v-model="status"
         class="admin-filter-control"
@@ -70,12 +74,7 @@ function updateStatus(
         variant="outlined"
         hide-details
       />
-      <template #actions>
-        <v-btn type="submit" variant="tonal">
-          {{ t("common.refresh") }}
-        </v-btn>
-      </template>
-    </AdminFilterToolbar>
+    </AdminFilterBar>
     <AdminResponsiveTable>
       <template #desktop>
         <v-table density="compact" hover>

@@ -1,12 +1,12 @@
 import { useInfiniteQuery, type QueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref } from "vue";
+import { computed, reactive } from "vue";
 
 import { listNotificationDeliveries } from "@/core/api/notifications";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   createNotificationDeliveryFilterForm,
   notificationDeliveryFilterSnapshot,
-  resetNotificationDeliveryFilterForm,
   sameNotificationDeliveryFilters,
   type NotificationDeliveryFilterSnapshot
 } from "../notification_delivery_workspace_models";
@@ -20,7 +20,13 @@ export function useNotificationDeliveryQuery(
   queryClient: NotificationQueryClient
 ) {
   const filters = reactive(createNotificationDeliveryFilterForm());
-  const appliedFilters = ref(notificationDeliveryFilterSnapshot(filters));
+  const filterState = useAdminFilters({
+    form: filters,
+    defaults: createNotificationDeliveryFilterForm,
+    snapshot: notificationDeliveryFilterSnapshot,
+    same: sameNotificationDeliveryFilters
+  });
+  const appliedFilters = filterState.applied;
 
   const deliveriesQuery = useInfiniteQuery({
     queryKey: ["admin-notification-deliveries", appliedFilters],
@@ -41,19 +47,6 @@ export function useNotificationDeliveryQuery(
     () =>
       deliveriesQuery.data.value?.pages.flatMap((page) => page.items) ?? []
   );
-
-  function applyFilters() {
-    const snapshot = notificationDeliveryFilterSnapshot(filters);
-    if (sameNotificationDeliveryFilters(appliedFilters.value, snapshot)) {
-      return refreshList();
-    }
-    appliedFilters.value = snapshot;
-  }
-
-  function clearFilters() {
-    resetNotificationDeliveryFilterForm(filters);
-    return applyFilters();
-  }
 
   function refreshList() {
     return queryClient.invalidateQueries({
@@ -83,8 +76,7 @@ export function useNotificationDeliveryQuery(
     appliedFilters,
     deliveriesQuery,
     deliveries,
-    applyFilters,
-    clearFilters,
+    filterState,
     refreshList,
     restartList,
     loadMore

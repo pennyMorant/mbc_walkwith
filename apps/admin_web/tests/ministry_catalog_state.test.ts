@@ -71,8 +71,6 @@ describe("ministry catalog query states", () => {
 });
 
 const catalogKeys = [
-  "catalog.applyFilters",
-  "catalog.clearFilters",
   "courses.refreshFailed",
   "groups.refreshFailed"
 ] as const;

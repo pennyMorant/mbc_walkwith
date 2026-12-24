@@ -9,7 +9,7 @@ const paths = {
 };
 
 describe("prayer query and command state", () => {
-  test("applies filter snapshots only through explicit intents", async () => {
+  test("applies filters through the shared filter bar", async () => {
     const [query, page, table] = await Promise.all([
       Bun.file(new URL(paths.listQuery, import.meta.url)).text(),
       Bun.file(new URL(paths.page, import.meta.url)).text(),
@@ -17,18 +17,16 @@ describe("prayer query and command state", () => {
     ]);
 
     expect(query).toContain('queryKey: ["prayer-requests", appliedFilters]');
-    expect(query).toContain("prayerListFilterSnapshot(filters)");
-    expect(query).toContain("samePrayerListFilters");
+    expect(query).toContain("useAdminFilters({");
+    expect(query).toContain("snapshot: prayerListFilterSnapshot");
+    expect(query).toContain('searchKeys: ["query"]');
     expect(query).toContain("exact: true");
-    expect(page).toContain('@apply="applyFilters"');
-    expect(page).toContain('@clear="clearFilters"');
+    expect(page).toContain(':filter-state="filterState"');
     expect(page).toContain('@retry="refreshList"');
-    expect(table).not.toContain("@keyup.enter");
-    expect(table).not.toContain("@update:model-value");
     expect(table).not.toContain("@/core/api");
-    expect(table).toContain("AdminFilterToolbar");
-    expect(table).toContain("admin-filter-control");
-    expect(table).not.toContain("<v-form");
+    expect(table).toContain("<AdminFilterBar");
+    expect(table).not.toContain("AdminFilterToolbar");
+    expect(table).not.toContain("Group ID");
   });
 
   test("preserves canonical results when a refresh fails", async () => {

@@ -5,7 +5,6 @@ import {
   newcomerListFilterSnapshot,
   newcomerFollowUpHasRequiredSchedule,
   newcomerResultTargetsSelection,
-  resetNewcomerListFilterForm,
   sameNewcomerListFilters
 } from "../src/features/newcomers/newcomer_workspace_models";
 
@@ -20,9 +19,6 @@ describe("newcomer workspace models", () => {
     expect(snapshot).toEqual({ query: "Jordan", status: "contacted" });
     expect(filters.query).toBe("  Jordan  ");
     expect(sameNewcomerListFilters(snapshot, { ...snapshot })).toBe(true);
-
-    resetNewcomerListFilterForm(filters);
-    expect(filters).toEqual({ query: "", status: "" });
   });
 
   it("requires a schedule for every non-completed follow-up", () => {

@@ -25,7 +25,8 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
-import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 import AdminMetricGrid from "@/core/ui/AdminMetricGrid.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
@@ -49,11 +50,16 @@ const authStore = useAdminAuthStore();
 const { optionItems, t } = useI18n();
 const toast = useAdminToast();
 
-const filters = reactive<CareFilterDraft>({
-  query: "",
-  status: ""
+const createCareFilters = (): CareFilterDraft => ({ query: "", status: "" });
+const filters = reactive(createCareFilters());
+const filterState = useAdminFilters({
+  form: filters,
+  defaults: createCareFilters,
+  snapshot: (draft: CareFilterDraft): CareRequestFilters =>
+    careFilterSnapshot(draft),
+  searchKeys: ["query"]
 });
-const appliedFilters = ref<CareRequestFilters>(careFilterSnapshot(filters));
+const appliedFilters = filterState.applied;
 const selectedRequest = ref<CareRequestAdmin | null>(null);
 const form = reactive(createCareRequestEditorForm());
 const followUpForm = reactive(createCareFollowUpEditorForm());
@@ -248,15 +254,6 @@ function privacyColor(privacy: CarePrivacyLevel) {
   return "warning";
 }
 
-function applyFilters() {
-  const nextFilters = careFilterSnapshot(filters);
-  if (JSON.stringify(nextFilters) === JSON.stringify(appliedFilters.value)) {
-    void requestsQuery.refetch();
-    return;
-  }
-  appliedFilters.value = nextFilters;
-}
-
 function saveCareRequest() {
   if (!canSave.value || updateMutation.isPending.value) {
     return;
@@ -306,15 +303,17 @@ function addCareFollowUp() {
     <AdminMetricGrid :items="summaryMetrics" />
 
     <v-card class="mt-6" variant="outlined">
-      <AdminFilterToolbar class="pa-5" @apply="applyFilters">
-        <v-text-field
-          v-model="filters.query"
-          class="admin-filter-control"
-          :label="t('Search')"
-          density="compact"
-          variant="outlined"
-          hide-details
-        />
+      <AdminFilterBar class="pa-5" :state="filterState">
+        <template #search>
+          <v-text-field
+            v-model="filters.query"
+            :label="t('Search')"
+            prepend-inner-icon="mdi-magnify"
+            density="compact"
+            variant="outlined"
+            hide-details
+          />
+        </template>
         <v-select
           v-model="filters.status"
           class="admin-filter-control"
@@ -332,14 +331,8 @@ function addCareFollowUp() {
           density="compact"
           variant="outlined"
           hide-details
-          @update:model-value="applyFilters"
         />
-        <template #actions>
-          <v-btn type="submit" variant="tonal">
-            {{ t("common.go") }}
-          </v-btn>
-        </template>
-      </AdminFilterToolbar>
+      </AdminFilterBar>
       <v-divider />
       <CareRequestResults
         :requests="requests"

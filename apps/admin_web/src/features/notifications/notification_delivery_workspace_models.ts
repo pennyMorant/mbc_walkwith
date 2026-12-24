@@ -1,17 +1,17 @@
-import type {
-  NotificationDeliveryStatus,
-  NotificationDeliveryTask
+import {
+  notificationTypeSchema,
+  type NotificationDeliveryStatus,
+  type NotificationDeliveryTask,
+  type NotificationType
 } from "@mbc/api-contracts";
 
 export type NotificationDeliveryFilterForm = {
   status: NotificationDeliveryStatus | "";
-  type: string;
+  type: NotificationType | "";
 };
 
-export type NotificationDeliveryFilterSnapshot = Readonly<{
-  status: NotificationDeliveryStatus | "";
-  type: string;
-}>;
+export type NotificationDeliveryFilterSnapshot =
+  Readonly<NotificationDeliveryFilterForm>;
 
 export type NotificationTaskCommandContext = {
   taskId: string;
@@ -22,6 +22,12 @@ export const notificationDeliveryStatuses: Array<
   NotificationDeliveryStatus | ""
 > = ["", "queued", "sent", "failed", "retrying", "cancelled"];
 
+/** The notification types the contract sends, for the type filter. */
+export const notificationDeliveryTypes: Array<NotificationType | ""> = [
+  "",
+  ...notificationTypeSchema.options
+];
+
 export function createNotificationDeliveryFilterForm(): NotificationDeliveryFilterForm {
   return { status: "", type: "" };
 }
@@ -31,7 +37,7 @@ export function notificationDeliveryFilterSnapshot(
 ): NotificationDeliveryFilterSnapshot {
   return {
     status: form.status,
-    type: form.type.trim()
+    type: form.type
   };
 }
 
@@ -40,12 +46,6 @@ export function sameNotificationDeliveryFilters(
   second: NotificationDeliveryFilterSnapshot
 ) {
   return first.status === second.status && first.type === second.type;
-}
-
-export function resetNotificationDeliveryFilterForm(
-  form: NotificationDeliveryFilterForm
-) {
-  Object.assign(form, createNotificationDeliveryFilterForm());
 }
 
 export function canRetryNotificationDelivery(

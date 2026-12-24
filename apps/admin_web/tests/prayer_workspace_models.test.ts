@@ -8,12 +8,11 @@ import {
   prayerCommandTargetsSelection,
   prayerListFilterSnapshot,
   prayerModerationPayload,
-  resetPrayerListFilterForm,
   samePrayerListFilters
 } from "../src/features/prayer/prayer_workspace_models";
 
 describe("prayer workspace models", () => {
-  test("keeps editable filters separate from the applied snapshot", () => {
+  test("normalizes the filter form into the list query snapshot", () => {
     const filters = createPrayerListFilterForm();
     Object.assign(filters, {
       query: "  healing  ",
@@ -32,9 +31,7 @@ describe("prayer workspace models", () => {
     });
     expect(filters.query).toBe("  healing  ");
     expect(samePrayerListFilters(snapshot, { ...snapshot })).toBe(true);
-
-    resetPrayerListFilterForm(filters);
-    expect(filters).toEqual({
+    expect(createPrayerListFilterForm()).toEqual({
       query: "",
       status: "",
       visibility: "",

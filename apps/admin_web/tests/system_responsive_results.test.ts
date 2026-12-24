@@ -161,7 +161,6 @@ describe("system workspace responsive results", () => {
 
   test("defines the notification recovery copy in every locale", () => {
     for (const key of [
-      "notifications.applyFilters",
       "notifications.refreshFailed",
       "notifications.cancelConfirmTitle",
       "notifications.providerEvidenceHelp"
@@ -209,7 +208,6 @@ describe("system workspace responsive results", () => {
 
   test("defines the audit workspace copy in every locale", () => {
     for (const key of [
-      "audit.applyFilters",
       "audit.refreshFailed",
       "audit.systemActor",
       "audit.createdAt"

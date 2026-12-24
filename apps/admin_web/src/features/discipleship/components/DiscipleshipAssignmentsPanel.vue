@@ -10,7 +10,8 @@ import type {
 import { computed, ref, watch } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
-import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import DiscipleshipAssignmentResults from "./DiscipleshipAssignmentResults.vue";
 import DiscipleshipProgressDrawer from "./DiscipleshipProgressDrawer.vue";
 import DiscipleshipRecoveryAlerts from "./DiscipleshipRecoveryAlerts.vue";
@@ -22,6 +23,7 @@ type AssignmentFilters = {
 
 const props = defineProps<{
   assignmentFilters: AssignmentFilters;
+  filterState: AdminFilterBarState;
   assignmentForm: DiscipleshipAssignmentCreateRequest;
   assignments: DiscipleshipAssignment[];
   assignmentSourceTypeItems: unknown[];
@@ -30,7 +32,6 @@ const props = defineProps<{
   canManage: boolean;
   commandErrorMessage: string;
   errorMessage: string;
-  fetching: boolean;
   hasSelectedJourney: boolean;
   pending: boolean;
   progressErrorMessage: string;
@@ -44,7 +45,6 @@ const props = defineProps<{
 }>();
 
 defineEmits<{
-  apply: [];
   assign: [];
   retry: [];
   updateProgress: [
@@ -81,7 +81,7 @@ function openProgress(assignment: DiscipleshipAssignment) {
 
 <template>
   <div>
-    <AdminFilterToolbar @apply="$emit('apply')">
+    <AdminFilterBar :state="filterState">
       <template #heading>
         <div class="text-subtitle-2 font-weight-bold">
           {{ t("Journey assignments") }}
@@ -107,12 +107,7 @@ function openProgress(assignment: DiscipleshipAssignment) {
         hide-details
         variant="outlined"
       />
-      <template #actions>
-        <v-btn type="submit" variant="tonal" :loading="fetching">
-          {{ t("common.go") }}
-        </v-btn>
-      </template>
-    </AdminFilterToolbar>
+    </AdminFilterBar>
 
     <DiscipleshipRecoveryAlerts
       class="mt-4"

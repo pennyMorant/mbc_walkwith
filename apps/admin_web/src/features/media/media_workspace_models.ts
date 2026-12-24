@@ -30,11 +30,6 @@ export function sameMediaLibraryFilters(
   );
 }
 
-export function resetMediaLibraryFilterForm(filters: MediaLibraryFilterForm) {
-  filters.visibility = "";
-  filters.consentStatus = "";
-}
-
 export function mediaCommandTargetsSelection(
   selectedAssetId: string | null,
   dialogOpen: boolean,

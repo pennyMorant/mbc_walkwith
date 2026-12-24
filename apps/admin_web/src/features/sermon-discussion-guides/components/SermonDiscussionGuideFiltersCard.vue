@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed } from "vue";
 import type {
   SermonDiscussionAudienceType,
   SermonDiscussionGuideStatus
 } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
-import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
+import type { AdminNameOption } from "@/core/query/use_admin_name_options";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 type GuideFilters = {
   query: string;
@@ -16,35 +17,37 @@ type GuideFilters = {
 };
 
 const filters = defineModel<GuideFilters>({ required: true });
-defineProps<{ statusItems: unknown[]; audienceItems: unknown[] }>();
-defineEmits<{ apply: [] }>();
+defineProps<{
+  statusItems: unknown[];
+  audienceItems: unknown[];
+  sermonOptions: AdminNameOption[];
+  canPickSermon: boolean;
+  filterState: AdminFilterBarState;
+}>();
 const { t } = useI18n();
-const activeFilterCount = computed(() =>
-  [
-    filters.value.query?.trim(),
-    filters.value.sermonId?.trim(),
-    filters.value.status,
-    filters.value.audienceType
-  ].filter(Boolean).length
-);
 </script>
 
 <template>
   <v-card class="mt-5" variant="outlined">
     <v-card-text>
-      <AdminFilterToolbar :active-count="activeFilterCount" @apply="$emit('apply')">
-        <v-text-field
-          v-model="filters.query"
-          class="admin-filter-control"
-          :label="t('Search')"
-          density="compact"
-          hide-details
-          variant="outlined"
-        />
-        <v-text-field
+      <AdminFilterBar :state="filterState">
+        <template #search>
+          <v-text-field
+            v-model="filters.query"
+            :label="t('Search')"
+            prepend-inner-icon="mdi-magnify"
+            density="compact"
+            hide-details
+            variant="outlined"
+          />
+        </template>
+        <v-autocomplete
+          v-if="canPickSermon"
           v-model="filters.sermonId"
           class="admin-filter-control"
-          :label="t('Sermon ID')"
+          :items="[{ title: t('common.all'), value: '' }, ...sermonOptions]"
+          :label="t('Sermon')"
+          :no-data-text="t('filters.noMatches')"
           density="compact"
           hide-details
           variant="outlined"
@@ -67,10 +70,7 @@ const activeFilterCount = computed(() =>
           hide-details
           variant="outlined"
         />
-        <template #actions>
-          <v-btn type="submit" variant="tonal">{{ t("common.go") }}</v-btn>
-        </template>
-      </AdminFilterToolbar>
+      </AdminFilterBar>
     </v-card-text>
   </v-card>
 </template>

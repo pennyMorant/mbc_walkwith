@@ -47,19 +47,19 @@ const messages = readFileSync(
 );
 
 describe("Bible notes query state", () => {
-  test("keeps editable filter drafts separate from applied query values", () => {
-    expect(query).toContain("const appliedFilters = ref(");
-    expect(query).toContain("function applyFilters()");
+  test("applies filters through the shared filter state", () => {
+    expect(query).toContain("useAdminFilters({");
+    expect(query).toContain('searchKeys: ["query"]');
+    expect(query).toContain('textKeys: ["verseId"]');
     expect(query).toContain("queryFn: ({ queryKey })");
-    expect(page).toContain('@apply="applyFilters"');
+    expect(page).toContain(':filter-state="filterState"');
     expect(filters).not.toContain("useQuery");
     expect(filters).not.toContain("@/core/api/");
   });
 
-  test("submits filters only through an explicit search intent", () => {
-    expect(filters).toContain("AdminFilterToolbar");
-    expect(filters).toContain("@apply=\"$emit('apply')\"");
-    expect(filters).toContain('type="submit"');
+  test("leaves applying to the filter bar instead of a search button", () => {
+    expect(filters).toContain("<AdminFilterBar");
+    expect(filters).not.toContain('type="submit"');
     expect(filters).not.toContain("@update:model-value");
   });
 

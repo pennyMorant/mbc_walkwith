@@ -8,6 +8,7 @@ import type {
 } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import CourseEnrollmentsPanel from "./CourseEnrollmentsPanel.vue";
 import CourseLessonsPanel, { type LessonForm } from "./CourseLessonsPanel.vue";
@@ -22,6 +23,7 @@ const enrollmentQuery = defineModel<string>("enrollmentQuery", {
 });
 
 defineProps<{
+  enrollmentFilterState: AdminFilterBarState;
   course: Course | null;
   lessons: CourseLesson[];
   enrollments: CourseEnrollment[];
@@ -115,6 +117,7 @@ const { t } = useI18n();
         :error-message="enrollmentsErrorMessage"
         :refresh-error-message="enrollmentsRefreshErrorMessage"
         :command-error-message="enrollmentMutationErrorMessage"
+        :filter-state="enrollmentFilterState"
         @refresh="$emit('refreshEnrollments')"
         @advance-progress="(enrollment) => $emit('advanceProgress', enrollment)"
         @update-status="

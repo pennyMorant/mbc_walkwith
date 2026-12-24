@@ -69,7 +69,7 @@ const {
   refreshSelectedSermonWorkflow,
   removeOutlineItem,
   removeReference,
-  resetList,
+  filterState,
   resetManualSermonForm,
   returnCurrentSermonDraft,
   returnDraftMutation,
@@ -161,7 +161,7 @@ const deepLink = useAdminResourceDeepLink(getAdminSermon, openSermon);
           :has-more="Boolean(nextCursor)"
           :topic-options="topicOptions"
           :topics-loading="facetsQuery.isPending.value"
-          @search="resetList"
+          :filter-state="filterState"
           @load-more="loadMore"
           @open="openSermon"
         />

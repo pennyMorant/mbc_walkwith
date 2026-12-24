@@ -17,6 +17,7 @@ import {
 } from "@/core/api/prayer_requests";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { useGroupNameOptions } from "@/core/query/use_admin_name_options";
 import {
   createPrayerModerationForm,
   fillPrayerModerationForm,
@@ -55,14 +56,9 @@ export function usePrayerPage() {
   });
   const form = reactive(createPrayerModerationForm());
   const listQuery = usePrayerListQuery(queryClient);
-  const {
-    applyFilters,
-    clearFilters,
-    filters,
-    refreshList,
-    requests,
-    requestsQuery
-  } = listQuery;
+  const { filterState, filters, refreshList, requests, requestsQuery } = listQuery;
+  const canReadGroups = computed(() => authStore.can("groups:read"));
+  const { options: groupOptions } = useGroupNameOptions(canReadGroups);
   const canModerate = computed(() => authStore.can("prayer:moderate"));
   const canUpdate = computed(
     () =>
@@ -246,20 +242,21 @@ export function usePrayerPage() {
   });
 
   return {
-    applyFilters,
     approve,
     approveMutation,
     archive,
     archiveMutation,
     canModerate,
+    canReadGroups,
     canUpdate,
-    clearFilters,
     commandPending,
     deleteMutation,
     deleteSelected,
     drawer,
+    filterState,
     filters,
     form,
+    groupOptions,
     hide,
     hideMutation,
     listErrorMessage,

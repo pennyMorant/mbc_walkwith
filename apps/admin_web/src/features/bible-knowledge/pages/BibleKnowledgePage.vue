@@ -10,7 +10,7 @@ import { useBibleKnowledgePage } from "../composables/use_bible_knowledge_page";
 
 const {
   addSection,
-  applyFilters,
+  filterState,
   canManage,
   canSave,
   commandErrorMessage,
@@ -61,7 +61,7 @@ const {
       :is-fetching="entitiesQuery.isFetching.value"
       :error-message="initialErrorMessage"
       :refresh-error-message="refreshErrorMessage"
-      @apply-filters="applyFilters"
+      :filter-state="filterState"
       @retry="entitiesQuery.refetch()"
       @open-entity="openEntity"
     />

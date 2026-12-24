@@ -7,7 +7,7 @@ import {
   createNotificationDeliveryFilterForm,
   isCurrentNotificationTaskContext,
   notificationDeliveryFilterSnapshot,
-  resetNotificationDeliveryFilterForm,
+  notificationDeliveryTypes,
   sameNotificationDeliveryFilters
 } from "../src/features/notifications/notification_delivery_workspace_models";
 
@@ -43,23 +43,22 @@ function delivery(
 }
 
 describe("notification delivery workspace models", () => {
-  test("keeps filter drafts separate from normalized applied filters", () => {
+  test("snapshots the chosen status and type apart from the form", () => {
     const form = createNotificationDeliveryFilterForm();
     form.status = "retrying";
-    form.type = "  life_post_published  ";
+    form.type = "life_post_published";
 
     const snapshot = notificationDeliveryFilterSnapshot(form);
+    form.type = "";
 
     expect(snapshot).toEqual({
       status: "retrying",
       type: "life_post_published"
     });
-    expect(form.type).toBe("  life_post_published  ");
   });
 
-  test("compares and resets filter state without replacing its identity", () => {
+  test("compares filter snapshots and offers every contract type", () => {
     const form = createNotificationDeliveryFilterForm();
-    const identity = form;
     form.status = "failed";
     form.type = "sermon_published";
 
@@ -69,10 +68,13 @@ describe("notification delivery workspace models", () => {
         { status: "failed", type: "sermon_published" }
       )
     ).toBe(true);
-
-    resetNotificationDeliveryFilterForm(form);
-    expect(form).toBe(identity);
-    expect(form).toEqual({ status: "", type: "" });
+    expect(notificationDeliveryTypes).toEqual([
+      "",
+      "sermon_published",
+      "life_post_published",
+      "weekly_bulletin_published",
+      "prayer_update_published"
+    ]);
   });
 
   test("mirrors eligible retry and cancel affordances without changing tasks", () => {

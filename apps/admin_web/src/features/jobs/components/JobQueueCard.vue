@@ -4,12 +4,13 @@ import type { Job, JobStatus, JobType } from "@mbc/api-contracts";
 import { formatAdminDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
-import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 defineProps<{
   filters: {
@@ -26,9 +27,9 @@ defineProps<{
   isFetching: boolean;
   errorMessage: string;
   statusColor: (status: JobStatus) => string;
+  filterState: AdminFilterBarState;
 }>();
 defineEmits<{
-  filtersChanged: [];
   loadMore: [];
   openJob: [job: Job];
   retry: [];
@@ -48,10 +49,7 @@ const { locale, optionItems, t } = useI18n();
           <v-chip>{{ jobs.length }}</v-chip>
         </template>
       </AdminPanelHeader>
-      <AdminFilterToolbar
-        class="mt-4"
-        @apply="$emit('filtersChanged')"
-      >
+      <AdminFilterBar class="mt-4" :state="filterState">
         <v-select
           v-model="filters.status"
           class="admin-filter-control"
@@ -60,7 +58,6 @@ const { locale, optionItems, t } = useI18n();
           density="compact"
           variant="outlined"
           hide-details
-          @update:model-value="$emit('filtersChanged')"
         />
         <v-select
           v-model="filters.type"
@@ -70,7 +67,6 @@ const { locale, optionItems, t } = useI18n();
           density="compact"
           variant="outlined"
           hide-details
-          @update:model-value="$emit('filtersChanged')"
         />
         <v-text-field
           v-model="filters.resourceType"
@@ -88,7 +84,7 @@ const { locale, optionItems, t } = useI18n();
           variant="outlined"
           hide-details
         />
-      </AdminFilterToolbar>
+      </AdminFilterBar>
     </div>
     <v-divider />
 

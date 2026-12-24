@@ -4,7 +4,6 @@ import {
   createMediaLibraryFilterForm,
   mediaCommandTargetsSelection,
   mediaLibraryFilterSnapshot,
-  resetMediaLibraryFilterForm,
   sameMediaLibraryFilters
 } from "../src/features/media/media_workspace_models";
 
@@ -23,9 +22,6 @@ describe("media workspace models", () => {
     });
     expect(sameMediaLibraryFilters(snapshot, { ...snapshot })).toBe(true);
     expect(sameMediaLibraryFilters(snapshot, filters)).toBe(false);
-
-    resetMediaLibraryFilterForm(filters);
-    expect(filters).toEqual({ visibility: "", consentStatus: "" });
   });
 
   test("accepts command results only for the open canonical asset", () => {

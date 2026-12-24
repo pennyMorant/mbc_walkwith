@@ -9,8 +9,7 @@ const registrationCard = await Bun.file(
 
 describe("admin event registration localization", () => {
   test("uses the shared responsive filter layout", () => {
-    expect(registrationCard).toContain("AdminFilterToolbar");
-    expect(registrationCard).toContain("@apply=\"emit('applyFilters')\"");
+    expect(registrationCard).toContain("<AdminFilterBar");
     expect(registrationCard).toContain("admin-filter-control");
     expect(registrationCard).not.toContain("registration-status-filter");
   });

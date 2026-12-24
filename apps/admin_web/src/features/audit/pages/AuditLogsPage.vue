@@ -23,8 +23,7 @@ const {
   filters,
   logsQuery,
   logs,
-  applyFilters,
-  clearFilters,
+  filterState,
   refreshList,
   loadMore
 } = useAuditLogQuery(queryClient);
@@ -72,9 +71,7 @@ function openLog(log: AuditLog) {
       class="mt-6"
       :filters="filters"
       :loaded-count="logs.length"
-      :pending="logsQuery.isFetching.value"
-      @apply="applyFilters"
-      @clear="clearFilters"
+      :filter-state="filterState"
     />
 
     <v-card class="mt-4">

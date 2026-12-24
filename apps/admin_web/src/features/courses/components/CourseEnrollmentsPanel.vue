@@ -6,9 +6,10 @@ import type {
 } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
-import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 import CourseEnrollmentActions from "./CourseEnrollmentActions.vue";
 
@@ -20,6 +21,7 @@ const enrollmentQuery = defineModel<string>("enrollmentQuery", {
   required: true
 });
 defineProps<{
+  filterState: AdminFilterBarState;
   course: Course;
   enrollments: CourseEnrollment[];
   canManage: boolean;
@@ -45,18 +47,20 @@ const { optionItems, t } = useI18n();
 
 <template>
   <v-card-text>
-    <AdminFilterToolbar class="mb-2" @apply="$emit('refresh')">
+    <AdminFilterBar class="mb-2" :state="filterState">
       <template #heading>
         <div class="text-subtitle-2">{{ t("Enrollments") }}</div>
       </template>
-      <v-text-field
-        v-model="enrollmentQuery"
-        class="admin-filter-control"
-        :label="t('Search enrollments')"
-        density="compact"
-        variant="outlined"
-        hide-details
-      />
+      <template #search>
+        <v-text-field
+          v-model="enrollmentQuery"
+          :label="t('Search enrollments')"
+          prepend-inner-icon="mdi-magnify"
+          density="compact"
+          variant="outlined"
+          hide-details
+        />
+      </template>
       <v-select
         v-model="enrollmentStatus"
         class="admin-filter-control"
@@ -75,12 +79,7 @@ const { optionItems, t } = useI18n();
         variant="outlined"
         hide-details
       />
-      <template #actions>
-        <v-btn type="submit" variant="tonal">
-          {{ t("common.refresh") }}
-        </v-btn>
-      </template>
-    </AdminFilterToolbar>
+    </AdminFilterBar>
     <v-alert
       v-if="errorMessage || refreshErrorMessage"
       :type="errorMessage ? 'error' : 'warning'"

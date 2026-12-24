@@ -12,8 +12,8 @@ import { useReadingPlansPage } from "../composables/use_reading_plans_page";
 const {
   activePanel,
   allowedPlanStatuses,
-  applyAssignmentFilters,
-  applyPlanFilters,
+  assignmentFilterState,
+  planFilterState,
   assignPlan,
   assignmentErrorMessage,
   assignmentFilters,
@@ -83,7 +83,7 @@ const {
       :status-items="optionItems(['', ...readingPlanStatusOptions])"
       :visibility-items="optionItems(['', ...readingPlanVisibilityOptions])"
       :locale-items="localeItems"
-      @apply="applyPlanFilters"
+      :filter-state="planFilterState"
     />
 
     <v-row class="mt-2" dense>
@@ -174,7 +174,7 @@ const {
               :loading="assignmentsQuery.isFetching.value"
               :pending="assignmentsQuery.isPending.value"
               :saving="createAssignmentMutation.isPending.value"
-              @apply="applyAssignmentFilters"
+              :filter-state="assignmentFilterState"
               @assign="assignPlan"
               @retry="assignmentsQuery.refetch()"
             />

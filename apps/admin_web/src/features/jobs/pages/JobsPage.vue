@@ -34,7 +34,7 @@ const {
   statsErrorMessage,
   statsQuery,
   t,
-  applyJobFilters,
+  jobFilterState,
   cancelSelectedJob,
   formatJobDateTime,
   jobAgeLabel,
@@ -94,7 +94,7 @@ const {
           :is-fetching="jobsQuery.isFetching.value"
           :error-message="jobsErrorMessage"
           :status-color="statusColor"
-          @filters-changed="applyJobFilters"
+          :filter-state="jobFilterState"
           @retry="refreshJobs"
           @load-more="loadMore"
           @open-job="openJob"

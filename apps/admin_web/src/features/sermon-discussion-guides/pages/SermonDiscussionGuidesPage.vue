@@ -20,14 +20,14 @@ const {
   addActionStep,
   addPrayerPrompt,
   addQuestion,
-  applyGuideFilters,
-  applyResponseFilters,
   availableGuideStatusOptions,
   canManage,
+  canPickSermon,
   canSaveGuide,
   canUseAi,
   filters,
   guideContentLocked,
+  guideFilterState,
   guideErrorMessage,
   guideForm,
   guideRefreshErrorMessage,
@@ -43,6 +43,7 @@ const {
   removePrayerPrompt,
   removeQuestion,
   responseErrorMessage,
+  responseFilterState,
   responseFilters,
   responseRefreshErrorMessage,
   responses,
@@ -52,6 +53,7 @@ const {
   saveGuideMutation,
   selectedGuide,
   selectGuide,
+  sermonOptions,
   t
 } = useSermonDiscussionGuidesPage();
 </script>
@@ -78,7 +80,9 @@ const {
       v-model="filters"
       :status-items="optionItems(['', ...sermonDiscussionGuideStatusOptions])"
       :audience-items="optionItems(['', ...sermonDiscussionAudienceTypeOptions])"
-      @apply="applyGuideFilters"
+      :sermon-options="sermonOptions"
+      :can-pick-sermon="canPickSermon"
+      :filter-state="guideFilterState"
     />
 
     <v-row class="mt-2" dense>
@@ -176,7 +180,7 @@ const {
               :responses="responses"
               :selected-guide="selectedGuide"
               :user-type-items="optionItems(['', ...sermonDiscussionResponseUserTypeOptions])"
-              @apply="applyResponseFilters"
+              :filter-state="responseFilterState"
               @hide-response="hideResponse"
               @retry="responsesQuery.refetch()"
             />

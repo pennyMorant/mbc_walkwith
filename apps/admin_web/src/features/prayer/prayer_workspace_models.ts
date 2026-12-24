@@ -42,13 +42,6 @@ export function samePrayerListFilters(
   );
 }
 
-export function resetPrayerListFilterForm(filters: PrayerListFilterForm) {
-  filters.query = "";
-  filters.status = "";
-  filters.visibility = "";
-  filters.groupId = "";
-}
-
 export function prayerCommandTargetsSelection(
   selectedRequestId: string | null,
   drawerOpen: boolean,
@@ -88,7 +81,7 @@ export function prayerModerationPayload(
 ): AdminPrayerRequestUpdateRequest {
   return {
     visibility: form.visibility,
-    groupId: form.visibility === "group" ? form.groupId.trim() : null,
+    groupId: form.visibility === "group" ? (form.groupId ?? "").trim() : null,
     moderationNote: form.moderationNote.trim()
   };
 }

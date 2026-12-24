@@ -6,6 +6,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
+import type { AdminNameOption } from "@/core/query/use_admin_name_options";
 import {
   prayerStatusColor,
   prayerVisibilityColor
@@ -25,6 +26,9 @@ const props = defineProps<{
   hidePending: boolean;
   archivePending: boolean;
   deletePending: boolean;
+  /** Group names to share the request with; empty when groups cannot be read. */
+  groupOptions: AdminNameOption[];
+  canPickGroup: boolean;
 }>();
 const emit = defineEmits<{
   save: [];
@@ -102,8 +106,18 @@ function confirmDelete() {
           variant="outlined"
           :disabled="!canModerate || commandPending"
         />
+        <v-autocomplete
+          v-if="form.visibility === 'group' && canPickGroup"
+          v-model="form.groupId"
+          :label="t('Group')"
+          :items="groupOptions"
+          :no-data-text="t('filters.noMatches')"
+          density="comfortable"
+          variant="outlined"
+          :disabled="!canModerate || commandPending"
+        />
         <v-text-field
-          v-if="form.visibility === 'group'"
+          v-else-if="form.visibility === 'group'"
           v-model="form.groupId"
           :label="t('Group ID')"
           density="comfortable"

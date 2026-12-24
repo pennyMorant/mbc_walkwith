@@ -6,11 +6,11 @@ import {
   listMediaAssets,
   listMediaCleanupTasks
 } from "@/core/api/media";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   createMediaLibraryFilterForm,
   mediaLibraryFilterSnapshot,
-  resetMediaLibraryFilterForm,
   sameMediaLibraryFilters,
   type MediaLibraryFilterSnapshot
 } from "../media_workspace_models";
@@ -19,7 +19,13 @@ type MediaQueryClient = Pick<QueryClient, "invalidateQueries">;
 
 export function useMediaLibraryQuery(queryClient: MediaQueryClient) {
   const filters = reactive(createMediaLibraryFilterForm());
-  const appliedFilters = ref(mediaLibraryFilterSnapshot(filters));
+  const filterState = useAdminFilters({
+    form: filters,
+    defaults: createMediaLibraryFilterForm,
+    snapshot: mediaLibraryFilterSnapshot,
+    same: sameMediaLibraryFilters
+  });
+  const appliedFilters = filterState.applied;
   const assetsQuery = useQuery({
     queryKey: ["admin-media-assets", appliedFilters],
     queryFn: ({ queryKey }) => {
@@ -42,19 +48,6 @@ export function useMediaLibraryQuery(queryClient: MediaQueryClient) {
     assetsQuery.data.value !== undefined ? assetsQuery.error.value : null
   );
 
-  function applyFilters() {
-    const snapshot = mediaLibraryFilterSnapshot(filters);
-    if (sameMediaLibraryFilters(appliedFilters.value, snapshot)) {
-      return refresh();
-    }
-    appliedFilters.value = snapshot;
-  }
-
-  function clearFilters() {
-    resetMediaLibraryFilterForm(filters);
-    return applyFilters();
-  }
-
   function refresh() {
     return queryClient.invalidateQueries({
       exact: true,
@@ -63,10 +56,9 @@ export function useMediaLibraryQuery(queryClient: MediaQueryClient) {
   }
 
   return {
-    applyFilters,
     assets,
     assetsQuery,
-    clearFilters,
+    filterState,
     filters,
     initialError,
     refresh,
@@ -78,10 +70,10 @@ export function useMediaCleanupQuery(
   queryClient: MediaQueryClient,
   enabled: ComputedRef<boolean>
 ) {
+  // The status select applies as soon as it is chosen.
   const status = ref<MediaCleanupStatus | "">("failed");
-  const appliedStatus = ref<MediaCleanupStatus | "">("failed");
   const cleanupQuery = useQuery({
-    queryKey: ["admin-media-cleanup-tasks", appliedStatus],
+    queryKey: ["admin-media-cleanup-tasks", status],
     enabled,
     queryFn: ({ queryKey }) =>
       listMediaCleanupTasks({
@@ -97,20 +89,14 @@ export function useMediaCleanupQuery(
     cleanupQuery.data.value !== undefined ? cleanupQuery.error.value : null
   );
 
-  function applyStatus() {
-    if (appliedStatus.value === status.value) return refresh();
-    appliedStatus.value = status.value;
-  }
-
   function refresh() {
     return queryClient.invalidateQueries({
       exact: true,
-      queryKey: ["admin-media-cleanup-tasks", appliedStatus.value]
+      queryKey: ["admin-media-cleanup-tasks", status.value]
     });
   }
 
   return {
-    applyStatus,
     cleanupQuery,
     initialError,
     refresh,

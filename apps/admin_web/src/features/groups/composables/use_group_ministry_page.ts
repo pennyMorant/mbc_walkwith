@@ -20,6 +20,7 @@ import {
   updateGroup,
   updateGroupMembership
 } from "@/core/api/groups";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
@@ -72,20 +73,36 @@ export function useGroupMinistryPage() {
     groups,
     initialError: groupsError,
     refreshError: groupsRefreshError,
-    applyFilters: applyGroupFilters,
-    clearFilters: clearGroupFilters,
+    filterState: groupFilterState,
     refreshList: refreshGroups
   } = useGroupCatalogQuery(queryClient);
-  const applicationFilters = reactive<GroupApplicationFilterForm>({
+  const createApplicationFilters = (): GroupApplicationFilterForm => ({
     status: "submitted" as GroupApplicationStatus | "",
     query: ""
   });
-  const appliedApplicationFilters = ref(
-    groupApplicationFilterSnapshot(applicationFilters)
-  );
-  const membershipFilters = reactive({
+  const applicationFilters = reactive(createApplicationFilters());
+  const applicationFilterState = useAdminFilters({
+    form: applicationFilters,
+    defaults: createApplicationFilters,
+    snapshot: groupApplicationFilterSnapshot,
+    searchKeys: ["query"]
+  });
+  const appliedApplicationFilters = applicationFilterState.applied;
+  const createMembershipFilters = () => ({
     status: "" as GroupMembershipStatus | "",
     query: ""
+  });
+  // Memberships are filtered in the page as the admin types, from the
+  // group's loaded roster; the filter state only drives the bar.
+  const membershipFilters = reactive(createMembershipFilters());
+  const membershipFilterState = useAdminFilters({
+    form: membershipFilters,
+    defaults: createMembershipFilters,
+    snapshot: (form: ReturnType<typeof createMembershipFilters>) => ({
+      status: form.status,
+      query: form.query.trim()
+    }),
+    searchKeys: ["query"]
   });
 
   const form = reactive({
@@ -295,11 +312,6 @@ export function useGroupMinistryPage() {
     });
   }
 
-  function applyApplicationFilters() {
-    appliedApplicationFilters.value =
-      groupApplicationFilterSnapshot(applicationFilters);
-  }
-
   function saveGroup() {
     if (!canManage.value || !canSave.value || saveMutation.isPending.value) {
       return;
@@ -370,8 +382,7 @@ export function useGroupMinistryPage() {
 
   return {
     ...activity,
-    applyApplicationFilters,
-    applyGroupFilters,
+    applicationFilterState,
     applicationFilters,
     applications,
     applicationsCommandErrorMessage,
@@ -383,7 +394,7 @@ export function useGroupMinistryPage() {
     attendanceRefreshErrorMessage,
     canManage,
     canSave,
-    clearGroupFilters,
+    groupFilterState,
     drawer,
     editorCommandErrorMessage,
     editGroup,
@@ -396,6 +407,7 @@ export function useGroupMinistryPage() {
     materialsCommandErrorMessage,
     materialsErrorMessage,
     materialsRefreshErrorMessage,
+    membershipFilterState,
     membershipFilters,
     membershipMutationPending,
     filteredMemberships,

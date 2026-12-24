@@ -7,7 +7,8 @@ import type {
 import { formatAdminDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
-import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 
 type ResponseFilters = {
@@ -26,10 +27,10 @@ defineProps<{
   responses: SermonDiscussionResponse[];
   selectedGuide: SermonDiscussionGuide | null;
   userTypeItems: unknown[];
+  filterState: AdminFilterBarState;
 }>();
 
 defineEmits<{
-  apply: [];
   hideResponse: [responseId: string];
   retry: [];
 }>();
@@ -48,7 +49,7 @@ function responseStatusColor(status: SermonDiscussionResponse["status"]) {
 
 <template>
   <div>
-    <AdminFilterToolbar @apply="$emit('apply')">
+    <AdminFilterBar :state="filterState">
       <template #heading>
         <div>
           <div class="text-subtitle-2 font-weight-bold">
@@ -68,21 +69,12 @@ function responseStatusColor(status: SermonDiscussionResponse["status"]) {
         class="admin-filter-control"
         :items="userTypeItems"
         :label="t('User type')"
+        :disabled="!selectedGuide"
         density="compact"
         hide-details
         variant="outlined"
       />
-      <template #actions>
-        <v-btn
-          type="submit"
-          :disabled="!selectedGuide"
-          :loading="fetching"
-          variant="tonal"
-        >
-          {{ t("common.go") }}
-        </v-btn>
-      </template>
-    </AdminFilterToolbar>
+    </AdminFilterBar>
 
     <v-alert
       v-if="!selectedGuide"

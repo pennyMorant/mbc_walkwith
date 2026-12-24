@@ -3,8 +3,7 @@ import type { AdminPrayerRequest } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
-import AdminFilterActions from "@/core/ui/AdminFilterActions.vue";
-import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
@@ -15,6 +14,8 @@ import {
   prayerStatusColor,
   prayerVisibilityColor
 } from "../prayer_presenters";
+import type { AdminNameOption } from "@/core/query/use_admin_name_options";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import type { PrayerListFilterForm } from "../prayer_workspace_models";
 
 const filters = defineModel<PrayerListFilterForm>("filters", {
@@ -23,13 +24,14 @@ const filters = defineModel<PrayerListFilterForm>("filters", {
 defineProps<{
   requests: AdminPrayerRequest[];
   pending: boolean;
-  fetching: boolean;
   errorMessage: string;
   refreshErrorMessage: string;
+  filterState: AdminFilterBarState;
+  /** Group names for the group filter; empty when the account cannot read groups. */
+  groupOptions: AdminNameOption[];
+  canPickGroup: boolean;
 }>();
 const emit = defineEmits<{
-  apply: [];
-  clear: [];
   open: [request: AdminPrayerRequest];
   retry: [];
 }>();
@@ -38,15 +40,17 @@ const { locale, optionItems, t } = useI18n();
 
 <template>
   <v-card class="mt-6" variant="outlined">
-    <AdminFilterToolbar class="pa-5" @apply="emit('apply')">
-      <v-text-field
-        v-model="filters.query"
-        class="admin-filter-control"
-        :label="t('Search')"
-        density="compact"
-        variant="outlined"
-        hide-details
-      />
+    <AdminFilterBar class="pa-5" :state="filterState">
+      <template #search>
+        <v-text-field
+          v-model="filters.query"
+          :label="t('Search')"
+          prepend-inner-icon="mdi-magnify"
+          density="compact"
+          variant="outlined"
+          hide-details
+        />
+      </template>
       <v-select
         v-model="filters.status"
         class="admin-filter-control"
@@ -67,25 +71,18 @@ const { locale, optionItems, t } = useI18n();
         variant="outlined"
         hide-details
       />
-      <v-text-field
+      <v-autocomplete
+        v-if="canPickGroup"
         v-model="filters.groupId"
         class="admin-filter-control"
-        :label="t('Group ID')"
+        :label="t('Group')"
+        :items="[{ title: t('filters.allGroups'), value: '' }, ...groupOptions]"
+        :no-data-text="t('filters.noMatches')"
         density="compact"
         variant="outlined"
         hide-details
       />
-      <template #actions>
-        <AdminFilterActions
-          :apply-label="t('prayer.applyFilters')"
-          :clear-label="t('prayer.clearFilters')"
-          :loading="fetching"
-          icon-only
-          align-end
-          @clear="emit('clear')"
-        />
-      </template>
-    </AdminFilterToolbar>
+    </AdminFilterBar>
 
     <v-divider />
     <AdminRefreshAlert

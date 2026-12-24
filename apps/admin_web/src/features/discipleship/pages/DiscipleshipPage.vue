@@ -12,14 +12,13 @@ const {
   activePanel,
   addStage,
   addTask,
-  applyAssignmentFilters,
-  applyJourneyFilters,
+  assignmentFilterState,
+  journeyFilterState,
   assignmentCommandError,
   assignmentFilters,
   assignmentForm,
   assignments,
   assignmentsErrorMessage,
-  assignmentsFetching,
   assignmentsPending,
   assignmentsRefreshErrorMessage,
   assignmentSourceTypeItems,
@@ -88,7 +87,7 @@ const {
     <DiscipleshipFiltersCard
       v-model="filters"
       :status-items="journeyStatusItems"
-      @apply="applyJourneyFilters"
+      :filter-state="journeyFilterState"
     />
 
     <v-row class="mt-2" dense>
@@ -166,7 +165,6 @@ const {
               :can-manage="canManage"
               :command-error-message="assignmentCommandError"
               :error-message="assignmentsErrorMessage"
-              :fetching="assignmentsFetching"
               :has-selected-journey="hasSelectedJourney"
               :pending="assignmentsPending"
               :progress-error-message="progressCommandError"
@@ -177,7 +175,7 @@ const {
               :refresh-error-message="assignmentsRefreshErrorMessage"
               :task-status-items="taskStatusItems"
               :tasks="tasks"
-              @apply="applyAssignmentFilters"
+              :filter-state="assignmentFilterState"
               @assign="assignJourney"
               @retry="refreshAssignments"
               @update-progress="updateProgress"

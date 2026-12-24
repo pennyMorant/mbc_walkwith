@@ -3,7 +3,8 @@ import type { Sermon } from "@mbc/api-contracts";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { useI18n } from "@/core/i18n/i18n";
-import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
@@ -27,10 +28,10 @@ defineProps<{
   hasMore: boolean;
   topicOptions: string[];
   topicsLoading: boolean;
+  filterState: AdminFilterBarState;
 }>();
 
 const emit = defineEmits<{
-  search: [];
   loadMore: [];
   open: [sermon: Sermon];
 }>();
@@ -49,15 +50,17 @@ const { optionItems, t } = useI18n();
           <v-chip>{{ sermons.length }}</v-chip>
         </template>
       </AdminPanelHeader>
-      <AdminFilterToolbar class="mt-4" @apply="emit('search')">
-        <v-text-field
-          v-model="filters.query"
-          class="admin-filter-control"
-          :label="t('Search')"
-          density="compact"
-          variant="outlined"
-          hide-details
-        />
+      <AdminFilterBar class="mt-4" :state="filterState">
+        <template #search>
+          <v-text-field
+            v-model="filters.query"
+            :label="t('Search')"
+            prepend-inner-icon="mdi-magnify"
+            density="compact"
+            variant="outlined"
+            hide-details
+          />
+        </template>
         <v-select
           v-model="filters.status"
           class="admin-filter-control"
@@ -76,7 +79,6 @@ const { optionItems, t } = useI18n();
           density="compact"
           variant="outlined"
           hide-details
-          @update:model-value="emit('search')"
         />
         <v-text-field
           v-model="filters.speaker"
@@ -104,14 +106,8 @@ const { optionItems, t } = useI18n();
           variant="outlined"
           clearable
           hide-details
-          @update:model-value="emit('search')"
         />
-        <template #actions>
-          <v-btn type="submit" variant="tonal">
-            {{ t("common.go") }}
-          </v-btn>
-        </template>
-      </AdminFilterToolbar>
+      </AdminFilterBar>
     </div>
     <v-divider />
 

@@ -10,7 +10,7 @@ import BibleNoteResults from "../components/BibleNoteResults.vue";
 import { useBibleNotesPage } from "../composables/use_bible_notes_page";
 
 const {
-  applyFilters,
+  filterState,
   bibleNoteStatusColor,
   canModerate,
   commandErrorMessage,
@@ -50,8 +50,7 @@ const {
     <v-card class="mt-6">
       <BibleNoteFilterCard
         v-model="filters"
-        :fetching="notesQuery.isFetching.value"
-        @apply="applyFilters"
+        :filter-state="filterState"
       />
       <v-divider />
       <BibleNoteResults

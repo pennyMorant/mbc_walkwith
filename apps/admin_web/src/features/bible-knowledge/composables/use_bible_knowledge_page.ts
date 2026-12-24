@@ -210,7 +210,7 @@ export function useBibleKnowledgePage() {
 
   return {
     addSection: () => form.sections.push(createBibleKnowledgeSection()),
-    applyFilters: query.applyFilters,
+    filterState: query.filterState,
     canManage,
     canSave,
     commandErrorMessage,

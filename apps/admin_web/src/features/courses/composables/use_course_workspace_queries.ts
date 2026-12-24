@@ -4,13 +4,14 @@ import type {
   CourseLesson
 } from "@mbc/api-contracts";
 import { useQuery, type QueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref, type Ref } from "vue";
+import { computed, reactive, type Ref } from "vue";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import {
   listCourseEnrollments,
   listCourseLessons
 } from "@/core/api/courses";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 type CourseWorkspaceQueryClient = Pick<QueryClient, "invalidateQueries">;
 
@@ -19,15 +20,22 @@ export function useCourseWorkspaceQueries(
   queryClient: CourseWorkspaceQueryClient,
   t: (key: string) => string
 ) {
-  const enrollmentFilters = reactive({
+  const createEnrollmentFilters = () => ({
     status: "" as CourseEnrollmentStatus | "",
     query: ""
   });
-  const appliedEnrollmentFilters = ref({
-    status: "" as CourseEnrollmentStatus | "",
-    query: "",
-    limit: 100
+  const enrollmentFilters = reactive(createEnrollmentFilters());
+  const enrollmentFilterState = useAdminFilters({
+    form: enrollmentFilters,
+    defaults: createEnrollmentFilters,
+    snapshot: (form: ReturnType<typeof createEnrollmentFilters>) => ({
+      status: form.status,
+      query: form.query.trim(),
+      limit: 100
+    }),
+    searchKeys: ["query"]
   });
+  const appliedEnrollmentFilters = enrollmentFilterState.applied;
   const lessonsQuery = useQuery({
     queryKey: computed(() => ["course-lessons", selectedCourseId.value]),
     enabled: computed(() => Boolean(selectedCourseId.value)),
@@ -87,22 +95,12 @@ export function useCourseWorkspaceQueries(
       : "";
   }
 
-  function applyEnrollmentFilters() {
-    appliedEnrollmentFilters.value = {
-      status: enrollmentFilters.status,
-      query: enrollmentFilters.query.trim(),
-      limit: 100
-    };
+  function resetEnrollmentFilters() {
+    enrollmentFilterState.clear();
   }
 
-  function resetEnrollmentFilters() {
-    enrollmentFilters.status = "";
-    enrollmentFilters.query = "";
-    appliedEnrollmentFilters.value = {
-      status: "",
-      query: "",
-      limit: 100
-    };
+  function refreshEnrollments() {
+    return enrollmentsQuery.refetch();
   }
 
   async function invalidateCourseResources(courseId: string, ...keys: string[]) {
@@ -115,7 +113,7 @@ export function useCourseWorkspaceQueries(
   }
 
   return {
-    applyEnrollmentFilters,
+    enrollmentFilterState,
     enrollmentFilters,
     enrollments,
     enrollmentsErrorMessage,
@@ -126,6 +124,7 @@ export function useCourseWorkspaceQueries(
     lessonsErrorMessage,
     lessonsQuery,
     lessonsRefreshErrorMessage,
+    refreshEnrollments,
     resetEnrollmentFilters
   };
 }

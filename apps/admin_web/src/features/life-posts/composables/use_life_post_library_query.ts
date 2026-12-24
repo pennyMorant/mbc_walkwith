@@ -1,12 +1,12 @@
 import { useQuery, type QueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref } from "vue";
+import { computed, reactive } from "vue";
 
 import { listLifePosts } from "@/core/api/life_posts";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   createLifePostLibraryFilterForm,
   lifePostLibraryFilterSnapshot,
-  resetLifePostLibraryFilterForm,
   sameLifePostLibraryFilters,
   type LifePostLibraryFilterSnapshot
 } from "../life_post_library_models";
@@ -17,7 +17,14 @@ export function useLifePostLibraryQuery(
   queryClient: LifePostLibraryQueryClient
 ) {
   const filters = reactive(createLifePostLibraryFilterForm());
-  const appliedFilters = ref(lifePostLibraryFilterSnapshot(filters));
+  const filterState = useAdminFilters({
+    form: filters,
+    defaults: createLifePostLibraryFilterForm,
+    snapshot: lifePostLibraryFilterSnapshot,
+    same: sameLifePostLibraryFilters,
+    searchKeys: ["query"]
+  });
+  const appliedFilters = filterState.applied;
 
   const postsQuery = useQuery({
     queryKey: ["life-posts", appliedFilters],
@@ -36,19 +43,6 @@ export function useLifePostLibraryQuery(
     postsQuery.data.value !== undefined ? postsQuery.error.value : null
   );
 
-  function applyFilters() {
-    const snapshot = lifePostLibraryFilterSnapshot(filters);
-    if (sameLifePostLibraryFilters(appliedFilters.value, snapshot)) {
-      return refreshList();
-    }
-    appliedFilters.value = snapshot;
-  }
-
-  function clearFilters() {
-    resetLifePostLibraryFilterForm(filters);
-    return applyFilters();
-  }
-
   function refreshList() {
     return queryClient.invalidateQueries({
       exact: true,
@@ -58,13 +52,12 @@ export function useLifePostLibraryQuery(
 
   return {
     filters,
+    filterState,
     appliedFilters,
     postsQuery,
     posts,
     initialError,
     refreshError,
-    applyFilters,
-    clearFilters,
     refreshList
   };
 }

@@ -52,15 +52,14 @@ export function useCoursePageController() {
     courses,
     initialError: coursesError,
     refreshError: coursesRefreshError,
-    applyFilters: applyCourseFilters,
-    clearFilters: clearCourseFilters,
+    filterState: courseFilterState,
     refreshList: refreshCourses
   } = useCourseCatalogQuery(queryClient);
   const form = reactive<CourseUpsertRequest>(emptyCourseForm());
   const lessonForm = reactive(emptyLessonForm());
   const selectedCourseId = computed(() => selectedCourse.value?.id ?? null);
   const {
-    applyEnrollmentFilters,
+    enrollmentFilterState,
     enrollmentFilters,
     enrollments,
     enrollmentsErrorMessage,
@@ -71,6 +70,7 @@ export function useCoursePageController() {
     lessonsErrorMessage,
     lessonsQuery,
     lessonsRefreshErrorMessage,
+    refreshEnrollments,
     resetEnrollmentFilters
   } = useCourseWorkspaceQueries(selectedCourseId, queryClient, t);
   const canManage = computed(() => authStore.can("courses:manage"));
@@ -357,20 +357,20 @@ export function useCoursePageController() {
 
   return {
     advanceProgress,
-    applyEnrollmentFilters,
-    applyCourseFilters,
     canCreateLesson,
     canManage,
     canSave,
-    clearCourseFilters,
+    courseFilterState,
     courseStatusOptions,
     courseMutationErrorMessage,
     courses,
     coursesQuery,
     createLesson,
     drawer,
+    enrollmentFilterState,
     enrollmentFilters,
     enrollmentMutationErrorMessage,
+    refreshEnrollments,
     enrollmentMutation,
     pendingEnrollmentId,
     pendingEnrollmentStatus,

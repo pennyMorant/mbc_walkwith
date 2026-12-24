@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/vue-query";
-import { computed, reactive, ref } from "vue";
+import { computed, reactive } from "vue";
 
 import {
   listBibleKnowledge,
   type BibleKnowledgeListFilters
 } from "@/core/api/bible_knowledge";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   bibleKnowledgeFilterSnapshot,
@@ -14,7 +15,14 @@ import {
 
 export function useBibleKnowledgeQuery() {
   const filters = reactive(createBibleKnowledgeFilterForm());
-  const appliedFilters = ref(bibleKnowledgeFilterSnapshot(filters));
+  const filterState = useAdminFilters({
+    form: filters,
+    defaults: createBibleKnowledgeFilterForm,
+    snapshot: bibleKnowledgeFilterSnapshot,
+    same: sameBibleKnowledgeFilters,
+    searchKeys: ["query"]
+  });
+  const appliedFilters = filterState.applied;
   const entitiesQuery = useQuery({
     queryKey: computed(() => ["bible-knowledge", appliedFilters.value]),
     queryFn: ({ queryKey }) =>
@@ -29,19 +37,11 @@ export function useBibleKnowledgeQuery() {
     entitiesQuery.data.value !== undefined ? entitiesQuery.error.value : null
   );
 
-  function applyFilters() {
-    const snapshot = bibleKnowledgeFilterSnapshot(filters);
-    if (sameBibleKnowledgeFilters(appliedFilters.value, snapshot)) {
-      return entitiesQuery.refetch();
-    }
-    appliedFilters.value = snapshot;
-  }
-
   return {
     appliedFilters,
-    applyFilters,
     entities,
     entitiesQuery,
+    filterState,
     filters,
     initialError,
     refreshError

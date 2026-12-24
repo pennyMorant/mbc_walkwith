@@ -10,6 +10,8 @@ import { computed } from "vue";
 
 import type { ServingAssignmentFilters } from "@/core/api/serving";
 import { useI18n } from "@/core/i18n/i18n";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import ServingAssignmentResults from "./ServingAssignmentResults.vue";
@@ -22,6 +24,7 @@ const filters = defineModel<ServingAssignmentFilters>("filters", {
   required: true
 });
 const props = defineProps<{
+  filterState: AdminFilterBarState;
   assignments: ServingAssignment[];
   members: ServingMemberOption[];
   teams: ServingTeam[];
@@ -37,7 +40,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   create: [];
-  refresh: [];
   retry: [];
   updateStatus: [
     assignment: ServingAssignment,
@@ -167,43 +169,37 @@ const memberItems = computed(() =>
 
       <v-divider />
       <v-card-text>
-      <v-row dense class="mb-3">
-        <v-col cols="12" md="7">
+      <AdminFilterBar class="mb-3" :state="filterState">
+        <template #search>
           <v-text-field
             v-model="filters.query"
             :label="t('Search')"
-            density="compact"
-            variant="outlined"
-            hide-details
-            @keyup.enter="emit('refresh')"
-          />
-        </v-col>
-        <v-col cols="12" md="4">
-          <v-select
-            v-model="filters.status"
-            :items="
-              optionItems([
-                '',
-                'scheduled',
-                'confirmed',
-                'declined',
-                'swap_requested',
-                'covered',
-                'cancelled'
-              ])
-            "
-            :label="t('Status')"
+            prepend-inner-icon="mdi-magnify"
             density="compact"
             variant="outlined"
             hide-details
           />
-        </v-col>
-        <v-col cols="12" md="1">
-          <v-btn block variant="tonal" @click="emit('refresh')">
-            {{ t("common.go") }}
-          </v-btn>
-        </v-col>
-      </v-row>
+        </template>
+        <v-select
+          v-model="filters.status"
+          class="admin-filter-control"
+          :items="
+            optionItems([
+              '',
+              'scheduled',
+              'confirmed',
+              'declined',
+              'swap_requested',
+              'covered',
+              'cancelled'
+            ])
+          "
+          :label="t('Status')"
+          density="compact"
+          variant="outlined"
+          hide-details
+        />
+      </AdminFilterBar>
       <ServingAssignmentResults
         :assignments="assignments"
         :loading="loading"

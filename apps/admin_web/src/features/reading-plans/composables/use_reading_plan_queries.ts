@@ -1,12 +1,13 @@
 import type { ReadingPlan } from "@mbc/api-contracts";
 import { useQuery } from "@tanstack/vue-query";
-import { computed, reactive, ref, type Ref } from "vue";
+import { computed, reactive, type Ref } from "vue";
 
 import {
   listReadingPlanAssignments,
   listReadingPlanDays,
   listReadingPlans
 } from "@/core/api/reading_plans";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   createReadingPlanAssignmentFilterForm,
@@ -23,13 +24,25 @@ export function useReadingPlanQueries(
   selectedPlan: Ref<ReadingPlan | null>
 ) {
   const filters = reactive(createReadingPlanFilterForm());
-  const appliedFilters = ref(readingPlanFilterSnapshot(filters));
+  const planFilterState = useAdminFilters({
+    form: filters,
+    defaults: createReadingPlanFilterForm,
+    snapshot: readingPlanFilterSnapshot,
+    same: sameReadingPlanFilters,
+    searchKeys: ["query"]
+  });
+  const appliedFilters = planFilterState.applied;
   const assignmentFilters = reactive(
     createReadingPlanAssignmentFilterForm()
   );
-  const appliedAssignmentFilters = ref(
-    readingPlanAssignmentFilterSnapshot(assignmentFilters)
-  );
+  const assignmentFilterState = useAdminFilters({
+    form: assignmentFilters,
+    defaults: createReadingPlanAssignmentFilterForm,
+    snapshot: readingPlanAssignmentFilterSnapshot,
+    same: sameReadingPlanAssignmentFilters,
+    textKeys: ["userId"]
+  });
+  const appliedAssignmentFilters = assignmentFilterState.applied;
 
   const plansQuery = useQuery({
     queryKey: computed(() => ["reading-plans", appliedFilters.value]),
@@ -87,30 +100,9 @@ export function useReadingPlanQueries(
   const assignmentsInitialError = initialError(assignmentsQuery);
   const assignmentsRefreshError = refreshError(assignmentsQuery);
 
-  function applyPlanFilters() {
-    const snapshot = readingPlanFilterSnapshot(filters);
-    if (sameReadingPlanFilters(appliedFilters.value, snapshot)) {
-      return plansQuery.refetch();
-    }
-    appliedFilters.value = snapshot;
-  }
-
-  function applyAssignmentFilters() {
-    const snapshot = readingPlanAssignmentFilterSnapshot(assignmentFilters);
-    if (
-      sameReadingPlanAssignmentFilters(
-        appliedAssignmentFilters.value,
-        snapshot
-      )
-    ) {
-      return assignmentsQuery.refetch();
-    }
-    appliedAssignmentFilters.value = snapshot;
-  }
-
   return {
-    applyAssignmentFilters,
-    applyPlanFilters,
+    assignmentFilterState,
+    planFilterState,
     assignmentPresenceQuery,
     assignmentFilters,
     assignments,

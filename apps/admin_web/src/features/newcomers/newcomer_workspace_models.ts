@@ -33,11 +33,6 @@ export function sameNewcomerListFilters(
   return current.query === next.query && current.status === next.status;
 }
 
-export function resetNewcomerListFilterForm(filters: NewcomerListFilterForm) {
-  filters.query = "";
-  filters.status = "";
-}
-
 export function newcomerFollowUpHasRequiredSchedule(
   status: NewcomerFollowUpStatus,
   plannedAtIso: string | null

@@ -74,13 +74,12 @@ describe("discipleship query states", () => {
     expect(page).toContain('@select="selectJourney"');
   });
 
-  test("applies filter drafts through explicit immutable snapshots", () => {
-    expect(queries).toContain("snapshotDiscipleshipJourneyFilters(filters)");
-    expect(queries).toContain(
-      "snapshotDiscipleshipAssignmentFilters(assignmentFilters)"
-    );
-    expect(page).toContain('@apply="applyJourneyFilters"');
-    expect(page).toContain('@apply="applyAssignmentFilters"');
+  test("applies filters through the shared filter state as they change", () => {
+    expect(queries).toContain("snapshot: snapshotDiscipleshipJourneyFilters");
+    expect(queries).toContain("snapshot: snapshotDiscipleshipAssignmentFilters");
+    expect(queries).toContain('textKeys: ["userId"]');
+    expect(page).toContain(':filter-state="journeyFilterState"');
+    expect(page).toContain(':filter-state="assignmentFilterState"');
     expect(filters).not.toContain("@update:model-value");
     expect(assignments).not.toContain("@update:model-value");
   });

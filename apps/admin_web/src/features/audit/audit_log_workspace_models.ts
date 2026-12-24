@@ -39,6 +39,3 @@ export function sameAuditLogFilters(
   );
 }
 
-export function resetAuditLogFilterForm(form: AuditLogFilterForm) {
-  Object.assign(form, createAuditLogFilterForm());
-}

@@ -1,7 +1,8 @@
 import { useQuery, type QueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref } from "vue";
+import { computed, reactive } from "vue";
 
 import { listMembers } from "@/core/api/members";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   createMemberFilterDraft,
@@ -13,7 +14,14 @@ type MemberListQueryClient = Pick<QueryClient, "invalidateQueries">;
 
 export function useMemberListQuery(queryClient: MemberListQueryClient) {
   const filters = reactive(createMemberFilterDraft());
-  const appliedFilters = ref(memberFilterSnapshot(filters));
+  const filterState = useAdminFilters({
+    form: filters,
+    defaults: createMemberFilterDraft,
+    snapshot: memberFilterSnapshot,
+    same: sameMemberFilters,
+    searchKeys: ["query"]
+  });
+  const appliedFilters = filterState.applied;
   const membersQuery = useQuery({
     queryKey: ["members", appliedFilters],
     queryFn: ({ queryKey }) => listMembers(queryKey[1] as typeof appliedFilters.value)
@@ -26,14 +34,6 @@ export function useMemberListQuery(queryClient: MemberListQueryClient) {
   const refreshError = computed(() =>
     membersQuery.data.value !== undefined ? membersQuery.error.value : null
   );
-
-  function applyFilters() {
-    const snapshot = memberFilterSnapshot(filters);
-    if (sameMemberFilters(appliedFilters.value, snapshot)) {
-      return refreshList();
-    }
-    appliedFilters.value = snapshot;
-  }
 
   function refreshList() {
     return queryClient.invalidateQueries({
@@ -48,7 +48,7 @@ export function useMemberListQuery(queryClient: MemberListQueryClient) {
     membersQuery,
     initialError,
     refreshError,
-    applyFilters,
+    filterState,
     refreshList
   };
 }

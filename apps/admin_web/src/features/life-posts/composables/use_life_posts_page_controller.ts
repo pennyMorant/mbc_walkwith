@@ -51,8 +51,7 @@ export function useLifePostsPageController() {
     posts,
     initialError: postsError,
     refreshError: postsRefreshError,
-    applyFilters: applyPostFilters,
-    clearFilters: clearPostFilters,
+    filterState: postFilterState,
     refreshList: refreshPosts
   } = useLifePostLibraryQuery(queryClient);
   
@@ -83,7 +82,7 @@ export function useLifePostsPageController() {
     createCheckInCode,
     updateRegistrationStatus,
     updateRegistration,
-    applyRegistrationFilters,
+    registrationFilterState,
     setRegistrationPage,
     openRegistrationEditor,
     openRegistrationCreator,
@@ -335,8 +334,7 @@ export function useLifePostsPageController() {
     isScheduleValid,
     isCtaUrlValid,
     openPost,
-    applyPostFilters,
-    clearPostFilters,
+    postFilterState,
     refreshPosts,
     newPost,
     saveLifePost,
@@ -348,7 +346,7 @@ export function useLifePostsPageController() {
     deleteCurrentLifePost,
     openRegistrationEditor,
     openRegistrationCreator,
-    applyRegistrationFilters,
+    registrationFilterState,
     setRegistrationPage,
     closeCheckInCodeDialog,
     exportRegistrations,

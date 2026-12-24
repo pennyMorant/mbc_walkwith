@@ -8,20 +8,21 @@ import PrayerSummaryCards from "../components/PrayerSummaryCards.vue";
 import { usePrayerPage } from "../composables/use_prayer_page";
 
 const {
-  applyFilters,
   approve,
   approveMutation,
   archive,
   archiveMutation,
   canModerate,
+  canReadGroups,
   canUpdate,
-  clearFilters,
   commandPending,
   deleteMutation,
   deleteSelected,
   drawer,
+  filterState,
   filters,
   form,
+  groupOptions,
   hide,
   hideMutation,
   listErrorMessage,
@@ -63,11 +64,11 @@ const {
       v-model:filters="filters"
       :requests="requests"
       :pending="requestsQuery.isPending.value"
-      :fetching="requestsQuery.isFetching.value"
       :error-message="listErrorMessage"
       :refresh-error-message="listRefreshErrorMessage"
-      @apply="applyFilters"
-      @clear="clearFilters"
+      :filter-state="filterState"
+      :group-options="groupOptions"
+      :can-pick-group="canReadGroups"
       @open="openRequest"
       @retry="refreshList"
     />
@@ -84,6 +85,8 @@ const {
       :hide-pending="hideMutation.isPending.value"
       :archive-pending="archiveMutation.isPending.value"
       :delete-pending="deleteMutation.isPending.value"
+      :group-options="groupOptions"
+      :can-pick-group="canReadGroups"
       @save="save"
       @approve="approve"
       @hide="hide"

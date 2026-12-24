@@ -6,7 +6,8 @@ import type {
 } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
-import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import { eventRegistrationCountLabel } from "../life_event_registration_presenters";
 import type {
   CheckInCodeDialog,
@@ -23,6 +24,7 @@ import LifeEventRegistrationList from "./LifeEventRegistrationList.vue";
 defineProps<{
   post: LifePost;
   filters: RegistrationFilters;
+  filterState: AdminFilterBarState;
   registrations: EventRegistration[];
   page: number;
   pageCount: number;
@@ -50,7 +52,6 @@ const emit = defineEmits<{
   createCheckInCode: [];
   rotateCheckInCode: [];
   exportCsv: [];
-  applyFilters: [];
   retry: [];
   updatePage: [page: number];
   editRegistration: [registration: EventRegistration];
@@ -129,17 +130,17 @@ const { optionItems, t } = useI18n();
         </div>
       </div>
 
-      <AdminFilterToolbar @apply="emit('applyFilters')">
-        <v-text-field
-          v-model="filters.query"
-          class="admin-filter-control"
-          :label="t('Search')"
-          append-inner-icon="mdi-magnify"
-          density="compact"
-          variant="outlined"
-          hide-details
-          @click:append-inner="emit('applyFilters')"
-        />
+      <AdminFilterBar :state="filterState">
+        <template #search>
+          <v-text-field
+            v-model="filters.query"
+            :label="t('Search')"
+            prepend-inner-icon="mdi-magnify"
+            density="compact"
+            variant="outlined"
+            hide-details
+          />
+        </template>
         <v-select
           v-model="filters.status"
           class="admin-filter-control"
@@ -148,9 +149,8 @@ const { optionItems, t } = useI18n();
           density="compact"
           variant="outlined"
           hide-details
-          @update:model-value="emit('applyFilters')"
         />
-      </AdminFilterToolbar>
+      </AdminFilterBar>
     </div>
 
     <v-progress-linear

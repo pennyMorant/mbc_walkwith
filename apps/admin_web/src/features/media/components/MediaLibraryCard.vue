@@ -4,8 +4,10 @@ import { ref } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 import type { MediaLibraryFilterForm } from "../media_workspace_models";
 import MediaAssetTable from "./MediaAssetTable.vue";
@@ -17,15 +19,13 @@ defineProps<{
   assets: MediaAsset[];
   canManage: boolean;
   pending: boolean;
-  fetching: boolean;
   errorMessage: string;
   refreshErrorMessage: string;
   uploading: boolean;
   uploadErrorMessage: string;
+  filterState: AdminFilterBarState;
 }>();
 const emit = defineEmits<{
-  apply: [];
-  clear: [];
   edit: [asset: MediaAsset];
   retry: [];
   upload: [file: File];
@@ -55,63 +55,44 @@ function onFileChange(event: Event) {
         :subtitle="t('media.librarySubtitle')"
       >
         <template #actions>
-          <div class="library-actions">
-            <v-select
-              v-model="filters.visibility"
-              :items="optionItems(visibilities)"
-              :label="t('media.visibility')"
-              density="compact"
-              variant="outlined"
-              hide-details
-            />
-            <v-select
-              v-model="filters.consentStatus"
-              :items="optionItems(consentStatuses)"
-              :label="t('media.consentStatus')"
-              density="compact"
-              variant="outlined"
-              hide-details
-            />
-            <div class="d-flex justify-end ga-2">
-              <v-btn
-                type="button"
-                icon="mdi-filter-remove-outline"
-                variant="text"
-                :disabled="fetching"
-                :aria-label="t('media.clearFilters')"
-                :title="t('media.clearFilters')"
-                @click="emit('clear')"
-              />
-              <v-btn
-                type="button"
-                icon="mdi-filter-check-outline"
-                color="primary"
-                variant="tonal"
-                :loading="fetching"
-                :aria-label="t('media.applyFilters')"
-                :title="t('media.applyFilters')"
-                @click="emit('apply')"
-              />
-              <input
-                ref="fileInput"
-                hidden
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-                @change="onFileChange"
-              />
-              <v-btn
-                v-if="canManage"
-                color="primary"
-                prepend-icon="mdi-cloud-upload-outline"
-                :loading="uploading"
-                @click="selectFile"
-              >
-                {{ t("media.upload") }}
-              </v-btn>
-            </div>
-          </div>
+          <input
+            ref="fileInput"
+            hidden
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+            @change="onFileChange"
+          />
+          <v-btn
+            v-if="canManage"
+            color="primary"
+            prepend-icon="mdi-cloud-upload-outline"
+            :loading="uploading"
+            @click="selectFile"
+          >
+            {{ t("media.upload") }}
+          </v-btn>
         </template>
       </AdminPanelHeader>
+      <AdminFilterBar class="mt-4" :state="filterState">
+        <v-select
+          v-model="filters.visibility"
+          class="admin-filter-control"
+          :items="optionItems(visibilities)"
+          :label="t('media.visibility')"
+          density="compact"
+          variant="outlined"
+          hide-details
+        />
+        <v-select
+          v-model="filters.consentStatus"
+          class="admin-filter-control"
+          :items="optionItems(consentStatuses)"
+          :label="t('media.consentStatus')"
+          density="compact"
+          variant="outlined"
+          hide-details
+        />
+      </AdminFilterBar>
     </div>
     <v-divider />
     <v-alert
@@ -145,19 +126,3 @@ function onFileChange(event: Event) {
     </AdminDataState>
   </v-card>
 </template>
-
-<style scoped>
-.library-actions {
-  display: grid;
-  width: min(100%, 860px);
-  grid-template-columns: repeat(2, minmax(150px, 1fr)) auto;
-  align-items: center;
-  gap: 8px;
-}
-
-@media (max-width: 860px) {
-  .library-actions {
-    grid-template-columns: 1fr;
-  }
-}
-</style>

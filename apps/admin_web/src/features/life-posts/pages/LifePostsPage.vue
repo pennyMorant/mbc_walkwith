@@ -135,8 +135,7 @@ const {
   isScheduleValid,
   isCtaUrlValid,
   openPost,
-  applyPostFilters,
-  clearPostFilters,
+  postFilterState,
   refreshPosts,
   newPost,
   saveLifePost,
@@ -146,7 +145,7 @@ const {
   unpublishCurrentLifePost,
   openRegistrationEditor,
   openRegistrationCreator,
-  applyRegistrationFilters,
+  registrationFilterState,
   setRegistrationPage,
   closeCheckInCodeDialog,
   exportRegistrations,
@@ -200,7 +199,6 @@ const deepLink = useAdminResourceDeepLink(getLifePost, openPost);
       :filters="filters"
       :posts="posts"
       :pending="postsQuery.isPending.value"
-      :fetching="postsQuery.isFetching.value"
       :error="postsError"
       :refresh-error="postsRefreshError"
       :public-post-count="publicPostCount"
@@ -209,8 +207,7 @@ const deepLink = useAdminResourceDeepLink(getLifePost, openPost);
       :visibility-color="visibilityColor"
       :format-schedule="formatSchedule"
       :format-date-time="formatDateTime"
-      @apply="applyPostFilters"
-      @clear="clearPostFilters"
+      :filter-state="postFilterState"
       @open="openPost"
       @retry="refreshPosts"
     />
@@ -237,6 +234,7 @@ const deepLink = useAdminResourceDeepLink(getLifePost, openPost);
           "
           :post="selectedPost"
           :filters="registrationFilters"
+          :filter-state="registrationFilterState"
           :registrations="registrations"
           :page="registrationPage"
           :page-count="registrationPageCount"
@@ -261,7 +259,6 @@ const deepLink = useAdminResourceDeepLink(getLifePost, openPost);
           @create-check-in-code="createCheckInCode(false)"
           @rotate-check-in-code="createCheckInCode(true)"
           @export-csv="exportRegistrations"
-          @apply-filters="applyRegistrationFilters"
           @retry="registrationsQuery.refetch()"
           @update-page="setRegistrationPage"
           @edit-registration="openRegistrationEditor"

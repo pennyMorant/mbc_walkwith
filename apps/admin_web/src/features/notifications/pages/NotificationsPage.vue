@@ -27,6 +27,7 @@ import {
   canRetryNotificationDelivery,
   isCurrentNotificationTaskContext,
   notificationDeliveryStatuses,
+  notificationDeliveryTypes,
   type NotificationTaskCommandContext
 } from "../notification_delivery_workspace_models";
 
@@ -47,8 +48,7 @@ const {
   filters,
   deliveriesQuery,
   deliveries,
-  applyFilters,
-  clearFilters,
+  filterState,
   refreshList,
   restartList,
   loadMore
@@ -313,10 +313,9 @@ watch(drawer, (open) => {
       class="mt-6"
       :filters="filters"
       :statuses="notificationDeliveryStatuses"
+      :types="notificationDeliveryTypes"
       :loaded-count="deliveries.length"
-      :pending="deliveriesQuery.isFetching.value"
-      @apply="applyFilters"
-      @clear="clearFilters"
+      :filter-state="filterState"
     />
 
     <v-card class="mt-4">

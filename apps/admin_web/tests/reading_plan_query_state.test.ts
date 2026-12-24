@@ -46,15 +46,15 @@ describe("reading plan query states", () => {
     expect(page).toContain('@retry="assignmentsQuery.refetch()"');
   });
 
-  test("applies draft filters through immutable query snapshots", () => {
-    expect(queries).toContain("readingPlanFilterSnapshot(filters)");
+  test("applies plan and assignment filters through the shared filter state", () => {
+    expect(queries).toContain("snapshot: readingPlanFilterSnapshot");
+    expect(queries).toContain("snapshot: readingPlanAssignmentFilterSnapshot");
+    expect(queries).toContain("const appliedFilters = planFilterState.applied");
     expect(queries).toContain(
-      "readingPlanAssignmentFilterSnapshot(assignmentFilters)"
+      "const appliedAssignmentFilters = assignmentFilterState.applied"
     );
-    expect(queries).toContain("appliedFilters.value = snapshot");
-    expect(queries).toContain("appliedAssignmentFilters.value = snapshot");
-    expect(page).toContain('@apply="applyPlanFilters"');
-    expect(page).toContain('@apply="applyAssignmentFilters"');
+    expect(page).toContain(':filter-state="planFilterState"');
+    expect(page).toContain(':filter-state="assignmentFilterState"');
   });
 
   test("keeps existing workspace data visible during background refresh", () => {

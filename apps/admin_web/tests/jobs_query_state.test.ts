@@ -77,14 +77,11 @@ describe("jobs query states", () => {
       "utf8"
     );
 
-    expect(queueQuery).toContain("const appliedFilters = ref<JobListFilters>");
-    expect(queueQuery).toContain("function applyJobFilters()");
-    expect(page).toContain('@filters-changed="applyJobFilters"');
-    expect(queueCard).toContain("AdminFilterToolbar");
-    expect(queueCard).toContain("@apply=\"$emit('filtersChanged')\"");
-    expect(queueCard).toContain(
-      "@update:model-value=\"$emit('filtersChanged')\""
-    );
+    expect(queueQuery).toContain("const appliedFilters = filterState.applied");
+    expect(queueQuery).toContain('textKeys: ["resourceType", "resourceId"]');
+    expect(page).toContain(':filter-state="jobFilterState"');
+    expect(queueCard).toContain("<AdminFilterBar");
+    expect(queueCard).not.toContain("@update:model-value");
   });
 
   test("projects the queue into responsive records without changing open intent", () => {

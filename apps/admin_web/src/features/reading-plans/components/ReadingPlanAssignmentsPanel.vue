@@ -7,10 +7,11 @@ import type {
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
-import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 type AssignmentFilters = {
   status: ReadingPlanAssignmentStatus | "";
@@ -19,6 +20,7 @@ type AssignmentFilters = {
 };
 
 defineProps<{
+  filterState: AdminFilterBarState;
   assignmentFilters: AssignmentFilters;
   assignmentForm: ReadingPlanAssignmentCreateRequest;
   assignments: ReadingPlanAssignment[];
@@ -37,7 +39,6 @@ defineProps<{
 }>();
 
 defineEmits<{
-  apply: [];
   assign: [];
   retry: [];
 }>();
@@ -47,7 +48,7 @@ const { t } = useI18n();
 
 <template>
   <div class="mt-4">
-    <AdminFilterToolbar class="mb-3" @apply="$emit('apply')">
+    <AdminFilterBar class="mb-3" :state="filterState">
       <template #heading>
         <div class="text-subtitle-2">{{ t("Assignments") }}</div>
       </template>
@@ -60,12 +61,7 @@ const { t } = useI18n();
         variant="outlined"
         hide-details
       />
-      <template #actions>
-        <v-btn type="submit" variant="tonal" :loading="loading">
-          {{ t("common.go") }}
-        </v-btn>
-      </template>
-    </AdminFilterToolbar>
+    </AdminFilterBar>
 
     <AdminRefreshAlert
       class="mb-4"

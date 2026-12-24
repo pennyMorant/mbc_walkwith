@@ -1,12 +1,12 @@
 import { useQuery, type QueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref } from "vue";
+import { computed, reactive } from "vue";
 
 import { listNewcomers } from "@/core/api/newcomers";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   createNewcomerListFilterForm,
   newcomerListFilterSnapshot,
-  resetNewcomerListFilterForm,
   sameNewcomerListFilters,
   type NewcomerListFilterSnapshot
 } from "../newcomer_workspace_models";
@@ -15,7 +15,14 @@ type NewcomerListQueryClient = Pick<QueryClient, "invalidateQueries">;
 
 export function useNewcomerListQuery(queryClient: NewcomerListQueryClient) {
   const filters = reactive(createNewcomerListFilterForm());
-  const appliedFilters = ref(newcomerListFilterSnapshot(filters));
+  const filterState = useAdminFilters({
+    form: filters,
+    defaults: createNewcomerListFilterForm,
+    snapshot: newcomerListFilterSnapshot,
+    same: sameNewcomerListFilters,
+    searchKeys: ["query"]
+  });
+  const appliedFilters = filterState.applied;
   const newcomersQuery = useQuery({
     queryKey: ["newcomers", appliedFilters],
     queryFn: ({ queryKey }) =>
@@ -33,19 +40,6 @@ export function useNewcomerListQuery(queryClient: NewcomerListQueryClient) {
     newcomersQuery.data.value !== undefined ? newcomersQuery.error.value : null
   );
 
-  function applyFilters() {
-    const snapshot = newcomerListFilterSnapshot(filters);
-    if (sameNewcomerListFilters(appliedFilters.value, snapshot)) {
-      return refreshList();
-    }
-    appliedFilters.value = snapshot;
-  }
-
-  function clearFilters() {
-    resetNewcomerListFilterForm(filters);
-    return applyFilters();
-  }
-
   function refreshList() {
     return queryClient.invalidateQueries({
       exact: true,
@@ -59,8 +53,7 @@ export function useNewcomerListQuery(queryClient: NewcomerListQueryClient) {
     newcomersQuery,
     initialError,
     refreshError,
-    applyFilters,
-    clearFilters,
+    filterState,
     refreshList
   };
 }

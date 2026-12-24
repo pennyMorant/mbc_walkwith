@@ -21,16 +21,16 @@ function source(path: string) {
 }
 
 describe("sermon discussion guide query states", () => {
-  test("keeps draft filters separate from explicitly applied snapshots", () => {
+  test("applies guide and response filters through the shared filter state", () => {
     const queries = source(paths.queries);
     const page = source(paths.page);
     const filters = source(paths.filters);
     const responses = source(paths.responses);
 
-    expect(queries).toContain("sermonDiscussionGuideFilterSnapshot(filters)");
+    expect(queries).toContain("snapshot: sermonDiscussionGuideFilterSnapshot");
     expect(queries).toContain("appliedResponseFilters");
-    expect(page).toContain('@apply="applyGuideFilters"');
-    expect(page).toContain('@apply="applyResponseFilters"');
+    expect(page).toContain(':filter-state="guideFilterState"');
+    expect(page).toContain(':filter-state="responseFilterState"');
     expect(filters).not.toContain("@update:model-value");
     expect(responses).not.toContain("@update:model-value");
   });

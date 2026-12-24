@@ -196,8 +196,6 @@ export function useMediaPageController() {
   });
 
   return {
-    applyCleanupStatus: cleanup.applyStatus,
-    applyLibraryFilters: library.applyFilters,
     assets: library.assets,
     assetsQuery: library.assetsQuery,
     canManage,
@@ -208,7 +206,7 @@ export function useMediaPageController() {
     cleanupErrorMessage,
     cleanupRefreshErrorMessage,
     cleanupRetryErrorMessage,
-    clearLibraryFilters: library.clearFilters,
+    libraryFilterState: library.filterState,
     edit,
     editDialog,
     libraryFilters: library.filters,

@@ -30,7 +30,7 @@ export function useJobsPageController() {
     jobs,
     jobsQuery,
     nextCursor,
-    applyJobFilters,
+    filterState: jobFilterState,
     loadMore,
     refreshJobs
   } = useJobQueueQuery(queryClient);
@@ -255,7 +255,7 @@ export function useJobsPageController() {
     statsErrorMessage,
     statsQuery,
     t,
-    applyJobFilters,
+    jobFilterState,
     cancelSelectedJob,
     formatJobDateTime,
     jobAgeLabel,

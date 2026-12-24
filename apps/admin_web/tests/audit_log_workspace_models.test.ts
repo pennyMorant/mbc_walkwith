@@ -3,7 +3,6 @@ import { describe, expect, test } from "bun:test";
 import {
   auditLogFilterSnapshot,
   createAuditLogFilterForm,
-  resetAuditLogFilterForm,
   sameAuditLogFilters
 } from "../src/features/audit/audit_log_workspace_models";
 
@@ -24,9 +23,8 @@ describe("audit log workspace models", () => {
     expect(form.action).toBe("  member.update  ");
   });
 
-  test("compares and resets filters without replacing reactive identity", () => {
+  test("compares normalized filter snapshots", () => {
     const form = createAuditLogFilterForm();
-    const identity = form;
     form.action = "member.update";
 
     expect(
@@ -37,9 +35,5 @@ describe("audit log workspace models", () => {
         resourceId: ""
       })
     ).toBe(true);
-
-    resetAuditLogFilterForm(form);
-    expect(form).toBe(identity);
-    expect(form).toEqual(createAuditLogFilterForm());
   });
 });

@@ -9,19 +9,19 @@ import { useCoursePageController } from "../composables/use_course_page_controll
 
 const {
   advanceProgress,
-  applyEnrollmentFilters,
-  applyCourseFilters,
   canCreateLesson,
   canManage,
   canSave,
-  clearCourseFilters,
+  courseFilterState,
   courseStatusOptions,
   courseMutationErrorMessage,
   courses,
   coursesQuery,
   createLesson,
   drawer,
+  enrollmentFilterState,
   enrollmentFilters,
+  refreshEnrollments,
   enrollmentMutationErrorMessage,
   enrollmentMutation,
   pendingEnrollmentId,
@@ -79,9 +79,7 @@ const {
       v-model:visibility="filters.visibility"
       :status-items="optionItems(['', ...courseStatusOptions])"
       :visibility-items="optionItems(['', 'public', 'members', 'private'])"
-      :fetching="coursesQuery.isFetching.value"
-      @apply="applyCourseFilters"
-      @clear="clearCourseFilters"
+      :filter-state="courseFilterState"
     />
 
     <v-row class="mt-2" dense>
@@ -100,6 +98,7 @@ const {
       <v-col cols="12" lg="7">
         <CourseWorkspaceCard
           v-model:lesson-form="lessonForm"
+          :enrollment-filter-state="enrollmentFilterState"
           v-model:enrollment-status="enrollmentFilters.status"
           v-model:enrollment-query="enrollmentFilters.query"
           :course="selectedCourse"
@@ -124,7 +123,7 @@ const {
           @edit="drawer = true"
           @retry-lessons="lessonsQuery.refetch()"
           @update-lesson-status="updateLessonStatus"
-          @refresh-enrollments="applyEnrollmentFilters"
+          @refresh-enrollments="refreshEnrollments"
           @advance-progress="advanceProgress"
           @update-enrollment-status="updateEnrollmentStatus"
         />

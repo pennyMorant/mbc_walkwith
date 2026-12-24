@@ -4,36 +4,15 @@ const toolbar = await Bun.file(
   new URL("../src/core/ui/AdminFilterToolbar.vue", import.meta.url)
 ).text();
 
+// List pages use AdminFilterBar (see admin_filter_bar.test.ts). The toolbar
+// stays for forms that still apply on submit.
 const consumers = await Promise.all(
   [
-    "bible-notes/components/BibleNoteFilterCard.vue",
-    "bible-knowledge/components/BibleKnowledgeEntityListCard.vue",
-    "courses/components/CourseEnrollmentsPanel.vue",
-    "discipleship/components/DiscipleshipAssignmentsPanel.vue",
-    "discipleship/components/DiscipleshipFiltersCard.vue",
-    "audit/components/AuditLogFiltersCard.vue",
     "giving/components/GivingFundsCard.vue",
     "giving/components/GivingProviderEventsCard.vue",
     "giving/components/GivingReconciliationCard.vue",
     "giving/components/GivingStatementsCard.vue",
     "giving/components/GivingTransactionsCard.vue",
-    "groups/components/GroupApplicationsPanel.vue",
-    "groups/components/GroupAttendancePanel.vue",
-    "groups/components/GroupMaterialsPanel.vue",
-    "groups/components/GroupMembershipsPanel.vue",
-    "jobs/components/JobQueueCard.vue",
-    "life-posts/components/LifePostLibraryFilters.vue",
-    "life-posts/components/LifeEventRegistrationsCard.vue",
-    "members/pages/MembersPage.vue",
-    "newcomers/components/NewcomerFiltersCard.vue",
-    "care/pages/CarePage.vue",
-    "prayer/components/PrayerRequestsTable.vue",
-    "reading-plans/components/ReadingPlanFiltersCard.vue",
-    "reading-plans/components/ReadingPlanAssignmentsPanel.vue",
-    "sermon-discussion-guides/components/SermonDiscussionGuideFiltersCard.vue",
-    "sermon-discussion-guides/components/SermonDiscussionResponsesPanel.vue",
-    "sermons/components/SermonLibraryCard.vue",
-    "notifications/components/NotificationDeliveryFiltersCard.vue",
     "settings/components/SettingsFiltersCard.vue"
   ].map((path) =>
     Bun.file(new URL(`../src/features/${path}`, import.meta.url)).text()

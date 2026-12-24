@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/vue-query";
-import { computed, reactive, ref } from "vue";
+import { computed, reactive } from "vue";
 
 import {
   listBibleVerseNotes,
   type BibleVerseNoteFilters
 } from "@/core/api/bible_verse_notes";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   bibleNoteFilterSnapshot,
@@ -14,7 +15,15 @@ import {
 
 export function useBibleNoteQuery() {
   const filters = reactive(createBibleNoteFilterForm());
-  const appliedFilters = ref(bibleNoteFilterSnapshot(filters));
+  const filterState = useAdminFilters({
+    form: filters,
+    defaults: createBibleNoteFilterForm,
+    snapshot: bibleNoteFilterSnapshot,
+    same: sameBibleNoteFilters,
+    searchKeys: ["query"],
+    textKeys: ["verseId"]
+  });
+  const appliedFilters = filterState.applied;
   const notesQuery = useQuery({
     queryKey: computed(() => ["bible-verse-notes", appliedFilters.value]),
     queryFn: ({ queryKey }) =>
@@ -29,16 +38,8 @@ export function useBibleNoteQuery() {
     notesQuery.data.value !== undefined ? notesQuery.error.value : null
   );
 
-  function applyFilters() {
-    const snapshot = bibleNoteFilterSnapshot(filters);
-    if (sameBibleNoteFilters(appliedFilters.value, snapshot)) {
-      return notesQuery.refetch();
-    }
-    appliedFilters.value = snapshot;
-  }
-
   return {
-    applyFilters,
+    filterState,
     filters,
     initialError,
     notes,

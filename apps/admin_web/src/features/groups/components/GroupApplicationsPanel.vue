@@ -5,7 +5,8 @@ import type {
 } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
-import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import GroupPanelState from "./GroupPanelState.vue";
 
 const status = defineModel<GroupApplicationStatus | "">("status", {
@@ -14,6 +15,7 @@ const status = defineModel<GroupApplicationStatus | "">("status", {
 const query = defineModel<string>("query", { required: true });
 
 defineProps<{
+  filterState: AdminFilterBarState;
   applications: GroupApplication[];
   pending: boolean;
   errorMessage: string;
@@ -24,7 +26,6 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
-  applyFilters: [];
   retry: [];
   review: [
     applicationId: string,
@@ -43,15 +44,17 @@ const { optionItems, t } = useI18n();
     :command-error-message="commandErrorMessage"
     @retry="emit('retry')"
   >
-    <AdminFilterToolbar class="mb-3" @apply="emit('applyFilters')">
-      <v-text-field
-        v-model="query"
-        class="admin-filter-control"
-        :label="t('Search applications')"
-        density="compact"
-        variant="outlined"
-        hide-details
-      />
+    <AdminFilterBar class="mb-3" :state="filterState">
+      <template #search>
+        <v-text-field
+          v-model="query"
+          :label="t('Search applications')"
+          density="compact"
+          variant="outlined"
+          hide-details
+          prepend-inner-icon="mdi-magnify"
+        />
+      </template>
       <v-select
         v-model="status"
         class="admin-filter-control"
@@ -63,12 +66,7 @@ const { optionItems, t } = useI18n();
         variant="outlined"
         hide-details
       />
-      <template #actions>
-        <v-btn type="submit" variant="tonal">
-          {{ t("common.go") }}
-        </v-btn>
-      </template>
-    </AdminFilterToolbar>
+    </AdminFilterBar>
     <v-list density="compact">
       <v-list-item v-if="!pending && applications.length === 0">
         <v-list-item-title class="text-medium-emphasis">

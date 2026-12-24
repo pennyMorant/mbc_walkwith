@@ -8,7 +8,8 @@ import { computed } from "vue";
 
 import { groupAttendanceStatusOptions } from "@/core/api/group_activity";
 import { useI18n } from "@/core/i18n/i18n";
-import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import { formatGroupDate } from "../group_presenters";
@@ -21,6 +22,7 @@ const status = defineModel<GroupAttendanceStatus | "">("status", {
 });
 
 const props = defineProps<{
+  filterState: AdminFilterBarState;
   attendance: GroupAttendanceRecord[];
   memberships: GroupMembership[];
   pending: boolean;
@@ -33,7 +35,6 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  applyFilters: [];
   retry: [];
   record: [];
 }>();
@@ -57,7 +58,7 @@ const memberItems = computed(() =>
     :command-error-message="commandErrorMessage"
     @retry="emit('retry')"
   >
-    <AdminFilterToolbar class="mb-3" @apply="emit('applyFilters')">
+    <AdminFilterBar class="mb-3" :state="filterState">
       <v-select
         v-model="status"
         class="admin-filter-control"
@@ -67,12 +68,7 @@ const memberItems = computed(() =>
         variant="outlined"
         hide-details
       />
-      <template #actions>
-        <v-btn type="submit" variant="tonal">
-          {{ t("common.go") }}
-        </v-btn>
-      </template>
-    </AdminFilterToolbar>
+    </AdminFilterBar>
     <AdminResponsiveTable>
       <template #desktop>
         <v-table density="compact" hover>

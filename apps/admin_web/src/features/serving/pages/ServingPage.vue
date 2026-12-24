@@ -12,9 +12,9 @@ import { useServingPage } from "../composables/use_serving_page";
 const workspaceTab = ref("availability");
 const {
   activeMembers,
-  applyAssignmentFilters,
-  applyAvailabilityFilters,
-  applyCheckInFilters,
+  assignmentFilterState,
+  availabilityFilterState,
+  checkInFilterState,
   assignmentDirectory,
   assignmentDirectoryQuery,
   assignmentFilters,
@@ -150,7 +150,7 @@ const {
           :create-pending="createAssignmentMutation.isPending.value"
           :update-pending="updateAssignmentMutation.isPending.value"
           @create="createAssignment"
-          @refresh="applyAssignmentFilters"
+          :filter-state="assignmentFilterState"
           @retry="refreshAssignments"
           @update-status="updateAssignmentStatus"
         />
@@ -182,7 +182,7 @@ const {
               :can-create="canCreateAvailability"
               :create-pending="createAvailabilityMutation.isPending.value"
               @create="createAvailability"
-              @refresh="applyAvailabilityFilters"
+              :filter-state="availabilityFilterState"
               @retry="refreshAvailability"
             />
           </v-window-item>
@@ -207,7 +207,7 @@ const {
               :needs-reason="checkInNeedsReason"
               :save-pending="updateCheckInMutation.isPending.value"
               @save="saveCheckIn"
-              @refresh="applyCheckInFilters"
+              :filter-state="checkInFilterState"
               @retry="refreshCheckIns"
             />
           </v-window-item>

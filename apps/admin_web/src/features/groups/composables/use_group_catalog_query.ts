@@ -1,12 +1,12 @@
 import { useQuery, type QueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref } from "vue";
+import { computed, reactive } from "vue";
 
 import { listGroups } from "@/core/api/groups";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   createGroupCatalogFilterForm,
   groupCatalogFilterSnapshot,
-  resetGroupCatalogFilterForm,
   sameGroupCatalogFilters,
   type GroupCatalogFilterSnapshot
 } from "../group_workspace_models";
@@ -15,7 +15,14 @@ type GroupCatalogQueryClient = Pick<QueryClient, "invalidateQueries">;
 
 export function useGroupCatalogQuery(queryClient: GroupCatalogQueryClient) {
   const filters = reactive(createGroupCatalogFilterForm());
-  const appliedFilters = ref(groupCatalogFilterSnapshot(filters));
+  const filterState = useAdminFilters({
+    form: filters,
+    defaults: createGroupCatalogFilterForm,
+    snapshot: groupCatalogFilterSnapshot,
+    same: sameGroupCatalogFilters,
+    searchKeys: ["query"]
+  });
+  const appliedFilters = filterState.applied;
   const groupsQuery = useQuery({
     queryKey: ["groups", appliedFilters],
     queryFn: ({ queryKey }) =>
@@ -33,19 +40,6 @@ export function useGroupCatalogQuery(queryClient: GroupCatalogQueryClient) {
     groupsQuery.data.value !== undefined ? groupsQuery.error.value : null
   );
 
-  function applyFilters() {
-    const snapshot = groupCatalogFilterSnapshot(filters);
-    if (sameGroupCatalogFilters(appliedFilters.value, snapshot)) {
-      return refreshList();
-    }
-    appliedFilters.value = snapshot;
-  }
-
-  function clearFilters() {
-    resetGroupCatalogFilterForm(filters);
-    return applyFilters();
-  }
-
   function refreshList() {
     return queryClient.invalidateQueries({
       exact: true,
@@ -59,8 +53,7 @@ export function useGroupCatalogQuery(queryClient: GroupCatalogQueryClient) {
     groups,
     initialError,
     refreshError,
-    applyFilters,
-    clearFilters,
+    filterState,
     refreshList
   };
 }

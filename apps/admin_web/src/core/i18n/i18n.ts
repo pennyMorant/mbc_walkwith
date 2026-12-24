@@ -1,6 +1,7 @@
 import { computed, ref, watchEffect } from "vue";
 
 import { apiErrorMessages } from "./api_error_messages";
+import { filterMessages } from "./filter_messages";
 import { settingsMessages } from "./settings_messages";
 
 export type AppLocale = "en" | "es" | "zh-Hans" | "zh-Hant";
@@ -2426,8 +2427,6 @@ Object.assign(messages.en, {
   "audit.resourceTypeFilter": "Resource type",
   "audit.resourceIdFilter": "Resource ID",
   "audit.actorFilter": "Actor user ID",
-  "audit.applyFilters": "Apply filters",
-  "audit.clearFilters": "Clear filters",
   "audit.loaded": "Loaded",
   "audit.refreshFailed": "The latest audit records could not be loaded. Existing results are still shown.",
   "audit.systemActor": "System",
@@ -2445,8 +2444,6 @@ Object.assign(messages.es, {
   "audit.resourceTypeFilter": "Tipo de recurso",
   "audit.resourceIdFilter": "ID del recurso",
   "audit.actorFilter": "ID del usuario actor",
-  "audit.applyFilters": "Aplicar filtros",
-  "audit.clearFilters": "Borrar filtros",
   "audit.loaded": "Cargados",
   "audit.refreshFailed": "No se pudieron cargar los registros más recientes. Se conservan los resultados actuales.",
   "audit.systemActor": "Sistema",
@@ -2464,8 +2461,6 @@ Object.assign(messages["zh-Hans"], {
   "audit.resourceTypeFilter": "资源类型",
   "audit.resourceIdFilter": "资源 ID",
   "audit.actorFilter": "操作人用户 ID",
-  "audit.applyFilters": "应用筛选",
-  "audit.clearFilters": "清除筛选",
   "audit.loaded": "已加载",
   "audit.refreshFailed": "无法加载最新审计记录，当前结果仍会保留。",
   "audit.systemActor": "系统",
@@ -2483,8 +2478,6 @@ Object.assign(messages["zh-Hant"], {
   "audit.resourceTypeFilter": "資源類型",
   "audit.resourceIdFilter": "資源 ID",
   "audit.actorFilter": "操作人使用者 ID",
-  "audit.applyFilters": "套用篩選",
-  "audit.clearFilters": "清除篩選",
   "audit.loaded": "已載入",
   "audit.refreshFailed": "無法載入最新稽核紀錄，目前結果仍會保留。",
   "audit.systemActor": "系統",
@@ -2685,8 +2678,6 @@ Object.assign(messages.en, {
   "media.librarySubtitle":
     "Review metadata and revoke or restore publishing consent without breaking content references.",
   "media.libraryEmpty": "No images match these filters.",
-  "media.applyFilters": "Apply filters",
-  "media.clearFilters": "Clear filters",
   "media.libraryRefreshFailed":
     "The image library could not be refreshed. The last loaded results remain visible.",
   "media.editTitle": "Edit image",
@@ -2748,8 +2739,6 @@ Object.assign(messages["zh-Hans"], {
   "media.libraryTitle": "图片库",
   "media.librarySubtitle": "维护图片资料，并在不破坏内容引用的情况下撤销或恢复发布授权。",
   "media.libraryEmpty": "当前筛选条件下没有图片。",
-  "media.applyFilters": "应用筛选",
-  "media.clearFilters": "清除筛选",
   "media.libraryRefreshFailed": "图片库刷新失败，已保留上次成功加载的结果。",
   "media.editTitle": "编辑图片",
   "media.upload": "上传图片",
@@ -2806,8 +2795,6 @@ Object.assign(messages["zh-Hant"], {
   "media.libraryTitle": "圖片庫",
   "media.librarySubtitle": "維護圖片資料，並在不破壞內容引用的情況下撤銷或恢復發布授權。",
   "media.libraryEmpty": "目前篩選條件下沒有圖片。",
-  "media.applyFilters": "套用篩選",
-  "media.clearFilters": "清除篩選",
   "media.libraryRefreshFailed": "圖片庫重新整理失敗，已保留上次成功載入的結果。",
   "media.editTitle": "編輯圖片",
   "media.upload": "上傳圖片",
@@ -2865,8 +2852,6 @@ Object.assign(messages.es, {
   "media.librarySubtitle":
     "Revisa los metadatos y revoca o restaura el permiso sin romper las referencias.",
   "media.libraryEmpty": "No hay imágenes con estos filtros.",
-  "media.applyFilters": "Aplicar filtros",
-  "media.clearFilters": "Borrar filtros",
   "media.libraryRefreshFailed":
     "No se pudo actualizar la biblioteca. Se mantienen los últimos resultados cargados.",
   "media.editTitle": "Editar imagen",
@@ -3579,8 +3564,6 @@ Object.assign(messages.en, {
   "prayer.notifyAppOnApprove": "Push to App when approved",
   "prayer.notifyAppOnApproveHint":
     "Sends a generic update to the approved audience without prayer text.",
-  "prayer.applyFilters": "Apply filters",
-  "prayer.clearFilters": "Clear filters",
   "prayer.refreshFailed": "The latest prayer request queue could not be loaded."
 });
 
@@ -3626,8 +3609,6 @@ Object.assign(messages["zh-Hans"], {
   "prayer.notifyAppOnApprove": "批准时推送到 App",
   "prayer.notifyAppOnApproveHint":
     "只向批准后的受众发送泛化更新，不包含代祷正文。",
-  "prayer.applyFilters": "应用筛选",
-  "prayer.clearFilters": "清除筛选",
   "prayer.refreshFailed": "无法加载最新的代祷请求队列。"
 });
 
@@ -3675,8 +3656,6 @@ Object.assign(messages.es, {
   "prayer.notifyAppOnApprove": "Enviar a la App al aprobar",
   "prayer.notifyAppOnApproveHint":
     "Envía una actualización genérica a la audiencia aprobada sin incluir el texto de oración.",
-  "prayer.applyFilters": "Aplicar filtros",
-  "prayer.clearFilters": "Borrar filtros",
   "prayer.refreshFailed": "No se pudo cargar la cola más reciente de peticiones de oración."
 });
 
@@ -3722,8 +3701,6 @@ Object.assign(messages["zh-Hant"], {
   "prayer.notifyAppOnApprove": "批准時推送到 App",
   "prayer.notifyAppOnApproveHint":
     "只向批准後的受眾發送泛化更新，不包含代禱正文。",
-  "prayer.applyFilters": "套用篩選",
-  "prayer.clearFilters": "清除篩選",
   "prayer.refreshFailed": "無法載入最新的代禱請求佇列。"
 });
 
@@ -4078,7 +4055,7 @@ Object.assign(messages["zh-Hant"], {
 });
 
 for (const locale of Object.keys(apiErrorMessages) as AppLocale[]) {
-  Object.assign(messages[locale], apiErrorMessages[locale]);
+  Object.assign(messages[locale], apiErrorMessages[locale], filterMessages[locale]);
 }
 
 for (const locale of Object.keys(settingsMessages) as AppLocale[]) {
@@ -4842,8 +4819,10 @@ Object.assign(messages.en, {
   "notifications.loadedResults": "loaded results",
   "notifications.statusFilter": "Delivery status",
   "notifications.typeFilter": "Notification type",
-  "notifications.applyFilters": "Apply filters",
-  "notifications.clearFilters": "Clear",
+  "notifications.type.sermon_published": "Sermon published",
+  "notifications.type.life_post_published": "Life post published",
+  "notifications.type.weekly_bulletin_published": "Weekly bulletin published",
+  "notifications.type.prayer_update_published": "Prayer update published",
   "notifications.refreshFailed":
     "The latest refresh failed. Previously loaded deliveries remain visible.",
   "notifications.messageId": "Message ID",
@@ -4880,8 +4859,10 @@ Object.assign(messages["zh-Hans"], {
   "notifications.loadedResults": "条已加载结果",
   "notifications.statusFilter": "投递状态",
   "notifications.typeFilter": "通知类型",
-  "notifications.applyFilters": "应用筛选",
-  "notifications.clearFilters": "清除",
+  "notifications.type.sermon_published": "讲道已发布",
+  "notifications.type.life_post_published": "生活内容已发布",
+  "notifications.type.weekly_bulletin_published": "周报已发布",
+  "notifications.type.prayer_update_published": "代祷更新已发布",
   "notifications.refreshFailed": "最新刷新失败，之前加载的投递仍然保留。",
   "notifications.messageId": "消息 ID",
   "notifications.audience": "受众",
@@ -4916,8 +4897,10 @@ Object.assign(messages.es, {
   "notifications.loadedResults": "resultados cargados",
   "notifications.statusFilter": "Estado de entrega",
   "notifications.typeFilter": "Tipo de notificación",
-  "notifications.applyFilters": "Aplicar filtros",
-  "notifications.clearFilters": "Limpiar",
+  "notifications.type.sermon_published": "Sermón publicado",
+  "notifications.type.life_post_published": "Vida de iglesia publicada",
+  "notifications.type.weekly_bulletin_published": "Boletín semanal publicado",
+  "notifications.type.prayer_update_published": "Actualización de oración publicada",
   "notifications.refreshFailed":
     "La última actualización falló. Las entregas cargadas siguen visibles.",
   "notifications.messageId": "ID del mensaje",
@@ -4954,8 +4937,10 @@ Object.assign(messages["zh-Hant"], {
   "notifications.loadedResults": "筆已載入結果",
   "notifications.statusFilter": "投遞狀態",
   "notifications.typeFilter": "通知類型",
-  "notifications.applyFilters": "套用篩選",
-  "notifications.clearFilters": "清除",
+  "notifications.type.sermon_published": "講道已發布",
+  "notifications.type.life_post_published": "生活內容已發布",
+  "notifications.type.weekly_bulletin_published": "週報已發布",
+  "notifications.type.prayer_update_published": "代禱更新已發布",
   "notifications.refreshFailed": "最新重新整理失敗，先前載入的投遞仍然保留。",
   "notifications.messageId": "訊息 ID",
   "notifications.audience": "受眾",
@@ -5029,59 +5014,35 @@ Object.assign(messages["zh-Hant"], {
 });
 
 Object.assign(messages.en, {
-  "catalog.applyFilters": "Apply filters",
-  "catalog.clearFilters": "Clear filters",
   "courses.refreshFailed": "The latest course directory could not be loaded.",
   "groups.refreshFailed": "The latest group directory could not be loaded.",
-  "life.applyFilters": "Apply filters",
-  "life.clearFilters": "Clear filters",
   "life.noPosts": "No church life content matches the current filters.",
   "life.refreshFailed": "The latest church life content could not be loaded.",
   "sermons.noResults": "No sermons match the current filters.",
-  "newcomers.applyFilters": "Apply filters",
-  "newcomers.clearFilters": "Clear filters",
   "newcomers.refreshFailed": "The latest newcomer queue could not be loaded."
 });
 Object.assign(messages.es, {
-  "catalog.applyFilters": "Aplicar filtros",
-  "catalog.clearFilters": "Borrar filtros",
   "courses.refreshFailed": "No se pudo cargar el directorio de cursos más reciente.",
   "groups.refreshFailed": "No se pudo cargar el directorio de grupos más reciente.",
-  "life.applyFilters": "Aplicar filtros",
-  "life.clearFilters": "Borrar filtros",
   "life.noPosts": "Ningún contenido de la vida de la iglesia coincide con los filtros actuales.",
   "life.refreshFailed": "No se pudo cargar el contenido más reciente de la vida de la iglesia.",
   "sermons.noResults": "Ningún sermón coincide con los filtros actuales.",
-  "newcomers.applyFilters": "Aplicar filtros",
-  "newcomers.clearFilters": "Borrar filtros",
   "newcomers.refreshFailed": "No se pudo cargar la cola de nuevos visitantes más reciente."
 });
 Object.assign(messages["zh-Hans"], {
-  "catalog.applyFilters": "应用筛选",
-  "catalog.clearFilters": "清除筛选",
   "courses.refreshFailed": "无法加载最新课程目录。",
   "groups.refreshFailed": "无法加载最新小组目录。",
-  "life.applyFilters": "应用筛选",
-  "life.clearFilters": "清除筛选",
   "life.noPosts": "当前筛选下没有教会生活内容。",
   "life.refreshFailed": "无法加载最新的教会生活内容。",
   "sermons.noResults": "当前筛选下没有讲道。",
-  "newcomers.applyFilters": "应用筛选",
-  "newcomers.clearFilters": "清除筛选",
   "newcomers.refreshFailed": "无法加载最新的新朋友队列。"
 });
 Object.assign(messages["zh-Hant"], {
-  "catalog.applyFilters": "套用篩選",
-  "catalog.clearFilters": "清除篩選",
   "courses.refreshFailed": "無法載入最新課程目錄。",
   "groups.refreshFailed": "無法載入最新小組目錄。",
-  "life.applyFilters": "套用篩選",
-  "life.clearFilters": "清除篩選",
   "life.noPosts": "目前篩選下沒有教會生活內容。",
   "life.refreshFailed": "無法載入最新的教會生活內容。",
   "sermons.noResults": "目前篩選下沒有講道。",
-  "newcomers.applyFilters": "套用篩選",
-  "newcomers.clearFilters": "清除篩選",
   "newcomers.refreshFailed": "無法載入最新的新朋友佇列。"
 });
 

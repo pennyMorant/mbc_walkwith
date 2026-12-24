@@ -165,7 +165,7 @@ export function useBibleNotesPage() {
   }
 
   return {
-    applyFilters: query.applyFilters,
+    filterState: query.filterState,
     bibleNoteStatusColor,
     canModerate,
     commandErrorMessage,

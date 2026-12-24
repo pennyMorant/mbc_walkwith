@@ -50,8 +50,6 @@ describe("admin media boundary", () => {
       "media.libraryTitle",
       "media.librarySubtitle",
       "media.libraryEmpty",
-      "media.applyFilters",
-      "media.clearFilters",
       "media.libraryRefreshFailed",
       "media.editTitle",
       "media.upload",

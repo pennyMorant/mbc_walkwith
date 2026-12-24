@@ -2,12 +2,22 @@ import type {
   EventCheckInCode,
   EventRegistrationStatus
 } from "@mbc/api-contracts";
-import { reactive, ref } from "vue";
+import { reactive } from "vue";
 
 export type RegistrationFilters = {
   status: EventRegistrationStatus | "";
   query: string;
 };
+
+export function createRegistrationFilters(): RegistrationFilters {
+  return { status: "", query: "" };
+}
+
+export function registrationFilterSnapshot(
+  filters: RegistrationFilters
+): RegistrationFilters {
+  return { status: filters.status, query: filters.query.trim() };
+}
 
 export type RegistrationEditDialog = {
   show: boolean;
@@ -66,15 +76,9 @@ export type RegistrationUpdateIntent = {
 };
 
 export function createLifeEventRegistrationWorkspace() {
-  const registrationFilters = reactive<RegistrationFilters>({
-    status: "",
-    query: ""
-  });
-  const appliedRegistrationFilters = ref<RegistrationFilters>({
-    status: "",
-    query: ""
-  });
-  const registrationPage = ref(1);
+  const registrationFilters = reactive<RegistrationFilters>(
+    createRegistrationFilters()
+  );
   const registrationEditDialog = reactive<RegistrationEditDialog>({
     show: false,
     registrationId: "",
@@ -96,8 +100,6 @@ export function createLifeEventRegistrationWorkspace() {
   });
   return {
     registrationFilters,
-    appliedRegistrationFilters,
-    registrationPage,
     registrationEditDialog,
     registrationCreateDialog,
     checkInCodeDialog

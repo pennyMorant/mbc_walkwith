@@ -12,6 +12,7 @@ import {
   hideSermonDiscussionResponse,
   updateSermonDiscussionGuide
 } from "@/core/api/sermon_discussion_guides";
+import { useSermonNameOptions } from "@/core/query/use_admin_name_options";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
@@ -61,6 +62,8 @@ export function useSermonDiscussionGuidesPage() {
   const guideForm = reactive(createSermonDiscussionGuideForm());
   const queries = useSermonDiscussionGuideQueries(selectedGuide);
   const canManage = computed(() => authStore.can("sermon_guides:manage"));
+  const canPickSermon = computed(() => authStore.can("sermons:read"));
+  const { options: sermonOptions } = useSermonNameOptions(canPickSermon);
   const canUseAi = computed(() => authStore.can("ai:use"));
 
   const availableGuideStatusOptions = computed(() =>
@@ -236,13 +239,14 @@ export function useSermonDiscussionGuidesPage() {
     addActionStep,
     addPrayerPrompt: () => guideForm.prayerPrompts.push(""),
     addQuestion,
-    applyGuideFilters: queries.applyGuideFilters,
-    applyResponseFilters: queries.applyResponseFilters,
     availableGuideStatusOptions,
     canManage,
     canSaveGuide,
     canUseAi,
     filters: queries.filters,
+    guideFilterState: queries.guideFilterState,
+    canPickSermon,
+    sermonOptions,
     guideContentLocked,
     guideErrorMessage,
     guideForm,
@@ -260,6 +264,7 @@ export function useSermonDiscussionGuidesPage() {
       guideForm.prayerPrompts.splice(index, 1),
     removeQuestion: (index: number) => guideForm.questions.splice(index, 1),
     responseErrorMessage,
+    responseFilterState: queries.responseFilterState,
     responseFilters: queries.responseFilters,
     responseRefreshErrorMessage,
     responses: queries.responses,

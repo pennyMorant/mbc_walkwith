@@ -55,8 +55,7 @@ export function useNewcomerPage() {
 
   const listQuery = useNewcomerListQuery(queryClient);
   const {
-    applyFilters,
-    clearFilters,
+    filterState,
     filters,
     newcomers,
     newcomersQuery,
@@ -280,14 +279,13 @@ export function useNewcomerPage() {
 
   return {
     addFollowUp,
-    applyFilters,
     assignedCount,
     canCreateFollowUp,
     canManage,
     canSave,
     discipleshipCount,
     drawer,
-    clearFilters,
+    filterState,
     filters,
     followUpForm,
     followUpMutation,

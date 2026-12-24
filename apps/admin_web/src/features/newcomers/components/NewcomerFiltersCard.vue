@@ -1,38 +1,35 @@
 <script setup lang="ts">
-import { computed } from "vue";
 import type { NewcomerStatus } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
-import AdminFilterActions from "@/core/ui/AdminFilterActions.vue";
-import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 defineProps<{
-  fetching: boolean;
+  filterState: AdminFilterBarState;
   statusItems: Array<{ title: string; value: string }>;
 }>();
-defineEmits<{ apply: []; clear: [] }>();
 
 const query = defineModel<string>("query", { required: true });
 const status = defineModel<NewcomerStatus | "">("status", {
   required: true
 });
 const { t } = useI18n();
-const activeFilterCount = computed(() =>
-  [query.value.trim(), status.value].filter(Boolean).length
-);
 </script>
 
 <template>
   <v-card variant="outlined">
-    <AdminFilterToolbar class="pa-5" :active-count="activeFilterCount" @apply="$emit('apply')">
-      <v-text-field
-        v-model="query"
-        class="admin-filter-control"
-        :label="t('Search')"
-        density="compact"
-        variant="outlined"
-        hide-details
-      />
+    <AdminFilterBar class="pa-5" :state="filterState">
+      <template #search>
+        <v-text-field
+          v-model="query"
+          :label="t('Search')"
+          prepend-inner-icon="mdi-magnify"
+          density="compact"
+          variant="outlined"
+          hide-details
+        />
+      </template>
       <v-select
         v-model="status"
         class="admin-filter-control"
@@ -42,16 +39,6 @@ const activeFilterCount = computed(() =>
         variant="outlined"
         hide-details
       />
-      <template #actions>
-        <AdminFilterActions
-          :apply-label="t('newcomers.applyFilters')"
-          :clear-label="t('newcomers.clearFilters')"
-          :loading="fetching"
-          icon-only
-          align-end
-          @clear="$emit('clear')"
-        />
-      </template>
-    </AdminFilterToolbar>
+    </AdminFilterBar>
   </v-card>
 </template>

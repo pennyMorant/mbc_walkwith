@@ -78,11 +78,11 @@ describe("serving workspace query states", () => {
     expect(page).toContain(':error-message="checkInsErrorMessage"');
   });
 
-  test("applies filters explicitly instead of querying on every draft edit", () => {
-    for (const region of ["Assignment", "Availability", "CheckIn"]) {
-      expect(workspaceState).toContain(`applied${region}Filters`);
-      expect(workspaceState).toContain(`function apply${region}Filters()`);
-      expect(page).toContain(`@refresh="apply${region}Filters"`);
+  test("applies filters through the shared filter state", () => {
+    for (const region of ["assignment", "availability", "checkIn"]) {
+      const name = `${region}FilterState`;
+      expect(workspaceState).toContain(`${name}.applied`);
+      expect(page).toContain(`:filter-state="${name}"`);
     }
   });
 

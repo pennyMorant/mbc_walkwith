@@ -14,6 +14,7 @@ import type {
 import { ref } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import type {
   GroupAttendanceForm,
@@ -56,6 +57,10 @@ const attendanceForm = defineModel<GroupAttendanceForm>("attendanceForm", {
 });
 
 defineProps<{
+  applicationFilterState: AdminFilterBarState;
+  membershipFilterState: AdminFilterBarState;
+  materialFilterState: AdminFilterBarState;
+  attendanceFilterState: AdminFilterBarState;
   group: MinistryGroup | null;
   applications: GroupApplication[];
   memberships: GroupMembership[];
@@ -88,12 +93,9 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
-  applyApplicationFilters: [];
   retryApplications: [];
   refreshMemberships: [];
-  applyMaterialFilters: [];
   retryMaterials: [];
-  applyAttendanceFilters: [];
   retryAttendance: [];
   review: [applicationId: string, status: "approved" | "declined"];
   updateMembership: [membership: GroupMembership, status: GroupMembershipStatus];
@@ -163,7 +165,7 @@ function forwardMaterialUpdate(
               :command-error-message="applicationsCommandErrorMessage"
               :review-pending="reviewPending"
               :can-manage="canManage"
-              @apply-filters="emit('applyApplicationFilters')"
+              :filter-state="applicationFilterState"
               @retry="emit('retryApplications')"
               @review="forwardReview"
             />
@@ -172,6 +174,7 @@ function forwardMaterialUpdate(
             <GroupMembershipsPanel
               v-model:status="membershipStatus"
               v-model:query="membershipQuery"
+              :filter-state="membershipFilterState"
               :memberships="memberships"
               :pending="membershipsPending"
               :error-message="membershipsErrorMessage"
@@ -196,7 +199,7 @@ function forwardMaterialUpdate(
               :mutation-pending="materialMutationPending"
               :can-manage="canManage"
               :can-create="canCreateMaterial"
-              @apply-filters="emit('applyMaterialFilters')"
+              :filter-state="materialFilterState"
               @retry="emit('retryMaterials')"
               @create="emit('createMaterial')"
               @update-status="forwardMaterialUpdate"
@@ -215,7 +218,7 @@ function forwardMaterialUpdate(
               :mutation-pending="attendanceMutationPending"
               :can-manage="canManage"
               :can-record="canRecordAttendance"
-              @apply-filters="emit('applyAttendanceFilters')"
+              :filter-state="attendanceFilterState"
               @retry="emit('retryAttendance')"
               @record="emit('recordAttendance')"
             />

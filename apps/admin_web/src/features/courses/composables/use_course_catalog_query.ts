@@ -1,12 +1,12 @@
 import { useQuery, type QueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref } from "vue";
+import { computed, reactive } from "vue";
 
 import { listCourses } from "@/core/api/courses";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   courseCatalogFilterSnapshot,
   createCourseCatalogFilterForm,
-  resetCourseCatalogFilterForm,
   sameCourseCatalogFilters,
   type CourseCatalogFilterSnapshot
 } from "../course_workspace_models";
@@ -15,7 +15,14 @@ type CourseCatalogQueryClient = Pick<QueryClient, "invalidateQueries">;
 
 export function useCourseCatalogQuery(queryClient: CourseCatalogQueryClient) {
   const filters = reactive(createCourseCatalogFilterForm());
-  const appliedFilters = ref(courseCatalogFilterSnapshot(filters));
+  const filterState = useAdminFilters({
+    form: filters,
+    defaults: createCourseCatalogFilterForm,
+    snapshot: courseCatalogFilterSnapshot,
+    same: sameCourseCatalogFilters,
+    searchKeys: ["query"]
+  });
+  const appliedFilters = filterState.applied;
   const coursesQuery = useQuery({
     queryKey: ["courses", appliedFilters],
     queryFn: ({ queryKey }) =>
@@ -33,19 +40,6 @@ export function useCourseCatalogQuery(queryClient: CourseCatalogQueryClient) {
     coursesQuery.data.value !== undefined ? coursesQuery.error.value : null
   );
 
-  function applyFilters() {
-    const snapshot = courseCatalogFilterSnapshot(filters);
-    if (sameCourseCatalogFilters(appliedFilters.value, snapshot)) {
-      return refreshList();
-    }
-    appliedFilters.value = snapshot;
-  }
-
-  function clearFilters() {
-    resetCourseCatalogFilterForm(filters);
-    return applyFilters();
-  }
-
   function refreshList() {
     return queryClient.invalidateQueries({
       exact: true,
@@ -59,8 +53,7 @@ export function useCourseCatalogQuery(queryClient: CourseCatalogQueryClient) {
     courses,
     initialError,
     refreshError,
-    applyFilters,
-    clearFilters,
+    filterState,
     refreshList
   };
 }

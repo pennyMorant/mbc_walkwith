@@ -1,38 +1,30 @@
 <script setup lang="ts">
-import { computed } from "vue";
-
 import { useI18n } from "@/core/i18n/i18n";
-import AdminFilterActions from "@/core/ui/AdminFilterActions.vue";
-import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 import type { LifePostLibraryFilterForm } from "../life_post_library_models";
 
-const props = defineProps<{
+defineProps<{
   filters: LifePostLibraryFilterForm;
-  fetching: boolean;
+  filterState: AdminFilterBarState;
 }>();
 
-const emit = defineEmits<{ apply: []; clear: [] }>();
 const { optionItems, t } = useI18n();
-const activeFilterCount = computed(() =>
-  [
-    props.filters.query?.trim(),
-    props.filters.visibility,
-    props.filters.status
-  ].filter(Boolean).length
-);
 </script>
 
 <template>
-  <AdminFilterToolbar :active-count="activeFilterCount" @apply="emit('apply')">
-    <v-text-field
-      v-model="filters.query"
-      class="admin-filter-control"
-      :label="t('Search')"
-      density="compact"
-      variant="outlined"
-      hide-details
-    />
+  <AdminFilterBar :state="filterState">
+    <template #search>
+      <v-text-field
+        v-model="filters.query"
+        :label="t('Search')"
+        prepend-inner-icon="mdi-magnify"
+        density="compact"
+        variant="outlined"
+        hide-details
+      />
+    </template>
     <v-select
       v-model="filters.visibility"
       class="admin-filter-control"
@@ -53,15 +45,5 @@ const activeFilterCount = computed(() =>
       variant="outlined"
       hide-details
     />
-    <template #actions>
-      <AdminFilterActions
-        :apply-label="t('life.applyFilters')"
-        :clear-label="t('life.clearFilters')"
-        :loading="fetching"
-        icon-only
-        align-end
-        @clear="emit('clear')"
-      />
-    </template>
-  </AdminFilterToolbar>
+  </AdminFilterBar>
 </template>

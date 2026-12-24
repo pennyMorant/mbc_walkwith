@@ -1,19 +1,28 @@
 import type { JobStatus, JobType } from "@mbc/api-contracts";
 import { useInfiniteQuery, type QueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref } from "vue";
+import { computed, reactive } from "vue";
 
 import { listJobs, type JobListFilters } from "@/core/api/jobs";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 type JobQueryClient = Pick<QueryClient, "invalidateQueries">;
 
 export function useJobQueueQuery(queryClient: JobQueryClient) {
-  const filters = reactive({
+  const createFilters = () => ({
     status: "" as JobStatus | "",
     type: "" as JobType | "",
     resourceType: "",
     resourceId: ""
   });
-  const appliedFilters = ref<JobListFilters>(filterSnapshot(filters));
+  const filters = reactive(createFilters());
+  const filterState = useAdminFilters({
+    form: filters,
+    defaults: createFilters,
+    snapshot: filterSnapshot,
+    same: sameFilters,
+    textKeys: ["resourceType", "resourceId"]
+  });
+  const appliedFilters = filterState.applied;
 
   const jobsQuery = useInfiniteQuery({
     queryKey: ["admin-jobs", appliedFilters],
@@ -36,15 +45,6 @@ export function useJobQueueQuery(queryClient: JobQueryClient) {
     () => jobsQuery.data.value?.pages.at(-1)?.nextCursor ?? null
   );
 
-  function applyJobFilters() {
-    const nextFilters = filterSnapshot(filters);
-    if (sameFilters(appliedFilters.value, nextFilters)) {
-      refreshJobs();
-      return;
-    }
-    appliedFilters.value = nextFilters;
-  }
-
   function refreshJobs() {
     void queryClient.invalidateQueries({
       exact: true,
@@ -63,7 +63,7 @@ export function useJobQueueQuery(queryClient: JobQueryClient) {
     jobs,
     jobsQuery,
     nextCursor,
-    applyJobFilters,
+    filterState,
     loadMore,
     refreshJobs
   };
@@ -78,8 +78,8 @@ function filterSnapshot(filters: {
   return {
     status: filters.status,
     type: filters.type,
-    resourceType: filters.resourceType,
-    resourceId: filters.resourceId,
+    resourceType: filters.resourceType.trim(),
+    resourceId: filters.resourceId.trim(),
     cursor: null,
     limit: 50
   };

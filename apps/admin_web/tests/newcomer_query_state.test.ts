@@ -9,7 +9,7 @@ const paths = {
 };
 
 describe("newcomer query state", () => {
-  test("keeps draft filters separate from the applied query snapshot", async () => {
+  test("applies filters through the shared filter state", async () => {
     const [query, page, filters] = await Promise.all([
       Bun.file(new URL(paths.listQuery, import.meta.url)).text(),
       Bun.file(new URL(paths.page, import.meta.url)).text(),
@@ -17,18 +17,17 @@ describe("newcomer query state", () => {
     ]);
 
     expect(query).toContain('queryKey: ["newcomers", appliedFilters]');
-    expect(query).toContain("newcomerListFilterSnapshot(filters)");
+    expect(query).toContain("snapshot: newcomerListFilterSnapshot");
     expect(query).toContain("sameNewcomerListFilters");
     expect(query).toContain("exact: true");
     expect(page).toContain("<NewcomerFiltersCard");
-    expect(page).toContain('@apply="applyFilters"');
-    expect(page).toContain('@clear="clearFilters"');
+    expect(page).toContain(':filter-state="filterState"');
     expect(page).toContain('@retry="refreshList"');
     expect(page).not.toContain("@keyup.enter");
     expect(filters).not.toContain("@/core/api");
     expect(filters).not.toContain("refetch");
     expect(filters).not.toContain("@update:model-value");
-    expect(filters).toContain("AdminFilterToolbar");
+    expect(filters).toContain("<AdminFilterBar");
     expect(filters).toContain("admin-filter-control");
     expect(filters).not.toContain("<v-form");
   });
@@ -63,13 +62,11 @@ describe("newcomer query state", () => {
     expect(page).toContain('v-if="mutationErrorMessage"');
   });
 
-  test("localizes filter actions and refresh failure in every locale", async () => {
+  test("localizes the refresh failure in every locale", async () => {
     const messages = await Bun.file(
       new URL("../src/core/i18n/i18n.ts", import.meta.url)
     ).text();
 
-    expect(messages.match(/newcomers\.applyFilters/g)).toHaveLength(4);
-    expect(messages.match(/newcomers\.clearFilters/g)).toHaveLength(4);
     expect(messages.match(/newcomers\.refreshFailed/g)).toHaveLength(4);
   });
 });

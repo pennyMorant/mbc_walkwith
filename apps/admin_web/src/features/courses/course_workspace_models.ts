@@ -44,10 +44,6 @@ export function sameCourseCatalogFilters(
   );
 }
 
-export function resetCourseCatalogFilterForm(form: CourseCatalogFilterForm) {
-  Object.assign(form, createCourseCatalogFilterForm());
-}
-
 export function emptyCourseForm(): CourseUpsertRequest {
   return {
     title: "",

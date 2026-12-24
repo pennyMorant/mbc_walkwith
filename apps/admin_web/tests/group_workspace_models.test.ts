@@ -7,7 +7,6 @@ import {
   groupCatalogFilterSnapshot,
   groupEditorPayload,
   groupMaterialFilterSnapshot,
-  resetGroupCatalogFilterForm,
   resetGroupActivityForms,
   type GroupAttendanceForm,
   type GroupMaterialForm
@@ -16,7 +15,6 @@ import {
 describe("group workspace models", () => {
   test("keeps group catalog drafts separate from applied filters", () => {
     const form = createGroupCatalogFilterForm();
-    const identity = form;
     form.query = "  fellowship  ";
     form.status = "active";
 
@@ -26,10 +24,6 @@ describe("group workspace models", () => {
       visibility: ""
     });
     expect(form.query).toBe("  fellowship  ");
-
-    resetGroupCatalogFilterForm(form);
-    expect(form).toBe(identity);
-    expect(form).toEqual(createGroupCatalogFilterForm());
   });
 
   test("resets group-scoped command forms when the selected group changes", () => {

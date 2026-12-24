@@ -14,13 +14,14 @@ import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 
 import type { LifePostLibraryFilterForm } from "../life_post_library_models";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import LifePostLibraryFilters from "./LifePostLibraryFilters.vue";
 
 defineProps<{
   filters: LifePostLibraryFilterForm;
+  filterState: AdminFilterBarState;
   posts: LifePost[];
   pending: boolean;
-  fetching: boolean;
   error: unknown;
   refreshError: unknown;
   publicPostCount: number;
@@ -32,8 +33,6 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
-  apply: [];
-  clear: [];
   open: [post: LifePost];
   retry: [];
 }>();
@@ -70,12 +69,7 @@ function sortLabel(weight: number) {
           </div>
         </template>
       </AdminPanelHeader>
-      <LifePostLibraryFilters
-        :filters="filters"
-        :fetching="fetching"
-        @apply="emit('apply')"
-        @clear="emit('clear')"
-      />
+      <LifePostLibraryFilters :filters="filters" :filter-state="filterState" />
     </div>
     <v-divider />
     <v-progress-linear v-if="pending" indeterminate color="primary" />

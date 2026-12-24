@@ -9,14 +9,14 @@ const workspace = source("components/GroupWorkspaceCard.vue");
 const panelState = source("components/GroupPanelState.vue");
 
 describe("group workspace query and command state", () => {
-  test("applies remote filter drafts through explicit snapshots", () => {
-    expect(controller).toContain("appliedApplicationFilters");
-    expect(controller).toContain("function applyApplicationFilters()");
-    expect(activity).toContain("appliedMaterialFilters");
-    expect(activity).toContain("appliedAttendanceFilters");
-    expect(page).toContain('@apply-application-filters="applyApplicationFilters"');
-    expect(page).toContain('@apply-material-filters="applyMaterialFilters"');
-    expect(page).toContain('@apply-attendance-filters="applyAttendanceFilters"');
+  test("applies remote filters through the shared filter state", () => {
+    expect(controller).toContain("applicationFilterState.applied");
+    expect(controller).toContain("membershipFilterState");
+    expect(activity).toContain("materialFilterState.applied");
+    expect(activity).toContain("attendanceFilterState.applied");
+    expect(page).toContain(':application-filter-state="applicationFilterState"');
+    expect(page).toContain(':material-filter-state="materialFilterState"');
+    expect(page).toContain(':attendance-filter-state="attendanceFilterState"');
   });
 
   test("keeps query recovery and command feedback region-owned", () => {

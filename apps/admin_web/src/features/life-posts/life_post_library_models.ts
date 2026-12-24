@@ -42,8 +42,3 @@ export function sameLifePostLibraryFilters(
   );
 }
 
-export function resetLifePostLibraryFilterForm(
-  form: LifePostLibraryFilterForm
-) {
-  Object.assign(form, createLifePostLibraryFilterForm());
-}

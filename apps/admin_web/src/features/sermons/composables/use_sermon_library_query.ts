@@ -1,10 +1,11 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/vue-query";
-import { computed, reactive, ref } from "vue";
+import { computed, reactive } from "vue";
 
 import {
   getSermonDiscoveryFacets,
   listAdminSermons
 } from "@/core/api/sermons";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 import {
   createSermonLibraryFilterForm,
   sameSermonLibraryFilters,
@@ -18,7 +19,15 @@ type QueryClientLike = {
 
 export function useSermonLibraryQuery(queryClient: QueryClientLike) {
   const filters = reactive(createSermonLibraryFilterForm());
-  const appliedFilters = ref(sermonLibraryFilterSnapshot(filters));
+  const filterState = useAdminFilters({
+    form: filters,
+    defaults: createSermonLibraryFilterForm,
+    snapshot: sermonLibraryFilterSnapshot,
+    same: sameSermonLibraryFilters,
+    searchKeys: ["query"],
+    textKeys: ["speaker", "series", "topic"]
+  });
+  const appliedFilters = filterState.applied;
 
   const sermonsQuery = useInfiniteQuery({
     queryKey: ["admin-sermons", appliedFilters],
@@ -49,15 +58,6 @@ export function useSermonLibraryQuery(queryClient: QueryClientLike) {
     () => sermonsQuery.data.value?.pages.at(-1)?.nextCursor ?? null
   );
 
-  function resetList() {
-    const nextFilters = sermonLibraryFilterSnapshot(filters);
-    if (sameSermonLibraryFilters(appliedFilters.value, nextFilters)) {
-      refreshList();
-      return;
-    }
-    appliedFilters.value = nextFilters;
-  }
-
   function refreshList() {
     void queryClient.invalidateQueries({
       exact: true,
@@ -75,13 +75,13 @@ export function useSermonLibraryQuery(queryClient: QueryClientLike) {
   }
 
   return {
+    filterState,
     filters,
     sermonsQuery,
     facetsQuery,
     topicOptions,
     sermons,
     nextCursor,
-    resetList,
     refreshList,
     loadMore
   };

@@ -12,18 +12,17 @@ const paths = {
 };
 
 describe("media query and command state", () => {
-  test("applies filter snapshots only through explicit intents", async () => {
+  test("applies filters through the shared filter state", async () => {
     const [queries, page] = await Promise.all([
       Bun.file(new URL(paths.queries, import.meta.url)).text(),
       Bun.file(new URL(paths.page, import.meta.url)).text()
     ]);
 
     expect(queries).toContain('queryKey: ["admin-media-assets", appliedFilters]');
-    expect(queries).toContain("mediaLibraryFilterSnapshot(filters)");
+    expect(queries).toContain("snapshot: mediaLibraryFilterSnapshot");
     expect(queries).toContain("sameMediaLibraryFilters");
     expect(queries.match(/exact: true/g)).toHaveLength(2);
-    expect(page).toContain('@apply="applyLibraryFilters"');
-    expect(page).toContain('@clear="clearLibraryFilters"');
+    expect(page).toContain(':filter-state="libraryFilterState"');
     expect(page).toContain('@retry="refreshLibrary"');
   });
 

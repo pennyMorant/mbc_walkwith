@@ -36,13 +36,13 @@ export function useSermonsPageController() {
   const detailDrawer = ref(false);
   const activeDetailTab = ref("pipeline");
   const {
+    filterState,
     filters,
     sermonsQuery,
     facetsQuery,
     topicOptions,
     sermons,
     nextCursor,
-    resetList,
     refreshList,
     loadMore
   } = useSermonLibraryQuery(queryClient);
@@ -521,8 +521,8 @@ export function useSermonsPageController() {
     refreshSelectedSermonWorkflow,
     removeOutlineItem,
     removeReference,
-    resetList,
     refreshList,
+    filterState,
     resetManualSermonForm,
     returnCurrentSermonDraft,
     returnDraftMutation,

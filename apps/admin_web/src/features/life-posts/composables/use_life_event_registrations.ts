@@ -4,12 +4,15 @@ import { computed, ref, watch, type Ref } from "vue";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { listEventRegistrations } from "@/core/api/life_posts";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 import {
   eventRegistrationPageCount,
   eventRegistrationPageSize
 } from "../life_event_registration_presenters";
 import {
   createLifeEventRegistrationWorkspace,
+  createRegistrationFilters,
+  registrationFilterSnapshot,
   resetRegistrationCreateForm
 } from "../life_event_registration_workspace";
 import { useLifeEventRegistrationCommands } from "./use_life_event_registration_commands";
@@ -42,12 +45,22 @@ export function useLifeEventRegistrations(
   } = input;
   const {
     registrationFilters,
-    appliedRegistrationFilters,
-    registrationPage,
     registrationEditDialog,
     registrationCreateDialog,
     checkInCodeDialog
   } = createLifeEventRegistrationWorkspace();
+  const registrationFilterState = useAdminFilters({
+    form: registrationFilters,
+    defaults: createRegistrationFilters,
+    snapshot: registrationFilterSnapshot,
+    searchKeys: ["query"]
+  });
+  const appliedRegistrationFilters = registrationFilterState.applied;
+  const registrationPage = ref(1);
+  // A new filter starts the list again from its first page.
+  watch(appliedRegistrationFilters, () => {
+    registrationPage.value = 1;
+  });
   const selectedPostId = computed(() => selectedPost.value?.id ?? null);
   const workspaceSessionId = ref(0);
 
@@ -121,22 +134,6 @@ export function useLifeEventRegistrations(
     }
   });
 
-  function applyRegistrationFilters() {
-    const next = {
-      status: registrationFilters.status,
-      query: registrationFilters.query.trim()
-    };
-    const unchanged =
-      registrationPage.value === 1 &&
-      next.status === appliedRegistrationFilters.value.status &&
-      next.query === appliedRegistrationFilters.value.query;
-    registrationPage.value = 1;
-    appliedRegistrationFilters.value = next;
-    if (unchanged) {
-      void registrationsQuery.refetch();
-    }
-  }
-
   function setRegistrationPage(page: number) {
     registrationPage.value = Math.min(
       Math.max(1, page),
@@ -163,9 +160,7 @@ export function useLifeEventRegistrations(
 
   function resetRegistrationWorkspace() {
     workspaceSessionId.value += 1;
-    registrationFilters.status = "";
-    registrationFilters.query = "";
-    appliedRegistrationFilters.value = { status: "", query: "" };
+    registrationFilterState.clear();
     registrationPage.value = 1;
     registrationEditDialog.show = false;
     registrationCreateDialog.show = false;
@@ -207,7 +202,7 @@ export function useLifeEventRegistrations(
     createCheckInCode: commands.createCheckInCode,
     updateRegistrationStatus: commands.updateRegistrationStatus,
     updateRegistration: commands.updateRegistration,
-    applyRegistrationFilters,
+    registrationFilterState,
     setRegistrationPage,
     openRegistrationEditor,
     openRegistrationCreator,

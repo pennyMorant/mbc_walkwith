@@ -3,11 +3,12 @@ import type { BibleKnowledgeEntity } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
-import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 import type { BibleKnowledgeFilterForm } from "../bible_knowledge_workspace_models";
 
@@ -18,27 +19,29 @@ defineProps<{
   isFetching: boolean;
   errorMessage: string;
   refreshErrorMessage: string;
+  filterState: AdminFilterBarState;
 }>();
 defineEmits<{
-  applyFilters: [];
   openEntity: [entity: BibleKnowledgeEntity];
   retry: [];
 }>();
 
-const { optionItems, t } = useI18n();
+const { localeOptions, optionItems, t } = useI18n();
 </script>
 
 <template>
   <v-card class="mt-6">
-    <AdminFilterToolbar class="pa-5" @apply="$emit('applyFilters')">
-      <v-text-field
-        v-model="filters.query"
-        class="admin-filter-control"
-        :label="t('Search')"
-        density="compact"
-        variant="outlined"
-        hide-details
-      />
+    <AdminFilterBar class="pa-5" :state="filterState">
+      <template #search>
+        <v-text-field
+          v-model="filters.query"
+          :label="t('Search')"
+          prepend-inner-icon="mdi-magnify"
+          density="compact"
+          variant="outlined"
+          hide-details
+        />
+      </template>
       <v-select
         v-model="filters.type"
         class="admin-filter-control"
@@ -66,20 +69,16 @@ const { optionItems, t } = useI18n();
         variant="outlined"
         hide-details
       />
-      <v-text-field
+      <v-select
         v-model="filters.locale"
         class="admin-filter-control"
         :label="t('Locale')"
+        :items="localeOptions"
         density="compact"
         variant="outlined"
         hide-details
       />
-      <template #actions>
-        <v-btn type="submit" variant="tonal">
-          {{ t("common.go") }}
-        </v-btn>
-      </template>
-    </AdminFilterToolbar>
+    </AdminFilterBar>
     <v-divider />
 
     <AdminDataState

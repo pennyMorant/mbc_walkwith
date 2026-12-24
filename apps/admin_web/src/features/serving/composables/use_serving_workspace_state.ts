@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/vue-query";
-import { computed, reactive, ref, watch } from "vue";
+import { computed, reactive, watch } from "vue";
 
 import {
   listServingAssignments,
@@ -12,6 +12,7 @@ import {
   type ServingAvailabilityFilters,
   type ServingCheckInFilters
 } from "@/core/api/serving";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 import { servingCheckInRequiresReason } from "../serving_presenters";
 import {
   createAssignmentForm,
@@ -28,32 +29,44 @@ export function useServingWorkspaceState() {
   const assignmentForm = reactive(createAssignmentForm());
   const availabilityForm = reactive(createAvailabilityForm());
   const checkInForm = reactive(createCheckInForm());
-  const assignmentFilters = reactive<ServingAssignmentFilters>({
+  const createAssignmentFilters = (): ServingAssignmentFilters => ({
     status: "",
     query: ""
   });
-  const availabilityFilters = reactive<ServingAvailabilityFilters>({
+  const createAvailabilityFilters = (): ServingAvailabilityFilters => ({
     status: "",
     userId: ""
   });
-  const checkInFilters = reactive<ServingCheckInFilters>({
+  const createCheckInFilters = (): ServingCheckInFilters => ({
     status: "",
     assignmentId: "",
     userId: ""
   });
-  const appliedAssignmentFilters = ref<ServingAssignmentFilters>({
-    status: "",
-    query: ""
+  const assignmentFilters = reactive(createAssignmentFilters());
+  const availabilityFilters = reactive(createAvailabilityFilters());
+  const checkInFilters = reactive(createCheckInFilters());
+  const assignmentFilterState = useAdminFilters({
+    form: assignmentFilters,
+    defaults: createAssignmentFilters,
+    snapshot: (form: ServingAssignmentFilters): ServingAssignmentFilters => ({
+      ...form,
+      query: form.query?.trim() ?? ""
+    }),
+    searchKeys: ["query"]
   });
-  const appliedAvailabilityFilters = ref<ServingAvailabilityFilters>({
-    status: "",
-    userId: ""
+  const availabilityFilterState = useAdminFilters({
+    form: availabilityFilters,
+    defaults: createAvailabilityFilters,
+    snapshot: (form: ServingAvailabilityFilters) => ({ ...form })
   });
-  const appliedCheckInFilters = ref<ServingCheckInFilters>({
-    status: "",
-    assignmentId: "",
-    userId: ""
+  const checkInFilterState = useAdminFilters({
+    form: checkInFilters,
+    defaults: createCheckInFilters,
+    snapshot: (form: ServingCheckInFilters) => ({ ...form })
   });
+  const appliedAssignmentFilters = assignmentFilterState.applied;
+  const appliedAvailabilityFilters = availabilityFilterState.applied;
+  const appliedCheckInFilters = checkInFilterState.applied;
 
   const membersQuery = useQuery({
     queryKey: ["serving-members"],
@@ -192,26 +205,11 @@ export function useServingWorkspaceState() {
     }
   );
 
-  function applyAssignmentFilters() {
-    appliedAssignmentFilters.value = {
-      ...assignmentFilters,
-      query: assignmentFilters.query?.trim() ?? ""
-    };
-  }
-
-  function applyAvailabilityFilters() {
-    appliedAvailabilityFilters.value = { ...availabilityFilters };
-  }
-
-  function applyCheckInFilters() {
-    appliedCheckInFilters.value = { ...checkInFilters };
-  }
-
   return {
     activeMembers,
-    applyAssignmentFilters,
-    applyAvailabilityFilters,
-    applyCheckInFilters,
+    assignmentFilterState,
+    availabilityFilterState,
+    checkInFilterState,
     assignmentDirectory,
     assignmentDirectoryQuery,
     assignmentFilters,

@@ -36,11 +36,10 @@ const messages = readFileSync(
 );
 
 describe("Bible knowledge query state", () => {
-  test("keeps draft filters separate from applied query values", () => {
-    expect(query).toContain("const appliedFilters = ref(");
-    expect(query).toContain("function applyFilters()");
+  test("applies filters through the shared filter state", () => {
+    expect(query).toContain("useAdminFilters({");
     expect(query).toContain("queryFn: ({ queryKey })");
-    expect(page).toContain('@apply-filters="applyFilters"');
+    expect(page).toContain(':filter-state="filterState"');
     expect(list).not.toContain('@update:model-value="$emit(\'applyFilters\')"');
   });
 

@@ -1,12 +1,12 @@
 import { useQuery, type QueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref } from "vue";
+import { computed, reactive } from "vue";
 
 import { listPrayerRequests } from "@/core/api/prayer_requests";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   createPrayerListFilterForm,
   prayerListFilterSnapshot,
-  resetPrayerListFilterForm,
   samePrayerListFilters,
   type PrayerListFilterSnapshot
 } from "../prayer_workspace_models";
@@ -15,7 +15,14 @@ type PrayerListQueryClient = Pick<QueryClient, "invalidateQueries">;
 
 export function usePrayerListQuery(queryClient: PrayerListQueryClient) {
   const filters = reactive(createPrayerListFilterForm());
-  const appliedFilters = ref(prayerListFilterSnapshot(filters));
+  const filterState = useAdminFilters({
+    form: filters,
+    defaults: createPrayerListFilterForm,
+    snapshot: prayerListFilterSnapshot,
+    same: samePrayerListFilters,
+    searchKeys: ["query"]
+  });
+  const appliedFilters = filterState.applied;
   const requestsQuery = useQuery({
     queryKey: ["prayer-requests", appliedFilters],
     queryFn: ({ queryKey }) =>
@@ -33,19 +40,6 @@ export function usePrayerListQuery(queryClient: PrayerListQueryClient) {
     requestsQuery.data.value !== undefined ? requestsQuery.error.value : null
   );
 
-  function applyFilters() {
-    const snapshot = prayerListFilterSnapshot(filters);
-    if (samePrayerListFilters(appliedFilters.value, snapshot)) {
-      return refreshList();
-    }
-    appliedFilters.value = snapshot;
-  }
-
-  function clearFilters() {
-    resetPrayerListFilterForm(filters);
-    return applyFilters();
-  }
-
   function refreshList() {
     return queryClient.invalidateQueries({
       exact: true,
@@ -54,8 +48,7 @@ export function usePrayerListQuery(queryClient: PrayerListQueryClient) {
   }
 
   return {
-    applyFilters,
-    clearFilters,
+    filterState,
     filters,
     initialError,
     refreshError,

@@ -28,14 +28,13 @@ import {
 const { optionItems, t } = useI18n();
 const {
   addFollowUp,
-  applyFilters,
   assignedCount,
   canCreateFollowUp,
   canManage,
   canSave,
-  clearFilters,
   discipleshipCount,
   drawer,
+  filterState,
   filters,
   followUpForm,
   followUpMutation,
@@ -118,10 +117,8 @@ const pipelineSegments = computed(() => [
       v-model:query="filters.query"
       v-model:status="filters.status"
       class="mt-6"
-      :fetching="newcomersQuery.isFetching.value"
+      :filter-state="filterState"
       :status-items="optionItems(newcomerFilterStatusOptions)"
-      @apply="applyFilters"
-      @clear="clearFilters"
     />
 
     <v-card class="mt-4" variant="outlined">

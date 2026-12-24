@@ -1,6 +1,6 @@
 import type { DiscipleshipJourney } from "@mbc/api-contracts";
 import { useQuery } from "@tanstack/vue-query";
-import { computed, reactive, ref, type Ref } from "vue";
+import { computed, reactive, type Ref } from "vue";
 
 import {
   listDiscipleshipAssignments,
@@ -8,6 +8,7 @@ import {
   listDiscipleshipStages,
   listDiscipleshipTasks
 } from "@/core/api/discipleship";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   createDiscipleshipAssignmentFilterForm,
@@ -24,13 +25,25 @@ export function useDiscipleshipQueries(
   selectedJourney: Ref<DiscipleshipJourney | null>
 ) {
   const filters = reactive(createDiscipleshipJourneyFilterForm());
-  const appliedFilters = ref(snapshotDiscipleshipJourneyFilters(filters));
+  const journeyFilterState = useAdminFilters({
+    form: filters,
+    defaults: createDiscipleshipJourneyFilterForm,
+    snapshot: snapshotDiscipleshipJourneyFilters,
+    same: sameDiscipleshipJourneyFilters,
+    searchKeys: ["query"]
+  });
+  const appliedFilters = journeyFilterState.applied;
   const assignmentFilters = reactive(
     createDiscipleshipAssignmentFilterForm()
   );
-  const appliedAssignmentFilters = ref(
-    snapshotDiscipleshipAssignmentFilters(assignmentFilters)
-  );
+  const assignmentFilterState = useAdminFilters({
+    form: assignmentFilters,
+    defaults: createDiscipleshipAssignmentFilterForm,
+    snapshot: snapshotDiscipleshipAssignmentFilters,
+    same: sameDiscipleshipAssignmentFilters,
+    textKeys: ["userId"]
+  });
+  const appliedAssignmentFilters = assignmentFilterState.applied;
 
   const journeysQuery = useQuery({
     queryKey: computed(() => ["discipleship-journeys", appliedFilters.value]),
@@ -95,34 +108,13 @@ export function useDiscipleshipQueries(
     () => refreshErrorValue(stagesQuery) || refreshErrorValue(tasksQuery)
   );
 
-  function applyJourneyFilters() {
-    const snapshot = snapshotDiscipleshipJourneyFilters(filters);
-    if (sameDiscipleshipJourneyFilters(appliedFilters.value, snapshot)) {
-      return journeysQuery.refetch();
-    }
-    appliedFilters.value = snapshot;
-  }
-
-  function applyAssignmentFilters() {
-    const snapshot = snapshotDiscipleshipAssignmentFilters(assignmentFilters);
-    if (
-      sameDiscipleshipAssignmentFilters(
-        appliedAssignmentFilters.value,
-        snapshot
-      )
-    ) {
-      return assignmentsQuery.refetch();
-    }
-    appliedAssignmentFilters.value = snapshot;
-  }
-
   function refreshStructure() {
     return Promise.all([stagesQuery.refetch(), tasksQuery.refetch()]);
   }
 
   return {
-    applyAssignmentFilters,
-    applyJourneyFilters,
+    assignmentFilterState,
+    journeyFilterState,
     assignmentFilters,
     assignments,
     assignmentsInitialError,

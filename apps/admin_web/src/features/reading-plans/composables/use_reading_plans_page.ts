@@ -314,8 +314,8 @@ export function useReadingPlansPage() {
   return {
     activePanel,
     allowedPlanStatuses,
-    applyAssignmentFilters: queries.applyAssignmentFilters,
-    applyPlanFilters: queries.applyPlanFilters,
+    assignmentFilterState: queries.assignmentFilterState,
+    planFilterState: queries.planFilterState,
     assignPlan,
     assignmentErrorMessage,
     assignmentFilters: queries.assignmentFilters,

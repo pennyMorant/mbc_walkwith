@@ -12,7 +12,6 @@ import {
   emptyCourseForm,
   emptyLessonForm,
   normalizeCapacity,
-  resetCourseCatalogFilterForm,
   sameCourseLessonPayload,
   sameCourseSaveIntent
 } from "../src/features/courses/course_workspace_models";
@@ -20,7 +19,6 @@ import {
 describe("course workspace models", () => {
   test("keeps course catalog drafts separate from applied filters", () => {
     const form = createCourseCatalogFilterForm();
-    const identity = form;
     form.query = "  discipleship  ";
     form.visibility = "members";
 
@@ -30,10 +28,6 @@ describe("course workspace models", () => {
       visibility: "members"
     });
     expect(form.query).toBe("  discipleship  ");
-
-    resetCourseCatalogFilterForm(form);
-    expect(form).toBe(identity);
-    expect(form).toEqual(createCourseCatalogFilterForm());
   });
 
   test("resets course-scoped forms without retaining another course", () => {

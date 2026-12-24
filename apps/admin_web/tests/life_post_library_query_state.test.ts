@@ -3,7 +3,6 @@ import { describe, expect, test } from "bun:test";
 import {
   createLifePostLibraryFilterForm,
   lifePostLibraryFilterSnapshot,
-  resetLifePostLibraryFilterForm,
   sameLifePostLibraryFilters
 } from "../src/features/life-posts/life_post_library_models";
 
@@ -27,18 +26,6 @@ describe("life post library query state", () => {
         lifePostLibraryFilterSnapshot(form)
       )
     ).toBeTrue();
-  });
-
-  test("clears filters without replacing reactive identity", () => {
-    const form = createLifePostLibraryFilterForm();
-    const identity = form;
-    form.query = "bulletin";
-    form.status = "published";
-
-    resetLifePostLibraryFilterForm(form);
-
-    expect(form).toBe(identity);
-    expect(form).toEqual(createLifePostLibraryFilterForm());
   });
 
   test("keeps query intents page-owned and presentation transport-free", async () => {
@@ -71,8 +58,9 @@ describe("life post library query state", () => {
 
     expect(query).toContain('queryKey: ["life-posts", appliedFilters]');
     expect(query).toContain("postsQuery.data.value !== undefined");
-    expect(page).toContain('@apply="applyPostFilters"');
-    expect(page).toContain('@clear="clearPostFilters"');
+    expect(query).toContain("useAdminFilters({");
+    expect(query).toContain('searchKeys: ["query"]');
+    expect(page).toContain(':filter-state="postFilterState"');
     expect(page).toContain('@retry="refreshPosts"');
     for (const source of [card, filters]) {
       expect(source).not.toContain("@/core/api/life_posts");
@@ -80,7 +68,8 @@ describe("life post library query state", () => {
       expect(source).not.toContain("@keyup.enter");
       expect(source).not.toContain("refetch");
     }
-    expect(filters).toContain("AdminFilterToolbar");
+    expect(filters).toContain("<AdminFilterBar");
+    expect(filters).toContain("<template #search>");
     expect(filters).toContain("admin-filter-control");
     expect(filters).not.toContain("<v-form");
     expect(card).toContain("AdminResponsiveTable");
@@ -104,8 +93,6 @@ describe("life post library query state", () => {
 });
 
 const lifeLibraryKeys = [
-  "life.applyFilters",
-  "life.clearFilters",
   "life.noPosts",
   "life.refreshFailed"
 ] as const;

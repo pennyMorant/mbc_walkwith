@@ -3,12 +3,13 @@ import type {
   SermonDiscussionResponse
 } from "@mbc/api-contracts";
 import { useQuery } from "@tanstack/vue-query";
-import { computed, reactive, ref, type Ref } from "vue";
+import { computed, reactive, type Ref } from "vue";
 
 import {
   listSermonDiscussionGuides,
   listSermonDiscussionResponses
 } from "@/core/api/sermon_discussion_guides";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   createSermonDiscussionGuideFilterForm,
@@ -23,13 +24,23 @@ export function useSermonDiscussionGuideQueries(
   selectedGuide: Ref<SermonDiscussionGuide | null>
 ) {
   const filters = reactive(createSermonDiscussionGuideFilterForm());
-  const appliedFilters = ref(sermonDiscussionGuideFilterSnapshot(filters));
+  const guideFilterState = useAdminFilters({
+    form: filters,
+    defaults: createSermonDiscussionGuideFilterForm,
+    snapshot: sermonDiscussionGuideFilterSnapshot,
+    same: sameSermonDiscussionGuideFilters,
+    searchKeys: ["query"]
+  });
+  const appliedFilters = guideFilterState.applied;
   const responseFilters = reactive(
     createSermonDiscussionResponseFilterForm()
   );
-  const appliedResponseFilters = ref<SermonDiscussionResponseFilterForm>({
-    ...responseFilters
+  const responseFilterState = useAdminFilters({
+    form: responseFilters,
+    defaults: createSermonDiscussionResponseFilterForm,
+    snapshot: (form: SermonDiscussionResponseFilterForm) => ({ ...form })
   });
+  const appliedResponseFilters = responseFilterState.applied;
 
   const guidesQuery = useQuery({
     queryKey: computed(() => [
@@ -74,30 +85,14 @@ export function useSermonDiscussionGuideQueries(
     responsesQuery.data.value !== undefined ? responsesQuery.error.value : null
   );
 
-  function applyGuideFilters() {
-    const snapshot = sermonDiscussionGuideFilterSnapshot(filters);
-    if (sameSermonDiscussionGuideFilters(appliedFilters.value, snapshot)) {
-      return guidesQuery.refetch();
-    }
-    appliedFilters.value = snapshot;
-  }
-
-  function applyResponseFilters() {
-    const next = { ...responseFilters };
-    if (next.userType === appliedResponseFilters.value.userType) {
-      return responsesQuery.refetch();
-    }
-    appliedResponseFilters.value = next;
-  }
-
   return {
-    applyGuideFilters,
-    applyResponseFilters,
     filters,
+    guideFilterState,
     guides,
     guidesInitialError,
     guidesQuery,
     guidesRefreshError,
+    responseFilterState,
     responseFilters,
     responses,
     responsesInitialError,

@@ -10,7 +10,7 @@ import type {
   MinistryGroup
 } from "@mbc/api-contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref, type ComputedRef, type Ref } from "vue";
+import { computed, reactive, type ComputedRef, type Ref } from "vue";
 
 import {
   createGroupMaterial,
@@ -19,6 +19,7 @@ import {
   updateGroupMaterial,
   upsertGroupAttendance
 } from "@/core/api/group_activity";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 import {
   currentGroupDateTimeInput,
   groupAttendanceFilterSnapshot,
@@ -40,17 +41,27 @@ type GroupActivityWorkspaceInput = {
 
 export function useGroupActivityWorkspace(input: GroupActivityWorkspaceInput) {
   const queryClient = useQueryClient();
-  const materialFilters = reactive({
+  const createMaterialFilters = () => ({
     status: "" as GroupTaskStatus | "",
     materialType: "" as GroupMaterialType | ""
   });
-  const attendanceFilters = reactive({
+  const createAttendanceFilters = () => ({
     status: "" as GroupAttendanceStatus | ""
   });
-  const appliedMaterialFilters = ref(groupMaterialFilterSnapshot(materialFilters));
-  const appliedAttendanceFilters = ref(
-    groupAttendanceFilterSnapshot(attendanceFilters)
-  );
+  const materialFilters = reactive(createMaterialFilters());
+  const attendanceFilters = reactive(createAttendanceFilters());
+  const materialFilterState = useAdminFilters({
+    form: materialFilters,
+    defaults: createMaterialFilters,
+    snapshot: groupMaterialFilterSnapshot
+  });
+  const attendanceFilterState = useAdminFilters({
+    form: attendanceFilters,
+    defaults: createAttendanceFilters,
+    snapshot: groupAttendanceFilterSnapshot
+  });
+  const appliedMaterialFilters = materialFilterState.applied;
+  const appliedAttendanceFilters = attendanceFilterState.applied;
   const materialForm = reactive<GroupMaterialForm>({
     materialType: "manual",
     materialId: "",
@@ -215,15 +226,6 @@ export function useGroupActivityWorkspace(input: GroupActivityWorkspaceInput) {
     attendanceQuery.data.value !== undefined ? attendanceQuery.error.value : null
   );
 
-  function applyMaterialFilters() {
-    appliedMaterialFilters.value = groupMaterialFilterSnapshot(materialFilters);
-  }
-
-  function applyAttendanceFilters() {
-    appliedAttendanceFilters.value =
-      groupAttendanceFilterSnapshot(attendanceFilters);
-  }
-
   function createMaterial() {
     const groupId = input.selectedGroup.value?.id;
     const payload = materialCreatePayload(materialForm);
@@ -280,8 +282,8 @@ export function useGroupActivityWorkspace(input: GroupActivityWorkspaceInput) {
   }
 
   return {
-    applyAttendanceFilters,
-    applyMaterialFilters,
+    attendanceFilterState,
+    materialFilterState,
     attendance,
     attendanceFilters,
     attendanceForm,

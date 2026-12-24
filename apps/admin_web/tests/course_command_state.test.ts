@@ -34,9 +34,10 @@ describe("course command and query state", () => {
 
   test("keeps lesson and enrollment recovery independently owned", () => {
     expect(queries).toContain("appliedEnrollmentFilters");
-    expect(queries).toContain("function applyEnrollmentFilters");
+    expect(queries).toContain("enrollmentFilterState.applied");
     expect(page).toContain('@retry-lessons="lessonsQuery.refetch()"');
-    expect(page).toContain('@refresh-enrollments="applyEnrollmentFilters"');
+    expect(page).toContain('@refresh-enrollments="refreshEnrollments"');
+    expect(page).toContain(':enrollment-filter-state="enrollmentFilterState"');
     expect(page).toContain("lessonMutationErrorMessage");
     expect(page).toContain("enrollmentMutationErrorMessage");
   });

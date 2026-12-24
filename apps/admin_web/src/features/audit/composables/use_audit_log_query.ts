@@ -1,12 +1,12 @@
 import { useInfiniteQuery, type QueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref } from "vue";
+import { computed, reactive } from "vue";
 
 import { listAuditLogs } from "@/core/api/audit_logs";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   auditLogFilterSnapshot,
   createAuditLogFilterForm,
-  resetAuditLogFilterForm,
   sameAuditLogFilters,
   type AuditLogFilterSnapshot
 } from "../audit_log_workspace_models";
@@ -15,7 +15,14 @@ type AuditQueryClient = Pick<QueryClient, "invalidateQueries">;
 
 export function useAuditLogQuery(queryClient: AuditQueryClient) {
   const filters = reactive(createAuditLogFilterForm());
-  const appliedFilters = ref(auditLogFilterSnapshot(filters));
+  const filterState = useAdminFilters({
+    form: filters,
+    defaults: createAuditLogFilterForm,
+    snapshot: auditLogFilterSnapshot,
+    same: sameAuditLogFilters,
+    textKeys: ["action", "resourceType", "resourceId", "actorUserId"]
+  });
+  const appliedFilters = filterState.applied;
 
   const logsQuery = useInfiniteQuery({
     queryKey: ["audit-logs", appliedFilters],
@@ -34,19 +41,6 @@ export function useAuditLogQuery(queryClient: AuditQueryClient) {
   const logs = computed(
     () => logsQuery.data.value?.pages.flatMap((page) => page.items) ?? []
   );
-
-  function applyFilters() {
-    const snapshot = auditLogFilterSnapshot(filters);
-    if (sameAuditLogFilters(appliedFilters.value, snapshot)) {
-      return refreshList();
-    }
-    appliedFilters.value = snapshot;
-  }
-
-  function clearFilters() {
-    resetAuditLogFilterForm(filters);
-    return applyFilters();
-  }
 
   function refreshList() {
     return queryClient.invalidateQueries({
@@ -68,8 +62,7 @@ export function useAuditLogQuery(queryClient: AuditQueryClient) {
     filters,
     logsQuery,
     logs,
-    applyFilters,
-    clearFilters,
+    filterState,
     refreshList,
     loadMore
   };

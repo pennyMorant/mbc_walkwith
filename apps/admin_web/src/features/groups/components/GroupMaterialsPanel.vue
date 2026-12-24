@@ -10,7 +10,8 @@ import {
   groupTaskStatusOptions
 } from "@/core/api/group_activity";
 import { useI18n } from "@/core/i18n/i18n";
-import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import { formatGroupDateTime } from "../group_presenters";
@@ -24,6 +25,7 @@ const materialType = defineModel<GroupMaterialType | "">("materialType", {
 });
 
 defineProps<{
+  filterState: AdminFilterBarState;
   materials: GroupMaterialAssignment[];
   pending: boolean;
   errorMessage: string;
@@ -35,7 +37,6 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
-  applyFilters: [];
   retry: [];
   create: [];
   updateStatus: [material: GroupMaterialAssignment, status: GroupTaskStatus];
@@ -61,7 +62,7 @@ function updateStatus(
     :command-error-message="commandErrorMessage"
     @retry="emit('retry')"
   >
-    <AdminFilterToolbar class="mb-3" @apply="emit('applyFilters')">
+    <AdminFilterBar class="mb-3" :state="filterState">
       <v-select
         v-model="materialType"
         class="admin-filter-control"
@@ -80,12 +81,7 @@ function updateStatus(
         variant="outlined"
         hide-details
       />
-      <template #actions>
-        <v-btn type="submit" variant="tonal">
-          {{ t("common.go") }}
-        </v-btn>
-      </template>
-    </AdminFilterToolbar>
+    </AdminFilterBar>
     <AdminResponsiveTable>
       <template #desktop>
         <v-table density="compact" hover>

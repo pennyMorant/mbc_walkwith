@@ -7,6 +7,8 @@ import { computed } from "vue";
 
 import type { ServingAvailabilityFilters } from "@/core/api/serving";
 import { useI18n } from "@/core/i18n/i18n";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
@@ -23,6 +25,7 @@ const filters = defineModel<ServingAvailabilityFilters>("filters", {
   required: true
 });
 const props = defineProps<{
+  filterState: AdminFilterBarState;
   records: ServingAvailabilityRecord[];
   members: ServingMemberOption[];
   selectableMembers: ServingMemberOption[];
@@ -34,7 +37,7 @@ const props = defineProps<{
   canCreate: boolean;
   createPending: boolean;
 }>();
-const emit = defineEmits<{ create: []; refresh: []; retry: [] }>();
+const emit = defineEmits<{ create: []; retry: [] }>();
 const { locale, optionItems, t } = useI18n();
 
 const memberItems = computed(() =>
@@ -125,33 +128,27 @@ const filterMemberItems = computed(() =>
       </v-row>
 
       <v-divider v-if="canManage" class="mb-4" />
-      <v-row dense class="mb-3">
-      <v-col cols="12" md="5">
-        <v-select
+      <AdminFilterBar class="mb-3" :state="filterState">
+        <v-autocomplete
           v-model="filters.userId"
+          class="admin-filter-control"
           :items="[{ title: t('common.all'), value: '' }, ...filterMemberItems]"
           :label="t('Member')"
+          :no-data-text="t('filters.noMatches')"
           variant="outlined"
           density="compact"
           hide-details
         />
-      </v-col>
-      <v-col cols="12" md="5">
         <v-select
           v-model="filters.status"
+          class="admin-filter-control"
           :items="optionItems(['', 'available', 'unavailable', 'preferred'])"
           :label="t('Status')"
           variant="outlined"
           density="compact"
           hide-details
         />
-      </v-col>
-      <v-col cols="12" md="2">
-        <v-btn block variant="tonal" @click="emit('refresh')">
-          {{ t("common.go") }}
-        </v-btn>
-      </v-col>
-      </v-row>
+      </AdminFilterBar>
 
       <AdminResponsiveTable>
         <template #desktop>

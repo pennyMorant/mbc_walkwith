@@ -8,10 +8,7 @@ import GroupWorkspaceCard from "../components/GroupWorkspaceCard.vue";
 import { useGroupMinistryPage } from "../composables/use_group_ministry_page";
 
 const {
-  applyApplicationFilters,
-  applyAttendanceFilters,
-  applyGroupFilters,
-  applyMaterialFilters,
+  applicationFilterState,
   applicationFilters,
   applications,
   applicationsCommandErrorMessage,
@@ -21,6 +18,7 @@ const {
   attendance,
   attendanceCommandErrorMessage,
   attendanceErrorMessage,
+  attendanceFilterState,
   attendanceFilters,
   attendanceForm,
   attendanceMutationPending,
@@ -30,7 +28,7 @@ const {
   canManage,
   canRecordAttendance,
   canSave,
-  clearGroupFilters,
+  groupFilterState,
   drawer,
   editorCommandErrorMessage,
   editGroup,
@@ -41,6 +39,7 @@ const {
   groupsQuery,
   listErrorMessage,
   listRefreshErrorMessage,
+  materialFilterState,
   materialFilters,
   materialForm,
   materialMutationPending,
@@ -49,6 +48,7 @@ const {
   materialsErrorMessage,
   materialsQuery,
   materialsRefreshErrorMessage,
+  membershipFilterState,
   membershipFilters,
   membershipMutationPending,
   memberships,
@@ -99,9 +99,7 @@ const {
       v-model:visibility="filters.visibility"
       :status-items="optionItems(['', 'draft', 'active', 'paused', 'archived'])"
       :visibility-items="optionItems(['', 'public', 'members', 'group', 'private'])"
-      :fetching="groupsQuery.isFetching.value"
-      @apply="applyGroupFilters"
-      @clear="clearGroupFilters"
+      :filter-state="groupFilterState"
     />
 
     <v-row class="mt-2" dense>
@@ -121,6 +119,10 @@ const {
 
       <v-col cols="12" lg="8">
         <GroupWorkspaceCard
+          :application-filter-state="applicationFilterState"
+          :membership-filter-state="membershipFilterState"
+          :material-filter-state="materialFilterState"
+          :attendance-filter-state="attendanceFilterState"
           v-model:application-status="applicationFilters.status"
           v-model:application-query="applicationFilters.query"
           v-model:membership-status="membershipFilters.status"
@@ -159,12 +161,9 @@ const {
           :can-manage="canManage"
           :can-create-material="canCreateMaterial"
           :can-record-attendance="canRecordAttendance"
-          @apply-application-filters="applyApplicationFilters"
           @retry-applications="applicationsQuery.refetch()"
           @refresh-memberships="membershipsQuery.refetch()"
-          @apply-material-filters="applyMaterialFilters"
           @retry-materials="materialsQuery.refetch()"
-          @apply-attendance-filters="applyAttendanceFilters"
           @retry-attendance="attendanceQuery.refetch()"
           @review="reviewApplication"
           @update-membership="updateMembershipStatus"

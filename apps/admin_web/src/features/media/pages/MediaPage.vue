@@ -7,8 +7,6 @@ import MediaLibraryCard from "../components/MediaLibraryCard.vue";
 import { useMediaPageController } from "../composables/use_media_page_controller";
 
 const {
-  applyCleanupStatus,
-  applyLibraryFilters,
   assets,
   assetsQuery,
   canManage,
@@ -19,7 +17,7 @@ const {
   cleanupRetryErrorMessage,
   cleanupStatus,
   cleanupTasks,
-  clearLibraryFilters,
+  libraryFilterState,
   edit,
   editDialog,
   libraryErrorMessage,
@@ -53,13 +51,11 @@ const {
       :assets="assets"
       :can-manage="canManage"
       :pending="assetsQuery.isPending.value"
-      :fetching="assetsQuery.isFetching.value"
       :error-message="libraryErrorMessage"
       :refresh-error-message="libraryRefreshErrorMessage"
       :uploading="uploadMutation.isPending.value"
       :upload-error-message="uploadErrorMessage"
-      @apply="applyLibraryFilters"
-      @clear="clearLibraryFilters"
+      :filter-state="libraryFilterState"
       @edit="edit"
       @retry="refreshLibrary"
       @upload="upload"
@@ -75,7 +71,6 @@ const {
       :refresh-error-message="cleanupRefreshErrorMessage"
       :retry-error-message="cleanupRetryErrorMessage"
       :retrying-task-id="retryingTaskId"
-      @apply="applyCleanupStatus"
       @retry-query="refreshCleanup"
       @retry-task="retryCleanup"
     />

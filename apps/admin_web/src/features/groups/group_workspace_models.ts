@@ -66,10 +66,6 @@ export function sameGroupCatalogFilters(
   );
 }
 
-export function resetGroupCatalogFilterForm(form: GroupCatalogFilterForm) {
-  Object.assign(form, createGroupCatalogFilterForm());
-}
-
 export function groupApplicationFilterSnapshot(
   form: GroupApplicationFilterForm
 ): Readonly<GroupApplicationFilterForm> {

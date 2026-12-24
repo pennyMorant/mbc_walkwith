@@ -23,7 +23,6 @@ defineProps<{
   retryingTaskId: string | null;
 }>();
 const emit = defineEmits<{
-  apply: [];
   retryQuery: [];
   retryTask: [task: MediaCleanupTask];
 }>();
@@ -56,15 +55,6 @@ function statusColor(value: MediaCleanupStatus) {
             class="status-filter"
           />
           <v-chip variant="tonal">{{ tasks.length }}</v-chip>
-          <v-btn
-            icon="mdi-filter-check-outline"
-            size="small"
-            variant="tonal"
-            :aria-label="t('media.applyFilters')"
-            :title="t('media.applyFilters')"
-            :loading="fetching"
-            @click="emit('apply')"
-          />
           <v-btn
             icon="mdi-refresh"
             size="small"
