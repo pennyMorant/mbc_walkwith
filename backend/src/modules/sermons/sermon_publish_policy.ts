@@ -8,6 +8,8 @@ import {
 export type SermonMutationContext = {
   canPublish: boolean;
   expectedRevision: number;
+  // The admin making the change, for its audit row.
+  actorUserId: string | null;
 };
 
 export function assertSermonMutationAllowed(

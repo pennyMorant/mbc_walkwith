@@ -10,6 +10,7 @@ import { PostgresBibleVerseNoteRepository } from "../src/modules/bible-verse-not
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
 import { bibleVerseNotes } from "../src/shared/db/schema.js";
 import { PostgresSermonRepository } from "../src/modules/sermons/postgres-sermon.repository.js";
+import { testSermonAudit } from "./sermon_test_audit.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;
@@ -39,7 +40,7 @@ describeIfDatabase("Postgres integration", () => {
         updatedAt: null
       },
       reviewMarkdown: "# Initial integration review"
-    });
+    }, testSermonAudit);
 
     expect(sermon.transcript).toMatchObject({
       text: "Initial integration manuscript.",
@@ -68,7 +69,7 @@ describeIfDatabase("Postgres integration", () => {
           startSeconds: 120
         }
       ]
-    });
+    }, {}, testSermonAudit);
 
     expect(updated?.status).toBe("published");
     expect(updated?.outline.map((item) => item.title)).toEqual([
@@ -113,6 +114,7 @@ describeIfDatabase("Postgres integration", () => {
     expect(recommendations.map((row) => row.id)).toContain(sermon.id);
 
     await db.execute(sql`delete from sermons where id = ${sermon.id}`);
+    await db.execute(sql`delete from audit_logs where resource_id = ${sermon.id}`);
   });
 
   it("does not let an author update a note hidden by moderation", async () => {

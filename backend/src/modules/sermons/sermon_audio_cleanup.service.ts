@@ -4,7 +4,12 @@ import type {
 } from "@mbc/api-contracts";
 
 import { isAppError } from "../../shared/http/app-error.js";
+import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
 import type { SermonAudioStorageService } from "./sermon-audio-storage.service.js";
+import { sermonAudioCleanupRetryAudit } from "./sermon_audit.js";
 import type {
   ScheduleSermonAudioCleanupInput,
   SermonAudioCleanupRepository,
@@ -14,7 +19,8 @@ import type {
 export class SermonAudioCleanupService {
   constructor(
     private readonly repository: SermonAudioCleanupRepository,
-    private readonly storage: SermonAudioStorageService
+    private readonly storage: SermonAudioStorageService,
+    private readonly audit: AuditLogWriter
   ) {}
 
   list(query: SermonAudioCleanupListQuery) {
@@ -46,8 +52,27 @@ export class SermonAudioCleanupService {
     }
   }
 
-  async retry(id: string): Promise<SermonAudioCleanupTask | null> {
-    return this.process(id);
+  /**
+   * An admin's retry, audited. The attempt's record and its audit row
+   * commit together; the object deletion before them is idempotent, so a
+   * retry after a failed audit deletes again and records the attempt once.
+   * A finished task is not attempted again, but the retry is still audited.
+   */
+  async retry(
+    id: string,
+    actorUserId: string | null
+  ): Promise<SermonAudioCleanupTask | null> {
+    const task = await this.repository.getById(id);
+    if (!task) {
+      return null;
+    }
+    const audit = (after: SermonAudioCleanupTaskRecord) =>
+      sermonAudioCleanupRetryAudit(actorUserId, task, after);
+    if (task.status === "succeeded") {
+      await this.audit.record(audit(task));
+      return toPublicTask(task);
+    }
+    return this.attempt(task, audit);
   }
 
   private async process(id: string): Promise<SermonAudioCleanupTask | null> {
@@ -58,20 +83,25 @@ export class SermonAudioCleanupService {
     if (task.status === "succeeded") {
       return toPublicTask(task);
     }
-    try {
-      await this.storage.deleteAudio(task.storagePath);
-      const completed = await this.repository.completeAttempt(task.id, {
-        succeeded: true,
-        error: null
-      });
-      return completed ? toPublicTask(completed) : null;
-    } catch (error) {
-      const failed = await this.repository.completeAttempt(task.id, {
-        succeeded: false,
-        error: safeCleanupError(error)
-      });
-      return failed ? toPublicTask(failed) : null;
-    }
+    return this.attempt(task);
+  }
+
+  // Deletes the object, then records how that went. Only a storage failure
+  // is recorded as a failed attempt; a failure to record propagates.
+  private async attempt(
+    task: SermonAudioCleanupTaskRecord,
+    audit?: AuditLogBuilder<SermonAudioCleanupTaskRecord>
+  ): Promise<SermonAudioCleanupTask | null> {
+    const result = await this.storage.deleteAudio(task.storagePath).then(
+      () => ({ succeeded: true, error: null }),
+      (error: unknown) => ({ succeeded: false, error: safeCleanupError(error) })
+    );
+    const completed = await this.repository.completeAttempt(
+      task.id,
+      result,
+      audit
+    );
+    return completed ? toPublicTask(completed) : null;
   }
 }
 

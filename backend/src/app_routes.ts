@@ -355,7 +355,6 @@ export async function registerAppRoutes(
     dependencies.sermonService,
     dependencies.sermonAudioCleanupService,
     dependencies.notificationService,
-    dependencies.auditService,
     adminPermission
   );
 }

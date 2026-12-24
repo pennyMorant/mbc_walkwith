@@ -4,6 +4,7 @@ import { buildApp } from "../app.js";
 import { loadConfig, type AppConfig } from "../config/env.js";
 import { AdminAuthService } from "../modules/admin/auth/admin-auth.service.js";
 import { PostgresAdminAuthRepository } from "../modules/admin/auth/postgres-admin-auth.repository.js";
+import { PostgresAuditRepository } from "../modules/audit/postgres-audit.repository.js";
 import { PostgresSermonRepository } from "../modules/sermons/postgres-sermon.repository.js";
 import { SermonAudioStorageService } from "../modules/sermons/sermon-audio-storage.service.js";
 import { PostgresSermonAudioCleanupRepository } from "../modules/sermons/postgres_sermon_audio_cleanup.repository.js";
@@ -33,7 +34,8 @@ const sermonService = new SermonService(
   sermonAudioStorage,
   new SermonAudioCleanupService(
     sermonAudioCleanupRepository,
-    sermonAudioStorage
+    sermonAudioStorage,
+    new PostgresAuditRepository(db)
   )
 );
 let sermonId: string | null = null;
@@ -179,14 +181,16 @@ try {
 } finally {
   if (sermonId) {
     await db.delete(jobs).where(eq(jobs.resourceId, sermonId));
-    await db.execute(sql`delete from audit_logs where resource_id = ${sermonId}`);
     const sermon = await sermonService.getById(sermonId);
     if (sermon) {
       await sermonService.delete(sermonId, {
         canPublish: true,
-        expectedRevision: sermon.revision
+        expectedRevision: sermon.revision,
+        actorUserId: null
       });
     }
+    // After the delete, which writes its own audit row.
+    await db.execute(sql`delete from audit_logs where resource_id = ${sermonId}`);
     await db
       .delete(sermonAudioCleanupTasks)
       .where(eq(sermonAudioCleanupTasks.sermonId, sermonId));

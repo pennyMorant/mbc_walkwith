@@ -11,6 +11,7 @@ import type {
 import { publicSermonSchema } from "@mbc/api-contracts";
 
 import { isAppError } from "../../shared/http/app-error.js";
+import type { AuditLogInput } from "../audit/audit.repository.js";
 import {
   publishedSermonAssetLocked,
   sermonStateChanged,
@@ -24,9 +25,25 @@ import type { SermonMutationContext } from "./sermon_publish_policy.js";
 import type { SermonRepository } from "./sermon.repository.js";
 import type { SermonAudioStorageService } from "./sermon-audio-storage.service.js";
 import type { SermonAudioCleanupService } from "./sermon_audio_cleanup.service.js";
+import {
+  sermonChangeAudit,
+  sermonDeleteAudit,
+  sermonDraftAudit,
+  sermonPublishAudit,
+  sermonStatusAction,
+  sermonUpdateAudit,
+  type SermonStatusChange
+} from "./sermon_audit.js";
 
 export type { SermonMutationContext } from "./sermon_publish_policy.js";
 
+/**
+ * Sermon changes are audited here, in the change's transaction: the
+ * repository records the row this service builds (sermon_audit.ts), so a
+ * failed audit undoes the change and the request can be retried with the
+ * same revision. Object storage and notifications stay outside the
+ * transaction.
+ */
 export class SermonService {
   constructor(
     private readonly repository: SermonRepository,
@@ -83,14 +100,49 @@ export class SermonService {
     return sermon?.status === "published" ? toPublicSermon(sermon) : null;
   }
 
-  createDraft(input: CreateLocalSermonDraftRequest) {
-    return this.repository.createDraft(input);
+  createDraft(
+    input: CreateLocalSermonDraftRequest,
+    actorUserId: string | null
+  ) {
+    return this.repository.createDraft(input, (sermon) =>
+      sermonDraftAudit(actorUserId, sermon)
+    );
   }
 
-  async update(
+  // An edit that publishes is audited as sermon.publish.
+  update(
     id: string,
     input: UpdateSermonRequest,
     context: SermonMutationContext
+  ) {
+    return this.change(id, input, context, (before, after) =>
+      sermonUpdateAudit(context.actorUserId, before, after)
+    );
+  }
+
+  changeStatus(
+    id: string,
+    status: SermonStatusChange,
+    context: SermonMutationContext
+  ) {
+    return this.change(id, { status }, context, (before, after) =>
+      sermonChangeAudit(
+        sermonStatusAction(status),
+        context.actorUserId,
+        before,
+        after
+      )
+    );
+  }
+
+  // Applies input to the sermon at the context's revision. The repository
+  // applies it only while the sermon still has that revision, so existing
+  // is the audit row's before.
+  private async change(
+    id: string,
+    input: UpdateSermonRequest,
+    context: SermonMutationContext,
+    audit: (before: Sermon, after: Sermon) => AuditLogInput
   ) {
     const existing = await this.repository.getById(id);
     if (!existing) {
@@ -98,9 +150,12 @@ export class SermonService {
     }
     assertExpectedRevision(existing, context.expectedRevision);
     validateSermonMutation(existing, input, context);
-    const updated = await this.repository.update(id, input, {
-      expectedRevision: context.expectedRevision
-    });
+    const updated = await this.repository.update(
+      id,
+      input,
+      { expectedRevision: context.expectedRevision },
+      (after) => audit(existing, after)
+    );
     if (updated) {
       return updated;
     }
@@ -112,19 +167,18 @@ export class SermonService {
     throw sermonStateChanged(id);
   }
 
-  async publish(
-    id: string,
-    context: SermonMutationContext
-  ) {
-    return this.update(id, { status: "published" }, context);
+  publish(id: string, context: SermonMutationContext) {
+    return this.change(id, { status: "published" }, context, (before, after) =>
+      sermonPublishAudit(context.actorUserId, before, after)
+    );
   }
 
-  async importLocalPackage(
+  importLocalPackage(
     id: string,
     input: LocalSermonPackageRequest,
     context: SermonMutationContext
   ) {
-    return this.update(
+    return this.change(
       id,
       {
         ...(input.title ? { title: input.title } : {}),
@@ -148,7 +202,14 @@ export class SermonService {
         processingMetadata: input.processingMetadata,
         ...(input.submitForReview ? { status: "needs_review" as const } : {})
       },
-      context
+      context,
+      (before, after) =>
+        sermonChangeAudit(
+          "sermon.import_local_package",
+          context.actorUserId,
+          before,
+          after
+        )
     );
   }
 
@@ -187,19 +248,41 @@ export class SermonService {
       await this.audioStorageService.deleteAudio(stored.storagePath);
       throw error;
     }
-    const updated = await this.repository.attachAudio(id, stored, {
-      expectedRevision: context.expectedRevision,
-      audioCleanupCandidateStoragePath: stored.storagePath,
-      ...(existingAudio?.storagePath &&
-      existingAudio.storagePath !== stored.storagePath
-        ? {
-            audioCleanup: {
-              storagePath: existingAudio.storagePath,
-              reason: "audio_replaced" as const
-            }
-          }
-        : {})
-    });
+    // When the binding or its audit fails, the transaction kept the new
+    // object's unbound_upload candidate, and cleaning it up now deletes the
+    // object. A binding that committed discarded the candidate, so its
+    // object is never cleaned up here.
+    const updated = await this.repository
+      .attachAudio(
+        id,
+        stored,
+        {
+          expectedRevision: context.expectedRevision,
+          audioCleanupCandidateStoragePath: stored.storagePath,
+          ...(existingAudio?.storagePath &&
+          existingAudio.storagePath !== stored.storagePath
+            ? {
+                audioCleanup: {
+                  storagePath: existingAudio.storagePath,
+                  reason: "audio_replaced" as const
+                }
+              }
+            : {})
+        },
+        (after) =>
+          sermonChangeAudit(
+            "sermon.upload_audio",
+            context.actorUserId,
+            existing,
+            after
+          )
+      )
+      .catch(async (error: unknown) => {
+        await this.audioCleanupService.processBestEffortByStoragePath(
+          stored.storagePath
+        );
+        throw error;
+      });
     if (!updated) {
       await this.audioCleanupService.processBestEffortByStoragePath(
         stored.storagePath
@@ -234,17 +317,27 @@ export class SermonService {
       throw publishedSermonAssetLocked(id, "audio");
     }
     const existingAudio = await this.repository.getAudioRecord(id);
-    const updated = await this.repository.removeAudio(id, {
-      expectedRevision: context.expectedRevision,
-      ...(existingAudio?.storagePath
-        ? {
-            audioCleanup: {
-              storagePath: existingAudio.storagePath,
-              reason: "audio_removed" as const
+    const updated = await this.repository.removeAudio(
+      id,
+      {
+        expectedRevision: context.expectedRevision,
+        ...(existingAudio?.storagePath
+          ? {
+              audioCleanup: {
+                storagePath: existingAudio.storagePath,
+                reason: "audio_removed" as const
+              }
             }
-          }
-        : {})
-    });
+          : {})
+      },
+      (after) =>
+        sermonChangeAudit(
+          "sermon.remove_audio",
+          context.actorUserId,
+          existing,
+          after
+        )
+    );
     if (!updated) {
       if (await this.repository.getById(id)) {
         throw sermonStateChanged(id);
@@ -281,11 +374,10 @@ export class SermonService {
     }
   }
 
-  archive(
-    id: string,
-    context: SermonMutationContext
-  ) {
-    return this.update(id, { status: "archived" }, context);
+  archive(id: string, context: SermonMutationContext) {
+    return this.change(id, { status: "archived" }, context, (before, after) =>
+      sermonChangeAudit("sermon.archive", context.actorUserId, before, after)
+    );
   }
 
   async delete(
@@ -299,17 +391,21 @@ export class SermonService {
     assertExpectedRevision(existing, context.expectedRevision);
     assertSermonMutationAllowed(existing, existing.status, context);
     const existingAudio = await this.repository.getAudioRecord(id);
-    const deleted = await this.repository.delete(id, {
-      expectedRevision: context.expectedRevision,
-      ...(existingAudio?.storagePath
-        ? {
-            audioCleanup: {
-              storagePath: existingAudio.storagePath,
-              reason: "sermon_deleted" as const
+    const deleted = await this.repository.delete(
+      id,
+      {
+        expectedRevision: context.expectedRevision,
+        ...(existingAudio?.storagePath
+          ? {
+              audioCleanup: {
+                storagePath: existingAudio.storagePath,
+                reason: "sermon_deleted" as const
+              }
             }
-          }
-        : {})
-    });
+          : {})
+      },
+      (sermon) => sermonDeleteAudit(context.actorUserId, sermon)
+    );
     if (!deleted && (await this.repository.getById(id))) {
       throw sermonStateChanged(id);
     }

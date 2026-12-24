@@ -7,7 +7,6 @@ import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
-import type { AuditService } from "../../audit/audit.service.js";
 import {
   mediaMissing,
   sermonAudioCleanupNotFound,
@@ -32,7 +31,6 @@ export async function registerAdminSermonAudioRoutes(
   app: FastifyInstance,
   service: SermonService,
   audioCleanupService: SermonAudioCleanupService,
-  auditService: AuditService,
   permissionPreHandler: PermissionPreHandler
 ) {
   app.get(
@@ -52,22 +50,13 @@ export async function registerAdminSermonAudioRoutes(
     { preHandler: permissionPreHandler("sermons:update") },
     async (request) => {
       const params = parseRequest(cleanupParamsSchema, request.params);
-      const before = await audioCleanupService.getById(params.cleanupTaskId);
-      if (!before) {
-        throw sermonAudioCleanupNotFound(params.cleanupTaskId);
-      }
-      const task = await audioCleanupService.retry(params.cleanupTaskId);
+      const task = await audioCleanupService.retry(
+        params.cleanupTaskId,
+        request.adminUser?.id ?? null
+      );
       if (!task) {
         throw sermonAudioCleanupNotFound(params.cleanupTaskId);
       }
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "sermon.audio_cleanup.retry",
-        resourceType: "sermon_audio_cleanup_task",
-        resourceId: task.id,
-        beforeJson: publicCleanupTask(before),
-        afterJson: task
-      });
       return ok(task);
     }
   );
@@ -116,15 +105,6 @@ export async function registerAdminSermonAudioRoutes(
       if (!sermon) {
         throw sermonNotFound(params.sermonId);
       }
-
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "sermon.upload_audio",
-        resourceType: "sermon",
-        resourceId: sermon.id,
-        beforeJson: before,
-        afterJson: sermon
-      });
       return ok(sermon);
     }
   );
@@ -162,14 +142,6 @@ export async function registerAdminSermonAudioRoutes(
       if (!sermon) {
         throw sermonNotFound(params.sermonId);
       }
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "sermon.remove_audio",
-        resourceType: "sermon",
-        resourceId: sermon.id,
-        beforeJson: before,
-        afterJson: sermon
-      });
       return ok(sermon);
     }
   );
@@ -182,13 +154,6 @@ const sermonParamsSchema = z.object({
 const cleanupParamsSchema = z.object({
   cleanupTaskId: z.string().uuid()
 });
-
-function publicCleanupTask(
-  task: NonNullable<Awaited<ReturnType<SermonAudioCleanupService["getById"]>>>
-) {
-  const { storagePath: _storagePath, ...publicTask } = task;
-  return publicTask;
-}
 
 function headerValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;

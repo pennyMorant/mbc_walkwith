@@ -5,6 +5,14 @@ import type {
 import { randomUUID } from "node:crypto";
 
 import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
+import type {
   ScheduleSermonAudioCleanupInput,
   SermonAudioCleanupRepository,
   SermonAudioCleanupTaskRecord
@@ -14,6 +22,17 @@ export class InMemorySermonAudioCleanupRepository
   implements SermonAudioCleanupRepository
 {
   private readonly tasks = new Map<string, SermonAudioCleanupTaskRecord>();
+
+  constructor(private readonly audit: AuditLogWriter) {}
+
+  /**
+   * Remembers a sermon's cleanup tasks and returns the rollback that puts
+   * them back, for a sermon change that schedules or discards them in its
+   * transaction.
+   */
+  rememberTasks(sermonId: string): () => void {
+    return rememberEntries(this.tasks, (task) => task.sermonId === sermonId);
+  }
 
   async schedule(
     input: ScheduleSermonAudioCleanupInput
@@ -70,7 +89,30 @@ export class InMemorySermonAudioCleanupRepository
     }
   }
 
+  // With audit, like the Postgres transaction: the row is written only once
+  // the attempt was recorded, and a failed audit undoes the record.
   async completeAttempt(
+    id: string,
+    result: { succeeded: boolean; error: string | null },
+    audit?: AuditLogBuilder<SermonAudioCleanupTaskRecord>
+  ): Promise<SermonAudioCleanupTaskRecord | null> {
+    if (!audit) {
+      return this.completeAttemptNow(id, result);
+    }
+    return withDeferredAudit(
+      this.audit,
+      async (writer) => {
+        const completed = await this.completeAttemptNow(id, result);
+        if (completed) {
+          await writer.record(audit(completed));
+        }
+        return completed;
+      },
+      rememberEntries(this.tasks, (_, key) => key === id)
+    );
+  }
+
+  private async completeAttemptNow(
     id: string,
     result: { succeeded: boolean; error: string | null }
   ): Promise<SermonAudioCleanupTaskRecord | null> {

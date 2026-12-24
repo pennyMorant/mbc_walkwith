@@ -4,6 +4,8 @@ import type {
   SermonAudioCleanupTask
 } from "@mbc/api-contracts";
 
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+
 export type SermonAudioCleanupTaskRecord = SermonAudioCleanupTask & {
   storagePath: string;
 };
@@ -24,8 +26,12 @@ export interface SermonAudioCleanupRepository {
     storagePath: string
   ): Promise<SermonAudioCleanupTaskRecord | null>;
   discardByStoragePath(storagePath: string): Promise<void>;
+  // An admin's retry passes audit: its row is recorded in the transaction
+  // that records the attempt. The best-effort cleanup after a sermon change
+  // is not audited.
   completeAttempt(
     id: string,
-    result: { succeeded: boolean; error: string | null }
+    result: { succeeded: boolean; error: string | null },
+    audit?: AuditLogBuilder<SermonAudioCleanupTaskRecord>
   ): Promise<SermonAudioCleanupTaskRecord | null>;
 }

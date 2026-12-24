@@ -8,7 +8,6 @@ import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
-import type { AuditService } from "../../audit/audit.service.js";
 import type { NotificationService } from "../../notifications/notification.service.js";
 import {
   publishPermissionDenied,
@@ -18,6 +17,10 @@ import type {
   SermonMutationContext,
   SermonService
 } from "../../sermons/sermon.service.js";
+import {
+  publishesSermon,
+  type SermonStatusChange
+} from "../../sermons/sermon_audit.js";
 import { roleHasPermission } from "../auth/admin-rbac.js";
 
 type AdminPreHandler = (
@@ -31,7 +34,6 @@ export async function registerAdminSermonWorkflowRoutes(
   app: FastifyInstance,
   service: SermonService,
   notificationService: NotificationService,
-  auditService: AuditService,
   permissionPreHandler: PermissionPreHandler
 ) {
   app.post(
@@ -53,23 +55,12 @@ export async function registerAdminSermonWorkflowRoutes(
       if (!sermon) {
         throw sermonNotFound(params.sermonId);
       }
-      const notificationAudit = await notifySermonPublished(
+      await notifySermonPublished(
         app,
         notificationService,
         before.status,
         sermon
       );
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "sermon.publish",
-        resourceType: "sermon",
-        resourceId: sermon.id,
-        beforeJson: before,
-        afterJson: {
-          sermon,
-          notification: notificationAudit
-        }
-      });
       return ok(sermon);
     }
   );
@@ -77,19 +68,19 @@ export async function registerAdminSermonWorkflowRoutes(
   app.post(
     "/v1/admin/sermons/:sermonId/submit-review",
     { preHandler: permissionPreHandler("sermons:update") },
-    async (request) => updateStatus(request, service, auditService, "needs_review")
+    async (request) => updateStatus(request, service, "needs_review")
   );
 
   app.post(
     "/v1/admin/sermons/:sermonId/return-draft",
     { preHandler: permissionPreHandler("sermons:update") },
-    async (request) => updateStatus(request, service, auditService, "draft")
+    async (request) => updateStatus(request, service, "draft")
   );
 
   app.post(
     "/v1/admin/sermons/:sermonId/mark-failed",
     { preHandler: permissionPreHandler("sermons:update") },
-    async (request) => updateStatus(request, service, auditService, "failed")
+    async (request) => updateStatus(request, service, "failed")
   );
 
   app.post(
@@ -109,14 +100,6 @@ export async function registerAdminSermonWorkflowRoutes(
       if (!sermon) {
         throw sermonNotFound(params.sermonId);
       }
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "sermon.archive",
-        resourceType: "sermon",
-        resourceId: sermon.id,
-        beforeJson: before,
-        afterJson: sermon
-      });
       return ok(sermon);
     }
   );
@@ -138,13 +121,6 @@ export async function registerAdminSermonWorkflowRoutes(
       if (!deleted) {
         throw sermonNotFound(params.sermonId);
       }
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "sermon.delete",
-        resourceType: "sermon",
-        resourceId: params.sermonId,
-        beforeJson: before
-      });
       return ok({ deleted: true });
     }
   );
@@ -157,8 +133,7 @@ const sermonParamsSchema = z.object({
 async function updateStatus(
   request: FastifyRequest,
   service: SermonService,
-  auditService: AuditService,
-  status: "needs_review" | "draft" | "failed"
+  status: SermonStatusChange
 ) {
   const params = parseRequest(sermonParamsSchema, request.params);
   const before = await service.getById(params.sermonId);
@@ -166,33 +141,15 @@ async function updateStatus(
     throw sermonNotFound(params.sermonId);
   }
   assertCanChangePublishedSermon(request, before);
-  const sermon = await service.update(
+  const sermon = await service.changeStatus(
     params.sermonId,
-    { status },
+    status,
     sermonMutationContext(request)
   );
   if (!sermon) {
     throw sermonNotFound(params.sermonId);
   }
-  await auditService.record({
-    actorUserId: request.adminUser?.id ?? null,
-    action: `sermon.${statusAction(status)}`,
-    resourceType: "sermon",
-    resourceId: sermon.id,
-    beforeJson: before,
-    afterJson: sermon
-  });
   return ok(sermon);
-}
-
-function statusAction(status: "needs_review" | "draft" | "failed") {
-  if (status === "needs_review") {
-    return "submit_review";
-  }
-  if (status === "draft") {
-    return "return_draft";
-  }
-  return "mark_failed";
 }
 
 export function assertCanChangePublishedSermon(
@@ -216,18 +173,26 @@ export function sermonMutationContext(
     expectedRevision: parseRequest(
       sermonRevisionHeaderSchema,
       Array.isArray(revisionHeader) ? revisionHeader[0] : revisionHeader
-    )
+    ),
+    actorUserId: request.adminUser?.id ?? null
   };
 }
 
+/**
+ * Sends the sermon published push once the change that published the
+ * sermon, and its audit row, committed: a change rolled back by a failed
+ * audit sends nothing. A send that fails is logged and does not undo the
+ * publish; device sends that fail are retried from their delivery task, and
+ * the delivery dedupe key keeps a repeated publish from sending twice.
+ */
 export async function notifySermonPublished(
   app: FastifyInstance,
   notificationService: NotificationService,
-  beforeStatus: string,
+  beforeStatus: Sermon["status"],
   sermon: Sermon
 ) {
-  if (beforeStatus === "published" || sermon.status !== "published") {
-    return { requested: false };
+  if (!publishesSermon(beforeStatus, sermon)) {
+    return;
   }
   try {
     const result = await notificationService.sendSermonPublished(sermon);
@@ -241,11 +206,6 @@ export async function notifySermonPublished(
       },
       "sermon published push processed"
     );
-    return {
-      requested: true,
-      status: result.failed > 0 ? "retrying" : "sent",
-      result
-    };
   } catch (error) {
     app.log.warn(
       {
@@ -254,13 +214,5 @@ export async function notifySermonPublished(
       },
       "sermon publish push failed"
     );
-    return {
-      requested: true,
-      status: "failed",
-      error:
-        error instanceof Error
-          ? { message: error.message }
-          : { message: "Notification delivery failed." }
-    };
   }
 }

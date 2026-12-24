@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemorySermonRepository } from "../src/modules/sermons/in-memory-sermon.repository.js";
+import { testSermonAudit } from "./sermon_test_audit.js";
 
 describe("InMemorySermonRepository", () => {
   it("creates local sermon drafts", async () => {
-    const repository = new InMemorySermonRepository();
+    const repository = sermonRepository();
     const sermon = await repository.createDraft({
       title: "Local Draft Sermon",
       sourceLocale: "en",
@@ -19,7 +21,7 @@ describe("InMemorySermonRepository", () => {
         updatedAt: null
       },
       reviewMarkdown: "# Initial review"
-    });
+    }, testSermonAudit);
 
     expect(sermon.status).toBe("draft");
     expect(sermon.title).toBe("Local Draft Sermon");
@@ -33,7 +35,7 @@ describe("InMemorySermonRepository", () => {
   });
 
   it("filters public sermon list by Scripture book", async () => {
-    const repository = new InMemorySermonRepository();
+    const repository = sermonRepository();
     const result = await repository.list({ limit: 20, bookId: "rom" });
 
     expect(result.sermons.map((sermon) => sermon.id)).toContain(
@@ -42,7 +44,7 @@ describe("InMemorySermonRepository", () => {
   });
 
   it("filters public sermon list by date range", async () => {
-    const repository = new InMemorySermonRepository();
+    const repository = sermonRepository();
     const mayResult = await repository.list({
       limit: 20,
       from: "2026-05-01T00:00:00.000Z",
@@ -63,13 +65,13 @@ describe("InMemorySermonRepository", () => {
   });
 
   it("searches sermon transcript and structured Scripture text", async () => {
-    const repository = new InMemorySermonRepository();
+    const repository = sermonRepository();
     const sermon = await repository.createDraft({
       title: "Discovery Coverage",
       sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
-    });
+    }, testSermonAudit);
     await repository.update(sermon.id, {
       status: "published",
       transcript: {
@@ -85,7 +87,7 @@ describe("InMemorySermonRepository", () => {
           startSeconds: 30
         }
       ]
-    });
+    }, {}, testSermonAudit);
 
     const transcriptResult = await repository.list({
       limit: 20,
@@ -103,7 +105,7 @@ describe("InMemorySermonRepository", () => {
   });
 
   it("filters sermons by topic and exposes published discovery facets", async () => {
-    const repository = new InMemorySermonRepository();
+    const repository = sermonRepository();
     const draft = await repository.createDraft({
       title: "Private Topic Draft",
       sourceLocale: "en",
@@ -111,7 +113,7 @@ describe("InMemorySermonRepository", () => {
       sermonDate: "2026-07-12",
       series: "Draft Series",
       topics: ["Private Topic"]
-    });
+    }, testSermonAudit);
 
     const result = await repository.list({
       limit: 20,
@@ -135,7 +137,7 @@ describe("InMemorySermonRepository", () => {
   });
 
   it("recommends published sermons by verse and chapter references", async () => {
-    const repository = new InMemorySermonRepository();
+    const repository = sermonRepository();
 
     const exact = await repository.recommendations({
       bookId: "rom",
@@ -161,13 +163,13 @@ describe("InMemorySermonRepository", () => {
   });
 
   it("updates structured sermon resources", async () => {
-    const repository = new InMemorySermonRepository();
+    const repository = sermonRepository();
     const sermon = await repository.createDraft({
       title: "Structured Sermon",
       sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-05-10"
-    });
+    }, testSermonAudit);
 
     const updated = await repository.update(sermon.id, {
       outline: [
@@ -205,7 +207,7 @@ describe("InMemorySermonRepository", () => {
         pipeline: "local-sermon-studio",
         transcriptionProvider: "local-whisper"
       }
-    });
+    }, {}, testSermonAudit);
 
     expect(updated?.outline.map((item) => item.title)).toEqual([
       "Opening",
@@ -221,25 +223,29 @@ describe("InMemorySermonRepository", () => {
   });
 
   it("archives and deletes sermon records", async () => {
-    const repository = new InMemorySermonRepository();
+    const repository = sermonRepository();
     const archived = await repository.update("sermon-romans-hope", {
       status: "archived"
-    });
+    }, {}, testSermonAudit);
     expect(archived?.status).toBe("archived");
 
-    const deleted = await repository.delete("sermon-romans-hope");
+    const deleted = await repository.delete(
+      "sermon-romans-hope",
+      {},
+      testSermonAudit
+    );
     expect(deleted).toBe(true);
     expect(await repository.getById("sermon-romans-hope")).toBeNull();
   });
 
   it("increments revisions and rejects stale aggregate writes", async () => {
-    const repository = new InMemorySermonRepository();
+    const repository = sermonRepository();
     const sermon = await repository.createDraft({
       title: "Stable Revision",
       sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
-    });
+    }, testSermonAudit);
     const updated = await repository.update(sermon.id, {
       references: [
         {
@@ -257,7 +263,7 @@ describe("InMemorySermonRepository", () => {
       ],
       topics: ["Faith", "Hope"],
       processingMetadata: { pipeline: "local", provider: "whisper" }
-    });
+    }, {}, testSermonAudit);
     expect(updated).not.toBeNull();
 
     expect(updated?.revision).toBe(sermon.revision + 1);
@@ -265,9 +271,14 @@ describe("InMemorySermonRepository", () => {
     const stale = await repository.update(
       sermon.id,
       { title: "Stale overwrite" },
-      { expectedRevision: sermon.revision }
+      { expectedRevision: sermon.revision },
+      testSermonAudit
     );
     expect(stale).toBeNull();
     expect((await repository.getById(sermon.id))?.title).toBe("Stable Revision");
   });
 });
+
+function sermonRepository() {
+  return new InMemorySermonRepository(new InMemoryAuditRepository());
+}

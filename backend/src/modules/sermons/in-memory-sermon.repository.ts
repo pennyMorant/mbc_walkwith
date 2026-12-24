@@ -8,6 +8,14 @@ import type {
 import { randomUUID } from "node:crypto";
 
 import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
+import type {
   SermonAudioInput,
   SermonAudioRecord,
   SermonListResult,
@@ -15,9 +23,26 @@ import type {
   SermonSummary,
   SermonUpdateOptions
 } from "./sermon.repository.js";
-import type { SermonAudioCleanupRepository } from "./sermon_audio_cleanup.repository.js";
+import { InMemorySermonAudioCleanupRepository } from "./in_memory_sermon_audio_cleanup.repository.js";
 import { emptyAudio, seedSermons } from "./in_memory_sermon_seed.js";
 import { recommendationScore } from "./sermon_recommendation_ranker.js";
+
+/**
+ * The in-memory sermon and audio cleanup repositories, sharing one task
+ * store: a sermon change whose audit fails puts back the cleanup tasks it
+ * scheduled or discarded, as its Postgres transaction does.
+ */
+export function inMemorySermonRepositories(audit: AuditLogWriter) {
+  const sermonAudioCleanupRepository =
+    new InMemorySermonAudioCleanupRepository(audit);
+  return {
+    sermonRepository: new InMemorySermonRepository(
+      audit,
+      sermonAudioCleanupRepository
+    ),
+    sermonAudioCleanupRepository
+  };
+}
 
 export class InMemorySermonRepository implements SermonRepository {
   private sermons = new Map<string, Sermon>(
@@ -26,7 +51,8 @@ export class InMemorySermonRepository implements SermonRepository {
   private audioRecords = new Map<string, SermonAudioRecord>();
 
   constructor(
-    private readonly audioCleanupRepository?: SermonAudioCleanupRepository
+    private readonly audit: AuditLogWriter,
+    private readonly audioCleanupRepository?: InMemorySermonAudioCleanupRepository
   ) {}
 
   async list(query: SermonListQuery): Promise<SermonListResult> {
@@ -115,7 +141,10 @@ export class InMemorySermonRepository implements SermonRepository {
     return this.sermons.get(id) ?? null;
   }
 
-  async createDraft(input: CreateLocalSermonDraftRequest): Promise<Sermon> {
+  async createDraft(
+    input: CreateLocalSermonDraftRequest,
+    audit: AuditLogBuilder<Sermon>
+  ): Promise<Sermon> {
     const now = new Date().toISOString();
     const id = `sermon_${randomUUID()}`;
     const sermon: Sermon = {
@@ -144,7 +173,10 @@ export class InMemorySermonRepository implements SermonRepository {
       createdAt: now,
       updatedAt: now
     };
-    this.sermons.set(id, sermon);
+    await this.audited(id, audit, async () => {
+      this.sermons.set(id, sermon);
+      return sermon;
+    });
     return sermon;
   }
 
@@ -183,7 +215,76 @@ export class InMemorySermonRepository implements SermonRepository {
   async update(
     id: string,
     input: UpdateSermonRequest,
-    options: SermonUpdateOptions = {}
+    options: SermonUpdateOptions,
+    audit: AuditLogBuilder<Sermon>
+  ): Promise<Sermon | null> {
+    return this.audited(id, audit, () => this.updateNow(id, input, options));
+  }
+
+  async attachAudio(
+    id: string,
+    input: SermonAudioInput,
+    options: SermonUpdateOptions,
+    audit: AuditLogBuilder<Sermon>
+  ): Promise<Sermon | null> {
+    return this.audited(id, audit, () =>
+      this.attachAudioNow(id, input, options)
+    );
+  }
+
+  async removeAudio(
+    id: string,
+    options: SermonUpdateOptions,
+    audit: AuditLogBuilder<Sermon>
+  ): Promise<Sermon | null> {
+    return this.audited(id, audit, () => this.removeAudioNow(id, options));
+  }
+
+  async getAudioRecord(id: string): Promise<SermonAudioRecord | null> {
+    return this.audioRecords.get(id) ?? null;
+  }
+
+  async delete(
+    id: string,
+    options: SermonUpdateOptions,
+    audit: AuditLogBuilder<Sermon>
+  ): Promise<boolean> {
+    return (
+      (await this.audited(id, audit, () => this.deleteNow(id, options))) !==
+      null
+    );
+  }
+
+  // Like the Postgres transaction: the change's audit row is written only
+  // once the change succeeded, and a failed change or audit puts back the
+  // sermon, its audio record and its audio cleanup tasks.
+  private audited(
+    sermonId: string,
+    audit: AuditLogBuilder<Sermon>,
+    change: () => Promise<Sermon | null>
+  ): Promise<Sermon | null> {
+    const rollbacks = [
+      rememberEntries(this.sermons, (_, id) => id === sermonId),
+      rememberEntries(this.audioRecords, (_, id) => id === sermonId),
+      this.audioCleanupRepository?.rememberTasks(sermonId)
+    ];
+    return withDeferredAudit(
+      this.audit,
+      async (writer) => {
+        const sermon = await change();
+        if (sermon) {
+          await writer.record(audit(sermon));
+        }
+        return sermon;
+      },
+      () => rollbacks.forEach((rollback) => rollback?.())
+    );
+  }
+
+  private async updateNow(
+    id: string,
+    input: UpdateSermonRequest,
+    options: SermonUpdateOptions
   ): Promise<Sermon | null> {
     const existing = this.sermons.get(id);
     if (!existing) {
@@ -232,10 +333,10 @@ export class InMemorySermonRepository implements SermonRepository {
     return updated;
   }
 
-  async attachAudio(
+  private async attachAudioNow(
     id: string,
     input: SermonAudioInput,
-    options: SermonUpdateOptions = {}
+    options: SermonUpdateOptions
   ): Promise<Sermon | null> {
     const existing = this.sermons.get(id);
     if (!existing || !matchesRevision(existing, options)) {
@@ -269,9 +370,9 @@ export class InMemorySermonRepository implements SermonRepository {
     return updated;
   }
 
-  async removeAudio(
+  private async removeAudioNow(
     id: string,
-    options: SermonUpdateOptions = {}
+    options: SermonUpdateOptions
   ): Promise<Sermon | null> {
     const existing = this.sermons.get(id);
     if (!existing || !matchesRevision(existing, options)) {
@@ -289,21 +390,19 @@ export class InMemorySermonRepository implements SermonRepository {
     return updated;
   }
 
-  async getAudioRecord(id: string): Promise<SermonAudioRecord | null> {
-    return this.audioRecords.get(id) ?? null;
-  }
-
-  async delete(
+  // Returns the sermon it deleted.
+  private async deleteNow(
     id: string,
-    options: SermonUpdateOptions = {}
-  ): Promise<boolean> {
+    options: SermonUpdateOptions
+  ): Promise<Sermon | null> {
     const existing = this.sermons.get(id);
     if (!existing || !matchesRevision(existing, options)) {
-      return false;
+      return null;
     }
     await this.scheduleAudioCleanup(id, options);
     this.audioRecords.delete(id);
-    return this.sermons.delete(id);
+    this.sermons.delete(id);
+    return existing;
   }
 
   private async scheduleAudioCleanup(

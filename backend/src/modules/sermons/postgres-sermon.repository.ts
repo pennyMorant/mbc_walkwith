@@ -16,6 +16,8 @@ import {
   sermonTranscripts,
   sermons
 } from "../../shared/db/schema.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
   SermonAudioInput,
   SermonAudioRecord,
@@ -80,7 +82,10 @@ export class PostgresSermonRepository implements SermonRepository {
     return row ? this.loadChildren(row) : null;
   }
 
-  async createDraft(input: CreateLocalSermonDraftRequest): Promise<Sermon> {
+  async createDraft(
+    input: CreateLocalSermonDraftRequest,
+    audit: AuditLogBuilder<Sermon>
+  ): Promise<Sermon> {
     return this.db.transaction(async (transaction) => {
       const now = new Date();
       const [row] = await transaction
@@ -106,7 +111,8 @@ export class PostgresSermonRepository implements SermonRepository {
         throw new Error("Failed to create sermon draft.");
       }
       await replaceSermonChildren(transaction, row.id, input, now);
-      return this.loadChildren(row, transaction);
+      const sermon = await this.loadChildren(row, transaction);
+      return audited(transaction, audit, sermon);
     });
   }
 
@@ -135,7 +141,8 @@ export class PostgresSermonRepository implements SermonRepository {
   async update(
     id: string,
     input: UpdateSermonRequest,
-    options: SermonUpdateOptions = {}
+    options: SermonUpdateOptions,
+    audit: AuditLogBuilder<Sermon>
   ): Promise<Sermon | null> {
     return this.withLockedSermon(id, options, async (transaction, existing) => {
       const now = new Date();
@@ -174,14 +181,16 @@ export class PostgresSermonRepository implements SermonRepository {
       }
 
       await replaceSermonChildren(transaction, id, input, now);
-      return this.loadChildren(row, transaction);
+      const sermon = await this.loadChildren(row, transaction);
+      return audited(transaction, audit, sermon);
     });
   }
 
   async attachAudio(
     id: string,
     input: SermonAudioInput,
-    options: SermonUpdateOptions = {}
+    options: SermonUpdateOptions,
+    audit: AuditLogBuilder<Sermon>
   ): Promise<Sermon | null> {
     return this.withLockedSermon(id, options, async (transaction) => {
       const [row] = await transaction
@@ -211,13 +220,16 @@ export class PostgresSermonRepository implements SermonRepository {
           options.audioCleanupCandidateStoragePath
         );
       }
-      return row ? this.loadChildren(row, transaction) : null;
+      return row
+        ? audited(transaction, audit, await this.loadChildren(row, transaction))
+        : null;
     });
   }
 
   async removeAudio(
     id: string,
-    options: SermonUpdateOptions = {}
+    options: SermonUpdateOptions,
+    audit: AuditLogBuilder<Sermon>
   ): Promise<Sermon | null> {
     return this.withLockedSermon(id, options, async (transaction) => {
       const [row] = await transaction
@@ -241,7 +253,9 @@ export class PostgresSermonRepository implements SermonRepository {
           ...options.audioCleanup
         });
       }
-      return row ? this.loadChildren(row, transaction) : null;
+      return row
+        ? audited(transaction, audit, await this.loadChildren(row, transaction))
+        : null;
     });
   }
 
@@ -267,12 +281,15 @@ export class PostgresSermonRepository implements SermonRepository {
 
   async delete(
     id: string,
-    options: SermonUpdateOptions = {}
+    options: SermonUpdateOptions,
+    audit: AuditLogBuilder<Sermon>
   ): Promise<boolean> {
     const deleted = await this.withLockedSermon(
       id,
       options,
-      async (transaction) => {
+      async (transaction, existing) => {
+        // The sermon as it is deleted, under the lock, for its audit row.
+        const sermon = await this.loadChildren(existing, transaction);
         if (options.audioCleanup) {
           await scheduleSermonAudioCleanup(transaction, {
             sermonId: id,
@@ -283,7 +300,11 @@ export class PostgresSermonRepository implements SermonRepository {
           .delete(sermons)
           .where(eq(sermons.id, id))
           .returning({ id: sermons.id });
-        return rows.length > 0;
+        if (rows.length === 0) {
+          return false;
+        }
+        await audited(transaction, audit, sermon);
+        return true;
       }
     );
     return deleted ?? false;
@@ -412,6 +433,16 @@ function sermonSummaryFromRow(row: SermonRow): SermonSummary {
 
 type SermonRow = typeof sermons.$inferSelect;
 type AppTransaction = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
+
+// Records the change's audit row in its transaction and returns the result.
+async function audited(
+  transaction: AppTransaction,
+  audit: AuditLogBuilder<Sermon>,
+  sermon: Sermon
+) {
+  await new PostgresAuditRepository(transaction).record(audit(sermon));
+  return sermon;
+}
 type SermonReadDatabase = Pick<AppDb, "select">;
 
 function dateFromInput(value: string | undefined, fallback: string | Date): Date {

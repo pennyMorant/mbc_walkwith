@@ -10,7 +10,6 @@ import { z } from "zod";
 
 import { listMeta, ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
-import type { AuditService } from "../../audit/audit.service.js";
 import { roleHasPermission } from "../auth/admin-rbac.js";
 import type { NotificationService } from "../../notifications/notification.service.js";
 import {
@@ -34,26 +33,28 @@ type AdminPreHandler = (
 
 type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 
+/**
+ * Sermon changes are audited by SermonService and SermonAudioCleanupService
+ * in their transactions, not here. The publish notification is sent here
+ * once the change and its audit row committed.
+ */
 export async function registerAdminSermonRoutes(
   app: FastifyInstance,
   service: SermonService,
   audioCleanupService: SermonAudioCleanupService,
   notificationService: NotificationService,
-  auditService: AuditService,
   permissionPreHandler: PermissionPreHandler
 ) {
   await registerAdminSermonAudioRoutes(
     app,
     service,
     audioCleanupService,
-    auditService,
     permissionPreHandler
   );
   await registerAdminSermonWorkflowRoutes(
     app,
     service,
     notificationService,
-    auditService,
     permissionPreHandler
   );
 
@@ -94,14 +95,10 @@ export async function registerAdminSermonRoutes(
         createLocalSermonDraftRequestSchema,
         request.body
       );
-      const sermon = await service.createDraft(body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "sermon.create_local_draft",
-        resourceType: "sermon",
-        resourceId: sermon.id,
-        afterJson: sermon
-      });
+      const sermon = await service.createDraft(
+        body,
+        request.adminUser?.id ?? null
+      );
       return ok(sermon);
     }
   );
@@ -134,25 +131,12 @@ export async function registerAdminSermonRoutes(
       if (!sermon) {
         throw sermonNotFound(params.sermonId);
       }
-      const notificationAudit = await notifySermonPublished(
+      await notifySermonPublished(
         app,
         notificationService,
         before.status,
         sermon
       );
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action:
-          before.status !== "published" && sermon.status === "published"
-            ? "sermon.publish"
-            : "sermon.update",
-        resourceType: "sermon",
-        resourceId: sermon.id,
-        beforeJson: before,
-        afterJson: notificationAudit.requested
-          ? { sermon, notification: notificationAudit }
-          : sermon
-      });
       return ok(sermon);
     }
   );
@@ -179,16 +163,7 @@ export async function registerAdminSermonRoutes(
       if (!sermon) {
         throw sermonNotFound(params.sermonId);
       }
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "sermon.import_local_package",
-        resourceType: "sermon",
-        resourceId: sermon.id,
-        beforeJson: before,
-        afterJson: sermon
-      });
       return ok(sermon);
     }
   );
-
 }

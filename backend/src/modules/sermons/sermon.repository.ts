@@ -9,6 +9,8 @@ import type {
   UpdateSermonRequest
 } from "@mbc/api-contracts";
 
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+
 export type SermonListResult = {
   sermons: Sermon[];
   nextCursor: string | null;
@@ -49,21 +51,35 @@ export interface SermonRepository {
   recommendations(query: SermonRecommendationQuery): Promise<Sermon[]>;
   discoveryFacets(): Promise<SermonDiscoveryFacets>;
   getById(id: string): Promise<Sermon | null>;
-  createDraft(input: CreateLocalSermonDraftRequest): Promise<Sermon>;
+  // Each change records the row audit builds from its result in the
+  // change's transaction: the change and its audit commit or roll back
+  // together.
+  createDraft(
+    input: CreateLocalSermonDraftRequest,
+    audit: AuditLogBuilder<Sermon>
+  ): Promise<Sermon>;
   update(
     id: string,
     input: UpdateSermonRequest,
-    options?: SermonUpdateOptions
+    options: SermonUpdateOptions,
+    audit: AuditLogBuilder<Sermon>
   ): Promise<Sermon | null>;
   attachAudio(
     id: string,
     input: SermonAudioInput,
-    options?: SermonUpdateOptions
+    options: SermonUpdateOptions,
+    audit: AuditLogBuilder<Sermon>
   ): Promise<Sermon | null>;
   removeAudio(
     id: string,
-    options?: SermonUpdateOptions
+    options: SermonUpdateOptions,
+    audit: AuditLogBuilder<Sermon>
   ): Promise<Sermon | null>;
   getAudioRecord(id: string): Promise<SermonAudioRecord | null>;
-  delete(id: string, options?: SermonUpdateOptions): Promise<boolean>;
+  // audit gets the sermon as it was deleted.
+  delete(
+    id: string,
+    options: SermonUpdateOptions,
+    audit: AuditLogBuilder<Sermon>
+  ): Promise<boolean>;
 }

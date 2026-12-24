@@ -98,8 +98,7 @@ import { InMemoryReadingPlanRepository } from "./modules/reading-plans/in-memory
 import { PostgresReadingPlanRepository } from "./modules/reading-plans/postgres-reading-plan.repository.js";
 import { ReadingPlanService } from "./modules/reading-plans/reading-plan.service.js";
 import { RepositoryReadingPlanUserDirectory } from "./modules/reading-plans/reading_plan_user_directory.js";
-import { InMemorySermonRepository } from "./modules/sermons/in-memory-sermon.repository.js";
-import { InMemorySermonAudioCleanupRepository } from "./modules/sermons/in_memory_sermon_audio_cleanup.repository.js";
+import { inMemorySermonRepositories } from "./modules/sermons/in-memory-sermon.repository.js";
 import { InMemorySermonProgressRepository } from "./modules/sermons/in_memory_sermon_progress.repository.js";
 import { PostgresSermonRepository } from "./modules/sermons/postgres-sermon.repository.js";
 import { PostgresSermonAudioCleanupRepository } from "./modules/sermons/postgres_sermon_audio_cleanup.repository.js";
@@ -176,16 +175,23 @@ export async function buildApp(
           app.log.warn({ err: error }, "rate limit bucket cleanup failed")
       })
     : new InMemoryRateLimitStore();
-  const sermonAudioCleanupRepository = db
-    ? new PostgresSermonAudioCleanupRepository(db)
-    : new InMemorySermonAudioCleanupRepository();
-  const sermonRepository = db
-    ? new PostgresSermonRepository(db)
-    : new InMemorySermonRepository(sermonAudioCleanupRepository);
+  const auditRepository = db
+    ? new PostgresAuditRepository(db)
+    : new InMemoryAuditRepository();
+  const auditService = new AuditService(auditRepository);
+  const { sermonRepository, sermonAudioCleanupRepository } = db
+    ? {
+        sermonRepository: new PostgresSermonRepository(db),
+        sermonAudioCleanupRepository: new PostgresSermonAudioCleanupRepository(
+          db
+        )
+      }
+    : inMemorySermonRepositories(auditRepository);
   const sermonAudioStorageService = SermonAudioStorageService.fromConfig(config);
   const sermonAudioCleanupService = new SermonAudioCleanupService(
     sermonAudioCleanupRepository,
-    sermonAudioStorageService
+    sermonAudioStorageService,
+    auditRepository
   );
   const sermonService = new SermonService(
     sermonRepository,
@@ -210,10 +216,6 @@ export async function buildApp(
     accountLimit: config.adminAuthRateLimitPerAccount ?? 10,
     store: rateLimitStore
   });
-  const auditRepository = db
-    ? new PostgresAuditRepository(db)
-    : new InMemoryAuditRepository();
-  const auditService = new AuditService(auditRepository);
   const aiService = new AiService(createAiProvider(config), {
     auditEnabled: config.aiAuditEnabled,
     maxOutputTokens: config.aiMaxOutputTokens

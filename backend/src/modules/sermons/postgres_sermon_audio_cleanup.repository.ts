@@ -6,6 +6,8 @@ import { desc, eq, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
 import { sermonAudioCleanupTasks } from "../../shared/db/schema.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
   ScheduleSermonAudioCleanupInput,
   SermonAudioCleanupRepository,
@@ -77,21 +79,31 @@ export class PostgresSermonAudioCleanupRepository
 
   async completeAttempt(
     id: string,
-    result: { succeeded: boolean; error: string | null }
+    result: { succeeded: boolean; error: string | null },
+    audit?: AuditLogBuilder<SermonAudioCleanupTaskRecord>
   ): Promise<SermonAudioCleanupTaskRecord | null> {
-    const now = new Date();
-    const [row] = await this.db
-      .update(sermonAudioCleanupTasks)
-      .set({
-        status: result.succeeded ? "succeeded" : "failed",
-        attempts: sql`${sermonAudioCleanupTasks.attempts} + 1`,
-        lastError: result.error,
-        completedAt: result.succeeded ? now : null,
-        updatedAt: now
-      })
-      .where(eq(sermonAudioCleanupTasks.id, id))
-      .returning();
-    return row ? toRecord(row) : null;
+    return this.db.transaction(async (transaction) => {
+      const now = new Date();
+      const [row] = await transaction
+        .update(sermonAudioCleanupTasks)
+        .set({
+          status: result.succeeded ? "succeeded" : "failed",
+          attempts: sql`${sermonAudioCleanupTasks.attempts} + 1`,
+          lastError: result.error,
+          completedAt: result.succeeded ? now : null,
+          updatedAt: now
+        })
+        .where(eq(sermonAudioCleanupTasks.id, id))
+        .returning();
+      if (!row) {
+        return null;
+      }
+      const completed = toRecord(row);
+      if (audit) {
+        await new PostgresAuditRepository(transaction).record(audit(completed));
+      }
+      return completed;
+    });
   }
 }
 
