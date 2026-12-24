@@ -289,6 +289,42 @@ void main() {
     ]);
   });
 
+  test('an entry whose file is gone streams and is reported once when the '
+      'index cannot be saved', () async {
+    final sermon = _sermon('gone');
+    final manager = managerWith(writeAudio);
+    final actions = SermonOfflineAudioActions(
+      cache: manager,
+      errorReporter: reporter,
+    );
+    await manager.download(sermon);
+    File(manager.stateFor(sermon.id).filePath!).deleteSync();
+    blockIndexSaves();
+
+    for (var play = 0; play < 3; play += 1) {
+      expect(
+        await manager.resolveLocalFile(sermon.id, expectedUrl: sermon.audioUrl),
+        isNull,
+      );
+    }
+
+    expect(
+      manager.stateFor(sermon.id, expectedUrl: sermon.audioUrl).status,
+      SermonAudioDownloadStatus.notDownloaded,
+    );
+    expect(reporter.recentReports.map((report) => report.context), [
+      'dropping missing sermon audio',
+    ]);
+
+    // Once the device has room again, downloading it works.
+    Directory('${tempDir.path}/sermon_audio/index.json.tmp').deleteSync();
+    expect(
+      await actions.download(sermon),
+      SermonOfflineDownloadResult.downloaded,
+    );
+    expect(reporter.recentReports, hasLength(1));
+  });
+
   test('a cache folder a download cannot create again is reported', () async {
     final sermon = _sermon('no-folder');
     final manager = managerWith(writeAudio);

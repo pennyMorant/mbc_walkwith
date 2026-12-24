@@ -25,7 +25,8 @@ class SermonAudioCacheManager {
     required AppErrorReporter errorReporter,
     Dio? dio,
     SermonAudioDownloader? downloader,
-  }) : _store = SermonAudioCacheStore(
+  }) : _errorReporter = errorReporter,
+       _store = SermonAudioCacheStore(
          rootDirectory: rootDirectory,
          errorReporter: errorReporter,
        ) {
@@ -38,6 +39,7 @@ class SermonAudioCacheManager {
     );
   }
 
+  final AppErrorReporter _errorReporter;
   final SermonAudioCacheStore _store;
   late final SermonAudioDownloads _downloads;
   final _changesController = StreamController<String>.broadcast();
@@ -74,6 +76,9 @@ class SermonAudioCacheManager {
     yield* _statsController.stream;
   }
 
+  /// [sermonId]'s offline audio, or null when it streams. An entry whose
+  /// file is gone is dropped; when the index cannot be saved then, that is
+  /// reported and the sermon still streams.
   Future<File?> resolveLocalFile(String sermonId, {String? expectedUrl}) async {
     await ensureInitialized();
     if (_downloads.isCancelling(sermonId)) return null;
@@ -83,13 +88,24 @@ class SermonAudioCacheManager {
     if (await file.exists() && await file.length() > 0) {
       return file;
     }
-    await _store.inOrder(() async {
-      // Unless a download installed the sermon again meanwhile.
-      if (identical(_store.matchingEntry(sermonId), entry)) {
-        _store.remove(sermonId);
-        await _store.persist();
-      }
-    });
+    try {
+      await _store.inOrder(() async {
+        // Unless a download installed the sermon again meanwhile.
+        if (identical(_store.matchingEntry(sermonId), entry)) {
+          _store.remove(sermonId);
+          await _store.persist();
+        }
+      });
+    } catch (error, stack) {
+      // The device storage failed (a full disk). The entry is already gone
+      // from memory, so playback and downloads go ahead; the index on disk
+      // drops it at its next load or save, since its file is gone.
+      _errorReporter.report(
+        error,
+        stack,
+        context: 'dropping missing sermon audio',
+      );
+    }
     _emitChange(sermonId);
     _emitStats();
     return null;
