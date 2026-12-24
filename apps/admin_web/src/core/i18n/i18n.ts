@@ -4004,6 +4004,27 @@ Object.assign(messages["zh-Hant"], {
     "目前篩選下沒有支付服務事件。"
 });
 
+// The payer Stripe Checkout reported, beside the donor of record.
+Object.assign(messages.en, {
+  "Payer (Stripe)": "Payer (Stripe)",
+  "Payer email (Stripe)": "Payer email (Stripe)"
+});
+
+Object.assign(messages["zh-Hans"], {
+  "Payer (Stripe)": "付款人（Stripe）",
+  "Payer email (Stripe)": "付款人邮箱（Stripe）"
+});
+
+Object.assign(messages.es, {
+  "Payer (Stripe)": "Pagador (Stripe)",
+  "Payer email (Stripe)": "Correo del pagador (Stripe)"
+});
+
+Object.assign(messages["zh-Hant"], {
+  "Payer (Stripe)": "付款人（Stripe）",
+  "Payer email (Stripe)": "付款人郵箱（Stripe）"
+});
+
 const currentLocale = ref<AppLocale>(readLocale());
 
 Object.assign(messages.en, {

@@ -63,6 +63,18 @@ const { t } = useI18n();
           </template>
         </v-list-item>
         <v-list-item
+          :title="t('Payer (Stripe)')"
+          :subtitle="transaction.billingName || t('common.notSet')"
+        />
+        <v-list-item
+          :title="t('Payer email (Stripe)')"
+          :subtitle="transaction.billingEmail || t('common.notSet')"
+        >
+          <template v-if="transaction.billingEmail" #append>
+            <AdminCopyButton :value="transaction.billingEmail" />
+          </template>
+        </v-list-item>
+        <v-list-item
           :title="t('Fund')"
           :subtitle="fundName(transaction.fundId)"
         />
