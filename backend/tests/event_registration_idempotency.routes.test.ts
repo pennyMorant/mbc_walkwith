@@ -38,7 +38,7 @@ describe("event registration idempotency routes", () => {
       title: "Repeat Registration Event",
       registrationCapacity: 10,
       registrationMaxPartySize: 3,
-      registrationDeadline: "2030-07-01T00:00:00.000Z"
+      registrationDeadline: new Date(Date.now() + 30 * 86_400_000).toISOString()
     });
 
     const first = await register(app, published.id, member.accessToken, 2);
