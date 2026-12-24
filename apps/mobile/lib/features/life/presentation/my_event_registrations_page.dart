@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/app_routes.dart';
+import '../../../core/identity/current_member.dart';
 import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/life_error_view.dart';
+import '../../../shared/widgets/life_member_sign_in_card.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../data/life_repository.dart';
 import '../domain/life_post.dart';
@@ -26,11 +30,28 @@ class MyEventRegistrationsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    final appBar = SecondaryAppBar(title: l10n.myEventRegistrationsTitle);
+    // A guest has no registrations to load and is asked to sign in. A
+    // restoring session is neither guest nor member, so nothing loads until
+    // it settles; a failed restore shows the list's error, whose retry
+    // restores the session again.
+    final member = ref.watch(currentMemberProvider);
+    if (member.hasValue && member.value == null) {
+      return Scaffold(
+        appBar: appBar,
+        body: LifeMemberSignInCard(
+          onSignIn: () => context.goNamed(AppRouteNames.mine),
+        ),
+      );
+    }
+    if (!member.hasValue && !member.hasError) {
+      return Scaffold(appBar: appBar, body: const LifeLoadingView());
+    }
     final postsAsync = ref
         .watch(lifePostListProvider(_myRegistrationRequest))
         .memberStateFor(ref.watch(localAccountKeyProvider));
     return Scaffold(
-      appBar: SecondaryAppBar(title: l10n.myEventRegistrationsTitle),
+      appBar: appBar,
       body: postsAsync.when(
         loading: () => const LifeLoadingView(),
         error: (error, stackTrace) => LifeErrorView(
