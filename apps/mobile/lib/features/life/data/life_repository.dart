@@ -55,12 +55,16 @@ final lifePostListProvider = FutureProvider.autoDispose
       );
     });
 
+/// The Sunday hero: this week's bulletin with the member's own read state.
 final latestLifeBulletinProvider = FutureProvider.autoDispose
-    .family<LifePost?, LifePostListRequest>((ref, request) async {
+    .family<MemberScoped<LifePost?>, LifePostListRequest>((ref, request) {
       ref.refreshOnContentLocaleChange();
       final repository = ref.watch(lifeRepositoryProvider);
-      final session = await ref.watch(currentMemberProvider.future);
-      return repository.getLatestBulletin(session: session, request: request);
+      return loadForCurrentMember(
+        ref,
+        (session) =>
+            repository.getLatestBulletin(session: session, request: request),
+      );
     });
 
 final lifePostByIdProvider = FutureProvider.autoDispose

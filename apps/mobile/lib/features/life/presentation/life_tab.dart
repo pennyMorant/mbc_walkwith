@@ -58,8 +58,10 @@ class _LifeTabState extends ConsumerState<LifeTab> {
     final l10n = AppLocalizations.of(context)!;
     final weekRequest = _weekRequest;
     final monthRequest = _monthRequest;
-    // The member's own posts (read and registration state): nothing of a
-    // previous member's while they load again for another one.
+    // The member's own posts and bulletin (read and registration state):
+    // kept through a refresh that fails, nothing of a previous member's
+    // while they load again for another one. The week list leaves out the
+    // bulletin the hero shows, so both read the same state.
     final account = ref.watch(localAccountKeyProvider);
     final weekPostsAsync = ref
         .watch(lifePostListProvider(weekRequest))
@@ -67,7 +69,9 @@ class _LifeTabState extends ConsumerState<LifeTab> {
     final monthPostsAsync = ref
         .watch(lifePostListProvider(monthRequest))
         .memberStateFor(account);
-    final heroPostAsync = ref.watch(latestLifeBulletinProvider(weekRequest));
+    final heroPostAsync = ref
+        .watch(latestLifeBulletinProvider(weekRequest))
+        .memberStateFor(account);
     // Only chooses guest or member content; nothing here sends it. A
     // restoring session is neither guest nor member.
     final member = ref.watch(currentMemberProvider);

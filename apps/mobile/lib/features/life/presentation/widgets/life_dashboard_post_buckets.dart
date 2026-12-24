@@ -9,9 +9,10 @@ import 'life_post_read_state.dart';
 /// Life feed posts split into the dashboard tab lists and hub categories, with
 /// the Sunday hero post left out, plus the unread badge counts for each.
 ///
-/// The feeds are the member's posts as `memberStateFor` shows them: a value
-/// only while it is this member's, so read state never counts a previous
-/// member's posts.
+/// The feeds and the hero are as `memberStateFor` shows them: a value only
+/// while it is this member's, kept through a refresh that fails. Read state
+/// never counts a previous member's posts, and the bulletin is left out of
+/// the lists exactly when the hero card shows it.
 class LifeDashboardPostBuckets {
   const LifeDashboardPostBuckets({
     required this.weekCardPostsAsync,

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +28,10 @@ import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_t
 import 'package:mbc_walkwith/features/prayer/data/prayer_repository.dart';
 import 'package:mbc_walkwith/features/serving/data/serving_repository.dart';
 import 'package:mbc_walkwith/features/serving/domain/serving_assignment.dart';
+import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
+import 'package:mbc_walkwith/features/life/domain/life_post_list_request.dart';
+import 'package:mbc_walkwith/features/life/presentation/widgets/life_sunday_hero_state_view.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'life_test_fakes.dart';
 import 'member_session_test_support.dart';
@@ -209,6 +213,54 @@ void main() {
     expect(groups.loads, 2);
     expect(find.text('Friday Fellowship'), findsOneWidget);
     expect(find.text('My groups (1)'), findsOneWidget);
+    expect(
+      find.text('This section could not be loaded. Please try again.'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('this week\'s bulletin shows once when the hero cannot load '
+      'again', (tester) async {
+    final life = _OfflineAfterFirstBulletin();
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      lifeTestApp(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          memberSessionOverride(lifeTestMember),
+          appSettingsProvider.overrideWith((ref) async => AppSettings.defaults),
+          lifeRepositoryProvider.overrideWithValue(life),
+          groupRepositoryProvider.overrideWithValue(FakeGroupRepository()),
+          courseRepositoryProvider.overrideWithValue(FakeCourseRepository()),
+          servingRepositoryProvider.overrideWithValue(FakeServingRepository()),
+          careRepositoryProvider.overrideWithValue(FakeCareRepository()),
+          prayerRepositoryProvider.overrideWithValue(FakePrayerRepository()),
+          externalUserIdProvider.overrideWith((ref) async => 'ext-test'),
+        ],
+        home: const LifeTab(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(_bulletin.title), findsOneWidget);
+
+    // AppRefreshIndicator's guarded refresh, as a pull runs it.
+    await tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+        .onRefresh();
+    await tester.pumpAndSettle();
+
+    expect(life.bulletinLoads, 2);
+    // The hero keeps this week's bulletin, so the week list still leaves
+    // it out: it shows once, never in neither place.
+    expect(find.text(_bulletin.title), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(LifeSundayHeroStateView),
+        matching: find.text(_bulletin.title),
+      ),
+      findsOneWidget,
+    );
     expect(
       find.text('This section could not be loaded. Please try again.'),
       findsNothing,
@@ -437,5 +489,36 @@ class _OfflineAfterFirstGroups extends FakeGroupRepository {
       throw memberSwitchOffline;
     }
     return [_group(GroupMembershipStatus.active)];
+  }
+}
+
+final _bulletin = LifePost(
+  id: 'bulletin-1',
+  type: LifePostType.weeklyBulletin,
+  title: 'This week at church',
+  body: '',
+  meta: '',
+  iconName: 'church',
+  startsAt: DateTime.now(),
+  isRead: true,
+);
+
+/// This week's posts, the bulletin among them; the bulletin request answers
+/// once, then the network is gone.
+class _OfflineAfterFirstBulletin extends FakeLifeRepository {
+  _OfflineAfterFirstBulletin() : super(posts: [_bulletin]);
+
+  var bulletinLoads = 0;
+
+  @override
+  Future<LifePost?> getLatestBulletin({
+    MemberSession? session,
+    required LifePostListRequest request,
+  }) async {
+    bulletinLoads += 1;
+    if (bulletinLoads > 1) {
+      throw memberSwitchOffline;
+    }
+    return _bulletin;
   }
 }

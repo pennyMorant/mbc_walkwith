@@ -73,10 +73,10 @@ Rules:
   (`memberParticipationProvider(memberId)`); each list is known on its own,
   and a list with no value of that member's yet (loading, failed) is
   unknown ("—"), never another member's data or "none"/zero.
-- Member-scoped lists load as `MemberScoped` values tagged with the account
-  (`core/identity/member_scoped_value.dart`); screens read `memberStateFor`,
-  never `.value`. Only a value tagged with the settled current account
-  shows: a failed refresh keeps the member's (or guest's) own list, and a
+- Member-scoped lists and the hero load as `MemberScoped` values tagged with
+  the account (`core/identity/member_scoped_value.dart`); screens read
+  `memberStateFor`, never `.value`. Only a value tagged with the settled
+  account shows: a failed refresh keeps the member's (or guest's) own, and a
   previous member's never shows after an account switch.
 - Registration state comes from `registrationSummary`.
 - UI should treat `myRegistrationStatus` as the source of truth.
@@ -211,8 +211,8 @@ Rules:
   equivalent. The backend selects the highest-priority current-week bulletin;
   the App must not infer it from a truncated general feed or show an older week.
   When the backend cannot be reached the cached bulletin for that week stands
-  in; with none cached the request fails, so the hero shows an error and a
-  retry rather than "nothing published".
+  in; with none cached the hero shows an error and a retry (not "nothing
+  published") unless it already shows a bulletin, which it then keeps.
 - Public life content may be cached; member-only or group-only content must respect visibility rules before use.
   The cache stores status and visibility as contract wire names and reads them
   strictly: a damaged row throws instead of becoming a public post. Offline
