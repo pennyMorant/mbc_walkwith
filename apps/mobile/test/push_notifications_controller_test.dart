@@ -14,7 +14,6 @@ import 'package:mbc_walkwith/features/notifications/application/notification_inb
 import 'package:mbc_walkwith/features/notifications/application/notification_permission_controller.dart';
 import 'package:mbc_walkwith/features/notifications/application/push_notifications_controller.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
-import 'package:mbc_walkwith/features/notifications/domain/push_notification_inbox_item.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_service.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_types.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_repository.dart';
@@ -146,7 +145,7 @@ void main() {
 
     // Pushes still reach the device after the revoke and before the guest
     // registration lands; neither is kept for anyone.
-    final keptInBetween = <PushNotificationInboxItem?>[];
+    final keptInBetween = <RecordedPushNotification?>[];
     pushRepository.onRevoke = () async => keptInBetween.add(
       await inbox.recordRemoteMessage(_push('after-revoke')),
     );

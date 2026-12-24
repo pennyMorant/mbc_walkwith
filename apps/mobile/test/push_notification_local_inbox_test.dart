@@ -144,6 +144,30 @@ void main() {
     expect(_ids(repository.listItems(accountKey: 'guest')), ['guest-push']);
   });
 
+  test('marks a push read once its notification shown while the App was '
+      'open is tapped, and announces it', () async {
+    SharedPreferences.setMockInitialValues({});
+    final repository = PushNotificationInboxRepository(
+      preferences: await SharedPreferences.getInstance(),
+    );
+    addTearDown(repository.dispose);
+    await repository.saveRegistrationOwner('guest');
+    await repository.recordRemoteMessage(_push('guest-push', to: 'guest'));
+    final recorded = <RecordedPushNotification>[];
+    final subscription = repository.recorded.listen(recorded.add);
+    addTearDown(subscription.cancel);
+
+    await repository.markOpened('guest-push', accountKey: 'guest');
+    // A push no longer kept, for example dropped with its account.
+    await repository.markOpened('gone-push', accountKey: 'member:member-1');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(repository.listItems(accountKey: 'guest').single.isRead, isTrue);
+    expect(recorded.single.accountKey, 'guest');
+    expect(recorded.single.item.id, 'guest-push');
+    expect(recorded.single.item.isRead, isTrue);
+  });
+
   test('retains only the given accounts', () async {
     SharedPreferences.setMockInitialValues({});
     final repository = PushNotificationInboxRepository(

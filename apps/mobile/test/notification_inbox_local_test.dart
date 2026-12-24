@@ -2,18 +2,23 @@ import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/core/platform/local_notifications.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/notifications/application/notification_inbox_provider.dart';
+import 'package:mbc_walkwith/features/notifications/application/notification_opener.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_banner_payload.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
 import 'package:mbc_walkwith/features/notifications/domain/push_notification_inbox_item.dart';
 import 'package:mbc_walkwith/features/notifications/domain/notification_type.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'local_notifications_test_support.dart';
 import 'member_session_test_support.dart';
 
 void main() {
@@ -201,6 +206,39 @@ void main() {
     );
   });
 
+  test('a tap on a guest push shown while the App was open clears its '
+      'unread count', () async {
+    final plugin = FakeLocalNotificationsPlugin();
+    final container = await _container(
+      session: () => null,
+      overrides: [
+        localNotificationsProvider.overrideWithValue(
+          LocalNotifications(plugin: plugin),
+        ),
+      ],
+    );
+    final inbox = container.read(pushNotificationInboxRepositoryProvider);
+    await inbox.saveRegistrationOwner('guest');
+    container.listen(notificationInboxProvider, (_, _) {});
+    final kept = await inbox.recordRemoteMessage(
+      _push('guest-push', to: 'guest'),
+    );
+    await _waitFor(() => _state(container).unreadCount == 1);
+    final routes = <String>[];
+    await container.read(notificationOpenerProvider).start(routes.add);
+
+    plugin.tap(
+      PushBannerPayload(
+        route: '/life/posts/post-1',
+        kept: (accountKey: kept!.accountKey, itemId: kept.item.id),
+      ).encode(),
+    );
+    await _waitFor(() => _state(container).unreadCount == 0);
+
+    expect(_state(container).items.single.isRead, isTrue);
+    expect(routes, ['/life/posts/post-1']);
+  });
+
   test('shows no account until the member session resolves', () async {
     final session = Completer<MemberSession?>();
     final container = await _container(session: () => session.future);
@@ -227,6 +265,7 @@ Future<ProviderContainer> _container({
   required FutureOr<MemberSession?> Function() session,
   PushNotificationRepository? remote,
   bool controlled = false,
+  List<Override> overrides = const [],
 }) async {
   SharedPreferences.setMockInitialValues({});
   final preferences = await SharedPreferences.getInstance();
@@ -242,6 +281,7 @@ Future<ProviderContainer> _container({
       pushNotificationRepositoryProvider.overrideWithValue(
         remote ?? _CountingPushNotificationRepository(),
       ),
+      ...overrides,
     ],
   );
 }

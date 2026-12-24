@@ -50,7 +50,8 @@ class PushNotificationInboxRepository {
   final SharedPreferences _preferences;
   final _recorded = StreamController<RecordedPushNotification>.broadcast();
 
-  /// Emits each push once it is saved.
+  /// Emits each push once it is saved, and again once [markOpened] marks it
+  /// read.
   Stream<RecordedPushNotification> get recorded => _recorded.stream;
 
   /// The account the backend last confirmed this device's push registration
@@ -80,8 +81,9 @@ class PushNotificationInboxRepository {
   /// A push is opened when its notification is tapped, which can be long
   /// after it arrived: a member's push left in the system tray may be opened
   /// after sign-out or an account switch. It is not kept then, nor while no
-  /// owner is confirmed, nor when it names no account.
-  Future<PushNotificationInboxItem?> recordRemoteMessage(
+  /// owner is confirmed, nor when it names no account. Returns the push as
+  /// kept, or null.
+  Future<RecordedPushNotification?> recordRemoteMessage(
     RemoteMessage message, {
     bool markRead = false,
   }) async {
@@ -106,10 +108,25 @@ class PushNotificationInboxRepository {
         (accountKey: accountKey, item: kept),
       ...entries.where((entry) => entry.accountKey != accountKey),
     ]);
+    final recorded = (accountKey: accountKey, item: item);
     if (!_recorded.isClosed) {
-      _recorded.add((accountKey: accountKey, item: item));
+      _recorded.add(recorded);
     }
-    return item;
+    return recorded;
+  }
+
+  /// Marks the push kept as [itemId] for [accountKey] read once its
+  /// notification shown while the App was open is tapped, as a push opened
+  /// from the system tray is kept read, and emits it on [recorded] so the
+  /// inbox shows it read. A push no longer kept changes nothing.
+  Future<void> markOpened(String itemId, {required String accountKey}) async {
+    await markRead(itemId, accountKey: accountKey);
+    final opened = listItems(accountKey: accountKey)
+        .where((item) => item.id == itemId)
+        .firstOrNull;
+    if (opened != null && !_recorded.isClosed) {
+      _recorded.add((accountKey: accountKey, item: opened));
+    }
   }
 
   Future<void> markRead(String itemId, {required String accountKey}) async {

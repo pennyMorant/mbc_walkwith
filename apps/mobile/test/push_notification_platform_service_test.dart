@@ -1,13 +1,18 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/firebase/firebase_app_initializer.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_banner_payload.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_service.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_platform_types.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'local_notifications_test_support.dart';
 
 void main() {
   /// Starts the service on a cold start opened from [_openedPush], sent to
@@ -82,6 +87,45 @@ void main() {
     },
   );
 
+  test('a push that arrives while the App is open is kept unread and its '
+      'banner names the item it was kept as', () async {
+    SharedPreferences.setMockInitialValues({
+      'push_notification_registration_owner': 'guest',
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final inbox = PushNotificationInboxRepository(preferences: preferences);
+    addTearDown(inbox.dispose);
+    final foreground = StreamController<RemoteMessage>();
+    addTearDown(foreground.close);
+    final plugin = FakeLocalNotificationsPlugin();
+    final service = FirebasePushNotificationPlatformService(
+      preferences: preferences,
+      firebaseInitializer: _FakeFirebaseInitializer(),
+      inboxRepository: inbox,
+      messaging: _FakeMessaging(),
+      foregroundMessages: foreground.stream,
+      localNotifications: plugin,
+    );
+    addTearDown(service.dispose);
+    await service.start(onRoute: (_) {}, onTokenRefresh: (_) async {});
+
+    foreground.add(_foregroundPush('guest-push', to: 'guest'));
+    await pumpEventQueue();
+    // Another account's push is shown but not kept.
+    foreground.add(_foregroundPush('member-push', to: 'member:member-1'));
+    await pumpEventQueue();
+
+    expect(inbox.listItems(accountKey: 'guest').single.isRead, isFalse);
+    final [kept, notKept] = [
+      for (final shown in plugin.shown)
+        PushBannerPayload.decode(shown.payload!)!,
+    ];
+    expect(kept.route, '/sermons/sermon-1');
+    expect(kept.kept, (accountKey: 'guest', itemId: 'guest-push'));
+    expect(notKept.route, '/sermons/sermon-1');
+    expect(notKept.kept, isNull);
+  });
+
   test('a start that fails after Firebase started is not kept: the next '
       'start runs again and handles the opened push', () async {
     SharedPreferences.setMockInitialValues({});
@@ -131,6 +175,21 @@ const _openedPush = RemoteMessage(
     'recipientAccount': 'member:member-1',
   },
 );
+
+RemoteMessage _foregroundPush(String id, {required String to}) {
+  return RemoteMessage(
+    messageId: id,
+    notification: const RemoteNotification(
+      title: 'New sermon',
+      body: 'A synthetic sermon for testing.',
+    ),
+    data: {
+      'type': 'sermon_published',
+      'sermonId': 'sermon-1',
+      'recipientAccount': to,
+    },
+  );
+}
 
 class _FakeFirebaseInitializer extends Fake implements FirebaseAppInitializer {
   @override

@@ -3,13 +3,15 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../../core/platform/local_notifications.dart';
 import '../domain/notification_route.dart';
+import 'push_banner_payload.dart';
+import 'push_notification_inbox_repository.dart';
 import 'push_notification_route.dart';
 
 /// Shows a push that arrives while the App is open as a local notification.
 ///
 /// It does not initialize the plugin: `LocalNotifications` does at App
-/// start, and its tap handler opens the route this notification carries as
-/// its payload.
+/// start, and `NotificationOpener` handles a tap on it from its
+/// [PushBannerPayload].
 class PushLocalNotificationPresenter {
   PushLocalNotificationPresenter({
     FlutterLocalNotificationsPlugin? localNotifications,
@@ -40,7 +42,11 @@ class PushLocalNotificationPresenter {
         ?.createNotificationChannel(channel);
   }
 
-  Future<void> showForegroundNotification(RemoteMessage message) async {
+  /// Shows [message], [kept] in the local inbox or not kept (null).
+  Future<void> showForegroundNotification(
+    RemoteMessage message, {
+    RecordedPushNotification? kept,
+  }) async {
     final notification = message.notification;
     final title = notification?.title;
     final body = notification?.body;
@@ -62,13 +68,18 @@ class PushLocalNotificationPresenter {
         ),
         iOS: DarwinNotificationDetails(),
       ),
-      // Never null: the tap handler drops a tap without a payload, and a
-      // tapped notification always opens a screen, the first tab at least.
-      payload: openableNotificationRoute(
-        routeFromPushData(
-          message.data.map((key, value) => MapEntry(key, value.toString())),
+      payload: PushBannerPayload(
+        // A tapped notification always opens a screen, the first tab at
+        // least.
+        route: openableNotificationRoute(
+          routeFromPushData(
+            message.data.map((key, value) => MapEntry(key, value.toString())),
+          ),
         ),
-      ),
+        kept: kept == null
+            ? null
+            : (accountKey: kept.accountKey, itemId: kept.item.id),
+      ).encode(),
     );
   }
 }

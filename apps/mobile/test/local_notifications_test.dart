@@ -1,10 +1,15 @@
 import 'dart:io';
 
+import 'package:firebase_messaging/firebase_messaging.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/platform/local_notifications.dart';
 import 'package:mbc_walkwith/features/notifications/application/notification_opener.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_banner_payload.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'local_notifications_test_support.dart';
 
@@ -76,33 +81,42 @@ void main() {
   });
 
   group('NotificationOpener', () {
-    ({
-      NotificationOpener opener,
-      FakeLocalNotificationsPlugin plugin,
-      LocalAppErrorReporter reporter,
-    })
-    startOpener({String? launchPayload, int failingInitializations = 0}) {
+    Future<
+      ({
+        NotificationOpener opener,
+        FakeLocalNotificationsPlugin plugin,
+        LocalAppErrorReporter reporter,
+        PushNotificationInboxRepository inbox,
+      })
+    >
+    startOpener({String? launchPayload, int failingInitializations = 0}) async {
       final plugin = FakeLocalNotificationsPlugin(
         launchPayload: launchPayload,
         failingInitializations: failingInitializations,
       );
       final notifications = LocalNotifications(plugin: plugin);
       final reporter = LocalAppErrorReporter(logToConsole: false);
+      SharedPreferences.setMockInitialValues({});
+      final inbox = PushNotificationInboxRepository(
+        preferences: await SharedPreferences.getInstance(),
+      );
       final opener = NotificationOpener(
         notifications: notifications,
+        inbox: inbox,
         reporter: reporter,
       );
       addTearDown(() {
         opener.dispose();
         notifications.dispose();
+        inbox.dispose();
       });
-      return (opener: opener, plugin: plugin, reporter: reporter);
+      return (opener: opener, plugin: plugin, reporter: reporter, inbox: inbox);
     }
 
     test(
       'opens the screen of each tap, and home for one it may not open',
       () async {
-        final (:opener, :plugin, reporter: _) = startOpener();
+        final (:opener, :plugin, reporter: _, inbox: _) = await startOpener();
         final routes = <String>[];
 
         await opener.start(routes.add);
@@ -122,7 +136,7 @@ void main() {
     );
 
     test('opens the notification that launched the App once', () async {
-      final (:opener, plugin: _, reporter: _) = startOpener(
+      final (:opener, plugin: _, reporter: _, inbox: _) = await startOpener(
         launchPayload: '/mine/reading-plans',
       );
       final routes = <String>[];
@@ -134,7 +148,7 @@ void main() {
     });
 
     test('a push opened before the start waits for it', () async {
-      final (:opener, plugin: _, reporter: _) = startOpener();
+      final (:opener, plugin: _, reporter: _, inbox: _) = await startOpener();
       final routes = <String>[];
 
       opener.open('/sermons/sermon-1');
@@ -143,8 +157,77 @@ void main() {
       expect(routes, ['/sermons/sermon-1']);
     });
 
+    group('a push shown while the App was open', () {
+      Future<
+        ({
+          NotificationOpener opener,
+          FakeLocalNotificationsPlugin plugin,
+          PushNotificationInboxRepository inbox,
+          List<RecordedPushNotification> recorded,
+        })
+      >
+      withKeptPush({String? launchPayload}) async {
+        final (:opener, :plugin, reporter: _, :inbox) = await startOpener(
+          launchPayload: launchPayload,
+        );
+        await inbox.saveRegistrationOwner('guest');
+        await inbox.recordRemoteMessage(
+          const RemoteMessage(
+            messageId: 'banner-push',
+            notification: RemoteNotification(
+              title: 'New sermon',
+              body: 'A synthetic sermon.',
+            ),
+            data: {'type': 'sermon_published', 'recipientAccount': 'guest'},
+          ),
+        );
+        final recorded = <RecordedPushNotification>[];
+        final subscription = inbox.recorded.listen(recorded.add);
+        addTearDown(subscription.cancel);
+        return (
+          opener: opener,
+          plugin: plugin,
+          inbox: inbox,
+          recorded: recorded,
+        );
+      }
+
+      const keptBanner = (accountKey: 'guest', itemId: 'banner-push');
+
+      test('marks the item it was kept as read and opens its screen', () async {
+        final (:opener, :plugin, :inbox, :recorded) = await withKeptPush();
+        final routes = <String>[];
+        await opener.start(routes.add);
+
+        plugin.tap(
+          const PushBannerPayload(
+            route: '/sermons/sermon-1',
+            kept: keptBanner,
+          ).encode(),
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        expect(routes, ['/sermons/sermon-1']);
+        expect(inbox.listItems(accountKey: 'guest').single.isRead, isTrue);
+        // The inbox shows it read.
+        expect(recorded.single.item.isRead, isTrue);
+      });
+
+      test('marks its item read when its tap launched the App', () async {
+        final (:opener, plugin: _, :inbox, recorded: _) = await withKeptPush(
+          launchPayload: const PushBannerPayload(kept: keptBanner).encode(),
+        );
+        final routes = <String>[];
+
+        await opener.start(routes.add);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(inbox.listItems(accountKey: 'guest').single.isRead, isTrue);
+      });
+    });
+
     test('a failed start is reported and the next start runs again', () async {
-      final (:opener, :plugin, :reporter) = startOpener(
+      final (:opener, :plugin, :reporter, inbox: _) = await startOpener(
         failingInitializations: 1,
       );
       final routes = <String>[];

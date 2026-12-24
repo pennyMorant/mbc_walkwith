@@ -48,11 +48,13 @@ class FirebasePushNotificationPlatformService
     required FirebaseAppInitializer firebaseInitializer,
     required PushNotificationInboxRepository inboxRepository,
     FirebaseMessaging? messaging,
+    Stream<RemoteMessage>? foregroundMessages,
     FlutterLocalNotificationsPlugin? localNotifications,
   }) : _preferences = preferences,
        _firebaseInitializer = firebaseInitializer,
        _inboxRepository = inboxRepository,
        _messagingOverride = messaging,
+       _foregroundMessagesOverride = foregroundMessages,
        _localNotificationPresenter = PushLocalNotificationPresenter(
          localNotifications: localNotifications,
        );
@@ -61,6 +63,9 @@ class FirebasePushNotificationPlatformService
   final FirebaseAppInitializer _firebaseInitializer;
   final PushNotificationInboxRepository _inboxRepository;
   final FirebaseMessaging? _messagingOverride;
+
+  /// `FirebaseMessaging.onMessage` unless a test gives its own.
+  final Stream<RemoteMessage>? _foregroundMessagesOverride;
   final PushLocalNotificationPresenter _localNotificationPresenter;
 
   FirebaseMessaging? _messagingInstance;
@@ -129,11 +134,12 @@ class FirebasePushNotificationPlatformService
         sound: true,
       );
 
-      _foregroundMessageSubscription = FirebaseMessaging.onMessage.listen((
-        message,
-      ) {
-        unawaited(_recordAndShowForegroundMessage(message));
-      });
+      _foregroundMessageSubscription =
+          (_foregroundMessagesOverride ?? FirebaseMessaging.onMessage).listen((
+            message,
+          ) {
+            unawaited(_recordAndShowForegroundMessage(message));
+          });
       _openedMessageSubscription = FirebaseMessaging.onMessageOpenedApp.listen(
         _handleOpenedMessage,
       );
@@ -165,9 +171,14 @@ class FirebasePushNotificationPlatformService
     return _deviceRegistration.installationId();
   }
 
+  /// A push that arrives while the App is open: kept unread for its account
+  /// and shown, naming the item it was kept as so a tap marks it read.
   Future<void> _recordAndShowForegroundMessage(RemoteMessage message) async {
-    await _inboxRepository.recordRemoteMessage(message);
-    await _localNotificationPresenter.showForegroundNotification(message);
+    final kept = await _inboxRepository.recordRemoteMessage(message);
+    await _localNotificationPresenter.showForegroundNotification(
+      message,
+      kept: kept,
+    );
   }
 
   /// A push opened from the system tray: kept for its account, and its
