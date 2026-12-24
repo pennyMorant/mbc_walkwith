@@ -4,6 +4,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminSection from "@/core/ui/AdminSection.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
+import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 import {
   dashboardRecentStatusLabel,
   dashboardRecentStatusTone,
@@ -30,7 +31,11 @@ function timestamp(value: string) { return formatDashboardTimestamp(value, local
         </tr>
       </thead>
       <tbody>
-        <tr v-for="item in items" :key="`${item.resourceType}:${item.id}`">
+        <AdminTableActionRow
+          v-for="item in items"
+          :key="`${item.resourceType}:${item.id}`"
+          @activate="$emit('open', item.path)"
+        >
           <td>
             <div class="dashboard-recent__title">{{ item.title }}</div>
             <div class="dashboard-recent__meta">{{ t(`locale.${item.sourceLocale}`) }}</div>
@@ -43,10 +48,10 @@ function timestamp(value: string) { return formatDashboardTimestamp(value, local
             />
           </td>
           <td class="admin-num text-medium-emphasis text-right text-no-wrap">{{ timestamp(item.updatedAt) }}</td>
-          <td class="text-right">
-            <v-btn icon="mdi-chevron-right" variant="text" size="small" :aria-label="t('common.go')" @click="$emit('open', item.path)" />
+          <td class="dashboard-recent__chevron">
+            <v-icon icon="mdi-chevron-right" size="16" aria-hidden="true" />
           </td>
-        </tr>
+        </AdminTableActionRow>
       </tbody>
     </v-table>
     <div v-if="items.length > 0" class="dashboard-recent-mobile d-md-none">
@@ -81,6 +86,7 @@ function timestamp(value: string) { return formatDashboardTimestamp(value, local
 /* An unframed ledger: the table's own hairlines, no card around it. */
 .dashboard-recent { border-bottom: 1px solid var(--mbc-line); }
 .dashboard-recent__title { font-weight: 500; }
+.dashboard-recent__chevron { width: 40px; color: var(--mbc-text-3); text-align: end; }
 .dashboard-recent__meta { color: var(--mbc-text-2); font-size: var(--mbc-size-caption); line-height: var(--mbc-leading-caption); }
 .dashboard-recent-mobile { border-block: 1px solid var(--mbc-line); }
 .dashboard-recent-mobile__title { display: block; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
