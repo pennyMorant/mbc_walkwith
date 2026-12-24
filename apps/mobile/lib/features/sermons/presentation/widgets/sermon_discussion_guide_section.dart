@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/providers/shown_content.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -18,25 +19,27 @@ class SermonDiscussionGuideSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final guideAsync = ref.watch(sermonDiscussionGuideProvider(sermonId));
-    // A guide on screen stays while it loads again, through the automatic
-    // retries of a failed refresh (a new App language while offline), and
-    // after they fail. The error shows only without a guide.
-    return switch (guideAsync) {
-      AsyncValue(hasValue: true, value: final guide?) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        child: _GuideCard(guide: guide),
-      ),
-      AsyncError(hasValue: false) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        child: SermonDiscussionGuideLoadError(
-          onRetry: () =>
-              ref.invalidate(sermonDiscussionGuideProvider(sermonId)),
-        ),
-      ),
-      // No guide, or loading the first time.
-      _ => const SizedBox.shrink(),
-    };
+    // A guide on screen stays while it loads again and when that fails (a
+    // new App language while offline).
+    return ref
+        .watch(sermonDiscussionGuideProvider(sermonId))
+        .shown
+        .when(
+          data: (guide) => guide == null
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  child: _GuideCard(guide: guide),
+                ),
+          error: (_, _) => Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: SermonDiscussionGuideLoadError(
+              onRetry: () =>
+                  ref.invalidate(sermonDiscussionGuideProvider(sermonId)),
+            ),
+          ),
+          loading: () => const SizedBox.shrink(),
+        );
   }
 }
 

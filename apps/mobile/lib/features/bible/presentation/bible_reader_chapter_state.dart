@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/providers/shown_content.dart';
 import '../../sermons/data/sermons_repository.dart';
 import '../../sermons/domain/sermon.dart';
 import '../application/reader_assist_settings_provider.dart';
@@ -78,7 +79,7 @@ class BibleReaderChapterState {
                 orElse: () => const <String, StudyVerseAnnotation>{},
               );
     // Sermons shown stay while they load again and when that fails (a new
-    // App language while offline, and its automatic retries).
+    // App language while offline).
     final recommendedSermons =
         ref
             .watch(
@@ -90,6 +91,7 @@ class BibleReaderChapterState {
                 ),
               ),
             )
+            .shown
             .value ??
         const <Sermon>[];
     final settings = ref.watch(readerAssistSettingsProvider);

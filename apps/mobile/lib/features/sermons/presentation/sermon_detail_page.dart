@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/providers/shown_content.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
@@ -38,7 +39,10 @@ class _SermonDetailPageState extends ConsumerState<SermonDetailPage> {
 
     return Scaffold(
       appBar: SecondaryAppBar(title: l10n.sermonDetailTitle, onBack: _goBack),
-      body: sermonAsync.when(
+      // The sermon on screen stays while it loads again and when that fails
+      // (a new App language while offline): the member keeps their place in
+      // the notes or transcript, and the player under it stays in reach.
+      body: sermonAsync.shown.when(
         loading: () => const SermonLoadingView(),
         error: (error, stackTrace) => SermonErrorView(
           onRetry: () => ref.invalidate(sermonByIdProvider(widget.sermonId)),

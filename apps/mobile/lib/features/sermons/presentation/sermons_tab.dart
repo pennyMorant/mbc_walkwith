@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../../app/app_routes.dart';
 import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
+import '../../../core/providers/shown_content.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
 import '../../../shared/widgets/filled_text_field.dart';
@@ -133,11 +134,10 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
             ),
           Expanded(
             // Sermons on screen stay while they load again and when that
-            // fails (a new App language while offline, and its automatic
-            // retries, with no cached copy of a search); the error shows only
-            // without them.
-            child: switch (sermonsAsync) {
-              AsyncValue(value: final sermons?) => ListenableBuilder(
+            // fails (a new App language while offline, with no cached copy
+            // of a search).
+            child: sermonsAsync.shown.when(
+              data: (sermons) => ListenableBuilder(
                 listenable: playerSession,
                 builder: (context, _) {
                   final isPlaying = playerSession.isPlaying;
@@ -164,11 +164,11 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
                   );
                 },
               ),
-              AsyncError() => SermonErrorView(
+              error: (_, _) => SermonErrorView(
                 onRetry: () => ref.invalidate(sermonsProvider(request)),
               ),
-              _ => const SermonListLoadingView(),
-            },
+              loading: () => const SermonListLoadingView(),
+            ),
           ),
         ],
       ),
