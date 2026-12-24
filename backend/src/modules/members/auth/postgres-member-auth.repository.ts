@@ -1,11 +1,10 @@
 import type { MemberCreateRequest, MemberProfile } from "@mbc/api-contracts";
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../../shared/db/client.js";
 import {
   memberExternalIdentities,
   memberLoginCodes,
-  memberProfiles,
   memberSessions,
   users
 } from "../../../shared/db/schema.js";
@@ -29,12 +28,24 @@ import type {
   ResolveExternalIdentityResult
 } from "./member-auth.repository.js";
 import { memberAuthCodeMatches } from "./member_auth_code.js";
+import {
+  insertMember,
+  insertMemberWithPassword
+} from "./postgres_member_insert.js";
+import { PostgresMemberLoginCodeStore } from "./postgres_member_login_code_store.js";
+import { PostgresMemberSessionStore } from "./postgres_member_session_store.js";
 
 export class PostgresMemberAuthRepository implements MemberAuthRepository {
+  private readonly loginCodes: PostgresMemberLoginCodeStore;
+  private readonly sessions: PostgresMemberSessionStore;
+
   constructor(
     private readonly db: AppDb,
     private readonly memberRepository: MemberRepository
-  ) {}
+  ) {
+    this.loginCodes = new PostgresMemberLoginCodeStore(db);
+    this.sessions = new PostgresMemberSessionStore(db);
+  }
 
   findMemberByEmail(email: string): Promise<MemberProfile | null> {
     return this.memberRepository.getByEmail(email);
@@ -305,212 +316,44 @@ export class PostgresMemberAuthRepository implements MemberAuthRepository {
     });
   }
 
-  async createLoginCode(
+  createLoginCode(
     input: CreateMemberLoginCodeInput
   ): Promise<MemberLoginCodeRecord> {
-    const [row] = await this.db
-      .insert(memberLoginCodes)
-      .values(input)
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create member login code.");
-    }
-    return loginCodeFromRow(row);
+    return this.loginCodes.createLoginCode(input);
   }
 
-  async findLoginCodeById(id: string): Promise<MemberLoginCodeRecord | null> {
-    const [row] = await this.db
-      .select()
-      .from(memberLoginCodes)
-      .where(eq(memberLoginCodes.id, id))
-      .limit(1);
-    return row ? loginCodeFromRow(row) : null;
+  findLoginCodeById(id: string): Promise<MemberLoginCodeRecord | null> {
+    return this.loginCodes.findLoginCodeById(id);
   }
 
-  async findActiveLoginCode(
+  findActiveLoginCode(
     email: string,
     purpose: string,
     now: Date
   ): Promise<MemberLoginCodeRecord | null> {
-    const [row] = await this.db
-      .select()
-      .from(memberLoginCodes)
-      .where(
-        and(
-          eq(memberLoginCodes.email, email),
-          eq(memberLoginCodes.purpose, purpose),
-          isNull(memberLoginCodes.consumedAt),
-          gt(memberLoginCodes.expiresAt, now)
-        )
-      )
-      .orderBy(memberLoginCodes.createdAt)
-      .limit(1);
-    return row ? loginCodeFromRow(row) : null;
+    return this.loginCodes.findActiveLoginCode(email, purpose, now);
   }
 
-  async createOrGetActivePasswordResetCode(
+  createOrGetActivePasswordResetCode(
     input: CreateMemberLoginCodeInput,
     now: Date
   ): Promise<PasswordResetChallengeResult> {
-    return this.db.transaction(async (transaction) => {
-      await transaction.execute(
-        sql`select pg_advisory_xact_lock(hashtext(${input.email}))`
-      );
-      const [existing] = await transaction
-        .select()
-        .from(memberLoginCodes)
-        .where(
-          and(
-            eq(memberLoginCodes.email, input.email),
-            eq(memberLoginCodes.purpose, "password_reset"),
-            isNull(memberLoginCodes.consumedAt),
-            gt(memberLoginCodes.expiresAt, now)
-          )
-        )
-        .orderBy(memberLoginCodes.createdAt)
-        .limit(1);
-      if (existing) {
-        return { status: "existing", code: loginCodeFromRow(existing) };
-      }
-      const [created] = await transaction
-        .insert(memberLoginCodes)
-        .values(input)
-        .returning();
-      if (!created) {
-        throw new Error("Failed to create member password reset code.");
-      }
-      return { status: "created", code: loginCodeFromRow(created) };
-    });
+    return this.loginCodes.createOrGetActivePasswordResetCode(input, now);
   }
 
-  async consumeLoginCode(id: string, consumedAt: Date): Promise<void> {
-    await this.db
-      .update(memberLoginCodes)
-      .set({ consumedAt })
-      .where(eq(memberLoginCodes.id, id));
+  consumeLoginCode(id: string, consumedAt: Date): Promise<void> {
+    return this.loginCodes.consumeLoginCode(id, consumedAt);
   }
 
-  async createSession(input: CreateMemberSessionInput): Promise<void> {
-    const now = new Date();
-    await this.db.transaction(async (transaction) => {
-      const clientKey = [
-        "member_session",
-        input.userId,
-        input.ipAddress ?? "unknown_ip",
-        input.userAgent ?? "unknown_agent"
-      ].join(":");
-      await transaction.execute(
-        sql`select pg_advisory_xact_lock(hashtext(${clientKey}))`
-      );
-      await transaction
-        .update(memberSessions)
-        .set({ revokedAt: now })
-        .where(
-          and(
-            eq(memberSessions.userId, input.userId),
-            input.ipAddress === null
-              ? isNull(memberSessions.ipAddress)
-              : eq(memberSessions.ipAddress, input.ipAddress),
-            input.userAgent === null
-              ? isNull(memberSessions.userAgent)
-              : eq(memberSessions.userAgent, input.userAgent),
-            isNull(memberSessions.revokedAt),
-            gt(memberSessions.expiresAt, now)
-          )
-        );
-      await transaction.insert(memberSessions).values(input);
-    });
+  createSession(input: CreateMemberSessionInput): Promise<void> {
+    return this.sessions.createSession(input);
   }
 
-  async isSessionActive(tokenId: string): Promise<boolean> {
-    const [row] = await this.db
-      .select()
-      .from(memberSessions)
-      .where(eq(memberSessions.tokenId, tokenId))
-      .limit(1);
-    return Boolean(
-      row && row.revokedAt === null && row.expiresAt.getTime() > Date.now()
-    );
+  isSessionActive(tokenId: string): Promise<boolean> {
+    return this.sessions.isSessionActive(tokenId);
   }
 
-  async revokeSession(tokenId: string, revokedAt: Date): Promise<void> {
-    await this.db
-      .update(memberSessions)
-      .set({ revokedAt })
-      .where(eq(memberSessions.tokenId, tokenId));
+  revokeSession(tokenId: string, revokedAt: Date): Promise<void> {
+    return this.sessions.revokeSession(tokenId, revokedAt);
   }
-}
-
-type LoginCodeRow = typeof memberLoginCodes.$inferSelect;
-type AppTransaction = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
-
-async function insertMemberWithPassword(
-  transaction: AppTransaction,
-  input: MemberCreateRequest,
-  passwordHash: string,
-  updatedAt: Date
-): Promise<string> {
-  return insertMember(transaction, input, {
-    passwordHash,
-    passwordUpdatedAt: updatedAt
-  });
-}
-
-async function insertMember(
-  transaction: AppTransaction,
-  input: MemberCreateRequest,
-  credential?: { passwordHash: string; passwordUpdatedAt: Date }
-): Promise<string> {
-  const [user] = await transaction
-    .insert(users)
-    .values({
-      email: input.email.trim().toLowerCase(),
-      displayName: input.displayName,
-      phone: input.phone ?? null,
-      passwordHash: credential?.passwordHash ?? null,
-      passwordUpdatedAt: credential?.passwordUpdatedAt ?? null,
-      role: (input.roles ?? ["member"]).join(","),
-      status: input.status ?? "active",
-      updatedAt: credential?.passwordUpdatedAt ?? new Date()
-    })
-    .returning({ id: users.id });
-  if (!user) {
-    throw new Error("Failed to create member credential.");
-  }
-  const [profile] = await transaction
-    .insert(memberProfiles)
-    .values({
-      userId: user.id,
-      address: input.address ?? null,
-      faithStartYear: input.faithStartYear ?? null,
-      baptizedYear: input.baptizedYear ?? null,
-      joinedChurchAt: input.joinedChurchAt
-        ? new Date(`${input.joinedChurchAt}T00:00:00.000Z`)
-        : null,
-      emergencyContactName: input.emergencyContactName ?? null,
-      emergencyContactPhone: input.emergencyContactPhone ?? null,
-      appLocale: input.appLocale ?? "en",
-      fellowshipGroupId: input.fellowshipGroupId ?? null,
-      notificationSettings: input.notificationSettings ?? {}
-    })
-    .returning({ id: memberProfiles.id });
-  if (!profile) {
-    throw new Error("Failed to create member profile.");
-  }
-  return user.id;
-}
-
-function loginCodeFromRow(row: LoginCodeRow): MemberLoginCodeRecord {
-  return {
-    id: row.id,
-    email: row.email,
-    purpose: row.purpose,
-    displayName: row.displayName,
-    passwordHash: row.passwordHash,
-    codeHash: row.codeHash,
-    failedAttempts: row.failedAttempts,
-    expiresAt: row.expiresAt,
-    consumedAt: row.consumedAt,
-    createdAt: row.createdAt
-  };
 }
