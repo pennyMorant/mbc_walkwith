@@ -9,6 +9,7 @@ import 'member_debug_session.dart';
 import 'member_profile_field.dart';
 import 'member_session_models.dart';
 import 'member_session_response_parser.dart';
+import 'member_session_storage.dart';
 import 'pending_sign_out.dart';
 import 'stored_member_session.dart';
 
@@ -27,17 +28,18 @@ final memberSessionRepositoryProvider = Provider<MemberSessionRepository>((
 });
 
 class MemberSessionRepository {
-  const MemberSessionRepository({
+  MemberSessionRepository({
     required this.apiClient,
     required this.sessionStore,
     this.pendingSignOut,
-  });
+  }) : _storage = MemberSessionStorage(sessionStore, pendingSignOut);
 
   final ApiClient apiClient;
   final SessionStore sessionStore;
 
   /// Remembers a sign-out whose stored session could not be deleted.
   final PendingSignOut? pendingSignOut;
+  final MemberSessionStorage _storage;
   static const _responseParser = MemberSessionResponseParser();
 
   Future<MemberSession> login({
@@ -256,23 +258,9 @@ class MemberSessionRepository {
     }
   }
 
-  /// Deletes the stored session. When secure storage fails, the sign-out is
-  /// remembered ([PendingSignOut]) so no restore brings the member back, and
-  /// the error is rethrown for the caller to report.
-  Future<void> _clearSession() async {
-    try {
-      await sessionStore.clearSession();
-    } catch (_) {
-      await pendingSignOut?.remember();
-      rethrow;
-    }
-    await pendingSignOut?.forget();
-  }
+  Future<void> _clearSession() => _storage.clear();
 
-  Future<void> _saveSession(MemberSession session) async {
-    await sessionStore.saveMemberSession(session);
-    await pendingSignOut?.forget();
-  }
+  Future<void> _saveSession(MemberSession session) => _storage.save(session);
 
   /// Sends only [changes], the fields the member changed; the backend keeps
   /// every other field (see [MemberProfileField]).
