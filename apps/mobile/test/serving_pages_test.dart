@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -12,6 +14,7 @@ import 'package:mbc_walkwith/features/serving/domain/serving_availability.dart';
 import 'package:mbc_walkwith/features/serving/domain/serving_check_in.dart';
 import 'package:mbc_walkwith/features/serving/presentation/my_serving_page.dart';
 import 'package:mbc_walkwith/features/serving/presentation/serving_assignment_detail_page.dart';
+import 'package:mbc_walkwith/features/serving/presentation/widgets/serving_assignment_card.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
@@ -95,6 +98,39 @@ void main() {
       (await repository.getCheckIns(_memberSession)).single.status,
       ServingCheckInStatus.checkedIn,
     );
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('serving detail shows which request it waits on', (tester) async {
+    final repository = _HeldServingRepository();
+    await tester.pumpWidget(
+      _localizedApp(
+        overrides: [
+          memberSessionOverride(_memberSession),
+          servingRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: const ServingAssignmentDetailPage(assignmentId: 'assignment-1'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    ServingAssignmentCardPendingAction? cardPending() => tester
+        .widget<ServingAssignmentCard>(find.byType(ServingAssignmentCard))
+        .pendingAction;
+
+    await tester.tap(find.text('Confirm arrival'));
+    await tester.pump();
+    expect(cardPending(), ServingAssignmentCardPendingAction.external);
+    repository.release.complete();
+    await tester.pumpAndSettle();
+    expect(cardPending(), isNull);
+
+    repository.release = Completer<void>();
+    await tester.tap(find.text('Confirm'));
+    await tester.pump();
+    expect(cardPending(), ServingAssignmentCardPendingAction.confirm);
+    repository.release.complete();
+    await tester.pumpAndSettle();
+    expect(cardPending(), isNull);
     await tester.pump(const Duration(seconds: 5));
   });
 
@@ -462,6 +498,30 @@ class _TestServingRepository implements ServingRepository {
       note: '',
       responseNote: '',
     );
+  }
+}
+
+/// Holds each confirm and check-in until [release] completes.
+class _HeldServingRepository extends _TestServingRepository {
+  Completer<void> release = Completer<void>();
+
+  @override
+  Future<ServingAssignment> confirm(
+    String assignmentId,
+    MemberSession session,
+  ) async {
+    await release.future;
+    return super.confirm(assignmentId, session);
+  }
+
+  @override
+  Future<ServingCheckIn> checkIn(
+    String assignmentId,
+    MemberSession session, {
+    String note = '',
+  }) async {
+    await release.future;
+    return super.checkIn(assignmentId, session, note: note);
   }
 }
 

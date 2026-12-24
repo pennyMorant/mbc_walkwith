@@ -35,9 +35,12 @@ class ServingAssignmentDetailPage extends ConsumerStatefulWidget {
       _ServingAssignmentDetailPageState();
 }
 
+/// The request this page is waiting on; one at a time.
+enum _PendingAction { confirm, leave, checkIn }
+
 class _ServingAssignmentDetailPageState
     extends ConsumerState<ServingAssignmentDetailPage> {
-  String? _pendingAction;
+  _PendingAction? _pendingAction;
 
   @override
   Widget build(BuildContext context) {
@@ -107,10 +110,13 @@ class _ServingAssignmentDetailPageState
           ServingAssignmentCard(
             assignment: assignment,
             pendingAction: switch (_pendingAction) {
-              'confirm' => ServingAssignmentCardPendingAction.confirm,
-              'leave' => ServingAssignmentCardPendingAction.requestLeave,
+              _PendingAction.confirm =>
+                ServingAssignmentCardPendingAction.confirm,
+              _PendingAction.leave =>
+                ServingAssignmentCardPendingAction.requestLeave,
+              _PendingAction.checkIn =>
+                ServingAssignmentCardPendingAction.external,
               null => null,
-              _ => ServingAssignmentCardPendingAction.external,
             },
             onConfirm: () => _updateAssignment(assignment, confirm: true),
             onLeave: () => _updateAssignment(assignment, confirm: false),
@@ -119,7 +125,7 @@ class _ServingAssignmentDetailPageState
           _ServingCheckInCard(
             assignment: assignment,
             checkIn: checkIn,
-            isSubmitting: _pendingAction == 'check_in',
+            isSubmitting: _pendingAction == _PendingAction.checkIn,
             onCheckIn: () => _checkIn(assignment),
           ),
           if (assignment.note.isNotEmpty) ...[
@@ -149,7 +155,11 @@ class _ServingAssignmentDetailPageState
       return;
     }
     final l10n = AppLocalizations.of(context)!;
-    setState(() => _pendingAction = confirm ? 'confirm' : 'leave');
+    setState(
+      () => _pendingAction = confirm
+          ? _PendingAction.confirm
+          : _PendingAction.leave,
+    );
     final errorReporter = ref.read(appErrorReporterProvider);
     try {
       final actions = ref.read(servingActionsProvider);
@@ -182,7 +192,7 @@ class _ServingAssignmentDetailPageState
       return;
     }
     final successMessage = AppLocalizations.of(context)!.servingCheckInSuccess;
-    setState(() => _pendingAction = 'check_in');
+    setState(() => _pendingAction = _PendingAction.checkIn);
     final errorReporter = ref.read(appErrorReporterProvider);
     try {
       await ref.read(servingActionsProvider).checkIn(assignment.id);
