@@ -10,6 +10,7 @@ Primary files:
 - `apps/mobile/lib/core/identity/member_session_repository.dart`
 - `apps/mobile/lib/core/identity/member_debug_session.dart`
 - `apps/mobile/lib/core/identity/member_session_response_parser.dart`
+- `apps/mobile/lib/core/identity/member_session_storage.dart`
 - `apps/mobile/lib/core/identity/current_member.dart`
 - `apps/mobile/lib/core/identity/current_identity.dart`
 - `apps/mobile/lib/core/identity/local_account_key.dart`
@@ -222,9 +223,10 @@ Rules:
   once, deletes the session again and revokes the token in the background; a
   delete that fails again stays pending. A later sign-in ends it.
 - A response that answers after a sign-out or account switch does not store
-  its session again: verification and profile updates write, and a terminal
-  verification error clears, only while secure storage still holds that
-  response's token (`stored_member_session.dart`).
+  its session again: it writes (or, for a terminal verification error,
+  clears) only while secure storage still holds its token. Every change to
+  the stored session runs in turn (`MemberSessionStorage`), so a sign-out's
+  delete never lands between that check and the write.
 - Other App data providers use `appProviderRetry` (`core/providers/`): only
   a request that may pass on a second try is retried, twice and quickly.
 - Startup does not wait for the network. `restoreSession()` returns the stored

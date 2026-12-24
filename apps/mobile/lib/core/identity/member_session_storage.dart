@@ -1,10 +1,18 @@
+import 'dart:convert';
+
+import '../api/api_error.dart';
 import '../storage/session_store.dart';
 import 'member_session_models.dart';
 import 'pending_sign_out.dart';
-import 'stored_member_session.dart';
 
 /// The member session stored on this device, and a sign-out this device
 /// could not finish ([PendingSignOut]).
+///
+/// Every change runs in turn, in the order it was asked for: one starts only
+/// after the one before it finished. A check-and-write ([saveIfStored],
+/// [clearIfStored]) reads the stored token and writes in two secure storage
+/// calls; in turn, a sign-out's delete cannot land between them and have a
+/// response that answered during the sign-out write the token back.
 class MemberSessionStorage {
   MemberSessionStorage(this._store, this._pendingSignOut);
 
@@ -13,17 +21,31 @@ class MemberSessionStorage {
   /// Remembers a sign-out whose stored session could not be deleted.
   final PendingSignOut? _pendingSignOut;
 
+  Future<void> _last = Future<void>.value();
+
   /// Stores a session the backend just issued, which ends a pending
   /// sign-out.
-  Future<void> save(MemberSession session) async {
-    await _store.saveMemberSession(session);
+  Future<void> save(MemberSession session) => _inTurn(() async {
+    await _write(session);
     await _pendingSignOut?.forget();
-  }
+  });
+
+  /// Saves [session] while this device still stores its token, and returns
+  /// whether it did. A response that answers after the member signed out or
+  /// switched accounts must not store its session again: the next start
+  /// would restore the signed-out member.
+  Future<bool> saveIfStored(MemberSession session) => _inTurn(() async {
+    if (await _store.readAccessToken() != session.accessToken) {
+      return false;
+    }
+    await _write(session);
+    return true;
+  });
 
   /// Deletes the stored session. When secure storage fails, the sign-out is
   /// remembered ([PendingSignOut]) so no restore brings the member back, and
   /// the error is rethrown for the caller to report.
-  Future<void> clear() async {
+  Future<void> clear() => _inTurn(() async {
     try {
       await _store.clearSession();
     } catch (_) {
@@ -31,5 +53,37 @@ class MemberSessionStorage {
       rethrow;
     }
     await _pendingSignOut?.forget();
+  });
+
+  /// Clears the stored session while it still holds [accessToken].
+  Future<void> clearIfStored(String accessToken) => _inTurn(() async {
+    if (await _store.readAccessToken() == accessToken) {
+      await _store.clearSession();
+    }
+  });
+
+  /// Drops a cached profile that has no token or no longer decodes.
+  Future<void> clearProfile() => _inTurn(_store.clearMemberProfileJson);
+
+  Future<void> _write(MemberSession session) async {
+    await _store.writeAccessToken(session.accessToken);
+    await _store.writeMemberProfileJson(jsonEncode(session.member.toJson()));
   }
+
+  Future<T> _inTurn<T>(Future<T> Function() change) {
+    final result = _last.then((_) => change());
+    _last = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+}
+
+/// Whether the backend ended the session for good, so the device signs out.
+bool isTerminalMemberSessionError(ApiError error) {
+  return error.isAuthenticationRequired ||
+      error.isPermissionDenied ||
+      error.hasCode(const {
+        'member_session_invalid',
+        'member_account_inactive',
+        'member_auth_required',
+      });
 }

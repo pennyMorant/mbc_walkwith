@@ -9,7 +9,6 @@ import '../localization/app_content_locale.dart';
 import 'member_debug_session.dart';
 import 'member_session_repository.dart';
 import 'member_session_response_parser.dart';
-import 'stored_member_session.dart';
 
 /// The content locale the signed-in member's `appLocale` should hold: the
 /// language the App shows. Tests override it.
@@ -91,7 +90,7 @@ extension MemberAppLocaleUpdate on MemberSessionRepository {
       accessToken: session.accessToken,
       member: const MemberSessionResponseParser().memberFromEnvelope(response),
     );
-    await sessionStore.saveMemberSessionIfStored(updated);
+    await saveSessionIfStored(updated);
     return updated;
   }
 }

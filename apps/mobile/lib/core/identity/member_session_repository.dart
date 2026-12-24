@@ -12,7 +12,6 @@ import 'member_session_models.dart';
 import 'member_session_response_parser.dart';
 import 'member_session_storage.dart';
 import 'pending_sign_out.dart';
-import 'stored_member_session.dart';
 
 export 'member_profile_field.dart';
 export 'member_session_models.dart';
@@ -153,7 +152,7 @@ class MemberSessionRepository {
     }
     if (accessToken == null) {
       if (rawProfile != null) {
-        await sessionStore.clearMemberProfileJson();
+        await _storage.clearProfile();
       }
       return (session: null, verified: true);
     }
@@ -209,13 +208,13 @@ class MemberSessionRepository {
         member: freshProfile,
       );
       // Signed out or switched accounts while this was checked.
-      if (!await sessionStore.saveMemberSessionIfStored(session)) {
+      if (!await _storage.saveIfStored(session)) {
         return null;
       }
       return session;
     } on ApiError catch (error) {
       if (isTerminalMemberSessionError(error)) {
-        await sessionStore.clearSessionIfStored(accessToken);
+        await _storage.clearIfStored(accessToken);
         return null;
       }
       if (cached == null) {
@@ -239,7 +238,7 @@ class MemberSessionRepository {
       // A cached profile that no longer decodes (bad JSON, or a field of the
       // wrong type after the profile format changed) is dropped; restore then
       // loads the canonical profile from the backend.
-      await sessionStore.clearMemberProfileJson();
+      await _storage.clearProfile();
       return null;
     }
   }
@@ -288,7 +287,12 @@ class MemberSessionRepository {
       member: _responseParser.memberFromEnvelope(response),
     );
     // A sign-out while the profile was saved keeps the member signed out.
-    await sessionStore.saveMemberSessionIfStored(updated);
+    await _storage.saveIfStored(updated);
     return updated;
   }
+
+  /// Stores [session], a response's, while this device still stores its
+  /// token (see [MemberSessionStorage.saveIfStored]); returns whether it did.
+  Future<bool> saveSessionIfStored(MemberSession session) =>
+      _storage.saveIfStored(session);
 }
