@@ -45,8 +45,7 @@ function render() {
     props: {
       deliveries: [delivery],
       pending: false,
-      errorMessage: "",
-      statusColor: () => "info"
+      errorMessage: ""
     }
   });
 }
@@ -58,6 +57,8 @@ describe("notification and job words", () => {
     expect(html).toContain("Sermon published");
     expect(html).not.toContain("sermon_published");
     expect(html).toContain("Waiting to send");
+    // A waiting delivery shows as an info status badge, its tone from the presenter.
+    expect(html).toContain("admin-status-badge--info");
     expect(html).toContain("Chosen members");
     expect(html).not.toContain("/sermons/1");
 

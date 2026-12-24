@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import type {
-  NotificationDeliveryStatus,
-  NotificationDeliveryTask
-} from "@mbc/api-contracts";
+import type { NotificationDeliveryTask } from "@mbc/api-contracts";
 import { computed, ref, watch } from "vue";
 
 import { formatAdminDateTime } from "@/core/i18n/date_time";
@@ -10,11 +7,13 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
 import {
   notificationAudienceLabel,
   notificationPreferenceLabel,
   notificationStatusLabel,
+  notificationStatusTone,
   notificationTypeLabel
 } from "../notification_presenters";
 
@@ -28,7 +27,6 @@ const props = defineProps<{
   cancelPending: boolean;
   commandsDisabled: boolean;
   errorMessage: string;
-  statusColor: (status: NotificationDeliveryStatus) => string;
 }>();
 
 const emit = defineEmits<{ retry: []; cancel: [] }>();
@@ -84,9 +82,10 @@ function dateTime(value: string | null) {
         @close="drawerProxy = false"
       >
         <template #meta>
-          <v-chip :color="statusColor(task.status)">
-            {{ notificationStatusLabel(t, task.status) }}
-          </v-chip>
+          <AdminStatusBadge
+            :label="notificationStatusLabel(t, task.status)"
+            :tone="notificationStatusTone(task.status)"
+          />
         </template>
       </AdminDrawerHeader>
 
@@ -94,7 +93,7 @@ function dateTime(value: string | null) {
         {{ errorMessage }}
       </v-alert>
 
-      <v-list density="compact" class="mt-4 detail-list">
+      <v-list density="compact" class="detail-list mt-4">
         <v-list-item
           :title="t('notifications.messageId')"
           :subtitle="task.messageId || t('common.notSet')"
@@ -135,8 +134,7 @@ function dateTime(value: string | null) {
 
       <div v-if="canManage" class="d-flex flex-wrap ga-2 mt-5">
         <v-btn
-          color="warning"
-          variant="tonal"
+          variant="outlined"
           prepend-icon="mdi-reload"
           :disabled="!canRetry || commandUnavailable"
           :loading="retryPending"
@@ -146,7 +144,7 @@ function dateTime(value: string | null) {
         </v-btn>
         <v-btn
           color="error"
-          variant="tonal"
+          variant="outlined"
           prepend-icon="mdi-cancel"
           :disabled="!canCancel || commandUnavailable"
           :loading="cancelPending"
@@ -156,18 +154,18 @@ function dateTime(value: string | null) {
         </v-btn>
       </div>
 
-      <div class="text-subtitle-2 font-weight-bold mt-7">
+      <h3 class="detail-heading mt-8">
         {{ t("notifications.payload") }}
-      </div>
-      <div class="text-body-2 text-medium-emphasis mt-1">
+      </h3>
+      <div class="detail-help">
         {{ t("notifications.payloadHelp") }}
       </div>
       <pre class="json-block mt-3">{{ json(task.payload) }}</pre>
 
-      <div class="text-subtitle-2 font-weight-bold mt-7">
+      <h3 class="detail-heading mt-8">
         {{ t("notifications.providerEvidence") }}
-      </div>
-      <div class="text-body-2 text-medium-emphasis mt-1">
+      </h3>
+      <div class="detail-help">
         {{ t("notifications.providerEvidenceHelp") }}
       </div>
       <pre class="json-block mt-3">{{ json(task.providerEvidence) }}</pre>
@@ -188,21 +186,65 @@ function dateTime(value: string | null) {
 </template>
 
 <style scoped>
-.min-width-0 {
-  min-width: 0;
+/* Details read as a label in the caption size over its value, with a
+   hairline between rows. */
+.detail-list {
+  padding: 0;
+  background: transparent;
+}
+
+.detail-list :deep(.v-list-item) {
+  min-height: 0;
+  padding: var(--mbc-space-sm) 0;
+  border-radius: 0;
+}
+
+.detail-list :deep(.v-list-item + .v-list-item) {
+  border-top: 1px solid var(--mbc-line);
+}
+
+.detail-list :deep(.v-list-item-title) {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+  font-weight: 500;
 }
 
 .detail-list :deep(.v-list-item-subtitle) {
+  margin-top: 2px;
+  color: var(--mbc-text);
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
+  opacity: 1;
   overflow-wrap: anywhere;
   white-space: normal;
+  -webkit-line-clamp: unset;
 }
 
+.detail-heading {
+  margin: 0;
+  font-size: var(--mbc-size-section);
+  line-height: var(--mbc-leading-section);
+  font-weight: var(--mbc-weight-section);
+}
+
+.detail-help {
+  margin-top: 2px;
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+}
+
+/* Raw JSON on an inset group, in the caption size. */
 .json-block {
   max-height: 260px;
   overflow: auto;
-  border-radius: 8px;
-  background: rgba(var(--v-theme-surface-variant), 0.32);
-  padding: 12px;
+  padding: var(--mbc-space-md);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
+  color: var(--mbc-text);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

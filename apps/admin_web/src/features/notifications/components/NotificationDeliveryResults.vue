@@ -1,19 +1,18 @@
 <script setup lang="ts">
-import type {
-  NotificationDeliveryStatus,
-  NotificationDeliveryTask
-} from "@mbc/api-contracts";
+import type { NotificationDeliveryTask } from "@mbc/api-contracts";
 
-import { formatAdminDateTime } from "@/core/i18n/date_time";
+import { formatAdminDateTime, formatAdminShortDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 
 import {
   notificationAudienceLabel,
   notificationStatusLabel,
+  notificationStatusTone,
   notificationTypeLabel
 } from "../notification_presenters";
 
@@ -21,7 +20,6 @@ defineProps<{
   deliveries: NotificationDeliveryTask[];
   pending: boolean;
   errorMessage: string;
-  statusColor: (status: NotificationDeliveryStatus) => string;
 }>();
 defineEmits<{ open: [delivery: NotificationDeliveryTask]; retry: [] }>();
 
@@ -40,62 +38,63 @@ const { locale, t } = useI18n();
   >
     <AdminResponsiveTable>
       <template #desktop>
-    <v-table density="comfortable" hover>
-      <thead>
-        <tr>
-          <th>{{ t("notifications.column.notification") }}</th>
-          <th>{{ t("Status") }}</th>
-          <th>{{ t("Audience") }}</th>
-          <th>{{ t("Attempts") }}</th>
-          <th>{{ t("Updated") }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <AdminTableActionRow
+        <v-table hover>
+          <thead>
+            <tr>
+              <th>{{ t("notifications.column.notification") }}</th>
+              <th>{{ t("Status") }}</th>
+              <th>{{ t("Audience") }}</th>
+              <th class="text-right">{{ t("Attempts") }}</th>
+              <th>{{ t("Updated") }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <AdminTableActionRow
+              v-for="delivery in deliveries"
+              :key="delivery.id"
+              @activate="$emit('open', delivery)"
+            >
+              <td>
+                <div class="font-weight-medium">{{ delivery.payload.title }}</div>
+                <div class="text-caption text-medium-emphasis">
+                  {{ notificationTypeLabel(t, delivery.type) }}
+                </div>
+              </td>
+              <td>
+                <AdminStatusBadge
+                  :label="notificationStatusLabel(t, delivery.status)"
+                  :tone="notificationStatusTone(delivery.status)"
+                />
+              </td>
+              <td>{{ notificationAudienceLabel(t, delivery.audience) }}</td>
+              <td class="admin-num">{{ delivery.attempts }}</td>
+              <td class="text-no-wrap" :title="formatAdminDateTime(delivery.updatedAt, locale)">
+                {{ formatAdminShortDateTime(delivery.updatedAt, locale) }}
+              </td>
+            </AdminTableActionRow>
+          </tbody>
+        </v-table>
+      </template>
+      <template #mobile>
+        <AdminMobileRecord
           v-for="delivery in deliveries"
           :key="delivery.id"
           @activate="$emit('open', delivery)"
         >
-          <td>
-            <div class="font-weight-bold">{{ delivery.payload.title }}</div>
-            <div class="text-caption text-medium-emphasis">
-              {{ notificationTypeLabel(t, delivery.type) }}
-            </div>
-          </td>
-          <td>
-            <v-chip size="small" :color="statusColor(delivery.status)">
-              {{ notificationStatusLabel(t, delivery.status) }}
-            </v-chip>
-          </td>
-          <td>{{ notificationAudienceLabel(t, delivery.audience) }}</td>
-          <td>{{ delivery.attempts }}</td>
-          <td>{{ formatAdminDateTime(delivery.updatedAt, locale) }}</td>
-        </AdminTableActionRow>
-      </tbody>
-    </v-table>
-
-      </template>
-      <template #mobile>
-    <div>
-      <AdminMobileRecord
-        v-for="delivery in deliveries"
-        :key="delivery.id"
-        @activate="$emit('open', delivery)"
-      >
-        <strong>{{ delivery.payload.title }}</strong>
-        <span>
-          {{ notificationTypeLabel(t, delivery.type) }} ·
-          {{ notificationAudienceLabel(t, delivery.audience) }}
-        </span>
-        <span>{{ formatAdminDateTime(delivery.updatedAt, locale) }}</span>
-        <template #trailing>
-          <v-chip size="small" :color="statusColor(delivery.status)">
-            {{ notificationStatusLabel(t, delivery.status) }}
-          </v-chip>
-          <span>{{ t("Attempts") }}: {{ delivery.attempts }}</span>
-        </template>
-      </AdminMobileRecord>
-    </div>
+          <strong>{{ delivery.payload.title }}</strong>
+          <span>
+            {{ notificationTypeLabel(t, delivery.type) }} ·
+            {{ notificationAudienceLabel(t, delivery.audience) }}
+          </span>
+          <span>{{ formatAdminShortDateTime(delivery.updatedAt, locale) }}</span>
+          <template #trailing>
+            <AdminStatusBadge
+              :label="notificationStatusLabel(t, delivery.status)"
+              :tone="notificationStatusTone(delivery.status)"
+            />
+            <span>{{ t("Attempts") }}: {{ delivery.attempts }}</span>
+          </template>
+        </AdminMobileRecord>
       </template>
     </AdminResponsiveTable>
   </AdminDataState>

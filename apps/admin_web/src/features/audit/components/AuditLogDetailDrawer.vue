@@ -37,10 +37,9 @@ function json(value: unknown) {
         :subtitle="auditRecordTypeLabel(t, log.resourceType)"
         :close-label="t('common.close')"
         @close="drawer = false"
-      >
-      </AdminDrawerHeader>
+      />
 
-      <v-list density="compact" class="mt-4 detail-list">
+      <v-list density="compact" class="detail-list mt-4">
         <v-list-item
           v-if="auditRecordId(log)"
           :title="t('audit.recordId')"
@@ -74,18 +73,18 @@ function json(value: unknown) {
         />
       </v-list>
 
-      <div class="d-flex align-center justify-space-between mt-6">
-        <div class="text-subtitle-2 font-weight-bold">
+      <div class="d-flex align-center justify-space-between mt-8">
+        <h3 class="detail-heading">
           {{ t("audit.before") }}
-        </div>
+        </h3>
         <AdminCopyButton :value="json(log.beforeJson)" />
       </div>
       <pre class="json-block mt-3">{{ json(log.beforeJson) }}</pre>
 
-      <div class="d-flex align-center justify-space-between mt-6">
-        <div class="text-subtitle-2 font-weight-bold">
+      <div class="d-flex align-center justify-space-between mt-8">
+        <h3 class="detail-heading">
           {{ t("audit.after") }}
-        </div>
+        </h3>
         <AdminCopyButton :value="json(log.afterJson)" />
       </div>
       <pre class="json-block mt-3">{{ json(log.afterJson) }}</pre>
@@ -94,18 +93,65 @@ function json(value: unknown) {
 </template>
 
 <style scoped>
-.detail-list :deep(.v-list-item-subtitle) {
-  overflow-wrap: anywhere;
-  white-space: normal;
+/* Details read as a label in the caption size over its value, with a
+   hairline between rows. */
+.detail-list {
+  padding: 0;
+  background: transparent;
 }
 
+.detail-list :deep(.v-list-item) {
+  min-height: 0;
+  padding: var(--mbc-space-sm) 0;
+  border-radius: 0;
+}
+
+.detail-list :deep(.v-list-item + .v-list-item) {
+  border-top: 1px solid var(--mbc-line);
+}
+
+.detail-list :deep(.v-list-item-title) {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+  font-weight: 500;
+}
+
+.detail-list :deep(.v-list-item-subtitle) {
+  margin-top: 2px;
+  color: var(--mbc-text);
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
+  opacity: 1;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-line-clamp: unset;
+}
+
+.detail-heading {
+  margin: 0;
+  font-size: var(--mbc-size-section);
+  line-height: var(--mbc-leading-section);
+  font-weight: var(--mbc-weight-section);
+}
+
+.detail-help {
+  margin-top: 2px;
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+}
+
+/* Raw JSON on an inset group, in the caption size. */
 .json-block {
   max-height: 320px;
   overflow: auto;
-  border-radius: 8px;
-  background: rgb(var(--v-theme-surface-variant));
-  color: rgb(var(--v-theme-on-surface-variant));
-  padding: 12px;
+  padding: var(--mbc-space-md);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
+  color: var(--mbc-text);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

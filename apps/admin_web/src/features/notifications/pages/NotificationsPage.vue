@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import type {
-  NotificationDeliveryStatus,
-  NotificationDeliveryTask
-} from "@mbc/api-contracts";
+import type { NotificationDeliveryTask } from "@mbc/api-contracts";
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref, watch } from "vue";
 
@@ -203,16 +200,6 @@ function cancelTask() {
   });
 }
 
-function statusColor(status: NotificationDeliveryStatus) {
-  return {
-    queued: "info",
-    sent: "success",
-    failed: "error",
-    retrying: "warning",
-    cancelled: "secondary"
-  }[status];
-}
-
 function showSuccess(message: string) {
   successMessage.value = message;
   successVisible.value = true;
@@ -242,8 +229,7 @@ watch(drawer, (open) => {
         />
         <v-btn
           v-if="canManage"
-          color="warning"
-          variant="tonal"
+          variant="outlined"
           prepend-icon="mdi-reload-alert"
           :disabled="anyCommandPending"
           :loading="retryDueMutation.isPending.value"
@@ -271,22 +257,20 @@ watch(drawer, (open) => {
       @retry="refreshList"
     />
 
-    <NotificationDeliveryFiltersCard
-      class="mt-6"
-      :filters="filters"
-      :statuses="notificationDeliveryStatuses"
-      :types="notificationDeliveryTypes"
-      :shown-count="deliveries.length"
-      :has-more="deliveriesQuery.hasNextPage.value"
-      :filter-state="filterState"
-    />
-
-    <v-card class="mt-4">
+    <v-card class="mt-6">
+      <NotificationDeliveryFiltersCard
+        :filters="filters"
+        :statuses="notificationDeliveryStatuses"
+        :types="notificationDeliveryTypes"
+        :shown-count="deliveries.length"
+        :has-more="deliveriesQuery.hasNextPage.value"
+        :filter-state="filterState"
+      />
+      <v-divider />
       <NotificationDeliveryResults
         :deliveries="deliveries"
         :pending="deliveriesQuery.isPending.value"
         :error-message="initialQueryError"
-        :status-color="statusColor"
         @open="openTask"
         @retry="refreshList"
       />
@@ -296,8 +280,7 @@ watch(drawer, (open) => {
         class="pa-4 text-center"
       >
         <v-btn
-          variant="tonal"
-          color="primary"
+          variant="outlined"
           :loading="deliveriesQuery.isFetchingNextPage.value"
           @click="loadMore"
         >
@@ -316,7 +299,6 @@ watch(drawer, (open) => {
       :cancel-pending="cancelTaskMutation.isPending.value"
       :commands-disabled="retryDueMutation.isPending.value"
       :error-message="taskCommandError"
-      :status-color="statusColor"
       @retry="retryTask"
       @cancel="cancelTask"
     />

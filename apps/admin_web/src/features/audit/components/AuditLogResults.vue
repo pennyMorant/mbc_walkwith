@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AuditLog } from "@mbc/api-contracts";
 
-import { formatAdminDateTime } from "@/core/i18n/date_time";
+import { formatAdminDateTime, formatAdminShortDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
@@ -38,41 +38,40 @@ const { locale, t } = useI18n();
   >
     <AdminResponsiveTable>
       <template #desktop>
-    <v-table density="comfortable" hover>
-      <thead>
-        <tr>
-          <th>{{ t("audit.column.action") }}</th>
-          <th>{{ t("audit.column.record") }}</th>
-          <th>{{ t("audit.column.actor") }}</th>
-          <th>{{ t("audit.column.time") }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <AdminTableActionRow
+        <v-table hover>
+          <thead>
+            <tr>
+              <th>{{ t("audit.column.action") }}</th>
+              <th>{{ t("audit.column.record") }}</th>
+              <th>{{ t("audit.column.actor") }}</th>
+              <th>{{ t("audit.column.time") }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <AdminTableActionRow
+              v-for="log in logs"
+              :key="log.id"
+              @activate="$emit('open', log)"
+            >
+              <td class="font-weight-medium">{{ auditActionLabel(t, log.action) }}</td>
+              <td>{{ auditRecordTypeLabel(t, log.resourceType) }}</td>
+              <td>{{ auditActorLabel(t, log, actorNames) }}</td>
+              <td class="text-no-wrap" :title="formatAdminDateTime(log.createdAt, locale)">
+                {{ formatAdminShortDateTime(log.createdAt, locale) }}
+              </td>
+            </AdminTableActionRow>
+          </tbody>
+        </v-table>
+      </template>
+      <template #mobile>
+        <AdminMobileRecord
           v-for="log in logs"
           :key="log.id"
           @activate="$emit('open', log)"
         >
-          <td class="font-weight-bold">{{ auditActionLabel(t, log.action) }}</td>
-          <td>{{ auditRecordTypeLabel(t, log.resourceType) }}</td>
-          <td>{{ auditActorLabel(t, log, actorNames) }}</td>
-          <td>{{ formatAdminDateTime(log.createdAt, locale) }}</td>
-        </AdminTableActionRow>
-      </tbody>
-    </v-table>
-
-      </template>
-      <template #mobile>
-    <div>
-      <AdminMobileRecord
-        v-for="log in logs"
-        :key="log.id"
-        @activate="$emit('open', log)"
-      >
-        <strong>{{ auditActionLabel(t, log.action) }} · {{ auditRecordTypeLabel(t, log.resourceType) }}</strong>
-        <span>{{ auditActorLabel(t, log, actorNames) }} · {{ formatAdminDateTime(log.createdAt, locale) }}</span>
-      </AdminMobileRecord>
-    </div>
+          <strong>{{ auditActionLabel(t, log.action) }} · {{ auditRecordTypeLabel(t, log.resourceType) }}</strong>
+          <span>{{ auditActorLabel(t, log, actorNames) }} · {{ formatAdminShortDateTime(log.createdAt, locale) }}</span>
+        </AdminMobileRecord>
       </template>
     </AdminResponsiveTable>
   </AdminDataState>

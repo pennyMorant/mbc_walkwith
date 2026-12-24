@@ -106,17 +106,16 @@ function openLog(log: AuditLog) {
       @retry="refreshList"
     />
 
-    <AuditLogFiltersCard
-      class="mt-6"
-      :filters="filters"
-      :shown-count="logs.length"
-      :has-more="logsQuery.hasNextPage.value"
-      :filter-state="filterState"
-      :can-pick-actor="canReadPeople"
-      :actor-accounts="actorAccounts"
-    />
-
-    <v-card class="mt-4">
+    <v-card class="mt-6">
+      <AuditLogFiltersCard
+        :filters="filters"
+        :shown-count="logs.length"
+        :has-more="logsQuery.hasNextPage.value"
+        :filter-state="filterState"
+        :can-pick-actor="canReadPeople"
+        :actor-accounts="actorAccounts"
+      />
+      <v-divider />
       <AuditLogResults
         :logs="logs"
         :pending="logsQuery.isPending.value"
@@ -128,8 +127,7 @@ function openLog(log: AuditLog) {
       <v-divider v-if="logsQuery.hasNextPage.value" />
       <div v-if="logsQuery.hasNextPage.value" class="pa-4 text-center">
         <v-btn
-          color="primary"
-          variant="tonal"
+          variant="outlined"
           :loading="logsQuery.isFetchingNextPage.value"
           @click="loadMore"
         >
