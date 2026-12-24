@@ -259,13 +259,19 @@ direction, the App, other sections the content has, footer.
   `prefers-reduced-motion`, without JavaScript, in print or for a slow
   observer the content simply shows.
 - Drawers, dialogs and menus use `overscroll-behavior: contain`.
-- The sign-in and password forms never disable their button before it is
-  pressed: pressing it with a field missing marks that field with a message.
-  Other editors still disable Save until their required fields are filled;
-  moving them to the same rule needs a message for each required field and
-  is a separate change. Buttons show a spinner while the request runs. A
-  password field reveals its text from an eye button inside the field
-  (`AdminPasswordReveal`, `aria-pressed`).
+- No form disables Save before it is pressed. Pressing it with a field
+  missing or wrong marks that field with a message and saves nothing; the
+  messages follow the fields as they are corrected and clear when the form
+  is opened afresh. The form's controller lists the problem of each field
+  (`useFormCheck` in `core/ui/use_form_check.ts`, the shared "Fill this in."
+  and "Choose one.", or a rule's own sentence), and its save checks that
+  list before anything else runs, so the page holds no rules of its own.
+- Save is disabled only while its request runs, for someone who may not
+  save, or when the item's state allows no change at all (a plan whose days
+  are locked, a journey that takes no assignments, a person who cannot be
+  picked without access); a note on the page says why. Buttons show a
+  spinner while the request runs. A password field reveals its text from an
+  eye button inside the field (`AdminPasswordReveal`, `aria-pressed`).
 
 ## 9. Accessibility
 
