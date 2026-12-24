@@ -105,6 +105,7 @@ flutter:
     - assets/bible_packs/cuvs.db.gz
     - assets/bible_packs/cuvt.db.gz
     - assets/bible_packs/web.db.gz
+    - assets/bible_packs/rvr1909.db.gz
     - assets/bible_packs/hebwlc.db.gz
     - assets/bible_knowledge/people.json
     - assets/bible_knowledge/places.json

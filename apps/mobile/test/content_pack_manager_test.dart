@@ -18,7 +18,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
-    'extracts bundled cuvs/cuvt/web packs and queries cleaned verses',
+    'extracts bundled cuvs/cuvt/web/rvr1909 packs and queries cleaned verses',
     () async {
       sqfliteFfiInit();
       final tempDir = await Directory.systemTemp.createTemp(
@@ -47,7 +47,10 @@ void main() {
       );
 
       final packs = await manager.listPacks(kind: ContentPackKind.bibleText);
-      expect(packs.map((p) => p.packId), containsAll(['cuvs', 'cuvt', 'web']));
+      expect(
+        packs.map((p) => p.packId),
+        containsAll(['cuvs', 'cuvt', 'web', 'rvr1909']),
+      );
 
       final cuvsBooks = await repository.getBibleBooks('cuvs');
       expect(cuvsBooks, hasLength(66));
@@ -71,6 +74,23 @@ void main() {
         translationId: 'cuvs',
       );
       expect(cuvsSearch.any((r) => r.verseId == 'gen.1.1'), isTrue);
+
+      // Accents or none, a Spanish search finds the same verses.
+      Future<List<String>> spanishSearch(String query) async => [
+        for (final result in await repository.searchBibleVerses(
+          query: query,
+          translationId: 'rvr1909',
+        ))
+          result.verseId,
+      ];
+      final withAccent = await spanishSearch('corazón limpio');
+      expect(withAccent, contains('psa.51.10'));
+      expect(await spanishSearch('corazon limpio'), withAccent);
+      expect(await spanishSearch('Jehová es mi pastor'), contains('psa.23.1'));
+      expect(
+        await spanishSearch('jehova es mi pastor'),
+        await spanishSearch('Jehová es mi pastor'),
+      );
 
       // Packs install under the directory the App passed in at startup.
       final installed = await manager.ensureInstalled('cuvs');

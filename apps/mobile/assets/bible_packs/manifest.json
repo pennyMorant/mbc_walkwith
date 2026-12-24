@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-20T09:36:01+00:00",
+  "generated_at": "2026-12-24T05:01:30+00:00",
   "packs": [
     {
       "pack_id": "cuvs",
@@ -70,6 +70,29 @@
       "compressed_bytes": 3630858,
       "copyright": "Public Domain",
       "source_url": "https://ebible.org/eng-web/"
+    },
+    {
+      "pack_id": "rvr1909",
+      "kind": "bible_text",
+      "version": "2026.12.1",
+      "locale": "es",
+      "name": "Reina-Valera 1909",
+      "abbreviation": "RVR1909",
+      "text_direction": "ltr",
+      "scope": "full",
+      "versification": "protestant",
+      "capabilities": {
+        "read": true,
+        "search": true,
+        "annotate": true,
+        "reading_plan": true,
+        "reference_only": false
+      },
+      "bundled_asset": "assets/bible_packs/rvr1909.db.gz",
+      "sha256": "3956550f79e760277307451b256c7372082f2334e8cd81068d613479b99cc0da",
+      "compressed_bytes": 3676425,
+      "copyright": "Public Domain",
+      "source_url": "https://ebible.org/spaRV1909/copyright.htm"
     },
     {
       "pack_id": "hebwlc",

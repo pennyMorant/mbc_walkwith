@@ -24,6 +24,13 @@ const testCuvtTranslation = BibleTranslation(
   abbreviation: '和合本',
 );
 
+const testRvr1909Translation = BibleTranslation(
+  id: 'rvr1909',
+  localeCode: 'es',
+  name: 'Reina-Valera 1909',
+  abbreviation: 'RVR1909',
+);
+
 const testWlcTranslation = BibleTranslation(
   id: 'hebwlc',
   localeCode: 'hbo',
@@ -39,5 +46,6 @@ const testBundledTranslations = [
   testCuvsTranslation,
   testCuvtTranslation,
   testWebTranslation,
+  testRvr1909Translation,
   testWlcTranslation,
 ];

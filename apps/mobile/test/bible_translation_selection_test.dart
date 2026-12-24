@@ -49,28 +49,80 @@ void main() {
       addTearDown(container.dispose);
     });
 
-    test('a Spanish App reads the English pack, named as that pack', () async {
+    test('a Spanish App reads the Reina-Valera 1909', () async {
       final translation = await container.read(
         currentBibleTranslationProvider(const Locale('es')).future,
       );
 
-      expect(translation.id, 'web');
-      expect(translation.name, 'World English Bible');
-      expect(translation.abbreviation, 'WEB');
-      expect(translation.localeCode, 'en');
-      expect(translation.usesEnglishNames, isTrue);
+      expect(translation.id, 'rvr1909');
+      expect(translation.name, 'Reina-Valera 1909');
+      expect(translation.abbreviation, 'RVR1909');
+      expect(translation.localeCode, 'es');
+      expect(translation.usesEnglishNames, isFalse);
 
       final genesis = await repository.getChapterVerses(
         'gen',
         1,
         translation.id,
       );
-      expect(genesis.first.text, startsWith('In the beginning'));
-      // The system voice reads the pack's language, not the App's.
+      expect(genesis.first.text, startsWith('En el principio'));
+      final books = await repository.getBibleBooks(translation.id);
+      expect(books.first.nameZh, 'Génesis');
+      expect(books.firstWhere((book) => book.id == 'mat').nameZh, 'Mateo');
       expect(
         BibleTtsEngineSetup.speechLanguageFor(translation.localeCode),
-        'en-US',
+        'es-ES',
       );
+    });
+
+    test('a Latin American Spanish App reads it too', () async {
+      final translation = await container.read(
+        currentBibleTranslationProvider(const Locale('es', 'MX')).future,
+      );
+
+      expect(translation.id, 'rvr1909');
+    });
+
+    test('the Spanish pack has the verse ids of the English one', () async {
+      // Notes, highlights and reading plans keep their verse ids when the
+      // App language changes; only Romans places its closing doxology
+      // differently (WEB 14:24-26, the 1909 text 16:25-27, as the KJV).
+      final english = await repository.getBibleBooks('web');
+      final spanish = await repository.getBibleBooks('rvr1909');
+      expect(
+        [for (final book in spanish) '${book.id}:${book.chapterCount}'],
+        [for (final book in english) '${book.id}:${book.chapterCount}'],
+      );
+
+      Future<List<String>> idsOf(String bookId, int chapter, String id) async {
+        final verses = await repository.getChapterVerses(bookId, chapter, id);
+        expect(verses.where((verse) => verse.text.trim().isEmpty), isEmpty);
+        return [for (final verse in verses) verse.id];
+      }
+
+      for (final (bookId, chapter) in const [
+        ('num', 13),
+        ('1sa', 24),
+        ('job', 39),
+        ('job', 40),
+        ('jon', 1),
+        ('jon', 2),
+        ('2co', 13),
+      ]) {
+        expect(
+          await idsOf(bookId, chapter, 'rvr1909'),
+          await idsOf(bookId, chapter, 'web'),
+          reason: '$bookId $chapter',
+        );
+      }
+      final jonah = await repository.getChapterVerses('jon', 1, 'rvr1909');
+      expect(jonah.last.id, 'jon.1.17');
+      expect(
+        jonah.last.text,
+        startsWith('Mas Jehová había prevenido un gran pez'),
+      );
+      expect((await idsOf('rom', 14, 'rvr1909')).length, 23);
+      expect((await idsOf('rom', 16, 'rvr1909')).length, 27);
     });
 
     test('each App language gets the installed pack for it', () async {
@@ -97,37 +149,40 @@ void main() {
       );
       expect(await idFor(const Locale('zh', 'TW')), 'cuvt');
       expect(await idFor(const Locale('zh', 'HK')), 'cuvt');
+      expect(await idFor(const Locale('es')), 'rvr1909');
       // Hebrew is a reference pack for the parallel, not a reading one.
       expect(await idFor(const Locale('he')), 'web');
+      // No pack in the language: English.
+      expect(await idFor(const Locale('fr')), 'web');
     });
 
     test('a translation the manifest does not have is an error', () async {
       await expectLater(
-        repository.getChapterVerses('gen', 1, 'rvr1909'),
+        repository.getChapterVerses('gen', 1, 'rvr1960'),
         throwsA(isA<ContentPackException>()),
       );
       await expectLater(
-        repository.getBibleBooks('rvr1909'),
+        repository.getBibleBooks('rvr1960'),
         throwsA(isA<ContentPackException>()),
       );
     });
   });
 
   group('BibleTranslation.forContentLocale', () {
-    const spanish = BibleTranslation(
-      id: 'rvr-test',
-      localeCode: 'es',
-      name: 'Synthetic Spanish',
+    const french = BibleTranslation(
+      id: 'fr-test',
+      localeCode: 'fr',
+      name: 'Synthetic French',
       abbreviation: 'SYN',
     );
 
     test('a pack in the App language is preferred once it ships', () {
-      final translation = BibleTranslation.forContentLocale('es', [
+      final translation = BibleTranslation.forContentLocale('fr', [
         ...testBundledTranslations,
-        spanish,
+        french,
       ]);
 
-      expect(translation, same(spanish));
+      expect(translation, same(french));
     });
 
     test('the content locale first, then its language, then English', () {
@@ -144,9 +199,13 @@ void main() {
         ]),
         same(testCuvsTranslation),
       );
-      // No pack in the language: English.
       expect(
         BibleTranslation.forContentLocale('es', testBundledTranslations),
+        same(testRvr1909Translation),
+      );
+      // No pack in the language: English.
+      expect(
+        BibleTranslation.forContentLocale('fr', testBundledTranslations),
         same(testWebTranslation),
       );
     });
