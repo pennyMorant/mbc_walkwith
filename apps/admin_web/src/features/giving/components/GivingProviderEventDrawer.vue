@@ -1,20 +1,17 @@
 <script setup lang="ts">
-import type {
-  PaymentProviderEvent,
-  PaymentProviderEventStatus
-} from "@mbc/api-contracts";
+import type { PaymentProviderEvent } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
-import type { GivingLabelGroup } from "../giving_presenters";
+import { givingEventStatusTone, type GivingLabelGroup } from "../giving_presenters";
 
 defineProps<{
   event: PaymentProviderEvent | null;
   dateTime: (value: string | null | undefined) => string;
   label: (group: GivingLabelGroup, value: string) => string;
-  eventStatusColor: (status: PaymentProviderEventStatus) => string;
 }>();
 
 const drawer = defineModel<boolean>({ required: true });
@@ -31,22 +28,21 @@ const { t } = useI18n();
         @close="drawer = false"
       >
         <template #meta>
-          <v-chip size="small" :color="eventStatusColor(event.status)">
-            {{ label("eventStatus", event.status) }}
-          </v-chip>
+          <AdminStatusBadge
+            :label="label('eventStatus', event.status)"
+            :tone="givingEventStatusTone(event.status)"
+          />
         </template>
       </AdminDrawerHeader>
 
-      <v-card class="pa-4 mt-5" variant="outlined">
-        <div>
-          <div class="text-caption text-medium-emphasis">
-            {{ t("givingDrawer.event.type") }}
-          </div>
-          <div class="font-weight-bold">
-            {{ event.eventType }}
-          </div>
+      <div class="giving-drawer-figure mt-5">
+        <div class="giving-drawer-figure__label">
+          {{ t("givingDrawer.event.type") }}
         </div>
-      </v-card>
+        <div class="giving-drawer-figure__value">
+          {{ event.eventType }}
+        </div>
+      </div>
 
       <v-list class="mt-4" density="compact">
         <v-list-item :title="t('givingDrawer.provider')" :subtitle="label('provider', event.provider)" />
@@ -67,3 +63,23 @@ const { t } = useI18n();
     </div>
   </AdminResponsiveDrawer>
 </template>
+
+<style scoped>
+.giving-drawer-figure {
+  padding: var(--mbc-space-md) var(--mbc-space-lg);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
+}
+
+.giving-drawer-figure__label {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+}
+
+.giving-drawer-figure__value {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+</style>

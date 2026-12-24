@@ -4,6 +4,7 @@ import AdminCopyButton from "@/core/ui/AdminCopyButton.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
+import AdminSection from "@/core/ui/AdminSection.vue";
 
 import GivingCategoryReportCard from "../components/GivingCategoryReportCard.vue";
 import GivingFundDrawer from "../components/GivingFundDrawer.vue";
@@ -30,7 +31,6 @@ const {
   downloadStatement,
   downloadingStatementId,
   downloadStatementError,
-  eventStatusColor,
   exportedCsv,
   exportedFilename,
   exportTransactions,
@@ -102,7 +102,6 @@ const {
   openProviderEvent,
   openTransaction,
   refreshAll,
-  statusColor,
   yearItems
 } = useGivingPageController();
 </script>
@@ -117,8 +116,7 @@ const {
           @refresh="refreshAll"
         />
         <v-btn
-          color="primary"
-          variant="tonal"
+          variant="outlined"
           prepend-icon="mdi-download"
           :disabled="!canExport"
           :loading="isExportingTransactions"
@@ -144,6 +142,7 @@ const {
     />
 
     <GivingReconciliationCard
+      class="mt-8"
       :filters="reconciliationFilters"
       :filter-state="reconciliationFilterState"
       :fund-items="fundFilterItems"
@@ -157,7 +156,7 @@ const {
     />
 
     <GivingTransactionsCard
-      class="mt-6"
+      class="mt-8"
       :filters="filters"
       :filter-state="transactionFilterState"
       :fund-items="fundFilterItems"
@@ -170,7 +169,6 @@ const {
       :date-time="dateTime"
       :fund-name="fundName"
       :label="label"
-      :status-color="statusColor"
       @open="openTransaction"
       @retry="refreshTransactions"
     />
@@ -184,27 +182,27 @@ const {
       {{ formatApiErrorMessage(exportTransactionsError, t) }}
     </v-alert>
 
-    <v-card v-if="exportedCsv" class="pa-5 mt-6">
-      <div class="d-flex align-center justify-space-between ga-2">
-        <div class="text-subtitle-1 font-weight-bold">
-          {{ exportedFilename || t("Latest CSV export") }}
-        </div>
+    <AdminSection
+      v-if="exportedCsv"
+      class="mt-8"
+      :title="exportedFilename || t('Latest CSV export')"
+    >
+      <template #actions>
         <AdminCopyButton :value="exportedCsv" show-text size="small" />
-      </div>
+      </template>
       <v-textarea
         v-model="exportedCsv"
         rows="8"
         readonly
         density="comfortable"
         variant="outlined"
-        class="mt-4"
+        hide-details
       />
-    </v-card>
+    </AdminSection>
 
-    <v-row class="mt-3">
+    <v-row class="mt-5">
       <v-col cols="12" md="7">
         <GivingFundsCard
-          class="h-100"
           :filters="fundFilters"
           :filter-state="fundFilterState"
           :funds="funds"
@@ -221,7 +219,6 @@ const {
       </v-col>
       <v-col cols="12" md="5">
         <GivingCategoryReportCard
-          class="h-100"
           :summary="summary"
           :dollars="dollars"
           :label="label"
@@ -229,7 +226,7 @@ const {
       </v-col>
     </v-row>
 
-    <v-row class="mt-1">
+    <v-row class="mt-5">
       <v-col cols="12" md="8">
         <GivingStatementsCard
           :filters="statementFilters"
@@ -245,7 +242,6 @@ const {
           :refresh-error="statementsRefreshError"
           :dollars="dollars"
           :label="label"
-          :status-color="statusColor"
           @retry="refreshStatements"
         />
       </v-col>
@@ -272,6 +268,7 @@ const {
     </v-alert>
 
     <GivingProviderEventsCard
+      class="mt-8"
       :filters="providerEventFilters"
       :filter-state="providerEventFilterState"
       :events="providerEvents"
@@ -280,7 +277,6 @@ const {
       :error="providerEventsError"
       :refresh-error="providerEventsRefreshError"
       :label="label"
-      :event-status-color="eventStatusColor"
       @open="openProviderEvent"
       @retry="refreshProviderEvents"
     />
@@ -292,7 +288,6 @@ const {
       :dollars="dollars"
       :fund-name="fundName"
       :label="label"
-      :status-color="statusColor"
     />
 
     <GivingProviderEventDrawer
@@ -300,7 +295,6 @@ const {
       :event="selectedProviderEvent"
       :date-time="dateTime"
       :label="label"
-      :event-status-color="eventStatusColor"
     />
 
     <GivingFundDrawer

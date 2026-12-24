@@ -1,15 +1,13 @@
 <script setup lang="ts">
-import type {
-  GivingTransaction,
-  GivingTransactionStatus
-} from "@mbc/api-contracts";
+import type { GivingTransaction } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminCopyButton from "@/core/ui/AdminCopyButton.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
-import type { GivingLabelGroup } from "../giving_presenters";
+import { givingStatusTone, type GivingLabelGroup } from "../giving_presenters";
 
 defineProps<{
   transaction: GivingTransaction | null;
@@ -17,7 +15,6 @@ defineProps<{
   dateTime: (value: string | null | undefined) => string;
   fundName: (fundId: string | null) => string;
   label: (group: GivingLabelGroup, value: string) => string;
-  statusColor: (status: GivingTransactionStatus) => string;
 }>();
 
 const drawer = defineModel<boolean>({ required: true });
@@ -35,22 +32,21 @@ const { t } = useI18n();
       >
         <template #meta>
           <AdminCopyButton :value="transaction.id" :label="t('action.copy')" />
-          <v-chip size="small" variant="tonal" :color="statusColor(transaction.status)">
-            {{ label("transactionStatus", transaction.status) }}
-          </v-chip>
+          <AdminStatusBadge
+            :label="label('transactionStatus', transaction.status)"
+            :tone="givingStatusTone(transaction.status)"
+          />
         </template>
       </AdminDrawerHeader>
 
-      <v-card class="pa-4 mt-5" variant="outlined">
-        <div>
-          <div class="text-caption text-medium-emphasis">
-            {{ t("givingDrawer.transaction.amount") }}
-          </div>
-          <div class="text-h6 font-weight-bold admin-tabular">
-            {{ dollars(transaction.amountCents) }}
-          </div>
+      <div class="giving-drawer-figure mt-5">
+        <div class="giving-drawer-figure__label">
+          {{ t("givingDrawer.transaction.amount") }}
         </div>
-      </v-card>
+        <div class="giving-drawer-figure__value admin-tabular">
+          {{ dollars(transaction.amountCents) }}
+        </div>
+      </div>
 
       <v-list class="mt-4" density="compact">
         <v-list-item
@@ -144,3 +140,25 @@ const { t } = useI18n();
     </div>
   </AdminResponsiveDrawer>
 </template>
+
+<style scoped>
+/* The gift's amount on an inset group above its details. */
+.giving-drawer-figure {
+  padding: var(--mbc-space-md) var(--mbc-space-lg);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
+}
+
+.giving-drawer-figure__label {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+}
+
+.giving-drawer-figure__value {
+  margin-top: 2px;
+  font-size: var(--mbc-size-title);
+  line-height: var(--mbc-leading-title);
+  font-weight: var(--mbc-weight-title);
+}
+</style>

@@ -1,4 +1,12 @@
-import type { GivingFund } from "@mbc/api-contracts";
+import type {
+  GivingFund,
+  GivingFundStatus,
+  GivingStatementStatus,
+  GivingTransactionStatus,
+  PaymentProviderEventStatus
+} from "@mbc/api-contracts";
+
+import type { AdminStatusTone } from "@/core/ui/AdminStatusBadge.vue";
 
 export function formatGivingCurrency(
   amountCents: number | undefined,
@@ -126,4 +134,45 @@ export function givingFundProgress(fund: GivingFund) {
     return null;
   }
   return Math.min(100, (fund.totalAmountCents / fund.targetAmountCents) * 100);
+}
+
+/** The badge tone of a gift's or a statement's status. */
+export function givingStatusTone(
+  status: GivingTransactionStatus | GivingStatementStatus
+): AdminStatusTone {
+  if (status === "succeeded" || status === "ready" || status === "sent") {
+    return "success";
+  }
+  if (status === "refunded") {
+    return "info";
+  }
+  if (status === "pending") {
+    return "warning";
+  }
+  return "danger";
+}
+
+/** The badge tone of a payment provider event's status. */
+export function givingEventStatusTone(status: PaymentProviderEventStatus): AdminStatusTone {
+  if (status === "processed") {
+    return "success";
+  }
+  if (status === "received") {
+    return "info";
+  }
+  if (status === "ignored") {
+    return "neutral";
+  }
+  return "danger";
+}
+
+/** The badge tone of a fund's status: open funds read as success. */
+export function givingFundStatusTone(status: GivingFundStatus): AdminStatusTone {
+  if (status === "active") {
+    return "success";
+  }
+  if (status === "paused") {
+    return "warning";
+  }
+  return "neutral";
 }

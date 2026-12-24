@@ -1,9 +1,6 @@
 import type {
-  GivingStatementStatus,
   GivingTransaction,
-  GivingTransactionStatus,
-  PaymentProviderEvent,
-  PaymentProviderEventStatus
+  PaymentProviderEvent
 } from "@mbc/api-contracts";
 import { useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
@@ -169,34 +166,6 @@ export function useGivingPageController() {
     );
   }
 
-  function statusColor(
-    status: GivingTransactionStatus | GivingStatementStatus
-  ) {
-    if (status === "succeeded" || status === "ready" || status === "sent") {
-      return "success";
-    }
-    if (status === "refunded") {
-      return "info";
-    }
-    if (status === "pending") {
-      return "warning";
-    }
-    return "error";
-  }
-
-  function eventStatusColor(status: PaymentProviderEventStatus) {
-    if (status === "processed") {
-      return "success";
-    }
-    if (status === "received") {
-      return "info";
-    }
-    if (status === "ignored") {
-      return "secondary";
-    }
-    return "error";
-  }
-
   function openTransaction(transaction: GivingTransaction) {
     selectedTransaction.value = transaction;
     transactionDrawer.value = true;
@@ -211,7 +180,6 @@ export function useGivingPageController() {
     ...commands,
     dateTime,
     dollars,
-    eventStatusColor,
     filters,
     fundFilterItems,
     fundDirectoryError,
@@ -255,7 +223,6 @@ export function useGivingPageController() {
     statementsError,
     statementsPending,
     statementsRefreshError,
-    statusColor,
     summary,
     summaryCaption,
     t,

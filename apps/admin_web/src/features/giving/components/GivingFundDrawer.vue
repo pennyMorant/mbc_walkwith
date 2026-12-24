@@ -74,8 +74,8 @@ const statusItems = computed(() =>
 </script>
 
 <template>
-  <AdminResponsiveDrawer :model-value="drawer" :desktop-width="420" @update:model-value="handleDrawerUpdate">
-    <div class="pa-5">
+  <AdminResponsiveDrawer :model-value="drawer" :desktop-width="560" @update:model-value="handleDrawerUpdate">
+    <v-form class="giving-fund-drawer" @submit.prevent="save">
       <AdminDrawerHeader
         :title="fund ? fund.name : t('givingDrawer.fund.new')"
         :subtitle="
@@ -86,9 +86,40 @@ const statusItems = computed(() =>
         :close-label="t('common.close')"
         @close="handleDrawerUpdate(false)"
       />
-      <v-divider class="my-4" />
 
-      <v-form @submit.prevent="save">
+      <dl v-if="fund" class="giving-fund-drawer__figures">
+        <div>
+          <dt>{{ t("Status") }}</dt>
+          <dd>{{ givingLabel(t, "fundStatus", fund.status) }}</dd>
+        </div>
+        <div>
+          <dt>{{ t("givingDrawer.fund.total") }}</dt>
+          <dd class="admin-tabular">{{ dollars(fund.totalAmountCents) }}</dd>
+        </div>
+        <div>
+          <dt>{{ t("givingDrawer.fund.transactions") }}</dt>
+          <dd class="admin-tabular">{{ fund.transactionCount }}</dd>
+        </div>
+        <div>
+          <dt>{{ t("givingDrawer.fund.target") }}</dt>
+          <dd class="admin-tabular">
+            {{
+              fund.targetAmountCents == null
+                ? t("common.notSet")
+                : dollars(fund.targetAmountCents)
+            }}
+          </dd>
+        </div>
+      </dl>
+
+      <div class="giving-fund-drawer__fields">
+        <v-text-field
+          v-model="form.name"
+          :disabled="!canManage || isSaving"
+          :label="t('Name')"
+          density="comfortable"
+          variant="outlined"
+        />
         <v-text-field
           v-model="form.code"
           :disabled="fund !== null || !canManage || isSaving"
@@ -101,15 +132,9 @@ const statusItems = computed(() =>
           density="comfortable"
           variant="outlined"
         />
-        <v-text-field
-          v-model="form.name"
-          :disabled="!canManage || isSaving"
-          :label="t('Name')"
-          density="comfortable"
-          variant="outlined"
-        />
         <v-textarea
           v-model="form.description"
+          class="giving-fund-drawer__wide"
           :disabled="!canManage || isSaving"
           :label="t('Description')"
           density="comfortable"
@@ -141,14 +166,18 @@ const statusItems = computed(() =>
           type="number"
           variant="outlined"
         />
+      </div>
 
-        <v-alert v-if="error" class="mb-4" type="error" variant="tonal">
-          {{ formatApiErrorMessage(error, t) }}
-        </v-alert>
+      <v-alert v-if="error" class="mb-4" type="error" variant="tonal">
+        {{ formatApiErrorMessage(error, t) }}
+      </v-alert>
 
+      <div class="admin-drawer-footer giving-fund-drawer__footer">
+        <v-btn variant="text" :disabled="isSaving" @click="handleDrawerUpdate(false)">
+          {{ t("common.cancel") }}
+        </v-btn>
         <v-btn
           v-if="canManage"
-          block
           color="primary"
           type="submit"
           :disabled="!canSave"
@@ -156,41 +185,8 @@ const statusItems = computed(() =>
         >
           {{ t("common.save") }}
         </v-btn>
-      </v-form>
-
-      <div v-if="fund" class="d-flex flex-column ga-3 mt-5">
-        <div>
-          <div class="text-caption text-medium-emphasis">{{ t("Status") }}</div>
-          <div class="font-weight-bold">{{ givingLabel(t, "fundStatus", fund.status) }}</div>
-        </div>
-        <div>
-          <div class="text-caption text-medium-emphasis">{{ t("givingDrawer.fund.total") }}</div>
-          <div class="font-weight-bold">
-            {{ dollars(fund.totalAmountCents) }}
-          </div>
-        </div>
-        <div>
-          <div class="text-caption text-medium-emphasis">
-            {{ t("givingDrawer.fund.transactions") }}
-          </div>
-          <div class="font-weight-bold">
-            {{ fund.transactionCount }}
-          </div>
-        </div>
-        <div>
-          <div class="text-caption text-medium-emphasis">
-            {{ t("givingDrawer.fund.target") }}
-          </div>
-          <div class="font-weight-bold">
-            {{
-              fund.targetAmountCents == null
-                ? t("common.notSet")
-                : dollars(fund.targetAmountCents)
-            }}
-          </div>
-        </div>
       </div>
-    </div>
+    </v-form>
   </AdminResponsiveDrawer>
   <AdminConfirmDialog
     v-model="dirtyGuard.confirmOpen.value"
@@ -203,3 +199,69 @@ const statusItems = computed(() =>
     @cancel="dirtyGuard.cancelDiscard"
   />
 </template>
+
+<style scoped>
+/* The drawer fills its height so Cancel and Save sit at the bottom. */
+.giving-fund-drawer {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  padding: var(--mbc-space-xl) var(--mbc-space-xl) 0;
+}
+
+.giving-fund-drawer__figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mbc-space-md) var(--mbc-space-lg);
+  margin: var(--mbc-space-xl) 0 0;
+  padding: var(--mbc-space-md) var(--mbc-space-lg);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
+}
+
+.giving-fund-drawer__figures dt {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+}
+
+.giving-fund-drawer__figures dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+/* Short fields two to a row; the description takes the full row. */
+.giving-fund-drawer__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--mbc-space-md);
+  margin-top: var(--mbc-space-xl);
+}
+
+.giving-fund-drawer__wide {
+  grid-column: 1 / -1;
+}
+
+.giving-fund-drawer__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--mbc-space-sm);
+  margin: auto calc(-1 * var(--mbc-space-xl)) 0;
+  padding: var(--mbc-space-md) var(--mbc-space-xl) var(--mbc-space-lg);
+}
+
+@media (max-width: 599px) {
+  .giving-fund-drawer {
+    padding-inline: var(--mbc-space-lg);
+  }
+
+  .giving-fund-drawer__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .giving-fund-drawer__footer {
+    margin-inline: calc(-1 * var(--mbc-space-lg));
+    padding-inline: var(--mbc-space-lg);
+  }
+}
+</style>

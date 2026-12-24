@@ -2,7 +2,7 @@
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminMemberPicker from "@/core/ui/AdminMemberPicker.vue";
-import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
+import AdminSection from "@/core/ui/AdminSection.vue";
 
 defineProps<{
   canExport: boolean;
@@ -24,57 +24,65 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <v-card class="pa-5 h-100">
-    <AdminPanelHeader :title="t('givingStatement.title')" />
-    <v-form class="mt-4" @submit.prevent="generate">
-      <v-text-field
-        v-model.number="form.year"
-        :label="t('givingStatement.taxYear')"
-        type="number"
-        density="comfortable"
-        variant="outlined"
-      />
-      <AdminMemberPicker
-        v-model="form.userId"
-        :enabled="canPickMember"
-        :label="t('givingStatement.member')"
-        :hint="t('givingStatement.memberHint')"
-        persistent-hint
-        density="comfortable"
-        explain-when-hidden
-      />
-      <v-text-field
-        v-model="form.donorName"
-        :label="t('givingStatement.donorName')"
-        density="comfortable"
-        variant="outlined"
-      />
-      <v-text-field
-        v-model="form.donorEmail"
-        :label="t('givingStatement.donorEmail')"
-        type="email"
-        density="comfortable"
-        variant="outlined"
-      />
-      <v-alert
-        v-if="error"
-        type="error"
-        variant="tonal"
-        class="mb-4"
-      >
-        {{
-          formatApiErrorMessage(error, t)
-        }}
-      </v-alert>
-      <v-btn
-        type="submit"
-        color="primary"
-        block
-        :disabled="!canExport || !canGenerate"
-        :loading="isGenerating"
-      >
-        {{ t("givingStatement.generate") }}
-      </v-btn>
-    </v-form>
-  </v-card>
+  <AdminSection :title="t('givingStatement.title')">
+    <v-card class="pa-4">
+      <v-form class="giving-statement-form" @submit.prevent="generate">
+        <v-text-field
+          v-model.number="form.year"
+          :label="t('givingStatement.taxYear')"
+          type="number"
+          density="comfortable"
+          variant="outlined"
+        />
+        <AdminMemberPicker
+          v-model="form.userId"
+          :enabled="canPickMember"
+          :label="t('givingStatement.member')"
+          :hint="t('givingStatement.memberHint')"
+          persistent-hint
+          density="comfortable"
+          explain-when-hidden
+        />
+        <v-text-field
+          v-model="form.donorName"
+          :label="t('givingStatement.donorName')"
+          density="comfortable"
+          variant="outlined"
+        />
+        <v-text-field
+          v-model="form.donorEmail"
+          :label="t('givingStatement.donorEmail')"
+          type="email"
+          density="comfortable"
+          variant="outlined"
+        />
+        <v-alert
+          v-if="error"
+          type="error"
+          variant="tonal"
+          class="mb-4"
+        >
+          {{
+            formatApiErrorMessage(error, t)
+          }}
+        </v-alert>
+        <v-btn
+          type="submit"
+          color="primary"
+          block
+          :disabled="!canExport || !canGenerate"
+          :loading="isGenerating"
+        >
+          {{ t("givingStatement.generate") }}
+        </v-btn>
+      </v-form>
+    </v-card>
+  </AdminSection>
 </template>
+
+<style scoped>
+/* The member hint runs to two lines; its lines keep the caption leading. */
+.giving-statement-form :deep(.v-messages__message) {
+  line-height: var(--mbc-leading-caption);
+}
+</style>

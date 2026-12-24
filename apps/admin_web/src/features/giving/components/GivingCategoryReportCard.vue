@@ -3,7 +3,7 @@ import type { GivingSummary } from "@mbc/api-contracts";
 import { computed } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
-import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
+import AdminSection from "@/core/ui/AdminSection.vue";
 
 import { givingGiftCount } from "../giving_presenters";
 
@@ -26,9 +26,8 @@ const rows = computed(() => {
 </script>
 
 <template>
-  <v-card class="pa-5">
-    <AdminPanelHeader :title="t('givingPage.categories.title')" />
-    <div v-if="rows.length > 0" class="giving-category-bars mt-4">
+  <AdminSection :title="t('givingPage.categories.title')">
+    <div v-if="rows.length > 0" class="giving-category-bars">
       <div
         v-for="row in rows"
         :key="row.category"
@@ -38,7 +37,7 @@ const rows = computed(() => {
           <span class="text-body-2 font-weight-medium text-truncate">
             {{ label("category", row.category) }}
           </span>
-          <span class="text-body-2 font-weight-bold admin-tabular text-no-wrap">
+          <span class="text-body-2 font-weight-semibold admin-tabular text-no-wrap">
             {{ dollars(row.amountCents) }}
           </span>
         </div>
@@ -54,17 +53,17 @@ const rows = computed(() => {
         </div>
       </div>
     </div>
-    <div v-else class="text-body-2 text-medium-emphasis mt-3">
+    <div v-else class="text-body-2 text-medium-emphasis">
       {{ t("givingPage.categories.empty") }}
     </div>
-  </v-card>
+  </AdminSection>
 </template>
 
 <style scoped>
 .giving-category-bars {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--mbc-space-lg);
 }
 
 .giving-category-bars__row {

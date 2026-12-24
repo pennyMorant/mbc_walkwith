@@ -29,12 +29,13 @@ const items = computed(() => [
 
 <style scoped>
 .giving-totals {
-  margin-top: 20px;
+  margin-top: var(--mbc-space-xl);
 }
 
 .giving-totals__caption {
   color: var(--mbc-text-2);
   font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
   font-weight: 500;
 }
 </style>

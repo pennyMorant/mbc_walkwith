@@ -5,7 +5,8 @@ import { computed } from "vue";
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
-import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
+import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminSection from "@/core/ui/AdminSection.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 import type { GivingReconciliationFilterForm } from "../giving_workspace_models";
@@ -50,116 +51,121 @@ const secondary = computed(() => [
 </script>
 
 <template>
-  <v-card class="mt-6">
-    <div class="pa-5">
-      <AdminPanelHeader
-        :title="t('givingPage.reconciliation.title')"
-        :subtitle="t('givingPage.reconciliation.subtitle')"
-      />
-      <AdminFilterBar class="mt-4" :state="filterState">
-        <v-select
+  <AdminSection
+    :title="t('givingPage.reconciliation.title')"
+    :description="t('givingPage.reconciliation.subtitle')"
+  >
+    <v-card>
+      <AdminFilterBar class="pa-4" :state="filterState">
+        <AdminFilterSelect
           v-model="filters.year"
-          class="admin-filter-control"
           :label="t('givingPage.year')"
           :items="yearItems"
-          density="compact"
-          variant="outlined"
-          hide-details
+          :set="filters.year !== yearItems[0]?.value"
         />
-        <v-select
+        <AdminFilterSelect
           v-model="filters.fundId"
-          class="admin-filter-control"
+          picker
           :label="t('givingPage.transactions.fund')"
           :items="fundItems"
-          density="compact"
-          variant="outlined"
-          hide-details
+          :no-data-text="t('filters.noMatches')"
         />
-        <v-select
+        <AdminFilterSelect
           v-model="filters.status"
-          class="admin-filter-control"
           :label="t('givingPage.transactions.status')"
           :items="statusItems"
-          density="compact"
-          variant="outlined"
-          hide-details
         />
       </AdminFilterBar>
-    </div>
-    <v-divider />
-    <v-progress-linear v-if="isPending" indeterminate color="primary" />
-    <v-alert v-else-if="error" type="error" variant="tonal" class="ma-4">
-      {{ formatApiErrorMessage(error, t) }}
-    </v-alert>
-    <template v-else>
-      <GivingRefreshError :error="refreshError" @retry="$emit('retry')" />
-      <div class="giving-reconciliation pa-5">
-        <div class="giving-reconciliation__grid">
+      <v-divider />
+      <v-progress-linear v-if="isPending" indeterminate color="primary" />
+      <v-alert v-else-if="error" type="error" variant="tonal" class="ma-4">
+        {{ formatApiErrorMessage(error, t) }}
+      </v-alert>
+      <template v-else>
+        <GivingRefreshError :error="refreshError" @retry="$emit('retry')" />
+        <!-- One row of the backend's figures, a hairline, then the quieter ones. -->
+        <dl class="giving-reconciliation">
           <div
             v-for="item in primary"
             :key="item.id"
-            class="giving-reconciliation__tile"
+            class="giving-reconciliation__figure"
           >
-            <div class="giving-reconciliation__label">{{ item.label }}</div>
-            <div class="giving-reconciliation__value admin-tabular">{{ item.value }}</div>
+            <dt class="giving-reconciliation__label">{{ item.label }}</dt>
+            <dd class="giving-reconciliation__value admin-tabular">{{ item.value }}</dd>
           </div>
-        </div>
-        <dl class="giving-reconciliation__grid giving-reconciliation__secondary mt-4">
-          <div v-for="item in secondary" :key="item.id">
+        </dl>
+        <v-divider />
+        <dl class="giving-reconciliation giving-reconciliation--minor">
+          <div
+            v-for="item in secondary"
+            :key="item.id"
+            class="giving-reconciliation__figure"
+          >
             <dt class="giving-reconciliation__label">{{ item.label }}</dt>
             <dd class="giving-reconciliation__minor admin-tabular">{{ item.value }}</dd>
           </div>
         </dl>
-      </div>
-    </template>
-  </v-card>
+      </template>
+    </v-card>
+  </AdminSection>
 </template>
 
 <style scoped>
-.giving-reconciliation__grid {
+/* Figures divided by hairlines: the 1 px gaps show the line colour behind
+   the cells, so a wrapped row never leaves a hole. */
+.giving-reconciliation {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  background: var(--mbc-line);
 }
 
-.giving-reconciliation__tile {
+.giving-reconciliation__figure {
   min-width: 0;
-  padding: 14px 16px;
-  border: 1px solid var(--admin-border-subtle);
-  border-radius: 12px;
+  padding: var(--mbc-space-lg) var(--mbc-space-xl);
+  background: var(--mbc-surface);
+}
+
+.giving-reconciliation--minor .giving-reconciliation__figure {
+  padding-block: var(--mbc-space-md);
 }
 
 .giving-reconciliation__label {
-  color: rgba(var(--v-theme-on-surface), 0.64);
-  font-size: 13px;
-  font-weight: 600;
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+  font-weight: 500;
 }
 
 .giving-reconciliation__value {
-  margin-top: 4px;
-  overflow-wrap: anywhere;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.giving-reconciliation__secondary {
-  margin: 0;
-  padding-inline: 16px;
+  margin: var(--mbc-space-xs) 0 0;
+  overflow-wrap: break-word;
+  font-size: var(--mbc-size-stat);
+  line-height: var(--mbc-leading-stat);
+  font-weight: var(--mbc-weight-stat);
+  letter-spacing: -0.01em;
 }
 
 .giving-reconciliation__minor {
   margin: 2px 0 0;
-  font-weight: 700;
+  font-size: var(--mbc-size-section);
+  line-height: var(--mbc-leading-section);
+  font-weight: var(--mbc-weight-section);
 }
 
-@media (max-width: 600px) {
-  .giving-reconciliation__grid {
+@media (max-width: 599px) {
+  .giving-reconciliation {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .giving-reconciliation__figure {
+    padding: var(--mbc-space-md) var(--mbc-space-lg);
+  }
+
   .giving-reconciliation__value {
-    font-size: 18px;
+    font-size: var(--mbc-size-title);
+    line-height: var(--mbc-leading-title);
   }
 }
 </style>

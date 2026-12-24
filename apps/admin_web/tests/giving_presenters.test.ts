@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   givingDisputeStatusSchema,
+  givingFundStatusSchema,
   givingReconciliationStatusSchema,
   givingStatementStatusSchema,
   givingTransactionStatusSchema,
@@ -16,8 +17,11 @@ import {
   givingFundName,
   givingFundProgress,
   givingGiftCount,
+  givingEventStatusTone,
+  givingFundStatusTone,
   givingLabel,
   givingStatusItems,
+  givingStatusTone,
   givingSummaryCaption,
   givingYearItems
 } from "../src/features/giving/giving_presenters";
@@ -100,6 +104,24 @@ describe("giving presenters", () => {
     expect(givingSummaryCaption(en, { ...applied, fundId: "fund-1" }, 2025)).toBe(
       "Succeeded gifts in 2025 that match the transaction filters"
     );
+  });
+
+  test("gives every gift, statement, event and fund status a badge tone", () => {
+    expect(givingStatusTone("succeeded")).toBe("success");
+    expect(givingStatusTone("ready")).toBe("success");
+    expect(givingStatusTone("sent")).toBe("success");
+    expect(givingStatusTone("refunded")).toBe("info");
+    expect(givingStatusTone("pending")).toBe("warning");
+    expect(givingStatusTone("failed")).toBe("danger");
+    expect(givingEventStatusTone("processed")).toBe("success");
+    expect(givingEventStatusTone("received")).toBe("info");
+    expect(givingEventStatusTone("ignored")).toBe("neutral");
+    expect(givingEventStatusTone("failed")).toBe("danger");
+    expect(givingFundStatusTone("active")).toBe("success");
+    expect(givingFundStatusTone("paused")).toBe("warning");
+    for (const status of givingFundStatusSchema.options) {
+      expect(["success", "warning", "neutral"]).toContain(givingFundStatusTone(status));
+    }
   });
 
   test("has a name for every giving code in every admin locale", () => {
