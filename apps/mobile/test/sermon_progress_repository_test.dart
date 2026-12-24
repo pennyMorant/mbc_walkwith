@@ -350,7 +350,7 @@ const _memberSession = MemberSession(
     id: 'member-1',
     email: 'one@example.com',
     displayName: 'One',
-    roles: ['member'],
+    roles: [MemberRole.member],
     appLocale: 'en',
     fellowshipGroupId: null,
     notificationSettings: MemberNotificationSettings.defaults,

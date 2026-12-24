@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/identity/member_session_models.dart';
 import 'package:mbc_walkwith/core/identity/member_session_response_parser.dart';
 
 void main() {
@@ -12,7 +13,7 @@ void main() {
       },
     });
 
-    expect(result.status, 'signed_in');
+    expect(result.status, MemberRegistrationStatus.signedIn);
     expect(result.session?.accessToken, 'member-token');
     expect(result.session?.member.id, 'member-1');
   });
@@ -22,7 +23,7 @@ void main() {
       'data': {'status': 'pending_approval', 'member': _memberJson},
     });
 
-    expect(result.status, 'pending_approval');
+    expect(result.status, MemberRegistrationStatus.pendingApproval);
     expect(result.member?.email, 'member@example.com');
     expect(result.session, isNull);
   });
@@ -40,7 +41,7 @@ void main() {
       },
     });
 
-    expect(result.status, 'pending_email_verification');
+    expect(result.status, MemberRegistrationStatus.pendingEmailVerification);
     expect(result.codeRequest?.challengeId, 'challenge-1');
     expect(result.codeRequest?.resendAfterSeconds, 60);
   });

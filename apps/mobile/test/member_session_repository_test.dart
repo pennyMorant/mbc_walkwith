@@ -59,7 +59,7 @@ void main() {
         id: 'member-1',
         email: 'member@example.com',
         displayName: 'Member',
-        roles: ['member'],
+        roles: [MemberRole.member],
         appLocale: 'en',
         fellowshipGroupId: null,
         notificationSettings: MemberNotificationSettings.defaults,
@@ -356,7 +356,7 @@ void main() {
       idToken: 'firebase-id-token',
     );
 
-    expect(result.status, 'signed_in');
+    expect(result.status, MemberRegistrationStatus.signedIn);
     expect(result.session?.member.id, 'member-1');
     expect(sessionStore.accessToken, 'backend-member-token');
     expect(dio.lastPath, '/member/auth/firebase');

@@ -1,4 +1,20 @@
+import '../api/wire_enum.dart';
 import 'member_session_models.dart';
+
+/// Wire values of the registration and federated sign-in `status`
+/// (`packages/api_contracts/src/auth.ts`).
+const memberRegistrationStatusWire = WireEnum(
+  MemberRegistrationStatus.values,
+  _memberRegistrationStatusWireName,
+);
+
+String _memberRegistrationStatusWireName(MemberRegistrationStatus status) =>
+    switch (status) {
+      MemberRegistrationStatus.signedIn => 'signed_in',
+      MemberRegistrationStatus.pendingEmailVerification =>
+        'pending_email_verification',
+      MemberRegistrationStatus.pendingApproval => 'pending_approval',
+    };
 
 class MemberSessionResponseParser {
   const MemberSessionResponseParser();
@@ -26,16 +42,18 @@ class MemberSessionResponseParser {
     Map<String, Object?> response,
   ) {
     final data = _envelopeData(response);
-    return switch (_requiredString(data, 'status')) {
-      'signed_in' => MemberRegistrationResult.signedIn(
+    return switch (memberRegistrationStatusWire.read(data, 'status')) {
+      MemberRegistrationStatus.signedIn => MemberRegistrationResult.signedIn(
         sessionFromData(_requiredMap(data, 'session')),
       ),
-      'pending_approval' => MemberRegistrationResult.pendingApproval(
-        MemberProfile.fromJson(_requiredMap(data, 'member')),
-      ),
-      _ => throw const FormatException(
-        'Unknown member Firebase authentication status.',
-      ),
+      MemberRegistrationStatus.pendingApproval =>
+        MemberRegistrationResult.pendingApproval(
+          MemberProfile.fromJson(_requiredMap(data, 'member')),
+        ),
+      MemberRegistrationStatus.pendingEmailVerification =>
+        throw const FormatException(
+          'A Firebase sign-in never waits for email verification.',
+        ),
     };
   }
 
@@ -43,19 +61,18 @@ class MemberSessionResponseParser {
     Map<String, Object?> response,
   ) {
     final data = _envelopeData(response);
-    final status = _requiredString(data, 'status');
-    return switch (status) {
-      'signed_in' => MemberRegistrationResult.signedIn(
+    return switch (memberRegistrationStatusWire.read(data, 'status')) {
+      MemberRegistrationStatus.signedIn => MemberRegistrationResult.signedIn(
         sessionFromData(_requiredMap(data, 'session')),
       ),
-      'pending_approval' => MemberRegistrationResult.pendingApproval(
-        MemberProfile.fromJson(_requiredMap(data, 'member')),
-      ),
-      'pending_email_verification' =>
+      MemberRegistrationStatus.pendingApproval =>
+        MemberRegistrationResult.pendingApproval(
+          MemberProfile.fromJson(_requiredMap(data, 'member')),
+        ),
+      MemberRegistrationStatus.pendingEmailVerification =>
         MemberRegistrationResult.pendingEmailVerification(
           codeRequestFromData(_requiredMap(data, 'codeRequest')),
         ),
-      _ => throw FormatException('Unknown member registration status: $status'),
     };
   }
 
@@ -63,7 +80,12 @@ class MemberSessionResponseParser {
     Map<String, Object?> response,
   ) {
     final data = _envelopeData(response);
-    if (data['status'] == 'pending_approval') {
+    // A verified code answers with a session, which has no status, or with
+    // the pending approval answer.
+    if (data['status'] ==
+        memberRegistrationStatusWire.wireName(
+          MemberRegistrationStatus.pendingApproval,
+        )) {
       return MemberRegistrationResult.pendingApproval(
         MemberProfile.fromJson(_requiredMap(data, 'member')),
       );

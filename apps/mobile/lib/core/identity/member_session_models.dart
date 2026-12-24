@@ -1,3 +1,5 @@
+import '../api/wire_enum.dart';
+
 class MemberCodeRequestResult {
   const MemberCodeRequestResult({
     required this.challengeId,
@@ -14,6 +16,23 @@ class MemberCodeRequestResult {
   final String? devCode;
 }
 
+/// How a registration or federated sign-in ended: the `status` of
+/// `memberAuthRegisterResponseSchema` and `memberFirebaseAuthResponseSchema`
+/// in `packages/api_contracts/src/auth.ts`.
+enum MemberRegistrationStatus {
+  signedIn,
+  pendingEmailVerification,
+  pendingApproval,
+}
+
+/// A member's account status: `memberStatusSchema` in
+/// `packages/api_contracts/src/members.ts`.
+enum MemberStatus { active, inactive, pending, blocked }
+
+/// A member's church role: `memberRoleSchema` in
+/// `packages/api_contracts/src/members.ts`.
+enum MemberRole { member, leader, pastor }
+
 class MemberRegistrationResult {
   const MemberRegistrationResult._({
     required this.status,
@@ -23,26 +42,29 @@ class MemberRegistrationResult {
   });
 
   factory MemberRegistrationResult.signedIn(MemberSession session) {
-    return MemberRegistrationResult._(status: 'signed_in', session: session);
+    return MemberRegistrationResult._(
+      status: MemberRegistrationStatus.signedIn,
+      session: session,
+    );
   }
 
   factory MemberRegistrationResult.pendingEmailVerification(
     MemberCodeRequestResult codeRequest,
   ) {
     return MemberRegistrationResult._(
-      status: 'pending_email_verification',
+      status: MemberRegistrationStatus.pendingEmailVerification,
       codeRequest: codeRequest,
     );
   }
 
   factory MemberRegistrationResult.pendingApproval(MemberProfile member) {
     return MemberRegistrationResult._(
-      status: 'pending_approval',
+      status: MemberRegistrationStatus.pendingApproval,
       member: member,
     );
   }
 
-  final String status;
+  final MemberRegistrationStatus status;
   final MemberSession? session;
   final MemberCodeRequestResult? codeRequest;
   final MemberProfile? member;
@@ -110,7 +132,7 @@ class MemberProfile {
     this.joinedChurchAt,
     this.emergencyContactName,
     this.emergencyContactPhone,
-    this.status = 'active',
+    this.status = MemberStatus.active,
     this.updatedAt,
   });
 
@@ -124,8 +146,8 @@ class MemberProfile {
   final String? joinedChurchAt;
   final String? emergencyContactName;
   final String? emergencyContactPhone;
-  final String status;
-  final List<String> roles;
+  final MemberStatus status;
+  final List<MemberRole> roles;
   final String appLocale;
   final String? fellowshipGroupId;
   final MemberNotificationSettings notificationSettings;
@@ -156,14 +178,13 @@ class MemberProfile {
       joinedChurchAt: _optional<String>(json, 'joinedChurchAt'),
       emergencyContactName: _optional<String>(json, 'emergencyContactName'),
       emergencyContactPhone: _optional<String>(json, 'emergencyContactPhone'),
-      status: _requiredMemberEnum(json, 'status', _memberStatuses),
+      status: memberStatusWire.read(json, 'status'),
       roles: roles
-          .map((role) {
-            if (role is! String || !_memberRoles.contains(role)) {
-              throw const FormatException('Member role is invalid.');
-            }
-            return role;
-          })
+          .map(
+            (role) => role is String
+                ? memberRoleWire.parse(role, field: 'roles')
+                : throw const FormatException('Member role is invalid.'),
+          )
           .toList(growable: false),
       appLocale: _requiredString(json, 'appLocale'),
       fellowshipGroupId: _optional<String>(json, 'fellowshipGroupId'),
@@ -186,8 +207,8 @@ class MemberProfile {
       'joinedChurchAt': joinedChurchAt,
       'emergencyContactName': emergencyContactName,
       'emergencyContactPhone': emergencyContactPhone,
-      'status': status,
-      'roles': roles,
+      'status': memberStatusWire.wireName(status),
+      'roles': [for (final role in roles) memberRoleWire.wireName(role)],
       'appLocale': appLocale,
       'fellowshipGroupId': fellowshipGroupId,
       'notificationSettings': notificationSettings.toJson(),
@@ -196,20 +217,22 @@ class MemberProfile {
   }
 }
 
-const _memberStatuses = {'active', 'inactive', 'pending', 'blocked'};
-const _memberRoles = {'member', 'leader', 'pastor'};
+const memberStatusWire = WireEnum(MemberStatus.values, _memberStatusWireName);
 
-String _requiredMemberEnum(
-  Map<String, Object?> json,
-  String key,
-  Set<String> supportedValues,
-) {
-  final value = _requiredString(json, key);
-  if (!supportedValues.contains(value)) {
-    throw FormatException('Member $key is invalid.');
-  }
-  return value;
-}
+String _memberStatusWireName(MemberStatus status) => switch (status) {
+  MemberStatus.active => 'active',
+  MemberStatus.inactive => 'inactive',
+  MemberStatus.pending => 'pending',
+  MemberStatus.blocked => 'blocked',
+};
+
+const memberRoleWire = WireEnum(MemberRole.values, _memberRoleWireName);
+
+String _memberRoleWireName(MemberRole role) => switch (role) {
+  MemberRole.member => 'member',
+  MemberRole.leader => 'leader',
+  MemberRole.pastor => 'pastor',
+};
 
 String _requiredString(Map<String, Object?> json, String key) {
   final value = json[key];

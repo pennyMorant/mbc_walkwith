@@ -83,7 +83,7 @@ const _session = MemberSession(
     id: 'member-1',
     email: 'miembro.con.correo.muy.largo@example.com',
     displayName: 'Nombre de miembro suficientemente largo para dos líneas',
-    roles: ['member'],
+    roles: [MemberRole.member],
     appLocale: 'es',
     fellowshipGroupId: 'group-1',
     notificationSettings: MemberNotificationSettings.defaults,

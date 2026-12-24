@@ -303,7 +303,7 @@ const _memberSession = MemberSession(
     id: 'member',
     email: 'member@example.com',
     displayName: 'Member',
-    roles: ['member'],
+    roles: [MemberRole.member],
     appLocale: 'en',
     fellowshipGroupId: null,
     notificationSettings: MemberNotificationSettings.defaults,

@@ -103,7 +103,7 @@ MemberSession _member(String id, String email) => MemberSession(
     id: id,
     email: email,
     displayName: id,
-    roles: const ['member'],
+    roles: const [MemberRole.member],
     appLocale: 'en',
     fellowshipGroupId: null,
     notificationSettings: MemberNotificationSettings.defaults,

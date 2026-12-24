@@ -188,7 +188,7 @@ final _otherMember = MemberSession(
     id: 'member-2',
     email: 'other@example.com',
     displayName: 'Other Member',
-    roles: const ['member'],
+    roles: const [MemberRole.member],
     appLocale: 'en',
     fellowshipGroupId: null,
     notificationSettings: MemberNotificationSettings.defaults,

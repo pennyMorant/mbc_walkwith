@@ -11,7 +11,7 @@ void main() {
       phone: '(626) 555-0100',
       faithStartYear: 2001,
       baptizedYear: 2003,
-      roles: ['member'],
+      roles: [MemberRole.member],
       appLocale: 'en',
       fellowshipGroupId: null,
       notificationSettings: MemberNotificationSettings.defaults,

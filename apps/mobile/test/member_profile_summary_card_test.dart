@@ -121,7 +121,7 @@ const _member = MemberProfile(
   id: 'member-1',
   email: 'member.with.long.email@example.com',
   displayName: 'Member',
-  roles: ['member'],
+  roles: [MemberRole.member],
   appLocale: 'es',
   fellowshipGroupId: 'group-1',
   notificationSettings: MemberNotificationSettings.defaults,

@@ -116,7 +116,7 @@ MemberSession _member(String token) => MemberSession(
     id: 'm1',
     email: 'm1@example.com',
     displayName: 'M1',
-    roles: ['member'],
+    roles: [MemberRole.member],
     appLocale: 'en',
     fellowshipGroupId: null,
     notificationSettings: MemberNotificationSettings.defaults,

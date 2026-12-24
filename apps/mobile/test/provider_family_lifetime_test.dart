@@ -285,7 +285,7 @@ MemberSession _member(String id) {
       id: id,
       email: '$id@example.com',
       displayName: 'Member $id',
-      roles: const ['member'],
+      roles: const [MemberRole.member],
       appLocale: 'en',
       fellowshipGroupId: null,
       notificationSettings: MemberNotificationSettings.defaults,

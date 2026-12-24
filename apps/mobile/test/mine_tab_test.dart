@@ -46,7 +46,7 @@ void main() {
                 id: 'member-1',
                 email: 'member@example.com',
                 displayName: 'Test Member',
-                roles: ['member'],
+                roles: [MemberRole.member],
                 appLocale: 'en',
                 fellowshipGroupId: null,
                 notificationSettings: MemberNotificationSettings.defaults,

@@ -444,7 +444,7 @@ const _session = MemberSession(
     id: 'member-1',
     email: 'member@example.com',
     displayName: 'Member',
-    roles: ['member'],
+    roles: [MemberRole.member],
     appLocale: 'en',
     fellowshipGroupId: null,
     notificationSettings: MemberNotificationSettings.defaults,

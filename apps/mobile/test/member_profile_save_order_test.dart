@@ -62,7 +62,7 @@ MemberProfile _profile(String displayName, DateTime? updatedAt) {
     id: 'member-1',
     email: 'member@example.com',
     displayName: displayName,
-    roles: const ['member'],
+    roles: const [MemberRole.member],
     appLocale: 'en',
     fellowshipGroupId: null,
     notificationSettings: MemberNotificationSettings.defaults,
