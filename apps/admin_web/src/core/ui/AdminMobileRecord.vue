@@ -20,7 +20,7 @@ defineEmits<{ activate: [] }>();
       <slot name="trailing" />
     </span>
     <span class="admin-mobile-record__chevron" aria-hidden="true">
-      <v-icon icon="mdi-chevron-right" size="19" />
+      <v-icon icon="mdi-chevron-right" size="18" />
     </span>
   </button>
 </template>
@@ -94,12 +94,9 @@ defineEmits<{ activate: [] }>();
 
 .admin-mobile-record__chevron {
   display: grid;
-  width: 32px;
-  height: 32px;
+  width: 20px;
   place-items: center;
-  border-radius: 10px;
-  color: var(--mbc-text-2);
-  background: var(--mbc-surface-subtle);
+  color: var(--mbc-text-3);
 }
 
 @media (max-width: 420px) {
