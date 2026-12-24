@@ -13,25 +13,19 @@ import type {
 import {
   and,
   asc,
-  count,
   desc,
   eq,
   gt,
   gte,
   ilike,
-  inArray,
   isNull,
   lt,
   or,
   sql
 } from "drizzle-orm";
 
-import type { AppDb } from "../../shared/db/client.js";
-import {
-  eventRegistrations,
-  lifePostReads,
-  publicPosts
-} from "../../shared/db/schema.js";
+import type { AppDb, AppTransaction } from "../../shared/db/client.js";
+import { publicPosts } from "../../shared/db/schema.js";
 import type {
   ClientRequestRegistration,
   EventCheckInCodeCreateInput,
@@ -43,23 +37,29 @@ import type {
 import type { LifePostRepository } from "./life-post.repository.js";
 import type { MemberEventRegistrationPage } from "./member_event_registration_page.js";
 import type {
+  EventParticipationSummary,
   LifePostSummary,
   LifePostMutationOptions,
   LifePostReadState
 } from "./life-post.repository.js";
 import { PostgresEventRegistrationRepository } from "./postgres_event_registration.repository.js";
+import { PostgresLifePostReadStore } from "./postgres_life_post_read_store.js";
+import { PostgresLifePostSummaryQueries } from "./postgres_life_post_summary_queries.js";
 import {
-  cleanNullableString,
-  dateFromIso,
-  postFromRow,
-  readStateFromRow
+  lifePostInsertValues,
+  lifePostUpdateValues,
+  postFromRow
 } from "./postgres_life_post_mappers.js";
 
 export class PostgresLifePostRepository implements LifePostRepository {
   private readonly eventRegistrations: PostgresEventRegistrationRepository;
+  private readonly readStates: PostgresLifePostReadStore;
+  private readonly summaries: PostgresLifePostSummaryQueries;
 
   constructor(private readonly db: AppDb) {
     this.eventRegistrations = new PostgresEventRegistrationRepository(db);
+    this.readStates = new PostgresLifePostReadStore(db);
+    this.summaries = new PostgresLifePostSummaryQueries(db);
   }
 
   async list(query: LifePostListQuery): Promise<LifePost[]> {
@@ -119,59 +119,24 @@ export class PostgresLifePostRepository implements LifePostRepository {
     return rows.map(postFromRow);
   }
 
-  async countPosts(): Promise<number> {
-    const [row] = await this.db
-      .select({ value: sql<number>`count(*)` })
-      .from(publicPosts);
-    return Number(row?.value ?? 0);
+  countPosts(): Promise<number> {
+    return this.summaries.countPosts();
   }
 
-  async countByStatus(status: LifePostStatus): Promise<number> {
-    const [row] = await this.db
-      .select({ value: count() })
-      .from(publicPosts)
-      .where(eq(publicPosts.status, status));
-    return Number(row?.value ?? 0);
+  countByStatus(status: LifePostStatus): Promise<number> {
+    return this.summaries.countByStatus(status);
   }
 
-  async searchSummaries(query: string, limit: number): Promise<LifePostSummary[]> {
-    const rows = await this.db
-      .select(lifePostSummarySelection)
-      .from(publicPosts)
-      .where(
-        or(
-          ilike(publicPosts.type, `%${query}%`),
-          ilike(publicPosts.title, `%${query}%`),
-          ilike(publicPosts.body, `%${query}%`)
-        )
-      )
-      .orderBy(desc(publicPosts.updatedAt), asc(publicPosts.id))
-      .limit(limit);
-    return rows.map(lifePostSummaryFromRow);
+  searchSummaries(query: string, limit: number): Promise<LifePostSummary[]> {
+    return this.summaries.searchSummaries(query, limit);
   }
 
-  async listRecentlyUpdatedSummaries(limit: number): Promise<LifePostSummary[]> {
-    const rows = await this.db
-      .select(lifePostSummarySelection)
-      .from(publicPosts)
-      .orderBy(desc(publicPosts.updatedAt), asc(publicPosts.id))
-      .limit(limit);
-    return rows.map(lifePostSummaryFromRow);
+  listRecentlyUpdatedSummaries(limit: number): Promise<LifePostSummary[]> {
+    return this.summaries.listRecentlyUpdatedSummaries(limit);
   }
 
-  async summarizeEventParticipation() {
-    const [row] = await this.db
-      .select({
-        registrationCount: sql<number>`count(*) filter (where ${eventRegistrations.status} in ('confirmed', 'checked_in'))`,
-        attendeeCount: sql<number>`coalesce(sum(case when ${eventRegistrations.status} in ('confirmed', 'checked_in') then ${eventRegistrations.partySize} else 0 end), 0)`,
-        checkedInCount: sql<number>`coalesce(sum(case when ${eventRegistrations.status} = 'checked_in' then ${eventRegistrations.partySize} else 0 end), 0)`
-      })
-      .from(eventRegistrations);
-    return {
-      registrationCount: Number(row?.registrationCount ?? 0),
-      attendeeCount: Number(row?.attendeeCount ?? 0),
-      checkedInCount: Number(row?.checkedInCount ?? 0)
-    };
+  summarizeEventParticipation(): Promise<EventParticipationSummary> {
+    return this.summaries.summarizeEventParticipation();
   }
 
   async getById(id: string): Promise<LifePost | null> {
@@ -195,28 +160,7 @@ export class PostgresLifePostRepository implements LifePostRepository {
   async create(input: LifePostUpsertRequest): Promise<LifePost> {
     const [row] = await this.db
       .insert(publicPosts)
-      .values({
-        sourceLocale: input.sourceLocale,
-        type: input.type,
-        title: input.title,
-        body: input.body,
-        meta: input.meta,
-        iconName: input.iconName,
-        startsAt: dateFromIso(input.startsAt),
-        endsAt: dateFromIso(input.endsAt),
-        visibility: input.visibility,
-        imageMediaId: input.imageMediaId ?? null,
-        sort: input.sort,
-        ctaLabel: cleanNullableString(input.ctaLabel),
-        ctaUrl: cleanNullableString(input.ctaUrl),
-        registrationEnabled: input.registrationEnabled,
-        registrationCapacity: input.registrationCapacity ?? null,
-        registrationDeadline: dateFromIso(input.registrationDeadline),
-        registrationAllowCancellation: input.registrationAllowCancellation,
-        registrationMaxPartySize: input.registrationMaxPartySize,
-        status: input.status,
-        updatedAt: new Date()
-      })
+      .values(lifePostInsertValues(input))
       .returning();
     if (!row) {
       throw new Error("Failed to create life post.");
@@ -233,57 +177,11 @@ export class PostgresLifePostRepository implements LifePostRepository {
       id,
       options,
       async (transaction, existingRow) => {
-        const existing = postFromRow(existingRow);
         const [row] = await transaction
           .update(publicPosts)
           .set({
             revision: sql`${publicPosts.revision} + 1`,
-            sourceLocale: input.sourceLocale ?? existing.sourceLocale,
-            type: input.type ?? existing.type,
-            title: input.title ?? existing.title,
-            body: input.body ?? existing.body,
-            meta: input.meta ?? existing.meta,
-            iconName: input.iconName ?? existing.iconName,
-            startsAt:
-              input.startsAt === undefined
-                ? dateFromIso(existing.startsAt)
-                : dateFromIso(input.startsAt),
-            endsAt:
-              input.endsAt === undefined
-                ? dateFromIso(existing.endsAt)
-                : dateFromIso(input.endsAt),
-            visibility: input.visibility ?? existing.visibility,
-            imageMediaId:
-              input.imageMediaId === undefined
-                ? existing.imageMediaId
-                : input.imageMediaId,
-            sort: input.sort ?? existing.sort,
-            ctaLabel:
-              input.ctaLabel === undefined
-                ? existing.ctaLabel
-                : cleanNullableString(input.ctaLabel),
-            ctaUrl:
-              input.ctaUrl === undefined
-                ? existing.ctaUrl
-                : cleanNullableString(input.ctaUrl),
-            registrationEnabled:
-              input.registrationEnabled ?? existing.registrationEnabled,
-            registrationCapacity:
-              input.registrationCapacity === undefined
-                ? existing.registrationCapacity
-                : input.registrationCapacity,
-            registrationDeadline:
-              input.registrationDeadline === undefined
-                ? dateFromIso(existing.registrationDeadline)
-                : dateFromIso(input.registrationDeadline),
-            registrationAllowCancellation:
-              input.registrationAllowCancellation ??
-              existing.registrationAllowCancellation,
-            registrationMaxPartySize:
-              input.registrationMaxPartySize ??
-              existing.registrationMaxPartySize,
-            status: input.status ?? existing.status,
-            updatedAt: new Date()
+            ...lifePostUpdateValues(postFromRow(existingRow), input)
           })
           .where(eq(publicPosts.id, id))
           .returning();
@@ -438,42 +336,15 @@ export class PostgresLifePostRepository implements LifePostRepository {
     );
   }
 
-  async listReadStates(
+  listReadStates(
     userId: string,
     lifePostIds: readonly string[]
   ): Promise<LifePostReadState[]> {
-    if (lifePostIds.length === 0) {
-      return [];
-    }
-    const rows = await this.db
-      .select()
-      .from(lifePostReads)
-      .where(
-        and(
-          eq(lifePostReads.userId, userId),
-          inArray(lifePostReads.lifePostId, [...lifePostIds])
-        )
-      );
-    return rows.map(readStateFromRow);
+    return this.readStates.listReadStates(userId, lifePostIds);
   }
 
-  async markRead(
-    lifePostId: string,
-    userId: string
-  ): Promise<LifePostReadState> {
-    const now = new Date();
-    const [row] = await this.db
-      .insert(lifePostReads)
-      .values({ lifePostId, userId, readAt: now })
-      .onConflictDoUpdate({
-        target: [lifePostReads.lifePostId, lifePostReads.userId],
-        set: { readAt: now }
-      })
-      .returning();
-    if (!row) {
-      throw new Error("Failed to mark life post as read.");
-    }
-    return readStateFromRow(row);
+  markRead(lifePostId: string, userId: string): Promise<LifePostReadState> {
+    return this.readStates.markRead(lifePostId, userId);
   }
 
   private async withLockedPost<T>(
@@ -500,31 +371,3 @@ export class PostgresLifePostRepository implements LifePostRepository {
     });
   }
 }
-
-const lifePostSummarySelection = {
-  id: publicPosts.id,
-  title: publicPosts.title,
-  type: publicPosts.type,
-  status: publicPosts.status,
-  sourceLocale: publicPosts.sourceLocale,
-  updatedAt: publicPosts.updatedAt
-};
-
-function lifePostSummaryFromRow(
-  row: {
-    id: string;
-    title: string;
-    type: LifePostSummary["type"];
-    status: LifePostSummary["status"];
-    sourceLocale: string;
-    updatedAt: Date;
-  }
-): LifePostSummary {
-  return {
-    ...row,
-    sourceLocale: row.sourceLocale as LifePostSummary["sourceLocale"],
-    updatedAt: row.updatedAt.toISOString()
-  };
-}
-
-type AppTransaction = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
