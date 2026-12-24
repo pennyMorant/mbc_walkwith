@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
+import 'package:mbc_walkwith/core/identity/current_member.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/mine/application/member_profile_actions.dart';
 import 'package:mbc_walkwith/features/mine/domain/member_profile_changes.dart';
@@ -31,13 +32,14 @@ void main() {
 
   MemberProfileFormValues edit({
     String? displayName,
+    String? phone,
     String? baptizedYear,
     String? joinedChurchAt,
   }) {
     return MemberProfileFormValues(
       memberId: loaded.memberId,
       displayName: displayName ?? loaded.displayName,
-      phone: loaded.phone,
+      phone: phone ?? loaded.phone,
       address: loaded.address,
       faithStartYear: loaded.faithStartYear,
       baptizedYear: baptizedYear ?? loaded.baptizedYear,
@@ -74,6 +76,49 @@ void main() {
       throwsA(isA<MemberProfileDateInvalid>()),
     );
 
+    expect(repository.sent, isEmpty);
+    expect(reporter.recentReports, isEmpty);
+  });
+
+  test('a form filled for another member is not saved for the member signed '
+      'in now', () async {
+    // The page keeps unsaved edits across a session change, so member-1's
+    // typed phone must never reach member-2's profile.
+    container = ProviderContainer.test(
+      overrides: [
+        appErrorReporterProvider.overrideWithValue(reporter),
+        memberSessionRepositoryProvider.overrideWithValue(repository),
+        memberSessionOverride(_otherMemberSession),
+      ],
+    );
+
+    await expectLater(
+      save(edit(phone: '555-0100')),
+      throwsA(isA<MemberSignInRequired>()),
+    );
+
+    expect(repository.sent, isEmpty);
+    expect(reporter.recentReports, isEmpty);
+  });
+
+  test('an untouched form sends nothing and returns the current '
+      'profile', () async {
+    final session = ControlledMemberSessionNotifier(Future.value(_session));
+    container = ProviderContainer.test(
+      overrides: [
+        appErrorReporterProvider.overrideWithValue(reporter),
+        memberSessionRepositoryProvider.overrideWithValue(repository),
+        memberSessionProvider.overrideWith(() => session),
+      ],
+    );
+    await container.read(currentMemberProvider.future);
+    // The startup check renamed the member after the form was filled; the
+    // credentials did not change.
+    session.adopt(_renamedSession);
+
+    final saved = await save(loaded);
+
+    expect(saved.displayName, 'Renamed Member');
     expect(repository.sent, isEmpty);
     expect(reporter.recentReports, isEmpty);
   });
@@ -121,6 +166,32 @@ const _session = MemberSession(
     id: 'member-1',
     email: 'member@example.com',
     displayName: 'Original Member',
+    roles: ['member'],
+    appLocale: 'en',
+    fellowshipGroupId: null,
+    notificationSettings: MemberNotificationSettings.defaults,
+  ),
+);
+
+const _renamedSession = MemberSession(
+  accessToken: 'member-token',
+  member: MemberProfile(
+    id: 'member-1',
+    email: 'member@example.com',
+    displayName: 'Renamed Member',
+    roles: ['member'],
+    appLocale: 'en',
+    fellowshipGroupId: null,
+    notificationSettings: MemberNotificationSettings.defaults,
+  ),
+);
+
+const _otherMemberSession = MemberSession(
+  accessToken: 'other-member-token',
+  member: MemberProfile(
+    id: 'member-2',
+    email: 'other@example.com',
+    displayName: 'Other Member',
     roles: ['member'],
     appLocale: 'en',
     fellowshipGroupId: null,
