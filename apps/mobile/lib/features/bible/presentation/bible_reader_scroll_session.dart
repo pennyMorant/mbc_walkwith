@@ -8,7 +8,6 @@ import '../domain/bible_verse.dart';
 class BibleReaderScrollSession extends ChangeNotifier {
   BibleReaderScrollSession({
     required this.isMounted,
-    required this.contextProvider,
     required this.readOffset,
     required this.saveOffset,
     required BibleReadingSource readingSource,
@@ -17,7 +16,6 @@ class BibleReaderScrollSession extends ChangeNotifier {
   }
 
   final bool Function() isMounted;
-  final BuildContext Function() contextProvider;
 
   /// Reads and saves the offset of one translation's chapter, keyed like
   /// `kjv:JHN:3`.
@@ -178,16 +176,18 @@ class BibleReaderScrollSession extends ChangeNotifier {
     await saveOffset(key, offset);
   }
 
+  /// The first of [verses] in view. The list's own bounds decide: a reading
+  /// plan banner above it and the controls below it take part of the screen.
   int? firstVisibleVerseIndex(List<BibleVerse> verses) {
-    if (!isMounted()) {
+    if (!isMounted() || !controller.hasClients) {
       return null;
     }
-
-    final context = contextProvider();
-    final screenHeight = MediaQuery.sizeOf(context).height;
-    final topEdge = MediaQuery.paddingOf(context).top + kToolbarHeight;
-    const bottomInset = 24.0;
-
+    final list = controller.position.context.storageContext.findRenderObject();
+    if (list is! RenderBox) {
+      return null;
+    }
+    final topEdge = list.localToGlobal(Offset.zero).dy;
+    final bottomEdge = topEdge + list.size.height - 24;
     for (var index = 0; index < verses.length; index += 1) {
       final verseContext = _verseKeys[verses[index].id]?.currentContext;
       final renderObject = verseContext?.findRenderObject();
@@ -197,7 +197,7 @@ class BibleReaderScrollSession extends ChangeNotifier {
 
       final top = renderObject.localToGlobal(Offset.zero).dy;
       final bottom = top + renderObject.size.height;
-      if (bottom > topEdge && top < screenHeight - bottomInset) {
+      if (bottom > topEdge && top < bottomEdge) {
         return index;
       }
     }

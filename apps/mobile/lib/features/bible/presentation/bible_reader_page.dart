@@ -75,7 +75,6 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
     final readerSettings = ref.read(readerSettingsRepositoryProvider);
     _scrollSession = BibleReaderScrollSession(
       isMounted: () => mounted,
-      contextProvider: () => context,
       readOffset: readerSettings.readScrollOffset,
       saveOffset: readerSettings.saveScrollOffset,
       readingSource: widget.readingSource,

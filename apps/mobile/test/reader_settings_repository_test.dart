@@ -59,7 +59,6 @@ void main() {
     final saved = <String, double>{};
     final session = BibleReaderScrollSession(
       isMounted: () => true,
-      contextProvider: () => tester.element(find.byType(ListView)),
       readOffset: (passageKey) => saved[passageKey],
       saveOffset: (passageKey, offset) async => saved[passageKey] = offset,
       readingSource: BibleReadingSource.personal,

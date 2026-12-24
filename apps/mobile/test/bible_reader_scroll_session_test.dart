@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_reading_source.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_verse.dart';
 import 'package:mbc_walkwith/features/bible/presentation/bible_reader_scroll_session.dart';
 
 /// Only the member's own reading keeps where a chapter was scrolled to; the
@@ -13,7 +14,6 @@ void main() {
     final saved = <String, double>{};
     final session = BibleReaderScrollSession(
       isMounted: () => true,
-      contextProvider: () => tester.element(find.byType(ListView)),
       readOffset: (key) => saved[key],
       saveOffset: (key, offset) async => saved[key] = offset,
       readingSource: BibleReadingSource.readingPlan,
@@ -64,5 +64,46 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     session.dispose();
     expect(saved, {'web:psa:119': 500});
+  });
+
+  testWidgets('a verse scrolled out of sight behind what is above the list '
+      'is not in view', (tester) async {
+    final session = BibleReaderScrollSession(
+      isMounted: () => true,
+      readOffset: (_) => null,
+      saveOffset: (_, _) async {},
+      readingSource: BibleReadingSource.readingPlan,
+    );
+    addTearDown(session.dispose);
+    final verses = [
+      for (var i = 1; i <= 40; i += 1)
+        BibleVerse(id: 'psa.119.$i', number: i, text: 'Verse $i'),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Column(
+          children: [
+            // The app bar and the plan day's banner.
+            const SizedBox(height: 250),
+            Expanded(
+              child: SingleChildScrollView(
+                controller: session.controller,
+                child: Column(
+                  children: [
+                    for (final verse in verses)
+                      SizedBox(key: session.verseKey(verse.id), height: 100),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    expect(session.firstVisibleVerseIndex(verses), 0);
+    session.controller.jumpTo(300);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(session.firstVisibleVerseIndex(verses), 3);
   });
 }
