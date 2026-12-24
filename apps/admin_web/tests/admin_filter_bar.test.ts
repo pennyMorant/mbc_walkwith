@@ -280,7 +280,6 @@ describe("filter bar copy", () => {
     expect(english).toEqual([
       "filters.allGroups",
       "filters.allMembers",
-      "filters.any",
       "filters.clear",
       "filters.currentMember",
       "filters.currentNewcomer",
@@ -291,7 +290,10 @@ describe("filter bar copy", () => {
       "filters.prefix",
       "filters.shown",
       "filters.shownMore",
-      "filters.toggle"
+      "filters.toggle",
+      "filters.type",
+      "tasks.noneFailed",
+      "tasks.view"
     ]);
     for (const locale of ["es", "zh-Hans", "zh-Hant"] as const) {
       expect(Object.keys(filterMessages[locale]).sort()).toEqual(english);

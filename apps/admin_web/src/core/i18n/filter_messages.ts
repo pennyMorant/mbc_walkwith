@@ -3,14 +3,17 @@ import type { AppLocale } from "./i18n";
 /**
  * Copy for the shared list filter bar (`core/ui/AdminFilterBar.vue`), the
  * shared name pickers (groups, sermons, members: `core/ui/AdminMemberPicker.vue`)
- * and the shown-rows count (`core/ui/AdminShownCount.vue`).
+ * the shown-rows count (`core/ui/AdminShownCount.vue`) and the folded
+ * maintenance task lists (`core/ui/use_task_fold.ts`).
  * Merged into the admin messages by `i18n.ts`; kept
  * apart so tests can check every locale without the browser-only i18n state.
  */
 export const filterMessages: Record<AppLocale, Record<string, string>> = {
   en: {
     "filters.prefix": "{label}:",
-    "filters.any": "Any",
+    "filters.type": "Type…",
+    "tasks.noneFailed": "No failed tasks.",
+    "tasks.view": "View tasks",
     "filters.allMembers": "All members",
     "filters.personSearch": "Type a name or email",
     "filters.currentNewcomer": "Current newcomer",
@@ -26,7 +29,9 @@ export const filterMessages: Record<AppLocale, Record<string, string>> = {
   },
   es: {
     "filters.prefix": "{label}:",
-    "filters.any": "Cualquiera",
+    "filters.type": "Escribe…",
+    "tasks.noneFailed": "No hay tareas fallidas.",
+    "tasks.view": "Ver tareas",
     "filters.allMembers": "Todos los miembros",
     "filters.personSearch": "Escribe un nombre o correo",
     "filters.currentNewcomer": "Visitante actual",
@@ -42,7 +47,9 @@ export const filterMessages: Record<AppLocale, Record<string, string>> = {
   },
   "zh-Hans": {
     "filters.prefix": "{label}：",
-    "filters.any": "不限",
+    "filters.type": "输入…",
+    "tasks.noneFailed": "没有失败的任务。",
+    "tasks.view": "查看任务",
     "filters.allMembers": "全部会友",
     "filters.personSearch": "输入姓名或邮箱",
     "filters.currentNewcomer": "当前新朋友",
@@ -58,7 +65,9 @@ export const filterMessages: Record<AppLocale, Record<string, string>> = {
   },
   "zh-Hant": {
     "filters.prefix": "{label}：",
-    "filters.any": "不限",
+    "filters.type": "輸入…",
+    "tasks.noneFailed": "沒有失敗的任務。",
+    "tasks.view": "查看任務",
     "filters.allMembers": "全部會友",
     "filters.personSearch": "輸入姓名或電子郵件",
     "filters.currentNewcomer": "目前新朋友",

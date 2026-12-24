@@ -16,16 +16,20 @@ const emit = defineEmits<{ navigate: [] }>();
 const { t } = useI18n();
 
 // Folded groups are remembered on this browser; the group of the open page
-// always shows, so the current item is never hidden.
+// always shows, so the current item is never hidden. Until someone folds or
+// opens a group, only System is folded: it is opened least.
 const storageKey = "mbc_admin_nav_folded";
+const foldedAtFirst = ["system"];
 const folded = ref<Set<string>>(readFolded());
 
 function readFolded(): Set<string> {
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
-    return new Set(Array.isArray(saved) ? saved.filter((id) => typeof id === "string") : []);
+    const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+    return new Set(
+      Array.isArray(saved) ? saved.filter((id) => typeof id === "string") : foldedAtFirst
+    );
   } catch {
-    return new Set();
+    return new Set(foldedAtFirst);
   }
 }
 
@@ -88,7 +92,7 @@ function toggle(group: AdminNavigationGroup) {
 <style scoped>
 .admin-nav {
   display: grid;
-  gap: var(--mbc-space-lg);
+  gap: var(--mbc-space-md);
   padding: var(--mbc-space-xs) var(--mbc-space-md) var(--mbc-space-xl);
 }
 
@@ -178,6 +182,11 @@ function toggle(group: AdminNavigationGroup) {
 }
 
 @media (hover: hover) {
+  /* With a pointer the rows are 32, so every group shows at 900 high. */
+  .admin-nav__item {
+    height: 32px;
+  }
+
   .admin-nav__label:hover {
     color: var(--mbc-text-2);
   }

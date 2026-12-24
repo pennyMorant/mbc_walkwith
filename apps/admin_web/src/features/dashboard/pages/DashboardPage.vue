@@ -30,11 +30,11 @@ const { locale, t } = useI18n();
 const dashboardQuery = useQuery({ queryKey: ["admin-dashboard"], queryFn: getAdminDashboard });
 
 // New life post is the header's primary action, so it is not repeated here.
-// A "New ..." tile opens that page's create drawer.
+// Prayers to review are in today's work. A "New ..." row opens that page's
+// create drawer.
 const quickActionDefinitions: Array<DashboardQuickAction & { permission: AdminPermission }> = [
   { titleKey: "dashboard.action.sermon", icon: "mdi-microphone-outline", path: adminCreatePath("/sermons"), permission: "sermons:create" },
-  { titleKey: "dashboard.action.member", icon: "mdi-account-plus-outline", path: "/members", permission: "users:manage" },
-  { titleKey: "dashboard.action.prayer", icon: "mdi-hands-pray", path: "/prayer", permission: "prayer:moderate" }
+  { titleKey: "dashboard.action.member", icon: "mdi-account-plus-outline", path: "/members", permission: "users:manage" }
 ];
 const quickActions = computed(() => quickActionDefinitions.filter((action) => authStore.can(action.permission)));
 const initialErrorMessage = computed(() =>
@@ -117,14 +117,14 @@ async function open(path: string) { await router.push(path); }
 /* Today's work, the totals and the columns are kept apart by space. */
 .dashboard-page__sections { display: flex; flex-direction: column; gap: var(--mbc-space-2xl); }
 .dashboard-page__columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); align-items: start; gap: var(--mbc-space-2xl); }
-.dashboard-page__aside { display: flex; min-width: 0; flex-direction: column; gap: var(--mbc-space-2xl); }
+/* Sections bring the space between them (AdminSection). */
+.dashboard-page__aside { min-width: 0; }
 @media (max-width: 1279px) {
   .dashboard-page__columns { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 599px) {
   .dashboard-page__body { margin-top: var(--mbc-space-lg); }
   .dashboard-page__sections,
-  .dashboard-page__columns,
-  .dashboard-page__aside { gap: var(--mbc-space-xl); }
+  .dashboard-page__columns { gap: var(--mbc-space-xl); }
 }
 </style>

@@ -18,6 +18,7 @@ import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminSection from "@/core/ui/AdminSection.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
+import { useTaskFold } from "@/core/ui/use_task_fold";
 import { sermonCleanupStatusFilterItems } from "../sermon_presenters";
 import SermonAudioCleanupResults from "./SermonAudioCleanupResults.vue";
 
@@ -63,6 +64,8 @@ const queryError = computed(() =>
     ? formatApiErrorMessage(cleanupQuery.error.value, t)
     : ""
 );
+const open = useTaskFold(() => tasks.value.length > 0 || queryError.value !== "");
+const noneFailed = computed(() => !open.value && cleanupQuery.isSuccess.value);
 
 async function retryTask(task: SermonAudioCleanupTask) {
   if (!canRetry.value || retryMutation.isPending.value) {
@@ -82,9 +85,19 @@ async function retryTask(task: SermonAudioCleanupTask) {
   <AdminSection
     v-if="canRead"
     :title="t('sermons.audioCleanupTitle')"
-    :description="t('sermons.audioCleanupSubtitle')"
+    :description="t(noneFailed ? 'tasks.noneFailed' : 'sermons.audioCleanupSubtitle')"
   >
-    <v-card>
+    <template v-if="!open" #actions>
+      <v-btn
+        variant="text"
+        append-icon="mdi-chevron-down"
+        aria-expanded="false"
+        @click="open = true"
+      >
+        {{ t("tasks.view") }}
+      </v-btn>
+    </template>
+    <v-card v-if="open">
       <!-- The list opens on failed tasks, so only another choice reads as set. -->
       <div class="cleanup-toolbar pa-4">
         <AdminFilterSelect

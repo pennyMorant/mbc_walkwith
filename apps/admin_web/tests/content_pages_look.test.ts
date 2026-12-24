@@ -89,7 +89,7 @@ describe("content pages look", () => {
     expect(library).toContain(':placeholder="t(\'sermonField.search\')"');
     expect(library).toContain('<AdminFilterBar class="pa-4"');
     expect(library).not.toContain('<v-select');
-    // Typed filters read "Speaker: Any" like the selects beside them.
+    // Typed filters read "Speaker: Type…", so they do not pass for selects.
     expect(library.match(/<AdminFilterText/g)?.length).toBe(2);
 
     const cleanup = await read("sermons/components/SermonAudioCleanupCard.vue");

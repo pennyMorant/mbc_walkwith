@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { MediaCleanupStatus, MediaCleanupTask } from "@mbc/api-contracts";
+import { computed } from "vue";
 
 import { formatAdminDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
@@ -10,6 +11,7 @@ import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminSection from "@/core/ui/AdminSection.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
+import { useTaskFold } from "@/core/ui/use_task_fold";
 
 import {
   mediaCleanupStatusItems,
@@ -20,7 +22,7 @@ import {
 const status = defineModel<MediaCleanupStatus | "">("status", {
   required: true
 });
-defineProps<{
+const props = defineProps<{
   tasks: MediaCleanupTask[];
   canRead: boolean;
   canRetry: boolean;
@@ -37,15 +39,27 @@ const emit = defineEmits<{
 }>();
 const statuses = ["", "failed", "pending", "succeeded"] as const;
 const { locale, t } = useI18n();
+const open = useTaskFold(() => props.tasks.length > 0 || props.errorMessage !== "");
+const noneFailed = computed(() => !open.value && !props.pending);
 </script>
 
 <template>
   <AdminSection
     v-if="canRead"
     :title="t('media.cleanupTitle')"
-    :description="t('media.cleanupSubtitle')"
+    :description="t(noneFailed ? 'tasks.noneFailed' : 'media.cleanupSubtitle')"
   >
-    <v-card>
+    <template v-if="!open" #actions>
+      <v-btn
+        variant="text"
+        append-icon="mdi-chevron-down"
+        aria-expanded="false"
+        @click="open = true"
+      >
+        {{ t("tasks.view") }}
+      </v-btn>
+    </template>
+    <v-card v-if="open">
       <div class="cleanup-toolbar pa-4">
         <!-- The list opens on failed tasks; only another choice reads as set. -->
         <AdminFilterSelect

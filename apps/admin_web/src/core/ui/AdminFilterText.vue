@@ -3,9 +3,10 @@ import { computed } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
 
-// A typed filter in the filter bar that reads like the selects beside it:
-// "Speaker: Any" until something is typed, then "Speaker: Lee" on the
-// accent's soft colour.
+// A typed filter in the filter bar, sized like the selects beside it. Its
+// quiet "Speaker: Type…" says it takes text, where a select shows a choice
+// and a chevron; once typed it reads "Speaker: Lee" on the accent's soft
+// colour.
 defineOptions({ inheritAttrs: false });
 const props = defineProps<{ label: string }>();
 const model = defineModel<string | null | undefined>();
@@ -20,7 +21,7 @@ const isSet = computed(() => (model.value ?? "").trim() !== "");
     v-model="model"
     v-bind="$attrs"
     :aria-label="label"
-    :placeholder="t('filters.any')"
+    :placeholder="t('filters.type')"
     density="compact"
     variant="outlined"
     hide-details
@@ -62,7 +63,7 @@ const isSet = computed(() => (model.value ?? "").trim() !== "");
 
 .admin-filter-text :deep(.v-field__input::placeholder),
 .admin-filter-text :deep(input::placeholder) {
-  color: var(--mbc-text);
+  color: var(--mbc-text-3);
   opacity: 1;
 }
 

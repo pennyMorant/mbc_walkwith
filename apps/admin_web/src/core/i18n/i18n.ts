@@ -4381,8 +4381,7 @@ Object.assign(messages.en, {
   "dashboard.systemStatus": "System status",
   "dashboard.quickActions": "Quick actions",
   "dashboard.action.sermon": "New sermon",
-  "dashboard.action.member": "Add member",
-  "dashboard.action.prayer": "Review prayer"
+  "dashboard.action.member": "Add member"
 });
 Object.assign(messages["zh-Hans"], {
   "dashboard.greeting.morning": "早上好，同工",
@@ -4393,8 +4392,7 @@ Object.assign(messages["zh-Hans"], {
   "dashboard.systemStatus": "系统状态",
   "dashboard.quickActions": "快捷操作",
   "dashboard.action.sermon": "新建讲道",
-  "dashboard.action.member": "添加会友",
-  "dashboard.action.prayer": "审核代祷"
+  "dashboard.action.member": "添加会友"
 });
 Object.assign(messages.es, {
   "dashboard.greeting.morning": "Buenos días, equipo",
@@ -4405,8 +4403,7 @@ Object.assign(messages.es, {
   "dashboard.systemStatus": "Estado del sistema",
   "dashboard.quickActions": "Acciones rápidas",
   "dashboard.action.sermon": "Nuevo sermón",
-  "dashboard.action.member": "Añadir miembro",
-  "dashboard.action.prayer": "Revisar oración"
+  "dashboard.action.member": "Añadir miembro"
 });
 Object.assign(messages["zh-Hant"], {
   "dashboard.greeting.morning": "早安，同工",
@@ -4417,8 +4414,7 @@ Object.assign(messages["zh-Hant"], {
   "dashboard.systemStatus": "系統狀態",
   "dashboard.quickActions": "快速操作",
   "dashboard.action.sermon": "新增講道",
-  "dashboard.action.member": "新增會友",
-  "dashboard.action.prayer": "審核代禱"
+  "dashboard.action.member": "新增會友"
 });
 
 Object.assign(messages.en, {

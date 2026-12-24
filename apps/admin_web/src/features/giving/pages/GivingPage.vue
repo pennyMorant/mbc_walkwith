@@ -127,7 +127,8 @@ const {
       </template>
     </AdminPageHeader>
 
-    <!-- Totals, reconciliation, transactions, then funds and statements. -->
+    <!-- The totals follow the transaction filters, so they sit right above the
+         transactions; reconciliation counts refunds too and has its own filters. -->
     <GivingSummaryCards :summary="summary" :caption="summaryCaption" :dollars="dollars" />
 
     <AdminRetryAlert
@@ -141,22 +142,8 @@ const {
       @retry="refreshFundDirectory"
     />
 
-    <GivingReconciliationCard
-      class="mt-8"
-      :filters="reconciliationFilters"
-      :filter-state="reconciliationFilterState"
-      :fund-items="fundFilterItems"
-      :year-items="yearItems"
-      :reconciliation="reconciliation"
-      :is-pending="reconciliationPending"
-      :error="reconciliationError"
-      :refresh-error="reconciliationRefreshError"
-      :dollars="dollars"
-      @retry="refreshReconciliation"
-    />
-
     <GivingTransactionsCard
-      class="mt-8"
+      class="mt-4"
       :filters="filters"
       :filter-state="transactionFilterState"
       :fund-items="fundFilterItems"
@@ -198,6 +185,20 @@ const {
         hide-details
       />
     </v-card>
+
+    <GivingReconciliationCard
+      class="mt-8"
+      :filters="reconciliationFilters"
+      :filter-state="reconciliationFilterState"
+      :fund-items="fundFilterItems"
+      :year-items="yearItems"
+      :reconciliation="reconciliation"
+      :is-pending="reconciliationPending"
+      :error="reconciliationError"
+      :refresh-error="reconciliationRefreshError"
+      :dollars="dollars"
+      @retry="refreshReconciliation"
+    />
 
     <v-row class="mt-5">
       <v-col cols="12" md="7">
