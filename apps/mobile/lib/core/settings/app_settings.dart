@@ -1,3 +1,9 @@
+import '../api/wire_enum.dart';
+
+/// Who may register from the App: `memberRegistrationModeSchema` in
+/// `packages/api_contracts/src/auth.ts`.
+enum MemberRegistrationMode { open, closed, adminOnly }
+
 class AppSettings {
   const AppSettings({
     required this.churchName,
@@ -11,7 +17,7 @@ class AppSettings {
     this.churchContactEmail = '',
     this.privacyPolicyUrl = '',
     this.termsOfUseUrl = '',
-    this.memberRegistrationMode = 'open',
+    this.memberRegistrationMode = MemberRegistrationMode.open,
     this.memberRequireEmailVerification = true,
     this.memberRequireAdminApproval = false,
     this.memberRegistrationHelpText = '',
@@ -89,7 +95,7 @@ class AppSettings {
     churchContactEmail: '',
     privacyPolicyUrl: '',
     termsOfUseUrl: '',
-    memberRegistrationMode: 'open',
+    memberRegistrationMode: MemberRegistrationMode.open,
     memberRequireEmailVerification: true,
     memberRequireAdminApproval: false,
     memberRegistrationHelpText: '',
@@ -100,7 +106,7 @@ class AppSettings {
     defaultLocale: 'system',
     prayerEnabled: false,
     givingEnabled: false,
-    memberRegistrationMode: 'closed',
+    memberRegistrationMode: MemberRegistrationMode.closed,
     memberRequireEmailVerification: true,
     memberRequireAdminApproval: false,
     memberRegistrationHelpText: '',
@@ -117,12 +123,13 @@ class AppSettings {
   final String churchContactEmail;
   final String privacyPolicyUrl;
   final String termsOfUseUrl;
-  final String memberRegistrationMode;
+  final MemberRegistrationMode memberRegistrationMode;
   final bool memberRequireEmailVerification;
   final bool memberRequireAdminApproval;
   final String memberRegistrationHelpText;
 
-  bool get memberRegistrationOpen => memberRegistrationMode == 'open';
+  bool get memberRegistrationOpen =>
+      memberRegistrationMode == MemberRegistrationMode.open;
 }
 
 String _stringValue(Object? value, String fallback) {
@@ -130,12 +137,26 @@ String _stringValue(Object? value, String fallback) {
 }
 
 /// The registration mode as the backend reads it
-/// (`MemberAuthService.getRegistrationSettings`): `closed` and `admin_only`
-/// keep their value and anything else, a missing value included, is `open`,
-/// so the App offers registration exactly when the backend accepts it.
-String _registrationMode(Object? value) {
-  return value == 'closed' || value == 'admin_only' ? value as String : 'open';
+/// (`MemberAuthService.getRegistrationSettings`): a value outside the
+/// contract, a missing one included, is [MemberRegistrationMode.open], so the
+/// App offers registration exactly when the backend accepts it. Settings
+/// values are not typed on the wire (`appSettingSchema`), so this is not a
+/// contract failure.
+MemberRegistrationMode _registrationMode(Object? value) {
+  return (value is String ? _registrationModeWire.tryParse(value) : null) ??
+      MemberRegistrationMode.open;
 }
+
+const _registrationModeWire = WireEnum(
+  MemberRegistrationMode.values,
+  _registrationModeWireName,
+);
+
+String _registrationModeWireName(MemberRegistrationMode mode) => switch (mode) {
+  MemberRegistrationMode.open => 'open',
+  MemberRegistrationMode.closed => 'closed',
+  MemberRegistrationMode.adminOnly => 'admin_only',
+};
 
 bool _boolValue(Object? value, bool fallback) {
   if (value is bool) {

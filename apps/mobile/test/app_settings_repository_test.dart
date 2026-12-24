@@ -65,6 +65,16 @@ void main() {
       });
       expect(settings.memberRegistrationOpen, open, reason: '$value');
     }
+    for (final (value, mode) in [
+      ('open', MemberRegistrationMode.open),
+      ('closed', MemberRegistrationMode.closed),
+      ('admin_only', MemberRegistrationMode.adminOnly),
+    ]) {
+      final settings = AppSettings.fromSettingMap({
+        'member.registrationMode': value,
+      });
+      expect(settings.memberRegistrationMode, mode, reason: value);
+    }
   });
 
   test('API settings repository rejects malformed envelopes', () async {
