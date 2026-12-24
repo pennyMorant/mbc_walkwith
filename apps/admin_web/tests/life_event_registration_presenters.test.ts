@@ -39,6 +39,7 @@ describe("event registration admin presenters", () => {
   test("resets the manual registration form without replacing its identity", () => {
     const workspace = createLifeEventRegistrationWorkspace();
     const form = workspace.registrationCreateDialog;
+    const submission = form.clientRequestId;
     form.attendeeName = "Guest";
     form.attendeeEmail = "guest@example.com";
     form.partySize = 4;
@@ -52,6 +53,38 @@ describe("event registration admin presenters", () => {
       partySize: 1,
       note: ""
     });
+    expect(form.clientRequestId).not.toBe(submission);
+  });
+
+  test("keeps one submission id through retries and makes a new one for the next submission", () => {
+    const uuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    const form = createLifeEventRegistrationWorkspace().registrationCreateDialog;
+    form.attendeeName = "Walk-in Guest";
+    const nullableTrimmed = (value: string) => value.trim() || null;
+
+    // Saving again after a failure or a lost answer sends the same id, even
+    // if the admin corrected the form meanwhile: the backend then refuses
+    // instead of adding a second registration.
+    const sent = buildRegistrationCreateIntent("post-1", form, nullableTrimmed);
+    form.partySize = 2;
+    const retried = buildRegistrationCreateIntent(
+      "post-1",
+      form,
+      nullableTrimmed
+    );
+    expect(sent.payload.clientRequestId).toMatch(uuid);
+    expect(retried.payload.clientRequestId).toBe(sent.payload.clientRequestId);
+
+    // A success and opening the form again both reset it.
+    resetRegistrationCreateForm(form);
+    const next = buildRegistrationCreateIntent("post-1", form, nullableTrimmed);
+    expect(next.payload.clientRequestId).toMatch(uuid);
+    expect(next.payload.clientRequestId).not.toBe(sent.payload.clientRequestId);
+    expect(
+      createLifeEventRegistrationWorkspace().registrationCreateDialog
+        .clientRequestId
+    ).not.toBe(next.payload.clientRequestId);
   });
 
   test("freezes create and edit intents before async commands start", () => {
@@ -79,6 +112,7 @@ describe("event registration admin presenters", () => {
     expect(createIntent).toEqual({
       postId: "post-1",
       payload: {
+        clientRequestId: workspace.registrationCreateDialog.clientRequestId,
         attendeeName: "Guest",
         attendeeEmail: "guest@example.com",
         partySize: 3,

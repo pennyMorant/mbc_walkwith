@@ -26,6 +26,14 @@ export interface EventRegistrationStore {
     lifePostId: string,
     userId: string
   ): Promise<EventRegistration | null>;
+  /**
+   * The registration an admin's request [clientRequestId] created for the
+   * event, with that request's hash; null when no request with that id did.
+   */
+  getRegistrationByClientRequest(
+    lifePostId: string,
+    clientRequestId: string
+  ): Promise<ClientRequestRegistration | null>;
   countActiveRegistrationPartySize(lifePostId: string): Promise<number>;
   createRegistration(
     input: EventRegistrationCreateInput
@@ -87,6 +95,22 @@ export type EventRegistrationCreateInput = Omit<
   userId: string | null;
   attendeeName: string;
   attendeeEmail: string | null;
+  /** The admin request that creates it; none for a member's registration. */
+  clientRequest?: EventRegistrationClientRequest;
+};
+
+/**
+ * An admin's offline registration request: its id, unique per event, and the
+ * hash of the details it asked for.
+ */
+export type EventRegistrationClientRequest = {
+  id: string;
+  requestHash: string;
+};
+
+export type ClientRequestRegistration = {
+  registration: EventRegistration;
+  requestHash: string;
 };
 
 export type EventRegistrationAttendanceInput = {

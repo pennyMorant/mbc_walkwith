@@ -8,6 +8,7 @@ import {
   lifePostSchema,
   publicLifePostSchema
 } from "@mbc/api-contracts";
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { expectResponseData } from "./contract_assertions.js";
@@ -622,6 +623,7 @@ describe("event registration routes", () => {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         attendeeName: "Phone Guest",
         attendeeEmail: "phone-guest@example.com",
         partySize: 1,

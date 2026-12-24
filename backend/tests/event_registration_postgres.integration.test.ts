@@ -160,10 +160,12 @@ const adminChanges: {
     change: "an offline registration",
     action: "life_post.registration.create",
     prepare: async () => null,
-    run: ({ registrations, postId }) =>
+    // The retry is the same submission: it creates the registration the
+    // rolled-back request did not.
+    run: ({ registrations, postId, suffix }) =>
       registrations.createRegistrationForAdmin(
         postId,
-        { attendeeName: "Walk-in Guest", partySize: 2 },
+        { clientRequestId: suffix, attendeeName: "Walk-in Guest", partySize: 2 },
         null
       ),
     state: registrationStatuses,
@@ -286,6 +288,110 @@ describeIfDatabase("event registration admin audits in Postgres", () => {
       }
     }
   );
+});
+
+describeIfDatabase("admin offline registration submissions in Postgres", () => {
+  it("creates one registration for a repeated or concurrent submission and audits it once", async () => {
+    const db = createDbFromConnectionString(testDatabaseUrl!);
+    const repository = new PostgresLifePostRepository(db);
+    const service = new LifeEventRegistrationService(repository);
+    const post = await createEvent(repository, randomUUID());
+    const submit = (clientRequestId: string, attendeeName = "Walk-in Guest") =>
+      service.createRegistrationForAdmin(
+        post.id,
+        { clientRequestId, attendeeName, partySize: 2 },
+        null
+      );
+    const createAudits = async () =>
+      db
+        .select()
+        .from(auditLogs)
+        .where(
+          and(
+            eq(auditLogs.action, "life_post.registration.create"),
+            inArray(
+              auditLogs.resourceId,
+              (await repository.listAllRegistrations(post.id)).map(
+                (registration) => registration.id
+              )
+            )
+          )
+        );
+
+    try {
+      const repeatedId = randomUUID();
+      const first = await submit(repeatedId);
+      await expect(submit(repeatedId)).resolves.toEqual(first);
+
+      // Two copies of one submission in flight at once: the event lock
+      // serializes them, and the second finds the first's registration.
+      const concurrentId = randomUUID();
+      const [left, right] = await Promise.all([
+        submit(concurrentId),
+        submit(concurrentId)
+      ]);
+      expect(right.id).toBe(left.id);
+      expect(left.id).not.toBe(first.id);
+
+      await expect(submit(repeatedId, "Another Guest")).rejects.toMatchObject({
+        code: "idempotency_conflict",
+        statusCode: 409,
+        evidence: { registrationId: first.id }
+      });
+      const registrations = await repository.listAllRegistrations(post.id);
+      expect(registrations.map((registration) => registration.id).sort()).toEqual(
+        [first.id, left.id].sort()
+      );
+      await expect(createAudits()).resolves.toHaveLength(2);
+    } finally {
+      await db.delete(auditLogs).where(
+        and(
+          eq(auditLogs.action, "life_post.registration.create"),
+          inArray(
+            auditLogs.resourceId,
+            (await repository.listAllRegistrations(post.id)).map(
+              (registration) => registration.id
+            )
+          )
+        )
+      );
+      await db.delete(publicPosts).where(eq(publicPosts.id, post.id));
+    }
+  });
+
+  it("refuses a second row with the same submission id for the event", async () => {
+    const db = createDbFromConnectionString(testDatabaseUrl!);
+    const repository = new PostgresLifePostRepository(db);
+    const post = await createEvent(repository, randomUUID());
+    const otherPost = await createEvent(repository, randomUUID());
+    const clientRequest = { id: randomUUID(), requestHash: "hash" };
+    const row = (lifePostId: string) => ({
+      lifePostId,
+      userId: null,
+      attendeeName: "Walk-in Guest",
+      attendeeEmail: null,
+      partySize: 1,
+      note: "",
+      clientRequest
+    });
+
+    try {
+      const created = await repository.createRegistration(row(post.id));
+      await expect(repository.createRegistration(row(post.id))).rejects.toThrow();
+      // Ids are unique per event.
+      await repository.createRegistration(row(otherPost.id));
+      await expect(
+        repository.getRegistrationByClientRequest(post.id, clientRequest.id)
+      ).resolves.toEqual({ registration: created, requestHash: "hash" });
+      await expect(
+        repository.getRegistrationByClientRequest(post.id, randomUUID())
+      ).resolves.toBeNull();
+    } finally {
+      await db
+        .delete(publicPosts)
+        .where(inArray(publicPosts.id, [post.id, otherPost.id]));
+    }
+  });
 });
 
 async function registrationStatuses({ repository, postId }: AdminChangeFixture) {

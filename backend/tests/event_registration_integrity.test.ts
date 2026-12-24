@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
@@ -224,7 +225,7 @@ function createAdminRegistration(
 ) {
   return service.createRegistrationForAdmin(
     postId,
-    { attendeeName, partySize },
+    { clientRequestId: randomUUID(), attendeeName, partySize },
     null
   );
 }

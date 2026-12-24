@@ -17,8 +17,15 @@ export type RegistrationEditDialog = {
   note: string;
 };
 
+/**
+ * The offline registration form. `clientRequestId` names one submission: it
+ * stays while the admin retries a failed or unanswered submission, so the
+ * backend returns the registration a lost answer already created, and a new
+ * one comes with every reset (after success, or when the form opens again).
+ */
 export type RegistrationCreateDialog = {
   show: boolean;
+  clientRequestId: string;
   attendeeName: string;
   attendeeEmail: string;
   partySize: number;
@@ -33,6 +40,7 @@ export type CheckInCodeDialog = {
 export type RegistrationCreateIntent = {
   postId: string;
   payload: {
+    clientRequestId: string;
     attendeeName: string;
     attendeeEmail: string | null;
     partySize: number;
@@ -73,6 +81,7 @@ export function createLifeEventRegistrationWorkspace() {
   });
   const registrationCreateDialog = reactive<RegistrationCreateDialog>({
     show: false,
+    clientRequestId: crypto.randomUUID(),
     attendeeName: "",
     attendeeEmail: "",
     partySize: 1,
@@ -92,9 +101,11 @@ export function createLifeEventRegistrationWorkspace() {
   };
 }
 
+/** Empties the form for a new submission, which gets a new id. */
 export function resetRegistrationCreateForm(
   dialog: RegistrationCreateDialog
 ) {
+  dialog.clientRequestId = crypto.randomUUID();
   dialog.attendeeName = "";
   dialog.attendeeEmail = "";
   dialog.partySize = 1;
@@ -109,6 +120,7 @@ export function buildRegistrationCreateIntent(
   return {
     postId,
     payload: {
+      clientRequestId: dialog.clientRequestId,
       attendeeName: dialog.attendeeName.trim(),
       attendeeEmail: nullableTrimmed(dialog.attendeeEmail),
       partySize: dialog.partySize,

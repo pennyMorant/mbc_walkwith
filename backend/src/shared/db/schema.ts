@@ -713,6 +713,11 @@ export const eventRegistrations = pgTable(
       () => adminUsers.id,
       { onDelete: "set null" }
     ),
+    // An offline registration an admin created: the submission's id and the
+    // hash of what it asked for, so a retry returns this row and the same id
+    // with other details is refused. Null for member registrations.
+    clientRequestId: uuid("client_request_id"),
+    clientRequestHash: text("client_request_hash"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -722,6 +727,14 @@ export const eventRegistrations = pgTable(
   },
   (table) => ({
     eventIdx: index("idx_event_registrations_event").on(table.lifePostId),
+    clientRequestIdx: uniqueIndex("uq_event_registrations_client_request").on(
+      table.lifePostId,
+      table.clientRequestId
+    ),
+    clientRequestCheck: check(
+      "event_registrations_client_request_check",
+      sql`(${table.clientRequestId} is null) = (${table.clientRequestHash} is null)`
+    ),
     userIdx: index("idx_event_registrations_user").on(table.userId),
     statusIdx: index("idx_event_registrations_status").on(table.status),
     checkedInAtIdx: index("idx_event_registrations_checked_in_at").on(

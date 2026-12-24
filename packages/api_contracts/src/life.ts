@@ -203,7 +203,14 @@ export const eventRegistrationUpdateRequestSchema = z.object({
   note: z.string().trim().max(500).optional()
 });
 
+/**
+ * An offline registration an admin enters. `clientRequestId` names this
+ * submission: the client keeps it while retrying the submission and makes a
+ * new one for the next. The same id again returns the registration it
+ * created; the same id with other details is refused (`idempotency_conflict`).
+ */
 export const eventRegistrationAdminCreateRequestSchema = z.object({
+  clientRequestId: z.string().uuid(),
   attendeeName: z.string().trim().min(1).max(120),
   attendeeEmail: z.string().trim().email().nullable().optional(),
   partySize: z.number().int().min(1).max(20).default(1),

@@ -13,6 +13,7 @@ import {
   withDeferredAudit
 } from "../audit/deferred_audit_writer.js";
 import type {
+  ClientRequestRegistration,
   EventCheckInCodeCreateInput,
   EventRegistrationAdminUpdateInput,
   EventRegistrationAttendanceInput,
@@ -25,6 +26,11 @@ import { normalizeEventCheckInCode } from "./event_check_in_rules.js";
 export class InMemoryEventRegistrationRepository implements EventRegistrationRepository {
   private readonly registrations = new Map<string, EventRegistration>();
   private readonly checkInCodes = new Map<string, EventCheckInCode>();
+  // The admin request behind each offline registration, by registration id.
+  private readonly clientRequests = new Map<
+    string,
+    { lifePostId: string; id: string; requestHash: string }
+  >();
   private readonly locks = new Map<string, Promise<void>>();
 
   constructor(
@@ -112,6 +118,23 @@ export class InMemoryEventRegistrationRepository implements EventRegistrationRep
     );
   }
 
+  async getRegistrationByClientRequest(
+    lifePostId: string,
+    clientRequestId: string
+  ): Promise<ClientRequestRegistration | null> {
+    for (const [registrationId, request] of this.clientRequests) {
+      const registration = this.registrations.get(registrationId);
+      if (
+        registration &&
+        request.lifePostId === lifePostId &&
+        request.id === clientRequestId
+      ) {
+        return { registration, requestHash: request.requestHash };
+      }
+    }
+    return null;
+  }
+
   async withEventRegistrationLock<T>(
     lifePostId: string,
     operation: EventRegistrationLockOperation<T>
@@ -128,6 +151,7 @@ export class InMemoryEventRegistrationRepository implements EventRegistrationRep
       value.lifePostId === lifePostId;
     const rollbacks = [
       rememberEntries(this.registrations, belongs),
+      rememberEntries(this.clientRequests, belongs),
       rememberEntries(this.checkInCodes, belongs)
     ];
     try {
@@ -174,6 +198,12 @@ export class InMemoryEventRegistrationRepository implements EventRegistrationRep
       updatedAt: now
     };
     this.registrations.set(registration.id, registration);
+    if (input.clientRequest) {
+      this.clientRequests.set(registration.id, {
+        lifePostId: input.lifePostId,
+        ...input.clientRequest
+      });
+    }
     return registration;
   }
 

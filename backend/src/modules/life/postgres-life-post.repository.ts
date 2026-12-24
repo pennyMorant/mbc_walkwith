@@ -32,6 +32,7 @@ import {
   publicPosts
 } from "../../shared/db/schema.js";
 import type {
+  ClientRequestRegistration,
   EventCheckInCodeCreateInput,
   EventRegistrationAdminUpdateInput,
   EventRegistrationAttendanceInput,
@@ -332,6 +333,16 @@ export class PostgresLifePostRepository implements LifePostRepository {
     return this.eventRegistrations.getActiveRegistrationForUser(
       lifePostId,
       userId
+    );
+  }
+
+  async getRegistrationByClientRequest(
+    lifePostId: string,
+    clientRequestId: string
+  ): Promise<ClientRequestRegistration | null> {
+    return this.eventRegistrations.getRegistrationByClientRequest(
+      lifePostId,
+      clientRequestId
     );
   }
 

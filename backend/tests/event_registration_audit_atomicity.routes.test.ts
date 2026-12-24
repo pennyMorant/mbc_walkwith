@@ -1,4 +1,5 @@
 import { eventCheckInCodeSchema } from "@mbc/api-contracts";
+import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
@@ -15,6 +16,8 @@ import {
   scan
 } from "./event_registration_route_helpers.js";
 import { buildTestApp, login, loginMember } from "./route_test_harness.js";
+
+const walkInRequestId = randomUUID();
 
 type AuditedIntent = {
   intent: string;
@@ -118,7 +121,12 @@ const auditedIntents: AuditedIntent[] = [
         method: "POST",
         url: `/v1/admin/life-posts/${postId}/registrations`,
         headers: { authorization: `Bearer ${adminAccessToken}` },
-        payload: { attendeeName: "Walk-in Guest", partySize: 2 }
+        // The retry is the same submission, with the same id.
+        payload: {
+          clientRequestId: walkInRequestId,
+          attendeeName: "Walk-in Guest",
+          partySize: 2
+        }
       }),
     before: { registeredCount: 0 },
     after: { registeredCount: 2, myRegistrationStatus: null }

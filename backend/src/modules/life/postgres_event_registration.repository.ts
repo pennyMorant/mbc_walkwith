@@ -15,6 +15,7 @@ import {
   publicPosts
 } from "../../shared/db/schema.js";
 import type {
+  ClientRequestRegistration,
   EventCheckInCodeCreateInput,
   EventRegistrationAdminUpdateInput,
   EventRegistrationAttendanceInput,
@@ -125,6 +126,28 @@ class PostgresEventRegistrationStore implements EventRegistrationStore {
     return row ? registrationFromRow(row) : null;
   }
 
+  async getRegistrationByClientRequest(
+    lifePostId: string,
+    clientRequestId: string
+  ): Promise<ClientRequestRegistration | null> {
+    const [row] = await this.db
+      .select()
+      .from(eventRegistrations)
+      .where(
+        and(
+          eq(eventRegistrations.lifePostId, lifePostId),
+          eq(eventRegistrations.clientRequestId, clientRequestId)
+        )
+      )
+      .limit(1);
+    return row?.clientRequestHash
+      ? {
+          registration: registrationFromRow(row),
+          requestHash: row.clientRequestHash
+        }
+      : null;
+  }
+
   async countActiveRegistrationPartySize(lifePostId: string): Promise<number> {
     const [row] = await this.db
       .select({
@@ -157,6 +180,8 @@ class PostgresEventRegistrationStore implements EventRegistrationStore {
         checkedInAt: null,
         checkInMethod: null,
         checkedInByAdminUserId: null,
+        clientRequestId: input.clientRequest?.id ?? null,
+        clientRequestHash: input.clientRequest?.requestHash ?? null,
         updatedAt: now
       })
       .returning();

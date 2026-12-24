@@ -512,6 +512,13 @@
       "when": 1798086495376,
       "tag": "0074_giving_transaction_billing_details",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798087778888,
+      "tag": "0075_event_registration_client_request",
+      "breakpoints": true
     }
   ]
 }

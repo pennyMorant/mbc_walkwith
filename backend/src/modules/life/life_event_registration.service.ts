@@ -8,6 +8,11 @@ import type {
 } from "@mbc/api-contracts";
 
 import {
+  adminRegistrationClientRequest,
+  adminRegistrationDetails
+} from "./admin_registration_request.js";
+import {
+  adminRegistrationRequestConflict,
   checkInNotAllowed,
   eventCapacityFull,
   eventNotFound,
@@ -145,11 +150,24 @@ export class LifeEventRegistrationService {
     );
   }
 
+  /**
+   * Creates an offline registration an admin entered. Its clientRequestId
+   * makes it idempotent: the same request again (a retry after a lost
+   * answer, a second click) returns the registration the first one created,
+   * as it is now, without checking the event again, writing or auditing; so
+   * the retry succeeds even once that registration filled the event. The
+   * same id with other details is refused with idempotency_conflict.
+   */
   async createRegistrationForAdmin(
     lifePostId: string,
     input: EventRegistrationAdminCreateRequest,
     actorAdminUserId: string | null
   ) {
+    const details = adminRegistrationDetails(input);
+    const clientRequest = adminRegistrationClientRequest(
+      input.clientRequestId,
+      details
+    );
     return this.repository.withEventRegistrationLock(
       lifePostId,
       async (store, audit) => {
@@ -157,13 +175,26 @@ export class LifeEventRegistrationService {
         if (!post) {
           throw eventNotFound(lifePostId);
         }
+        const earlier = await store.getRegistrationByClientRequest(
+          lifePostId,
+          clientRequest.id
+        );
+        if (earlier) {
+          if (earlier.requestHash !== clientRequest.requestHash) {
+            throw adminRegistrationRequestConflict(
+              lifePostId,
+              earlier.registration.id
+            );
+          }
+          return earlier.registration;
+        }
         if (!post.registrationEnabled) {
           throw eventNotOpen(
             "Registration is not enabled for this event.",
             lifePostId
           );
         }
-        if (input.partySize > post.registrationMaxPartySize) {
+        if (details.partySize > post.registrationMaxPartySize) {
           throw eventPartySizeInvalid(
             lifePostId,
             post.registrationMaxPartySize
@@ -173,21 +204,19 @@ export class LifeEventRegistrationService {
           await store.countActiveRegistrationPartySize(lifePostId);
         if (
           post.registrationCapacity !== null &&
-          registeredCount + input.partySize > post.registrationCapacity
+          registeredCount + details.partySize > post.registrationCapacity
         ) {
           throw eventCapacityFull(lifePostId, {
             capacity: post.registrationCapacity,
             registeredCount,
-            requestedPartySize: input.partySize
+            requestedPartySize: details.partySize
           });
         }
         const registration = await store.createRegistration({
           lifePostId,
           userId: null,
-          attendeeName: input.attendeeName.trim(),
-          attendeeEmail: input.attendeeEmail?.trim() || null,
-          partySize: input.partySize,
-          note: input.note?.trim() ?? ""
+          ...details,
+          clientRequest
         });
         await audit.record(
           adminRegistrationCreateAudit(actorAdminUserId, registration)

@@ -5,7 +5,10 @@ import type {
 import { useMutation } from "@tanstack/vue-query";
 import { computed, ref, type Ref } from "vue";
 
-import { formatApiErrorMessage } from "@/core/api/api_errors";
+import {
+  formatApiErrorMessage,
+  isApiRequestError
+} from "@/core/api/api_errors";
 import {
   createEventCheckInCode,
   createEventRegistration,
@@ -76,7 +79,16 @@ export function useLifeEventRegistrationCommands(input: Input) {
       }
       await input.refreshRegistrationData(intent.postId);
     },
-    onError: captureCommandError
+    // The form keeps its submission id, so sending it again cannot add a
+    // second registration. A refusal that says the list is out of date (the
+    // event is full, or this submission already added a registration)
+    // reloads it behind the form.
+    onError: async (error, intent) => {
+      captureCommandError(error, intent);
+      if (isApiRequestError(error) && error.nextAction === "refresh") {
+        await input.refreshRegistrationData(intent.postId);
+      }
+    }
   });
 
   const checkInCodeMutation = useMutation({

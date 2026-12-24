@@ -131,6 +131,30 @@ export function registrationAlreadyExists(
   });
 }
 
+/**
+ * An admin's offline registration sent with the clientRequestId of an earlier
+ * request that asked for other details. That request created a registration,
+ * which this one does not change: the admin reloads the list to see it, and a
+ * new submission gets a new id.
+ */
+export function adminRegistrationRequestConflict(
+  lifePostId: string,
+  registrationId: string
+) {
+  return appError({
+    code: "idempotency_conflict",
+    category: "state_conflict",
+    sourceLayer: "domain",
+    statusCode: 409,
+    message:
+      "This registration form was already submitted with other details, and that registration was added. Refresh the registrations to see it before adding another.",
+    recoverable: true,
+    retryable: false,
+    evidence: { lifePostId, registrationId },
+    nextAction: "refresh"
+  });
+}
+
 export function checkInNotAllowed(
   lifePostId: string,
   registrationId: string

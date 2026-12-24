@@ -13,6 +13,7 @@ import { randomUUID } from "node:crypto";
 
 import type { AuditLogWriter } from "../audit/audit.repository.js";
 import type {
+  ClientRequestRegistration,
   EventCheckInCodeCreateInput,
   EventRegistrationAdminUpdateInput,
   EventRegistrationAttendanceInput,
@@ -252,6 +253,16 @@ export class InMemoryLifePostRepository implements LifePostRepository {
     return this.eventRegistrations.getActiveRegistrationForUser(
       lifePostId,
       userId
+    );
+  }
+
+  async getRegistrationByClientRequest(
+    lifePostId: string,
+    clientRequestId: string
+  ): Promise<ClientRequestRegistration | null> {
+    return this.eventRegistrations.getRegistrationByClientRequest(
+      lifePostId,
+      clientRequestId
     );
   }
 

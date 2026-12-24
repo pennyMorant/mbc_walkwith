@@ -1,4 +1,5 @@
 import { lifePostSchema, publicLifePostSchema } from "@mbc/api-contracts";
+import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { InMemoryEventRegistrationRepository } from "../src/modules/life/in_memory_event_registration.repository.js";
@@ -426,7 +427,11 @@ describe("event registration failure routes", () => {
       method: "POST",
       url: `/v1/admin/life-posts/${postId}/registrations`,
       headers: admin,
-      payload: { attendeeName: "Walk-in Guest", partySize: 3 }
+      payload: {
+        clientRequestId: randomUUID(),
+        attendeeName: "Walk-in Guest",
+        partySize: 3
+      }
     });
     expect(adminCreate.statusCode).toBe(400);
     expect(adminCreate.json().error).toMatchObject(refusal("review_request"));
