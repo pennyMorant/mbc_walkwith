@@ -76,137 +76,153 @@ function updateRoleStatus(role: ServingRole, status: ServingStatus | null) {
       :retry-label="t('common.refresh')"
       @retry="emit('retry')"
     >
-      <div class="serving-setup__form">
-        <v-text-field
-          v-model="teamForm.name"
-          :label="t('Team name')"
-          :disabled="!canManage"
-          variant="outlined"
-          density="compact"
-          hide-details="auto"
-        />
-        <v-textarea
-          v-model="teamForm.description"
-          rows="2"
-          :label="t('Description')"
-          :disabled="!canManage"
-          variant="outlined"
-          density="compact"
-          hide-details="auto"
-        />
-        <div class="d-flex justify-end">
-          <v-btn
+      <section class="serving-setup__section">
+        <h3 class="serving-setup__label">{{ t("Team") }}</h3>
+        <div v-if="canManage" class="serving-setup__form">
+          <v-text-field
+            v-model="teamForm.name"
+            :label="t('Team name')"
             variant="outlined"
-            :disabled="!canManage || !canCreateTeam || createTeamPending"
-            :loading="createTeamPending"
-            @click="emit('createTeam')"
-          >
-            {{ t("Create team") }}
-          </v-btn>
-        </div>
-      </div>
-      <v-divider />
-    <p v-if="!loading && teams.length === 0" class="serving-setup__empty">
-      {{ t("No serving teams yet.") }}
-    </p>
-    <ul v-else class="serving-setup__list">
-      <li v-for="team in teams" :key="team.id" class="serving-setup__row">
-        <div class="serving-setup__copy">
-          <div class="font-weight-medium">{{ team.name }}</div>
-        </div>
-        <v-select
-          :aria-label="t('Status')"
-          :model-value="team.status"
-          :items="statusItems"
-          :disabled="!canManage || updatePending"
-          density="compact"
-          variant="outlined"
-          hide-details
-          class="serving-setup__status"
-          @update:model-value="updateTeamStatus(team, $event)"
-        />
-      </li>
-    </ul>
-
-      <v-divider />
-      <div class="serving-setup__form">
-        <v-select
-          v-model="roleForm.teamId"
-          :items="teamItems"
-          :label="t('Team')"
-          :disabled="!canManage"
-          variant="outlined"
-          density="compact"
-          hide-details="auto"
-        />
-        <v-text-field
-          v-model="roleForm.name"
-          :label="t('Role name')"
-          :disabled="!canManage"
-          variant="outlined"
-          density="compact"
-          hide-details="auto"
-        />
-        <v-textarea
-          v-model="roleForm.description"
-          rows="2"
-          :label="t('Description')"
-          :disabled="!canManage"
-          variant="outlined"
-          density="compact"
-          hide-details="auto"
-        />
-        <div class="d-flex justify-end">
-          <v-btn
+            density="compact"
+            hide-details="auto"
+          />
+          <v-textarea
+            v-model="teamForm.description"
+            rows="2"
+            :label="t('Description')"
             variant="outlined"
-            :disabled="!canManage || !canCreateRole || createRolePending"
-            :loading="createRolePending"
-            @click="emit('createRole')"
-          >
-            {{ t("Create role") }}
-          </v-btn>
-        </div>
-      </div>
-      <v-divider />
-    <p v-if="!loading && roles.length === 0" class="serving-setup__empty">
-      {{ t("No serving roles yet.") }}
-    </p>
-    <ul v-else class="serving-setup__list">
-      <li v-for="role in roles" :key="role.id" class="serving-setup__row">
-        <div class="serving-setup__copy">
-          <div class="font-weight-medium">{{ role.name }}</div>
-          <div class="serving-setup__meta">
-            {{ teams.find((team) => team.id === role.teamId)?.name ?? "" }}
+            density="compact"
+            hide-details="auto"
+          />
+          <div class="d-flex justify-end">
+            <v-btn
+              variant="outlined"
+              :disabled="!canCreateTeam || createTeamPending"
+              :loading="createTeamPending"
+              @click="emit('createTeam')"
+            >
+              {{ t("Create team") }}
+            </v-btn>
           </div>
         </div>
-        <v-select
-          :aria-label="t('Status')"
-          :model-value="role.status"
-          :items="statusItems"
-          :disabled="!canManage || updatePending"
-          density="compact"
-          variant="outlined"
-          hide-details
-          class="serving-setup__status"
-          @update:model-value="updateRoleStatus(role, $event)"
-        />
-      </li>
-    </ul>
+        <p v-if="!loading && teams.length === 0" class="serving-setup__empty">
+          {{ t("No serving teams yet.") }}
+        </p>
+        <ul v-else class="serving-setup__list">
+          <li v-for="team in teams" :key="team.id" class="serving-setup__row">
+            <div class="serving-setup__copy">
+              <div class="font-weight-medium">{{ team.name }}</div>
+            </div>
+            <v-select
+              :aria-label="t('Status')"
+              :model-value="team.status"
+              :items="statusItems"
+              :disabled="!canManage || updatePending"
+              density="compact"
+              variant="outlined"
+              hide-details
+              class="serving-setup__status"
+              @update:model-value="updateTeamStatus(team, $event)"
+            />
+          </li>
+        </ul>
+      </section>
+
+      <section class="serving-setup__section">
+        <h3 class="serving-setup__label">{{ t("Role") }}</h3>
+        <div v-if="canManage" class="serving-setup__form">
+          <v-select
+            v-model="roleForm.teamId"
+            :items="teamItems"
+            :label="t('Team')"
+            variant="outlined"
+            density="compact"
+            hide-details="auto"
+          />
+          <v-text-field
+            v-model="roleForm.name"
+            :label="t('Role name')"
+            variant="outlined"
+            density="compact"
+            hide-details="auto"
+          />
+          <v-textarea
+            v-model="roleForm.description"
+            rows="2"
+            :label="t('Description')"
+            variant="outlined"
+            density="compact"
+            hide-details="auto"
+          />
+          <div class="d-flex justify-end">
+            <v-btn
+              variant="outlined"
+              :disabled="!canCreateRole || createRolePending"
+              :loading="createRolePending"
+              @click="emit('createRole')"
+            >
+              {{ t("Create role") }}
+            </v-btn>
+          </div>
+        </div>
+        <p v-if="!loading && roles.length === 0" class="serving-setup__empty">
+          {{ t("No serving roles yet.") }}
+        </p>
+        <ul v-else class="serving-setup__list">
+          <li v-for="role in roles" :key="role.id" class="serving-setup__row">
+            <div class="serving-setup__copy">
+              <div class="font-weight-medium">{{ role.name }}</div>
+              <div class="serving-setup__meta">
+                {{ teams.find((team) => team.id === role.teamId)?.name ?? "" }}
+              </div>
+            </div>
+            <v-select
+              :aria-label="t('Status')"
+              :model-value="role.status"
+              :items="statusItems"
+              :disabled="!canManage || updatePending"
+              density="compact"
+              variant="outlined"
+              hide-details
+              class="serving-setup__status"
+              @update:model-value="updateRoleStatus(role, $event)"
+            />
+          </li>
+        </ul>
+      </section>
     </AdminDataState>
   </v-card>
 </template>
 
 <style scoped>
-/* Each create form sits above the list it adds to; rows keep the panel's edge. */
+/* Teams, then roles: each section has a small label, an inset create form
+   for managers like the new-assignment form, and its rows to the panel's
+   edge. */
+.serving-setup__section + .serving-setup__section {
+  border-top: 1px solid var(--mbc-line);
+}
+
+.serving-setup__label {
+  margin: 0;
+  padding: var(--mbc-space-lg) var(--mbc-space-lg) var(--mbc-space-sm);
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  font-weight: 600;
+  line-height: var(--mbc-leading-caption);
+}
+
 .serving-setup__form {
   display: grid;
   gap: var(--mbc-space-sm);
+  margin: 0 var(--mbc-space-lg) var(--mbc-space-sm);
   padding: var(--mbc-space-lg);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
 }
 
 .serving-setup__list {
   margin: 0;
-  padding: 0;
+  padding: 0 0 var(--mbc-space-sm);
   list-style: none;
 }
 
