@@ -4,7 +4,7 @@
 
 ## Feature Goal
 
-让会友按月份、关键词、讲员、系列、主题和经文找到已发布讲道，并在讲道详情与本地圣经阅读之间自然跳转。
+让会友默认看到最近的讲道，再按月份、关键词、讲员、系列、主题和经文找到已发布讲道，并在讲道详情与本地圣经阅读之间自然跳转。
 
 ## Non-Goals
 
@@ -35,7 +35,9 @@
 
 App 查询状态由以下部分组成：
 
-- 当前月份范围。
+- 列表模式：最近（默认，无日期范围，最新 4 篇）或会友选中的月份范围。
+  有关键词或筛选时不带日期范围。由 `SermonListRequest.forTab` 组成请求，
+  `isRecent` 表示最近模式。
 - 可选关键词。
 - 可选讲员、系列和主题精确筛选，每类最多一个。
 - loading、data、empty、transport failure 或 contract failure。
@@ -62,7 +64,9 @@ Backend 不保存 discovery session state。每次请求根据 query contract �
 
 App 可以：
 
-- 按月浏览讲道。
+- 默认显示最近 4 篇讲道；在月份面板中选择月份浏览该月讲道，并能通过面板
+  顶部的“最近讲道”、已选月份旁的清除按钮或空月份的“返回最近讲道”回到最近。
+- 在最近模式下于四篇讲道下方提供“查看更早的讲道”，打开月份面板。
 - 提交关键词和精确 facet 筛选 intent。
 - 展示筛选数量、空态、失败态和分页结果。
 - 从本地圣经上下文请求经文推荐，并从讲道引用返回本地 Bible reader。
@@ -75,7 +79,7 @@ App 不可以：
 - 用搜索或筛选结果覆盖无关月份缓存。
 - 把本地 facets 或缓存升级为新的 canonical catalog。
 
-成功的完整月份可以安全清理该月份已失效的缓存；分页、搜索和筛选结果不能执行月份级 reconciliation。详情返回 404 或 `sermon_not_found` 时，App 必须删除对应旧详情缓存。
+成功的完整月份可以安全清理该月份已失效的缓存；最近模式（无日期范围）、分页、搜索和筛选结果不能执行月份级 reconciliation，只 upsert 返回项目。详情返回 404 或 `sermon_not_found` 时，App 必须删除对应旧详情缓存。
 
 ## Admin Web Surface Boundary
 
@@ -131,7 +135,7 @@ Route 只解析 contract 和表达 HTTP response；查询语义属于 repository
 列表与筛选：
 
 ```text
-App month/search/filter intent
+App recent/month/search/filter intent
 -> SermonListRequest
 -> SermonsRepository
 -> GET /v1/sermons
@@ -169,7 +173,7 @@ Admin edits series/topics
 - Malformed public response -> DTO/contract failure -> 显示失败态，不用缓存掩盖。
 - 讲道下架后打开旧缓存详情 -> backend not found -> 删除该讲道本地详情 -> 返回空结果。
 - Facets 请求失败 -> 下次打开筛选器可重试；若存在缓存讲道，可仅派生编辑/筛选建议。
-- 搜索、筛选或分页成功 -> 只 upsert 返回项目 -> 不删除其他月份或未返回项目。
+- 最近、搜索、筛选或分页成功 -> 只 upsert 返回项目 -> 不删除其他月份或未返回项目。
 
 ## Verification Checklist
 
@@ -178,7 +182,8 @@ Admin edits series/topics
 - Postgres integration 测试覆盖 topics、文稿、经文引用查询和推荐。
 - App remote 测试覆盖 query 参数、严格 envelope 和 facet DTO。
 - App repository 测试覆盖 transport fallback、malformed contract、缓存 topics 和月份 reconciliation 边界。
-- App widget 测试覆盖筛选选择、清除、应用、空态和小屏布局。
+- App widget 测试覆盖筛选选择、清除、应用、空态和小屏布局，以及最近模式的
+  默认请求（无日期范围、limit 4）、选择月份、回到最近和“查看更早的讲道”。
 - Admin typecheck 覆盖 typed facets、topic 编辑和筛选调用。
 
 ## Related Docs

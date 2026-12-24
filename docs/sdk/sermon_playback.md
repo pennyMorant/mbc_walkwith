@@ -13,6 +13,10 @@ session is the [audio playback capability](../capabilities/audio_playback.md).
   resume and completion thresholds and the allowed speeds:
   `apps/mobile/lib/features/sermons/domain/sermon_progress_thresholds.dart`
 - Recently played sermon state: `apps/mobile/lib/features/sermons/application/recent_played_sermon_provider.dart`
+- Which sermon the list puts in focus and each card's player status:
+  `apps/mobile/lib/features/sermons/domain/sermon_focus.dart`
+  (`pickSermonFocus`, `SermonPlayerSnapshot`), read from the session by
+  `application/player/sermon_player_snapshot.dart`
 - Audio engine: `apps/mobile/lib/features/sermons/data/player/sermon_audio_engine.dart`
 - Offline audio state: `apps/mobile/lib/features/sermons/domain/sermon_offline_audio.dart`
   (per-sermon download state, cache stats); the download state and cache
@@ -104,7 +108,7 @@ session is the [audio playback capability](../capabilities/audio_playback.md).
   `GET/POST /sermons/:sermonId/progress`. The App sends both the valid member
   token when available and its installation `X-External-User-Id`; the backend
   gives member identity precedence; both come from `currentIdentityProvider`.
-- Sermon list cards and the resume banner watch the saved position through
+- Sermon list cards and the focus card watch the saved position through
   `sermonSavedPositionProvider`, a Drift watch of the current account's local
   progress (`SermonProgressRepository.watchSavedPosition`). While it
   re-subscribes after a sign-in change it reads no position (`memberValueFor`),
@@ -136,6 +140,41 @@ session is the [audio playback capability](../capabilities/audio_playback.md).
   position under the previous sermon id, then reports it remotely in the
   background. Native pause events emitted by source replacement must not write
   the previous position under the next sermon.
+
+## App List Playback
+
+- In the recent list (see [Sermons SDK](sermons.md)) a focus card above the
+  four cards shows one sermon, chosen by `pickSermonFocus`:
+  1. the sermon in the player session, while it plays or is paused, with
+     live progress and Pause or Resume;
+  2. else the account's recently played sermon while its saved position is
+     resumable (`SermonProgressThresholds`), "Continue listening" with
+     Continue;
+  3. else the newest sermon, "Latest sermon" with Play, or Play again when
+     the session finished it or its saved position is inside the completion
+     tail;
+  4. no sermons, no card. A month, a search or a filter hides it.
+  A sermon without audio says so and its button opens the notes (the detail
+  page). Tapping the card opens the detail page; nothing plays on its own.
+- Paused means the session holds the sermon's loaded source, not playing,
+  not completed and without a load error, at a position past zero, and the
+  sermon is the account's recently played one. Opening a detail page loads
+  its sermon into the session but does not make it paused or focused.
+- The card's button plays through `SermonListActions.togglePlayback`:
+  `SermonPlayerSession.update(sermon:)`, then `togglePlayback()`, the detail
+  page's own path (progress restore, recently played sermon, media session,
+  account ownership). It does not play when the source fails to load; the
+  card then shows the failure with a retry (`retryPlayback`, after
+  `restoreSessionForRefresh`) that reloads and plays. No SnackBar.
+- Each list card shows Playing or Paused for the session's sermon
+  (`SermonPlayerSnapshot.statusOf`, the same rule), otherwise "Listened N
+  min" while its saved position is resumable.
+- Completion clears the saved position, and no completed flag is stored, so
+  after an App restart a finished latest sermon shows Play, not Play again.
+- The detail page's player shows one line instead of the player when the
+  sermon has no audio (`Sermon.hasAudio`); every state of a sermon with
+  audio (preparing, loading, ready, saved offline, a load error with retry)
+  keeps the full player.
 
 ## Documentation Linkage
 

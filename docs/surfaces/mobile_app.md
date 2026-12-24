@@ -56,7 +56,7 @@ screen/widget
 | `/auth/password-recovery` | `memberPasswordRecovery` | `MemberPasswordRecoveryPage` | Member session repository, password recovery API |
 | `/study/search` | `studySearch` | `BibleSearchPage` | Local Bible search data |
 | `/study/book/:bookId/:chapter` | `studyReader` | `BibleReaderPage` | Local Bible text, TTS playback capability, study annotations |
-| `/sermons` | `sermons` | `SermonsTab` | Sermons repository, monthly period selector, and public sermon API |
+| `/sermons` | `sermons` | `SermonsTab` | Sermons repository (recent four by default, a chosen month, or search), monthly period selector with a Recent option, sermon player session for the focus card, and public sermon API |
 | `/sermons/:sermonId` | `sermonDetail` | `SermonDetailPage` | Sermons repository, native audio playback, sermon AI study API |
 | `/life` | `life` | `LifeTab` | Life repository, newcomer repository, weekly/monthly period selector, and member/public life API |
 | `/life/groups` | `lifeGroups` | `LifeGroupsPage` | Group repository, Life post list, optional member session |
@@ -96,9 +96,9 @@ Surface rule:
 - AI study：App 传递当前 UI locale 给后端 AI study endpoint，由后端 provider owner 生成对应语言的学习辅助内容；Study/Sermon 共用 Core AI response/locale/request contract，只有用户明确点击才请求，畸形响应显示可恢复错误，Markdown 由共享 renderer 呈现。
 - Bible TTS：App TTS service 是 lifecycle owner。
 - Sermon publishing：App 只读取已发布讲道。
-- Sermon playback：讲道详情页只提交播放 intent；`SermonPlayerSession` 和 audio playback capability 负责 Android / iOS 原生媒体控制、后台播放、系统暂停和完成态进度保存。
-- Sermon discovery：App 默认按选中月份浏览，可在该月份内搜索，并使用后端 published-only facets 按讲员、系列或主题精确筛选。筛选状态只属于页面 intent；网络失败时 repository 可从已缓存讲道派生建议并保持同样的离线筛选语义，内容可见性仍以后端为准。
-- Sermon empty state：选中月份没有已发布讲道时，App 保留月份选择和下拉刷新，并说明当前月份为空；空数据不能呈现为加载错误，也不能创建本地占位讲道。
+- Sermon playback：讲道详情页和讲道页的焦点卡只提交播放 intent（焦点卡经 `SermonListActions`）；`SermonPlayerSession` 和 audio playback capability 负责 Android / iOS 原生媒体控制、后台播放、系统暂停和完成态进度保存。焦点卡显示哪篇讲道由 domain 的 `pickSermonFocus` 决定，不在 widget 里判断；见 [Sermon Playback SDK](../sdk/sermon_playback.md#app-list-playback)。没有音频的讲道详情只显示一行说明，不显示禁用的播放器。
+- Sermon discovery：App 默认显示最近 4 篇讲道（不带日期范围），可选择月份浏览，搜索和筛选不带月份范围，并使用后端 published-only facets 按讲员、系列或主题精确筛选。筛选状态只属于页面 intent；网络失败时 repository 可从已缓存讲道派生建议并保持同样的离线筛选语义，内容可见性仍以后端为准。
+- Sermon empty state：选中月份没有已发布讲道时，App 保留月份选择和下拉刷新，说明所选月份为空并提供“返回最近讲道”；最近模式没有讲道时只说明教会发布后会显示，不提月份；空数据不能呈现为加载错误，也不能创建本地占位讲道。
 - Sermon detail cache：后端返回 `sermon_not_found` 或 404 时必须清理本地缓存，不能继续展示旧讲道。
 - Church life publishing：App 只展示当前身份可见且已发布生活内容；分类投影保留后端展示权重顺序，周报、内容列表和小组/课程等支持区域分别表达加载与错误状态。
 - Church life periods：Life 的本周 tab 读取当前自然周（不能选择，顶栏显示这一周的日期），活动 tab 读取顶栏月份选择器选中的月；主日/周报 hero 自动读取最新可见周报，不跟随当前 tab 周期。
