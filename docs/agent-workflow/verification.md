@@ -27,6 +27,7 @@ Backend:
 - `bun run test`
 - targeted backend tests when full tests are unnecessary
 - migration smoke checks when schema changed
+- `TEST_DATABASE_URL=<disposable database> bun run test` after a repository transaction, lock, migration, or Postgres store changes; without it the Postgres integration tests skip. The release workflow runs them this way on every build.
 
 Repository architecture checks:
 
