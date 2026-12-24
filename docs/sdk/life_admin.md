@@ -45,11 +45,8 @@ Admin capabilities:
 - Public/member Life DTOs omit `revision`. Registration and check-in mutations
   are a separate aggregate and do not increment the life-post revision.
 
-Admin Web notification translation method:
-
-- `translateLifePostNotification`
-
-Rules:
+Notification translation (`translateLifePostNotification` in the same
+helper):
 
 - The request is available only while the Life post is still a pre-publication
   draft or review item.

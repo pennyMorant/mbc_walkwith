@@ -61,7 +61,7 @@ registration screens are in [Life Screens SDK](life_screens.md).
   `EventRegistrationAlreadyExists` with the reloaded post, whose copy points
   to Save changes only while it can still be changed
   (`canUpdateRegistrationAt`), not once checked in or past the deadline.
-- It never stores the
+- The persistent Life cache (`life.md`) never stores the
   `registrationSummary` (spots taken or member-specific registration state);
   an offline copy has none. Canonical member responses are retained
   in a process-memory cache partitioned by member ID, so a refresh failure after

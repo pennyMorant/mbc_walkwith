@@ -88,7 +88,8 @@ bun run check:sdk-boundaries
 
 6. Stage two SDK areas map to the core feature set.
    - Sermon discovery extends the Sermons SDK.
-   - Church life publishing and event registration stay in the Life SDK.
+   - Church life publishing stays in the Life SDK, event registration in the
+     Life Registration SDK.
    - Event attendance, groups, courses, and serving use the Ministry SDK.
    - Giving funds extend the Giving SDK.
    - Member profile and pastoral care use the People SDK.

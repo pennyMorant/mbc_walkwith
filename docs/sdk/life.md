@@ -1,6 +1,11 @@
 # Life SDK
 
-This document covers church life content, weekly bulletin cards, event registration, life publishing read-side behavior, prayer entry points, and giving entry points that appear inside the Life tab.
+This document covers church life content, weekly bulletin cards, life
+publishing read-side behavior, and the entry points that appear inside the
+Life tab. Event registration and check-in are in the
+[Life Registration SDK](life_registration.md), prayer requests in the
+[Prayer SDK](prayer.md), and group materials in the
+[Ministry SDK](ministry.md).
 
 ## Mobile Files
 
@@ -32,19 +37,9 @@ This document covers church life content, weekly bulletin cards, event registrat
 - Service: `backend/src/modules/life/life-post.service.ts`
 - Repositories: `backend/src/modules/life/*life-post.repository.ts`
 
-## Event Registration SDK
+## Repository and Reads
 
-Member group learning materials:
-
-- `GET /v1/member/groups/:groupId/materials?limit=100`
-- Only active members or leaders may read the assignment list.
-- Repository adapters must implement this read explicitly; a missing adapter is
-  an implementation error, not an empty assignment list.
-- The assignment references a reading plan, sermon discussion guide, course,
-  or manual by canonical type and ID; the App does not copy source content into
-  the group model.
-
-Mobile repository methods:
+Mobile repository methods (reads expose published content only):
 
 - `getLifePosts`
 - `getLifePostById`
@@ -85,10 +80,16 @@ Rules:
   `VisibilityLevel` (`visibilityLevels` in `@mbc/shared-types`), also used by
   courses and groups.
 - Member read state comes from backend `isRead` and `readAt`; the App must not
-  derive unread badges from local cache.
+  derive unread badges from local cache, and cached fallback content creates
+  none. The backend compares `readAt` with `updatedAt`: if an admin edits a
+  life post after the member read it, member routes return `isRead: false`
+  again.
 - Opening a member-visible detail may call `markLifePostRead`, which writes
   `readAt` on the backend and returns the fresh life post.
-- Detail fetches must treat backend 404, `event_not_found`, or `life_post_not_found` as authoritative: delete local cached detail and return empty rather than exposing stale hidden or archived content.
+- Detail fetches and every App surface treat a backend 404, `event_not_found`
+  or `life_post_not_found` as authoritative: the repository deletes the
+  cached detail and returns null rather than exposing stale hidden or
+  archived content.
 - Network-only detail failures may fall back to cached content after local
   visibility checks; with no copy to stand in, the failure is thrown (the
   screen offers a retry). Only the authoritative miss is null: the post page
@@ -96,7 +97,8 @@ Rules:
 - Persistent SQLite life cache stores content and each post's registration
   settings (`registrationEnabled`, capacity, deadline, allow cancellation, max
   party size), which are the same for everyone, so offline sections and event
-  classification do not depend on what is in memory.
+  classification do not depend on what is in memory. It never stores the
+  `registrationSummary` (`life_registration.md`).
 - A list that shows the member's own state sets
   `LifePostListRequest.memberStateRequired` (my registrations). The
   content-only cache cannot stand in for it, so when the backend cannot be
@@ -107,16 +109,8 @@ Rules:
 
 ## Life Publishing SDK
 
-Mobile repository methods should expose published content only:
-
-- `getLifePosts`
-- `getLifePostById`
-- `getLatestBulletin`
-- `markLifePostRead`
-
 Rules:
 
-- App surfaces must treat backend 404 and `life_post_not_found` as authoritative.
 - `type` is a closed contract enum owned by `@mbc/shared-types`; DTO parsing
   rejects unknown values and presentation maps tabs from `type` only. Titles,
   translations, and icon names must never be used to infer business category.
@@ -139,8 +133,8 @@ Rules:
   When the backend cannot be reached the cached bulletin for that week stands
   in; with none cached the hero shows an error and a retry (not "nothing
   published") unless it already shows a bulletin, which it then keeps.
-- Public life content may be cached; member-only or group-only content must respect visibility rules before use.
-  The cache stores status and visibility as contract wire names and reads them
+- Public life content may be cached; member-only or group-only content must
+  respect visibility rules before use. The cache stores status and visibility as contract wire names and reads them
   strictly: a damaged row throws instead of becoming a public post. Offline
   reads show `public` posts to everyone and `members` posts to a signed-in
   member; `group` and `private` posts are never shown from the cache, since the
@@ -148,11 +142,8 @@ Rules:
 - `sort` is backend-owned display ordering metadata. App repositories
   may cache and preserve it for ordered fallback lists, but App UI must not
   render it as a pinned/priority chip.
-- Local content cache is not the source of unread state. Cached fallback content
-  should not create unread badges.
-- Backend compares `readAt` with `updatedAt`; if an admin edits a life post after
-  the member read it, member routes return `isRead: false` again.
-- Action buttons may deep-link to events, groups, courses, serving, giving, or prayer, but the target feature owns the action result.
+- Action buttons may deep-link to events, groups, courses, serving, giving,
+  or prayer, but the target feature owns the action result.
 
 ## Prayer SDK
 
