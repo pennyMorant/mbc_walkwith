@@ -209,6 +209,38 @@ void main() {
     });
   });
 
+  test('a push whose banner fails to show is still kept, and the failure '
+      'is reported once', () async {
+    SharedPreferences.setMockInitialValues({
+      'push_notification_registration_owner': 'guest',
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final inbox = PushNotificationInboxRepository(preferences: preferences);
+    addTearDown(inbox.dispose);
+    final foreground = StreamController<RemoteMessage>();
+    addTearDown(foreground.close);
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    final service = FirebasePushNotificationPlatformService(
+      preferences: preferences,
+      firebaseInitializer: _FakeFirebaseInitializer(),
+      inboxRepository: inbox,
+      errorReporter: reporter,
+      messaging: _FakeMessaging(),
+      foregroundMessages: foreground.stream,
+      localNotifications: _BannerFailingPlugin(),
+    );
+    addTearDown(service.dispose);
+    await service.start(onOpened: (_) {}, onTokenRefresh: (_) async {});
+
+    foreground.add(_foregroundPush('guest-push', to: 'guest'));
+    await pumpEventQueue();
+
+    expect(inbox.listItems(accountKey: 'guest').single.id, 'guest-push');
+    expect(reporter.recentReports.map((report) => report.context), [
+      'showing a push while the App is open',
+    ]);
+  });
+
   group('the backend inbox item a push names', () {
     Future<
       ({
@@ -415,6 +447,20 @@ class _FailingInbox extends PushNotificationInboxRepository {
     bool markRead = false,
   }) async {
     throw PlatformException(code: 'storage_unavailable');
+  }
+}
+
+/// The local notifications plugin failing to show a banner.
+class _BannerFailingPlugin extends FakeLocalNotificationsPlugin {
+  @override
+  Future<void> show({
+    required int id,
+    String? title,
+    String? body,
+    NotificationDetails? notificationDetails,
+    String? payload,
+  }) async {
+    throw PlatformException(code: 'notifications_unavailable');
   }
 }
 

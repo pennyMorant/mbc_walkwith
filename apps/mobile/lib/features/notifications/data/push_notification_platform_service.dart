@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/diagnostics/app_error_reporter.dart';
+import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/firebase/firebase_app_initializer.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
 import '../domain/push_device.dart';
@@ -184,15 +185,26 @@ class FirebasePushNotificationPlatformService
 
   /// A push that arrives while the App is open: kept unread for its account
   /// and shown, naming the item it was kept as so a tap marks it read.
+  /// Never throws: nothing awaits it.
   Future<void> _recordAndShowForegroundMessage(RemoteMessage message) async {
     final kept = await _record(
       message,
       context: 'keeping a push shown while the App is open',
     );
-    await _localNotificationPresenter.showForegroundNotification(
-      message,
-      kept: kept,
-    );
+    try {
+      await _localNotificationPresenter.showForegroundNotification(
+        message,
+        kept: kept,
+      );
+    } catch (error, stack) {
+      // The local notifications plugin failed: the push stays in the inbox
+      // without its banner.
+      _errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'showing a push while the App is open',
+      );
+    }
   }
 
   /// A push opened from the system tray: kept for its account, and handed
