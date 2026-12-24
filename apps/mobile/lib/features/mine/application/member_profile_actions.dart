@@ -27,8 +27,10 @@ class MemberProfileActions {
   ///
   /// Throws [RequestTextTooLong] for a text longer than its field takes,
   /// sending nothing, and [MemberSignInRequired] when the member the form
-  /// was filled for is no longer signed in. An unexpected failure is
-  /// reported and rethrown for the screen to show.
+  /// was filled for is no longer signed in. A failure is rethrown for the
+  /// screen to show; an unexpected one is reported, and so is the backend's
+  /// `validation_failed` (`reportFormSubmitFailure`): its request schema
+  /// refused what these checks let through.
   Future<MemberProfile> save({
     required MemberProfileFormValues loaded,
     required MemberProfileFormValues edited,
@@ -50,7 +52,7 @@ class MemberProfileActions {
           .updateProfile(session, changes);
       return updated.member;
     } catch (error, stack) {
-      errorReporter.reportUnlessExpected(
+      errorReporter.reportFormSubmitFailure(
         error,
         stack,
         context: 'saving the member profile',

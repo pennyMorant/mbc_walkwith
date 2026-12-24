@@ -63,8 +63,8 @@ void main() {
     expect(find.text(l10n.memberProfileSaved), findsOneWidget);
   });
 
-  testWidgets('a failed save says what to do and reports only failures the '
-      'backend did not answer', (tester) async {
+  testWidgets('a failed save says what to do and reports the request schema '
+      'refusing it without what the member typed', (tester) async {
     final reporter = LocalAppErrorReporter(logToConsole: false);
     final repository = _CanonicalProfileRepository();
     final l10n = await _pumpProfilePage(tester, repository, reporter);
@@ -73,24 +73,50 @@ void main() {
       find.widgetWithText(TextField, l10n.memberAddressLabel),
       '1 Synthetic Way',
     );
-    // The request schema refused what the form let through; its message is
-    // developer text.
+    // The request schema refused what the form let through: the App and the
+    // contract disagree. Its message is developer text and its details
+    // repeat what the member typed.
     repository.updateError = const ApiError(
       message: 'Request validation failed.',
       statusCode: 400,
+      requestId: 'req-profile-1',
       code: 'validation_failed',
       category: 'validation_error',
+      details: {
+        'formErrors': ['Unrecognized key(s) in object: \'Synthetic Way\''],
+        'fieldErrors': {
+          'address': ['Invalid input: "1 Synthetic Way"'],
+        },
+      },
     );
     await _tapSave(tester, l10n);
     expect(find.text(l10n.formRequestInvalidError), findsOneWidget);
     expect(find.text('Request validation failed.'), findsNothing);
-    expect(reporter.recentReports, isEmpty);
+    final rejection = reporter.recentReports.single;
+    expect(rejection.context, 'saving the member profile');
+    expect(rejection.errorType, 'RequestSchemaRejection');
+    expect(rejection.description, contains('req-profile-1'));
+    expect(rejection.description, contains('fields=[address]'));
+    for (final typed in ['Synthetic', 'Way']) {
+      expect(rejection.toLogString(), isNot(contains(typed)), reason: typed);
+    }
+
+    // A backend refusal the member can act on is shown, not reported.
+    repository.updateError = const ApiError(
+      message: 'Too many requests.',
+      statusCode: 429,
+      code: 'rate_limited',
+      category: 'rate_limited',
+    );
+    await _tapSave(tester, l10n);
+    expect(reporter.recentReports, hasLength(1));
 
     // A malformed answer is a bug: shown as the failure and reported.
     repository.updateError = const FormatException('Member field is missing');
     await _tapSave(tester, l10n);
     expect(find.text(l10n.memberProfileRequestError), findsOneWidget);
     expect(reporter.recentReports.map((report) => report.context), [
+      'saving the member profile',
       'saving the member profile',
     ]);
   });
