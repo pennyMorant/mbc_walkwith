@@ -83,15 +83,54 @@ export function planLanding(content: PublicLandingResponse): LandingPlan {
   if (content.events.items.length > 0) sections.add("events");
   if (content.gallery.items.length > 0) sections.add("gallery");
   if (content.people.items.length > 0) sections.add("people");
-  // The App section is its copy and the store links; without a link it has
-  // nothing for a visitor to do.
-  if (
-    hasText(content.app.title, content.app.body) &&
-    content.app.actions.some((action) => action.kind === "external_link")
-  ) {
-    sections.add("app");
+  if (hasText(content.app.title, content.app.body)) sections.add("app");
+  sections.add("new");
+
+  // The App and the next steps are only worth showing with their own buttons,
+  // and which buttons are left depends on the sections shown: plan with both,
+  // then again without one that has none.
+  let actions = planActions(content, sections);
+  if (!actions.app.some((action) => action.kind === "external_link")) {
+    sections.delete("app");
+    actions = planActions(content, sections);
+  }
+  if (actions.entrance.length === 0) {
+    sections.delete("new");
+    actions = planActions(content, sections);
   }
 
+  const heroHrefs = new Set(actions.hero.map((action) => action.href));
+  const serviceTimesSection = serviceTimesTargets.find(
+    (id) => sections.has(id) && !heroHrefs.has(`#${id}`)
+  );
+
+  return {
+    sections,
+    heroKicker: heroKicker(content.hero.kicker, content.hero.title),
+    heroActions: actions.hero,
+    serviceTimesHref: serviceTimesSection ? `#${serviceTimesSection}` : null,
+    entranceActions: actions.entrance,
+    appActions: actions.app,
+    footerActions: actions.footer,
+    nav: navPlan(sections, actions.hero[0] ?? null),
+    visit: {
+      times: content.service.facts.filter((fact) => fact.label.trim()),
+      address: content.contact.address.trim(),
+      directions:
+        content.service.actions.find((action) => action.kind === "map") ?? null,
+      contacts: content.contact.links.filter(
+        (link) => link.kind === "phone" || link.kind === "email"
+      )
+    },
+    footerLinks: content.contact.links.filter((link) => !factKinds.has(link.kind))
+  };
+}
+
+/** The buttons that lead somewhere on a page of these sections, one per destination. */
+function planActions(
+  content: PublicLandingResponse,
+  sections: ReadonlySet<LandingSectionId>
+) {
   const anchors = new Set<string>([...permanentAnchors, ...sections]);
   const seen = new Set<string>();
   const ways = (actions: PublicLandingAction[]) =>
@@ -107,40 +146,14 @@ export function planLanding(content: PublicLandingResponse): LandingPlan {
     });
 
   // Page order: the first screen, the App, the next steps, the footer.
-  const heroActions = ways(content.hero.primaryActions);
-  const appActions = sections.has("app") ? ways(content.app.actions) : [];
-  // A next step that only points back to this section goes nowhere.
-  const entranceActions = ways(
-    content.entrance.actions.filter((action) => action.href !== "#new")
-  );
-  if (entranceActions.length > 0) {
-    sections.add("new");
-  }
-
-  const heroHrefs = new Set(heroActions.map((action) => action.href));
-  const serviceTimesSection = serviceTimesTargets.find(
-    (id) => sections.has(id) && !heroHrefs.has(`#${id}`)
-  );
-
   return {
-    sections,
-    heroKicker: heroKicker(content.hero.kicker, content.hero.title),
-    heroActions,
-    serviceTimesHref: serviceTimesSection ? `#${serviceTimesSection}` : null,
-    entranceActions,
-    appActions,
-    footerActions: ways(content.footerActions),
-    nav: navPlan(sections, heroActions[0] ?? null),
-    visit: {
-      times: content.service.facts.filter((fact) => fact.label.trim()),
-      address: content.contact.address.trim(),
-      directions:
-        content.service.actions.find((action) => action.kind === "map") ?? null,
-      contacts: content.contact.links.filter(
-        (link) => link.kind === "phone" || link.kind === "email"
-      )
-    },
-    footerLinks: content.contact.links.filter((link) => !factKinds.has(link.kind))
+    hero: ways(content.hero.primaryActions),
+    app: sections.has("app") ? ways(content.app.actions) : [],
+    // A next step that only points back to its own section goes nowhere.
+    entrance: ways(
+      content.entrance.actions.filter((action) => action.href !== "#new")
+    ),
+    footer: ways(content.footerActions)
   };
 }
 

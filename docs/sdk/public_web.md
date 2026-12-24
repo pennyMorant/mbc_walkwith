@@ -28,8 +28,9 @@ that decides what the page shows, from the response alone:
 - A page-section button (`kind: "anchor"`) whose section is left out is
   dropped, and each destination keeps one button, in page order (hero, next
   steps, App, footer).
-- The App section renders only when it has a store link
-  (`kind: "external_link"`); its copy alone is not enough.
+- The App section renders only when it keeps a store link
+  (`kind: "external_link"`) of its own; its copy alone, or a link the hero
+  already has, is not enough.
 - The first screen gets the service times, the address, the map link and the
   phone and email links (`visit`). The footer repeats these facts and adds the
   other contact links (`footerLinks`).

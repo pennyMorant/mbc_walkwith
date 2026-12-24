@@ -99,6 +99,51 @@ describe("landing plan", () => {
     expect(withStore.appActions.map((item) => item.id)).toEqual(["app-ios"]);
   });
 
+  test("a hero button leads to the next steps when they show", () => {
+    const base = landing();
+    const hero = { ...base.hero, primaryActions: [action("hero-new", "#new")] };
+    const form = action("entrance-form", "https://forms.example.org/visit", "external_link");
+    const shown = planLanding(
+      landing({ hero, entrance: { ...base.entrance, actions: [form] } })
+    );
+    expect(shown.heroActions.map((item) => item.id)).toEqual(["hero-new"]);
+    expect(shown.nav.primary?.id).toBe("hero-new");
+    expect(shown.sections.has("new")).toBe(true);
+
+    // Without next steps the button would lead nowhere.
+    const hidden = planLanding(landing({ hero }));
+    expect(hidden.heroActions).toEqual([]);
+    expect(hidden.sections.has("new")).toBe(false);
+  });
+
+  test("leaves out the App section when its store link is already above it", () => {
+    const base = landing();
+    const store = "https://apps.example.com/ios";
+    const plan = planLanding(
+      landing({
+        hero: {
+          ...base.hero,
+          primaryActions: [
+            action("hero-store", store, "external_link"),
+            action("hero-app", "#app")
+          ]
+        },
+        app: {
+          ...base.app,
+          actions: [action("app-ios", store, "external_link"), action("app-contact", "#contact")]
+        },
+        entrance: { ...base.entrance, actions: [action("entrance-contact", "#contact")] }
+      })
+    );
+    expect(plan.sections.has("app")).toBe(false);
+    expect(plan.appActions).toEqual([]);
+    expect(plan.heroActions.map((item) => item.id)).toEqual(["hero-store"]);
+    expect(plan.nav.links.some((link) => link.id === "app")).toBe(false);
+    // A button the left-out section held goes to the next one that has it.
+    expect(plan.entranceActions.map((item) => item.id)).toEqual(["entrance-contact"]);
+    expect(plan.sections.has("new")).toBe(true);
+  });
+
   test("drops buttons to left-out sections and keeps one per destination", () => {
     const base = landing();
     const plan = planLanding(
