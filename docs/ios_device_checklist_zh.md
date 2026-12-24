@@ -2,7 +2,7 @@
 
 自动测试覆盖不到的 iOS 系统行为，发布前在真机上逐项点一遍。每项写明操作和应看到的结果；不符合的，记下机型、iOS 版本、操作步骤和截图。
 
-规则出处：通知权限见 [notifications.md](sdk/notifications.md)，点通知打开见 [notifications_opening.md](sdk/notifications_opening.md)，读经提醒见 [reading_plans.md](sdk/reading_plans.md)，讲道播放见 [sermon_playback.md](sdk/sermon_playback.md)，奉献见 [giving.md](sdk/giving.md)，推送配置见 [push_notifications.md](push_notifications.md)。
+规则出处：通知权限见 [notifications.md](sdk/notifications.md)，点通知打开见 [notifications_opening.md](sdk/notifications_opening.md)，读经提醒见 [reading_plans.md](sdk/reading_plans.md)，讲道播放见 [sermon_playback.md](sdk/sermon_playback.md)，奉献见 [giving.md](sdk/giving.md)，推送配置见 [push_notifications.md](push_notifications.md)，读经书卷和选章见 [ui_design_system.md](ui_design_system.md#5-study-ui)。
 
 ## 0. 准备
 
@@ -109,3 +109,18 @@
 | 7.6 | 以访客身份浏览圣经、讲道、Life 内容 | 都能看；需要登录的操作提示登录，不报错 |
 | 7.7 | 打开代祷提交页后，管理员在后台关掉"代祷"开关，再在 App 里提交 | 提示"此功能目前已关闭。"，提交入口消失；管理员重新打开后，回到 App 入口恢复 |
 | 7.8 | 系统字体调到最大，分别用中文、英文、西班牙文打开 Life | 签到按钮只在顶栏标题完整显示时带"签到"文字，否则只显示图标，长按显示"扫描现场码"；本周 tab 的顶栏显示这一周的日期；周报空状态和四个入口的标题、说明完整换行，没有省略号 |
+
+## 8. 读经书卷和选章
+
+先读到创世记 45 章，再回到"读经"。
+
+| # | 操作 | 应看到 |
+| --- | --- | --- |
+| 8.1 | 中文下看新约和旧约 | 每个分类都直接显示全部书卷，没有展开/收起；书卷是对齐的格子，一行 3 个（"帖撒罗尼迦前书"换成两行），同一行的格子一样高；只有一卷书的分类（历史书、启示文学）也是一张卡片里一个格子 |
+| 8.2 | 把 App 语言换成英文、西班牙文再看 | 一行 2 个；书名不被截断，单词不被拆到两行 |
+| 8.3 | 系统字体调到最大 | 一行 1 个；章数在书名右边，放不下时在书名下面；文字不重叠、不被截断 |
+| 8.4 | 看正在读的创世记 | 格子底色和其他书卷一样，书名前有圆点、书名是主题色加粗；打开 VoiceOver 时读出它是选中状态 |
+| 8.5 | 点犹大书（只有一章） | 直接打开阅读页，不弹选章 |
+| 8.6 | 点创世记 | 选章弹窗盖住底部导航栏，高度不超过屏幕约八成，最后一行不被底部横条挡住；一行 5 章，第 45 章在视野中间，填充主题色、数字下有小圆点；书卷简介在章节格子后面，跟着一起滚动；顶部章数标签不是选中色 |
+| 8.7 | 读到诗篇 119 篇后回来点诗篇 | 选中"101–150"段，119 在视野里；点"1–50"从第 1 章开始 |
+| 8.8 | 系统字体调大后再点诗篇 | 一行 4 章，最大字体时一行 3 章；数字完整，不被截断 |

@@ -42,6 +42,15 @@ daily reminder) are in [Reading Plans SDK](reading_plans.md).
   (`bible_reader_tts_actions.dart`); the speed choices are in
   `domain/bible_tts_rate.dart`
 - Search UI: `apps/mobile/lib/features/bible/presentation/bible_search_page.dart`
+- Study book library: the Study tab
+  (`apps/mobile/lib/features/study/presentation/study_tab.dart`) shows each
+  category (`widgets/bible_book_section.dart`) as a grid of book cells
+  (`widgets/bible_book_grid.dart`, `widgets/bible_book_cell.dart`) with one
+  column count per testament, measured in `widgets/bible_book_grid_layout.dart`
+  ([UI design system](../ui_design_system.md#5-study-ui)).
+- Chapter picker: `widgets/chapter_grid_sheet.dart` (header, range chips) with
+  `widgets/chapter_number_grid.dart` and `widgets/chapter_number_cell.dart`;
+  the Study tab opens it on the root navigator.
 - Screens import `application/` and `domain/`, not `data/`. The exceptions,
   listed in `tools/scripts/mobile_presentation_data_reads.mjs`: the AI study sheet (a
   one-shot answer) and the reader page, which hands the reader settings

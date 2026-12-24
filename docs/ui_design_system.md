@@ -126,17 +126,21 @@ Lexicon bottom sheet
 Book library rules:
 
 - Split the Bible into testament and category groups such as Gospel, History, Wisdom, Prophets, and Letters.
-- Wrap each category group in one Material 3 card surface.
-- Keep individual book tiles compact and scannable.
-- Use 24dp corners for category cards and book tiles.
-- The continue-reading card is the screen's one accent fill. The book being read is marked inside its category with a dot and a bolder title on the neutral surface, not with a filled card.
-- A category of a single book (for example Acts in History) opens its chapters directly and shows its chapter count; other categories show their book count.
+- Wrap each category group in one Material 3 card surface (segmented 24dp corners). Every category is always open: its header (title and a neutral book count chip) and all its books. There is no expand or collapse.
+- Books sit in a grid of equal-width cells, 8 apart, whose rows share the tallest cell's height. A cell (neutral `surfaceContainerLowest` light / `surfaceContainerHigh` dark, 16dp corners, at least 44 high) shows the book name (titleMedium w700) and under it the chapter count (labelMedium, onSurfaceVariant).
+- Each testament has one column count, so all its categories line up: the most columns, up to 3, at which every name of the testament fits its cell in two lines without breaking a Latin word (Chinese may break between any characters), and on one line above text scale 1.3; every chapter count fits one line. It is measured with the real text style and text scale. On a 411dp phone at 1.0 that is 3 columns in Chinese and 2 in English and Spanish; at 2.0 it is 1.
+- In one column a cell puts the chapter count to the right of the name while both fit on one line, and under it otherwise.
+- The continue-reading card is the screen's one accent fill. The book being read keeps the neutral cell and is marked by a dot before its name, a primary w800 name and selected semantics.
+- A category of a single book (for example Acts in History) is an ordinary category card with one cell. Tapping a one-chapter book opens the reader directly; other books open the chapter picker.
+- The loading skeleton draws the same category cards and grid.
 - Quick tiles (Search Scripture, My reading plans) give their subtitle two lines and keep equal heights.
 
 Chapter picker rules:
 
-- Open chapter selection in a modal bottom sheet, at most about 80% of the viewport high: Psalms has 150 chapters and a half-height sheet hides most of them.
-- Keep the sheet header fixed and make the chapter grid scroll internally.
+- Open chapter selection in a modal bottom sheet on the root navigator, so it covers the navigation bar like the reader it leads to, at most about 80% of the viewport high: Psalms has 150 chapters and a half-height sheet hides most of them. Its content stays clear of the home indicator.
+- Keep the sheet header (book name and a neutral chapter count chip) and the 50-chapter range chips of long books fixed; the chapter grid scrolls internally, and the book introduction scrolls after it.
+- Five chapter cells a row, 48 high (four above text scale 1.25, three above 1.6). A book of six chapters or fewer keeps two wide "Ch 1" cells a row.
+- The chapter being read is filled with `primary`, its number bold in `onPrimary` with a small dot under it, and its button semantics are selected. The picker opens on its range with it in view, centred where the grid allows; with no chapter being read it opens at the top, and choosing another range starts that range at its top.
 - Use 28dp top corners for the sheet shape.
 
 Reader rules:
