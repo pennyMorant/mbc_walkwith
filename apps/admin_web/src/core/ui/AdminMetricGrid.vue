@@ -44,12 +44,15 @@ defineProps<{ items: AdminMetricItem[] }>();
   margin-top: 20px;
 }
 
+/* The label shares its row with the icon; the value has the card's full
+ * width below them, so an amount such as $175.00 is not broken mid-number. */
 .admin-metric-card {
-  display: flex;
+  display: grid;
   min-width: 0;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "label icon" "value value";
+  align-items: center;
+  column-gap: 12px;
   padding: 20px;
 }
 
@@ -59,10 +62,10 @@ defineProps<{ items: AdminMetricItem[] }>();
   }
 }
 
-.admin-metric-card__copy { min-width: 0; }
-.admin-metric-card__label { color: rgb(var(--v-theme-on-surface-variant)); font-size: 13px; font-weight: 600; }
-.admin-metric-card__value { margin-top: 6px; overflow-wrap: anywhere; font-size: 28px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.admin-metric-card__icon { display: flex; width: 42px; height: 42px; flex: 0 0 42px; align-items: center; justify-content: center; border-radius: 12px; color: rgb(var(--v-theme-primary)); background: color-mix(in srgb, rgb(var(--v-theme-primary)) 12%, transparent); }
+.admin-metric-card__copy { display: contents; }
+.admin-metric-card__label { grid-area: label; min-width: 0; color: rgb(var(--v-theme-on-surface-variant)); font-size: 13px; font-weight: 600; }
+.admin-metric-card__value { grid-area: value; min-width: 0; margin-top: 6px; overflow-wrap: break-word; font-size: 28px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.admin-metric-card__icon { grid-area: icon; display: flex; width: 42px; height: 42px; flex: 0 0 42px; align-items: center; justify-content: center; border-radius: 12px; color: rgb(var(--v-theme-primary)); background: color-mix(in srgb, rgb(var(--v-theme-primary)) 12%, transparent); }
 .admin-metric-card__icon--secondary { color: rgb(var(--v-theme-secondary)); background: color-mix(in srgb, rgb(var(--v-theme-secondary)) 12%, transparent); }
 .admin-metric-card__icon--info { color: rgb(var(--v-theme-info)); background: color-mix(in srgb, rgb(var(--v-theme-info)) 12%, transparent); }
 .admin-metric-card__icon--warning { color: rgb(var(--v-theme-warning)); background: color-mix(in srgb, rgb(var(--v-theme-warning)) 14%, transparent); }

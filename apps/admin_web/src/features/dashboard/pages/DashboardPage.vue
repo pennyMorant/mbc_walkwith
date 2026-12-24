@@ -7,6 +7,7 @@ import { useRouter } from "vue-router";
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { getAdminDashboard } from "@/core/api/dashboard";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
+import { adminCreatePath } from "@/core/navigation/use_admin_create_deep_link";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import DashboardHeader from "../components/DashboardHeader.vue";
@@ -23,11 +24,12 @@ const authStore = useAdminAuthStore();
 const { t } = useI18n();
 const dashboardQuery = useQuery({ queryKey: ["admin-dashboard"], queryFn: getAdminDashboard });
 
+// New life post is the header's primary action, so it is not repeated here.
+// A "New ..." tile opens that page's create drawer.
 const quickActionDefinitions: Array<DashboardQuickAction & { permission: AdminPermission }> = [
-  { titleKey: "dashboard.action.sermon", icon: "mdi-microphone-outline", path: "/sermons", tone: "primary", permission: "sermons:create" },
-  { titleKey: "dashboard.action.event", icon: "mdi-calendar-plus-outline", path: "/life-posts", tone: "info", permission: "life_posts:update" },
-  { titleKey: "dashboard.action.member", icon: "mdi-account-plus-outline", path: "/members", tone: "secondary", permission: "users:manage" },
-  { titleKey: "dashboard.action.prayer", icon: "mdi-hands-pray", path: "/prayer", tone: "warning", permission: "prayer:moderate" }
+  { titleKey: "dashboard.action.sermon", icon: "mdi-microphone-outline", path: adminCreatePath("/sermons"), permission: "sermons:create" },
+  { titleKey: "dashboard.action.member", icon: "mdi-account-plus-outline", path: "/members", permission: "users:manage" },
+  { titleKey: "dashboard.action.prayer", icon: "mdi-hands-pray", path: "/prayer", permission: "prayer:moderate" }
 ];
 const quickActions = computed(() => quickActionDefinitions.filter((action) => authStore.can(action.permission)));
 const initialErrorMessage = computed(() =>
@@ -54,7 +56,7 @@ async function open(path: string) { await router.push(path); }
       :fetching="dashboardQuery.isFetching.value"
       :can-create="authStore.can('life_posts:update')"
       @refresh="dashboardQuery.refetch()"
-      @create="open('/life-posts')"
+      @create="open(adminCreatePath('/life-posts'))"
     />
 
     <div class="dashboard-page__body">
@@ -76,7 +78,9 @@ async function open(path: string) { await router.push(path); }
 
           <DashboardActionQueue :items="dashboardQuery.data.value.actionItems" @open="open" />
           <DashboardMetricGrid :metrics="totals" />
-          <v-row dense>
+          <!-- Each column keeps its own height, so a short recent list does
+               not stretch to the right column's. -->
+          <v-row dense align="start">
             <v-col cols="12" lg="8">
               <DashboardRecentContent :items="dashboardQuery.data.value.recentContent" @open="open" />
             </v-col>

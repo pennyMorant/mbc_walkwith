@@ -1,7 +1,16 @@
-import type { DashboardActionItem, DashboardMetric } from "@mbc/api-contracts";
+import type {
+  DashboardActionItem,
+  DashboardMetric,
+  DashboardRecentContent
+} from "@mbc/api-contracts";
 
 import { formatAdminDateTime } from "@/core/i18n/date_time";
 import type { AppLocale } from "@/core/i18n/i18n";
+
+import { lifeLabel } from "../life-posts/life_post_presenters";
+import { sermonLabel } from "../sermons/sermon_presenters";
+
+type Translate = (key: string) => string;
 
 export function formatDashboardMetricValue(
   metric: DashboardMetric,
@@ -37,4 +46,22 @@ export function formatDashboardCount(value: number, locale: string) {
 
 export function formatDashboardTimestamp(value: string, locale: AppLocale) {
   return formatAdminDateTime(value, locale);
+}
+
+/** A recent item's status, named the way its own page names it. */
+export function dashboardRecentStatusLabel(
+  t: Translate,
+  item: Pick<DashboardRecentContent, "resourceType" | "status">
+) {
+  return item.resourceType === "sermon"
+    ? sermonLabel(t, "status", item.status)
+    : lifeLabel(t, "status", item.status);
+}
+
+/** When the system status was read: "As of {time}" in the admin's language. */
+export function dashboardHealthAsOf(value: string, t: Translate, locale: AppLocale) {
+  return t("dashboard.health.asOf").replace(
+    "{time}",
+    formatDashboardTimestamp(value, locale)
+  );
 }

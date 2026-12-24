@@ -37,6 +37,18 @@ describe("admin page chrome", () => {
     expect(shell).toContain("mobile.value && !pageHeaderInView.value");
   });
 
+  test("a hidden top-bar title is not painted behind the page's own title", async () => {
+    const shell = await read("layouts/AdminShell.vue");
+    const rule = (selector: string) => {
+      const start = shell.indexOf(`${selector} {`);
+      return shell.slice(start, shell.indexOf("}", start));
+    };
+
+    expect(rule(".admin-app-bar__title")).toContain("visibility: hidden");
+    expect(rule(".admin-app-bar__title")).toContain("visibility 0s linear 150ms");
+    expect(rule(".admin-app-bar__title--visible")).toContain("visibility: visible");
+  });
+
   test("page headers report whether their title is on screen", async () => {
     const [header, dashboardHeader, visibility] = await Promise.all([
       read("core/ui/AdminPageHeader.vue"),

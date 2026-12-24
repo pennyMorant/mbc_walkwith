@@ -2,7 +2,10 @@
 import type { DashboardRecentContent } from "@mbc/api-contracts";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
-import { formatDashboardTimestamp } from "../dashboard_presenters";
+import {
+  dashboardRecentStatusLabel,
+  formatDashboardTimestamp
+} from "../dashboard_presenters";
 
 defineProps<{ items: DashboardRecentContent[] }>();
 defineEmits<{ open: [path: string] }>();
@@ -18,7 +21,7 @@ function statusColor(status: string) {
 </script>
 
 <template>
-  <v-card class="dashboard-panel h-100 overflow-hidden">
+  <v-card class="dashboard-panel overflow-hidden">
     <div class="dashboard-panel__header pa-5 pb-3">
       <div class="section-heading">{{ t("dashboard.recentContent") }}</div>
     </div>
@@ -27,7 +30,6 @@ function statusColor(status: string) {
         <tr>
           <th>{{ t("dashboard.column.title") }}</th>
           <th>{{ t("dashboard.column.type") }}</th>
-          <th>{{ t("dashboard.column.language") }}</th>
           <th>{{ t("dashboard.column.status") }}</th>
           <th class="text-right">{{ t("dashboard.column.updated") }}</th>
           <th />
@@ -35,16 +37,18 @@ function statusColor(status: string) {
       </thead>
       <tbody>
         <tr v-for="item in items" :key="`${item.resourceType}:${item.id}`">
-          <td><strong>{{ item.title }}</strong></td>
-          <td>{{ t(`dashboard.resource.${item.resourceType}`) }}</td>
-          <td>{{ t(`locale.${item.sourceLocale}`) }}</td>
           <td>
+            <strong>{{ item.title }}</strong>
+            <div class="text-caption text-medium-emphasis">{{ t(`locale.${item.sourceLocale}`) }}</div>
+          </td>
+          <td class="text-no-wrap">{{ t(`dashboard.resource.${item.resourceType}`) }}</td>
+          <td class="text-no-wrap">
             <v-chip size="small" variant="tonal" :color="statusColor(item.status)">
               <span class="dashboard-status-dot" aria-hidden="true" />
-              {{ t(item.status) }}
+              {{ dashboardRecentStatusLabel(t, item) }}
             </v-chip>
           </td>
-          <td class="admin-num text-medium-emphasis">{{ timestamp(item.updatedAt) }}</td>
+          <td class="admin-num text-medium-emphasis text-right text-no-wrap">{{ timestamp(item.updatedAt) }}</td>
           <td class="text-right">
             <v-btn icon="mdi-chevron-right" variant="text" size="small" :aria-label="t('common.go')" @click="$emit('open', item.path)" />
           </td>
@@ -68,7 +72,7 @@ function statusColor(status: string) {
         <template #trailing>
           <v-chip size="small" variant="tonal" :color="statusColor(item.status)">
             <span class="dashboard-status-dot" aria-hidden="true" />
-            {{ t(item.status) }}
+            {{ dashboardRecentStatusLabel(t, item) }}
           </v-chip>
         </template>
       </AdminMobileRecord>

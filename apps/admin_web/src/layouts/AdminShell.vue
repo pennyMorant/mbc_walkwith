@@ -283,11 +283,20 @@ async function handlePasswordChanged() {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
+/* Hidden titles are also visibility: hidden. At opacity 0 alone some
+   compositing paths (full-page captures, some phones) still paint a faint
+   copy behind the page's own title. Visibility switches after the fade out
+   and at once on the fade in. */
 .admin-app-bar__title {
   opacity: 0;
-  transition: opacity 150ms var(--admin-ease-standard);
+  visibility: hidden;
+  transition: opacity 150ms var(--admin-ease-standard), visibility 0s linear 150ms;
 }
-.admin-app-bar__title--visible { opacity: 1; }
+.admin-app-bar__title--visible {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 150ms var(--admin-ease-standard), visibility 0s;
+}
 .admin-main { background: rgb(var(--v-theme-background)); }
 .admin-shell__content { width: 100%; max-width: 1680px; margin-inline: auto; }
 .admin-account-button { height: 44px; }

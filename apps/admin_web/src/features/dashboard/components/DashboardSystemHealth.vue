@@ -2,27 +2,21 @@
 import type { AdminDashboardResponse, DashboardHealthItem } from "@mbc/api-contracts";
 import { useI18n } from "@/core/i18n/i18n";
 import {
-  formatDashboardCount,
-  formatDashboardTimestamp
+  dashboardHealthAsOf,
+  formatDashboardCount
 } from "../dashboard_presenters";
 
 const props = defineProps<{ health: DashboardHealthItem[]; snapshot: AdminDashboardResponse["snapshot"] }>();
 defineEmits<{ open: [path: string] }>();
 const { locale, t } = useI18n();
-function timestamp(value: string) { return formatDashboardTimestamp(value, locale.value); }
+
 </script>
 
 <template>
-  <v-card class="dashboard-panel h-100 pa-5">
-    <div class="d-flex align-start justify-space-between ga-3">
-      <div class="section-heading">{{ t("dashboard.systemStatus") }}</div>
-      <span class="text-caption text-medium-emphasis">{{ timestamp(props.snapshot.generatedAt) }}</span>
-    </div>
+  <v-card class="dashboard-panel pa-5">
+    <div class="section-heading">{{ t("dashboard.systemStatus") }}</div>
+    <div class="text-caption text-medium-emphasis mt-1">{{ dashboardHealthAsOf(props.snapshot.generatedAt, t, locale) }}</div>
     <div class="dashboard-health mt-4">
-      <div class="dashboard-health__row">
-        <div class="d-flex align-center ga-3"><v-icon icon="mdi-chart-timeline-variant" size="20" /><span>{{ t("dashboard.dataSnapshot") }}</span></div>
-        <div class="d-flex align-center ga-2"><span :class="['status-dot', snapshot.status === 'fresh' ? 'status-dot--success' : 'status-dot--warning']" /><span class="text-body-2">{{ t(snapshot.status === "fresh" ? "dashboard.snapshotFresh" : "dashboard.snapshotStaleLabel") }}</span></div>
-      </div>
       <component
         :is="item.path ? 'button' : 'div'"
         v-for="item in health"

@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
+import { lifeMessages } from "../src/core/i18n/life_messages";
+import { sermonMessages } from "../src/core/i18n/sermon_messages";
 import {
+  dashboardHealthAsOf,
+  dashboardRecentStatusLabel,
   dashboardTotals,
   formatDashboardCount,
   formatDashboardMetricValue,
@@ -82,5 +86,60 @@ describe("dashboard presenters", () => {
     expect(dashboardTotals(metrics, []).map((item) => item.id)).toContain(
       "pending_prayers"
     );
+  });
+  test("recent items name their status the way their own page does", () => {
+    const zh = (key: string) =>
+      sermonMessages["zh-Hans"][key] ?? lifeMessages["zh-Hans"][key] ?? key;
+
+    expect(
+      dashboardRecentStatusLabel(zh, { resourceType: "sermon", status: "processing" })
+    ).toBe("处理中");
+    expect(
+      dashboardRecentStatusLabel(zh, { resourceType: "life_post", status: "needs_review" })
+    ).toBe("待审核");
+  });
+
+  test("system status says when it was read, in plain words", () => {
+    const t = (key: string) => (key === "dashboard.health.asOf" ? "截至 {time}" : key);
+    expect(dashboardHealthAsOf("2026-05-10T17:00:00.000Z", t, "zh-Hans")).toBe(
+      `截至 ${formatDashboardTimestamp("2026-05-10T17:00:00.000Z", "zh-Hans")}`
+    );
+  });
+});
+
+const dashboardSource = (path: string) =>
+  Bun.file(new URL(`../src/features/dashboard/${path}`, import.meta.url)).text();
+
+describe("dashboard layout", () => {
+  test("quick actions share one quiet style and do not repeat the header's action", async () => {
+    const [page, actions, header] = await Promise.all([
+      dashboardSource("pages/DashboardPage.vue"),
+      dashboardSource("components/DashboardQuickActions.vue"),
+      dashboardSource("components/DashboardHeader.vue")
+    ]);
+
+    expect(actions).not.toMatch(/dashboard-action--/);
+    expect(actions).not.toContain("tone");
+    expect(actions).not.toMatch(/background: rgba\(var\(--v-theme-(primary|info|secondary|warning)\)/);
+    expect(page).not.toContain('path: "/life-posts"');
+    expect(page).not.toContain("dashboard.action.event");
+    expect(header).toContain('t("dashboard.newLifePost")');
+    // The New actions land on their page's create drawer.
+    expect(page).toContain('adminCreatePath("/sermons")');
+    expect(page).toContain("adminCreatePath('/life-posts')");
+  });
+
+  test("the recent list keeps its own height beside the right column", async () => {
+    const [page, recent, health] = await Promise.all([
+      dashboardSource("pages/DashboardPage.vue"),
+      dashboardSource("components/DashboardRecentContent.vue"),
+      dashboardSource("components/DashboardSystemHealth.vue")
+    ]);
+
+    expect(page).toContain('<v-row dense align="start">');
+    expect(recent).not.toContain("h-100");
+    expect(health).not.toContain("h-100");
+    expect(health).not.toContain("dashboard.dataSnapshot");
+    expect(recent).not.toContain("t(item.status)");
   });
 });

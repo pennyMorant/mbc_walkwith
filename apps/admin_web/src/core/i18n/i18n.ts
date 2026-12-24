@@ -3,6 +3,7 @@ import { computed, ref, watchEffect } from "vue";
 import { apiErrorMessages } from "./api_error_messages";
 import { filterMessages } from "./filter_messages";
 import { givingMessages } from "./giving_messages";
+import { dashboardMessages } from "./dashboard_messages";
 import { lifeMessages } from "./life_messages";
 import { sermonMessages } from "./sermon_messages";
 import { settingsMessages } from "./settings_messages";
@@ -2930,8 +2931,6 @@ Object.assign(messages.en, {
   "dashboard.metric.failedJobs": "Failed jobs",
   "dashboard.metric.givingYearTotal": "Giving this year",
   "dashboard.metric.givingTransactions": "Successful gifts this year",
-  "dashboard.snapshotFresh": "Live metrics",
-  "dashboard.snapshotStaleLabel": "Last known metrics",
   "dashboard.snapshotStale":
     "Some source data could not be refreshed. The last successful dashboard snapshot is shown.",
   "dashboard.lastSuccessful": "Last successful snapshot",
@@ -2948,8 +2947,6 @@ Object.assign(messages["zh-Hans"], {
   "dashboard.metric.failedJobs": "失败任务",
   "dashboard.metric.givingYearTotal": "本年度奉献",
   "dashboard.metric.givingTransactions": "本年度成功奉献笔数",
-  "dashboard.snapshotFresh": "实时指标",
-  "dashboard.snapshotStaleLabel": "上次有效指标",
   "dashboard.snapshotStale": "部分数据暂时无法刷新，当前显示上一次成功生成的看板快照。",
   "dashboard.lastSuccessful": "上次成功快照",
   "dashboard.lastAttempted": "最近刷新尝试"
@@ -2965,8 +2962,6 @@ Object.assign(messages.es, {
   "dashboard.metric.failedJobs": "Tareas fallidas",
   "dashboard.metric.givingYearTotal": "Ofrendas de este año",
   "dashboard.metric.givingTransactions": "Ofrendas exitosas de este año",
-  "dashboard.snapshotFresh": "Métricas actuales",
-  "dashboard.snapshotStaleLabel": "Últimas métricas disponibles",
   "dashboard.snapshotStale":
     "No se pudieron actualizar algunos datos. Se muestra la última instantánea correcta.",
   "dashboard.lastSuccessful": "Última instantánea correcta",
@@ -2983,8 +2978,6 @@ Object.assign(messages["zh-Hant"], {
   "dashboard.metric.failedJobs": "失敗任務",
   "dashboard.metric.givingYearTotal": "本年度奉獻",
   "dashboard.metric.givingTransactions": "本年度成功奉獻筆數",
-  "dashboard.snapshotFresh": "即時指標",
-  "dashboard.snapshotStaleLabel": "上次有效指標",
   "dashboard.snapshotStale": "部分資料暫時無法更新，目前顯示上一次成功產生的看板快照。",
   "dashboard.lastSuccessful": "上次成功快照",
   "dashboard.lastAttempted": "最近更新嘗試"
@@ -3979,6 +3972,10 @@ for (const locale of Object.keys(lifeMessages) as AppLocale[]) {
   Object.assign(messages[locale], lifeMessages[locale]);
 }
 
+for (const locale of Object.keys(dashboardMessages) as AppLocale[]) {
+  Object.assign(messages[locale], dashboardMessages[locale]);
+}
+
 const currentLocale = ref<AppLocale>(readLocale());
 
 Object.assign(messages.en, {
@@ -4352,10 +4349,8 @@ Object.assign(messages.en, {
   "dashboard.newLifePost": "New life post",
   "dashboard.metricsTitle": "Overview",
   "dashboard.systemStatus": "System status",
-  "dashboard.dataSnapshot": "Dashboard data",
   "dashboard.quickActions": "Quick actions",
   "dashboard.action.sermon": "New sermon",
-  "dashboard.action.event": "Create event",
   "dashboard.action.member": "Add member",
   "dashboard.action.prayer": "Review prayer"
 });
@@ -4366,10 +4361,8 @@ Object.assign(messages["zh-Hans"], {
   "dashboard.newLifePost": "新建生活内容",
   "dashboard.metricsTitle": "运营概览",
   "dashboard.systemStatus": "系统状态",
-  "dashboard.dataSnapshot": "看板数据",
   "dashboard.quickActions": "快捷操作",
   "dashboard.action.sermon": "新建讲道",
-  "dashboard.action.event": "创建活动",
   "dashboard.action.member": "添加会友",
   "dashboard.action.prayer": "审核代祷"
 });
@@ -4380,10 +4373,8 @@ Object.assign(messages.es, {
   "dashboard.newLifePost": "Nueva publicación",
   "dashboard.metricsTitle": "Resumen operativo",
   "dashboard.systemStatus": "Estado del sistema",
-  "dashboard.dataSnapshot": "Datos del panel",
   "dashboard.quickActions": "Acciones rápidas",
   "dashboard.action.sermon": "Nuevo sermón",
-  "dashboard.action.event": "Crear evento",
   "dashboard.action.member": "Añadir miembro",
   "dashboard.action.prayer": "Revisar oración"
 });
@@ -4394,10 +4385,8 @@ Object.assign(messages["zh-Hant"], {
   "dashboard.newLifePost": "新增生活內容",
   "dashboard.metricsTitle": "營運概覽",
   "dashboard.systemStatus": "系統狀態",
-  "dashboard.dataSnapshot": "看板資料",
   "dashboard.quickActions": "快速操作",
   "dashboard.action.sermon": "新增講道",
-  "dashboard.action.event": "建立活動",
   "dashboard.action.member": "新增會友",
   "dashboard.action.prayer": "審核代禱"
 });
@@ -4418,7 +4407,6 @@ Object.assign(messages.en, {
   "dashboard.noRecentContent": "No recently updated content.",
   "dashboard.column.title": "Title",
   "dashboard.column.type": "Type",
-  "dashboard.column.language": "Language",
   "dashboard.column.status": "Status",
   "dashboard.column.updated": "Updated",
   "dashboard.resource.sermon": "Sermon",
@@ -4443,7 +4431,6 @@ Object.assign(messages["zh-Hans"], {
   "dashboard.noRecentContent": "暂无最近更新的内容。",
   "dashboard.column.title": "标题",
   "dashboard.column.type": "类型",
-  "dashboard.column.language": "语言",
   "dashboard.column.status": "状态",
   "dashboard.column.updated": "更新时间",
   "dashboard.resource.sermon": "讲道",
@@ -4468,7 +4455,6 @@ Object.assign(messages.es, {
   "dashboard.noRecentContent": "No hay contenido actualizado recientemente.",
   "dashboard.column.title": "Título",
   "dashboard.column.type": "Tipo",
-  "dashboard.column.language": "Idioma",
   "dashboard.column.status": "Estado",
   "dashboard.column.updated": "Actualizado",
   "dashboard.resource.sermon": "Sermón",
@@ -4493,7 +4479,6 @@ Object.assign(messages["zh-Hant"], {
   "dashboard.noRecentContent": "暫無最近更新的內容。",
   "dashboard.column.title": "標題",
   "dashboard.column.type": "類型",
-  "dashboard.column.language": "語言",
   "dashboard.column.status": "狀態",
   "dashboard.column.updated": "更新時間",
   "dashboard.resource.sermon": "講道",
