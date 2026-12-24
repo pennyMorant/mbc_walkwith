@@ -566,7 +566,11 @@ class _UnwritableLifeLocalDataSource extends LifeLocalDataSource {
   const _UnwritableLifeLocalDataSource({required super.database});
 
   @override
-  Future<void> replaceLifePosts(List<LifePostDto> posts) async {
+  Future<void> replaceLifePosts(
+    List<LifePostDto> posts, {
+    LifePostListRequest request = const LifePostListRequest(),
+    bool Function(LifePostDto post)? covers,
+  }) async {
     throw StateError('disk full');
   }
 
@@ -574,4 +578,20 @@ class _UnwritableLifeLocalDataSource extends LifeLocalDataSource {
   Future<void> upsertLifePost(LifePostDto post) async {
     throw StateError('disk full');
   }
+}
+
+/// Answers every list with [posts].
+class _ListLifeRemoteDataSource extends LifeRemoteDataSource {
+  const _ListLifeRemoteDataSource(this.posts);
+
+  final List<LifePostDto> posts;
+
+  @override
+  Future<List<LifePostDto>> fetchLifePosts({
+    String? accessToken,
+    LifePostListRequest request = const LifePostListRequest(),
+  }) async => posts;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

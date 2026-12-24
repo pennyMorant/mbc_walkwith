@@ -9,7 +9,6 @@ import '../../../../shared/widgets/section_header.dart';
 import '../../../care/domain/care_request.dart';
 import '../../../courses/domain/course_learning.dart';
 import '../../../groups/domain/ministry_group.dart';
-import '../../../prayer/domain/prayer_request.dart';
 import '../../domain/life_post.dart';
 import '../../domain/member_participation.dart';
 import 'life_dashboard_post_buckets.dart';
@@ -31,8 +30,6 @@ class LifeDashboardView extends StatefulWidget {
     required this.onRetryMonthPosts,
     required this.onRetryHero,
     required this.prayerEnabled,
-    required this.publicPrayerRequestsAsync,
-    required this.memberPrayerRequestsAsync,
     required this.memberSession,
     required this.groupsAsync,
     required this.coursesAsync,
@@ -51,8 +48,6 @@ class LifeDashboardView extends StatefulWidget {
   final VoidCallback onRetryMonthPosts;
   final VoidCallback onRetryHero;
   final bool prayerEnabled;
-  final AsyncValue<List<PrayerRequest>> publicPrayerRequestsAsync;
-  final AsyncValue<List<PrayerRequest>> memberPrayerRequestsAsync;
   final MemberSession? memberSession;
   final AsyncValue<List<MinistryGroup>> groupsAsync;
   final AsyncValue<List<CourseLearning>> coursesAsync;

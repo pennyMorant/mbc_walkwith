@@ -39,8 +39,6 @@ void registerLifeWidgetChecks() {
               onRetryMonthPosts: _noop,
               onRetryHero: _noop,
               prayerEnabled: false,
-              publicPrayerRequestsAsync: const AsyncData([]),
-              memberPrayerRequestsAsync: const AsyncData([]),
               memberSession: null,
               groupsAsync: const AsyncData([]),
               coursesAsync: const AsyncData([]),

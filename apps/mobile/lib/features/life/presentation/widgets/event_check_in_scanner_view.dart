@@ -5,7 +5,8 @@ import '../../../../l10n/app_localizations.dart';
 import 'event_check_in_camera_error_view.dart';
 
 /// The camera preview for onsite check-in with the scan frame, the prompt,
-/// progress while a code is sent, and the last check-in failure. A camera
+/// progress while a code is sent, and the last check-in failure with a
+/// button to scan again. A camera
 /// that cannot start shows [EventCheckInCameraErrorView] instead.
 class EventCheckInScannerView extends StatelessWidget {
   const EventCheckInScannerView({
@@ -14,6 +15,7 @@ class EventCheckInScannerView extends StatelessWidget {
     required this.isSubmitting,
     required this.errorMessage,
     required this.onDetect,
+    required this.onScanAgain,
     required this.onDetectError,
     required this.onRetryCamera,
     required this.onOpenSettings,
@@ -23,6 +25,7 @@ class EventCheckInScannerView extends StatelessWidget {
   final bool isSubmitting;
   final String? errorMessage;
   final ValueChanged<BarcodeCapture> onDetect;
+  final VoidCallback onScanAgain;
   final void Function(Object error, StackTrace stackTrace) onDetectError;
   final VoidCallback onRetryCamera;
   final VoidCallback onOpenSettings;
@@ -52,6 +55,7 @@ class EventCheckInScannerView extends StatelessWidget {
           child: _ScanOverlay(
             isSubmitting: isSubmitting,
             errorMessage: errorMessage,
+            onScanAgain: onScanAgain,
           ),
         ),
       ],
@@ -60,10 +64,15 @@ class EventCheckInScannerView extends StatelessWidget {
 }
 
 class _ScanOverlay extends StatelessWidget {
-  const _ScanOverlay({required this.isSubmitting, required this.errorMessage});
+  const _ScanOverlay({
+    required this.isSubmitting,
+    required this.errorMessage,
+    required this.onScanAgain,
+  });
 
   final bool isSubmitting;
   final String? errorMessage;
+  final VoidCallback onScanAgain;
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +120,11 @@ class _ScanOverlay extends StatelessWidget {
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(color: colorScheme.error),
+                          ),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: onScanAgain,
+                            child: Text(l10n.retryAction),
                           ),
                         ],
                       ],

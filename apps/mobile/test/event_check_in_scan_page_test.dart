@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
@@ -124,6 +125,65 @@ void main() {
       [for (final report in reporter.recentReports) report.context],
       ['checking in to an event with a code'],
     );
+  });
+
+  testWidgets('a refused code still in view is not sent again until the '
+      'member scans again', (tester) async {
+    final repository = _RefusingLifeRepository();
+    await pumpScanPage(
+      tester,
+      overrides: [
+        memberSessionOverride(lifeTestMember),
+        lifeRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    await tester.pumpAndSettle();
+
+    scanner.scan('CHECK-IN-CODE');
+    await tester.pumpAndSettle();
+    scanner.scan('CHECK-IN-CODE');
+    await tester.pumpAndSettle();
+
+    expect(repository.checkInCodes, ['CHECK-IN-CODE']);
+    expect(find.text(_checkInFailed), findsOneWidget);
+    expect(scanner.starts, 1);
+
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text(_checkInFailed), findsNothing);
+    expect(scanner.starts, 2);
+    scanner.scan('CHECK-IN-CODE');
+    await tester.pumpAndSettle();
+    expect(repository.checkInCodes, hasLength(2));
+  });
+
+  testWidgets('the next member does not see the last member checked in', (
+    tester,
+  ) async {
+    await pumpScanPage(
+      tester,
+      overrides: [
+        memberSessionOverride(lifeTestMember),
+        lifeRepositoryProvider.overrideWithValue(_CheckInLifeRepository()),
+      ],
+    );
+    await tester.pumpAndSettle();
+    scanner.scan('CHECK-IN-CODE');
+    await tester.pumpAndSettle();
+    expect(find.text('Checked in'), findsOneWidget);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(EventCheckInScanPage)),
+    );
+    final notifier = container.read(memberSessionProvider.notifier);
+    notifier.state = const AsyncData(null);
+    await tester.pumpAndSettle();
+    expect(find.text(_signInPrompt), findsOneWidget);
+    notifier.state = AsyncData(lifeTestMember);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Checked in'), findsNothing);
+    expect(find.byType(MobileScanner), findsOneWidget);
   });
 
   testWidgets('a check-in whose answer the App cannot read sends the member '
@@ -345,6 +405,18 @@ class _CheckInLifeRepository extends FakeLifeRepository {
   ) async {
     checkInCodes.add(code);
     return lifeEventPost(myStatus: EventRegistrationStatus.confirmed);
+  }
+}
+
+/// Refuses every scanned code.
+class _RefusingLifeRepository extends FakeLifeRepository {
+  @override
+  Future<LifePost> checkInEventRegistrationWithCode(
+    String code,
+    MemberSession session,
+  ) async {
+    checkInCodes.add(code);
+    throw StateError('refused');
   }
 }
 

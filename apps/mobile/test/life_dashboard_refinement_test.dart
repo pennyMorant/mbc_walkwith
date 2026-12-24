@@ -254,8 +254,6 @@ Widget _dashboardApp({
       onRetryMonthPosts: _noop,
       onRetryHero: _noop,
       prayerEnabled: true,
-      publicPrayerRequestsAsync: const AsyncData([]),
-      memberPrayerRequestsAsync: const AsyncData([]),
       memberSession: memberSession,
       groupsAsync: const AsyncData([]),
       coursesAsync: const AsyncData([]),

@@ -23,10 +23,10 @@ class LifePostListRequest {
       from == null &&
       to == null;
 
-  bool get isUnfiltered =>
-      (query == null || query!.trim().isEmpty) && from == null && to == null;
-
-  bool get canReplaceCache => isUnfiltered && offset == 0 && loadAll;
+  /// The answer holds every post of the period, so a cached post of that
+  /// period it lacks is gone.
+  bool get isComplete =>
+      loadAll && offset == 0 && (query == null || query!.trim().isEmpty);
 
   Map<String, String> toQueryParameters() {
     return {

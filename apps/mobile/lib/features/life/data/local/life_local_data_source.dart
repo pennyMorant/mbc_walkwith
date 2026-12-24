@@ -46,11 +46,30 @@ class LifeLocalDataSource {
     )..where((post) => post.id.equals(postId))).go();
   }
 
-  Future<void> replaceLifePosts(List<LifePostDto> posts) async {
+  /// Keeps [posts], the complete answer to [request], and removes the cached
+  /// posts of that period it lacks: they were deleted, unpublished or moved.
+  /// Other periods stay, and so does any post [covers] says the answer could
+  /// not have listed.
+  Future<void> replaceLifePosts(
+    List<LifePostDto> posts, {
+    LifePostListRequest request = const LifePostListRequest(),
+    bool Function(LifePostDto post)? covers,
+  }) async {
     final now = DateTime.now().toUtc();
+    final answered = {for (final post in posts) post.id};
 
     await database.transaction(() async {
-      await database.delete(database.localLifePosts).go();
+      final cached = await database.select(database.localLifePosts).get();
+      final gone = [
+        for (final post in cached.map(_postFromRow))
+          if (!answered.contains(post.id) &&
+              _matchesRequest(post, request) &&
+              (covers == null || covers(post)))
+            post.id,
+      ];
+      for (final id in gone) {
+        await deleteLifePost(id);
+      }
       for (final post in posts) {
         await _insertLifePost(post, now);
       }
@@ -58,14 +77,13 @@ class LifeLocalDataSource {
   }
 
   Future<void> upsertLifePost(LifePostDto post) async {
-    await _insertLifePost(post, DateTime.now().toUtc(), upsert: true);
+    await _insertLifePost(post, DateTime.now().toUtc());
   }
 
   Future<void> _insertLifePost(
     LifePostDto post,
-    DateTime fallbackUpdatedAt, {
-    bool upsert = false,
-  }) async {
+    DateTime fallbackUpdatedAt,
+  ) async {
     final companion = LocalLifePostsCompanion.insert(
       id: post.id,
       type: lifePostTypeWire.wireName(post.type),
@@ -90,10 +108,7 @@ class LifeLocalDataSource {
     );
     await database
         .into(database.localLifePosts)
-        .insert(
-          companion,
-          mode: upsert ? InsertMode.insertOrReplace : InsertMode.insert,
-        );
+        .insert(companion, mode: InsertMode.insertOrReplace);
   }
 }
 

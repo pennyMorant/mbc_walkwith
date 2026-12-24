@@ -126,9 +126,11 @@ Rules:
   backend orders every page by one total order (ending with the post id), and
   the member list merges public and members-only posts in that order, so
   offset pages neither repeat nor skip a post.
-- Only a completed unfiltered `loadAll` response may replace the offline Life
-  cache. Bounded and filtered pages are upserted and must not delete older
-  cached content, allowing week and month feeds to remain available offline.
+- A completed `loadAll` response without a search replaces the offline Life
+  cache for its own period: a cached post of that period it lacks was deleted,
+  unpublished or moved, so it goes. Other periods stay, so week and month
+  feeds remain available offline, and a guest's answer never removes cached
+  members-only posts. Bounded and searched pages only upsert.
   Local fallback applies the same `offset` and `loadAll` semantics as remote
   reads.
 - Life weekly tab requests the current natural week. Other Life tabs request

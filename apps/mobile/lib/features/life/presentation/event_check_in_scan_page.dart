@@ -35,6 +35,10 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
   LifePost? _checkedInPost;
   bool _reportedDetectError = false;
 
+  /// Changes with the member, so an answer to the last member's scan is not
+  /// shown to the next one.
+  int _memberTurn = 0;
+
   @override
   void initState() {
     super.initState();
@@ -54,6 +58,12 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
     // Only chooses the view; the check-in action resolves the member. A
     // restoring session is neither guest nor member.
     final memberAsync = ref.watch(currentMemberProvider);
+    ref.listen(currentMemberProvider, (previous, next) {
+      if (next.hasValue &&
+          previous?.value?.member.id != next.value?.member.id) {
+        _startOverForMember();
+      }
+    });
 
     return Scaffold(
       appBar: SecondaryAppBar(
@@ -81,6 +91,7 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
         isSubmitting: _isSubmitting,
         errorMessage: _errorMessage,
         onDetect: _handleScan,
+        onScanAgain: _scanAfterFailure,
         onDetectError: _reportDetectError,
         onRetryCamera: _retryCamera,
         onOpenSettings: _openCameraSettings,
@@ -97,9 +108,12 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
   }
 
   Future<void> _handleScan(BarcodeCapture capture) async {
-    if (_isSubmitting || _checkedInPost != null) {
+    // After a refusal the code is usually still in view: reading it again
+    // would resend it and hide why it was refused.
+    if (_isSubmitting || _checkedInPost != null || _errorMessage != null) {
       return;
     }
+    final memberTurn = _memberTurn;
     final code = capture.barcodes
         .map((barcode) => barcode.rawValue?.trim())
         .whereType<String>()
@@ -122,7 +136,7 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
     );
     try {
       final post = await actions.checkInWithCode(code);
-      if (!mounted) {
+      if (!mounted || memberTurn != _memberTurn) {
         return;
       }
       setState(() {
@@ -135,7 +149,7 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
         stack,
         context: 'checking in to an event with a code',
       );
-      if (!mounted) {
+      if (!mounted || memberTurn != _memberTurn) {
         return;
       }
       setState(() {
@@ -145,12 +159,24 @@ class _EventCheckInScanPageState extends ConsumerState<EventCheckInScanPage> {
         );
         _isSubmitting = false;
       });
-      await _runCamera(
-        _scannerController.start,
-        errorReporter,
-        reportContext: 'restarting the check-in camera',
-      );
     }
+  }
+
+  /// The camera stays stopped on a refusal until the member scans again.
+  Future<void> _scanAfterFailure() async {
+    setState(() => _errorMessage = null);
+    if (!_scannerController.value.isRunning) {
+      await _retryCamera();
+    }
+  }
+
+  void _startOverForMember() {
+    setState(() {
+      _memberTurn += 1;
+      _checkedInPost = null;
+      _errorMessage = null;
+      _isSubmitting = false;
+    });
   }
 
   /// Stopping the camera only keeps it from scanning while a code is sent,

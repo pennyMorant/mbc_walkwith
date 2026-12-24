@@ -45,8 +45,14 @@ class CachedLifeRepository extends LifeRepository {
       if (_contentLocale() == sentIn) {
         _memberPosts.rememberAll(session, postDtos, sentAt: sentAt);
         await _writeCacheBestEffort(() async {
-          if (request.canReplaceCache) {
-            await localDataSource.replaceLifePosts(postDtos);
+          if (request.isComplete) {
+            await localDataSource.replaceLifePosts(
+              postDtos,
+              request: request,
+              // A guest's answer never lists members-only posts, so it says
+              // nothing about them.
+              covers: (post) => isCachedLifePostVisible(post, session),
+            );
           } else {
             for (final post in postDtos) {
               await localDataSource.upsertLifePost(post);

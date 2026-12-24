@@ -126,8 +126,6 @@ class _LifeTabState extends ConsumerState<LifeTab> {
               latestLifeBulletinProvider(weekRequest),
             ),
             prayerEnabled: settings.prayerEnabled,
-            publicPrayerRequestsAsync: const AsyncData([]),
-            memberPrayerRequestsAsync: const AsyncData([]),
             memberSession: memberSession,
             // The member's own counts come from the same participation as
             // Mine. Open counts reuse the group and course catalogs only after

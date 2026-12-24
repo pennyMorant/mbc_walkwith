@@ -280,6 +280,46 @@ void main() {
     }
   });
 
+  test('a complete period answer removes the posts of that period it lacks, '
+      'and only what the session could have been shown', () async {
+    final database = AppDatabase(openTestDatabaseConnection());
+    addTearDown(database.close);
+    final local = LifeLocalDataSource(database: database);
+    LifePostDto post(String id, String startsAt, VisibilityLevel visibility) =>
+        _cachedLifePostDto.copyWith(
+          id: id,
+          startsAt: startsAt,
+          endsAt: null,
+          visibility: visibility,
+        );
+    final kept = post('kept', '2026-06-10T10:00:00Z', VisibilityLevel.public);
+    await local.replaceLifePosts([
+      kept,
+      post('deleted', '2026-06-11T10:00:00Z', VisibilityLevel.public),
+      post('members', '2026-06-12T10:00:00Z', VisibilityLevel.members),
+      post('july', '2026-07-12T10:00:00Z', VisibilityLevel.public),
+    ]);
+    final june = LifePostListRequest(
+      loadAll: true,
+      from: DateTime.utc(2026, 6),
+      to: DateTime.utc(2026, 7),
+    );
+    Future<Set<String>> cachedIds() async => {
+      for (final post in await local.fetchLifePosts()) post.id,
+    };
+
+    final repository = CachedLifeRepository(
+      remoteDataSource: _ListLifeRemoteDataSource([kept]),
+      localDataSource: local,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
+    );
+    await repository.getLifePosts(request: june);
+    expect(await cachedIds(), {'kept', 'members', 'july'});
+
+    await repository.getLifePosts(session: _memberSession, request: june);
+    expect(await cachedIds(), {'kept', 'july'});
+  });
+
   test('does not expose cached unpublished life posts offline', () async {
     final database = AppDatabase(openTestDatabaseConnection());
     addTearDown(database.close);
