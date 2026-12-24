@@ -76,6 +76,62 @@ describe("event registration idempotency routes", () => {
     await harness.close();
   });
 
+  it("refuses a repeat with a different party size or note and keeps the registration", async () => {
+    const harness = await buildTestApp();
+    const { app } = harness;
+    const { accessToken } = await login(app);
+    const member = await loginMember(app, {
+      email: "changed-repeat-member@example.com",
+      displayName: "Changed Repeat Member"
+    });
+    const published = await publishEvent(app, accessToken, {
+      title: "Changed Repeat Event",
+      registrationCapacity: 10,
+      registrationMaxPartySize: 4
+    });
+
+    const first = await register(app, published.id, member.accessToken, 2, {
+      note: "Vegetarian meal"
+    });
+    expect(first.statusCode).toBe(200);
+
+    for (const [attempt, partySize, note] of [
+      ["a larger party", 3, "Vegetarian meal"],
+      ["a new note", 2, "Arriving late"],
+      ["no note", 2, undefined]
+    ] as const) {
+      const response = await register(
+        app,
+        published.id,
+        member.accessToken,
+        partySize,
+        { note }
+      );
+      expect(response.statusCode, attempt).toBe(409);
+      expect(response.json().error, attempt).toMatchObject({
+        code: "registration_already_exists",
+        category: "state_conflict",
+        nextAction: "refresh"
+      });
+    }
+
+    const identical = await register(app, published.id, member.accessToken, 2, {
+      note: "  Vegetarian meal  "
+    });
+    expect(identical.statusCode).toBe(200);
+    expect(
+      expectResponseData(identical, publicLifePostSchema, "identical repeat")
+        .registrationSummary
+    ).toMatchObject({
+      registeredCount: 2,
+      myRegistrationStatus: "confirmed",
+      myPartySize: 2,
+      myNote: "Vegetarian meal"
+    });
+
+    await harness.close();
+  });
+
   it("answers a repeated cancel with the current state", async () => {
     const harness = await buildTestApp();
     const { app } = harness;
@@ -178,12 +234,13 @@ function register(
   app: TestApp,
   postId: string,
   memberAccessToken: string,
-  partySize: number
+  partySize: number,
+  { note }: { note?: string } = {}
 ) {
   return app.inject({
     method: "POST",
     url: `/v1/member/life/posts/${postId}/register`,
     headers: { authorization: `Bearer ${memberAccessToken}` },
-    payload: { partySize }
+    payload: note === undefined ? { partySize } : { partySize, note }
   });
 }

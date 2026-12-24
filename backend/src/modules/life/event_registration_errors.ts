@@ -83,6 +83,29 @@ export function registrationNotFound(
   });
 }
 
+/**
+ * A member registering again with a different party size or note: the
+ * existing registration is not changed by a register intent, only by the
+ * member update action.
+ */
+export function registrationAlreadyExists(
+  lifePostId: string,
+  registrationId: string
+) {
+  return appError({
+    code: "registration_already_exists",
+    category: "state_conflict",
+    sourceLayer: "domain",
+    statusCode: 409,
+    message:
+      "You are already registered for this event. Change the registration to update the party size or note.",
+    recoverable: true,
+    retryable: false,
+    evidence: { lifePostId, registrationId },
+    nextAction: "refresh"
+  });
+}
+
 export function checkInNotAllowed(
   lifePostId: string,
   registrationId: string

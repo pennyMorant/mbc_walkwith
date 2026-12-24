@@ -14,6 +14,7 @@ import {
   eventNotFound,
   eventNotOpen,
   eventPartySizeInvalid,
+  registrationAlreadyExists,
   registrationNotFound
 } from "./event_registration_errors.js";
 import { eventRegistrationsToCsv } from "./event_registration_csv.js";
@@ -54,15 +55,21 @@ export class LifeEventRegistrationService {
         if (!["public", "members"].includes(post.visibility)) {
           throw eventNotFound(lifePostId);
         }
-        // Registering is idempotent: a repeated intent (a retry after a lost
-        // answer, a second tap) returns the member's active registration
+        const partySize = input.partySize;
+        const note = input.note?.trim() ?? "";
+        // Registering is idempotent: the same intent again (a retry after a
+        // lost answer, a second tap) returns the member's active registration
         // unchanged, even once the deadline has passed, the maximum was
-        // lowered or the event filled up.
+        // lowered or the event filled up. A different party size or note is
+        // not that intent: only the member update action changes it.
         const existing = await store.getActiveRegistrationForUser(
           lifePostId,
           user.id
         );
         if (existing) {
+          if (existing.partySize !== partySize || existing.note !== note) {
+            throw registrationAlreadyExists(lifePostId, existing.id);
+          }
           return existing;
         }
         if (!post.registrationEnabled) {
@@ -77,7 +84,6 @@ export class LifeEventRegistrationService {
         ) {
           throw eventNotOpen("Registration deadline has passed.", lifePostId);
         }
-        const partySize = input.partySize;
         if (partySize > post.registrationMaxPartySize) {
           throw eventPartySizeInvalid(
             lifePostId,
@@ -102,7 +108,7 @@ export class LifeEventRegistrationService {
           attendeeName: input.attendeeName?.trim() || user.displayName,
           attendeeEmail: input.attendeeEmail?.trim() || user.email || null,
           partySize,
-          note: input.note?.trim() ?? ""
+          note
         });
       }
     );

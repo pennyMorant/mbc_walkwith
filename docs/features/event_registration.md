@@ -174,8 +174,11 @@ Event service 负责：
 
 报名操作必须幂等。重复提交同一报名 intent 时，返回当前 canonical state：
 
-- 会友已有 active 报名时，再次报名直接返回这份报名（人数不变），不再检查是否开放、
-  截止时间、人数上限或名额，所以丢失响应后的重试在截止后也成功。
+- 会友已有 active 报名时，人数和备注（去掉首尾空白后）都相同的再次报名直接返回这份
+  报名，不再检查是否开放、截止时间、人数上限或名额，所以丢失响应后的重试在截止后也
+  成功。人数或备注不同的再次报名不是同一个 intent：后端不改动现有报名，返回 409
+  `registration_already_exists`（`state_conflict`，`nextAction: refresh`）；人数和备注
+  只能通过会友修改报名操作改变。
 - 会友没有 active 报名时，再次取消返回当前状态（未报名），不报
   `registration_not_found`，也不再写取消审计。
 
@@ -196,13 +199,14 @@ Event service 负责：
 - `event_capacity_full`
 - `event_party_size_invalid`
 - `registration_not_found`
+- `registration_already_exists`：会友已有 active 报名，再次报名的人数或备注与它不同。
 - `check_in_not_allowed`：已签到的报名不能由会友修改或取消；会友签到在签到窗口外时
   `evidence.reason` 为 `before_window` 或 `after_window`。
 
 会员登录缺失或失效返回 category `authentication_required`，code 为
 `member_auth_required`、`member_session_invalid` 或 `member_account_inactive`。
-重复报名不是错误：后端返回会友现有的 active 报名。重复取消也不是错误：后端返回
-当前活动状态。
+人数和备注相同的重复报名不是错误：后端返回会友现有的 active 报名。重复取消也不是
+错误：后端返回当前活动状态。
 
 ## Main Logic Chain
 

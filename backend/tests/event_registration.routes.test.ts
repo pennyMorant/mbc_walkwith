@@ -165,17 +165,11 @@ describe("event registration routes", () => {
         partySize: 1
       }
     });
-    expect(duplicateResponse.statusCode).toBe(200);
-    const duplicate = expectResponseData(
-      duplicateResponse,
-      publicLifePostSchema,
-      "member event duplicate register"
-    );
-    expect(duplicate.registrationSummary).toMatchObject({
-      registeredCount: 2,
-      remainingCount: 1,
-      myRegistrationStatus: "confirmed",
-      myPartySize: 2
+    // A different party size is a change, which only the update action makes.
+    expect(duplicateResponse.statusCode).toBe(409);
+    expect(duplicateResponse.json().error).toMatchObject({
+      code: "registration_already_exists",
+      nextAction: "refresh"
     });
 
     const updateRegistrationResponse = await app.inject({
