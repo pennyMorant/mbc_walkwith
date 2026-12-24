@@ -67,4 +67,27 @@ void main() {
       'Try again.',
     );
   });
+
+  test('a session the backend refused asks to sign in, never shows its '
+      'English text', () {
+    const sessionExpired = ApiError(
+      message: 'Member session has expired.',
+      statusCode: 401,
+      code: 'member_session_invalid',
+      category: 'authentication_required',
+      nextAction: 'sign_in',
+    );
+    expect(
+      lifeActionErrorMessage(
+        sessionExpired,
+        fallback: 'Try again.',
+        signInRequired: 'Sign in first.',
+      ),
+      'Sign in first.',
+    );
+    expect(
+      lifeActionErrorMessage(sessionExpired, fallback: 'Try again.'),
+      'Try again.',
+    );
+  });
 }

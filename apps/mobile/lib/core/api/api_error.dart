@@ -30,19 +30,38 @@ class ApiError implements Exception {
   /// Without it (no connection, a timeout, a proxy or gateway page) the
   /// message is the HTTP client's or the web server's developer text. A
   /// backend 5xx always says `Internal server error.`, which tells the member
-  /// nothing. In each of these cases screens show their own localized copy.
+  /// nothing, and the [developerTextCodes] carry the backend's own developer
+  /// text. In each of these cases screens show their own localized copy.
   String? get userMessage {
     final value = code;
     final status = statusCode;
     if (value == null ||
         value == networkRequestFailedCode ||
         value == unexpectedResponseCode ||
+        developerTextCodes.contains(value) ||
         (status != null && status >= 500) ||
         message.trim().isEmpty) {
       return null;
     }
     return message;
   }
+
+  /// Codes whose backend message is developer text, not written for members:
+  /// the request schema's refusal (`validation_failed`, "Request validation
+  /// failed."), a path with no route (`route_not_found`, "Endpoint not
+  /// found.") and the generic codes the error handler gives a failure that is
+  /// not one of the backend's own errors, with the web framework's text
+  /// (`backend/src/shared/http/error-handler.ts`). Feature codes keep their
+  /// messages.
+  static const developerTextCodes = {
+    'validation_failed',
+    routeNotFoundCode,
+    'bad_request',
+    'auth_required',
+    'forbidden',
+    'not_found',
+    'request_failed',
+  };
 
   /// The [code] of a request that got no answer.
   static const networkRequestFailedCode = 'network_request_failed';

@@ -75,6 +75,18 @@ void main() {
       );
     });
 
+    test('a path the backend has no route for (an App newer than the '
+        'backend) shows the screen\'s copy, not "Endpoint not found."', () {
+      expect(
+        eventRegistrationErrorMessage(l10n, _routeNotFound),
+        l10n.eventRegistrationFailed,
+      );
+      expect(
+        eventCheckInErrorMessage(l10n, _routeNotFound),
+        l10n.eventCheckInFailed,
+      );
+    });
+
     test('an App failure shows generic copy, never its text', () {
       final message = eventRegistrationErrorMessage(
         l10n,
@@ -365,6 +377,14 @@ final _requestInvalid = _backend(
   code: 'validation_failed',
   category: 'validation_error',
   message: 'Request validation failed.',
+  nextAction: 'review_request',
+);
+final _routeNotFound = _backend(
+  sourceLayer: 'surface',
+  404,
+  code: 'route_not_found',
+  category: 'not_found',
+  message: 'Endpoint not found.',
   nextAction: 'review_request',
 );
 final _serverFailure = _backend(

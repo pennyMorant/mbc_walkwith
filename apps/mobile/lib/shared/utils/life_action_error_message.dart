@@ -2,20 +2,24 @@ import '../../core/api/api_error.dart';
 import '../../core/identity/current_member.dart';
 
 /// The message for a failed Life action. [signInRequired] is shown when a
-/// member-only action found nobody signed in ([MemberSignInRequired]).
-/// [requestInvalid] is shown for the backend's `validation_failed`: the
-/// request schema refused a form the App's checks let through, and its
-/// message is developer text.
+/// member-only action found nobody signed in ([MemberSignInRequired]) or the
+/// backend refused the member's session (category
+/// `authentication_required`); without it, [fallback] is. [requestInvalid] is
+/// shown for the backend's `validation_failed`: the request schema refused a
+/// form the App's checks let through, and its message is developer text.
 String lifeActionErrorMessage(
   Object error, {
   required String fallback,
   String? signInRequired,
   String? requestInvalid,
 }) {
-  if (error is MemberSignInRequired && signInRequired != null) {
-    return signInRequired;
+  if (error is MemberSignInRequired) {
+    return signInRequired ?? fallback;
   }
   if (error is ApiError) {
+    if (error.isAuthenticationRequired) {
+      return signInRequired ?? fallback;
+    }
     if (requestInvalid != null && error.code == 'validation_failed') {
       return requestInvalid;
     }

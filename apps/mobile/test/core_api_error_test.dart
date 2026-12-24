@@ -302,6 +302,61 @@ void main() {
     );
   });
 
+  test('the backend\'s developer text for a generic 4xx is never shown', () {
+    // Messages as `request_validation.ts` and `error-handler.ts` send them.
+    const generic = {
+      'validation_failed': (400, 'Request validation failed.'),
+      'route_not_found': (404, 'Endpoint not found.'),
+      'bad_request': (400, 'Body cannot be empty when content-type is set'),
+      'auth_required': (401, 'Unauthorized'),
+      'forbidden': (403, 'Forbidden'),
+      'not_found': (404, 'Not Found'),
+      'request_failed': (413, 'Request body is too large'),
+    };
+    final l10n = AppLocalizationsEn();
+    for (final MapEntry(key: code, value: (status, message))
+        in generic.entries) {
+      final error = apiErrorFromDioException(
+        DioException.badResponse(
+          statusCode: status,
+          requestOptions: RequestOptions(path: '/v1/me/profile'),
+          response: Response(
+            requestOptions: RequestOptions(path: '/v1/me/profile'),
+            statusCode: status,
+            data: {
+              'error': {'code': code, 'message': message},
+            },
+          ),
+        ),
+      );
+      expect(error.code, code);
+      expect(error.userMessage, isNull, reason: code);
+      for (final shown in [
+        givingErrorMessage(error, fallback: 'screen copy'),
+        memberProfileErrorMessage(error, fallback: 'screen copy'),
+        memberAuthErrorMessage(error, fallback: 'screen copy'),
+        notificationErrorMessage(error, fallback: 'screen copy'),
+        lifeActionErrorMessage(error, fallback: 'screen copy'),
+      ]) {
+        expect(shown, 'screen copy', reason: code);
+      }
+      expect(
+        readingPlanActionErrorMessage(l10n, error),
+        l10n.readingPlanActionError,
+        reason: code,
+      );
+    }
+    // A feature's own code keeps the message written for members.
+    expect(
+      const ApiError(
+        message: 'This group is full.',
+        statusCode: 409,
+        code: 'group_capacity_full',
+      ).userMessage,
+      'This group is full.',
+    );
+  });
+
   test('an answer without the backend error body is retried only for a '
       'server failure', () {
     ApiError answer(int statusCode, Object? data) => apiErrorFromDioException(

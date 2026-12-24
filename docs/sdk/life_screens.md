@@ -63,7 +63,9 @@ show the outcome of actions. Repository, DTO and cache rules stay in the
   care title and body, and the prayer title, body and guest name.
 - Life actions (event registration and check-in, group applications, course
   enrollment, serving responses and availability, care, prayer and newcomer
-  forms) keep their user-facing message for any failure and report unexpected
+  forms) keep their user-facing message for any failure (a session the
+  backend refused shows the screen's sign-in copy, or its generic copy for
+  forms guests may send) and report unexpected
   ones with `reportUnlessExpected`, reading the reporter before the first
   `await` (`errors.md`). Screens read every provider an action needs before
   the first `await`, so a scan or form already sent is delivered when the

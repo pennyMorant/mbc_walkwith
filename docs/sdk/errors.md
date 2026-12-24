@@ -50,11 +50,11 @@ Rules:
   token is reported on `ApiClient.rejectedAccessTokens`; the member session owner signs out when it
   is the current token. Feature code does not handle session expiry itself.
 - UI shows `ApiError.userMessage`, the backend's message, and its own
-  localized copy when that is null. Only the backend's error body, which
-  always has a `code`, carries a message for members; `ApiError.message` of
-  any other failure is HTTP client or web server developer text.
-  `userMessage` is also null for every `5xx`: the backend masks those as
-  `Internal server error.`, which tells the member nothing.
+  localized copy when that is null: any failure without the backend's error
+  body (HTTP client or web server text), every `5xx` (masked as `Internal
+  server error.`) and `ApiError.developerTextCodes` (`validation_failed`,
+  `route_not_found` and the error handler's generic `bad_request`,
+  `auth_required`, `forbidden`, `not_found`, `request_failed`).
 - `AppConfig.resolve` owns the API base URL: debug builds fall back to
   `http://localhost:3020/v1`; release and profile builds require an https
   `API_BASE_URL` and throw `AppConfigException` at startup without one. They
