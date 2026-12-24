@@ -2,6 +2,7 @@ import '../../../core/api/api_error.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/domain/request_text_limit.dart';
+import '../domain/life_post.dart';
 import 'event_error_fallback_message.dart';
 
 /// The message for a failed registration, registration change or
@@ -11,7 +12,16 @@ import 'event_error_fallback_message.dart';
 /// backend accepts was not sent ([RequestTextTooLong]); `validation_failed`
 /// is the request schema refusing what the App's checks let through, and its
 /// message is developer text.
-String eventRegistrationErrorMessage(AppLocalizations l10n, Object error) {
+///
+/// [current] is the post as the refusal's reload shows it, when known: a
+/// repeat registration the backend refused (`registration_already_exists`)
+/// points to Save changes only while the member can still change it there,
+/// not once checked in or after the deadline.
+String eventRegistrationErrorMessage(
+  AppLocalizations l10n,
+  Object error, {
+  LifePost? current,
+}) {
   if (error is MemberSignInRequired) {
     return l10n.eventRegistrationSignInBody;
   }
@@ -30,7 +40,10 @@ String eventRegistrationErrorMessage(AppLocalizations l10n, Object error) {
     'event_not_open' => l10n.eventRegistrationClosed,
     'event_party_size_invalid' => l10n.eventRegistrationPartySizeInvalid,
     'registration_not_found' => l10n.eventRegistrationNotFound,
-    'registration_already_exists' => l10n.eventRegistrationAlreadyRegistered,
+    'registration_already_exists' =>
+      (current?.canUpdateRegistrationAt(DateTime.now()) ?? false)
+          ? l10n.eventRegistrationAlreadyRegistered
+          : l10n.eventRegistrationAlreadyRegisteredUnchanged,
     'check_in_not_allowed' => l10n.eventRegistrationCheckInLocked,
     'validation_failed' => l10n.formRequestInvalidError,
     _ => null,

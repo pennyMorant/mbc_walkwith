@@ -258,6 +258,59 @@ void main() {
     expect(reporter.recentReports, isEmpty);
   });
 
+  testWidgets('a repeat registration the backend refused keeps what the '
+      'member entered, so Save changes sends it', (tester) async {
+    final repository = _RegistrationRepository(_event());
+    await pumpDetail(tester, repository);
+    await choosePartySize(tester, '2 people');
+    await tester.enterText(find.byType(TextField), 'Vegetarian meal');
+
+    // Registered from another device meanwhile, with another note.
+    repository.refusal = (
+      error: _alreadyRegistered,
+      post: _event(partySize: 1, note: 'Arriving late'),
+    );
+    await tapAction(tester, 'Register');
+
+    expect(noteText(tester), 'Vegetarian meal');
+    expect(find.text('2 people'), findsOneWidget);
+    expect(
+      find.text(AppLocalizationsEn().eventRegistrationAlreadyRegistered),
+      findsOneWidget,
+    );
+    await tapAction(tester, 'Save changes');
+    expect(repository.sent, [
+      (partySize: 2, note: 'Vegetarian meal'),
+      (partySize: 2, note: 'Vegetarian meal'),
+    ]);
+    expect(reporter.recentReports, isEmpty);
+  });
+
+  testWidgets('a repeat registration refused once checked in does not point '
+      'to Save changes', (tester) async {
+    final repository = _RegistrationRepository(_event());
+    await pumpDetail(tester, repository);
+    await tester.enterText(find.byType(TextField), 'Vegetarian meal');
+
+    repository.refusal = (
+      error: _alreadyRegistered,
+      post: _event(partySize: 1, note: 'Arriving late', checkedIn: true),
+    );
+    await tapAction(tester, 'Register');
+
+    expect(
+      find.text(
+        AppLocalizationsEn().eventRegistrationAlreadyRegisteredUnchanged,
+      ),
+      findsOneWidget,
+    );
+    // Save changes is off for a checked-in registration; the copy does not
+    // send the member to it.
+    expect(canTap(tester, 'Save changes'), isFalse);
+    expect(find.textContaining('tap Save changes'), findsNothing);
+    expect(reporter.recentReports, isEmpty);
+  });
+
   testWidgets('an event removed since it loaded says it is no longer '
       'available and offers back, not a retry that cannot work', (
     tester,
@@ -307,6 +360,17 @@ const _capacityFull = ApiError(
   nextAction: 'refresh',
 );
 
+const _alreadyRegistered = ApiError(
+  message:
+      'You are already registered for this event. Change the registration '
+      'to update the party size or note.',
+  statusCode: 409,
+  code: 'registration_already_exists',
+  category: 'state_conflict',
+  retryable: false,
+  nextAction: 'refresh',
+);
+
 const _eventNotFound = ApiError(
   message: 'Event not found.',
   statusCode: 404,
@@ -324,6 +388,7 @@ LifePost _event({
   int capacity = 40,
   int others = 0,
   int maxPartySize = 4,
+  bool checkedIn = false,
 }) {
   final registered = partySize != null;
   final registeredCount = others + (partySize ?? 0);
@@ -344,9 +409,11 @@ LifePost _event({
       capacity: capacity,
       registeredCount: registeredCount,
       remainingCount: (capacity - registeredCount).clamp(0, capacity),
-      myRegistrationStatus: registered
-          ? EventRegistrationStatus.confirmed
-          : null,
+      myRegistrationStatus: !registered
+          ? null
+          : checkedIn
+          ? EventRegistrationStatus.checkedIn
+          : EventRegistrationStatus.confirmed,
       myPartySize: partySize,
       myNote: note,
     ),

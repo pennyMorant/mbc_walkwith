@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client_support.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/identity/current_member.dart';
+import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/presentation/event_check_in_error_message.dart';
 import 'package:mbc_walkwith/features/life/presentation/event_registration_error_message.dart';
 import 'package:mbc_walkwith/l10n/app_localizations_en.dart';
@@ -25,11 +26,51 @@ void main() {
         _deadlinePassed: l10n.eventRegistrationClosed,
         _partySizeInvalid: l10n.eventRegistrationPartySizeInvalid,
         _registrationNotFound: l10n.eventRegistrationNotFound,
-        _alreadyRegistered: l10n.eventRegistrationAlreadyRegistered,
+        _alreadyRegistered: l10n.eventRegistrationAlreadyRegisteredUnchanged,
         _checkedInLocked: l10n.eventRegistrationCheckInLocked,
       };
       for (final MapEntry(key: error, value: copy) in cases.entries) {
         expect(eventRegistrationErrorMessage(l10n, error), copy);
+      }
+    });
+
+    test('a repeat registration points to Save changes only while the '
+        'reloaded registration can still be changed', () {
+      LifePost reloaded(EventRegistrationStatus status, {DateTime? deadline}) =>
+          LifePost(
+            id: 'event-1',
+            type: LifePostType.event,
+            title: 'Church picnic',
+            body: '',
+            meta: '',
+            iconName: 'event',
+            registrationEnabled: true,
+            registrationDeadline: deadline,
+            registrationSummary: EventRegistrationSummary(
+              enabled: true,
+              registeredCount: 1,
+              myRegistrationStatus: status,
+              myPartySize: 1,
+            ),
+          );
+      String copy(LifePost post) => eventRegistrationErrorMessage(
+        l10n,
+        _alreadyRegistered,
+        current: post,
+      );
+
+      expect(
+        copy(reloaded(EventRegistrationStatus.confirmed)),
+        l10n.eventRegistrationAlreadyRegistered,
+      );
+      for (final locked in [
+        reloaded(EventRegistrationStatus.checkedIn),
+        reloaded(
+          EventRegistrationStatus.confirmed,
+          deadline: DateTime.now().subtract(const Duration(hours: 1)),
+        ),
+      ]) {
+        expect(copy(locked), l10n.eventRegistrationAlreadyRegisteredUnchanged);
       }
     });
 

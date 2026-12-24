@@ -1742,6 +1742,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'You are already registered for this event, so nothing was changed. To change the party size or note, edit them and tap Save changes.';
 
   @override
+  String get eventRegistrationAlreadyRegisteredUnchanged =>
+      'You are already registered for this event, so nothing was changed.';
+
+  @override
   String get eventRegistrationPartySizeInvalid =>
       'Choose a smaller party size.';
 

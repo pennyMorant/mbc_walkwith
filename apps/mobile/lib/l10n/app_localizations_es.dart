@@ -1750,6 +1750,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Ya estás inscrito en este evento, así que no se cambió nada. Para cambiar el número de personas o la nota, edítalos y toca Actualizar inscripción.';
 
   @override
+  String get eventRegistrationAlreadyRegisteredUnchanged =>
+      'Ya estás inscrito en este evento, así que no se cambió nada.';
+
+  @override
   String get eventRegistrationPartySizeInvalid =>
       'El tamaño del grupo no es válido.';
 

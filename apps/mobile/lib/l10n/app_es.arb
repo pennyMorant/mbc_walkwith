@@ -740,6 +740,7 @@
   "eventRegistrationUnavailable": "La inscripción no está disponible.",
   "eventRegistrationNotFound": "No se encontró la inscripción.",
   "eventRegistrationAlreadyRegistered": "Ya estás inscrito en este evento, así que no se cambió nada. Para cambiar el número de personas o la nota, edítalos y toca Actualizar inscripción.",
+  "eventRegistrationAlreadyRegisteredUnchanged": "Ya estás inscrito en este evento, así que no se cambió nada.",
   "eventRegistrationPartySizeInvalid": "El tamaño del grupo no es válido.",
   "eventRegistrationCheckInLocked": "Solo un líder puede cambiar una inscripción con asistencia registrada.",
   "eventRequestRetry": "No se pudo completar en este momento. Revisa tu conexión e inténtalo de nuevo.",

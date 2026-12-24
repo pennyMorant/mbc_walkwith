@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/api/api_error.dart';
 import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
@@ -80,6 +81,10 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
 
   /// The party size on the form and whether the member picked it.
   late EventRegistrationPartyChoice _partyChoice;
+
+  /// The note the backend holds; the note on the form is the member's own
+  /// edit while it differs.
+  String _savedNote = '';
   String? _pendingReadKey;
   String? _lastMarkedReadKey;
 
@@ -92,17 +97,19 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
   @override
   void didUpdateWidget(covariant LifePostDetailContent oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.post.id != widget.post.id ||
-        oldWidget.post.registrationSummary?.myPartySize !=
-            widget.post.registrationSummary?.myPartySize ||
-        oldWidget.post.registrationSummary?.myNote !=
-            widget.post.registrationSummary?.myNote) {
+    if (oldWidget.post.id != widget.post.id) {
       _syncRegistrationFormFromPost(widget.post);
       return;
     }
-    // The spots or the maximum changed: a pick that no longer fits is
-    // dropped, an untouched form follows the starting party.
+    // The post reloaded, for example after a refusal: what the member
+    // entered and has not saved stays (a pick only while the event takes
+    // it), and an untouched form follows the registration the backend holds.
     _partyChoice = _partyChoice.keptFor(widget.post);
+    final savedNote = widget.post.registrationSummary?.myNote ?? '';
+    if (_registrationNoteController.text == _savedNote) {
+      _registrationNoteController.text = savedNote;
+    }
+    _savedNote = savedNote;
   }
 
   @override
@@ -310,12 +317,14 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
           context: reportContext,
         );
       }
+      final current = await _reloadedPostFor(error);
       if (!mounted) {
         return;
       }
       final message = eventRegistrationErrorMessage(
         AppLocalizations.of(context)!,
         error,
+        current: current,
       );
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
@@ -328,7 +337,26 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
 
   void _syncRegistrationFormFromPost(LifePost post) {
     _partyChoice = EventRegistrationPartyChoice.startingFor(post);
-    _registrationNoteController.text = post.registrationSummary?.myNote ?? "";
+    _savedNote = post.registrationSummary?.myNote ?? '';
+    _registrationNoteController.text = _savedNote;
+  }
+
+  /// The post as the reload after a repeat registration shows it, whose
+  /// copy depends on whether the member can still change it; null for any
+  /// other failure or when it cannot be read.
+  Future<LifePost?> _reloadedPostFor(Object error) async {
+    if (!mounted ||
+        error is! ApiError ||
+        error.code != 'registration_already_exists') {
+      return null;
+    }
+    try {
+      return await ref.read(lifePostByIdProvider(widget.post.id).future);
+    } catch (_) {
+      // The detail shows and reports its own failed reload; here it only
+      // leaves the post unknown, which picks the copy without an action.
+      return null;
+    }
   }
 
   void _scheduleMarkRead(bool isSignedIn, LifePost post) {

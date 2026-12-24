@@ -740,6 +740,7 @@
   "eventRegistrationUnavailable": "This event is no longer available.",
   "eventRegistrationNotFound": "Your registration was not found. Refresh and try again.",
   "eventRegistrationAlreadyRegistered": "You are already registered for this event, so nothing was changed. To change the party size or note, edit them and tap Save changes.",
+  "eventRegistrationAlreadyRegisteredUnchanged": "You are already registered for this event, so nothing was changed.",
   "eventRegistrationPartySizeInvalid": "Choose a smaller party size.",
   "eventRegistrationCheckInLocked": "Checked-in registrations can only be changed by a leader.",
   "eventRequestRetry": "This could not be completed right now. Check your connection and try again.",

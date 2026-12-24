@@ -88,10 +88,13 @@ Rules:
   from `registrationFormPartySize`: null when the member's party is more than
   the backend now accepts, so the member must choose a party size before
   saving and the App never sends one they did not choose. When the post
-  reloads, `EventRegistrationPartyChoice.keptFor` keeps a party the member
+  reloads (also with another saved registration, as after a refusal),
+  `EventRegistrationPartyChoice.keptFor` keeps a party the member
   picked while it fits and otherwise drops it (Register and Save wait for a
   new pick), and an untouched form follows that starting party, so a party
-  that fits again can be sent; the over-limit message shows only while
+  that fits again can be sent; a note the member edited stays, an unedited
+  one follows the saved note. Only the member's own successful action or
+  another post resets the form. The over-limit message shows only while
   `registrationPartyOverLimit`. A post without a `registrationSummary` (an
   offline cache copy) shows that spots and the member's registration are
   unavailable offline and offers no action.
@@ -131,7 +134,9 @@ Rules:
   copy and would turn into an error. A repeat registration with another
   party size or note is refused with `registration_already_exists`
   (`nextAction: refresh`); only `updateEventRegistration` changes a
-  registration.
+  registration. Its copy points to Save changes only while the reloaded
+  registration can still be changed (`canUpdateRegistrationAt`), not once
+  checked in or past the deadline.
 - Detail fetches must treat backend 404, `event_not_found`, or `life_post_not_found` as authoritative: delete local cached detail and return empty rather than exposing stale hidden or archived content.
 - Network-only detail failures may fall back to cached content after local
   visibility checks; with no copy to stand in, the failure is thrown (the

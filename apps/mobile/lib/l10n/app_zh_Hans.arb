@@ -740,6 +740,7 @@
   "eventRegistrationUnavailable": "这个活动目前不可报名或不可查看。",
   "eventRegistrationNotFound": "没有找到你的报名记录，请刷新后再试。",
   "eventRegistrationAlreadyRegistered": "你已经报名了这个活动，所以没有任何改动。如需修改人数或备注，请修改后点“保存修改”。",
+  "eventRegistrationAlreadyRegisteredUnchanged": "你已经报名了这个活动，所以没有任何改动。",
   "eventRegistrationPartySizeInvalid": "请选择更少的参加人数。",
   "eventRegistrationCheckInLocked": "已签到的报名只能由同工修改。",
   "eventRequestRetry": "暂时无法完成，请检查网络连接后重试。",
