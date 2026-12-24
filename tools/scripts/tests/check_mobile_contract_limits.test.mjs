@@ -10,6 +10,7 @@ afterEach(removeTemporaryTrees);
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../../..");
 const prayerDomain = "apps/mobile/lib/features/prayer/domain/prayer_request.dart";
+const aiContract = "apps/mobile/lib/core/ai/ai_request_contract.dart";
 
 // A copy of the App's lib, so a test can change one file.
 function appCopy() {
@@ -55,6 +56,41 @@ describe("check_mobile_contract_limits", () => {
     const { errors } = checkMobileContractLimits({ root });
     expect(errors).toEqual([
       `${prayerDomain}: prayerRequestTitleLimit is ${max + 1}, but prayerRequestCreateRequestSchema.title takes at most ${max}`
+    ]);
+  });
+
+  test("checks a limit outside features/ against its schema", () => {
+    const root = appCopy();
+    const file = path.join(root, aiContract);
+    const source = readFileSync(file, "utf8");
+    expect(source).toContain("aiQuestionLimit = RequestTextLimit(1000)");
+    writeFileSync(file, source.replace("aiQuestionLimit = RequestTextLimit(1000)", "aiQuestionLimit = RequestTextLimit(1001)"));
+
+    const { errors } = checkMobileContractLimits({ root });
+    expect(errors).toContain(
+      `${aiContract}: aiQuestionLimit is 1001, but memberAiStudyRequestSchema.input.question takes at most 1000`
+    );
+  });
+
+  // memberAiStudyRequestSchema is a union by task: the question of each
+  // task is checked.
+  test("checks a field in every option of a union", () => {
+    const [bibleStudy, sermonQa] = apiContracts.memberAiStudyRequestSchema._def.options;
+    const question = bibleStudy.shape.input.shape.question;
+    const longerQa = {
+      shape: {
+        ...sermonQa.shape,
+        input: { shape: { ...sermonQa.shape.input.shape, question: question.constructor.create().trim().max(1200) } }
+      }
+    };
+    const contracts = {
+      ...apiContracts,
+      memberAiStudyRequestSchema: { _def: { options: [bibleStudy, longerQa] } }
+    };
+
+    const { errors } = checkMobileContractLimits({ contracts });
+    expect(errors).toEqual([
+      `${aiContract}: aiQuestionLimit is 1000, but memberAiStudyRequestSchema.input.question takes at most 1200`
     ]);
   });
 

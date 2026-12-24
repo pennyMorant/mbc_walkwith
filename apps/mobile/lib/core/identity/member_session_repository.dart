@@ -7,6 +7,7 @@ import '../api/api_client.dart';
 import '../api/api_error.dart';
 import '../diagnostics/app_error_reporter.dart';
 import '../diagnostics/unexpected_error_reporting.dart';
+import 'member_auth_code_limit.dart';
 import 'member_debug_session.dart';
 import 'member_profile_field.dart';
 import 'member_session_models.dart';
@@ -85,6 +86,7 @@ class MemberSessionRepository {
     required String code,
     required String password,
   }) async {
+    memberAuthCodeLimit.check(code);
     await apiClient.postJsonMap('/member/auth/password-reset/confirm', {
       'challengeId': challengeId,
       'code': code,
@@ -112,6 +114,7 @@ class MemberSessionRepository {
     required String code,
     String? displayName,
   }) async {
+    memberAuthCodeLimit.check(code);
     final response = await apiClient.postJsonMap('/member/auth/verify-code', {
       'challengeId': challengeId,
       'code': code,

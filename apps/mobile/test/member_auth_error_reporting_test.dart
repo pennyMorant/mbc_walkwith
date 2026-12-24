@@ -6,6 +6,7 @@ import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
+import 'package:mbc_walkwith/core/identity/member_auth_code_limit.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/settings/app_settings.dart';
 import 'package:mbc_walkwith/core/settings/app_settings_repository.dart';
@@ -128,6 +129,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(l10n.memberAuthRequestError), findsOneWidget);
       expect(reporter.recentReports.map((report) => report.context), [context]);
+    });
+  }
+
+  // The repository refuses a code longer than the contract before sending.
+  for (final (:context, :page, :submit) in cases.where(
+    (entry) =>
+        entry.context.contains('verifying') ||
+        entry.context.startsWith('confirming'),
+  )) {
+    testWidgets('${page.runtimeType} says a code too long to send is too '
+        'long, without reporting it', (tester) async {
+      final reporter = LocalAppErrorReporter(logToConsole: false);
+      final repository = _AuthRepository();
+      final l10n = await _pump(tester, page, repository, reporter);
+
+      repository.failWith(context, const RequestTextTooLong(12));
+      await submit(tester, l10n);
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.textTooLongError(12)), findsOneWidget);
+      expect(reporter.recentReports, isEmpty);
     });
   }
 

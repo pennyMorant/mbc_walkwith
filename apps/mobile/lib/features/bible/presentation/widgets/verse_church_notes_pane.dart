@@ -6,6 +6,7 @@ import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../application/bible_note_actions.dart';
 import '../../domain/bible_note.dart';
+import '../../domain/bible_verse_note_limits.dart';
 import '../../domain/bible_verse.dart';
 import 'verse_church_note_editor.dart';
 import 'verse_church_notes_tab.dart';
@@ -94,6 +95,13 @@ class _VerseChurchNotesPaneState extends ConsumerState<VerseChurchNotesPane> {
             externalDisplayName: _externalNameController.text,
           );
       _editingNoteId = saved.id;
+    } on RequestTextTooLong catch (tooLong) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = AppLocalizations.of(context)!
+              .textTooLongError(tooLong.max);
+        });
+      }
     } catch (error, stack) {
       errorReporter.reportUnlessExpected(
         error,

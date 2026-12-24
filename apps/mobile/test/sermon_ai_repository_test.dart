@@ -113,15 +113,49 @@ void main() {
       );
     }
   });
+
+  // zod counts UTF-16 code units: each 🙏 is two.
+  test('sends a question at the contract limit and nothing for a longer '
+      'one', () async {
+    final body = await _requestBodyFor(_sermon, question: '🙏' * 500);
+    expect((body['input'] as Map)['question'], '🙏' * 500);
+
+    final requests = <RequestOptions>[];
+    await expectLater(
+      _recordingRepository(requests).askSermonQuestion(
+        session: _testSession,
+        sermon: _sermon,
+        question: '🙏' * 501,
+        locale: 'en',
+      ),
+      throwsA(
+        isA<RequestTextTooLong>().having((error) => error.max, 'max', 1000),
+      ),
+    );
+    expect(requests, isEmpty);
+  });
 }
 
-Future<Map<String, Object?>> _requestBodyFor(Sermon sermon) async {
-  RequestOptions? request;
+Future<Map<String, Object?>> _requestBodyFor(
+  Sermon sermon, {
+  String question = 'What is the main pastoral point?',
+}) async {
+  final requests = <RequestOptions>[];
+  await _recordingRepository(requests).askSermonQuestion(
+    session: _testSession,
+    sermon: sermon,
+    question: question,
+    locale: 'en',
+  );
+  return requests.single.data as Map<String, Object?>;
+}
+
+ApiSermonAiRepository _recordingRepository(List<RequestOptions> requests) {
   final dio = Dio(BaseOptions(baseUrl: _testAppConfig.apiBaseUrl));
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) {
-        request = options;
+        requests.add(options);
         handler.resolve(
           Response<Object?>(
             requestOptions: options,
@@ -132,16 +166,9 @@ Future<Map<String, Object?>> _requestBodyFor(Sermon sermon) async {
       },
     ),
   );
-  final repository = ApiSermonAiRepository(
+  return ApiSermonAiRepository(
     apiClient: ApiClient(config: _testAppConfig, dio: dio),
   );
-  await repository.askSermonQuestion(
-    session: _testSession,
-    sermon: sermon,
-    question: 'What is the main pastoral point?',
-    locale: 'en',
-  );
-  return request!.data as Map<String, Object?>;
 }
 
 const _validSermonAiData = {

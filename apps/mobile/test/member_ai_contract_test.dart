@@ -95,13 +95,16 @@ void main() {
     expect(bounded.runes, isNot(contains(0xFFFD)));
   });
 
-  test('rejects empty and oversized AI questions', () {
+  test('rejects empty AI questions and those longer than the contract', () {
     expect(() => validatedAiQuestion('   '), throwsFormatException);
+    // zod counts UTF-16 code units: each 🙏 is two.
     expect(
-      () =>
-          validatedAiQuestion(List.filled(aiQuestionMaxLength + 1, 'x').join()),
-      throwsFormatException,
+      () => validatedAiQuestion('🙏' * 501),
+      throwsA(
+        isA<RequestTextTooLong>().having((error) => error.max, 'max', 1000),
+      ),
     );
+    expect(validatedAiQuestion(' ${'🙏' * 500} '), '🙏' * 500);
   });
 
   test('validates locale and resource identity before transport', () {

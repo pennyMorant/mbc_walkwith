@@ -289,7 +289,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // The fields' character counters can push the button below the fold.
     final updateButton = find.widgetWithText(FilledButton, 'Update');
+    await tester.ensureVisible(updateButton);
+    await tester.pumpAndSettle();
     await tester.tap(updateButton);
     await tester.tap(updateButton);
     await tester.pump();

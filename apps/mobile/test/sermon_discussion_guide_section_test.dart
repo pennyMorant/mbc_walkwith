@@ -251,6 +251,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // zod counts UTF-16 code units: each 🙏 is two, so the longer text fits
+  // the field's character counter and the backend would still refuse it.
+  testWidgets('a response too long to send sends nothing and says so in the '
+      'sheet', (tester) async {
+    final repository = _PendingDiscussionGuideRepository();
+    await tester.pumpWidget(_responseSheetApp(repository));
+
+    await tester.enterText(find.byType(TextField), '🙏' * 2501);
+    await tester.tap(find.text('Submit'));
+    await tester.pumpAndSettle();
+
+    expect(repository.createCount, 0);
+    expect(
+      find.text(
+        lookupAppLocalizations(const Locale('en')).textTooLongError(5000),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byType(TextField), '🙏' * 2500);
+    await tester.tap(find.text('Submit'));
+    await tester.pump();
+
+    expect(repository.createCount, 1);
+    expect(repository.content, '🙏' * 2500);
+    repository.pending.completeError(StateError('test failure'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('response sheet scrolls above the keyboard with larger text', (
     tester,
   ) async {
@@ -282,6 +312,21 @@ void main() {
     expect(submitButton, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+Widget _responseSheetApp(SermonDiscussionGuideRepository repository) {
+  return ProviderScope(
+    overrides: [
+      sermonDiscussionGuideRepositoryProvider.overrideWithValue(repository),
+      memberSessionOverride(null),
+      externalUserIdProvider.overrideWith((ref) async => 'ext_test'),
+    ],
+    child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(body: SermonDiscussionResponseSheet(guide: _guide)),
+    ),
+  );
 }
 
 final _guide = SermonDiscussionGuide(
@@ -358,6 +403,7 @@ class _PendingDiscussionGuideRepository
     implements SermonDiscussionGuideRepository {
   final pending = Completer<SermonDiscussionResponse>();
   int createCount = 0;
+  String? content;
 
   @override
   Future<SermonDiscussionResponse> createResponse({
@@ -367,6 +413,7 @@ class _PendingDiscussionGuideRepository
     String? questionId,
   }) {
     createCount += 1;
+    this.content = content;
     return pending.future;
   }
 

@@ -10,9 +10,11 @@ import * as apiContracts from "../../packages/api_contracts/src/index.ts";
 // fails on a RequestTextLimit(n) in apps/mobile/lib that is not listed.
 const repositoryRoot = path.resolve(import.meta.dirname, "../..");
 
-// `name` is looked up across the feature folder, so a constant may move
+// `name` is looked up across the feature folder (`dir`, under
+// apps/mobile/lib, for a limit outside features/), so a constant may move
 // between files: `name = RequestTextLimit(n)` or `name => const
-// RequestTextLimit(n)`. Each schema path is [exported schema, field].
+// RequestTextLimit(n)`. Each schema path is [exported schema, field, ...]:
+// a field of a field, and in a union the field of every option.
 const textLimits = [
   { feature: "serving", name: "noteLimit", fields: [["servingAvailabilityUpsertRequestSchema", "note"]] },
   { feature: "care", name: "careRequestTitleLimit", fields: [["careRequestCreateRequestSchema", "title"]] },
@@ -48,6 +50,33 @@ const textLimits = [
     feature: "newcomers",
     name: "newcomerPreferredLanguageLimit",
     fields: [["newcomerCreateRequestSchema", "preferredLanguage"]]
+  },
+  {
+    feature: "sermons",
+    name: "sermonDiscussionResponseLimit",
+    fields: [["sermonDiscussionResponseCreateRequestSchema", "content"]]
+  },
+  {
+    feature: "bible",
+    name: "bibleVerseNoteContentLimit",
+    fields: [
+      ["bibleVerseNoteCreateRequestSchema", "content"],
+      ["bibleVerseNoteUpdateRequestSchema", "content"]
+    ]
+  },
+  {
+    feature: "bible",
+    name: "bibleVerseNoteDisplayNameLimit",
+    fields: [["bibleVerseNoteCreateRequestSchema", "externalDisplayName"]]
+  },
+  { dir: "core/ai", name: "aiQuestionLimit", fields: [["memberAiStudyRequestSchema", "input", "question"]] },
+  {
+    dir: "core/identity",
+    name: "memberAuthCodeLimit",
+    fields: [
+      ["memberAuthVerifyCodeRequestSchema", "code"],
+      ["memberPasswordResetConfirmRequestSchema", "code"]
+    ]
   }
 ];
 
@@ -78,34 +107,38 @@ function walk(dir) {
 // the schemas in contracts and returns the errors and the fields checked.
 export function checkMobileContractLimits({ root = repositoryRoot, contracts = apiContracts } = {}) {
   const lib = path.join(root, "apps/mobile/lib");
-  const features = path.join(lib, "features");
   const errors = [];
 
   const sources = new Map();
 
-  function featureSources(feature) {
-    if (!sources.has(feature)) {
+  // The folder under apps/mobile/lib an entry's limit is looked up in.
+  function folderOf(entry) {
+    return entry.dir ?? `features/${entry.feature}`;
+  }
+
+  function folderSources(folder) {
+    if (!sources.has(folder)) {
       sources.set(
-        feature,
-        walk(path.join(features, feature)).map((file) => ({
+        folder,
+        walk(path.join(lib, folder)).map((file) => ({
           file: path.relative(root, file),
           source: readFileSync(file, "utf8")
         }))
       );
     }
-    return sources.get(feature);
+    return sources.get(folder);
   }
 
   const checkedLimits = new Set();
 
-  // One match across the feature folder, or an error.
-  function findOnce(feature, pattern, label) {
-    const matches = featureSources(feature).flatMap(({ file, source }) =>
+  // One match across the folder, or an error.
+  function findOnce(folder, pattern, label) {
+    const matches = folderSources(folder).flatMap(({ file, source }) =>
       [...source.matchAll(pattern)].map((match) => ({ file, match }))
     );
     if (matches.length !== 1) {
       errors.push(
-        `${label}: ${matches.length === 0 ? "not found" : `found ${matches.length} times`} in apps/mobile/lib/features/${feature}; update tools/scripts/check_mobile_contract_limits.mjs`
+        `${label}: ${matches.length === 0 ? "not found" : `found ${matches.length} times`} in apps/mobile/lib/${folder}; update tools/scripts/check_mobile_contract_limits.mjs`
       );
       return null;
     }
@@ -121,14 +154,26 @@ export function checkMobileContractLimits({ root = repositoryRoot, contracts = a
     return current;
   }
 
-  function contractField([schemaName, fieldName]) {
-    const label = `${schemaName}.${fieldName}`;
-    const object = unwrap(contracts[schemaName]);
-    const field = unwrap(object?.shape?.[fieldName]);
-    if (!field) {
-      errors.push(`${label}: not found in packages/api_contracts`);
+  // The fields at keys under schema: one, or one per option of a union.
+  function fieldsAt(schema, keys) {
+    const current = unwrap(schema);
+    if (keys.length === 0) {
+      return [current];
     }
-    return { label, field };
+    if (Array.isArray(current?._def?.options)) {
+      return current._def.options.flatMap((option) => fieldsAt(option, keys));
+    }
+    return fieldsAt(current?.shape?.[keys[0]], keys.slice(1));
+  }
+
+  function contractFields([schemaName, ...keys]) {
+    const label = [schemaName, ...keys].join(".");
+    const fields = fieldsAt(contracts[schemaName], keys);
+    if (fields.some((field) => !field)) {
+      errors.push(`${label}: not found in packages/api_contracts`);
+      return { label, fields: [] };
+    }
+    return { label, fields };
   }
 
   // zod runs a string's checks in order, so max counts the trimmed text
@@ -152,40 +197,38 @@ export function checkMobileContractLimits({ root = repositoryRoot, contracts = a
       `(?<![\\w.])${escapeRegExp(limit.name)}\\s*=>?\\s*(?:const\\s+)?RequestTextLimit\\(\\s*(\\d+)\\s*\\)`,
       "g"
     );
-    const found = findOnce(limit.feature, pattern, limit.name);
+    const found = findOnce(folderOf(limit), pattern, limit.name);
     if (!found) {
       continue;
     }
     checkedLimits.add(`${found.file}:${found.match.index + found.match[0].length}`);
     const dartMax = Number(found.match[1]);
     for (const path of limit.fields) {
-      const { label, field } = contractField(path);
-      if (!field) {
-        continue;
-      }
-      if (!isTrimmedBeforeMax(field)) {
-        errors.push(`${label}: RequestTextLimit mirrors z.string().trim().max(n); ${found.file} uses it for a field that is not a string trimmed before its max`);
-      } else if (field.maxLength !== dartMax) {
-        errors.push(`${found.file}: ${limit.name} is ${dartMax}, but ${label} takes at most ${field.maxLength}`);
+      const { label, fields } = contractFields(path);
+      for (const field of fields) {
+        if (!isTrimmedBeforeMax(field)) {
+          errors.push(`${label}: RequestTextLimit mirrors z.string().trim().max(n); ${found.file} uses it for a field that is not a string trimmed before its max`);
+        } else if (field.maxLength !== dartMax) {
+          errors.push(`${found.file}: ${limit.name} is ${dartMax}, but ${label} takes at most ${field.maxLength}`);
+        }
       }
     }
   }
 
   for (const range of numberRanges) {
-    const found = findOnce(range.feature, range.pattern, range.label);
+    const found = findOnce(folderOf(range), range.pattern, range.label);
     if (!found) {
       continue;
     }
     const [dartMin, dartMax] = [Number(found.match[1]), Number(found.match[2])];
     for (const path of range.fields) {
-      const { label, field } = contractField(path);
-      if (!field) {
-        continue;
-      }
-      if (field._def.typeName !== "ZodNumber" || field.minValue !== dartMin || field.maxValue !== dartMax) {
-        errors.push(
-          `${found.file}: ${range.label} is ${dartMin}–${dartMax}, but ${label} takes ${field.minValue ?? "-"}–${field.maxValue ?? "-"}`
-        );
+      const { label, fields } = contractFields(path);
+      for (const field of fields) {
+        if (field._def.typeName !== "ZodNumber" || field.minValue !== dartMin || field.maxValue !== dartMax) {
+          errors.push(
+            `${found.file}: ${range.label} is ${dartMin}–${dartMax}, but ${label} takes ${field.minValue ?? "-"}–${field.maxValue ?? "-"}`
+          );
+        }
       }
     }
   }

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
+import 'package:mbc_walkwith/core/identity/member_auth_code_limit.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/session_store.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
@@ -86,6 +87,50 @@ void main() {
 
     expect(sessionStore.accessToken, isNull);
     expect(sessionStore.memberProfileJson, isNull);
+  });
+
+  // zod counts UTF-16 code units: each 🙏 is two, so seven fit the code
+  // field's 12-character counter and the backend would still refuse them.
+  test('sends an emailed code at the contract limit and nothing for a '
+      'longer one', () async {
+    final dio = MemberSessionDio.answer(
+      statusCode: 200,
+      body: const {
+        'data': {'status': 'pending_approval', 'member': memberJson},
+        'meta': <String, Object?>{},
+      },
+    );
+    final repository = MemberSessionRepository(
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
+      apiClient: ApiClient(config: normalConfig, dio: dio.instance),
+      storage: MemberSessionStorage(FakeSessionStore()),
+    );
+    final tooLong = throwsA(
+      isA<RequestTextTooLong>().having((error) => error.max, 'max', 12),
+    );
+
+    await expectLater(
+      repository.verifyCode(challengeId: 'challenge-1', code: '🙏' * 7),
+      tooLong,
+    );
+    await expectLater(
+      repository.confirmPasswordReset(
+        challengeId: 'challenge-1',
+        code: '🙏' * 7,
+        password: 'new-password',
+      ),
+      tooLong,
+    );
+    expect(dio.requestCount, 0);
+
+    await repository.verifyCode(challengeId: 'challenge-1', code: '🙏' * 6);
+    expect(dio.lastData, containsPair('code', '🙏' * 6));
+    await repository.confirmPasswordReset(
+      challengeId: 'challenge-1',
+      code: '123456789012',
+      password: 'new-password',
+    );
+    expect(dio.lastData, containsPair('code', '123456789012'));
   });
 
   test('restores a cached session without asking the backend', () async {

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/app_routes.dart';
 import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
+import '../../../core/identity/member_auth_code_limit.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/backend_message.dart';
 import '../../../shared/widgets/app_button.dart';
@@ -77,6 +78,7 @@ class _MemberEmailVerificationPageState
           AppFilledTextField(
             controller: _codeController,
             enabled: !_loading,
+            maxLength: memberAuthCodeLimit.max,
             autofocus: true,
             autofillHints: const [AutofillHints.oneTimeCode],
             keyboardType: TextInputType.number,
@@ -137,6 +139,8 @@ class _MemberEmailVerificationPageState
                   .memberRegistrationPendingApproval,
         );
       }
+    } on RequestTextTooLong catch (tooLong) {
+      if (mounted) setState(() => _error = l10n.textTooLongError(tooLong.max));
     } catch (error, stack) {
       errorReporter.reportUnlessExpected(
         error,

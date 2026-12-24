@@ -75,7 +75,7 @@ class AiStudySheetContent extends StatelessWidget {
           controller: questionController,
           minLines: 2,
           maxLines: 4,
-          maxLength: aiQuestionMaxLength,
+          maxLength: aiQuestionLimit.max,
           hintText: l10n.aiStudyQuestionLabel,
           onChanged: onQuestionChanged,
         ),

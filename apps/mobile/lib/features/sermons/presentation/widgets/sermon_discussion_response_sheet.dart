@@ -9,6 +9,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
 import '../../application/sermon_discussion_actions.dart';
 import '../../domain/sermon_discussion_guide.dart';
+import '../../domain/sermon_discussion_response_limit.dart';
 
 class SermonDiscussionResponseSheet extends ConsumerStatefulWidget {
   const SermonDiscussionResponseSheet({super.key, required this.guide});
@@ -25,6 +26,7 @@ class _SermonDiscussionResponseSheetState
     extends ConsumerState<SermonDiscussionResponseSheet> {
   final _controller = TextEditingController();
   bool _submitting = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -58,8 +60,18 @@ class _SermonDiscussionResponseSheetState
             controller: _controller,
             maxLines: 5,
             minLines: 3,
+            maxLength: sermonDiscussionResponseLimit.max,
             hintText: l10n.sermonDiscussionResponseHint,
           ),
+          // In the sheet: a SnackBar would show behind it.
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _error!,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
           const SizedBox(height: 16),
           Align(
             alignment: Alignment.centerRight,
@@ -84,7 +96,10 @@ class _SermonDiscussionResponseSheetState
     if (content.isEmpty) {
       return;
     }
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
     final errorReporter = ref.read(appErrorReporterProvider);
     try {
       await ref
@@ -93,6 +108,14 @@ class _SermonDiscussionResponseSheetState
       if (mounted) {
         Navigator.of(context).pop(true);
       }
+    } on RequestTextTooLong catch (tooLong) {
+      if (mounted) {
+        setState(
+          () =>
+              _error = AppLocalizations.of(context)!
+                  .textTooLongError(tooLong.max),
+        );
+      }
     } catch (error, stack) {
       errorReporter.reportUnlessExpected(
         error,
@@ -100,10 +123,8 @@ class _SermonDiscussionResponseSheetState
         context: 'sharing a sermon discussion response',
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(context)!.sermonDiscussionError),
-          ),
+        setState(
+          () => _error = AppLocalizations.of(context)!.sermonDiscussionError,
         );
       }
     } finally {

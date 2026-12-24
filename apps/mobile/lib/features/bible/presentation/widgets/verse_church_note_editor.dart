@@ -6,6 +6,7 @@ import '../../../../shared/widgets/filled_text_field.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 import '../../domain/bible_note.dart';
+import '../../domain/bible_verse_note_limits.dart';
 
 class VerseChurchNoteEditor extends StatelessWidget {
   const VerseChurchNoteEditor({
@@ -57,6 +58,7 @@ class VerseChurchNoteEditor extends StatelessWidget {
               controller: externalNameController,
               hintText: l10n.verseNotesDisplayNameHint,
               enabled: !saving,
+              maxLength: bibleVerseNoteDisplayNameLimit.max,
               textInputAction: TextInputAction.next,
               fillColor: colorScheme.insetSurfaceColor,
             ),
@@ -65,6 +67,7 @@ class VerseChurchNoteEditor extends StatelessWidget {
               controller: noteController,
               hintText: l10n.verseNotesContentHint,
               enabled: !saving,
+              maxLength: bibleVerseNoteContentLimit.max,
               minLines: 4,
               maxLines: 7,
               textInputAction: TextInputAction.newline,

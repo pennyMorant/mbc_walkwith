@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/ai/ai_locale.dart';
+import '../../../../core/ai/ai_request_contract.dart';
 import '../../../../core/ai/member_ai_request_guard.dart';
 import '../../../../core/ai/member_ai_study_response.dart';
 import '../../../../core/diagnostics/app_error_reporter.dart';
@@ -136,12 +137,15 @@ class _AiStudySheetState extends ConsumerState<AiStudySheet> {
         _loading = false;
       });
     } catch (error, stack) {
-      // The context names the action only, never the member's question.
-      errorReporter.reportUnlessExpected(
-        error,
-        stack,
-        context: 'asking for AI Bible study help',
-      );
+      // A question too long to send was refused here and is shown, not
+      // reported. The context names the action only, never the question.
+      if (error is! RequestTextTooLong) {
+        errorReporter.reportUnlessExpected(
+          error,
+          stack,
+          context: 'asking for AI Bible study help',
+        );
+      }
       if (!mounted || !_requestGuard.isCurrentRequest(serial)) {
         return;
       }

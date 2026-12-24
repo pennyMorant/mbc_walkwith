@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/ai/ai_request_contract.dart';
 import 'package:mbc_walkwith/core/ai/member_ai_study_response.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
@@ -309,8 +310,36 @@ void _sheetFailureTests() {
 
       expect(reporter.recentReports, isEmpty);
     });
+
+    testWidgets('${sheet.name} says a question too long to send is too '
+        'long, without reporting it', (tester) async {
+      final reporter = LocalAppErrorReporter(logToConsole: false);
+      await tester.pumpWidget(
+        _localizedApp(
+          overrides: [
+            appErrorReporterProvider.overrideWithValue(reporter),
+            memberSessionOverride(_session),
+            sheet.failing(const RequestTextTooLong(1000)),
+          ],
+          child: sheet.sheet,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Why did Ruth stay?');
+      await tester.pump();
+      await tester.tap(find.text(sheet.submit));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(lookupAppLocalizations(_en).textTooLongError(1000)),
+        findsOneWidget,
+      );
+      expect(reporter.recentReports, isEmpty);
+    });
   }
 }
+
+const _en = Locale('en');
 
 Widget _localizedApp({
   required List<Override> overrides,

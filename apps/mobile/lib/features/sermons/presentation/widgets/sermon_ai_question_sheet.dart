@@ -103,7 +103,7 @@ class _SermonAiQuestionSheetState extends ConsumerState<SermonAiQuestionSheet> {
                 controller: _questionController,
                 minLines: 2,
                 maxLines: 4,
-                maxLength: aiQuestionMaxLength,
+                maxLength: aiQuestionLimit.max,
                 hintText: l10n.aiStudyQuestionLabel,
                 onChanged: _handleQuestionChanged,
               ),
@@ -201,12 +201,15 @@ class _SermonAiQuestionSheetState extends ConsumerState<SermonAiQuestionSheet> {
         _loading = false;
       });
     } catch (error, stack) {
-      // The context names the action only, never the member's question.
-      errorReporter.reportUnlessExpected(
-        error,
-        stack,
-        context: 'asking an AI sermon question',
-      );
+      // A question too long to send was refused here and is shown, not
+      // reported. The context names the action only, never the question.
+      if (error is! RequestTextTooLong) {
+        errorReporter.reportUnlessExpected(
+          error,
+          stack,
+          context: 'asking an AI sermon question',
+        );
+      }
       if (!mounted || !_requestGuard.isCurrentRequest(serial)) {
         return;
       }
