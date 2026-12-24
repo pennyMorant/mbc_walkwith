@@ -11,19 +11,15 @@ import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/life_error_view.dart';
 import '../../../shared/widgets/life_member_sign_in_card.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
-import '../data/life_repository.dart';
-import '../domain/life_post.dart';
-import '../domain/life_post_list_request.dart';
+import '../data/my_event_registrations_repository.dart';
 import 'life_post_detail_presentation.dart';
 import 'widgets/life_loading_view.dart';
 import 'widgets/life_post_card.dart';
 
-const _myRegistrationRequest = LifePostListRequest(
-  limit: 100,
-  loadAll: true,
-  memberStateRequired: true,
-);
-
+/// The member's event registrations as the backend lists them: only their
+/// active ones, newest event first. Nothing is kept offline: without an
+/// answer the page shows the error and a retry, never "no registrations";
+/// a reload that fails keeps the member's own list on screen.
 class MyEventRegistrationsPage extends ConsumerWidget {
   const MyEventRegistrationsPage({super.key});
 
@@ -48,21 +44,17 @@ class MyEventRegistrationsPage extends ConsumerWidget {
       return Scaffold(appBar: appBar, body: const LifeLoadingView());
     }
     final postsAsync = ref
-        .watch(lifePostListProvider(_myRegistrationRequest))
+        .watch(myEventRegistrationsProvider)
         .memberStateFor(ref.watch(localAccountKeyProvider));
     return Scaffold(
       appBar: appBar,
       body: postsAsync.when(
         loading: () => const LifeLoadingView(),
         error: (error, stackTrace) => LifeErrorView(
-          onRetry: () => retryAfterSessionError(
-            ref,
-            lifePostListProvider(_myRegistrationRequest),
-          ),
+          onRetry: () =>
+              retryAfterSessionError(ref, myEventRegistrationsProvider),
         ),
-        data: (posts) {
-          final registrations = posts.where(_isRegistered).toList()
-            ..sort(_registrationOrder);
+        data: (registrations) {
           if (registrations.isEmpty) {
             return Center(
               child: Padding(
@@ -92,16 +84,4 @@ class MyEventRegistrationsPage extends ConsumerWidget {
       ),
     );
   }
-}
-
-bool _isRegistered(LifePost post) =>
-    post.registrationSummary?.isRegistered ?? false;
-
-int _registrationOrder(LifePost left, LifePost right) {
-  final leftTime = left.startsAt ?? left.updatedAt;
-  final rightTime = right.startsAt ?? right.updatedAt;
-  if (leftTime == null && rightTime == null) return 0;
-  if (leftTime == null) return 1;
-  if (rightTime == null) return -1;
-  return rightTime.compareTo(leftTime);
 }

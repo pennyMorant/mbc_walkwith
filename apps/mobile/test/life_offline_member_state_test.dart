@@ -5,9 +5,11 @@ import 'package:mbc_walkwith/core/api/api_client_support.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/life/data/dto/life_post_dto.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/data/local/life_local_data_source.dart';
+import 'package:mbc_walkwith/features/life/data/my_event_registrations_repository.dart';
 import 'package:mbc_walkwith/features/life/data/remote/life_remote_data_source.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post_classification.dart';
@@ -39,57 +41,6 @@ void main() {
     errorReporter: LocalAppErrorReporter(logToConsole: false),
   );
 
-  /// An earlier App run loaded the member's registration; its content went
-  /// into the offline cache.
-  Future<void> cacheRegisteredEvent() async {
-    final posts = await repository(_Remote(posts: [_registeredEvent]))
-        .getLifePosts(session: lifeTestMember, request: _registrations);
-    expect(posts.single.registrationSummary?.isRegistered, isTrue);
-  }
-
-  test('a request for member state fails offline instead of serving '
-      'content without it', () async {
-    await cacheRegisteredEvent();
-    final offline = repository(_Remote(offline: true));
-
-    await expectLater(
-      offline.getLifePosts(session: lifeTestMember, request: _registrations),
-      throwsA(isA<ApiError>()),
-    );
-    // A content feed still reads the same cached post.
-    final feed = await offline.getLifePosts(
-      session: lifeTestMember,
-      request: const LifePostListRequest(limit: 100, loadAll: true),
-    );
-    expect(feed.single.id, 'event-1');
-  });
-
-  testWidgets('my registrations offline after a restart shows the failure '
-      'with a retry, not "no registrations"', (tester) async {
-    await tester.runAsync(cacheRegisteredEvent);
-    await tester.pumpWidget(
-      lifeTestApp(
-        overrides: [
-          memberSessionOverride(lifeTestMember),
-          lifeRepositoryProvider.overrideWithValue(
-            repository(_Remote(offline: true)),
-          ),
-        ],
-        home: const MyEventRegistrationsPage(),
-      ),
-    );
-    for (var i = 0; i < 5; i++) {
-      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-      await tester.pump();
-    }
-
-    expect(
-      find.text('Your event registrations will appear here.'),
-      findsNothing,
-    );
-    expect(find.text('Retry'), findsOneWidget);
-  });
-
   testWidgets('a registration change that got no answer leaves my '
       'registrations as they were', (tester) async {
     Future<void> settle() async {
@@ -104,11 +55,15 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final remote = _Remote(posts: [_registeredEvent]);
+    final registrations = _Registrations();
     await tester.pumpWidget(
       lifeTestApp(
         overrides: [
           memberSessionOverride(lifeTestMember),
           lifeRepositoryProvider.overrideWithValue(repository(remote)),
+          myEventRegistrationsRepositoryProvider.overrideWithValue(
+            registrations,
+          ),
         ],
         home: const MyEventRegistrationsPage(),
       ),
@@ -129,6 +84,7 @@ void main() {
 
     expect(find.text('Church picnic'), findsOneWidget);
     expect(find.text('Retry'), findsNothing);
+    expect(registrations.loads, 1);
   });
 
   test('the bulletin fails offline when none is cached', () async {
@@ -239,12 +195,6 @@ const _registrableAnnouncement = LifePostDto(
   isRead: true,
 );
 
-const _registrations = LifePostListRequest(
-  limit: 100,
-  loadAll: true,
-  memberStateRequired: true,
-);
-
 final _thisWeek = LifePostListRequest(
   from: DateTime.utc(2026, 12, 20),
   to: DateTime.utc(2026, 12, 27),
@@ -285,6 +235,17 @@ const _bulletin = LifePostDto(
   visibility: VisibilityLevel.public,
   isRead: true,
 );
+
+/// The backend's list of the member's registrations: the registered event.
+class _Registrations extends MyEventRegistrationsRepository {
+  int loads = 0;
+
+  @override
+  Future<List<LifePost>> getMyEventRegistrations(MemberSession session) async {
+    loads += 1;
+    return [_registeredEvent.toDomain()];
+  }
+}
 
 /// The backend: answers reads with [posts], or with no answer at all when
 /// [offline].

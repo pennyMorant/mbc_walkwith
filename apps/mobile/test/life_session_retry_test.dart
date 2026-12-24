@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dart';
 import 'package:mbc_walkwith/core/identity/local_account_key.dart';
 import 'package:mbc_walkwith/core/identity/member_scoped_value.dart';
+import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/settings/app_settings.dart';
 import 'package:mbc_walkwith/core/settings/app_settings_repository.dart';
 import 'package:mbc_walkwith/features/care/data/care_repository.dart';
@@ -18,6 +19,8 @@ import 'package:mbc_walkwith/features/groups/data/group_repository.dart';
 import 'package:mbc_walkwith/features/groups/presentation/group_detail_page.dart';
 import 'package:mbc_walkwith/features/groups/presentation/widgets/ministry_group_section.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
+import 'package:mbc_walkwith/features/life/data/my_event_registrations_repository.dart';
+import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_courses_page.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_groups_page.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_post_detail_page.dart';
@@ -121,11 +124,22 @@ List<Override> _repositories() => [
     FakeCourseRepository(courses: [lifeTestCourse]),
   ),
   servingRepositoryProvider.overrideWithValue(FakeServingRepository()),
+  myEventRegistrationsRepositoryProvider.overrideWithValue(
+    const _NoRegistrations(),
+  ),
   careRepositoryProvider.overrideWithValue(FakeCareRepository()),
   prayerRepositoryProvider.overrideWithValue(FakePrayerRepository()),
   externalUserIdProvider.overrideWith((ref) async => 'ext-test'),
   readingPlanRepositoryProvider.overrideWithValue(MockReadingPlanRepository()),
 ];
+
+class _NoRegistrations extends MyEventRegistrationsRepository {
+  const _NoRegistrations();
+
+  @override
+  Future<List<LifePost>> getMyEventRegistrations(MemberSession session) async =>
+      const [];
+}
 
 class _Screen {
   const _Screen(this.name, this.home, this.retries);

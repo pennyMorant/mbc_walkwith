@@ -300,6 +300,7 @@ export const apiRouteContractRegistry = [
     ],
     clientFiles: [
       "apps/mobile/lib/features/life/data/life_repository.dart",
+      "apps/mobile/lib/features/life/data/api_my_event_registrations_repository.dart",
       "apps/admin_web/src/core/api/life_posts.ts"
     ],
     routes: [

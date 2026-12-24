@@ -65,9 +65,6 @@ class CachedLifeRepository extends LifeRepository {
         stack,
         context: 'loading life posts',
       );
-      if (request.memberStateRequired) {
-        rethrow;
-      }
       final cached = await _listFallback(session, request);
       if (cached.isNotEmpty) {
         return cached;

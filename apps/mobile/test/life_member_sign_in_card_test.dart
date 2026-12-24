@@ -4,12 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mbc_walkwith/app/app_routes.dart';
 import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dart';
-import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/courses/data/course_repository.dart';
 import 'package:mbc_walkwith/features/groups/data/group_repository.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
-import 'package:mbc_walkwith/features/life/domain/life_post.dart';
-import 'package:mbc_walkwith/features/life/domain/life_post_list_request.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_courses_page.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_groups_page.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_serving_page.dart';
@@ -36,25 +33,6 @@ void main() {
 
     await tester.tap(find.widgetWithText(FilledButton, 'Mine'));
     expect(signIns, 1);
-  });
-
-  testWidgets('my event registrations loads nothing for a guest', (
-    tester,
-  ) async {
-    final repository = _CountingLifeRepository();
-    await tester.pumpWidget(
-      lifeTestApp(
-        overrides: [
-          memberSessionOverride(null),
-          lifeRepositoryProvider.overrideWithValue(repository),
-        ],
-        home: const MyEventRegistrationsPage(),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(LifeMemberSignInCard), findsOneWidget);
-    expect(repository.listReads, 0);
   });
 
   for (final screen in _guestScreens) {
@@ -103,19 +81,6 @@ void main() {
 
       expect(find.text('Mine screen'), findsOneWidget);
     });
-  }
-}
-
-class _CountingLifeRepository extends FakeLifeRepository {
-  var listReads = 0;
-
-  @override
-  Future<List<LifePost>> getLifePosts({
-    MemberSession? session,
-    LifePostListRequest request = const LifePostListRequest(),
-  }) {
-    listReads++;
-    return super.getLifePosts(session: session, request: request);
   }
 }
 

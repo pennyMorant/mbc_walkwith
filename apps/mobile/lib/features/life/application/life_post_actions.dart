@@ -4,6 +4,7 @@ import '../../../core/api/api_error.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../data/life_repository.dart';
+import '../data/my_event_registrations_repository.dart';
 import '../domain/event_registration_note.dart';
 import '../domain/life_post.dart';
 import 'event_registration_already_exists.dart';
@@ -97,10 +98,12 @@ class LifePostActions {
     );
   }
 
-  /// Drops cached Life post lists, the latest bulletin and, when given, one
-  /// post's detail so every surface reloads the server-owned state.
+  /// Drops cached Life post lists, the member's event registrations, the
+  /// latest bulletin and, when given, one post's detail so every surface
+  /// reloads the server-owned state.
   void refreshProjections({String? postId}) {
     _ref.invalidate(lifePostListProvider);
+    _ref.invalidate(myEventRegistrationsProvider);
     _ref.invalidate(latestLifeBulletinProvider);
     if (postId != null) {
       _ref.invalidate(lifePostByIdProvider(postId));

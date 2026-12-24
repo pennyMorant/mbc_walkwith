@@ -136,8 +136,8 @@ void main() {
   });
 
   // The request may have reached the backend and changed the registration;
-  // the member sees whether it did before sending it again. A list of the
-  // member's own state would fail offline, so lists wait for an answer.
+  // the member sees whether it did before sending it again. My
+  // registrations has no offline copy, so lists wait for an answer.
   for (final (name, change)
       in <(String, Future<LifePost> Function(LifePostActions))>[
         (
@@ -374,7 +374,7 @@ class _ProjectionRepository extends LifeRepository {
   ) async => throw changeError ?? UnimplementedError();
 }
 
-const _listRequest = LifePostListRequest(memberStateRequired: true);
+const _listRequest = LifePostListRequest();
 
 const _post = LifePost(
   id: 'weekly-bulletin',
