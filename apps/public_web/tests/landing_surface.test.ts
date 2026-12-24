@@ -63,6 +63,10 @@ describe("page frame", () => {
     );
   });
 
+  test("measures its surface again when new content moves the first screen", () => {
+    expect(nav).toMatch(/watch\(\(\) => props\.identity, remeasure, \{ flush: "post" \}\)/);
+  });
+
   test("provides a localized keyboard path to the main content and visible focus", () => {
     expect(app).toContain('class="landing-skip-link"');
     expect(app).toContain('href="#main-content"');

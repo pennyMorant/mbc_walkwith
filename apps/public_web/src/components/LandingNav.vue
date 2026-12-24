@@ -7,7 +7,7 @@ import { actionRel, actionTarget } from "@/core/actions";
 import type { LandingNavLink, LandingNavLinkId } from "@/core/landing_sections";
 import { usePublicLocale } from "@/core/locale";
 
-defineProps<{
+const props = defineProps<{
   identity: PublicLandingIdentity;
   links: LandingNavLink[];
   primary: PublicLandingAction | null;
@@ -24,7 +24,7 @@ const { t } = usePublicLocale();
 const header = ref<HTMLElement | null>(null);
 const menuButton = ref<HTMLButtonElement | null>(null);
 const menuOpen = ref(false);
-const { surface } = useNavSurface("top", () => header.value?.offsetHeight ?? 0);
+const { surface, remeasure } = useNavSurface("top", () => header.value?.offsetHeight ?? 0);
 const wide = typeof window === "undefined" ? null : window.matchMedia("(min-width: 768px)");
 
 function closeMenu(returnFocus = false) {
@@ -44,6 +44,10 @@ function handlePointerDown(event: PointerEvent) {
 function handleWidthChange() {
   if (wide?.matches) closeMenu();
 }
+
+// New content, such as another language, moves the end of the first screen
+// without a scroll event.
+watch(() => props.identity, remeasure, { flush: "post" });
 
 watch(menuOpen, (open) => {
   if (open) {
