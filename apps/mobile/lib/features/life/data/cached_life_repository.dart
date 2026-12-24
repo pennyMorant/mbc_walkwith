@@ -5,6 +5,7 @@ import '../../../core/identity/member_session_repository.dart';
 import '../domain/life_post.dart';
 import '../domain/life_post_list_request.dart';
 import 'dto/life_post_dto.dart';
+import 'life_cached_post_rules.dart';
 import 'life_member_post_cache.dart';
 import 'life_repository_contract.dart';
 import 'local/life_local_data_source.dart';
@@ -87,7 +88,7 @@ class CachedLifeRepository extends LifeRepository {
     } on FormatException {
       rethrow;
     } on ApiError catch (error) {
-      if (_isAuthoritativeLifePostMiss(error)) {
+      if (isAuthoritativeLifePostMiss(error)) {
         _memberPosts.forget(session, postId);
         await localDataSource.deleteLifePost(postId);
         return null;
@@ -108,7 +109,7 @@ class CachedLifeRepository extends LifeRepository {
   ) async {
     final cachedDtos = await localDataSource.fetchLifePosts(request: request);
     return cachedDtos
-        .where((post) => _isVisibleForSession(post, session))
+        .where((post) => isCachedLifePostVisible(post, session))
         .map((post) => _memberPosts.postFor(session, post.id) ?? post)
         .map((post) => post.toDomain())
         .toList(growable: false);
@@ -123,7 +124,7 @@ class CachedLifeRepository extends LifeRepository {
     final memberPost = _memberPosts.postFor(session, postId);
     if (memberPost != null) return memberPost.toDomain();
     final cachedDto = await localDataSource.fetchLifePostById(postId);
-    if (!_isVisibleForSession(cachedDto, session)) return null;
+    if (!isCachedLifePostVisible(cachedDto, session)) return null;
     return cachedDto?.toDomain();
   }
 
@@ -271,20 +272,4 @@ class CachedLifeRepository extends LifeRepository {
       );
     }
   }
-}
-
-bool _isAuthoritativeLifePostMiss(ApiError error) {
-  return error.isNotFound ||
-      error.hasCode(const {'event_not_found', 'life_post_not_found'});
-}
-
-bool _isVisibleForSession(LifePostDto? post, MemberSession? session) {
-  if (post == null || post.status != LifePostStatus.published) {
-    return false;
-  }
-  return switch (post.visibility) {
-    VisibilityLevel.public => true,
-    VisibilityLevel.members => session != null,
-    VisibilityLevel.group || VisibilityLevel.private => false,
-  };
 }
