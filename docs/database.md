@@ -427,6 +427,11 @@ audit_logs(actor_user_id, created_at)
 rate_limit_buckets(reset_at)
 ```
 
+`audit_logs.created_at` is `timestamptz(3)` with default `clock_timestamp()`:
+whole milliseconds, the time the API serialises and the audit list cursor
+carries, stamped when each row is written rather than at its transaction's
+start.
+
 ## 9. Stage Two Schema Rules
 
 - Analytics snapshots are derived and must be rebuildable. Sermon discovery
