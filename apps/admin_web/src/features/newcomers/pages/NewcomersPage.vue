@@ -10,6 +10,8 @@ import AdminMemberPicker from "@/core/ui/AdminMemberPicker.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
+import AdminSection from "@/core/ui/AdminSection.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 
 import NewcomerFiltersCard from "../components/NewcomerFiltersCard.vue";
@@ -20,9 +22,9 @@ import {
   newcomerConversionItems,
   newcomerFollowUpStatusItems,
   newcomerFollowUpStatusLabel,
-  newcomerStatusColor,
   newcomerStatusItems,
-  newcomerStatusLabel
+  newcomerStatusLabel,
+  newcomerStatusTone
 } from "../newcomer_presenters";
 
 const { t } = useI18n();
@@ -98,16 +100,15 @@ function handleDrawerUpdate(open: boolean) {
       </template>
     </AdminPageHeader>
 
-    <NewcomerFiltersCard
-      v-model:query="filters.query"
-      v-model:status="filters.status"
-      class="mt-6"
-      :filter-state="filterState"
-      :status-items="newcomerStatusItems(t, t('common.all'))"
-      :shown-count="newcomers.length"
-    />
-
-    <v-card class="mt-4" variant="outlined">
+    <v-card class="mt-6">
+      <NewcomerFiltersCard
+        v-model:query="filters.query"
+        v-model:status="filters.status"
+        :filter-state="filterState"
+        :status-items="newcomerStatusItems(t, t('common.all'))"
+        :shown-count="newcomers.length"
+      />
+      <v-divider />
       <NewcomerResults
         :newcomers="newcomers"
         :pending="newcomersQuery.isPending.value"
@@ -119,7 +120,7 @@ function handleDrawerUpdate(open: boolean) {
     </v-card>
 
     <AdminResponsiveDrawer :model-value="drawer" :desktop-width="640" @update:model-value="handleDrawerUpdate">
-      <div v-if="selectedNewcomer" class="pa-5">
+      <div v-if="selectedNewcomer" class="pa-6">
         <AdminDrawerHeader
           :title="selectedNewcomer.displayName"
           :subtitle="newcomerContactLine(selectedNewcomer) || t('common.notSet')"
@@ -128,12 +129,10 @@ function handleDrawerUpdate(open: boolean) {
         >
           <template #meta>
             <div class="d-flex align-center ga-1">
-              <v-chip
-                size="small"
-                :color="newcomerStatusColor(selectedNewcomer.status)"
-              >
-                {{ newcomerStatusLabel(t, selectedNewcomer.status) }}
-              </v-chip>
+              <AdminStatusBadge
+                :label="newcomerStatusLabel(t, selectedNewcomer.status)"
+                :tone="newcomerStatusTone(selectedNewcomer.status)"
+              />
               <AdminCopyButton
                 v-if="newcomerContactLine(selectedNewcomer)"
                 :value="newcomerContactLine(selectedNewcomer)"
@@ -143,7 +142,7 @@ function handleDrawerUpdate(open: boolean) {
           </template>
         </AdminDrawerHeader>
 
-        <v-alert type="info" variant="tonal" class="mt-5">
+        <v-alert type="info" variant="tonal" class="mt-6">
           {{ t("newcomers.privacyNotice") }}
         </v-alert>
 
@@ -156,9 +155,7 @@ function handleDrawerUpdate(open: boolean) {
           {{ mutationErrorMessage }}
         </v-alert>
 
-        <v-divider class="my-5" />
-
-        <v-form @submit.prevent="saveNewcomer">
+        <v-form id="newcomer-profile-form" class="mt-6" @submit.prevent="saveNewcomer">
           <v-row dense>
             <v-col cols="12" md="6">
               <v-select
@@ -231,98 +228,102 @@ function handleDrawerUpdate(open: boolean) {
             density="comfortable"
             variant="outlined"
           />
+        </v-form>
+
+        <AdminSection class="mt-8" :title="t('Follow-up records')" :level="3">
+          <v-form @submit.prevent="addFollowUp">
+            <v-row dense>
+              <v-col cols="12" md="6">
+                <v-select
+                  v-model="followUpForm.status"
+                  :label="t('Status')"
+                  :items="newcomerFollowUpStatusItems(t)"
+                  :disabled="!canManage"
+                  density="comfortable"
+                  variant="outlined"
+                />
+              </v-col>
+              <v-col cols="12" md="6">
+                <v-text-field
+                  v-model="followUpForm.plannedAt"
+                  :label="t('Planned time')"
+                  type="datetime-local"
+                  :disabled="!canManage"
+                  density="comfortable"
+                  variant="outlined"
+                />
+              </v-col>
+            </v-row>
+            <v-textarea
+              v-model="followUpForm.note"
+              :label="t('Follow-up note')"
+              :disabled="!canManage"
+              rows="3"
+              density="comfortable"
+              variant="outlined"
+            />
+            <v-btn
+              type="submit"
+              color="primary"
+              variant="tonal"
+              :disabled="!canCreateFollowUp || followUpMutation.isPending.value"
+              :loading="followUpMutation.isPending.value"
+            >
+              {{ t("Add follow-up") }}
+            </v-btn>
+          </v-form>
+
+          <v-alert
+            v-if="followUpsRefreshErrorMessage"
+            type="warning"
+            variant="tonal"
+            density="compact"
+            class="mt-4"
+          >
+            <div class="d-flex align-center justify-space-between ga-3">
+              <span>{{ followUpsRefreshErrorMessage }}</span>
+              <v-btn size="small" variant="text" @click="followUpsQuery.refetch()">
+                {{ t("common.refresh") }}
+              </v-btn>
+            </div>
+          </v-alert>
+          <AdminDataState
+            class="mt-4"
+            :pending="followUpsQuery.isPending.value"
+            :error-message="followUpsInitialErrorMessage"
+            :empty="followUps.length === 0"
+            :empty-title="t('No follow-ups recorded.')"
+            empty-icon="mdi-account-clock-outline"
+            :retry-label="t('common.refresh')"
+            @retry="followUpsQuery.refetch()"
+          >
+            <v-list lines="three">
+              <v-list-item v-for="followUp in followUps" :key="followUp.id">
+                <v-list-item-title>
+                  {{ followUp.authorName || t("Admin") }} · {{ newcomerFollowUpStatusLabel(t, followUp.status) }}
+                </v-list-item-title>
+                <v-list-item-subtitle>
+                  {{ followUp.note }}
+                </v-list-item-subtitle>
+              </v-list-item>
+            </v-list>
+          </AdminDataState>
+        </AdminSection>
+
+        <div class="admin-drawer-footer d-flex justify-end ga-2 mt-6 mx-n6 mb-n6 px-6 pb-6">
+          <v-btn variant="text" @click="handleDrawerUpdate(false)">
+            {{ t("common.cancel") }}
+          </v-btn>
           <v-btn
             type="submit"
+            form="newcomer-profile-form"
             color="primary"
             :disabled="!canSave || updateMutation.isPending.value"
             :loading="updateMutation.isPending.value"
           >
             {{ t("common.save") }}
           </v-btn>
-        </v-form>
-
-        <v-divider class="my-5" />
-
-        <div class="text-subtitle-1 font-weight-bold">
-          {{ t("Follow-up records") }}
         </div>
-        <v-form class="mt-3" @submit.prevent="addFollowUp">
-          <v-row dense>
-            <v-col cols="12" md="6">
-              <v-select
-                v-model="followUpForm.status"
-                :label="t('Status')"
-                :items="newcomerFollowUpStatusItems(t)"
-                :disabled="!canManage"
-                density="comfortable"
-                variant="outlined"
-              />
-            </v-col>
-            <v-col cols="12" md="6">
-              <v-text-field
-                v-model="followUpForm.plannedAt"
-                :label="t('Planned time')"
-                type="datetime-local"
-                :disabled="!canManage"
-                density="comfortable"
-                variant="outlined"
-              />
-            </v-col>
-          </v-row>
-          <v-textarea
-            v-model="followUpForm.note"
-            :label="t('Follow-up note')"
-            :disabled="!canManage"
-            rows="3"
-            density="comfortable"
-            variant="outlined"
-          />
-          <v-btn
-            type="submit"
-            color="primary"
-            variant="tonal"
-            :disabled="!canCreateFollowUp || followUpMutation.isPending.value"
-            :loading="followUpMutation.isPending.value"
-          >
-            {{ t("Add follow-up") }}
-          </v-btn>
-        </v-form>
-
-        <v-alert
-          v-if="followUpsRefreshErrorMessage"
-          type="warning"
-          variant="tonal"
-          density="compact"
-          class="mt-4"
-        >
-          <div class="d-flex align-center justify-space-between ga-3">
-            <span>{{ followUpsRefreshErrorMessage }}</span>
-            <v-btn size="small" variant="text" @click="followUpsQuery.refetch()">
-              {{ t("common.refresh") }}
-            </v-btn>
-          </div>
-        </v-alert>
-        <AdminDataState
-          class="mt-4"
-          :pending="followUpsQuery.isPending.value"
-          :error-message="followUpsInitialErrorMessage"
-          :empty="followUps.length === 0"
-          :empty-title="t('No follow-ups recorded.')"
-          empty-icon="mdi-account-clock-outline"
-          :retry-label="t('common.refresh')"
-          @retry="followUpsQuery.refetch()"
-        >
-          <v-list lines="three">
-            <v-list-item v-for="followUp in followUps" :key="followUp.id">
-              <v-list-item-title>
-                {{ followUp.authorName || t("Admin") }} · {{ newcomerFollowUpStatusLabel(t, followUp.status) }}
-              </v-list-item-title>
-              <v-list-item-subtitle>
-                {{ followUp.note }}
-              </v-list-item-subtitle>
-            </v-list-item>
-          </v-list>
-        </AdminDataState>
       </div>
     </AdminResponsiveDrawer>
     <AdminConfirmDialog

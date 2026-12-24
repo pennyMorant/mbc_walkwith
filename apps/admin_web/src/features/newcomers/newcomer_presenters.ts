@@ -6,6 +6,7 @@ import type {
 } from "@mbc/api-contracts";
 
 import { codeLabel, codeLabelItems, type Translate } from "@/core/i18n/code_labels";
+import type { AdminStatusTone } from "@/core/ui/AdminStatusBadge.vue";
 
 export const newcomerStatusOptions = [
   "new",
@@ -70,11 +71,11 @@ export function newcomerFollowUpStatusItems(t: Translate) {
   );
 }
 
-export function newcomerStatusColor(status: NewcomerStatus) {
+export function newcomerStatusTone(status: NewcomerStatus): AdminStatusTone {
   if (status === "converted_to_member") return "success";
-  if (status === "closed" || status === "paused") return "secondary";
+  if (status === "closed" || status === "paused") return "neutral";
   if (status === "new") return "warning";
-  if (status === "in_discipleship") return "primary";
+  if (status === "in_discipleship") return "accent";
   return "info";
 }
 

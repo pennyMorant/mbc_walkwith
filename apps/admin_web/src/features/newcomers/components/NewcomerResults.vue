@@ -7,12 +7,13 @@ import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 import {
   newcomerContactLine,
   newcomerSourceLabel,
   newcomerStatusLabel,
-  newcomerStatusColor
+  newcomerStatusTone
 } from "../newcomer_presenters";
 
 defineProps<{
@@ -61,15 +62,16 @@ const { locale, t } = useI18n();
           @activate="$emit('open', newcomer)"
         >
           <td>
-            <div class="font-weight-bold">{{ newcomer.displayName }}</div>
+            <div class="font-weight-medium">{{ newcomer.displayName }}</div>
             <div class="text-caption text-medium-emphasis">
               {{ newcomerContactLine(newcomer) || t("common.notSet") }}
             </div>
           </td>
           <td>
-            <v-chip size="small" :color="newcomerStatusColor(newcomer.status)">
-              {{ newcomerStatusLabel(t, newcomer.status) }}
-            </v-chip>
+            <AdminStatusBadge
+              :label="newcomerStatusLabel(t, newcomer.status)"
+              :tone="newcomerStatusTone(newcomer.status)"
+            />
           </td>
           <td>{{ newcomer.assigneeName || t("common.notSet") }}</td>
           <td>{{ newcomerSourceLabel(t, newcomer.source) }}</td>
@@ -104,9 +106,10 @@ const { locale, t } = useI18n();
           }}
         </span>
         <template #trailing>
-          <v-chip size="small" :color="newcomerStatusColor(newcomer.status)">
-            {{ newcomerStatusLabel(t, newcomer.status) }}
-          </v-chip>
+          <AdminStatusBadge
+            :label="newcomerStatusLabel(t, newcomer.status)"
+            :tone="newcomerStatusTone(newcomer.status)"
+          />
         </template>
       </AdminMobileRecord>
     </div>

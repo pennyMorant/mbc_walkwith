@@ -28,7 +28,7 @@ describe("newcomer query state", () => {
     expect(filters).not.toContain("refetch");
     expect(filters).not.toContain("@update:model-value");
     expect(filters).toContain("<AdminFilterBar");
-    expect(filters).toContain("admin-filter-control");
+    expect(filters).toContain("<AdminFilterSelect");
     expect(filters).not.toContain("<v-form");
   });
 
