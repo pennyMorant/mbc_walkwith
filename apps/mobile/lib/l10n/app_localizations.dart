@@ -270,12 +270,6 @@ abstract class AppLocalizations {
   /// **'创建账号'**
   String get memberCreateAccountAction;
 
-  /// No description provided for @memberPasswordTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'输入密码'**
-  String get memberPasswordTitle;
-
   /// No description provided for @memberForgotPasswordAction.
   ///
   /// In zh, this message translates to:

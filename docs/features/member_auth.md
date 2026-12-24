@@ -14,9 +14,9 @@
 
 ## App Flow
 
-`/auth/login` 只收集并本地校验邮箱，不能请求后端探测账号。`/auth/password` 收集密码并调用 repository 登录；注册、邮箱验证和密码恢复各自使用根级二级路由。Mine 与其他受保护入口只打开登录路由。
+`/auth/login` 在同一页收集邮箱和密码：先在本地校验邮箱和密码不为空，再调用 repository 登录，不请求后端探测账号是否存在。注册、邮箱验证和密码恢复各自使用根级二级路由。Mine 与其他受保护入口只打开登录路由。
 
-认证页面使用统一的居中 MD3 壳层、MBCG 品牌图标、filled 输入框和共享 `AppButton`。邮箱页负责邮箱校验、创建账号和联合登录入口；密码页以可点击账号行显示当前邮箱，并提供密码可见性、忘记密码、提交 loading 和行内错误状态。认证路由使用短距离淡入位移动画，键盘出现时页面通过滚动与底部 inset 保持操作可达。
+认证页面使用统一的居中 MD3 壳层、filled 输入框和共享 `AppButton`。登录页提供密码可见性、忘记密码、提交 loading、行内错误状态、联合登录入口，以及开放注册时的注册切换；密码恢复和邮箱验证页以可点击账号行显示当前邮箱。认证路由使用短距离淡入位移动画，键盘出现时页面通过滚动与底部 inset 保持操作可达。
 
 Google 与 Apple 登录由 Firebase Auth 完成客户端身份验证。App 只把短期 Firebase ID Token 交给 `MemberSessionRepository`；后端验证 token 后签发自己的会员 session。Firebase session 不能替代 MBCG session，也不能成为会员资料或权限的 source of truth。
 
@@ -42,7 +42,7 @@ FlutterFire 客户端配置不存在时不显示联合登录入口，密码登�
 
 ## Verification
 
-- 邮箱页 Next 不触发认证请求。
+- 邮箱格式不正确时登录页只显示行内错误，不发送请求。
 - 密码成功登录后安全保存 session 并尽力同步设备 token。
 - 重设密码后旧 session 必须失效，新密码可登录。
 - 未知邮箱请求与有效邮箱请求返回相同公开形状。

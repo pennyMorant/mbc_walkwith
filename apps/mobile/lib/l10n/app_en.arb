@@ -28,7 +28,6 @@
   "memberLoginEmailBody": "Sign in to continue your church life.",
   "memberNextAction": "Next",
   "memberCreateAccountAction": "Create account",
-  "memberPasswordTitle": "Enter your password",
   "memberForgotPasswordAction": "Forgot password?",
   "memberPasswordResetTitle": "Reset password",
   "memberPasswordResetRequestBody": "We will send a verification code if this email can reset a password.",

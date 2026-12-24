@@ -15,7 +15,6 @@ import 'package:mbc_walkwith/features/member_auth/data/member_federated_auth_ser
 import 'package:mbc_walkwith/features/member_auth/domain/member_federated_sign_in.dart';
 import 'package:mbc_walkwith/features/member_auth/presentation/member_email_verification_page.dart';
 import 'package:mbc_walkwith/features/member_auth/presentation/member_login_email_page.dart';
-import 'package:mbc_walkwith/features/member_auth/presentation/member_login_password_page.dart';
 import 'package:mbc_walkwith/features/member_auth/presentation/member_password_recovery_page.dart';
 import 'package:mbc_walkwith/features/member_auth/presentation/member_registration_page.dart';
 import 'package:mbc_walkwith/features/member_auth/presentation/widgets/member_federated_auth_actions.dart';
@@ -30,16 +29,6 @@ typedef _Submit = Future<void> Function(
 
 void main() {
   final cases = <({String context, Widget page, _Submit submit})>[
-    (
-      context: 'signing in with a password',
-      page: const MemberLoginPasswordPage(email: 'member@example.com'),
-      submit: (tester, l10n) async {
-        await tester.enterText(find.byType(TextField).last, 'synthetic-pass');
-        await tester.tap(
-          find.widgetWithText(AppButton, l10n.memberSignInAction),
-        );
-      },
-    ),
     (
       context: 'signing in with a password',
       page: const MemberLoginEmailPage(initialEmail: 'member@example.com'),

@@ -50,7 +50,6 @@ screen/widget
 | --- | --- | --- | --- |
 | `/study` | `study` | `StudyTab` | Local Bible repository, reading settings, AI study repository |
 | `/auth/login` | `memberLoginEmail` | `MemberLoginEmailPage` | Member session repository, registration settings, auth API |
-| `/auth/password` | `memberLoginPassword` | `MemberLoginPasswordPage` | Member session repository, auth API |
 | `/auth/register` | `memberRegister` | `MemberRegistrationPage` | Member session repository, registration settings, auth API |
 | `/auth/verify-email` | `memberEmailVerification` | `MemberEmailVerificationPage` | Member session repository, email verification API |
 | `/auth/password-recovery` | `memberPasswordRecovery` | `MemberPasswordRecoveryPage` | Member session repository, password recovery API |

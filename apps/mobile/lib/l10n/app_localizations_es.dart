@@ -99,9 +99,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get memberCreateAccountAction => 'Crear cuenta';
 
   @override
-  String get memberPasswordTitle => 'Ingresa tu contraseña';
-
-  @override
   String get memberForgotPasswordAction => '¿Olvidaste tu contraseña?';
 
   @override

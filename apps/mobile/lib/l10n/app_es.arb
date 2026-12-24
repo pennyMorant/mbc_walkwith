@@ -28,7 +28,6 @@
   "memberLoginEmailBody": "Inicia sesión para continuar tu vida en la iglesia.",
   "memberNextAction": "Siguiente",
   "memberCreateAccountAction": "Crear cuenta",
-  "memberPasswordTitle": "Ingresa tu contraseña",
   "memberForgotPasswordAction": "¿Olvidaste tu contraseña?",
   "memberPasswordResetTitle": "Restablecer contraseña",
   "memberPasswordResetRequestBody": "Enviaremos un código si este correo puede restablecer una contraseña.",

@@ -98,9 +98,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get memberCreateAccountAction => 'Create account';
 
   @override
-  String get memberPasswordTitle => 'Enter your password';
-
-  @override
   String get memberForgotPasswordAction => 'Forgot password?';
 
   @override

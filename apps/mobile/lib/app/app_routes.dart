@@ -18,7 +18,6 @@ class AppRouteNames {
   static const mine = 'mine';
   static const memberProfile = 'memberProfile';
   static const memberLoginEmail = 'memberLoginEmail';
-  static const memberLoginPassword = 'memberLoginPassword';
   static const memberRegister = 'memberRegister';
   static const memberEmailVerification = 'memberEmailVerification';
   static const memberPasswordRecovery = 'memberPasswordRecovery';
@@ -55,7 +54,6 @@ class AppRoutePaths {
   static const mine = '/mine';
   static const memberProfile = '/mine/profile';
   static const memberLoginEmail = '/auth/login';
-  static const memberLoginPassword = '/auth/password';
   static const memberRegister = '/auth/register';
   static const memberEmailVerification = '/auth/verify-email';
   static const memberPasswordRecovery = '/auth/password-recovery';

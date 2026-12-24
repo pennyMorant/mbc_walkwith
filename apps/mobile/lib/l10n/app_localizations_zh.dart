@@ -94,9 +94,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get memberCreateAccountAction => '创建账号';
 
   @override
-  String get memberPasswordTitle => '输入密码';
-
-  @override
   String get memberForgotPasswordAction => '忘记密码？';
 
   @override
@@ -2421,9 +2418,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get memberCreateAccountAction => '创建账号';
 
   @override
-  String get memberPasswordTitle => '输入密码';
-
-  @override
   String get memberForgotPasswordAction => '忘记密码？';
 
   @override
@@ -4746,9 +4740,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get memberCreateAccountAction => '建立帳號';
-
-  @override
-  String get memberPasswordTitle => '輸入密碼';
 
   @override
   String get memberForgotPasswordAction => '忘記密碼？';

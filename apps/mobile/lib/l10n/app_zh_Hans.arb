@@ -28,7 +28,6 @@
   "memberLoginEmailBody": "登录后继续参与教会生活。",
   "memberNextAction": "下一步",
   "memberCreateAccountAction": "创建账号",
-  "memberPasswordTitle": "输入密码",
   "memberForgotPasswordAction": "忘记密码？",
   "memberPasswordResetTitle": "重设密码",
   "memberPasswordResetRequestBody": "如该邮箱可重设密码，我们会发送验证码。",

@@ -17,7 +17,6 @@ import '../features/life/presentation/life_tab.dart';
 import '../features/life/presentation/my_event_registrations_page.dart';
 import '../features/member_auth/presentation/member_email_verification_page.dart';
 import '../features/member_auth/presentation/member_login_email_page.dart';
-import '../features/member_auth/presentation/member_login_password_page.dart';
 import '../features/member_auth/presentation/member_password_recovery_page.dart';
 import '../features/member_auth/presentation/member_registration_page.dart';
 import '../features/mine/presentation/member_profile_page.dart';
@@ -99,15 +98,6 @@ GoRouter createAppRouter() {
         pageBuilder: (context, state) => _authPage(
           state,
           MemberLoginEmailPage(initialEmail: state.extra as String?),
-        ),
-      ),
-      GoRoute(
-        parentNavigatorKey: _rootNavigatorKey,
-        path: AppRoutePaths.memberLoginPassword,
-        name: AppRouteNames.memberLoginPassword,
-        pageBuilder: (context, state) => _authPage(
-          state,
-          MemberLoginPasswordPage(email: state.extra as String?),
         ),
       ),
       GoRoute(
