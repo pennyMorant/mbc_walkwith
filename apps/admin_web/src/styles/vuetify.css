@@ -358,6 +358,16 @@
   font-weight: 600;
 }
 
+/* A chosen row in a card's list (groups, courses, journeys) is tinted
+   accent-soft like the guide and plan lists, not greyed by the overlay. */
+.v-application .v-card .v-list-item--active {
+  background: var(--mbc-accent-soft);
+}
+
+.v-application .v-card .v-list-item--active > .v-list-item__overlay {
+  opacity: 0;
+}
+
 .v-dialog > .v-overlay__content > .v-card {
   border: 1px solid var(--mbc-line);
   border-radius: var(--mbc-radius-lg);
