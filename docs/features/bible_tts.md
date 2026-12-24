@@ -124,9 +124,11 @@ TTS service 必须处理：
   激活 Android 媒体按钮路由，使同一 App 会话内可以可靠地重新朗读。
 - language unavailable。朗读语言取自正在读的内容包的语言（manifest 的 `locale`），
   不按 App 语言或译本 id 推断。
-- text missing。
+- text missing：整章没有经文才报错。译本缺的单节（例如 WEB 的使徒行传 8:37，内容包里
+  文本为空）跳过不读，上一节/下一节也越过它。
 - 暂停、停止、切换章节或新朗读 intent 必须使旧 run 失效；旧 engine completion
-  不能覆盖新状态，也不能在异步配置完成后继续开口。
+  不能覆盖新状态，也不能在异步配置完成后继续开口。等待共享 media session（正在停止
+  讲道）的朗读同样取消：期间停止就不再开口，期间另起朗读只读最后一次。
 - `loading` 期间播放、经节切换和语速入口保持禁用，只保留停止动作，避免并发配置
   系统 engine。
 - controller 已发布为 `error`/`interrupted` 的预期异常由 reader session 消化，

@@ -35,14 +35,32 @@ void main() {
     expect(explainedVerse, _verses.last);
     expect(openedVerse, isNull);
   });
+
+  testWidgets('a verse the translation leaves out says so beside its number '
+      'and still opens its tools', (tester) async {
+    BibleVerse? openedVerse;
+    const omitted = BibleVerse(id: 'act.8.37', number: 37, text: '');
+    await tester.pumpWidget(
+      _testApp(
+        verses: const [omitted],
+        onOpenVerseTools: (verse) => openedVerse = verse,
+      ),
+    );
+
+    expect(find.text('37'), findsOneWidget);
+    await tester.tap(find.text('This translation has no text at this verse.'));
+    expect(openedVerse, omitted);
+  });
 }
 
 Widget _testApp({
+  List<BibleVerse> verses = _verses,
   ValueChanged<BibleVerse>? onExplainVerse,
   ValueChanged<BibleVerse>? onOpenVerseTools,
 }) {
   final keys = <String, GlobalKey>{};
   return MaterialApp(
+    locale: const Locale('en'),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     theme: AppTheme.build(null, Brightness.light),
@@ -51,7 +69,7 @@ Widget _testApp({
         width: 320,
         child: SingleChildScrollView(
           child: BibleVerseList(
-            verses: _verses,
+            verses: verses,
             readerScale: 1.3,
             highlightedVerseId: null,
             currentTtsVerseId: null,

@@ -43,6 +43,8 @@ class BibleTtsVerse {
   final String id;
   final int number;
   final String text;
+
+  bool get hasText => text.trim().isNotEmpty;
 }
 
 class BibleTtsState {

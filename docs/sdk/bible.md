@@ -95,6 +95,11 @@ daily reminder) are in [Reading Plans SDK](reading_plans.md).
   translations. There is no saved translation choice. A pack id the manifest
   does not have fails with `ContentPackException` instead of opening another
   translation.
+- A pack keeps a verse its translation leaves out as a number with an empty
+  text (`BibleVerse.hasText`): five in `web` (Luke 17:36, Acts 8:37, 15:34
+  and 24:7, Romans 16:25), none in the others. The reader keeps the verse, so
+  links, highlights and plan ranges still reach it, and says the translation
+  has no text there; reading aloud, previous and next step over it.
 - "Continue reading" opens at the verse its card names, the one read aloud
   last, else where the chapter was scrolled to.
 - TTS reads local Bible text; it is not audio Bible playback.

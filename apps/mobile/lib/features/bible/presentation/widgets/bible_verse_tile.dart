@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/app_localizations.dart';
 import '../../domain/bible_verse.dart';
 import '../../domain/study_annotation.dart';
 import 'verse_highlight_options.dart';
@@ -55,7 +56,15 @@ class BibleVerseTile extends StatelessWidget {
           ),
         ),
         if (isRtl) const SizedBox(width: 8),
-        Expanded(child: Text(verse.text, style: textStyle)),
+        Expanded(
+          child: verse.hasText
+              ? Text(verse.text, style: textStyle)
+              : Text(
+                  AppLocalizations.of(context)!.bibleVerseWithoutText,
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: colorScheme.onSurfaceVariant),
+                ),
+        ),
       ],
     );
 
@@ -125,7 +134,8 @@ class BibleVerseTile extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (!isReferenceOnly && _hasAnnotationIndicator(annotation)) ...[
+                if (!isReferenceOnly &&
+                    _hasAnnotationIndicator(annotation)) ...[
                   const SizedBox(height: 8),
                   Padding(
                     padding: const EdgeInsets.only(left: 36),

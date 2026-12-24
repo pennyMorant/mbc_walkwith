@@ -1154,6 +1154,7 @@
   "readingPlanReminderAllowNotificationsAction": "开启通知",
   "readingPlanReminderNotificationBody": "该开始今天的读经计划啦。",
   "bibleReferenceOnlyBanner": "原文对照只读模式（旧约 · WLC）",
+  "bibleVerseWithoutText": "此译本在这一节没有经文。",
   "bibleHebrewVersificationNotice": "希伯来文 WLC 诗篇与部分旧约章节的分节编号可能与现代译本略有差异。",
   "bibleHebrewParallelTitle": "旧约希伯来文逐节对照（WLC）",
   "bibleHebrewParallelSubtitle": "在旧约经文下方显示公共领域 WLC 希伯来文原文。",

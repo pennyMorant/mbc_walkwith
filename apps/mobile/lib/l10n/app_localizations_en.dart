@@ -2548,6 +2548,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Original-language reference mode (read-only · Old Testament)';
 
   @override
+  String get bibleVerseWithoutText =>
+      'This translation has no text at this verse.';
+
+  @override
   String get bibleHebrewVersificationNotice =>
       'Hebrew (WLC) verse numbering can differ slightly in Psalms and some Old Testament chapters.';
 

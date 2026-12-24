@@ -2316,6 +2316,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get bibleReferenceOnlyBanner => '原文对照只读模式（旧约 · WLC）';
 
   @override
+  String get bibleVerseWithoutText => '此译本在这一节没有经文。';
+
+  @override
   String get bibleHebrewVersificationNotice =>
       '希伯来文 WLC 诗篇与部分旧约章节的分节编号可能与现代译本略有差异。';
 
@@ -4640,6 +4643,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get bibleReferenceOnlyBanner => '原文对照只读模式（旧约 · WLC）';
 
   @override
+  String get bibleVerseWithoutText => '此译本在这一节没有经文。';
+
+  @override
   String get bibleHebrewVersificationNotice =>
       '希伯来文 WLC 诗篇与部分旧约章节的分节编号可能与现代译本略有差异。';
 
@@ -6962,6 +6968,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get bibleReferenceOnlyBanner => '原文對照唯讀模式（舊約 · WLC）';
+
+  @override
+  String get bibleVerseWithoutText => '此譯本在這一節沒有經文。';
 
   @override
   String get bibleHebrewVersificationNotice =>

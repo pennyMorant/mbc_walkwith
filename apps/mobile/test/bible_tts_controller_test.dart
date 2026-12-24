@@ -93,6 +93,37 @@ void main() {
     expect(controller.state.errorCode, BibleTtsErrorCode.ttsStartFailed);
   });
 
+  test('skips a verse the translation leaves out, keeping the indexes of '
+      'the others', () async {
+    final engine = _FakeTtsPlaybackEngine();
+    final states = <BibleTtsState>[];
+    final started = <String>[];
+    final controller = BibleTtsController(
+      initialRate: 0.48,
+      engineFactory: () => engine,
+      onStateChanged: states.add,
+    );
+
+    await controller.speak(
+      textLocale: 'en',
+      startIndex: 0,
+      verses: const [
+        BibleTtsVerse(id: 'act.8.36', number: 36, text: 'Here is water.'),
+        BibleTtsVerse(id: 'act.8.37', number: 37, text: ''),
+        BibleTtsVerse(id: 'act.8.38', number: 38, text: 'He commanded.'),
+      ],
+      onVerseStarted: (verse, index) => started.add('$index:${verse.id}'),
+    );
+
+    expect(engine.spokenTexts, ['36. Here is water.', '38. He commanded.']);
+    expect(started, ['0:act.8.36', '2:act.8.38']);
+    expect(
+      states.map((state) => state.currentVerseId),
+      isNot(contains('act.8.37')),
+    );
+    expect(controller.state.status, BibleTtsStatus.stopped);
+  });
+
   test('rejects missing Bible text before creating playback engine', () async {
     var engineCreated = false;
     final controller = BibleTtsController(

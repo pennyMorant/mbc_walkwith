@@ -2549,6 +2549,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Modo de referencia en idioma original (solo lectura · Antiguo Testamento)';
 
   @override
+  String get bibleVerseWithoutText =>
+      'Esta traducción no tiene texto en este versículo.';
+
+  @override
   String get bibleHebrewVersificationNotice =>
       'La numeración de versículos del hebreo (WLC) puede variar ligeramente en Salmos y algunos capítulos del Antiguo Testamento.';
 

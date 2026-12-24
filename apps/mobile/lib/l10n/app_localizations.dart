@@ -4454,6 +4454,12 @@ abstract class AppLocalizations {
   /// **'原文对照只读模式（旧约 · WLC）'**
   String get bibleReferenceOnlyBanner;
 
+  /// No description provided for @bibleVerseWithoutText.
+  ///
+  /// In zh, this message translates to:
+  /// **'此译本在这一节没有经文。'**
+  String get bibleVerseWithoutText;
+
   /// No description provided for @bibleHebrewVersificationNotice.
   ///
   /// In zh, this message translates to:

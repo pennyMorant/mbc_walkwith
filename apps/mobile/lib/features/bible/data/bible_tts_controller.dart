@@ -106,6 +106,9 @@ class BibleTtsController {
         }
 
         final verse = verses[index];
+        if (!verse.hasText) {
+          continue;
+        }
         _emit(
           _state.copyWith(
             status: BibleTtsStatus.speaking,

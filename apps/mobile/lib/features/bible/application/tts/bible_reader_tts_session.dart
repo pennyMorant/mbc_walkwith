@@ -10,6 +10,7 @@ import '../../domain/bible_tts_rate.dart';
 import '../../domain/bible_tts_state.dart';
 import '../../domain/bible_verse.dart';
 import 'bible_tts_media_bridge.dart';
+import 'bible_tts_verse_choice.dart';
 
 /// The passage being read aloud, and why the reader opened it.
 typedef _ActivePassage = ({
@@ -61,6 +62,11 @@ class BibleReaderTtsSession extends ChangeNotifier {
   BibleTtsState state;
   bool _disposed = false;
   _ActivePassage? _active;
+
+  /// The latest start, null once stopped. A start first waits for the media
+  /// session, which stops a sermon that is playing; stopping or starting
+  /// again meanwhile cancels it.
+  Object? _latestStart;
 
   bool get hasActivePassage => _active != null;
 
@@ -123,21 +129,12 @@ class BibleReaderTtsSession extends ChangeNotifier {
       chapter: chapter,
       source: source,
     );
-    final startIndex = !samePassage
-        ? (firstVisibleVerseIndex ?? 0).clamp(0, verses.length - 1)
-        : switch (state.status) {
-            BibleTtsStatus.idle || BibleTtsStatus.stopped =>
-              firstVisibleVerseIndex ??
-                  (state.currentVerseIndex ?? 0).clamp(0, verses.length - 1),
-            BibleTtsStatus.error || BibleTtsStatus.interrupted =>
-              (state.currentVerseIndex ?? firstVisibleVerseIndex ?? 0).clamp(
-                0,
-                verses.length - 1,
-              ),
-            BibleTtsStatus.loading ||
-            BibleTtsStatus.paused => state.currentVerseIndex ?? 0,
-            BibleTtsStatus.speaking => state.currentVerseIndex ?? 0,
-          };
+    final startIndex = bibleTtsStartIndex(
+      verses: verses,
+      state: state,
+      samePassage: samePassage,
+      firstVisibleVerseIndex: firstVisibleVerseIndex,
+    );
     await _runTtsAction(
       () => _speakFromIndex((
         translation: translation,
@@ -158,6 +155,7 @@ class BibleReaderTtsSession extends ChangeNotifier {
   }
 
   Future<void> stop() async {
+    _latestStart = null;
     await _runTtsAction(_controller.stop);
   }
 
@@ -192,26 +190,34 @@ class BibleReaderTtsSession extends ChangeNotifier {
 
   Future<void> _moveWithin(_ActivePassage passage, int delta) async {
     final currentIndex = state.currentVerseIndex ?? 0;
-    final nextIndex = (currentIndex + delta).clamp(
-      0,
-      passage.verses.length - 1,
-    );
+    final nextIndex =
+        bibleTtsIndexWithText(
+          passage.verses,
+          currentIndex + delta,
+          step: delta.sign,
+        ) ??
+        currentIndex;
     await _runTtsAction(() => _speakFromIndex(passage, nextIndex));
   }
 
   @override
   void dispose() {
     _disposed = true;
+    _latestStart = null;
     _mediaBridge.release();
     unawaited(_controller.dispose());
     super.dispose();
   }
 
   Future<void> _speakFromIndex(_ActivePassage passage, int startIndex) async {
+    final start = _latestStart = Object();
     _active = passage;
     final (:translation, :bookId, :bookName, :chapter, :verses, :source) =
         passage;
-    final safeIndex = startIndex.clamp(0, verses.length - 1).toInt();
+    final requestedIndex = startIndex.clamp(0, verses.length - 1).toInt();
+    final safeIndex =
+        bibleTtsIndexWithText(verses, requestedIndex, step: 1) ??
+        requestedIndex;
     final activated = await _mediaBridge.activate(
       translation: translation,
       bookId: bookId,
@@ -220,6 +226,12 @@ class BibleReaderTtsSession extends ChangeNotifier {
       verses: verses,
       verseIndex: safeIndex,
     );
+    if (!identical(start, _latestStart)) {
+      if (_latestStart == null) {
+        _mediaBridge.release();
+      }
+      return;
+    }
     if (!activated) {
       return;
     }

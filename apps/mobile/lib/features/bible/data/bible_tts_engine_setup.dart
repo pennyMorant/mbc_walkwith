@@ -67,15 +67,11 @@ abstract final class BibleTtsEngineSetup {
     return '${verse.number}. ${verse.text}';
   }
 
+  /// A verse the translation leaves out has no text and is skipped, so only
+  /// a chapter without any text cannot be read.
   static BibleTtsException? validateVerses(List<BibleTtsVerse> verses) {
-    if (verses.isEmpty) {
-      return const BibleTtsException(BibleTtsErrorCode.bibleTextMissing);
-    }
-    for (final verse in verses) {
-      if (verse.text.trim().isEmpty) {
-        return const BibleTtsException(BibleTtsErrorCode.bibleTextMissing);
-      }
-    }
-    return null;
+    return verses.any((verse) => verse.hasText)
+        ? null
+        : const BibleTtsException(BibleTtsErrorCode.bibleTextMissing);
   }
 }
