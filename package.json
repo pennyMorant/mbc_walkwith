@@ -44,10 +44,11 @@
     "check:product-residue": "bun tools/scripts/check_product_residue.mjs",
     "check:public-release": "bun tools/scripts/check_public_repository.mjs",
     "check:sdk-boundaries": "bun tools/scripts/check_sdk_boundaries.mjs",
+    "check:mobile-imports": "bun tools/scripts/check_mobile_import_graph.mjs",
     "check:surfaces": "bun tools/scripts/check_surface_docs.mjs",
     "check:capabilities": "bun tools/scripts/check_capability_docs.mjs",
     "check:mobile-file-size": "bun tools/scripts/check_mobile_file_size.mjs",
     "typecheck": "cd packages/shared_types && bun run typecheck && cd ../api_contracts && bun run typecheck && cd ../ui_tokens && bun run typecheck && cd ../../backend && bun run typecheck && cd ../apps/admin_web && bun run typecheck && cd ../public_web && bun run typecheck",
-    "check": "bun run typecheck && bun run check:contracts && bun run check:mobile-l10n && bun run check:product-residue && bun run check:public-release && bun run check:sdk-boundaries && bun run check:mobile-file-size && bun run check:surfaces && bun run check:capabilities && bun run test:backend"
+    "check": "bun run typecheck && bun run check:contracts && bun run check:mobile-l10n && bun run check:product-residue && bun run check:public-release && bun run check:sdk-boundaries && bun run check:mobile-imports && bun run check:mobile-file-size && bun run check:surfaces && bun run check:capabilities && bun run test:backend"
   }
 }

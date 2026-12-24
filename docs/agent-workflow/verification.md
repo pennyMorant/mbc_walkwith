@@ -32,6 +32,7 @@ Repository architecture checks:
 
 - `bun run check:contracts` after backend route or SDK contract changes
 - `bun run check:sdk-boundaries` after mobile/admin surface or SDK boundary changes
+- `bun run check:mobile-imports` after a mobile import crosses a layer or feature folder
 - `bun run check:surfaces` after mobile/admin route or surface doc changes
 - `bun run check:capabilities` after provider, storage, notification, PDF, TTS, AI, export, or media-processing boundary changes
 - `bun run check` for repository-level TypeScript, contract, SDK-boundary, surface-doc, capability-doc, and backend-test coverage

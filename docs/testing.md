@@ -90,6 +90,7 @@ checks below pass.
 | Shared contracts | `bun run typecheck` from repo root | Covers `packages/shared_types`, `packages/api_contracts`, `packages/ui_tokens`, backend typecheck, and Admin Web typecheck. |
 | API route coverage | `bun run check:contracts` | Verifies backend route literals are registered with contract files, SDK docs, and App/Admin client entry files. |
 | SDK boundaries | `bun run check:sdk-boundaries` | Verifies mobile/admin surfaces do not bypass repository or API helper boundaries. |
+| Mobile import graph | `bun run check:mobile-imports` | Verifies `apps/mobile/lib` imports follow the layer order, `core/`/`shared/`/`theme/` import no feature, and features import each other only along the edges in `development_guidelines.md` §3.2. |
 | Surface docs | `bun run check:surfaces` | Verifies documented mobile/admin route maps and backend route registry references stay aligned with code. |
 | Capability docs | `bun run check:capabilities` | Verifies capability docs, matrix entries, required sections, and owner file paths stay aligned. |
 | Backend API | `cd backend && bun run test` | Required when routes, services, repositories, jobs, payments, statements, uploads, auth, or permissions change. |

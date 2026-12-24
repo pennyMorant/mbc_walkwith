@@ -484,9 +484,12 @@ shell/
 ```
 
 A tab composition folder (`study/`, `life/`) and `mine/` may import the
-feature folders they assemble; a feature folder never imports a tab
-composition folder. Feature folders import each other only where one owns
-what the other uses, and only that owner's public pieces:
+feature folders they assemble; a feature folder imports a composition folder
+only where listed below. Feature folders import each other only where one
+owns what the other uses, and only that owner's public pieces. These are the
+only edges; `bun run check:mobile-imports`
+(`tools/scripts/check_mobile_import_graph.mjs`) fails on any other and warns
+about a listed edge nothing uses:
 
 - `bible/` → `reading_plans/`: the reader shows a plan day's banner and
   check-in.
@@ -495,6 +498,17 @@ what the other uses, and only that owner's public pieces:
   notification permission owner.
 - `member_auth/` → `giving/`, `notifications/`: sign-out removes statement
   files and the device's push registration.
+- `study/` → `bible/`, `reading_plans/`: the Study tab.
+- `life/` → `care/`, `courses/`, `groups/`, `newcomers/`, `prayer/`,
+  `serving/`: the Life tab.
+- `mine/` → `bible/` (reader settings), `courses/`, `groups/` (my courses
+  and groups), `discipleship/` (journey card), `life/` (member
+  participation), `member_auth/` (the profile page signs out through
+  `MemberSignOutCoordinator`), `notifications/` (inbox badge, permission
+  switch), `reading_plans/` (plan card), `sermons/` (offline audio
+  settings).
+- `study/`, `sermons/`, `life/`, `mine/` → `shell/widgets/`: tab pages show
+  the shell app bar.
 
 A type several features share and none owns goes to `shared/`.
 
@@ -638,27 +652,41 @@ Never place a file at `apps/mobile/lib/` root except `main.dart`.
 Allowed dependency direction:
 
 ```text
-presentation -> domain
-presentation -> data repository providers
-data -> domain
+presentation -> application -> data -> domain   (in any feature)
 data -> core
 app -> features
 app -> theme
+features, shared -> app/app_routes.dart only
 shared -> no feature imports
 theme -> no feature imports
-core -> no feature imports unless explicitly documented
+core -> no feature or app imports
 ```
 
 Forbidden:
 
 ```text
-domain -> presentation
+domain -> data, application, presentation
+data -> application, presentation
+application -> presentation
 domain -> Flutter widgets
 domain -> API client
 domain -> database package
 shared -> features
 theme -> features
+core -> features, app
 ```
+
+`app/app_routes.dart` holds the route names and paths as string constants
+and imports nothing, so any layer, including `domain/` and `shared/`, may
+name a route through it without depending on the router or a feature: the
+notification route table (`notifications/domain/notification_route.dart`)
+and the reading plan reminder's payload use it. The other `app/` files are
+imported only by `app/` and `main.dart`.
+
+`bun run check:mobile-imports` resolves every relative and
+`package:mbc_walkwith/` import under `apps/mobile/lib` and enforces these
+directions, the cross-feature edges in §3.2 and the route table's empty
+import list.
 
 Rules:
 
