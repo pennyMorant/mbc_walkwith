@@ -7,6 +7,7 @@ import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dart';
 import 'package:mbc_walkwith/core/identity/local_account_key.dart';
+import 'package:mbc_walkwith/core/identity/member_scoped_value.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/notifications/application/notification_permission_controller.dart';
@@ -51,17 +52,21 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(preferences),
           activeReadingPlanAssignmentsProvider.overrideWith(
-            (ref) async => [_assignment(title: 'Current plan')],
+            (ref) async =>
+                MemberScoped('guest', [_assignment(title: 'Current plan')]),
           ),
           readingPlanHistoryProvider.overrideWith(
-            (ref) async => ReadingPlanAssignmentPage(
-              items: [
-                _assignment(
-                  title: 'Completed plan',
-                  status: ReadingPlanAssignmentStatus.completed,
-                  attemptNumber: 2,
-                ),
-              ],
+            (ref) async => MemberScoped(
+              'guest',
+              ReadingPlanAssignmentPage(
+                items: [
+                  _assignment(
+                    title: 'Completed plan',
+                    status: ReadingPlanAssignmentStatus.completed,
+                    attemptNumber: 2,
+                  ),
+                ],
+              ),
             ),
           ),
           readingPlanAssignmentDetailProvider.overrideWith(
@@ -114,16 +119,19 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(preferences),
           activeReadingPlanAssignmentsProvider.overrideWith(
-            (ref) async => const [],
+            (ref) async => MemberScoped('guest', const []),
           ),
           readingPlanHistoryProvider.overrideWith(
-            (ref) async => ReadingPlanAssignmentPage(
-              items: [
-                _assignment(
-                  title: 'Completed plan',
-                  status: ReadingPlanAssignmentStatus.completed,
-                ),
-              ],
+            (ref) async => MemberScoped(
+              'guest',
+              ReadingPlanAssignmentPage(
+                items: [
+                  _assignment(
+                    title: 'Completed plan',
+                    status: ReadingPlanAssignmentStatus.completed,
+                  ),
+                ],
+              ),
             ),
           ),
           readingPlanAssignmentDetailProvider.overrideWith((
@@ -180,7 +188,7 @@ void main() {
           externalUserIdProvider.overrideWith((ref) async => 'ext-test'),
           readingPlanRepositoryProvider.overrideWithValue(repository),
           activeReadingPlanAssignmentsProvider.overrideWith(
-            (ref) async => [first, second],
+            (ref) async => MemberScoped('guest', [first, second]),
           ),
         ],
         child: MaterialApp(
@@ -224,7 +232,8 @@ void main() {
             (ref) => _GatedReadingPlanActions(ref, flush.future),
           ),
           activeReadingPlanAssignmentsProvider.overrideWith(
-            (ref) async => [_assignment(title: 'Current plan')],
+            (ref) async =>
+                MemberScoped('guest', [_assignment(title: 'Current plan')]),
           ),
         ],
         child: MaterialApp(
@@ -264,12 +273,12 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(preferences),
           activeReadingPlanAssignmentsProvider.overrideWith(
-            (ref) async => [
+            (ref) async => MemberScoped('guest', [
               _assignment(title: joinedPlan.title, planId: joinedPlan.id),
-            ],
+            ]),
           ),
           publishedReadingPlansProvider.overrideWith(
-            (ref) async => [joinedPlan, availablePlan],
+            (ref) async => MemberScoped('guest', [joinedPlan, availablePlan]),
           ),
           readingPlanDaysProvider.overrideWith((ref, planId) async => const []),
         ],
@@ -304,11 +313,14 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(preferences),
           activeReadingPlanAssignmentsProvider.overrideWith(
-            (ref) async => const [],
+            (ref) async => MemberScoped('guest', const []),
           ),
           publishedReadingPlansProvider.overrideWith((ref) async {
             planReads += 1;
-            return planReads == 1 ? const [] : [availablePlan];
+            return MemberScoped(
+              'guest',
+              planReads == 1 ? const [] : [availablePlan],
+            );
           }),
         ],
         child: MaterialApp(
@@ -351,19 +363,22 @@ void main() {
           externalUserIdProvider.overrideWith((ref) async => 'ext-test'),
           readingPlanRepositoryProvider.overrideWithValue(repository),
           activeReadingPlanAssignmentsProvider.overrideWith(
-            (ref) async => const [],
+            (ref) async => MemberScoped('guest', const []),
           ),
           readingPlanHistoryProvider.overrideWith((ref) async {
             historyReads += 1;
-            return ReadingPlanAssignmentPage(
-              items: [
-                _assignment(
-                  id: historyReads == 1 ? 'old-base' : 'new-base',
-                  title: historyReads == 1 ? 'Old base' : 'New base',
-                  status: ReadingPlanAssignmentStatus.completed,
-                ),
-              ],
-              nextCursor: historyReads == 1 ? 'old-cursor' : null,
+            return MemberScoped(
+              'guest',
+              ReadingPlanAssignmentPage(
+                items: [
+                  _assignment(
+                    id: historyReads == 1 ? 'old-base' : 'new-base',
+                    title: historyReads == 1 ? 'Old base' : 'New base',
+                    status: ReadingPlanAssignmentStatus.completed,
+                  ),
+                ],
+                nextCursor: historyReads == 1 ? 'old-cursor' : null,
+              ),
             );
           }),
         ],
@@ -418,10 +433,10 @@ void main() {
           externalUserIdProvider.overrideWith((ref) async => 'ext-test'),
           readingPlanRepositoryProvider.overrideWithValue(repository),
           activeReadingPlanAssignmentsProvider.overrideWith(
-            (ref) async => const [],
+            (ref) async => MemberScoped('guest', const []),
           ),
           publishedReadingPlansProvider.overrideWith(
-            (ref) async => [availablePlan],
+            (ref) async => MemberScoped('guest', [availablePlan]),
           ),
           readingPlanDaysProvider.overrideWith((ref, planId) async => const []),
         ],

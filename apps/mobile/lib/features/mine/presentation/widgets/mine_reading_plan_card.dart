@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/app_routes.dart';
+import '../../../../core/identity/local_account_key.dart';
+import '../../../../core/identity/member_scoped_value.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -17,7 +19,9 @@ class MineReadingPlanCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final assignmentsAsync = ref.watch(myReadingPlanAssignmentsProvider);
+    final assignmentsAsync = ref
+        .watch(myReadingPlanAssignmentsProvider)
+        .memberStateFor(ref.watch(localAccountKeyProvider));
 
     return assignmentsAsync.when(
       loading: () => const SizedBox.shrink(),

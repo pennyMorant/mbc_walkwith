@@ -72,9 +72,11 @@ class MyServingPage extends ConsumerWidget {
                                 ),
                           ),
                           _ServingAvailabilityView(
-                            availabilityAsync: ref.watch(
-                              servingAvailabilityProvider,
-                            ),
+                            availabilityAsync: ref
+                                .watch(servingAvailabilityProvider)
+                                .memberStateFor(
+                                  ref.watch(localAccountKeyProvider),
+                                ),
                           ),
                         ],
                       ),

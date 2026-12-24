@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
+import 'package:mbc_walkwith/core/identity/member_scoped_value.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_providers.dart';
 import 'package:mbc_walkwith/features/reading_plans/data/mock_reading_plan_repository.dart';
@@ -154,10 +155,11 @@ Future<(ProviderContainer, LocalAppErrorReporter)> _checkIn(
         _CheckinRepository(error),
       ),
       activeReadingPlanAssignmentsProvider.overrideWith(
-        (ref) async => [_assignment],
+        (ref) async => MemberScoped('guest', [_assignment]),
       ),
       readingPlanHistoryProvider.overrideWith(
-        (ref) async => const ReadingPlanAssignmentPage(items: []),
+        (ref) async =>
+            MemberScoped('guest', const ReadingPlanAssignmentPage(items: [])),
       ),
       readingPlanDaysProvider.overrideWith((ref, planId) async => [_day]),
     ],

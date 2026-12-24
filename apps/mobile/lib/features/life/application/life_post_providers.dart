@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_scoped_value.dart';
 import '../../../core/localization/app_content_locale.dart';
 import '../data/life_repository.dart';
@@ -35,9 +34,11 @@ final latestLifeBulletinProvider = FutureProvider.autoDispose
     });
 
 final lifePostByIdProvider = FutureProvider.autoDispose
-    .family<LifePost?, String>((ref, postId) async {
+    .family<MemberScoped<LifePost?>, String>((ref, postId) {
       ref.refreshOnContentLocaleChange();
       final repository = ref.watch(lifeRepositoryProvider);
-      final session = await ref.watch(currentMemberProvider.future);
-      return repository.getLifePostById(postId, session: session);
+      return loadForCurrentMember(
+        ref,
+        (session) => repository.getLifePostById(postId, session: session),
+      );
     });

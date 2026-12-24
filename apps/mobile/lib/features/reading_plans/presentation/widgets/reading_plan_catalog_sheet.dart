@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/identity/local_account_key.dart';
+import '../../../../core/identity/member_scoped_value.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -18,8 +20,13 @@ class ReadingPlanCatalogSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final plansAsync = ref.watch(publishedReadingPlansProvider);
-    final assignmentsAsync = ref.watch(activeReadingPlanAssignmentsProvider);
+    final account = ref.watch(localAccountKeyProvider);
+    final plansAsync = ref
+        .watch(publishedReadingPlansProvider)
+        .memberStateFor(account);
+    final assignmentsAsync = ref
+        .watch(activeReadingPlanAssignmentsProvider)
+        .memberStateFor(account);
 
     return SafeArea(
       top: false,

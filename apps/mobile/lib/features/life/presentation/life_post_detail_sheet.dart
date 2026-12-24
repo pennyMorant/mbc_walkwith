@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/identity/local_account_key.dart';
+import '../../../core/identity/member_scoped_value.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../shared/widgets/content_load_error_view.dart';
@@ -37,7 +39,10 @@ class LifePostDetailSheet extends ConsumerWidget {
       minChildSize: 0.5,
       maxChildSize: 0.85,
       builder: (context, scrollController) {
-        final postAsync = ref.watch(lifePostByIdProvider(postId));
+        // Kept through a refresh that fails, never another account's.
+        final postAsync = ref
+            .watch(lifePostByIdProvider(postId))
+            .memberStateFor(ref.watch(localAccountKeyProvider));
         void retry() =>
             retryAfterSessionError(ref, lifePostByIdProvider(postId));
         // The sheet covers the page's Scaffold, so the messages of actions

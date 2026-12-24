@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/identity/member_scoped_value.dart';
 import 'package:mbc_walkwith/features/mine/presentation/widgets/mine_reading_plan_card.dart';
 import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_providers.dart';
 import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan.dart';
@@ -22,10 +23,10 @@ void main() {
         overrides: [
           publishedReadingPlansProvider.overrideWith((ref) async {
             planReads += 1;
-            return [_plan];
+            return MemberScoped('guest', [_plan]);
           }),
           activeReadingPlanAssignmentsProvider.overrideWith((ref) async {
-            return const [];
+            return MemberScoped('guest', const []);
           }),
         ],
         child: _studyBento(),
@@ -45,7 +46,7 @@ void main() {
       _localizedApp(
         overrides: [
           activeReadingPlanAssignmentsProvider.overrideWith(
-            (ref) async => [_assignment()],
+            (ref) async => MemberScoped('guest', [_assignment()]),
           ),
         ],
         child: _studyBento(),
@@ -64,9 +65,9 @@ void main() {
         overrides: [
           // The backend's active scope lists paused plans too.
           activeReadingPlanAssignmentsProvider.overrideWith(
-            (ref) async => [
+            (ref) async => MemberScoped('guest', [
               _assignment(status: ReadingPlanAssignmentStatus.paused),
-            ],
+            ]),
           ),
         ],
         child: _studyBento(),
@@ -126,7 +127,9 @@ void main() {
     await tester.pumpWidget(
       _localizedApp(
         overrides: [
-          publishedReadingPlansProvider.overrideWith((ref) async => [_plan]),
+          publishedReadingPlansProvider.overrideWith(
+            (ref) async => MemberScoped('guest', [_plan]),
+          ),
           myReadingPlanAssignmentsProvider.overrideWith(
             (ref) async => throw const FormatException('Malformed assignment.'),
           ),
@@ -154,9 +157,11 @@ void main() {
         overrides: [
           publishedReadingPlansProvider.overrideWith((ref) async {
             planReads += 1;
-            return [_plan];
+            return MemberScoped('guest', [_plan]);
           }),
-          myReadingPlanAssignmentsProvider.overrideWith((ref) async => []),
+          myReadingPlanAssignmentsProvider.overrideWith(
+            (ref) async => MemberScoped('guest', []),
+          ),
         ],
         child: const MineReadingPlanCard(),
       ),

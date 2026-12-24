@@ -6,6 +6,8 @@ import '../../../app/app_routes.dart';
 import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
+import '../../../core/identity/local_account_key.dart';
+import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
 import '../../../shared/widgets/app_button.dart';
@@ -62,10 +64,14 @@ class _ServingAssignmentDetailPageState
               ],
             );
           }
-          final assignmentAsync = ref.watch(
-            servingAssignmentByIdProvider(widget.assignmentId),
-          );
-          final checkInsAsync = ref.watch(servingCheckInsProvider);
+          // Kept through a refresh that fails, never another account's.
+          final account = ref.watch(localAccountKeyProvider);
+          final assignmentAsync = ref
+              .watch(servingAssignmentByIdProvider(widget.assignmentId))
+              .memberStateFor(account);
+          final checkInsAsync = ref
+              .watch(servingCheckInsProvider)
+              .memberStateFor(account);
           return assignmentAsync.when(
             loading: () => const AppLoadingState(),
             // The assignment is read from the schedule list, so retry

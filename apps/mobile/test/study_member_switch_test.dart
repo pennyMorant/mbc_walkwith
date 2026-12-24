@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/current_member.dart';
+import 'package:mbc_walkwith/core/identity/local_account_key.dart';
+import 'package:mbc_walkwith/core/identity/member_scoped_value.dart';
 import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_providers.dart';
 import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan.dart';
 import 'package:mbc_walkwith/features/study/presentation/widgets/study_top_bento.dart';
@@ -45,11 +47,14 @@ Widget _app(MemberSwitch memberSwitch) {
       memberSwitch.sessionOverride,
       activeReadingPlanAssignmentsProvider.overrideWith((ref) async {
         final session = await ref.watch(currentMemberProvider.future);
-        return memberSwitch.answer(
-          session,
-          'active plans',
-          forMemberA: [_assignment],
-          forMemberB: const <ReadingPlanAssignment>[],
+        return MemberScoped(
+          localAccountKeyFor(session?.member.id),
+          await memberSwitch.answer(
+            session,
+            'active plans',
+            forMemberA: [_assignment],
+            forMemberB: const <ReadingPlanAssignment>[],
+          ),
         );
       }),
     ],

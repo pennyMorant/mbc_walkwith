@@ -83,7 +83,7 @@ class _Harness {
         sharedPreferencesProvider.overrideWithValue(preferences),
         readingPlanRepositoryProvider.overrideWithValue(repository),
         activeReadingPlanAssignmentsProvider.overrideWith(
-          (ref) async => const [],
+          (ref) => loadedForCurrentMember(ref, const []),
         ),
       ],
     );

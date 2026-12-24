@@ -18,7 +18,8 @@ void registerReminderChecks() {
             (ref) => actions = _FailingStatusActions(ref),
           ),
           activeReadingPlanAssignmentsProvider.overrideWith(
-            (ref) async => [_assignment(title: 'Current plan')],
+            (ref) async =>
+                MemberScoped('guest', [_assignment(title: 'Current plan')]),
           ),
         ],
         child: MaterialApp(

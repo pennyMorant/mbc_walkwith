@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/app_routes.dart';
 import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
+import '../../../core/identity/local_account_key.dart';
+import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_bottom_sheet_scaffold.dart';
@@ -72,12 +74,19 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    // Kept through a refresh that fails, never another account's.
+    final account = ref.watch(localAccountKeyProvider);
     final assignmentsAsync = _view == _ReadingPlanView.current
-        ? ref.watch(activeReadingPlanAssignmentsProvider)
-        : ref.watch(readingPlanHistoryProvider).whenData((page) {
-            _syncHistoryBasePage(page);
-            return [...page.items, ..._additionalHistory];
-          });
+        ? ref
+              .watch(activeReadingPlanAssignmentsProvider)
+              .memberStateFor(account)
+        : ref
+              .watch(readingPlanHistoryProvider)
+              .memberStateFor(account)
+              .whenData((page) {
+                _syncHistoryBasePage(page);
+                return [...page.items, ..._additionalHistory];
+              });
 
     return Scaffold(
       appBar: SecondaryAppBar(
@@ -263,7 +272,7 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
   Future<void> _restart(ReadingPlanAssignment assignment) async {
     final activeAssignments = ref
         .read(activeReadingPlanAssignmentsProvider)
-        .value;
+        .memberValueFor(ref.read(localAccountKeyProvider));
     if (activeAssignments?.any((item) => item.planId == assignment.planId) ??
         false) {
       setState(() => _view = _ReadingPlanView.current);
@@ -379,7 +388,7 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
       final existingIds = {
         ...?ref
             .read(readingPlanHistoryProvider)
-            .value
+            .memberValueFor(ref.read(localAccountKeyProvider))
             ?.items
             .map((item) => item.id),
         ..._additionalHistory.map((item) => item.id),

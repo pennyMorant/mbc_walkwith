@@ -98,7 +98,7 @@ void _groupDetailTests() {
     expect(container.exists(provider), isFalse);
 
     restore.complete(_memberA);
-    expect((await group).id, _groupId);
+    expect((await group).value.id, _groupId);
     expect(repository.sessions, [_memberA]);
   });
 
@@ -116,7 +116,7 @@ void _groupDetailTests() {
     await container.pump();
     expect(container.exists(provider), isFalse);
 
-    expect((await refreshed).id, _groupId);
+    expect((await refreshed).value.id, _groupId);
     expect(repository.sessions, [_memberA, _memberA]);
   });
 

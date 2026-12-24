@@ -10,6 +10,7 @@ import 'package:mbc_walkwith/features/courses/domain/course_learning.dart';
 import 'package:mbc_walkwith/features/courses/presentation/course_detail_page.dart';
 import 'package:mbc_walkwith/features/mine/presentation/my_courses_page.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
+import 'package:mbc_walkwith/shared/widgets/app_loading_state.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
 import 'member_session_test_support.dart';
@@ -24,7 +25,7 @@ void main() {
           memberSessionOverride(null),
           courseByIdProvider.overrideWith((ref, courseId) async {
             expect(courseId, _publicCourse.id);
-            return _publicCourse;
+            return loadedForCurrentMember(ref, _publicCourse);
           }),
         ],
         child: const CourseDetailPage(courseId: 'course-1'),
@@ -39,9 +40,7 @@ void main() {
     expect(find.text(_signInToEnroll), findsOneWidget);
   });
 
-  testWidgets('course detail keeps enroll disabled while session restores', (
-    tester,
-  ) async {
+  testWidgets('course detail waits for the session to restore', (tester) async {
     final restore = Completer<MemberSession?>();
     await tester.pumpWidget(
       _localizedApp(
@@ -50,17 +49,16 @@ void main() {
             () => ControlledMemberSessionNotifier(restore.future),
           ),
           courseByIdProvider.overrideWith((ref, courseId) async {
-            return _publicCourse;
+            return loadedForCurrentMember(ref, _publicCourse);
           }),
         ],
         child: const CourseDetailPage(courseId: 'course-1'),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
 
-    expect(find.text('Foundations'), findsOneWidget);
+    expect(find.byType(AppLoadingState), findsOneWidget);
     expect(find.text(_signInToEnroll), findsNothing);
-    expect(_enrollButton(tester).onPressed, isNull);
 
     restore.complete(null);
     await tester.pumpAndSettle();

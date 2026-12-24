@@ -12,6 +12,7 @@ import 'package:mbc_walkwith/features/groups/domain/ministry_group.dart';
 import 'package:mbc_walkwith/features/groups/presentation/group_detail_page.dart';
 import 'package:mbc_walkwith/features/mine/presentation/my_groups_page.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
+import 'package:mbc_walkwith/shared/widgets/app_loading_state.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
 import 'member_session_test_support.dart';
@@ -26,7 +27,7 @@ void main() {
           memberSessionOverride(null),
           ministryGroupByIdProvider.overrideWith((ref, groupId) async {
             expect(groupId, _publicGroup.id);
-            return _publicGroup;
+            return loadedForCurrentMember(ref, _publicGroup);
           }),
         ],
         child: const GroupDetailPage(groupId: 'public-fellowship'),
@@ -40,9 +41,7 @@ void main() {
     expect(find.text('8/20 members'), findsOneWidget);
   });
 
-  testWidgets('group detail keeps apply disabled while session restores', (
-    tester,
-  ) async {
+  testWidgets('group detail waits for the session to restore', (tester) async {
     final restore = Completer<MemberSession?>();
     await tester.pumpWidget(
       _localizedApp(
@@ -51,20 +50,21 @@ void main() {
             () => ControlledMemberSessionNotifier(restore.future),
           ),
           ministryGroupByIdProvider.overrideWith(
-            (ref, groupId) async => _publicGroup,
+            (ref, groupId) => loadedForCurrentMember(ref, _publicGroup),
           ),
         ],
         child: const GroupDetailPage(groupId: 'public-fellowship'),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
 
-    expect(find.text('Public Fellowship'), findsOneWidget);
-    expect(_applyButton(tester).onPressed, isNull);
+    expect(find.byType(AppLoadingState), findsOneWidget);
+    expect(find.text('Apply to join'), findsNothing);
 
     restore.complete(null);
     await tester.pumpAndSettle();
 
+    expect(find.text('Public Fellowship'), findsOneWidget);
     expect(_applyButton(tester).onPressed, isNotNull);
   });
 
@@ -78,7 +78,7 @@ void main() {
           memberSessionOverride(_memberSession),
           groupRepositoryProvider.overrideWithValue(repository),
           ministryGroupByIdProvider.overrideWith(
-            (ref, groupId) async => _submittedGroup,
+            (ref, groupId) => loadedForCurrentMember(ref, _submittedGroup),
           ),
         ],
         child: const GroupDetailPage(groupId: 'public-fellowship'),
@@ -118,7 +118,7 @@ void main() {
         overrides: [
           memberSessionOverride(_memberSession),
           ministryGroupByIdProvider.overrideWith(
-            (ref, groupId) async => _fullGroup,
+            (ref, groupId) => loadedForCurrentMember(ref, _fullGroup),
           ),
         ],
         child: const GroupDetailPage(groupId: 'full-group'),

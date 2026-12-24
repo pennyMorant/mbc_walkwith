@@ -116,13 +116,16 @@ final readingPlanDayStateProvider = Provider.autoDispose
       if (_unsettled(active) case final state?) {
         return state;
       }
-      var assignment = _withId(active.requireValue, day.assignmentId);
+      var assignment = _withId(active.requireValue.value, day.assignmentId);
       if (assignment == null) {
         final history = ref.watch(readingPlanHistoryProvider);
         if (_unsettled(history) case final state?) {
           return state;
         }
-        assignment = _withId(history.requireValue.items, day.assignmentId);
+        assignment = _withId(
+          history.requireValue.value.items,
+          day.assignmentId,
+        );
       }
       if (assignment == null) {
         return ReadingPlanDayState.closed;
@@ -156,7 +159,7 @@ final readingPlanDetailAssignmentProvider = Provider.autoDispose
     ) {
       final open = ref
           .watch(activeReadingPlanAssignmentsProvider)
-          .whenData((items) => _assignmentForPlan(items, request.planId));
+          .whenData((plans) => _assignmentForPlan(plans.value, request.planId));
       final shownId = request.shownAssignmentId;
       if (shownId == null ||
           open.isLoading ||
@@ -166,7 +169,7 @@ final readingPlanDetailAssignmentProvider = Provider.autoDispose
       }
       return ref
           .watch(readingPlanHistoryProvider)
-          .whenData((page) => _withId(page.items, shownId));
+          .whenData((history) => _withId(history.value.items, shownId));
     });
 
 /// [ReadingPlanDayState.unknown] while [list] loads, also while Riverpod

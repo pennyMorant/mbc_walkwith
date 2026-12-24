@@ -6,6 +6,8 @@ import '../../../app/app_routes.dart';
 import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
+import '../../../core/identity/local_account_key.dart';
+import '../../../core/identity/member_scoped_value.dart';
 import '../../../core/identity/member_session_models.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
@@ -35,7 +37,11 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final groupAsync = ref.watch(ministryGroupByIdProvider(widget.groupId));
+    // Kept through a refresh that fails, never another account's.
+    final account = ref.watch(localAccountKeyProvider);
+    final groupAsync = ref
+        .watch(ministryGroupByIdProvider(widget.groupId))
+        .memberStateFor(account);
     // Only chooses the apply control; group actions resolve the member.
     final member = ref.watch(currentMemberProvider);
     return Scaffold(
@@ -50,7 +56,9 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
         ),
         data: (group) {
           final materialsAsync = group.isMember
-              ? ref.watch(groupMaterialAssignmentsProvider(widget.groupId))
+              ? ref
+                    .watch(groupMaterialAssignmentsProvider(widget.groupId))
+                    .memberStateFor(account)
               : const AsyncData<List<GroupMaterialAssignment>>([]);
           return AppRefreshIndicator(
             showsContent: true,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
+import 'package:mbc_walkwith/core/identity/member_scoped_value.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_actions.dart';
 import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_providers.dart';
@@ -34,7 +35,7 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(preferences),
           activeReadingPlanAssignmentsProvider.overrideWith(
-            (ref) async => [_assignment],
+            (ref) async => MemberScoped('guest', [_assignment]),
           ),
           readingPlanDaysProvider.overrideWith((ref, planId) async => [_day]),
         ],
@@ -128,10 +129,11 @@ void main() {
       overrides: [
         noQueuedReadingPlanDays,
         activeReadingPlanAssignmentsProvider.overrideWith(
-          (ref) async => active,
+          (ref) async => MemberScoped('guest', active),
         ),
         readingPlanHistoryProvider.overrideWith(
-          (ref) async => ReadingPlanAssignmentPage(items: history),
+          (ref) async =>
+              MemberScoped('guest', ReadingPlanAssignmentPage(items: history)),
         ),
         readingPlanDaysProvider.overrideWith((ref, planId) async => _weekDays),
       ],
@@ -183,7 +185,7 @@ Future<(ProviderContainer, LocalAppErrorReporter)> _completeDayFailing(
         _FailingProgressRepository(error),
       ),
       activeReadingPlanAssignmentsProvider.overrideWith(
-        (ref) async => [_assignment],
+        (ref) async => MemberScoped('guest', [_assignment]),
       ),
       readingPlanDaysProvider.overrideWith((ref, planId) async => [_day]),
     ],

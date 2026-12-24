@@ -146,7 +146,8 @@ class LifePostActions {
   /// did not ask for it; null when it is gone or cannot be read.
   Future<LifePost?> _reloadedPost(String postId) async {
     try {
-      return await _ref.refresh(lifePostByIdProvider(postId).future);
+      final post = await _ref.refresh(lifePostByIdProvider(postId).future);
+      return post.value;
     } catch (_) {
       // A failed reload is the detail's own failure, which shows on the
       // screen and is reported once by the provider observer; here it only

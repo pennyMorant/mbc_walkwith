@@ -6,6 +6,8 @@ import '../../../app/app_routes.dart';
 import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
+import '../../../core/identity/local_account_key.dart';
+import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
 import '../../../shared/utils/action_error_message.dart';
@@ -32,7 +34,11 @@ class _CourseDetailPageState extends ConsumerState<CourseDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final courseAsync = ref.watch(courseByIdProvider(widget.courseId));
+    // Kept through a refresh that fails, never another account's.
+    final account = ref.watch(localAccountKeyProvider);
+    final courseAsync = ref
+        .watch(courseByIdProvider(widget.courseId))
+        .memberStateFor(account);
 
     return Scaffold(
       appBar: SecondaryAppBar(title: '', onBack: () => _goBack(context)),

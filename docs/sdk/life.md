@@ -73,7 +73,7 @@ Rules:
   (`memberParticipationProvider(memberId)`); each list is known on its own,
   and a list with no value of that member's yet (loading, failed) is
   unknown ("—"), never another member's data or "none"/zero.
-- Member-scoped lists and the hero load as `MemberScoped` values tagged with
+- Member-scoped lists, detail pages and the hero load as `MemberScoped` values tagged with
   the account (`core/identity/member_scoped_value.dart`); screens read
   `memberStateFor`, never `.value`. Only a value tagged with the settled
   account shows: a failed refresh keeps the member's (or guest's) own, and a

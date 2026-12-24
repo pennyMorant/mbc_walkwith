@@ -279,7 +279,7 @@ void main() {
       );
 
       expect(
-        container.read(lifePostByIdProvider('p1')).value?.title,
+        container.read(lifePostByIdProvider('p1')).value?.value?.title,
         'title-$next',
       );
       final cached = await container

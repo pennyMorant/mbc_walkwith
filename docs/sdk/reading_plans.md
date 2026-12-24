@@ -115,7 +115,7 @@ as the member's own (`BibleReadingSource`).
 - Reading plan JSON contract reader: `apps/mobile/lib/features/reading_plans/data/dto/reading_plan_json_reader.dart`
 - Reading plan Study UI: `apps/mobile/lib/features/study/presentation/widgets/study_reading_plan_tile.dart`
   in the Study bento, over `studyReadingPlansProvider` (`application/study_reading_plans_provider.dart`):
-  `not_started`/`active` assignments only, and a failed load shows a retry, never "Find plans".
+  `not_started`/`active` assignments only, and a failed load shows a retry, never "Find plans". Plans already loaded stay through a refresh that fails.
 - Reading plan Mine summary: `apps/mobile/lib/features/mine/presentation/widgets/mine_reading_plan_card.dart`
 - Reading plan current/history page: `apps/mobile/lib/features/reading_plans/presentation/my_reading_plans_page.dart`
 
@@ -206,6 +206,10 @@ as the member's own (`BibleReadingSource`).
 - Study, detail, and Mine surfaces must render a retryable error when assignment
   parsing fails. Until canonical assignment state loads, start/read/complete
   actions remain unavailable.
+- Plans, assignment lists, and history are `MemberScoped` values tagged with
+  the account (guest included) they were read for. Screens read them with
+  `memberStateFor`: a refresh that fails keeps the lists, and another account
+  never sees them. Day actions still need a settled assignment list.
 - Reading plan assignment `sourceType/sourceId` is currently attribution on a
   concrete user assignment; it does not expand group, course, or discipleship
   membership.

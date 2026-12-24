@@ -46,7 +46,7 @@ void registerReadingSourceWidgetChecks() {
       locale: const Locale('zh'),
       providerOverrides: [
         activeReadingPlanAssignmentsProvider.overrideWith(
-          (ref) async => [_readerPlanAssignment],
+          (ref) async => MemberScoped('guest', [_readerPlanAssignment]),
         ),
       ],
     );

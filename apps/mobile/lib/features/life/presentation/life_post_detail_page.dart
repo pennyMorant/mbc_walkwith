@@ -7,6 +7,8 @@ import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../core/platform/external_link_service.dart';
+import '../../../core/identity/local_account_key.dart';
+import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
 import '../../../shared/utils/session_retry.dart';
@@ -33,7 +35,10 @@ class LifePostDetailPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final postAsync = ref.watch(lifePostByIdProvider(postId));
+    // Kept through a refresh that fails, never another account's.
+    final postAsync = ref
+        .watch(lifePostByIdProvider(postId))
+        .memberStateFor(ref.watch(localAccountKeyProvider));
     void retry() => retryAfterSessionError(ref, lifePostByIdProvider(postId));
 
     return Scaffold(

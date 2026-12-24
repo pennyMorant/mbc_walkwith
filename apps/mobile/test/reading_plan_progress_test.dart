@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/identity/local_account_key.dart';
+import 'package:mbc_walkwith/core/identity/member_scoped_value.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/mine/presentation/widgets/mine_reading_plan_card.dart';
@@ -57,16 +58,21 @@ void main() {
           if (activeFailure case final failure?) {
             return Future.error(failure);
           }
-          return activeLoading ?? Future.value(activeItems);
+          return (activeLoading ?? Future.value(activeItems)).then(
+            (items) => MemberScoped('guest', items),
+          );
         }),
         myReadingPlanAssignmentsProvider.overrideWith(
-          (ref) async => activeItems,
+          (ref) async => MemberScoped('guest', activeItems),
         ),
         readingPlanHistoryProvider.overrideWith((ref) async {
           if (historyFailure case final failure?) {
             throw failure;
           }
-          return ReadingPlanAssignmentPage(items: historyItems);
+          return MemberScoped(
+            'guest',
+            ReadingPlanAssignmentPage(items: historyItems),
+          );
         }),
         readingPlanDaysProvider.overrideWith((ref, planId) async => _days),
       ],
@@ -364,7 +370,7 @@ class _SummaryScreens extends ConsumerWidget {
         ),
         if (active.value case final assignments?)
           ReadingPlanAssignmentCard(
-            assignment: assignments.single,
+            assignment: assignments.value.single,
             onTap: () {},
           ),
         const MineReadingPlanCard(),
