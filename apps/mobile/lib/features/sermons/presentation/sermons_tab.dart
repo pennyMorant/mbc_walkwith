@@ -12,6 +12,7 @@ import '../../../core/providers/shown_content.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
 import '../../../shared/widgets/period_picker_button.dart';
+import '../../../shared/widgets/period_selector_sheet.dart';
 import '../../shell/widgets/shell_app_bar.dart';
 import '../application/player/sermon_player_session_provider.dart';
 import '../application/recent_played_sermon_provider.dart';
@@ -48,7 +49,9 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
   Timer? _searchDebounce;
   bool _showSearch = false;
   String _searchQuery = '';
-  DatePeriod _monthPeriod = DatePeriod.current(DatePeriodMode.month);
+
+  /// The chosen month, or null for the newest sermons.
+  DatePeriod? _month;
   SermonFilterSelection _filters = const SermonFilterSelection();
 
   @override
@@ -58,24 +61,14 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
     super.dispose();
   }
 
-  SermonListRequest get _request {
-    final hasSearchOrFilter = _searchQuery.isNotEmpty || !_filters.isEmpty;
-    return SermonListRequest(
-      query: _searchQuery,
-      speaker: _filters.speaker,
-      series: _filters.series,
-      topic: _filters.topic,
-      from: hasSearchOrFilter ? null : _monthPeriod.queryFrom,
-      to: hasSearchOrFilter ? null : _monthPeriod.queryTo,
-    );
-  }
-
-  DatePeriod get _previousMonthPeriod {
-    return DatePeriod.fromDate(
-      mode: DatePeriodMode.month,
-      date: DateTime(_monthPeriod.start.year, _monthPeriod.start.month - 1, 1),
-    );
-  }
+  SermonListRequest get _request => SermonListRequest.forTab(
+    query: _searchQuery,
+    speaker: _filters.speaker,
+    series: _filters.series,
+    topic: _filters.topic,
+    monthFrom: _month?.queryFrom,
+    monthTo: _month?.queryTo,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -87,8 +80,6 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
         ref.watch(sermonDiscoveryFacetsProvider).isLoading;
     final recentPlayedSermonId = ref.watch(recentPlayedSermonIdProvider);
     final playerSession = ref.read(sermonPlayerSessionProvider);
-    final prevMonth = _previousMonthPeriod;
-    final canJumpPrevMonth = _searchQuery.isEmpty && _filters.isEmpty;
 
     return Scaffold(
       appBar: ShellAppBar(
@@ -111,10 +102,20 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
             ),
           ],
           PeriodPickerButton(
-            period: _monthPeriod,
+            period: _month ?? DatePeriod.current(DatePeriodMode.month),
             onChanged: _changeMonth,
-            labelBuilder: _sermonMonthLabel,
+            labelBuilder: (context, period) => _month == null
+                ? l10n.sermonRecentLabel
+                : _sermonMonthLabel(context, period),
+            leadingOption: _recentOption(l10n),
           ),
+          if (_month != null)
+            IconButton(
+              tooltip: l10n.sermonBackToRecentAction,
+              visualDensity: VisualDensity.compact,
+              onPressed: _showRecent,
+              icon: const Icon(Icons.close_rounded, size: 20),
+            ),
         ],
       ),
       body: Column(
@@ -155,12 +156,10 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
                     onRefresh: () =>
                         ref.read(sermonListActionsProvider).refresh(request),
                     onSermonSelected: _openSermonDetail,
-                    emptyActionLabel: canJumpPrevMonth
-                        ? _sermonMonthLabel(context, prevMonth)
-                        : null,
-                    onEmptyAction: canJumpPrevMonth
-                        ? () => _changeMonth(prevMonth)
-                        : null,
+                    onSeeEarlier: request.isRecent ? _seeEarlier : null,
+                    // Only a month the list is bounded by: a search or
+                    // filter looks across all dates.
+                    onBackToRecent: request.from != null ? _showRecent : null,
                   );
                 },
               ),
@@ -177,8 +176,35 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
 
   void _changeMonth(DatePeriod period) {
     setState(() {
-      _monthPeriod = period;
+      _month = period;
     });
+  }
+
+  void _showRecent() {
+    setState(() {
+      _month = null;
+    });
+  }
+
+  PeriodSheetOption _recentOption(AppLocalizations l10n) {
+    return PeriodSheetOption(
+      label: l10n.sermonRecentSermonsOption,
+      icon: Icons.history_rounded,
+      selected: _month == null,
+      onSelected: _showRecent,
+    );
+  }
+
+  Future<void> _seeEarlier() async {
+    final l10n = AppLocalizations.of(context)!;
+    final selected = await showPeriodSelectorSheet(
+      context,
+      DatePeriod.current(DatePeriodMode.month),
+      leadingOption: _recentOption(l10n),
+    );
+    if (selected != null && mounted) {
+      _changeMonth(selected);
+    }
   }
 
   void _toggleSearch() {

@@ -1039,7 +1039,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sermonEmptyTitle => '暂无讲道内容';
 
   @override
-  String get sermonEmptyBody => '本月暂时没有已发布的讲道。可在上方选择其他月份，或下拉刷新。';
+  String get sermonEmptyBody => '教会发布讲道后会显示在这里。可下拉刷新。';
+
+  @override
+  String get sermonEmptyMonthTitle => '所选月份没有讲道';
+
+  @override
+  String get sermonEmptyMonthBody => '可在上方选择其他月份，或下拉刷新。';
+
+  @override
+  String get sermonRecentLabel => '最近';
+
+  @override
+  String get sermonRecentSermonsOption => '最近讲道';
+
+  @override
+  String get sermonBackToRecentAction => '返回最近讲道';
+
+  @override
+  String get sermonSeeEarlierAction => '查看更早的讲道';
 
   @override
   String get sermonAudioMissing => '暂未上传音频';
@@ -3319,7 +3337,25 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get sermonEmptyTitle => '暂无讲道内容';
 
   @override
-  String get sermonEmptyBody => '本月暂时没有已发布的讲道。可在上方选择其他月份，或下拉刷新。';
+  String get sermonEmptyBody => '教会发布讲道后会显示在这里。可下拉刷新。';
+
+  @override
+  String get sermonEmptyMonthTitle => '所选月份没有讲道';
+
+  @override
+  String get sermonEmptyMonthBody => '可在上方选择其他月份，或下拉刷新。';
+
+  @override
+  String get sermonRecentLabel => '最近';
+
+  @override
+  String get sermonRecentSermonsOption => '最近讲道';
+
+  @override
+  String get sermonBackToRecentAction => '返回最近讲道';
+
+  @override
+  String get sermonSeeEarlierAction => '查看更早的讲道';
 
   @override
   String get sermonAudioMissing => '暂未上传音频';
@@ -5599,7 +5635,25 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get sermonEmptyTitle => '暫無講道內容';
 
   @override
-  String get sermonEmptyBody => '本月暫時沒有已發布的講道。可在上方選擇其他月份，或下拉重新整理。';
+  String get sermonEmptyBody => '教會發布講道後會顯示在這裡。可下拉重新整理。';
+
+  @override
+  String get sermonEmptyMonthTitle => '所選月份沒有講道';
+
+  @override
+  String get sermonEmptyMonthBody => '可在上方選擇其他月份，或下拉重新整理。';
+
+  @override
+  String get sermonRecentLabel => '最近';
+
+  @override
+  String get sermonRecentSermonsOption => '最近講道';
+
+  @override
+  String get sermonBackToRecentAction => '返回最近講道';
+
+  @override
+  String get sermonSeeEarlierAction => '查看更早的講道';
 
   @override
   String get sermonAudioMissing => '暫未上傳音訊';

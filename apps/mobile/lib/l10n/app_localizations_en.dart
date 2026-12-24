@@ -1140,7 +1140,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sermonEmptyBody =>
-      'No sermons were published for this month. Choose another month above or pull down to refresh.';
+      'New sermons appear here once the church publishes them. Pull down to refresh.';
+
+  @override
+  String get sermonEmptyMonthTitle => 'No sermons this month';
+
+  @override
+  String get sermonEmptyMonthBody =>
+      'Choose another month above, or pull down to refresh.';
+
+  @override
+  String get sermonRecentLabel => 'Recent';
+
+  @override
+  String get sermonRecentSermonsOption => 'Recent sermons';
+
+  @override
+  String get sermonBackToRecentAction => 'Back to recent sermons';
+
+  @override
+  String get sermonSeeEarlierAction => 'See earlier sermons';
 
   @override
   String get sermonAudioMissing => 'Audio not uploaded yet';

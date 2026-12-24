@@ -2059,8 +2059,44 @@ abstract class AppLocalizations {
   /// No description provided for @sermonEmptyBody.
   ///
   /// In zh, this message translates to:
-  /// **'本月暂时没有已发布的讲道。可在上方选择其他月份，或下拉刷新。'**
+  /// **'教会发布讲道后会显示在这里。可下拉刷新。'**
   String get sermonEmptyBody;
+
+  /// No description provided for @sermonEmptyMonthTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'所选月份没有讲道'**
+  String get sermonEmptyMonthTitle;
+
+  /// No description provided for @sermonEmptyMonthBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'可在上方选择其他月份，或下拉刷新。'**
+  String get sermonEmptyMonthBody;
+
+  /// No description provided for @sermonRecentLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近'**
+  String get sermonRecentLabel;
+
+  /// No description provided for @sermonRecentSermonsOption.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近讲道'**
+  String get sermonRecentSermonsOption;
+
+  /// No description provided for @sermonBackToRecentAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回最近讲道'**
+  String get sermonBackToRecentAction;
+
+  /// No description provided for @sermonSeeEarlierAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看更早的讲道'**
+  String get sermonSeeEarlierAction;
 
   /// No description provided for @sermonAudioMissing.
   ///

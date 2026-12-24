@@ -1148,7 +1148,26 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sermonEmptyBody =>
-      'No se publicaron sermones para este mes. Elige otro mes arriba o desliza hacia abajo para actualizar.';
+      'Los sermones nuevos aparecen aquí cuando la iglesia los publica. Desliza hacia abajo para actualizar.';
+
+  @override
+  String get sermonEmptyMonthTitle => 'No hay sermones este mes';
+
+  @override
+  String get sermonEmptyMonthBody =>
+      'Elige otro mes arriba o desliza hacia abajo para actualizar.';
+
+  @override
+  String get sermonRecentLabel => 'Recientes';
+
+  @override
+  String get sermonRecentSermonsOption => 'Sermones recientes';
+
+  @override
+  String get sermonBackToRecentAction => 'Volver a los sermones recientes';
+
+  @override
+  String get sermonSeeEarlierAction => 'Ver sermones anteriores';
 
   @override
   String get sermonAudioMissing => 'Audio no subido aún';

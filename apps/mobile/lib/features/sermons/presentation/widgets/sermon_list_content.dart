@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,9 +12,12 @@ import '../../domain/sermon_progress_thresholds.dart';
 import 'sermon_card.dart';
 import 'sermon_empty_view.dart';
 import 'sermon_resume_banner.dart';
+import 'sermon_see_earlier_button.dart';
 
 /// The loaded sermon list: an optional resume banner for the active sermon,
-/// then the sermon cards or the empty state.
+/// then the sermon cards or the empty state. With [onSeeEarlier] (the recent
+/// sermons) an entry under the cards opens the month sheet; with
+/// [onBackToRecent] (a chosen month) the empty state leads back.
 class SermonListContent extends ConsumerWidget {
   const SermonListContent({
     super.key,
@@ -25,8 +27,8 @@ class SermonListContent extends ConsumerWidget {
     required this.onRefresh,
     required this.onSermonSelected,
     this.livePositionListenable,
-    this.emptyActionLabel,
-    this.onEmptyAction,
+    this.onSeeEarlier,
+    this.onBackToRecent,
   });
 
   final List<Sermon> sermons;
@@ -35,8 +37,8 @@ class SermonListContent extends ConsumerWidget {
   final ValueListenable<Duration>? livePositionListenable;
   final Future<void> Function() onRefresh;
   final ValueChanged<Sermon> onSermonSelected;
-  final String? emptyActionLabel;
-  final VoidCallback? onEmptyAction;
+  final VoidCallback? onSeeEarlier;
+  final VoidCallback? onBackToRecent;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -84,17 +86,19 @@ class SermonListContent extends ConsumerWidget {
           if (sermons.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
-              child: SermonEmptyView(
-                actionLabel: emptyActionLabel,
-                onAction: onEmptyAction,
-              ),
+              child: SermonEmptyView(onBackToRecent: onBackToRecent),
             )
-          else
+          else ...[
             SermonCardSliverList(
               sermons: sermons,
               selectedSermonId: selectedSermonId,
               onSermonSelected: onSermonSelected,
             ),
+            if (onSeeEarlier != null)
+              SliverToBoxAdapter(
+                child: SermonSeeEarlierButton(onPressed: onSeeEarlier!),
+              ),
+          ],
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ],
       ),

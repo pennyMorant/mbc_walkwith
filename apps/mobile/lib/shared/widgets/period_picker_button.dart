@@ -13,11 +13,15 @@ class PeriodPickerButton extends StatelessWidget {
     required this.period,
     required this.onChanged,
     this.labelBuilder,
+    this.leadingOption,
   });
 
   final DatePeriod period;
   final ValueChanged<DatePeriod> onChanged;
   final DatePeriodLabelBuilder? labelBuilder;
+
+  /// An extra choice the sheet lists above the periods.
+  final PeriodSheetOption? leadingOption;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +39,11 @@ class PeriodPickerButton extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(999),
           onTap: () async {
-            final selected = await showPeriodSelectorSheet(context, period);
+            final selected = await showPeriodSelectorSheet(
+              context,
+              period,
+              leadingOption: leadingOption,
+            );
             if (selected != null) {
               onChanged(selected);
             }

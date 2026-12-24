@@ -56,7 +56,7 @@ void registerSermonWidgetChecks() {
     expect(filterAction.onTap, isNull);
   });
 
-  testWidgets('sermons empty month remains refreshable and labels period', (
+  testWidgets('an empty sermon list stays refreshable and labels the month', (
     tester,
   ) async {
     final prefs = await _testSharedPreferences();
@@ -86,9 +86,10 @@ void registerSermonWidgetChecks() {
     expect(find.byType(RefreshIndicator), findsOneWidget);
     expect(find.text('Sermons'), findsOneWidget);
     expect(find.byIcon(Icons.graphic_eq_rounded), findsOneWidget);
+    expect(find.text('Recent'), findsOneWidget);
     expect(
       find.text(
-        'No sermons were published for this month. Choose another month above or pull down to refresh.',
+        'New sermons appear here once the church publishes them. Pull down to refresh.',
       ),
       findsOneWidget,
     );
@@ -106,7 +107,8 @@ void registerSermonWidgetChecks() {
 
     expect(find.text(expectedMonth), findsOneWidget);
     expect(find.text('Sermons'), findsOneWidget);
-    expect(find.text('No sermons yet'), findsOneWidget);
+    expect(find.text('No sermons this month'), findsOneWidget);
+    expect(find.byType(RefreshIndicator), findsOneWidget);
   });
 
   testWidgets('sermon empty state supports larger text', (tester) async {

@@ -3,21 +3,22 @@ import 'package:flutter/material.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/md3_expressive.dart';
 
+/// No sermons to list. With [onBackToRecent] the list is a chosen month:
+/// it says so and offers the way back to the recent sermons. Without it,
+/// nothing is published yet (or nothing matches a search), and the message
+/// names no month.
 class SermonEmptyView extends StatelessWidget {
-  const SermonEmptyView({
-    super.key,
-    this.actionLabel,
-    this.onAction,
-  });
+  const SermonEmptyView({super.key, this.onBackToRecent});
 
-  final String? actionLabel;
-  final VoidCallback? onAction;
+  final VoidCallback? onBackToRecent;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final onBackToRecent = this.onBackToRecent;
+    final forMonth = onBackToRecent != null;
 
     return Center(
       child: Padding(
@@ -37,7 +38,7 @@ class SermonEmptyView extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                l10n.sermonEmptyTitle,
+                forMonth ? l10n.sermonEmptyMonthTitle : l10n.sermonEmptyTitle,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
@@ -45,19 +46,19 @@ class SermonEmptyView extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                l10n.sermonEmptyBody,
+                forMonth ? l10n.sermonEmptyMonthBody : l10n.sermonEmptyBody,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                   height: 1.45,
                 ),
               ),
-              if (actionLabel != null && onAction != null) ...[
+              if (forMonth) ...[
                 const SizedBox(height: 18),
                 FilledButton.tonalIcon(
-                  onPressed: onAction,
+                  onPressed: onBackToRecent,
                   icon: const Icon(Icons.history_rounded, size: 18),
-                  label: Text(actionLabel!),
+                  label: Text(l10n.sermonBackToRecentAction),
                 ),
               ],
             ],

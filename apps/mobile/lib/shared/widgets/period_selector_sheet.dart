@@ -4,14 +4,24 @@ import 'package:intl/intl.dart';
 import '../../l10n/app_localizations.dart';
 import '../utils/date_period.dart';
 import 'app_bottom_sheet_scaffold.dart';
+import 'period_sheet_option.dart';
 
+export 'period_sheet_option.dart';
+
+/// Opens the period sheet on [initialPeriod] and returns the period the
+/// member picks, or null when the sheet is dismissed or [leadingOption] is
+/// picked (which calls its own `onSelected`).
 Future<DatePeriod?> showPeriodSelectorSheet(
   BuildContext context,
-  DatePeriod initialPeriod,
-) {
+  DatePeriod initialPeriod, {
+  PeriodSheetOption? leadingOption,
+}) {
   return showAppBottomSheet<DatePeriod>(
     context: context,
-    builder: (context) => _PeriodSelectorSheet(initialPeriod: initialPeriod),
+    builder: (context) => _PeriodSelectorSheet(
+      initialPeriod: initialPeriod,
+      leadingOption: leadingOption,
+    ),
   );
 }
 
@@ -38,9 +48,13 @@ String periodLabel(
 }
 
 class _PeriodSelectorSheet extends StatefulWidget {
-  const _PeriodSelectorSheet({required this.initialPeriod});
+  const _PeriodSelectorSheet({
+    required this.initialPeriod,
+    required this.leadingOption,
+  });
 
   final DatePeriod initialPeriod;
+  final PeriodSheetOption? leadingOption;
 
   @override
   State<_PeriodSelectorSheet> createState() => _PeriodSelectorSheetState();
@@ -51,21 +65,36 @@ class _PeriodSelectorSheetState extends State<_PeriodSelectorSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final option = widget.leadingOption;
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-          child: _period.mode == DatePeriodMode.month
-              ? _MonthPickerGrid(
-                  selectedPeriod: _period,
-                  onYearChanged: (period) => setState(() => _period = period),
-                  onSelected: _selectPeriod,
-                )
-              : _WeekCalendarPicker(
-                  selectedPeriod: _period,
-                  onSelected: _selectPeriod,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (option != null) ...[
+                PeriodSheetOptionButton(
+                  option: option,
+                  onPressed: () => _selectOption(option),
                 ),
+                const SizedBox(height: 16),
+              ],
+              _period.mode == DatePeriodMode.month
+                  ? _MonthPickerGrid(
+                      selectedPeriod: _period,
+                      showsSelection: !(option?.selected ?? false),
+                      onYearChanged: (period) =>
+                          setState(() => _period = period),
+                      onSelected: _selectPeriod,
+                    )
+                  : _WeekCalendarPicker(
+                      selectedPeriod: _period,
+                      onSelected: _selectPeriod,
+                    ),
+            ],
+          ),
         ),
       ),
     );
@@ -74,16 +103,23 @@ class _PeriodSelectorSheetState extends State<_PeriodSelectorSheet> {
   void _selectPeriod(DatePeriod period) {
     Navigator.pop(context, period);
   }
+
+  void _selectOption(PeriodSheetOption option) {
+    Navigator.pop(context);
+    option.onSelected();
+  }
 }
 
 class _MonthPickerGrid extends StatelessWidget {
   const _MonthPickerGrid({
     required this.selectedPeriod,
+    required this.showsSelection,
     required this.onYearChanged,
     required this.onSelected,
   });
 
   final DatePeriod selectedPeriod;
+  final bool showsSelection;
   final ValueChanged<DatePeriod> onYearChanged;
   final ValueChanged<DatePeriod> onSelected;
 
@@ -134,7 +170,8 @@ class _MonthPickerGrid extends StatelessWidget {
               mode: DatePeriodMode.month,
               date: DateTime(selectedPeriod.start.year, month),
             );
-            final selected = month == selectedPeriod.start.month;
+            final selected =
+                showsSelection && month == selectedPeriod.start.month;
             return FilledButton.tonal(
               style: FilledButton.styleFrom(
                 backgroundColor: selected

@@ -11,6 +11,36 @@ class SermonListRequest {
     this.to,
   });
 
+  /// The sermons tab's list. A search or filter looks across all dates. Without
+  /// one, a chosen month ([monthFrom] to [monthTo]) lists that month's
+  /// sermons; with no month the tab lists the [recentLimit] newest sermons,
+  /// which the backend returns first (it orders by sermon date).
+  factory SermonListRequest.forTab({
+    String query = '',
+    String? speaker,
+    String? series,
+    String? topic,
+    DateTime? monthFrom,
+    DateTime? monthTo,
+  }) {
+    final searchOrFilter = SermonListRequest(
+      query: query,
+      speaker: speaker,
+      series: series,
+      topic: topic,
+    );
+    if (searchOrFilter.hasActiveSearchOrFilter) {
+      return searchOrFilter;
+    }
+    if (monthFrom == null || monthTo == null) {
+      return searchOrFilter.copyWith(limit: recentLimit);
+    }
+    return searchOrFilter.copyWith(from: monthFrom, to: monthTo);
+  }
+
+  /// How many sermons the tab lists before a month is chosen.
+  static const recentLimit = 4;
+
   final int limit;
   final int offset;
   final String? cursor;
@@ -33,6 +63,15 @@ class SermonListRequest {
       _hasValue(speaker) || _hasValue(series) || _hasValue(topic);
 
   bool get hasActiveSearchOrFilter => _hasValue(query) || hasDiscoveryFilters;
+
+  /// The tab's newest sermons, before any month, search or filter is chosen.
+  bool get isRecent =>
+      limit == recentLimit &&
+      offset == 0 &&
+      !_hasValue(cursor) &&
+      !hasActiveSearchOrFilter &&
+      from == null &&
+      to == null;
 
   bool get canRefreshCache =>
       offset == 0 && !_hasValue(cursor) && !hasActiveSearchOrFilter;

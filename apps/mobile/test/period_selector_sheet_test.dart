@@ -54,4 +54,65 @@ void main() {
 
     expect(selectedPeriod?.start, DateTime(2027, 7));
   });
+
+  testWidgets('a leading option closes the sheet and unmarks the months', (
+    tester,
+  ) async {
+    var optionPicks = 0;
+    DatePeriod? selectedPeriod;
+    var closed = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: AppTheme.build(null, Brightness.light),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => FilledButton(
+              onPressed: () async {
+                selectedPeriod = await showPeriodSelectorSheet(
+                  context,
+                  DatePeriod.fromDate(
+                    mode: DatePeriodMode.month,
+                    date: DateTime(2026, 6, 1),
+                  ),
+                  leadingOption: PeriodSheetOption(
+                    label: 'Recent sermons',
+                    icon: Icons.history_rounded,
+                    selected: true,
+                    onSelected: () => optionPicks += 1,
+                  ),
+                );
+                closed = true;
+              },
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    // While the option is chosen, June is not shown as the chosen month.
+    final june = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Jun'),
+    );
+    final colorScheme = AppTheme.build(null, Brightness.light).colorScheme;
+    expect(
+      june.style?.backgroundColor?.resolve(const <WidgetState>{}),
+      isNot(colorScheme.primary),
+    );
+
+    await tester.tap(find.text('Recent sermons'));
+    await tester.pumpAndSettle();
+
+    expect(optionPicks, 1);
+    expect(closed, isTrue);
+    expect(selectedPeriod, isNull);
+    expect(find.text('Jun'), findsNothing);
+  });
 }
