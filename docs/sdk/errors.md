@@ -109,7 +109,12 @@ Rules:
   field names, never the details' messages or values.
 - A failed pull to refresh goes through `reportUnlessExpected` as well
   (`AppRefreshIndicator`): a provider failure the observer below already
-  reported is the same error object and is not reported again.
+  reported is the same error object and is not reported again. A screen
+  without content shows its error view; a screen that keeps its content
+  (`shown`, `memberStateFor`) also tells the member in a SnackBar that it
+  shows what was loaded before, once per pull. Refreshes the App starts
+  itself (a new App language, another account, provider retries) show no
+  SnackBar.
 - A provider that fails to load is reported by `ProviderFailureReporter`
   (`provider_failure_reporting.dart`, installed on the App's `ProviderScope`)
   under the same rules; screens show its error with a retry and do not report
