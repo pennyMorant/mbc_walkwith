@@ -27,7 +27,7 @@
 
 Life 可翻译 `title`、`body`、`meta`、`ctaLabel`；讲道可翻译 `title`、`summary`、`transcriptText`；讲道讨论包可翻译 `title`、`summary`。讲员、经文引用、日期、URL、名额、金额、身份 ID、坐标、状态和 CTA 目标都是结构化事实，绝不交给 AI 改写。
 
-发布通知按设备当前 locale 分组。推送任务保存每个语言组的标题、正文和目标设备快照，重试不重新翻译；成员通知中心使用该成员最近活跃设备的语言，并在没有设备时回退到源语言。内容源缺少当前 revision 的译文时，推送与通知中心原样使用源内容，不会混合改写结构化字段。
+发布通知按设备注册时上报的 App 内容语言分组（App 当前显示的语言：`en`、`es`、`zh-Hans` 或 `zh-Hant`，不是系统原始 locale）。推送任务保存每个语言组的标题、正文和目标设备快照，重试不重新翻译；成员通知中心使用该成员最近活跃的已注册设备的语言，没有已注册设备时使用该成员的 `appLocale`（`notification.service.ts` 的 `sendNotificationIntent`）。内容源缺少当前 revision 的译文时，推送与通知中心原样使用源内容，不会混合改写结构化字段。
 
 ## API
 

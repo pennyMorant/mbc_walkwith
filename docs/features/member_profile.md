@@ -85,7 +85,7 @@ SQL 错误。
 
 登录链：会友输入邮箱和密码 -> App repository 调用 `POST /v1/member/auth/login` -> 后端验证 password hash 和会员状态 -> App 保存 session -> 设备 token 同步。
 
-资料链：会友登录 -> 后端返回 profile -> App Mine 展示资料、身份 chips 和入口 -> 会友更新允许字段（App 只发送会友改过的字段；表单没有未保存修改时随最新 canonical profile 刷新；文字字段按 `memberSelfUpdateRequestSchema` 的长度上限计数，超长时不发送并提示本地化文案）-> 后端保存 canonical profile -> 审计记录变更 -> App 刷新 session profile（设备 secure storage 写入失败时保存仍算成功，只报告一次，下次启动的 session 校验写回）。资料页按会友所在小组显示小组名称，不显示 `fellowshipGroupId`。
+资料链：会友登录 -> 后端返回 profile -> App Mine 展示资料、身份 chips 和入口 -> 会友更新允许字段（App 只发送会友改过的字段；表单没有未保存修改时随最新 canonical profile 刷新；发送前 `checkMemberProfileChanges` 拒绝空白姓名、1900–2100 以外的年份和不是真实日期的 `YYYY-MM-DD` 加入日期，文字字段按 `memberSelfUpdateRequestSchema` 的长度上限计数，不合规时不发送并提示对应的本地化文案；后端仍返回 `validation_failed` 时上报为 `RequestSchemaRejection`（只含字段名和 request id，不含会友填写的内容），页面显示 `formRequestInvalidError`）-> 后端保存 canonical profile -> 审计记录变更 -> App 刷新 session profile（设备 secure storage 写入失败时保存仍算成功，只报告一次，下次启动的 session 校验写回）。资料页按会友所在小组显示小组名称，不显示 `fellowshipGroupId`。
 
 后台读取链：管理员读取最小会员列表 -> 选择一名会员 -> 单条详情接口重新校验 `users:read` -> 返回完整资料 -> 两次读取分别写入不含原始个人资料的审计记录。
 
