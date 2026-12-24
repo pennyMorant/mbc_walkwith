@@ -11,7 +11,6 @@ import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/providers/shown_content.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
-import '../../../shared/widgets/filled_text_field.dart';
 import '../../../shared/widgets/period_picker_button.dart';
 import '../../shell/widgets/shell_app_bar.dart';
 import '../application/player/sermon_player_session_provider.dart';
@@ -24,6 +23,7 @@ import 'sermon_filter_sheet.dart';
 import 'widgets/sermon_error_view.dart';
 import 'widgets/sermon_list_content.dart';
 import 'widgets/sermon_loading_view.dart';
+import 'widgets/sermon_search_field.dart';
 
 // Discovery remains implemented but is intentionally not exposed in the App yet.
 const _showSermonDiscoveryControls = bool.fromEnvironment(
@@ -120,7 +120,7 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
       body: Column(
         children: [
           if (widget.showDiscoveryControls && _showSearch)
-            _SermonSearchField(
+            SermonSearchField(
               controller: _searchController,
               label: l10n.searchSermonsTooltip,
               onChanged: _scheduleSearch,
@@ -259,44 +259,4 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
 String _sermonMonthLabel(BuildContext context, DatePeriod period) {
   final locale = Localizations.localeOf(context).toLanguageTag();
   return DateFormat.MMM(locale).format(period.start);
-}
-
-class _SermonSearchField extends StatelessWidget {
-  const _SermonSearchField({
-    required this.controller,
-    required this.label,
-    required this.onChanged,
-    required this.onSubmitted,
-    required this.onClear,
-  });
-
-  final TextEditingController controller;
-  final String label;
-  final ValueChanged<String> onChanged;
-  final ValueChanged<String> onSubmitted;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-      child: TextField(
-        controller: controller,
-        autofocus: true,
-        textInputAction: TextInputAction.search,
-        decoration: appFilledInputDecoration(
-          context,
-          hintText: label,
-          prefixIcon: const Icon(Icons.search),
-          suffixIcon: IconButton(
-            tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
-            onPressed: onClear,
-            icon: const Icon(Icons.close),
-          ),
-        ),
-        onChanged: onChanged,
-        onSubmitted: onSubmitted,
-      ),
-    );
-  }
 }
