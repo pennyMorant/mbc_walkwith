@@ -6,7 +6,7 @@ import type {
   ReadingPlanUpdateRequest
 } from "@mbc/api-contracts";
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import {
@@ -73,6 +73,14 @@ export function useReadingPlansPage() {
   const assignmentErrorMessage = ref("");
   const planForm = reactive(createReadingPlanForm());
   const assignmentForm = reactive(createReadingPlanAssignmentForm());
+  // A member is picked by name and an App installation is typed; one is
+  // never kept as the other.
+  watch(
+    () => assignmentForm.userType,
+    () => {
+      assignmentForm.userId = "";
+    }
+  );
   const queries = useReadingPlanQueries(selectedPlan);
   const {
     clearTextAfterSave,
@@ -334,6 +342,7 @@ export function useReadingPlansPage() {
       optionItems(readingPlanUserTypeOptions)
     ),
     canCreateAssignment,
+    canPickMember: computed(() => authStore.can("users:read")),
     canManage,
     canSavePlan,
     canUpsertDay,

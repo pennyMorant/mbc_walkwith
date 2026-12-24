@@ -27,6 +27,7 @@ import {
 } from "@/core/api/discipleship";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { useAdminAccountNameOptions } from "@/core/query/use_admin_name_options";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
 
 import {
@@ -95,6 +96,12 @@ export function useDiscipleshipPageController() {
   const queries = useDiscipleshipQueries(selectedJourney);
 
   const canManage = computed(() => authStore.can("discipleship:manage"));
+  const canPickMember = computed(() => authStore.can("users:read"));
+  const canPickNewcomer = computed(() => authStore.can("newcomers:read"));
+  const { options: adminAccountOptions } = useAdminAccountNameOptions(canPickMember);
+  const assigneeOptions = computed(() =>
+    canPickMember.value ? adminAccountOptions.value : null
+  );
   const savingJourney = computed(() => saveJourneyMutation.isPending.value);
   const savingStage = computed(() => createStageMutation.isPending.value);
   const savingTask = computed(() => createTaskMutation.isPending.value);
@@ -403,6 +410,9 @@ export function useDiscipleshipPageController() {
     canAddTask,
     canCreateAssignment,
     canManage,
+    canPickMember,
+    canPickNewcomer,
+    assigneeOptions,
     canSaveJourney,
     filters: queries.filters,
     hasSelectedJourney,

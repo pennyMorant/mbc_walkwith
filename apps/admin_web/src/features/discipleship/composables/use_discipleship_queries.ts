@@ -40,8 +40,7 @@ export function useDiscipleshipQueries(
     form: assignmentFilters,
     defaults: createDiscipleshipAssignmentFilterForm,
     snapshot: snapshotDiscipleshipAssignmentFilters,
-    same: sameDiscipleshipAssignmentFilters,
-    textKeys: ["userId"]
+    same: sameDiscipleshipAssignmentFilters
   });
   const appliedAssignmentFilters = assignmentFilterState.applied;
 

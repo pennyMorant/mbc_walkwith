@@ -26,6 +26,7 @@ const {
   assignmentStatusItems,
   assignmentUserTypeItems,
   canCreateAssignment,
+  canPickMember,
   canManage,
   canSavePlan,
   canUpsertDay,
@@ -169,6 +170,7 @@ const {
               :error-message="assignmentsErrorMessage"
               :refresh-error-message="assignmentsRefreshErrorMessage"
               :can-create-assignment="canCreateAssignment"
+              :can-pick-member="canPickMember"
               :can-manage="canManage"
               :has-selected-plan="Boolean(selectedPlan)"
               :loading="assignmentsQuery.isFetching.value"

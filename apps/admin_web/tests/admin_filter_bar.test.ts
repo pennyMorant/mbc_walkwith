@@ -284,8 +284,14 @@ describe("filter bar copy", () => {
     const english = Object.keys(filterMessages.en).sort();
     expect(english).toEqual([
       "filters.allGroups",
+      "filters.allMembers",
       "filters.clear",
+      "filters.currentMember",
+      "filters.currentNewcomer",
+      "filters.memberNeedsAccess",
+      "filters.newcomerNeedsAccess",
       "filters.noMatches",
+      "filters.personSearch",
       "filters.shown",
       "filters.shownMore",
       "filters.toggle"

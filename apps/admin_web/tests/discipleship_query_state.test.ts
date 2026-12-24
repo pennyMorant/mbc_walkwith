@@ -77,7 +77,8 @@ describe("discipleship query states", () => {
   test("applies filters through the shared filter state as they change", () => {
     expect(queries).toContain("snapshot: snapshotDiscipleshipJourneyFilters");
     expect(queries).toContain("snapshot: snapshotDiscipleshipAssignmentFilters");
-    expect(queries).toContain('textKeys: ["userId"]');
+    // The member filter is a picker, so it applies as soon as one is chosen.
+    expect(queries).not.toContain("textKeys");
     expect(page).toContain(':filter-state="journeyFilterState"');
     expect(page).toContain(':filter-state="assignmentFilterState"');
     expect(filters).not.toContain("@update:model-value");

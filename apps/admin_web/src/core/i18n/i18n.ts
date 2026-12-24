@@ -10,9 +10,10 @@ import { dashboardMessages } from "./dashboard_messages";
 import { groupMessages } from "./group_messages";
 import { lifeMessages } from "./life_messages";
 import { mediaMessages } from "./media_messages";
+import { growthMessages } from "./growth_messages";
+import { jobMessages } from "./job_messages";
 import { memberMessages } from "./member_messages";
 import { sermonMessages } from "./sermon_messages";
-import { jobMessages } from "./job_messages";
 import { notificationMessages } from "./notification_messages";
 import { resourceMessages } from "./resource_messages";
 import { settingsMessages } from "./settings_messages";
@@ -4001,6 +4002,7 @@ for (const locale of Object.keys(commonLabelMessages) as AppLocale[]) {
     commonLabelMessages[locale],
     memberMessages[locale],
     groupMessages[locale],
+    growthMessages[locale],
     careMessages[locale],
     notificationMessages[locale],
     jobMessages[locale],

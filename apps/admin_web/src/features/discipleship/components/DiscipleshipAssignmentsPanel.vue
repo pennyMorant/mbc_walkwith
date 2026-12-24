@@ -10,7 +10,9 @@ import type {
 import { computed, ref, watch } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
+import type { AdminNameOption } from "@/core/query/use_admin_name_options";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminMemberPicker from "@/core/ui/AdminMemberPicker.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import DiscipleshipAssignmentResults from "./DiscipleshipAssignmentResults.vue";
 import DiscipleshipProgressDrawer from "./DiscipleshipProgressDrawer.vue";
@@ -30,6 +32,12 @@ const props = defineProps<{
   assignmentStatusItems: unknown[];
   canCreateAssignment: boolean;
   canManage: boolean;
+  /** `users:read`: members are picked by name; without it they cannot be picked. */
+  canPickMember: boolean;
+  /** `newcomers:read`: newcomers are picked by name. */
+  canPickNewcomer: boolean;
+  /** Admin accounts to assign; null when they cannot be read. */
+  assigneeOptions: AdminNameOption[] | null;
   commandErrorMessage: string;
   errorMessage: string;
   hasSelectedJourney: boolean;
@@ -72,6 +80,20 @@ watch(selectedAssignment, (assignment) => {
   if (!assignment) progressDrawer.value = false;
 });
 
+// The form holds nullable ids; the pickers hold "" for none.
+const newcomerId = computed({
+  get: () => props.assignmentForm.sourceId ?? "",
+  set: (value: string) => {
+    props.assignmentForm.sourceId = value || null;
+  }
+});
+const assigneeAccountId = computed({
+  get: () => props.assignmentForm.assigneeAdminUserId ?? null,
+  set: (value: string | null) => {
+    props.assignmentForm.assigneeAdminUserId = value || null;
+  }
+});
+
 function openProgress(assignment: DiscipleshipAssignment) {
   selectedAssignmentId.value = assignment.id;
   progressDrawer.value = true;
@@ -99,13 +121,13 @@ function openProgress(assignment: DiscipleshipAssignment) {
         hide-details
         variant="outlined"
       />
-      <v-text-field
+      <AdminMemberPicker
         v-model="assignmentFilters.userId"
         class="admin-filter-control"
-        :label="t('User ID')"
-        density="compact"
+        :enabled="canPickMember"
+        :label="t('discipleship.memberFilter')"
+        :all-title="t('filters.allMembers')"
         hide-details
-        variant="outlined"
       />
     </AdminFilterBar>
 
@@ -157,22 +179,29 @@ function openProgress(assignment: DiscipleshipAssignment) {
           variant="outlined"
         />
       </v-col>
-      <v-col cols="12" md="4">
-        <v-text-field
-          v-model="assignmentForm.userId"
+      <v-col v-if="assignmentForm.sourceType === 'newcomer'" cols="12" md="4">
+        <AdminMemberPicker
+          v-model="newcomerId"
+          source="newcomers"
+          :enabled="canPickNewcomer"
           :disabled="!canManage || !hasSelectedJourney || saving"
-          :label="t('User ID')"
-          density="compact"
-          variant="outlined"
+          :label="t('discipleship.assignNewcomer')"
+          explain-when-hidden
         />
       </v-col>
-      <v-col cols="12" md="5">
-        <v-text-field
-          v-model="assignmentForm.sourceId"
+      <v-col cols="12" :md="assignmentForm.sourceType === 'newcomer' ? 5 : 9">
+        <AdminMemberPicker
+          v-model="assignmentForm.userId"
+          :enabled="canPickMember"
           :disabled="!canManage || !hasSelectedJourney || saving"
-          :label="t('Source ID')"
-          density="compact"
-          variant="outlined"
+          :label="
+            t(
+              assignmentForm.sourceType === 'newcomer'
+                ? 'discipleship.newcomerAccount'
+                : 'discipleship.assignMember'
+            )
+          "
+          explain-when-hidden
         />
       </v-col>
       <v-col cols="12" md="4">
@@ -184,11 +213,14 @@ function openProgress(assignment: DiscipleshipAssignment) {
           variant="outlined"
         />
       </v-col>
-      <v-col cols="12" md="5">
-        <v-text-field
-          v-model="assignmentForm.assigneeAdminUserId"
+      <v-col v-if="assigneeOptions" cols="12" md="5">
+        <v-autocomplete
+          v-model="assigneeAccountId"
           :disabled="!canManage || !hasSelectedJourney || saving"
-          :label="t('Assignee admin user ID')"
+          :items="assigneeOptions"
+          :label="t('discipleship.assigneeAccount')"
+          :no-data-text="t('filters.noMatches')"
+          clearable
           density="compact"
           variant="outlined"
         />

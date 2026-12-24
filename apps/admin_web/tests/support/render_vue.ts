@@ -1,7 +1,7 @@
 import "./browser_globals";
 
 import { plugin } from "bun";
-import { createSSRApp, h, type Component, type VNodeChild } from "vue";
+import { createSSRApp, h, type Component, type Plugin, type VNodeChild } from "vue";
 import * as sfc from "vue/compiler-sfc";
 import { renderToString } from "vue/server-renderer";
 import { createVuetify } from "vuetify";
@@ -45,11 +45,14 @@ export async function renderComponent(
     props?: Record<string, unknown>;
     slots?: Record<string, () => VNodeChild>;
     width?: number;
+    /** Plugins the component needs, such as Vue Query for a picker. */
+    plugins?: Plugin[];
   } = {}
 ) {
   const app = createSSRApp({
     render: () => h(component, options.props ?? {}, options.slots ?? {})
   });
   app.use(createVuetify({ components, ssr: { clientWidth: options.width ?? 1280 } }));
+  for (const plugin of options.plugins ?? []) app.use(plugin);
   return renderToString(app);
 }

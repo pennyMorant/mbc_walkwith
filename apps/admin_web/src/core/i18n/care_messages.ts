@@ -9,6 +9,7 @@ import type { AppLocale } from "./i18n";
  */
 export const careMessages: Record<AppLocale, Record<string, string>> = {
   en: {
+    "newcomers.linkedMember": "Linked member",
     "prayer.groupNeedsAccess": "Choosing the group needs access to groups. Ask an administrator, or pick another visibility.",
     "prayerLabel.status.pending": "Awaiting review",
     "prayerLabel.status.approved": "Approved",
@@ -46,6 +47,7 @@ export const careMessages: Record<AppLocale, Record<string, string>> = {
     "newcomerLabel.source.app": "App"
   },
   es: {
+    "newcomers.linkedMember": "Miembro vinculado",
     "prayer.groupNeedsAccess": "Para elegir el grupo se necesita acceso a los grupos. Pide ayuda a un administrador o elige otra visibilidad.",
     "prayerLabel.status.pending": "Pendiente de revisión",
     "prayerLabel.status.approved": "Aprobada",
@@ -83,6 +85,7 @@ export const careMessages: Record<AppLocale, Record<string, string>> = {
     "newcomerLabel.source.app": "Aplicación"
   },
   "zh-Hans": {
+    "newcomers.linkedMember": "关联会友",
     "prayer.groupNeedsAccess": "选择小组需要小组查看权限。请联系管理员，或选择其他可见范围。",
     "prayerLabel.status.pending": "待审核",
     "prayerLabel.status.approved": "已通过",
@@ -120,6 +123,7 @@ export const careMessages: Record<AppLocale, Record<string, string>> = {
     "newcomerLabel.source.app": "App"
   },
   "zh-Hant": {
+    "newcomers.linkedMember": "關聯會友",
     "prayer.groupNeedsAccess": "選擇小組需要小組檢視權限。請聯絡管理員，或選擇其他可見範圍。",
     "prayerLabel.status.pending": "待審核",
     "prayerLabel.status.approved": "已通過",

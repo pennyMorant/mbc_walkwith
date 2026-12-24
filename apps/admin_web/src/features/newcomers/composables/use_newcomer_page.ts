@@ -159,6 +159,8 @@ export function useNewcomerPage() {
 
   const followUps = computed(() => followUpsQuery.data.value ?? []);
   const canManage = computed(() => authStore.can("newcomers:manage"));
+  // The linked member is picked by name, which needs the members list.
+  const canPickMember = computed(() => authStore.can("users:read"));
   const drawer = computed({
     get: () => Boolean(selectedNewcomer.value),
     set: (value: boolean) => {
@@ -267,6 +269,7 @@ export function useNewcomerPage() {
     addFollowUp,
     canCreateFollowUp,
     canManage,
+    canPickMember,
     canSave,
     drawer,
     filterState,

@@ -2,12 +2,19 @@ import type { AppLocale } from "./i18n";
 
 /**
  * Copy for the shared list filter bar (`core/ui/AdminFilterBar.vue`), the
- * shared filter pickers and the shown-rows count (`core/ui/AdminShownCount.vue`).
+ * shared name pickers (groups, sermons, members: `core/ui/AdminMemberPicker.vue`)
+ * and the shown-rows count (`core/ui/AdminShownCount.vue`).
  * Merged into the admin messages by `i18n.ts`; kept
  * apart so tests can check every locale without the browser-only i18n state.
  */
 export const filterMessages: Record<AppLocale, Record<string, string>> = {
   en: {
+    "filters.allMembers": "All members",
+    "filters.personSearch": "Type a name or email",
+    "filters.currentNewcomer": "Current newcomer",
+    "filters.newcomerNeedsAccess": "Choosing a newcomer needs access to newcomers. Ask an administrator.",
+    "filters.currentMember": "Current member",
+    "filters.memberNeedsAccess": "Choosing a member needs access to members. Ask an administrator.",
     "filters.toggle": "Filters",
     "filters.clear": "Clear filters",
     "filters.allGroups": "All groups",
@@ -16,6 +23,12 @@ export const filterMessages: Record<AppLocale, Record<string, string>> = {
     "filters.shownMore": "{count} shown · more below"
   },
   es: {
+    "filters.allMembers": "Todos los miembros",
+    "filters.personSearch": "Escribe un nombre o correo",
+    "filters.currentNewcomer": "Visitante actual",
+    "filters.newcomerNeedsAccess": "Para elegir un visitante se necesita acceso a los visitantes. Pide ayuda a un administrador.",
+    "filters.currentMember": "Miembro actual",
+    "filters.memberNeedsAccess": "Para elegir un miembro se necesita acceso a los miembros. Pide ayuda a un administrador.",
     "filters.toggle": "Filtros",
     "filters.clear": "Borrar filtros",
     "filters.allGroups": "Todos los grupos",
@@ -24,6 +37,12 @@ export const filterMessages: Record<AppLocale, Record<string, string>> = {
     "filters.shownMore": "Mostrando {count} · hay más abajo"
   },
   "zh-Hans": {
+    "filters.allMembers": "全部会友",
+    "filters.personSearch": "输入姓名或邮箱",
+    "filters.currentNewcomer": "当前新朋友",
+    "filters.newcomerNeedsAccess": "选择新朋友需要新朋友查看权限，请联系管理员。",
+    "filters.currentMember": "当前会友",
+    "filters.memberNeedsAccess": "选择会友需要会友查看权限，请联系管理员。",
     "filters.toggle": "筛选",
     "filters.clear": "清除筛选",
     "filters.allGroups": "全部小组",
@@ -32,6 +51,12 @@ export const filterMessages: Record<AppLocale, Record<string, string>> = {
     "filters.shownMore": "显示 {count} 条 · 下方可加载更多"
   },
   "zh-Hant": {
+    "filters.allMembers": "全部會友",
+    "filters.personSearch": "輸入姓名或電子郵件",
+    "filters.currentNewcomer": "目前新朋友",
+    "filters.newcomerNeedsAccess": "選擇新朋友需要新朋友檢視權限，請聯絡管理員。",
+    "filters.currentMember": "目前會友",
+    "filters.memberNeedsAccess": "選擇會友需要會友檢視權限，請聯絡管理員。",
     "filters.toggle": "篩選",
     "filters.clear": "清除篩選",
     "filters.allGroups": "全部小組",

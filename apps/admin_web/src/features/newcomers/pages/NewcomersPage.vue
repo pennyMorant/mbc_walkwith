@@ -6,6 +6,7 @@ import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import AdminCopyButton from "@/core/ui/AdminCopyButton.vue";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
+import AdminMemberPicker from "@/core/ui/AdminMemberPicker.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
@@ -29,6 +30,7 @@ const {
   addFollowUp,
   canCreateFollowUp,
   canManage,
+  canPickMember,
   canSave,
   drawer,
   filterState,
@@ -211,12 +213,13 @@ function handleDrawerUpdate(open: boolean) {
               />
             </v-col>
             <v-col cols="12" md="6">
-              <v-text-field
+              <AdminMemberPicker
                 v-model="form.linkedMemberUserId"
-                :label="t('Linked member user ID')"
+                :enabled="canPickMember"
+                :label="t('newcomers.linkedMember')"
                 :disabled="!canManage"
                 density="comfortable"
-                variant="outlined"
+                explain-when-hidden
               />
             </v-col>
           </v-row>

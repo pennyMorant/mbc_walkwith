@@ -1,8 +1,20 @@
 import { useQuery } from "@tanstack/vue-query";
-import { computed, type MaybeRefOrGetter, toValue } from "vue";
+import {
+  computed,
+  getCurrentScope,
+  onScopeDispose,
+  ref,
+  toValue,
+  watch,
+  type MaybeRefOrGetter
+} from "vue";
 
+import { listAdminUsers } from "@/core/api/admin_users";
 import { listGroups } from "@/core/api/groups";
+import { getMember, listMembers } from "@/core/api/members";
+import { getNewcomer, listNewcomers } from "@/core/api/newcomers";
 import { listAdminSermons } from "@/core/api/sermons";
+import { adminFilterSearchDelayMs } from "@/core/ui/use_admin_filters";
 
 export type AdminNameOption = { title: string; value: string };
 
@@ -40,6 +52,125 @@ export function useSermonNameOptions(enabled: MaybeRefOrGetter<boolean>) {
       title: sermon.title,
       value: sermon.id
     }))
+  );
+  return { options, query };
+}
+
+/** How many people a picker lists for one search. */
+export const personPickerLimit = 20;
+
+/** Whose names a person picker searches. */
+export type PersonPickerSource = "members" | "newcomers";
+
+type PersonRecord = { id: string; displayName: string; email: string | null };
+
+const personSources: Record<
+  PersonPickerSource,
+  {
+    search: (query: string) => Promise<PersonRecord[]>;
+    byId: (id: string) => Promise<PersonRecord>;
+  }
+> = {
+  members: {
+    search: (query) => listMembers({ query, limit: personPickerLimit }),
+    byId: getMember
+  },
+  newcomers: {
+    search: (query) => listNewcomers({ query, limit: personPickerLimit }),
+    byId: getNewcomer
+  }
+};
+
+/**
+ * People by name for pickers that store a member or newcomer id (a filter
+ * or a field), searched by name or email through that list API once typing
+ * pauses. The picker shows "Name · email"; the page still sends the id.
+ * `enabled` is false when the account cannot read those people
+ * (`users:read` for members, `newcomers:read` for newcomers), so no request
+ * is made and the picker is not offered.
+ */
+export function usePersonNameOptions(
+  source: PersonPickerSource,
+  enabled: MaybeRefOrGetter<boolean>,
+  search: MaybeRefOrGetter<string>,
+  delayMs = adminFilterSearchDelayMs
+) {
+  const appliedSearch = ref(toValue(search).trim());
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  watch(
+    () => toValue(search).trim(),
+    (next) => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        appliedSearch.value = next;
+      }, delayMs);
+    }
+  );
+  if (getCurrentScope()) {
+    onScopeDispose(() => {
+      if (timer) clearTimeout(timer);
+    });
+  }
+  const query = useQuery({
+    queryKey: ["admin-name-options", source, appliedSearch],
+    queryFn: () => personSources[source].search(appliedSearch.value),
+    enabled: computed(() => toValue(enabled)),
+    staleTime: 60_000
+  });
+  const options = computed<AdminNameOption[]>(() =>
+    (query.data.value ?? []).map(personOption)
+  );
+  return { options, query, appliedSearch };
+}
+
+/**
+ * The name of one member or newcomer the page already holds by id (a saved
+ * link or assignment), so a picker opened on it shows a name, not the id.
+ */
+export function usePersonName(
+  source: PersonPickerSource,
+  enabled: MaybeRefOrGetter<boolean>,
+  id: MaybeRefOrGetter<string>
+) {
+  const query = useQuery({
+    queryKey: computed(() => ["admin-name-options", source, "by-id", toValue(id)]),
+    queryFn: () => personSources[source].byId(toValue(id)),
+    enabled: computed(() => toValue(enabled) && Boolean(toValue(id))),
+    staleTime: 60_000,
+    retry: false
+  });
+  const option = computed(() =>
+    query.data.value ? personOption(query.data.value) : null
+  );
+  return { option, query };
+}
+
+export function personOption(person: PersonRecord): AdminNameOption {
+  return {
+    title: person.email ? `${person.displayName} · ${person.email}` : person.displayName,
+    value: person.id
+  };
+}
+
+/**
+ * Admin accounts by name, for pickers that store an admin account id (an
+ * assignee) and for naming the account behind an audit entry. The list
+ * needs `users:read`; without it `enabled` is false and nothing is asked.
+ */
+export function useAdminAccountNameOptions(enabled: MaybeRefOrGetter<boolean>) {
+  const query = useQuery({
+    queryKey: ["admin-name-options", "admin-accounts"],
+    queryFn: listAdminUsers,
+    enabled: computed(() => toValue(enabled)),
+    staleTime: 60_000
+  });
+  const options = computed<AdminNameOption[]>(() =>
+    (query.data.value ?? [])
+      .map((account) => ({
+        title: `${account.name} · ${account.email}`,
+        value: account.id
+      }))
+      .sort((first, second) => first.title.localeCompare(second.title))
   );
   return { options, query };
 }

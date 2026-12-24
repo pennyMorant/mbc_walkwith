@@ -8,6 +8,7 @@ import type {
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminMemberPicker from "@/core/ui/AdminMemberPicker.vue";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
@@ -31,6 +32,8 @@ defineProps<{
   errorMessage: string;
   canCreateAssignment: boolean;
   canManage: boolean;
+  /** `users:read`: members are picked by name; without it they cannot be picked. */
+  canPickMember: boolean;
   hasSelectedPlan: boolean;
   loading: boolean;
   pending: boolean;
@@ -138,9 +141,19 @@ const { t } = useI18n();
         />
       </v-col>
       <v-col cols="12" md="4">
-        <v-text-field
+        <AdminMemberPicker
+          v-if="assignmentForm.userType === 'member'"
           v-model="assignmentForm.userId"
-          :label="t('User ID')"
+          :enabled="canPickMember"
+          :label="t('readingPlans.assignMember')"
+          :disabled="saving"
+          explain-when-hidden
+        />
+        <v-text-field
+          v-else
+          v-model="assignmentForm.userId"
+          :label="t('readingPlans.installationId')"
+          :hint="t('readingPlans.installationIdHint')"
           :disabled="saving"
           density="compact"
           variant="outlined"

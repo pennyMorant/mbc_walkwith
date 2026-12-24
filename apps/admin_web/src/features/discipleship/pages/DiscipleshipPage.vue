@@ -28,6 +28,9 @@ const {
   canAddTask,
   canCreateAssignment,
   canManage,
+  canPickMember,
+  canPickNewcomer,
+  assigneeOptions,
   canSaveJourney,
   filters,
   hasSelectedJourney,
@@ -163,6 +166,9 @@ const {
               :assignment-status-items="assignmentStatusItems"
               :can-create-assignment="canCreateAssignment"
               :can-manage="canManage"
+              :can-pick-member="canPickMember"
+              :can-pick-newcomer="canPickNewcomer"
+              :assignee-options="assigneeOptions"
               :command-error-message="assignmentCommandError"
               :error-message="assignmentsErrorMessage"
               :has-selected-journey="hasSelectedJourney"
