@@ -118,6 +118,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleKeydown));
     <v-dialog
       v-model="dialogOpen"
       class="gallery-viewer-overlay"
+      :aria-label="gallery.title || t('viewPhoto')"
       max-width="1120"
       scroll-strategy="block"
     >

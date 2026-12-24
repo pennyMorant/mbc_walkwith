@@ -29,7 +29,12 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <v-dialog v-model="dialog.show" max-width="520" :persistent="loading">
+  <v-dialog
+    v-model="dialog.show"
+    :aria-label="t('Add registration')"
+    max-width="520"
+    :persistent="loading"
+  >
     <v-card>
       <AdminDialogHeader
         :title="t('Add registration')"

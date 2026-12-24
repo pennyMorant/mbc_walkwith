@@ -110,6 +110,7 @@ function resetForm() {
 <template>
   <v-dialog
     :model-value="modelValue"
+    :aria-label="t('auth.changePassword')"
     max-width="460"
     :persistent="changePasswordMutation.isPending.value"
     @update:model-value="handleDialogModelUpdate"

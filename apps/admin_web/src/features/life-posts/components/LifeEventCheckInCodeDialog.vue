@@ -135,6 +135,7 @@ function escapeHtml(value: string) {
 <template>
   <v-dialog
     :model-value="show"
+    :aria-label="t('Check-in QR')"
     max-width="520"
     scrollable
     @update:model-value="(value) => !value && emit('close')"

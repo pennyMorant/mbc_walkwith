@@ -350,6 +350,6 @@ describe("share metadata and gallery", () => {
     expect(stepGalleryIndex(0, 0, 1)).toBe(-1);
     expect(gallery).toContain('event.key === "ArrowLeft"');
     expect(gallery).toContain('event.key === "ArrowRight"');
-    expect(gallery).toContain("v-dialog");
+    expect(gallery).toMatch(/<v-dialog[^>]*:aria-label="gallery\.title/);
   });
 });

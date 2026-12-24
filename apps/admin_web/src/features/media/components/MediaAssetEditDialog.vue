@@ -90,6 +90,7 @@ function save() {
 <template>
   <v-dialog
     :model-value="modelValue"
+    :aria-label="t('media.editTitle')"
     max-width="720"
     :persistent="saving"
     @update:model-value="emit('update:modelValue', $event)"

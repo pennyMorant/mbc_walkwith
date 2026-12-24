@@ -56,6 +56,7 @@ function confirm() {
 <template>
   <v-dialog
     v-model="dialogOpen"
+    :aria-label="title"
     :max-width="dialogMaxWidth"
     :persistent="dialogLoading"
   >

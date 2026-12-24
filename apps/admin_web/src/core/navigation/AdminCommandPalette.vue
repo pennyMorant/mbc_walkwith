@@ -41,7 +41,12 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleGlobalKeydown)
     <kbd class="admin-command-palette__kbd">{{ shortcut }}</kbd>
   </button>
 
-  <v-dialog v-model="open" max-width="560" class="admin-command-palette">
+  <v-dialog
+    v-model="open"
+    :aria-label="t('shell.search')"
+    max-width="560"
+    class="admin-command-palette"
+  >
     <v-card class="pa-3">
       <AdminCommandSearch v-if="open" autofocus :items="items" @navigate="navigate" />
     </v-card>

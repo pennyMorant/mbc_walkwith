@@ -117,7 +117,11 @@ function select(asset: MediaAsset) {
     </v-alert>
   </div>
 
-  <v-dialog v-model="dialog" max-width="920">
+  <v-dialog
+    v-model="dialog"
+    :aria-label="t('settings.landing.mediaLibrary')"
+    max-width="920"
+  >
     <v-card>
       <AdminDialogHeader
         :title="t('settings.landing.mediaLibrary')"

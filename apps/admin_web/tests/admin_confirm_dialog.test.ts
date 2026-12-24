@@ -38,3 +38,18 @@ describe("admin confirmation dialog", () => {
     }
   });
 });
+
+test("every admin dialog says its name to a screen reader", async () => {
+  const root = new URL("../src/", import.meta.url).pathname;
+  const unnamed: string[] = [];
+  let dialogs = 0;
+  for await (const path of new Bun.Glob("**/*.vue").scan(root)) {
+    const source = await Bun.file(root + path).text();
+    for (const [, attributes] of source.matchAll(/<v-dialog\b((?:"[^"]*"|[^">])*)>/g)) {
+      dialogs += 1;
+      if (!attributes!.includes(":aria-label=")) unnamed.push(path);
+    }
+  }
+  expect(dialogs).toBeGreaterThan(0);
+  expect(unnamed).toEqual([]);
+});
