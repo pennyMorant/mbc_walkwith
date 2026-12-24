@@ -422,11 +422,11 @@ class _FakeReadingPlanRepository implements ReadingPlanRepository {
   @override
   Future<ReadingPlanAssignmentPage> listMyAssignments(
     ReadingPlanIdentity identity, {
-    String scope = 'all',
+    ReadingPlanAssignmentScope scope = ReadingPlanAssignmentScope.all,
     int limit = 20,
     String? cursor,
   }) async {
-    if (scope == 'active') {
+    if (scope == ReadingPlanAssignmentScope.active) {
       activeListCalls += 1;
     }
     return const ReadingPlanAssignmentPage(items: []);

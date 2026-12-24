@@ -25,7 +25,11 @@ final activeReadingPlanAssignmentsProvider =
       final identity = await readReadingPlanIdentity(ref);
       final page = await ref
           .watch(readingPlanRepositoryProvider)
-          .listMyAssignments(identity, scope: 'active', limit: 100);
+          .listMyAssignments(
+            identity,
+            scope: ReadingPlanAssignmentScope.active,
+            limit: 100,
+          );
       return page.items;
     });
 
@@ -35,7 +39,11 @@ final readingPlanHistoryProvider = FutureProvider<ReadingPlanAssignmentPage>((
   final identity = await readReadingPlanIdentity(ref);
   return ref
       .watch(readingPlanRepositoryProvider)
-      .listMyAssignments(identity, scope: 'history', limit: 20);
+      .listMyAssignments(
+        identity,
+        scope: ReadingPlanAssignmentScope.history,
+        limit: 20,
+      );
 });
 
 final readingPlanAssignmentDetailProvider = FutureProvider.autoDispose

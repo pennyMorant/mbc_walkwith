@@ -16,6 +16,19 @@ String _assignmentStatusWireName(ReadingPlanAssignmentStatus status) =>
       ReadingPlanAssignmentStatus.abandoned => 'abandoned',
     };
 
+/// Wire values of the `scope` query of `/me/reading-plans`.
+const readingPlanAssignmentScopeWire = WireEnum(
+  ReadingPlanAssignmentScope.values,
+  _assignmentScopeWireName,
+);
+
+String _assignmentScopeWireName(ReadingPlanAssignmentScope scope) =>
+    switch (scope) {
+      ReadingPlanAssignmentScope.active => 'active',
+      ReadingPlanAssignmentScope.history => 'history',
+      ReadingPlanAssignmentScope.all => 'all',
+    };
+
 const readingPlanDayProgressStatusWire = WireEnum(
   ReadingPlanDayProgressStatus.values,
   _dayProgressStatusWireName,

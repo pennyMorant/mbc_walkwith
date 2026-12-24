@@ -61,7 +61,7 @@ class MockReadingPlanRepository implements ReadingPlanRepository {
   @override
   Future<ReadingPlanAssignmentPage> listMyAssignments(
     ReadingPlanIdentity identity, {
-    String scope = 'all',
+    ReadingPlanAssignmentScope scope = ReadingPlanAssignmentScope.all,
     int limit = 20,
     String? cursor,
   }) async {
@@ -95,11 +95,13 @@ class MockReadingPlanRepository implements ReadingPlanRepository {
           _assignments[updated.id] = updated;
           return updated;
         })
-        .where((assignment) {
-          if (scope == 'active') return !assignment.isHistory;
-          if (scope == 'history') return assignment.isHistory;
-          return true;
-        })
+        .where(
+          (assignment) => switch (scope) {
+            ReadingPlanAssignmentScope.active => !assignment.isHistory,
+            ReadingPlanAssignmentScope.history => assignment.isHistory,
+            ReadingPlanAssignmentScope.all => true,
+          },
+        )
         .toList();
     final offset = int.tryParse(cursor ?? '') ?? 0;
     final pageItems = assignments.skip(offset).take(limit).toList();

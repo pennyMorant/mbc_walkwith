@@ -113,6 +113,10 @@ enum ReadingPlanAssignmentStatus {
   abandoned,
 }
 
+/// Which of the member's assignments a list asks for:
+/// `readingPlanAssignmentScopeSchema` in `packages/api_contracts`.
+enum ReadingPlanAssignmentScope { active, history, all }
+
 /// `readingPlanUserTypeSchema` in `packages/api_contracts`: a signed-in
 /// member or a guest installation.
 enum ReadingPlanUserType { member, external }

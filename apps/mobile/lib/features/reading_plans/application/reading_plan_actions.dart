@@ -217,7 +217,7 @@ class ReadingPlanActions {
   }) async {
     return _repository.listMyAssignments(
       await _identity(),
-      scope: 'history',
+      scope: ReadingPlanAssignmentScope.history,
       limit: limit,
       cursor: cursor,
     );

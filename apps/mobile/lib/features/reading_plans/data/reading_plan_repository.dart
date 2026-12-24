@@ -81,13 +81,13 @@ class ApiReadingPlanRepository implements ReadingPlanRepository {
   @override
   Future<ReadingPlanAssignmentPage> listMyAssignments(
     ReadingPlanIdentity identity, {
-    String scope = 'all',
+    ReadingPlanAssignmentScope scope = ReadingPlanAssignmentScope.all,
     int limit = 20,
     String? cursor,
   }) async {
     final response = await apiClient.getJsonMapWithIdentity(
       _pathWithQuery('/me/reading-plans', {
-        'scope': scope,
+        'scope': readingPlanAssignmentScopeWire.wireName(scope),
         'limit': '$limit',
         'cursor': cursor,
       }),

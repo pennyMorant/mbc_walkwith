@@ -73,7 +73,7 @@ void main() {
 
     final page = await repository.listMyAssignments(
       _identity,
-      scope: 'history',
+      scope: ReadingPlanAssignmentScope.history,
       limit: 10,
     );
     final detail = await repository.getAssignmentDetail(
@@ -132,12 +132,12 @@ void main() {
 
     final firstPage = await repository.listMyAssignments(
       _identity,
-      scope: 'history',
+      scope: ReadingPlanAssignmentScope.history,
       limit: 20,
     );
     final secondPage = await repository.listMyAssignments(
       _identity,
-      scope: 'history',
+      scope: ReadingPlanAssignmentScope.history,
       limit: 20,
       cursor: firstPage.nextCursor,
     );

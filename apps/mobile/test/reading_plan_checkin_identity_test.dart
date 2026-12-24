@@ -136,7 +136,7 @@ class _RecordingServer implements ReadingPlanRepository {
   @override
   Future<ReadingPlanAssignmentPage> listMyAssignments(
     ReadingPlanIdentity identity, {
-    String scope = 'all',
+    ReadingPlanAssignmentScope scope = ReadingPlanAssignmentScope.all,
     int limit = 20,
     String? cursor,
   }) async => const ReadingPlanAssignmentPage(items: []);

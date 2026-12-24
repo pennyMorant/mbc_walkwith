@@ -536,7 +536,7 @@ class _PendingHistoryReadingPlanRepository extends MockReadingPlanRepository {
   @override
   Future<ReadingPlanAssignmentPage> listMyAssignments(
     ReadingPlanIdentity identity, {
-    String? scope,
+    ReadingPlanAssignmentScope? scope,
     int? limit,
     String? cursor,
   }) {
