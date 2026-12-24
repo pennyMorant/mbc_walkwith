@@ -1,7 +1,8 @@
 # Admin Life SDK
 
 Admin Web side of the [Life SDK](life.md). The mobile App, backend contracts,
-and shared Life SDK rules stay in that document.
+and shared Life SDK rules stay in that document; member registration rules
+are in the [Life Registration SDK](life_registration.md).
 
 Admin Web API helper:
 
@@ -75,4 +76,5 @@ If Admin Web life behavior changes, update:
 
 - `docs/sdk/life_admin.md`
 - `docs/sdk/life.md` when shared Life rules change
+- `docs/sdk/life_registration.md` when shared registration rules change
 - `docs/api.md`

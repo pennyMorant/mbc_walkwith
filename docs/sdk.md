@@ -34,6 +34,7 @@ bun run check:sdk-boundaries
 - [Auth SDK](sdk/auth.md)
 - [Member Profile SDK](sdk/member_profile.md)
 - [Life SDK](sdk/life.md)
+- [Life Registration SDK](sdk/life_registration.md)
 - [Life Screens SDK](sdk/life_screens.md)
 - [Admin Life SDK](sdk/life_admin.md)
 - [Sermons SDK](sdk/sermons.md)

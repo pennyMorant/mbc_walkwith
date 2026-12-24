@@ -2,7 +2,8 @@
 
 How Life screens in the mobile App wait on the member session, retry, and
 show the outcome of actions. Repository, DTO and cache rules stay in the
-[Life SDK](life.md).
+[Life SDK](life.md), registration rules in the
+[Life Registration SDK](life_registration.md).
 
 ## Rules
 
@@ -96,4 +97,5 @@ If Life screen behavior changes, update:
 
 - `docs/sdk/life_screens.md`
 - `docs/sdk/life.md` when shared Life rules change
+- `docs/sdk/life_registration.md` when registration rules change
 - `docs/sdk/auth.md` when session restore behavior changes

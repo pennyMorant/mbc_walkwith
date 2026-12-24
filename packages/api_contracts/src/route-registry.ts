@@ -292,7 +292,7 @@ export const apiRouteContractRegistry = [
     surface: "member",
     owner: "life",
     contractFile: "packages/api_contracts/src/life.ts",
-    sdkDocs: ["docs/sdk/life.md"],
+    sdkDocs: ["docs/sdk/life.md", "docs/sdk/life_registration.md"],
     backendRouteFiles: [
       "backend/src/modules/life/life.routes.ts",
       "backend/src/modules/admin/life-posts/admin-life-posts.routes.ts",
