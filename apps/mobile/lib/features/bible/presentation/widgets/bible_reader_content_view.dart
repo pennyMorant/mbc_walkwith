@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../sermons/domain/sermon.dart';
-import '../../data/bible_tts_controller.dart';
 import '../../domain/bible_book.dart';
 import '../../domain/bible_translation.dart';
+import '../../domain/bible_tts_state.dart';
 import '../../domain/bible_verse.dart';
 import '../../domain/study_annotation.dart';
 import 'bible_tts_bar.dart';

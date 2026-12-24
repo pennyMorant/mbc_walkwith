@@ -21,6 +21,7 @@ import 'package:mbc_walkwith/core/platform/local_notifications.dart';
 import 'package:mbc_walkwith/core/settings/app_settings.dart';
 import 'package:mbc_walkwith/core/settings/app_settings_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_tts_state.dart';
 import 'package:mbc_walkwith/features/care/data/care_repository.dart';
 import 'package:mbc_walkwith/features/courses/data/course_repository.dart';
 import 'package:mbc_walkwith/features/giving/presentation/giving_history_page.dart';
@@ -48,7 +49,6 @@ import 'package:mbc_walkwith/features/sermons/data/mock_sermon_data.dart'
 import 'package:go_router/go_router.dart';
 import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_checkin_sync.dart';
 import 'package:mbc_walkwith/features/bible/application/tts/bible_reader_tts_session_provider.dart';
-import 'package:mbc_walkwith/features/bible/data/bible_tts_state.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermons_repository.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/sermon_detail_page.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/sermons_tab.dart';

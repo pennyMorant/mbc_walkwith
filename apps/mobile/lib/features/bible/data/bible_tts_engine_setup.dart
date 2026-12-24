@@ -1,5 +1,5 @@
+import '../domain/bible_tts_state.dart';
 import 'bible_tts_engine.dart';
-import 'bible_tts_state.dart';
 
 abstract final class BibleTtsEngineSetup {
   static Future<void> configure({

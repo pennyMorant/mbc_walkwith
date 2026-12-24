@@ -1,5 +1,5 @@
-import '../../data/bible_tts_controller.dart';
 import '../../domain/bible_reading_source.dart';
+import '../../domain/bible_tts_state.dart';
 import '../../domain/bible_verse.dart';
 import 'bible_reader_tts_session.dart';
 

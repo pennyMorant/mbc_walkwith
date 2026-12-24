@@ -8,6 +8,7 @@ import 'package:mbc_walkwith/features/bible/application/tts/bible_reader_tts_ses
 import 'package:mbc_walkwith/features/bible/data/bible_tts_controller.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_reading_source.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_tts_rate.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_tts_state.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_verse.dart';
 import 'package:mbc_walkwith/features/bible/presentation/widgets/bible_tts_bar.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';

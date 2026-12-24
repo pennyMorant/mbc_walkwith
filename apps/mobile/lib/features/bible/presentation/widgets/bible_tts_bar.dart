@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../../theme/app_theme.dart';
-import '../../data/bible_tts_controller.dart';
 import '../../domain/bible_tts_rate.dart';
+import '../../domain/bible_tts_state.dart';
 
 class BibleTtsBar extends StatelessWidget {
   const BibleTtsBar({

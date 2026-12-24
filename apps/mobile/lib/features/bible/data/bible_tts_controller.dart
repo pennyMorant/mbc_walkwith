@@ -1,9 +1,8 @@
+import '../domain/bible_tts_state.dart';
 import 'bible_tts_engine.dart';
 import 'bible_tts_engine_setup.dart';
-import 'bible_tts_state.dart';
 
 export 'bible_tts_engine.dart';
-export 'bible_tts_state.dart';
 
 class BibleTtsController {
   BibleTtsController({

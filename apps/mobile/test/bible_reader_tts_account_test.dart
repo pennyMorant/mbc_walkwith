@@ -12,6 +12,7 @@ import 'package:mbc_walkwith/features/bible/application/tts/bible_reader_tts_ses
 import 'package:mbc_walkwith/features/bible/data/bible_tts_controller.dart';
 import 'package:mbc_walkwith/features/bible/data/study_repository.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_reading_source.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_tts_state.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_verse.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

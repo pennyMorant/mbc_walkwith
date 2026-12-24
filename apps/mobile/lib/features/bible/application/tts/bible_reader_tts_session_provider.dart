@@ -8,6 +8,7 @@ import '../../data/bible_tts_controller.dart';
 import '../../data/reader_settings_repository.dart';
 import '../../domain/bible_reading_source.dart';
 import '../../domain/bible_tts_rate.dart';
+import '../../domain/bible_tts_state.dart';
 import '../bible_reading_progress_recorder.dart';
 import 'bible_reader_tts_session.dart';
 
