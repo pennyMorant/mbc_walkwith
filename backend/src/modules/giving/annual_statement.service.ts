@@ -5,6 +5,10 @@ import type {
 
 import { appError } from "../../shared/http/app-error.js";
 import {
+  clientRequest,
+  settleClientRequest
+} from "../../shared/idempotency/client_request.js";
+import {
   buildAnnualStatementPdfBase64,
   buildStatementCsv
 } from "./annual-statement-export.js";
@@ -13,14 +17,21 @@ import type {
   GivingStatementTransactionQuery
 } from "./giving.repository.js";
 import { givingStatementGenerateAudit } from "./giving_audit.js";
-import { statementNoConfirmedGiftsError } from "./giving_errors.js";
+import {
+  statementGenerateRequestConflict,
+  statementNoConfirmedGiftsError
+} from "./giving_errors.js";
 
 export class AnnualStatementService {
   constructor(private readonly repository: GivingRepository) {}
 
   /**
    * Totals the year's confirmed gifts and saves the statement and its audit
-   * row in one transaction.
+   * row in one transaction. Its clientRequestId makes it idempotent: the
+   * same request again (a retry after a lost answer, a second click)
+   * returns the statement the first one generated, as it is now, without
+   * reading the gifts again, writing or auditing. The same id with another
+   * year or donor is refused with idempotency_conflict.
    */
   generate(
     actorUserId: string | null,
@@ -28,7 +39,17 @@ export class AnnualStatementService {
     input: GivingStatementGenerateRequest
   ) {
     const query = statementQuery(year, input);
+    const request = clientRequest(input.clientRequestId, query);
     return this.repository.runInTransaction(async (repository, audit) => {
+      const earlier = await repository.lockStatementClientRequest(request.id);
+      if (earlier) {
+        const { statement, requestHash } = earlier;
+        return settleClientRequest(
+          { status: "earlier", value: statement, requestHash },
+          request,
+          () => statementGenerateRequestConflict(statement.id)
+        );
+      }
       const transactions =
         await repository.listConfirmedTransactionsForStatement(query);
       if (transactions.length === 0) {
@@ -44,7 +65,8 @@ export class AnnualStatementService {
         currency,
         status: "ready",
         pdfObjectKey: null,
-        generatedAt: new Date()
+        generatedAt: new Date(),
+        clientRequest: request
       });
       await audit.record(givingStatementGenerateAudit(actorUserId, statement));
       return statement;

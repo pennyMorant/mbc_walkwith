@@ -39,17 +39,13 @@ import {
 } from "./giving_calculations.js";
 import {
   filterGivingReconciliationTransactions,
-  filterGivingStatements,
   filterGivingTransactions,
   givingFundWithStats,
   transactionMatchesStatement
 } from "./in_memory_giving_filters.js";
-import {
-  seedFunds,
-  seedStatements,
-  seedTransactions
-} from "./in_memory_giving_seed_data.js";
+import { seedFunds, seedTransactions } from "./in_memory_giving_seed_data.js";
 import { InMemoryGivingProviderEvents } from "./in_memory_giving_provider_events.js";
+import { InMemoryGivingStatementStore } from "./in_memory_giving_statement_store.js";
 import { InMemoryGivingTransactionStore } from "./in_memory_giving_transaction_store.js";
 import {
   SerializedTransactionQueue,
@@ -64,9 +60,7 @@ export class InMemoryGivingRepository implements GivingRepository {
     seedTransactions.map((transaction) => [transaction.id, transaction])
   );
   private transactionStore = new InMemoryGivingTransactionStore(this.transactions);
-  private statements = new Map<string, GivingStatement>(
-    seedStatements.map((statement) => [statement.id, statement])
-  );
+  private statements = new InMemoryGivingStatementStore();
   private providerEvents = new InMemoryGivingProviderEvents();
   private transactionQueue = new SerializedTransactionQueue();
 
@@ -206,44 +200,33 @@ export class InMemoryGivingRepository implements GivingRepository {
   async listStatements(
     query: GivingStatementListQuery
   ): Promise<GivingStatement[]> {
-    return this.filterStatements(query)
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, query.limit);
+    return this.statements.list(query).slice(0, query.limit);
   }
 
   async listStatementsForUser(
     userId: string,
     query: MemberGivingStatementListQuery
   ): Promise<GivingStatement[]> {
-    return this.filterStatements(query)
+    return this.statements
+      .list(query)
       .filter((statement) => statement.userId === userId)
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       .slice(0, query.limit);
   }
 
   async getStatementByYear(year: number): Promise<GivingStatement | null> {
-    return (
-      [...this.statements.values()]
-        .filter((statement) => statement.taxYear === year)
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] ?? null
-    );
+    return this.statements.newest((statement) => statement.taxYear === year);
   }
 
   async getStatementById(id: string): Promise<GivingStatement | null> {
-    return this.statements.get(id) ?? null;
+    return this.statements.getById(id);
   }
 
   async getStatementForUserByYear(
     userId: string,
     year: number
   ): Promise<GivingStatement | null> {
-    return (
-      [...this.statements.values()]
-        .filter(
-          (statement) =>
-            statement.userId === userId && statement.taxYear === year
-        )
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] ?? null
+    return this.statements.newest(
+      (statement) => statement.userId === userId && statement.taxYear === year
     );
   }
 
@@ -257,27 +240,15 @@ export class InMemoryGivingRepository implements GivingRepository {
       .sort((a, b) => a.givenAt.localeCompare(b.givenAt));
   }
 
+  // runInTransaction runs one transaction at a time, which holds the lock.
+  async lockStatementClientRequest(clientRequestId: string) {
+    return this.statements.findByClientRequest(clientRequestId);
+  }
+
   async createStatement(
     input: GivingStatementCreateInput
   ): Promise<GivingStatement> {
-    const now = new Date().toISOString();
-    const statementId = randomUUID();
-    const statement: GivingStatement = {
-      id: statementId,
-      userId: input.userId,
-      donorName: input.donorName,
-      donorEmail: input.donorEmail,
-      taxYear: input.year,
-      totalAmountCents: input.totalAmountCents,
-      currency: input.currency,
-      status: input.status,
-      pdfObjectKey: input.pdfObjectKey,
-      downloadUrl: null,
-      generatedAt: input.generatedAt.toISOString(),
-      updatedAt: now
-    };
-    this.statements.set(statement.id, statement);
-    return statement;
+    return this.statements.create(input);
   }
 
   async createTransaction(
@@ -458,21 +429,15 @@ export class InMemoryGivingRepository implements GivingRepository {
   private snapshot(): () => void {
     const funds = cloneMapRecords(this.funds);
     const transactions = cloneMapRecords(this.transactions);
-    const statements = cloneMapRecords(this.statements);
+    const statements = this.statements.snapshot();
     const providerEvents = this.providerEvents.snapshot();
     return () => {
       this.funds = funds;
       this.transactions = transactions;
       this.transactionStore = new InMemoryGivingTransactionStore(transactions);
-      this.statements = statements;
+      statements();
       this.providerEvents.restore(providerEvents);
     };
-  }
-
-  private filterStatements(
-    query: GivingStatementListQuery | MemberGivingStatementListQuery
-  ) {
-    return filterGivingStatements(this.statements.values(), query);
   }
 
   private filterTransactions(

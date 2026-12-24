@@ -34,6 +34,7 @@ type Fixture = {
 
 // A year no other test gives in.
 const statementYear = 2093;
+const statementRequestId = randomUUID();
 
 function createFund({ service, actorId, fundCode }: Fixture) {
   return service.createFund(
@@ -101,8 +102,12 @@ const givingChanges: {
       });
       return null;
     },
+    // One submission: the retry after the failed audit sends it again.
     run: ({ service, actorId, memberId }) =>
-      service.generateStatement(actorId, statementYear, { userId: memberId }),
+      service.generateStatement(actorId, statementYear, {
+        clientRequestId: statementRequestId,
+        userId: memberId
+      }),
     state: async ({ repository, memberId }) =>
       (
         await repository.listStatements(

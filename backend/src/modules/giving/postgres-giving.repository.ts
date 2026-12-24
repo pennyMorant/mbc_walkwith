@@ -57,6 +57,7 @@ import { PostgresGivingProviderEvents } from "./postgres_giving_provider_events.
 import { PostgresGivingFinanceUpdates } from "./postgres_giving_finance_updates.js";
 import { PostgresGivingTransactionStatusUpdates } from "./postgres_giving_transaction_status_updates.js";
 import { isGivingFundCodeConflict } from "./postgres_giving_errors.js";
+import { lockStatementClientRequest } from "./postgres_giving_statement_requests.js";
 
 export class PostgresGivingRepository implements GivingRepository {
   private readonly providerEvents: PostgresGivingProviderEvents;
@@ -299,6 +300,10 @@ export class PostgresGivingRepository implements GivingRepository {
     return rows.map(transactionFromRow);
   }
 
+  lockStatementClientRequest(clientRequestId: string) {
+    return lockStatementClientRequest(this.db, clientRequestId);
+  }
+
   async createStatement(
     input: GivingStatementCreateInput
   ): Promise<GivingStatement> {
@@ -314,6 +319,8 @@ export class PostgresGivingRepository implements GivingRepository {
         pdfObjectKey: input.pdfObjectKey,
         status: input.status,
         generatedAt: input.generatedAt,
+        clientRequestId: input.clientRequest.id,
+        clientRequestHash: input.clientRequest.requestHash,
         updatedAt: input.generatedAt
       })
       .returning();

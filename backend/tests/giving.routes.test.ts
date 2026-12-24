@@ -8,6 +8,7 @@ import {
   givingTransactionSchema,
   memberGivingTransactionListResponseSchema
 } from "@mbc/api-contracts";
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { expectResponseData } from "./contract_assertions.js";
@@ -81,6 +82,7 @@ describe("giving routes", () => {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         userId: "member-lee",
         donorName: "李恩典",
         donorEmail: "grace@example.com"
@@ -194,7 +196,7 @@ describe("giving routes", () => {
       headers: {
         authorization: `Bearer ${accessToken}`
       },
-      payload: {}
+      payload: { clientRequestId: randomUUID() }
     });
     expect(allDonorsResponse.statusCode).toBe(200);
     const allDonorsStatement = expectResponseData(
@@ -211,7 +213,7 @@ describe("giving routes", () => {
       headers: {
         authorization: `Bearer ${accessToken}`
       },
-      payload: {}
+      payload: { clientRequestId: randomUUID() }
     });
     expect(emptyYearResponse.statusCode).toBe(409);
     expect(emptyYearResponse.json().error).toMatchObject({

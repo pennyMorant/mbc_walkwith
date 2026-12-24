@@ -4,6 +4,7 @@ import {
   givingFundSchema,
   givingStatementListResponseSchema
 } from "@mbc/api-contracts";
+import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
@@ -32,6 +33,7 @@ type AuditedChange = {
 };
 
 const fundCode = "audit_atomicity_fund";
+const statementRequestId = randomUUID();
 
 /**
  * An admin giving change and its audit row commit in one transaction. When
@@ -79,7 +81,8 @@ const auditedChanges: AuditedChange[] = [
         method: "POST",
         url: "/v1/admin/giving/statements/2026/generate",
         headers: authorization(adminToken),
-        payload: { userId: "member-lee" }
+        // One submission: the retry after the failed audit sends it again.
+        payload: { clientRequestId: statementRequestId, userId: "member-lee" }
       }),
     state: async ({ app, adminToken }) =>
       expectResponseData(

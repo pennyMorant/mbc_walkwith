@@ -237,7 +237,14 @@ export const memberGivingStatementListQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(100).default(20)
 });
 
+/**
+ * A statement an admin generates. `clientRequestId` names the submission:
+ * the same id again with the same year and donor returns the statement it
+ * generated, and with another year or donor is refused
+ * (`idempotency_conflict`).
+ */
 export const givingStatementGenerateRequestSchema = z.object({
+  clientRequestId: z.string().uuid(),
   userId: z.string().nullable().optional(),
   donorName: z.string().trim().max(120).optional(),
   donorEmail: z.string().trim().email().nullable().optional()

@@ -526,6 +526,13 @@
       "when": 1798093739764,
       "tag": "0076_member_client_request",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1798094090181,
+      "tag": "0077_annual_statement_client_request",
+      "breakpoints": true
     }
   ]
 }

@@ -6,6 +6,7 @@ import {
   type GivingFundUpdateRequest,
   type GivingFundUpsertRequest,
   type GivingReconciliationStatus,
+  type GivingStatementGenerateRequest,
   type GivingStatementStatus,
   type GivingTransactionStatus,
   type PaymentProviderEventStatus
@@ -93,6 +94,50 @@ export function sameGivingFilters(
 
 export function resetGivingFilters<T extends object>(form: T, defaults: T) {
   Object.assign(form, defaults);
+}
+
+/**
+ * The statement generator's form. `clientRequestId` names one submission:
+ * it stays while the admin retries a failed or unanswered generate, so the
+ * backend returns the statement a lost answer already generated, and a new
+ * one comes once a statement is generated (and with every page visit).
+ */
+export type GivingStatementGenerateForm = {
+  clientRequestId: string;
+  year: number;
+  userId: string;
+  donorName: string;
+  donorEmail: string;
+};
+
+export function createGivingStatementGenerateForm(
+  year: number
+): GivingStatementGenerateForm {
+  return {
+    clientRequestId: crypto.randomUUID(),
+    year,
+    userId: "",
+    donorName: "",
+    donorEmail: ""
+  };
+}
+
+export function givingStatementGeneratePayload(
+  form: GivingStatementGenerateForm
+): GivingStatementGenerateRequest {
+  return {
+    clientRequestId: form.clientRequestId,
+    userId: form.userId.trim() || null,
+    donorName: form.donorName.trim() || undefined,
+    donorEmail: form.donorEmail.trim() || null
+  };
+}
+
+/** After a statement is generated, the next generate is a new submission. */
+export function renewGivingStatementGenerateRequest(
+  form: GivingStatementGenerateForm
+) {
+  form.clientRequestId = crypto.randomUUID();
 }
 
 export type GivingFundForm = {

@@ -19,6 +19,7 @@ import type {
   PaymentProviderEventListQuery
 } from "@mbc/api-contracts";
 
+import type { ClientRequest } from "../../shared/idempotency/client_request.js";
 import type { AuditLogWriter } from "../audit/audit.repository.js";
 
 export interface GivingRepository {
@@ -57,6 +58,15 @@ export interface GivingRepository {
   listConfirmedTransactionsForStatement(
     query: GivingStatementTransactionQuery
   ): Promise<GivingTransaction[]>;
+  /**
+   * Locks the client request id until the transaction ends (call it inside
+   * runInTransaction, before anything a retry must not repeat), then
+   * returns the statement a request with that id generated, as it is now,
+   * with that request's hash; null when none did.
+   */
+  lockStatementClientRequest(
+    clientRequestId: string
+  ): Promise<ClientRequestStatement | null>;
   createStatement(input: GivingStatementCreateInput): Promise<GivingStatement>;
   createTransaction(input: GivingTransactionCreateInput): Promise<GivingTransaction>;
   updateTransactionStatusById(
@@ -155,6 +165,13 @@ export type GivingStatementCreateInput = GivingStatementTransactionQuery & {
   status: "ready";
   pdfObjectKey: string | null;
   generatedAt: Date;
+  /** The admin submission that generates it. */
+  clientRequest: ClientRequest;
+};
+
+export type ClientRequestStatement = {
+  statement: GivingStatement;
+  requestHash: string;
 };
 
 export type GivingFundCreateResult =

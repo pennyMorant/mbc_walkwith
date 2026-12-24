@@ -111,14 +111,13 @@ export class InMemoryMemberRepository implements MemberRepository {
   ): Promise<ClientRequestResult<MemberProfile>> {
     const id = randomUUID();
     return this.auditedChange(id, async (writer) => {
-      const earlier = this.clientRequests.find("", clientRequest.id);
-      const earlierMember = earlier && this.members.get(earlier.recordId);
-      if (earlier && earlierMember) {
-        return {
-          status: "earlier",
-          value: earlierMember,
-          requestHash: earlier.requestHash
-        };
+      const earlier = this.clientRequests.earlier(
+        "",
+        clientRequest.id,
+        this.members
+      );
+      if (earlier) {
+        return earlier;
       }
       const member = this.insert(id, input);
       this.clientRequests.remember("", clientRequest, member.id);

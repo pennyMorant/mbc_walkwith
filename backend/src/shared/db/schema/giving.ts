@@ -1,4 +1,5 @@
 import {
+  check,
   index,
   integer,
   jsonb,
@@ -148,6 +149,11 @@ export const annualStatements = pgTable(
       .notNull()
       .default("pending"),
     generatedAt: timestamp("generated_at", { withTimezone: true }),
+    // The admin submission that generated it: its id and the hash of the
+    // year and donor it asked for, so a retry returns this statement and
+    // the same id with another year or donor is refused.
+    clientRequestId: uuid("client_request_id"),
+    clientRequestHash: text("client_request_hash"),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow()
@@ -155,7 +161,14 @@ export const annualStatements = pgTable(
   (table) => ({
     userIdx: index("idx_annual_statements_user").on(table.userId),
     yearIdx: index("idx_annual_statements_tax_year").on(table.taxYear),
-    statusIdx: index("idx_annual_statements_status").on(table.status)
+    statusIdx: index("idx_annual_statements_status").on(table.status),
+    clientRequestIdx: uniqueIndex("uq_annual_statements_client_request").on(
+      table.clientRequestId
+    ),
+    clientRequestCheck: check(
+      "annual_statements_client_request_check",
+      sql`(${table.clientRequestId} is null) = (${table.clientRequestHash} is null)`
+    )
   })
 );
 

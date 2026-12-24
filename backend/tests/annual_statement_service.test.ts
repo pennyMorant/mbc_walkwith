@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { AnnualStatementService } from "../src/modules/giving/annual_statement.service.js";
@@ -37,6 +38,7 @@ describe("annual statement service", () => {
     });
 
     const statement = await service.generate(null, 2040, {
+      clientRequestId: randomUUID(),
       userId,
       donorName: "Many Gifts",
       donorEmail: "many-gifts@example.com"
@@ -69,6 +71,7 @@ describe("annual statement service", () => {
       givenAt: new Date("2041-06-01T12:00:00.000Z")
     });
     const statement = await service.generate(null, 2041, {
+      clientRequestId: randomUUID(),
       userId: transaction.userId,
       donorName: transaction.donorName,
       donorEmail: transaction.donorEmail
@@ -107,7 +110,10 @@ describe("annual statement service", () => {
     }
 
     await expect(
-      service.generate(null, 2042, { userId: "member-multi-currency" })
+      service.generate(null, 2042, {
+        clientRequestId: randomUUID(),
+        userId: "member-multi-currency"
+      })
     ).rejects.toMatchObject({
       code: "statement_currency_mismatch",
       nextAction: "review_giving_records"

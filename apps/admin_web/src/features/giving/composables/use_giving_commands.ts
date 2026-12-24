@@ -13,17 +13,21 @@ import {
   generateGivingStatement,
   updateGivingFund
 } from "@/core/api/giving";
+import { isApiRequestError } from "@/core/api/api_errors";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { downloadTextFile } from "@/core/files/download_text_file";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
 import {
   createGivingFundForm,
+  createGivingStatementGenerateForm,
   fillGivingFundForm,
   givingFundCreatePayload,
   givingFundUpdatePayload,
+  givingStatementGeneratePayload,
   isGivingFundCodeValid,
   isGivingFundFormValid,
+  renewGivingStatementGenerateRequest,
   resetGivingFundForm,
   type GivingStatementFilterForm,
   type GivingTransactionFilterForm
@@ -47,12 +51,9 @@ export function useGivingCommands(options: GivingCommandOptions) {
   const fundDrawer = ref(false);
   const exportedCsv = ref("");
   const exportedFilename = ref("");
-  const statementForm = reactive({
-    year: options.currentYear,
-    userId: "",
-    donorName: "",
-    donorEmail: ""
-  });
+  const statementForm = reactive(
+    createGivingStatementGenerateForm(options.currentYear)
+  );
   const fundForm = reactive(createGivingFundForm());
 
   const generateStatementMutation = useMutation({
@@ -63,13 +64,22 @@ export function useGivingCommands(options: GivingCommandOptions) {
       }
       return generateGivingStatement(
         statementForm.year,
-        buildStatementGeneratePayload()
+        givingStatementGeneratePayload(statementForm)
       );
     },
     onSuccess: async (statement) => {
+      renewGivingStatementGenerateRequest(statementForm);
       options.statementFilters.year = statement.taxYear;
       await options.applyStatementFilters();
       toast.success(t("action.saved"));
+    },
+    // The form keeps its submission id, so generating again cannot add a
+    // second statement. A refusal that says the list is out of date (this
+    // submission already generated a statement) reloads it.
+    onError: async (error) => {
+      if (isApiRequestError(error) && error.nextAction === "refresh") {
+        await options.applyStatementFilters();
+      }
     }
   });
 
@@ -208,14 +218,6 @@ export function useGivingCommands(options: GivingCommandOptions) {
     if (!canManageFunds.value) {
       throw new Error(t("You do not have permission to manage giving funds."));
     }
-  }
-
-  function buildStatementGeneratePayload() {
-    return {
-      userId: statementForm.userId.trim() || null,
-      donorName: statementForm.donorName.trim() || undefined,
-      donorEmail: statementForm.donorEmail.trim() || null
-    };
   }
 
   function applyExportResult(result: GivingExportResponse) {

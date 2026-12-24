@@ -1,4 +1,12 @@
-import type { ClientRequest } from "./client_request.js";
+import type {
+  ClientRequest,
+  ClientRequestResult
+} from "./client_request.js";
+
+type EarlierClientRequest<T> = Extract<
+  ClientRequestResult<T>,
+  { status: "earlier" }
+>;
 
 /** The record a client request created, and the hash of that request. */
 export type StoredClientRequest = {
@@ -15,8 +23,21 @@ export type StoredClientRequest = {
 export class InMemoryClientRequests {
   private entries = new Map<string, StoredClientRequest>();
 
-  find(scope: string, clientRequestId: string): StoredClientRequest | null {
-    return this.entries.get(entryKey(scope, clientRequestId)) ?? null;
+  /**
+   * The record a request with the id created, found in records (where the
+   * repository keeps that kind of record), with that request's hash; null
+   * when no request with the id did, or the record is gone.
+   */
+  earlier<T>(
+    scope: string,
+    clientRequestId: string,
+    records: ReadonlyMap<string, T>
+  ): EarlierClientRequest<T> | null {
+    const entry = this.entries.get(entryKey(scope, clientRequestId));
+    const value = entry ? records.get(entry.recordId) : undefined;
+    return entry && value !== undefined
+      ? { status: "earlier", value, requestHash: entry.requestHash }
+      : null;
   }
 
   remember(scope: string, request: ClientRequest, recordId: string) {

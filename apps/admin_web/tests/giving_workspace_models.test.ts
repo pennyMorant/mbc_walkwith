@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   createGivingReconciliationFilters,
+  createGivingStatementGenerateForm,
   createGivingTransactionFilters,
   createGivingFundForm,
   fillGivingFundForm,
@@ -10,12 +11,46 @@ import {
   isGivingFundCodeValid,
   isGivingFundFormValid,
   givingFilterSnapshot,
+  givingStatementGeneratePayload,
   parseTargetAmountCents,
+  renewGivingStatementGenerateRequest,
   resetGivingFilters,
   resetGivingFundForm
 } from "../src/features/giving/giving_workspace_models";
 
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 describe("giving workspace models", () => {
+  test("keeps one statement submission id through retries and makes a new one after a statement is generated", () => {
+    const form = createGivingStatementGenerateForm(2026);
+    form.userId = "  member-1 ";
+    form.donorEmail = " donor@example.com ";
+
+    // Generating again after a failure or a lost answer sends the same id,
+    // even if the admin changed the donor meanwhile: the backend then
+    // refuses instead of generating a second statement.
+    const sent = givingStatementGeneratePayload(form);
+    expect(sent).toEqual({
+      clientRequestId: form.clientRequestId,
+      userId: "member-1",
+      donorName: undefined,
+      donorEmail: "donor@example.com"
+    });
+    expect(sent.clientRequestId).toMatch(uuid);
+    form.donorName = "Synthetic Donor";
+    const retried = givingStatementGeneratePayload(form);
+    expect(retried.clientRequestId).toBe(sent.clientRequestId);
+    expect(retried.donorName).toBe("Synthetic Donor");
+
+    // A generated statement, and a new page visit, start a new submission.
+    renewGivingStatementGenerateRequest(form);
+    expect(form.clientRequestId).toMatch(uuid);
+    expect(form.clientRequestId).not.toBe(sent.clientRequestId);
+    expect(createGivingStatementGenerateForm(2026).clientRequestId).not.toBe(
+      form.clientRequestId
+    );
+  });
+
   test("keeps editable finance filters separate from applied snapshots", () => {
     const form = createGivingTransactionFilters(2026);
     form.category = "  missions  ";

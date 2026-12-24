@@ -5,6 +5,7 @@ import {
   givingTransactionSchema,
   givingWebhookAckResponseSchema
 } from "@mbc/api-contracts";
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { expectResponseData } from "./contract_assertions.js";
@@ -223,7 +224,7 @@ async function generateStatement(
       method: "POST",
       url: "/v1/admin/giving/statements/2026/generate",
       headers: { authorization: `Bearer ${gift.adminToken}` },
-      payload: identity
+      payload: { clientRequestId: randomUUID(), ...identity }
     }),
     givingStatementViewSchema,
     "admin giving statement generate"
