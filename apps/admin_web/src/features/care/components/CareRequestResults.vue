@@ -1,25 +1,25 @@
 <script setup lang="ts">
-import type {
-  CarePrivacyLevel,
-  CareRequestAdmin,
-  CareRequestStatus
-} from "@mbc/api-contracts";
+import type { CareRequestAdmin } from "@mbc/api-contracts";
 
 import { formatAdminDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 
-import { carePrivacyLabel, careStatusLabel } from "../care_presenters";
+import {
+  carePrivacyLabel,
+  carePrivacyTone,
+  careStatusLabel,
+  careStatusTone
+} from "../care_presenters";
 
 defineProps<{
   requests: CareRequestAdmin[];
   pending: boolean;
   errorMessage: string;
-  statusColor: (status: CareRequestStatus) => string;
-  privacyColor: (privacy: CarePrivacyLevel) => string;
 }>();
 defineEmits<{ open: [request: CareRequestAdmin]; retry: [] }>();
 
@@ -55,23 +55,28 @@ const { locale, t } = useI18n();
           @activate="$emit('open', request)"
         >
           <td>
-            <div class="font-weight-bold">{{ request.title }}</div>
+            <div class="font-weight-medium">{{ request.title }}</div>
             <div class="text-caption text-medium-emphasis">
               {{ request.memberDisplayName }} · {{ request.memberEmail }}
             </div>
           </td>
           <td>
-            <v-chip size="small" :color="statusColor(request.status)">
-              {{ careStatusLabel(t, request.status) }}
-            </v-chip>
+            <AdminStatusBadge
+              :label="careStatusLabel(t, request.status)"
+              :tone="careStatusTone(request.status)"
+            />
           </td>
           <td>
-            <v-chip size="small" variant="tonal" :color="privacyColor(request.privacyLevel)">
-              {{ carePrivacyLabel(t, request.privacyLevel) }}
-            </v-chip>
+            <AdminStatusBadge
+              :label="carePrivacyLabel(t, request.privacyLevel)"
+              :tone="carePrivacyTone(request.privacyLevel)"
+            />
           </td>
-          <td>{{ request.assigneeName || t("common.notSet") }}</td>
-          <td>{{ formatAdminDateTime(request.updatedAt, locale) }}</td>
+          <td>
+            <template v-if="request.assigneeName">{{ request.assigneeName }}</template>
+            <span v-else class="text-disabled" :title="t('common.notSet')">—</span>
+          </td>
+          <td class="text-no-wrap">{{ formatAdminDateTime(request.updatedAt, locale) }}</td>
         </AdminTableActionRow>
       </tbody>
     </v-table>
@@ -86,15 +91,19 @@ const { locale, t } = useI18n();
       >
         <strong>{{ request.title }}</strong>
         <span>{{ request.memberDisplayName }} · {{ request.memberEmail }}</span>
-        <span>{{ request.assigneeName || t("common.notSet") }}</span>
+        <span v-if="request.assigneeName">{{ request.assigneeName }}</span>
         <span>{{ formatAdminDateTime(request.updatedAt, locale) }}</span>
         <template #trailing>
-          <v-chip size="small" :color="statusColor(request.status)">
-            {{ careStatusLabel(t, request.status) }}
-          </v-chip>
-          <v-chip size="small" variant="tonal" :color="privacyColor(request.privacyLevel)">
-            {{ carePrivacyLabel(t, request.privacyLevel) }}
-          </v-chip>
+          <div class="d-flex flex-wrap ga-1">
+            <AdminStatusBadge
+              :label="careStatusLabel(t, request.status)"
+              :tone="careStatusTone(request.status)"
+            />
+            <AdminStatusBadge
+              :label="carePrivacyLabel(t, request.privacyLevel)"
+              :tone="carePrivacyTone(request.privacyLevel)"
+            />
+          </div>
         </template>
       </AdminMobileRecord>
     </div>

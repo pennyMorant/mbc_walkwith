@@ -6,6 +6,7 @@ import {
 } from "@mbc/api-contracts";
 
 import { codeLabel, codeLabelItems, type Translate } from "@/core/i18n/code_labels";
+import type { AdminStatusTone } from "@/core/ui/AdminStatusBadge.vue";
 
 /** A pending request waits for moderation, so it reads 待审核, not a generic "pending". */
 export function prayerStatusLabel(t: Translate, status: PrayerStatus) {
@@ -24,17 +25,21 @@ export function prayerVisibilityItems(t: Translate, allTitle?: string) {
   return codeLabelItems(t, "visibilityLabel", prayerVisibilitySchema.options, allTitle);
 }
 
-export function prayerStatusColor(status: PrayerStatus) {
+export function prayerStatusTone(status: PrayerStatus): AdminStatusTone {
   if (status === "approved") return "success";
-  if (status === "hidden") return "error";
-  if (status === "archived") return "secondary";
+  if (status === "hidden") return "danger";
+  if (status === "archived") return "neutral";
   return "warning";
 }
 
-export function prayerVisibilityColor(visibility: PrayerVisibility) {
-  if (visibility === "public" || visibility === "members") return "success";
-  if (visibility === "private") return "error";
-  return "primary";
+/**
+ * Who can read the request. A private request stands out, so it is not
+ * shared by mistake; a group request is marked; wider audiences stay quiet.
+ */
+export function prayerVisibilityTone(visibility: PrayerVisibility): AdminStatusTone {
+  if (visibility === "private") return "danger";
+  if (visibility === "group") return "info";
+  return "neutral";
 }
 
 export function formatPrayerDateTime(value: string, locale: string) {

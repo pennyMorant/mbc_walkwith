@@ -1,19 +1,18 @@
-import { describe, expect, test } from "bun:test";
-
 import {
   formatPrayerDateTime,
-  prayerStatusColor,
-  prayerVisibilityColor
+  prayerStatusTone,
+  prayerVisibilityTone
 } from "../src/features/prayer/prayer_presenters";
 
 describe("prayer presenters", () => {
-  test("maps moderation state to stable semantic colors", () => {
-    expect(prayerStatusColor("approved")).toBe("success");
-    expect(prayerStatusColor("hidden")).toBe("error");
-    expect(prayerStatusColor("archived")).toBe("secondary");
-    expect(prayerStatusColor("pending")).toBe("warning");
-    expect(prayerVisibilityColor("private")).toBe("error");
-    expect(prayerVisibilityColor("group")).toBe("primary");
+  test("maps moderation state to stable status badge tones", () => {
+    expect(prayerStatusTone("approved")).toBe("success");
+    expect(prayerStatusTone("hidden")).toBe("danger");
+    expect(prayerStatusTone("archived")).toBe("neutral");
+    expect(prayerStatusTone("pending")).toBe("warning");
+    expect(prayerVisibilityTone("private")).toBe("danger");
+    expect(prayerVisibilityTone("group")).toBe("info");
+    expect(prayerVisibilityTone("public")).toBe("neutral");
   });
 
   test("formats canonical timestamps with the active locale", () => {

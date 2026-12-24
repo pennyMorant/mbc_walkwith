@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import type {
   CareFollowUpCreateRequest,
-  CarePrivacyLevel,
   CareRequestAdmin,
-  CareRequestStatus,
   CareRequestUpdateRequest
 } from "@mbc/api-contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
@@ -26,6 +24,7 @@ import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
@@ -212,19 +211,6 @@ function isCurrentCareContext(
   );
 }
 
-function statusColor(status: CareRequestStatus) {
-  if (status === "resolved") return "success";
-  if (status === "archived") return "secondary";
-  if (status === "assigned" || status === "in_progress") return "primary";
-  return "warning";
-}
-
-function privacyColor(privacy: CarePrivacyLevel) {
-  if (privacy === "admin_restricted") return "error";
-  if (privacy === "assigned_team") return "primary";
-  return "warning";
-}
-
 function saveCareRequest() {
   if (!canSave.value || updateMutation.isPending.value) {
     return;
@@ -271,26 +257,23 @@ function addCareFollowUp() {
       </template>
     </AdminPageHeader>
 
-    <v-card class="mt-6" variant="outlined">
-      <AdminFilterBar class="pa-5" :state="filterState">
+    <v-card class="mt-4">
+      <AdminFilterBar class="pa-4" :state="filterState">
         <template #search>
           <v-text-field
             v-model="filters.query"
-            :label="t('Search')"
+            :placeholder="t('Search')"
+            :aria-label="t('Search')"
             prepend-inner-icon="mdi-magnify"
             density="compact"
             variant="outlined"
             hide-details
           />
         </template>
-        <v-select
+        <AdminFilterSelect
           v-model="filters.status"
-          class="admin-filter-control"
           :label="t('Status')"
           :items="careStatusItems(t, t('common.all'))"
-          density="compact"
-          variant="outlined"
-          hide-details
         />
         <template #meta>
           <AdminShownCount :count="requests.length" />
@@ -301,8 +284,6 @@ function addCareFollowUp() {
         :requests="requests"
         :pending="requestsQuery.isPending.value"
         :error-message="listErrorMessage"
-        :status-color="statusColor"
-        :privacy-color="privacyColor"
         @open="openRequest"
         @retry="requestsQuery.refetch()"
       />
@@ -326,8 +307,6 @@ function addCareFollowUp() {
       :follow-ups-error-message="followUpsErrorMessage"
       :update-error-message="updateErrorMessage"
       :follow-up-error-message="followUpErrorMessage"
-      :status-color="statusColor"
-      :privacy-color="privacyColor"
       @save="saveCareRequest"
       @add-follow-up="addCareFollowUp"
       @retry-assignees="assigneesQuery.refetch()"

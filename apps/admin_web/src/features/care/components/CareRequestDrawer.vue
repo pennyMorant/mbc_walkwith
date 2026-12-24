@@ -2,9 +2,7 @@
 import type {
   CareAssignee,
   CareFollowUp,
-  CarePrivacyLevel,
-  CareRequestAdmin,
-  CareRequestStatus
+  CareRequestAdmin
 } from "@mbc/api-contracts";
 import { computed } from "vue";
 
@@ -13,12 +11,16 @@ import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
+import AdminSection from "@/core/ui/AdminSection.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
 import {
   careFollowUpStatusItems,
   careFollowUpStatusLabel,
+  careFollowUpStatusTone,
   carePrivacyItems,
   carePrivacyLabel,
+  carePrivacyTone,
   careStatusItems
 } from "../care_presenters";
 import type {
@@ -44,8 +46,6 @@ const props = defineProps<{
   followUpsErrorMessage: string;
   updateErrorMessage: string;
   followUpErrorMessage: string;
-  statusColor: (status: CareRequestStatus) => string;
-  privacyColor: (privacy: CarePrivacyLevel) => string;
 }>();
 
 const emit = defineEmits<{
@@ -64,197 +64,237 @@ const followUpDisabled = computed(
 
 <template>
   <AdminResponsiveDrawer v-model="drawer" :desktop-width="620">
-    <div v-if="request" class="pa-5">
-      <AdminDrawerHeader
-        :title="request.title"
-        :subtitle="`${request.memberDisplayName} · ${request.memberEmail}`"
-        :close-label="t('common.close')"
-        @close="drawer = false"
-      >
-        <template #meta>
-          <v-chip
-            size="small"
+    <div v-if="request" class="care-request-drawer d-flex flex-column pa-6">
+      <div class="flex-grow-1">
+        <AdminDrawerHeader
+          :title="request.title"
+          :subtitle="`${request.memberDisplayName} · ${request.memberEmail}`"
+          :close-label="t('common.close')"
+          @close="drawer = false"
+        >
+          <template #meta>
+            <AdminStatusBadge
+              :label="carePrivacyLabel(t, request.privacyLevel)"
+              :tone="carePrivacyTone(request.privacyLevel)"
+            />
+          </template>
+        </AdminDrawerHeader>
+
+        <v-alert type="warning" variant="tonal" class="mt-6">
+          {{ t("Care notes are sensitive and are not returned to member App APIs.") }}
+        </v-alert>
+
+        <div class="mt-6 text-body-1 care-body">
+          {{ request.body }}
+        </div>
+
+        <v-divider class="my-6" />
+
+        <v-form id="care-request-form" @submit.prevent="emit('save')">
+          <v-row dense>
+            <v-col cols="12" md="6">
+              <v-select
+                v-model="form.status"
+                :label="t('Status')"
+                :items="careStatusItems(t)"
+                :disabled="editorDisabled"
+                density="comfortable"
+                variant="outlined"
+              />
+            </v-col>
+            <v-col cols="12" md="6">
+              <v-select
+                v-model="form.privacyLevel"
+                :label="t('Privacy')"
+                :items="carePrivacyItems(t)"
+                :disabled="editorDisabled"
+                density="comfortable"
+                variant="outlined"
+              />
+            </v-col>
+          </v-row>
+          <v-row dense>
+            <v-col cols="12" md="6">
+              <v-select
+                v-model="form.assigneeAdminUserId"
+                :label="t('Assignee')"
+                :items="assignees"
+                item-title="name"
+                item-value="id"
+                clearable
+                :disabled="editorDisabled"
+                :loading="assigneesLoading"
+                density="comfortable"
+                variant="outlined"
+              />
+              <AdminRetryAlert
+                :message="assigneesErrorMessage"
+                :retry-label="t('common.refresh')"
+                density="compact"
+                class="mb-4"
+                @retry="emit('retryAssignees')"
+              />
+            </v-col>
+            <v-col cols="12" md="6">
+              <v-text-field
+                v-model="form.nextFollowUpAt"
+                :label="t('Next follow-up')"
+                type="datetime-local"
+                :disabled="editorDisabled"
+                density="comfortable"
+                variant="outlined"
+              />
+            </v-col>
+          </v-row>
+          <v-textarea
+            v-model="form.internalNote"
+            :label="t('Internal note')"
+            :disabled="editorDisabled"
+            rows="4"
+            density="comfortable"
+            variant="outlined"
+          />
+          <v-alert
+            v-if="updateErrorMessage"
+            type="error"
             variant="tonal"
-            :color="privacyColor(request.privacyLevel)"
+            class="mb-4"
           >
-            {{ carePrivacyLabel(t, request.privacyLevel) }}
-          </v-chip>
-        </template>
-      </AdminDrawerHeader>
+            {{ updateErrorMessage }}
+          </v-alert>
+        </v-form>
 
-      <v-alert type="warning" variant="tonal" class="mt-5">
-        {{ t("Care notes are sensitive and are not returned to member App APIs.") }}
-      </v-alert>
+        <AdminSection class="mt-2" :title="t('Follow-up records')" :level="3">
+          <v-form v-if="canManage" @submit.prevent="emit('addFollowUp')">
+            <v-select
+              v-model="followUpForm.status"
+              :label="t('Status')"
+              :items="careFollowUpStatusItems(t)"
+              :disabled="followUpDisabled"
+              density="comfortable"
+              variant="outlined"
+            />
+            <v-text-field
+              v-model="followUpForm.plannedAt"
+              :label="t('Planned time')"
+              type="datetime-local"
+              :disabled="followUpDisabled"
+              density="comfortable"
+              variant="outlined"
+            />
+            <v-textarea
+              v-model="followUpForm.note"
+              :label="t('Follow-up note')"
+              :disabled="followUpDisabled"
+              rows="3"
+              density="comfortable"
+              variant="outlined"
+            />
+            <v-alert
+              v-if="followUpErrorMessage"
+              type="error"
+              variant="tonal"
+              class="mb-4"
+            >
+              {{ followUpErrorMessage }}
+            </v-alert>
+            <v-btn
+              type="submit"
+              color="primary"
+              variant="tonal"
+              :disabled="!canCreateFollowUp || followUpSaving"
+              :loading="followUpSaving"
+            >
+              {{ t("Add follow-up") }}
+            </v-btn>
+          </v-form>
 
-      <div class="mt-5 text-body-1 care-body">
-        {{ request.body }}
+          <AdminDataState
+            class="mt-4"
+            :pending="followUpsLoading"
+            :error-message="followUpsErrorMessage"
+            :empty="followUps.length === 0"
+            :empty-title="t('No follow-ups recorded.')"
+            empty-icon="mdi-calendar-check-outline"
+            :retry-label="t('common.refresh')"
+            @retry="emit('retryFollowUps')"
+          >
+            <ul class="care-follow-ups">
+              <li v-for="followUp in followUps" :key="followUp.id" class="care-follow-ups__row">
+                <div class="care-follow-ups__head">
+                  <span class="font-weight-medium">{{ followUp.authorName || t("Admin") }}</span>
+                  <AdminStatusBadge
+                    :label="careFollowUpStatusLabel(t, followUp.status)"
+                    :tone="careFollowUpStatusTone(followUp.status)"
+                  />
+                </div>
+                <p class="care-follow-ups__note">{{ followUp.note }}</p>
+              </li>
+            </ul>
+          </AdminDataState>
+        </AdminSection>
       </div>
 
-      <v-divider class="my-5" />
-
-      <v-form @submit.prevent="emit('save')">
-        <v-row dense>
-          <v-col cols="12" md="6">
-            <v-select
-              v-model="form.status"
-              :label="t('Status')"
-              :items="careStatusItems(t)"
-              :disabled="editorDisabled"
-              density="comfortable"
-              variant="outlined"
-            />
-          </v-col>
-          <v-col cols="12" md="6">
-            <v-select
-              v-model="form.privacyLevel"
-              :label="t('Privacy')"
-              :items="carePrivacyItems(t)"
-              :disabled="editorDisabled"
-              density="comfortable"
-              variant="outlined"
-            />
-          </v-col>
-        </v-row>
-        <v-row dense>
-          <v-col cols="12" md="6">
-            <v-select
-              v-model="form.assigneeAdminUserId"
-              :label="t('Assignee')"
-              :items="assignees"
-              item-title="name"
-              item-value="id"
-              clearable
-              :disabled="editorDisabled"
-              :loading="assigneesLoading"
-              density="comfortable"
-              variant="outlined"
-            />
-            <AdminRetryAlert
-              :message="assigneesErrorMessage"
-              :retry-label="t('common.refresh')"
-              density="compact"
-              class="mb-4"
-              @retry="emit('retryAssignees')"
-            />
-          </v-col>
-          <v-col cols="12" md="6">
-            <v-text-field
-              v-model="form.nextFollowUpAt"
-              :label="t('Next follow-up')"
-              type="datetime-local"
-              :disabled="editorDisabled"
-              density="comfortable"
-              variant="outlined"
-            />
-          </v-col>
-        </v-row>
-        <v-textarea
-          v-model="form.internalNote"
-          :label="t('Internal note')"
-          :disabled="editorDisabled"
-          rows="4"
-          density="comfortable"
-          variant="outlined"
-        />
-        <v-alert
-          v-if="updateErrorMessage"
-          type="error"
-          variant="tonal"
-          class="mb-4"
-        >
-          {{ updateErrorMessage }}
-        </v-alert>
+      <div class="admin-drawer-footer d-flex justify-end ga-2 mt-6 mx-n6 mb-n6 px-6 pb-6">
+        <v-btn variant="text" @click="drawer = false">
+          {{ t("common.cancel") }}
+        </v-btn>
         <v-btn
           v-if="canManage"
           type="submit"
+          form="care-request-form"
           color="primary"
           :disabled="!canSave || updateSaving"
           :loading="updateSaving"
         >
           {{ t("common.save") }}
         </v-btn>
-      </v-form>
-
-      <v-divider class="my-5" />
-
-      <div class="text-subtitle-1 font-weight-bold">
-        {{ t("Follow-up records") }}
       </div>
-      <v-form v-if="canManage" class="mt-3" @submit.prevent="emit('addFollowUp')">
-        <v-select
-          v-model="followUpForm.status"
-          :label="t('Status')"
-          :items="careFollowUpStatusItems(t)"
-          :disabled="followUpDisabled"
-          density="comfortable"
-          variant="outlined"
-        />
-        <v-text-field
-          v-model="followUpForm.plannedAt"
-          :label="t('Planned time')"
-          type="datetime-local"
-          :disabled="followUpDisabled"
-          density="comfortable"
-          variant="outlined"
-        />
-        <v-textarea
-          v-model="followUpForm.note"
-          :label="t('Follow-up note')"
-          :disabled="followUpDisabled"
-          rows="3"
-          density="comfortable"
-          variant="outlined"
-        />
-        <v-alert
-          v-if="followUpErrorMessage"
-          type="error"
-          variant="tonal"
-          class="mb-4"
-        >
-          {{ followUpErrorMessage }}
-        </v-alert>
-        <v-btn
-          type="submit"
-          color="primary"
-          variant="tonal"
-          :disabled="!canCreateFollowUp || followUpSaving"
-          :loading="followUpSaving"
-        >
-          {{ t("Add follow-up") }}
-        </v-btn>
-      </v-form>
-
-      <AdminDataState
-        class="mt-4"
-        :pending="followUpsLoading"
-        :error-message="followUpsErrorMessage"
-        :empty="followUps.length === 0"
-        :empty-title="t('No follow-ups recorded.')"
-        empty-icon="mdi-calendar-check-outline"
-        :retry-label="t('common.refresh')"
-        @retry="emit('retryFollowUps')"
-      >
-        <v-list lines="three">
-          <v-list-item v-for="followUp in followUps" :key="followUp.id">
-            <v-list-item-title>
-              {{ followUp.authorName || t("Admin") }} · {{ careFollowUpStatusLabel(t, followUp.status) }}
-            </v-list-item-title>
-            <v-list-item-subtitle>
-              {{ followUp.note }}
-            </v-list-item-subtitle>
-          </v-list-item>
-        </v-list>
-      </AdminDataState>
     </div>
   </AdminResponsiveDrawer>
 </template>
 
 <style scoped>
+/* The footer rests at the drawer's foot even when the request is short. */
+.care-request-drawer {
+  min-height: 100%;
+}
+
 .care-body {
   white-space: pre-wrap;
 }
 
-.min-width-0 {
+.care-follow-ups {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.care-follow-ups__row {
+  padding-block: var(--mbc-space-md);
+  border-top: 1px solid var(--mbc-line);
+}
+
+.care-follow-ups__row:first-child {
+  border-top: 0;
+}
+
+.care-follow-ups__head {
+  display: flex;
   min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mbc-space-md);
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
+}
+
+.care-follow-ups__note {
+  margin: var(--mbc-space-xs) 0 0;
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 </style>

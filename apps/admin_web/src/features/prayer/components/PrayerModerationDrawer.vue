@@ -6,13 +6,14 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import type { AdminNameOption } from "@/core/query/use_admin_name_options";
 import {
-  prayerStatusColor,
   prayerStatusLabel,
-  prayerVisibilityColor,
+  prayerStatusTone,
   prayerVisibilityItems,
-  prayerVisibilityLabel
+  prayerVisibilityLabel,
+  prayerVisibilityTone
 } from "../prayer_presenters";
 import type { PrayerModerationForm } from "../prayer_workspace_models";
 
@@ -65,134 +66,138 @@ function confirmDelete() {
 
 <template>
   <AdminResponsiveDrawer v-model="open" :desktop-width="560">
-    <div v-if="request" class="pa-5">
-      <AdminDrawerHeader
-        :title="request.title"
-        :subtitle="requestSubtitle"
-        :close-label="t('common.close')"
-        @close="open = false"
-      >
-        <template #meta>
-          <v-chip size="small" :color="prayerStatusColor(request.status)">
-            {{ prayerStatusLabel(t, request.status) }}
-          </v-chip>
-          <v-chip
-            size="small"
-            variant="tonal"
-            :color="prayerVisibilityColor(request.visibility)"
-          >
-            {{ prayerVisibilityLabel(t, request.visibility) }}
-          </v-chip>
-        </template>
-      </AdminDrawerHeader>
-
-      <v-alert type="info" variant="tonal" class="mt-5">
-        {{ t("prayer.sensitiveNotice") }}
-      </v-alert>
-      <v-alert
-        v-if="errorMessage"
-        type="error"
-        variant="tonal"
-        class="mt-4"
-      >
-        {{ errorMessage }}
-      </v-alert>
-      <div class="mt-5 text-body-1 prayer-body">{{ request.body }}</div>
-      <v-divider class="my-5" />
-
-      <v-form @submit.prevent="emit('save')">
-        <v-select
-          v-model="form.visibility"
-          :label="t('Visibility')"
-          :items="prayerVisibilityItems(t)"
-          density="comfortable"
-          variant="outlined"
-          :disabled="!canModerate || commandPending"
-        />
-        <v-autocomplete
-          v-if="form.visibility === 'group' && canPickGroup"
-          v-model="form.groupId"
-          :label="t('Group')"
-          :items="groupOptions"
-          :no-data-text="t('filters.noMatches')"
-          density="comfortable"
-          variant="outlined"
-          :disabled="!canModerate || commandPending"
-        />
-        <p
-          v-else-if="form.visibility === 'group'"
-          class="text-body-2 text-medium-emphasis mb-4"
+    <div v-if="request" class="prayer-moderation-drawer d-flex flex-column pa-6">
+      <div class="flex-grow-1">
+        <AdminDrawerHeader
+          :title="request.title"
+          :subtitle="requestSubtitle"
+          :close-label="t('common.close')"
+          @close="open = false"
         >
-          {{ t("prayer.groupNeedsAccess") }}
-        </p>
-        <v-textarea
-          v-model="form.moderationNote"
-          :label="t('Moderation note')"
-          rows="4"
-          density="comfortable"
-          variant="outlined"
-          :disabled="!canModerate || commandPending"
-        />
-        <v-switch
-          v-model="form.notifyAppOnApprove"
-          :label="t('prayer.notifyAppOnApprove')"
-          :hint="t('prayer.notifyAppOnApproveHint')"
-          color="primary"
-          density="comfortable"
-          persistent-hint
-          :disabled="!canModerate || commandPending"
-        />
+          <template #meta>
+            <AdminStatusBadge
+              :label="prayerStatusLabel(t, request.status)"
+              :tone="prayerStatusTone(request.status)"
+            />
+            <AdminStatusBadge
+              :label="prayerVisibilityLabel(t, request.visibility)"
+              :tone="prayerVisibilityTone(request.visibility)"
+            />
+          </template>
+        </AdminDrawerHeader>
 
+        <v-alert type="info" variant="tonal" class="mt-6">
+          {{ t("prayer.sensitiveNotice") }}
+        </v-alert>
+        <v-alert
+          v-if="errorMessage"
+          type="error"
+          variant="tonal"
+          class="mt-4"
+        >
+          {{ errorMessage }}
+        </v-alert>
+        <div class="mt-6 text-body-1 prayer-body">{{ request.body }}</div>
+        <v-divider class="my-6" />
+
+        <v-form id="prayer-moderation-form" @submit.prevent="emit('save')">
+          <v-select
+            v-model="form.visibility"
+            :label="t('Visibility')"
+            :items="prayerVisibilityItems(t)"
+            density="comfortable"
+            variant="outlined"
+            :disabled="!canModerate || commandPending"
+          />
+          <v-autocomplete
+            v-if="form.visibility === 'group' && canPickGroup"
+            v-model="form.groupId"
+            :label="t('Group')"
+            :items="groupOptions"
+            :no-data-text="t('filters.noMatches')"
+            density="comfortable"
+            variant="outlined"
+            :disabled="!canModerate || commandPending"
+          />
+          <p
+            v-else-if="form.visibility === 'group'"
+            class="text-body-2 text-medium-emphasis mb-4"
+          >
+            {{ t("prayer.groupNeedsAccess") }}
+          </p>
+          <v-textarea
+            v-model="form.moderationNote"
+            :label="t('Moderation note')"
+            rows="4"
+            density="comfortable"
+            variant="outlined"
+            :disabled="!canModerate || commandPending"
+          />
+          <v-switch
+            v-model="form.notifyAppOnApprove"
+            :label="t('prayer.notifyAppOnApprove')"
+            :hint="t('prayer.notifyAppOnApproveHint')"
+            color="primary"
+            density="comfortable"
+            persistent-hint
+            :disabled="!canModerate || commandPending"
+          />
+        </v-form>
+
+        <div class="d-flex flex-wrap ga-2 mt-6">
+          <v-btn
+            color="success"
+            variant="tonal"
+            :disabled="!canUpdate || commandPending"
+            :loading="approvePending"
+            @click="emit('approve')"
+          >
+            {{ t("Approve") }}
+          </v-btn>
+          <v-btn
+            color="error"
+            variant="tonal"
+            :disabled="!canModerate || commandPending"
+            :loading="hidePending"
+            @click="emit('hide')"
+          >
+            {{ t("Hide") }}
+          </v-btn>
+          <v-btn
+            color="secondary"
+            variant="tonal"
+            :disabled="!canModerate || commandPending"
+            :loading="archivePending"
+            @click="emit('archive')"
+          >
+            {{ t("Archive") }}
+          </v-btn>
+          <v-spacer />
+          <v-btn
+            icon="mdi-delete-outline"
+            color="error"
+            variant="text"
+            :aria-label="t('Delete')"
+            :title="t('Delete')"
+            :disabled="!canModerate || commandPending"
+            @click="deleteDialog = true"
+          />
+        </div>
+      </div>
+
+      <div class="admin-drawer-footer d-flex justify-end ga-2 mt-6 mx-n6 mb-n6 px-6 pb-6">
+        <v-btn variant="text" @click="open = false">
+          {{ t("common.cancel") }}
+        </v-btn>
         <v-btn
           type="submit"
-          block
+          form="prayer-moderation-form"
           color="primary"
-          variant="tonal"
-          class="mb-4"
           :disabled="!canUpdate || commandPending"
           :loading="savePending"
         >
           {{ t("Save moderation details") }}
         </v-btn>
-      </v-form>
-
-      <div class="d-flex flex-wrap ga-2">
-        <v-btn
-          color="success"
-          variant="tonal"
-          :disabled="!canUpdate || commandPending"
-          :loading="approvePending"
-          @click="emit('approve')"
-        >
-          {{ t("Approve") }}
-        </v-btn>
-        <v-btn
-          color="error"
-          variant="tonal"
-          :disabled="!canModerate || commandPending"
-          :loading="hidePending"
-          @click="emit('hide')"
-        >
-          {{ t("Hide") }}
-        </v-btn>
-        <v-btn
-          color="secondary"
-          variant="tonal"
-          :disabled="!canModerate || commandPending"
-          :loading="archivePending"
-          @click="emit('archive')"
-        >
-          {{ t("Archive") }}
-        </v-btn>
-        <v-spacer />
-        <v-btn
-          icon="mdi-delete-outline"
-          color="error"
-          variant="text"
-          :aria-label="t('Delete')"
-          :disabled="!canModerate || commandPending"
-          @click="deleteDialog = true"
-        />
       </div>
     </div>
   </AdminResponsiveDrawer>
@@ -211,6 +216,11 @@ function confirmDelete() {
 </template>
 
 <style scoped>
+/* The footer rests at the drawer's foot even when the request is short. */
+.prayer-moderation-drawer {
+  min-height: 100%;
+}
+
 .prayer-body {
   white-space: pre-wrap;
 }
