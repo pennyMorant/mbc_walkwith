@@ -4,7 +4,7 @@ import { sortValueSchema } from "./sort.js";
 
 // The four content locales are defined once, in @mbc/shared-types; Web
 // clients that depend only on the contracts import them from here.
-export { supportedLocales, type SupportedLocale } from "@mbc/shared-types";
+export { supportedLocaleFromTag, supportedLocales, type SupportedLocale } from "@mbc/shared-types";
 
 export const supportedLocaleSchema = z.enum(supportedLocales);
 

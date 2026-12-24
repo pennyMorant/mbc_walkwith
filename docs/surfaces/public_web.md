@@ -80,14 +80,16 @@ Public Web does not own:
 语言规则：
 
 - 支持 English、Español、简体中文和繁體中文。
-- 首次进入跟随浏览器/系统语言；用户手动选择后保存在浏览器本地。
+- 首次进入跟随浏览器/系统语言（`supportedLocaleFromTag`，与管理后台和后端读取语言标签的规则相同：
+  `zh-Hant-TW`、`zh-HK`、`zh-MO` 为繁體中文）；用户手动选择后保存在浏览器本地。
 - 简体中文使用基础 setting key，例如 `publicLanding.hero`。
 - 其他语言使用 locale setting key，例如 `publicLanding.en.hero`、
   `publicLanding.es.hero` 和 `publicLanding.zh-Hant.hero`。
 - Public Web 只负责选择 locale 和展示后端返回内容，不在前端维护另一份翻译资源真相。
 - 语言入口在固定顶部导航里（`LandingNav` 的 language slot），页脚“语言”栏再提供一次；
   首次加载和错误状态时它在页面右上角。切换语言期间保留当前内容，新语言加载失败时在语言
-  入口旁显示可重试提示，不用空白页替换已成功加载的内容。
+  入口旁显示可重试提示，不用空白页替换已成功加载的内容；`<html lang>` 跟随正在显示的内容，
+  不提前切换。
 - 页面加载后提供四语“跳到主要内容”入口；自定义行动链接、入口卡片、
   照片墙和页脚链接必须保留清楚的键盘焦点状态。
 - 图片使用后端媒体投影中的公开 URL；生产 URL 直接指向 R2 自定义媒体域名，Public Web

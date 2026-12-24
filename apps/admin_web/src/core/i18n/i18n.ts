@@ -1,3 +1,4 @@
+import { supportedLocaleFromTag } from "@mbc/api-contracts";
 import { computed, ref, watchEffect } from "vue";
 
 import { apiErrorMessages } from "./api_error_messages";
@@ -5166,7 +5167,7 @@ export function useI18n() {
 
 function readLocale(): AppLocale {
   const stored = localStorage.getItem(storageKey);
-  const storedLocale = normalizeLocale(stored);
+  const storedLocale = supportedLocaleFromTag(stored ?? "");
   if (storedLocale) {
     return storedLocale;
   }
@@ -5175,40 +5176,11 @@ function readLocale(): AppLocale {
 
 function readSystemLocale(): AppLocale {
   for (const language of navigator.languages ?? [navigator.language]) {
-    const locale = normalizeLocale(language);
+    const locale = supportedLocaleFromTag(language);
     if (locale) {
       return locale;
     }
   }
 
   return "zh-Hans";
-}
-
-function normalizeLocale(value: string | null | undefined): AppLocale | null {
-  if (!value) {
-    return null;
-  }
-  const normalized = value.replace("_", "-").toLowerCase();
-  if (
-    normalized === "zh-hant" ||
-    normalized.startsWith("zh-tw") ||
-    normalized.startsWith("zh-hk")
-  ) {
-    return "zh-Hant";
-  }
-  if (
-    normalized === "zh-hans" ||
-    normalized.startsWith("zh-cn") ||
-    normalized.startsWith("zh-sg") ||
-    normalized === "zh"
-  ) {
-    return "zh-Hans";
-  }
-  if (normalized.startsWith("es")) {
-    return "es";
-  }
-  if (normalized.startsWith("en")) {
-    return "en";
-  }
-  return null;
 }

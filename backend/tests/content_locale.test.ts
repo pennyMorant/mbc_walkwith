@@ -1,9 +1,7 @@
+import { supportedLocaleFromTag } from "@mbc/api-contracts";
 import { describe, expect, it } from "vitest";
 
-import {
-  contentLocaleFromHeader,
-  contentLocaleFromTag
-} from "../src/modules/content-localization/content_locale.js";
+import { contentLocaleFromHeader } from "../src/modules/content-localization/content_locale.js";
 
 describe("content locale", () => {
   it("reads the script and region of Chinese tags in any form", () => {
@@ -21,7 +19,7 @@ describe("content locale", () => {
     expect(contentLocaleFromHeader("zh-Hans-HK")).toBe("zh-Hans");
     expect(contentLocaleFromHeader("zh-Hans-TW")).toBe("zh-Hans");
     expect(contentLocaleFromHeader("zh-Hant-CN")).toBe("zh-Hant");
-    expect(contentLocaleFromTag("zh_Hans_MO")).toBe("zh-Hans");
+    expect(supportedLocaleFromTag("zh_Hans_MO")).toBe("zh-Hans");
   });
 
   it("skips languages the client refuses and tags that name none", () => {
@@ -42,7 +40,7 @@ describe("content locale", () => {
   });
 
   it("answers null for a single tag the App does not translate", () => {
-    expect(contentLocaleFromTag("ja-JP")).toBeNull();
-    expect(contentLocaleFromTag("en-GB")).toBe("en");
+    expect(supportedLocaleFromTag("ja-JP")).toBeNull();
+    expect(supportedLocaleFromTag("en-GB")).toBe("en");
   });
 });

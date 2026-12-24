@@ -1,6 +1,5 @@
-import type { ContentLocale } from "@mbc/api-contracts";
+import { supportedLocaleFromTag, type ContentLocale } from "@mbc/api-contracts";
 
-import { contentLocaleFromTag } from "../content-localization/content_locale.js";
 import type { PushDeliveryTarget } from "./push.repository.js";
 
 /** [targets] by the content locale of each device. */
@@ -30,5 +29,5 @@ export function preferredLocalesByMember(targets: PushDeliveryTarget[]) {
 }
 
 export function contentLocaleForDevice(locale: string): ContentLocale {
-  return contentLocaleFromTag(locale) ?? "en";
+  return supportedLocaleFromTag(locale) ?? "en";
 }

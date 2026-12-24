@@ -1,6 +1,6 @@
 import type { PublicLandingResponse, SupportedLocale } from "@mbc/api-contracts";
 import type { Ref } from "vue";
-import { ref, watch } from "vue";
+import { ref, watch, watchEffect } from "vue";
 
 import { getPublicLanding } from "@/core/api/client";
 
@@ -37,6 +37,12 @@ export function useLandingContent(locale: Ref<SupportedLocale>) {
   }
 
   watch(locale, load, { immediate: true });
+
+  // The page is in the language of the content on it: a switch that is still
+  // loading or failed leaves the old content, and its language, in place.
+  watchEffect(() => {
+    document.documentElement.lang = content.value?.locale ?? locale.value;
+  });
 
   return {
     content,

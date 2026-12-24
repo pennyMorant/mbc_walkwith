@@ -1,8 +1,9 @@
 import {
+  supportedLocaleFromTag,
   supportedLocales,
   type SupportedLocale
 } from "@mbc/api-contracts";
-import { computed, ref, watchEffect } from "vue";
+import { computed, ref } from "vue";
 
 const storageKey = "mbc_public_locale";
 
@@ -127,10 +128,6 @@ const publicMessages: Record<SupportedLocale, Record<string, string>> = {
 
 const currentLocale = ref<SupportedLocale>(readInitialLocale());
 
-watchEffect(() => {
-  document.documentElement.lang = currentLocale.value;
-});
-
 export function usePublicLocale() {
   const localeOptions = computed<PublicLocaleOption[]>(() =>
     supportedLocales.map((locale) => ({
@@ -160,50 +157,19 @@ export function usePublicLocale() {
   };
 }
 
-function readInitialLocale(): SupportedLocale {
+export function readInitialLocale(): SupportedLocale {
   const stored = localStorage.getItem(storageKey);
-  const storedLocale = normalizeLocale(stored);
+  const storedLocale = supportedLocaleFromTag(stored ?? "");
   if (storedLocale) {
     return storedLocale;
   }
 
   for (const language of navigator.languages ?? [navigator.language]) {
-    const locale = normalizeLocale(language);
+    const locale = supportedLocaleFromTag(language);
     if (locale) {
       return locale;
     }
   }
 
   return "zh-Hans";
-}
-
-function normalizeLocale(
-  value: string | null | undefined
-): SupportedLocale | null {
-  if (!value) {
-    return null;
-  }
-  const normalized = value.replace("_", "-").toLowerCase();
-  if (
-    normalized === "zh-hant" ||
-    normalized.startsWith("zh-tw") ||
-    normalized.startsWith("zh-hk")
-  ) {
-    return "zh-Hant";
-  }
-  if (
-    normalized === "zh-hans" ||
-    normalized.startsWith("zh-cn") ||
-    normalized.startsWith("zh-sg") ||
-    normalized === "zh"
-  ) {
-    return "zh-Hans";
-  }
-  if (normalized.startsWith("es")) {
-    return "es";
-  }
-  if (normalized.startsWith("en")) {
-    return "en";
-  }
-  return null;
 }
