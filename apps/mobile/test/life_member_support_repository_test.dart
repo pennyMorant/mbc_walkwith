@@ -4,7 +4,7 @@ import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/features/courses/data/course_repository.dart';
 import 'package:mbc_walkwith/features/groups/data/group_repository.dart';
-import 'package:mbc_walkwith/features/life/data/serving_repository.dart';
+import 'package:mbc_walkwith/features/serving/data/serving_repository.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 
 void main() {

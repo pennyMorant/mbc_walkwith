@@ -9,11 +9,11 @@ import 'package:mbc_walkwith/features/courses/data/course_repository.dart';
 import 'package:mbc_walkwith/features/groups/application/group_actions.dart';
 import 'package:mbc_walkwith/features/groups/data/group_repository.dart';
 import 'package:mbc_walkwith/features/groups/domain/ministry_group.dart';
-import 'package:mbc_walkwith/features/life/application/serving_actions.dart';
-import 'package:mbc_walkwith/features/life/data/serving_repository.dart';
-import 'package:mbc_walkwith/features/life/domain/serving_assignment.dart';
-import 'package:mbc_walkwith/features/life/domain/serving_availability.dart';
-import 'package:mbc_walkwith/features/life/domain/serving_check_in.dart';
+import 'package:mbc_walkwith/features/serving/application/serving_actions.dart';
+import 'package:mbc_walkwith/features/serving/data/serving_repository.dart';
+import 'package:mbc_walkwith/features/serving/domain/serving_assignment.dart';
+import 'package:mbc_walkwith/features/serving/domain/serving_availability.dart';
+import 'package:mbc_walkwith/features/serving/domain/serving_check_in.dart';
 
 import 'member_session_test_support.dart';
 

@@ -600,7 +600,7 @@ export const apiRouteContractRegistry = [
       "backend/src/modules/admin/serving/admin-serving.routes.ts"
     ],
     clientFiles: [
-      "apps/mobile/lib/features/life/data/serving_repository.dart",
+      "apps/mobile/lib/features/serving/data/serving_repository.dart",
       "apps/admin_web/src/core/api/serving.ts"
     ],
     routes: [

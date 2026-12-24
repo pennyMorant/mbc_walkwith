@@ -1,6 +1,6 @@
 import '../../courses/domain/course_learning.dart';
 import '../../groups/domain/ministry_group.dart';
-import 'serving_assignment.dart';
+import '../../serving/domain/serving_assignment.dart';
 
 /// What the signed-in member takes part in, read from the member's own lists
 /// (`/me/groups`, `/me/courses`, `/me/serving-assignments`), never from a

@@ -9,11 +9,11 @@ import '../../../courses/domain/course_learning.dart';
 import '../../../courses/presentation/widgets/course_learning_section.dart';
 import '../../../groups/domain/ministry_group.dart';
 import '../../../groups/presentation/widgets/ministry_group_section.dart';
+import '../../../serving/domain/serving_assignment.dart';
+import '../../../serving/presentation/widgets/serving_assignment_section.dart';
 import '../../domain/life_post.dart';
-import '../../domain/serving_assignment.dart';
 import 'life_dashboard_support_widgets.dart';
 import 'life_post_feed_sliver.dart';
-import 'serving_assignment_section.dart';
 
 class LifeWeekTabView extends StatelessWidget {
   const LifeWeekTabView({

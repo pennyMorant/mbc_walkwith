@@ -11,14 +11,14 @@ import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/life_member_sign_in_card.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
+import '../../serving/data/serving_repository.dart';
+import '../../serving/domain/serving_assignment.dart';
+import '../../serving/presentation/widgets/serving_assignment_section.dart';
 import '../data/life_repository.dart';
-import '../data/serving_repository.dart';
 import '../domain/life_post_classification.dart';
 import '../domain/life_post_list_request.dart';
-import '../domain/serving_assignment.dart';
 import 'widgets/life_post_feed_sliver.dart';
 import 'widgets/life_subpage_filter_bar.dart';
-import 'widgets/serving_assignment_section.dart';
 
 enum _LifeServingFilter { all, pending, confirmed }
 

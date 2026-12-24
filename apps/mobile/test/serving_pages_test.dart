@@ -6,12 +6,12 @@ import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/diagnostics/provider_failure_reporting.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
-import 'package:mbc_walkwith/features/life/data/serving_repository.dart';
-import 'package:mbc_walkwith/features/life/domain/serving_assignment.dart';
-import 'package:mbc_walkwith/features/life/domain/serving_availability.dart';
-import 'package:mbc_walkwith/features/life/domain/serving_check_in.dart';
-import 'package:mbc_walkwith/features/life/presentation/my_serving_page.dart';
-import 'package:mbc_walkwith/features/life/presentation/serving_assignment_detail_page.dart';
+import 'package:mbc_walkwith/features/serving/data/serving_repository.dart';
+import 'package:mbc_walkwith/features/serving/domain/serving_assignment.dart';
+import 'package:mbc_walkwith/features/serving/domain/serving_availability.dart';
+import 'package:mbc_walkwith/features/serving/domain/serving_check_in.dart';
+import 'package:mbc_walkwith/features/serving/presentation/my_serving_page.dart';
+import 'package:mbc_walkwith/features/serving/presentation/serving_assignment_detail_page.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 

@@ -9,13 +9,13 @@ import 'package:mbc_walkwith/features/courses/data/course_repository.dart';
 import 'package:mbc_walkwith/features/groups/data/group_repository.dart';
 import 'package:mbc_walkwith/features/groups/domain/ministry_group.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
-import 'package:mbc_walkwith/features/life/data/serving_repository.dart';
 import 'package:mbc_walkwith/features/sermons/data/local/sermon_audio_cache_manager.dart';
 import 'package:mbc_walkwith/features/bible/data/bible_people_repository.dart';
 import 'package:mbc_walkwith/features/bible/data/bible_places_repository.dart';
-import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/bible/data/study_repository.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_verse.dart';
+import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_repository.dart';
+import 'package:mbc_walkwith/features/serving/data/serving_repository.dart';
 
 import 'member_session_test_support.dart';
 

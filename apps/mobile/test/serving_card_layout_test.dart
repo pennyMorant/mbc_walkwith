@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/life/domain/serving_assignment.dart';
-import 'package:mbc_walkwith/features/life/domain/serving_availability.dart';
-import 'package:mbc_walkwith/features/life/presentation/widgets/serving_assignment_card.dart';
-import 'package:mbc_walkwith/features/life/presentation/widgets/serving_availability_card.dart';
+import 'package:mbc_walkwith/features/serving/domain/serving_assignment.dart';
+import 'package:mbc_walkwith/features/serving/domain/serving_availability.dart';
+import 'package:mbc_walkwith/features/serving/presentation/widgets/serving_assignment_card.dart';
+import 'package:mbc_walkwith/features/serving/presentation/widgets/serving_availability_card.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/shared/widgets/app_button.dart';
 import 'package:mbc_walkwith/shared/widgets/app_chip.dart';

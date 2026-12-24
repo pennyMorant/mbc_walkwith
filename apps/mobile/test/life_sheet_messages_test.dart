@@ -6,11 +6,11 @@ import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/platform/external_link_service.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
-import 'package:mbc_walkwith/features/life/data/serving_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_post_detail_page.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_post_detail_sheet.dart';
-import 'package:mbc_walkwith/features/life/presentation/my_serving_page.dart';
+import 'package:mbc_walkwith/features/serving/data/serving_repository.dart';
+import 'package:mbc_walkwith/features/serving/presentation/my_serving_page.dart';
 
 import 'life_test_fakes.dart';
 import 'member_session_test_support.dart';

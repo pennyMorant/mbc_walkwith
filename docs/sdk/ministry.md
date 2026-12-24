@@ -65,7 +65,7 @@ This document covers event attendance, group ministry, course learning, and serv
   `isEnrollmentCancelled` (left out of Mine course counts) and `canEnroll` own
   the enrollment rules. The course card maps statuses and enrollment actions
   with exhaustive switches.
-- Serving SDK lives under `apps/mobile/lib/features/life/data/serving_repository.dart`
+- Serving SDK lives under `apps/mobile/lib/features/serving/data/serving_repository.dart`
   and exposes assignment, availability, and check-in providers. The API, mock,
   and repository contract live in separate focused files behind that entry.
 - Serving DTOs strictly validate envelopes, required identifiers, supported
@@ -84,7 +84,7 @@ This document covers event attendance, group ministry, course learning, and serv
 - `servingAssignmentsProvider`, `servingAssignmentByIdProvider`,
   `servingAvailabilityProvider`, and `servingCheckInsProvider` are the App read
   boundaries. Confirm, leave request, check-in, and availability go through
-  `ServingActions` (`apps/mobile/lib/features/life/application/serving_actions.dart`),
+  `ServingActions` (`apps/mobile/lib/features/serving/application/serving_actions.dart`),
   which refreshes the affected provider; pages render the canonical repository
   response on refresh.
 - Mine routes `/mine/serving` and `/mine/serving/:assignmentId` own the member

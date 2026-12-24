@@ -4,7 +4,7 @@ import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_scoped_value.dart';
 import '../../courses/data/course_repository.dart';
 import '../../groups/data/group_repository.dart';
-import '../data/serving_repository.dart';
+import '../../serving/data/serving_repository.dart';
 import '../domain/member_participation.dart';
 
 /// What the member [memberId] takes part in: the one source for every
