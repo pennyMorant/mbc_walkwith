@@ -86,7 +86,10 @@ show the outcome of actions. Repository, DTO and cache rules stay in the
   screen asks to shorten it (`textTooLongError`) without reporting it. This
   covers the event registration note, the serving availability note, the
   care title and body, the prayer title, body and guest name, the newcomer
-  form and the member profile. Each limit is a copy of its zod bound:
+  form, the member profile, the sermon discussion response, church verse
+  notes and a guest's name on one, the AI study and sermon questions, and
+  the emailed verification and password reset codes ([Errors](errors.md#app-form-text-limits)).
+  Each limit is a copy of its zod bound:
   `bun run check:mobile-contract-limits`
   (`tools/scripts/check_mobile_contract_limits.mjs`) compares every one, and
   the profile's 1900–2100 year range, with `packages/api_contracts`.

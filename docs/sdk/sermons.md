@@ -102,6 +102,10 @@ Audio playback, playback progress and offline audio are in
   the response write serializes `private` through its wire.
 - Discussion responses default to private and may use member auth or
   `X-External-User-Id` for low-sensitivity guest ownership.
+- A response longer than the contract's 5000 (trimmed, UTF-16) is refused
+  before sending (`sermonDiscussionResponseLimit`,
+  [Errors](errors.md#app-form-text-limits)); the response sheet shows that
+  and any failure inside itself, not in a SnackBar behind it.
 - The current App response route accepts only a published public guide and a
   private response. Admin response listing is server-forced to
   `shared_with_group`; clients cannot request private response content, and the

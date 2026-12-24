@@ -88,6 +88,10 @@ App repository 应提供：
   字符；locale 只接受 `zh-Hans`、`zh-Hant`、`en`、`es`。这些约束与共享 API
   contract 对齐。Repository 负责校验身份字段并生成有截断标记的受控上下文，
   UI 不直接裁剪业务 payload。
+- 问题上限是 `aiQuestionLimit`（`RequestTextLimit(1000)`，按 zod 的 trim 后
+  UTF-16 计数，emoji 算两个）。超长问题由 `validatedAiQuestion` 抛出
+  `RequestTextTooLong`，不发送请求；sheet 显示 `textTooLongError`，不上报
+  （[Errors](errors.md#app-form-text-limits)）。
 - 打开 Study/Sermon AI sheet 不自动调用后端；请求必须来自用户明确操作。
 - 用户修改问题、退出登录或切换 member actor 后，旧结果和旧在途响应必须失效。
 - 后端返回 Markdown 通过共享 `AppMarkdownBody` 呈现，不当作普通纯文本。

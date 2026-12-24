@@ -165,6 +165,9 @@ Email code rules:
 
 - The App must not use email codes as the normal member login path.
 - `verifyCode()` is for registration email verification and must not bypass password login.
+- `verifyCode()` and `confirmPasswordReset()` refuse a code longer than the
+  contract's 12 (trimmed, UTF-16) before sending (`memberAuthCodeLimit`,
+  [Errors](errors.md#app-form-text-limits)); the page asks to shorten it.
 - Password hashes stay on the backend. The App never stores or receives password hashes.
 - Existing, passwordless, and unknown emails use generic auth failures without email evidence; clients must not branch on account existence.
 - Concurrent Admin member create/update email conflicts are normalized by the backend to `member_email_conflict`; Admin clients must not depend on database error text.

@@ -149,6 +149,9 @@ daily reminder) are in [Reading Plans SDK](reading_plans.md).
   `BibleVerseNoteAuthorType` enum; ownership display still comes from `isMine`.
 - Authors may edit only notes that are still `published`; editing must not
   restore a note hidden by admin moderation.
+- `BibleNoteActions.save` refuses a note longer than the contract's 2000, or
+  a new note's guest name longer than 80 (trimmed, UTF-16), before sending
+  (`bible_verse_note_limits.dart`, [Errors](errors.md#app-form-text-limits)).
 - Hidden notes can only be restored through admin moderation routes.
 - Private local notes, highlights, and bookmarks remain in `StudyNotes`/`StudyBookmarks` unless a future sync feature explicitly changes the source of truth.
 

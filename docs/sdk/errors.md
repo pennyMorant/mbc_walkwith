@@ -66,6 +66,32 @@ Rules:
   also throw it when built with `USE_MOCK_REMOTE_DATA=true`: mock data is for
   debug builds only.
 
+## App Form Text Limits
+
+Every App input sent to a `z.string().trim().max(n)` request field has a
+`RequestTextLimit(n)` (`lib/shared/domain/request_text_limit.dart`), which
+counts the trimmed text in UTF-16 code units as zod does. Its action or
+repository checks the text before sending and throws `RequestTextTooLong`
+with nothing sent; the field shows `maxLength: limit.max` as a counter, and
+the screen shows `textTooLongError(max)` without reporting it. A text field
+counts characters, so emoji text fits the counter and only the check stops
+it; without one the backend answers `validation_failed`, which forms report
+as an App and contract mismatch (`reportFormSubmitFailure`).
+
+| Input | Limit | Checked in |
+| --- | --- | --- |
+| Life forms and member profile | see [Life screens](life_screens.md) | their actions |
+| Sermon discussion response | `sermonDiscussionResponseLimit` 5000 | `SermonDiscussionActions.submitResponse` |
+| Church verse note, new and edited | `bibleVerseNoteContentLimit` 2000 | `BibleNoteActions.save` |
+| Guest name on a new church note | `bibleVerseNoteDisplayNameLimit` 80 | `BibleNoteActions.save` (an update sends no name) |
+| AI study and sermon questions | `aiQuestionLimit` 1000 | `validatedAiQuestion` (`core/ai`), in both AI repositories |
+| Email verification and password reset codes | `memberAuthCodeLimit` 12 | `MemberSessionRepository.verifyCode` and `confirmPasswordReset` |
+
+`bun run check:mobile-contract-limits` fails on a `RequestTextLimit` it does
+not list, and on one whose schema field is not a string trimmed before its
+max or has another max. A schema path may go through nested objects and
+every option of a union (`memberAiStudyRequestSchema.input.question`).
+
 ## Admin Transport
 
 Primary file:

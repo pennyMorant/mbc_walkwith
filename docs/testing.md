@@ -90,7 +90,7 @@ checks below pass.
 | Shared contracts | `bun run typecheck` from repo root | Covers `packages/shared_types`, `packages/api_contracts`, `packages/ui_tokens`, backend typecheck, and Admin Web typecheck. |
 | Backend test types | `bun run typecheck:tests` | Type-checks `backend/src` and `backend/tests` together (`backend/tsconfig.test.json`); the backend typecheck covers only `src`. Required when a test or a type it uses changes. |
 | API route coverage | `bun run check:contracts` | Verifies backend route literals are registered with contract files, SDK docs, and App/Admin client entry files. |
-| Mobile contract limits | `bun run check:mobile-contract-limits` | Verifies the App's `RequestTextLimit` constants and profile year range match their zod bounds in `packages/api_contracts`. |
+| Mobile contract limits | `bun run check:mobile-contract-limits` | Verifies the App's `RequestTextLimit` constants and profile year range match their zod bounds in `packages/api_contracts`, and fails on an unlisted `RequestTextLimit`. |
 | Mobile error codes | `bun run check:mobile-error-codes` | Verifies the App's `ApiError.developerTextCodes` equals the contract's `genericApiErrorCodes`, the codes the backend's shared HTTP layer sends with developer text. |
 | SDK boundaries | `bun run check:sdk-boundaries` | Verifies mobile/admin surfaces do not bypass repository or API helper boundaries. |
 | Mobile import graph | `bun run check:mobile-imports` | Verifies `apps/mobile/lib` imports follow the layer order, screens import no `data/` file except the reads in `tools/scripts/mobile_presentation_data_reads.mjs`, `core/`/`shared/`/`theme/` import no feature, and features import each other only along the edges in `development_guidelines.md` §3.2. |
