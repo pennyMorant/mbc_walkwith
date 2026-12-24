@@ -243,7 +243,8 @@ const listFilterRows = [
   "serving/components/ServingAssignmentsCard.vue",
   "serving/components/ServingAvailabilityPanel.vue",
   "serving/components/ServingCheckInsPanel.vue",
-  "sermons/components/SermonLibraryCard.vue"
+  "sermons/components/SermonLibraryCard.vue",
+  "settings/components/SettingsFiltersCard.vue"
 ];
 
 describe("list pages", () => {

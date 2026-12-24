@@ -59,9 +59,12 @@ describe("settings page composition", () => {
   });
 
   it("keeps filter drafts and stale editor results guarded", () => {
-    expect(querySource).toContain("appliedFilters");
+    expect(querySource).toContain("useAdminFilters({");
     expect(querySource).toContain("sameSettingsFilters");
-    expect(filtersSource).toContain("$emit('apply')");
+    expect(pageSource).toContain(':filter-state="filterState"');
+    expect(filtersSource).toContain("<AdminFilterBar");
+    expect(filtersSource).toContain("<AdminShownCount");
+    expect(filtersSource).not.toContain("$emit(");
     expect(filtersSource).not.toContain("refetch");
     expect(pageSource).toContain("editorContextVersion");
     expect(pageSource).toContain("isCurrentEditorContext");
@@ -76,13 +79,8 @@ describe("settings page composition", () => {
     expect(drawerSource).toContain("PublicLandingStructuredEditor");
   });
 
-  it("defines settings filter and recovery copy in every locale", () => {
-    for (const key of [
-      "settings.applyFilters",
-      "settings.clearFilters",
-      "settings.loaded",
-      "settings.refreshFailed"
-    ]) {
+  it("defines settings recovery copy in every locale", () => {
+    for (const key of ["settings.refreshFailed"]) {
       expect(messagesSource.match(new RegExp(`"${key}"`, "g"))?.length).toBe(4);
     }
   });

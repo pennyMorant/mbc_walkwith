@@ -61,10 +61,9 @@ let editorContextVersion = 0;
 
 const {
   filters,
+  filterState,
   settingsQuery,
   settings,
-  applyFilters,
-  clearFilters,
   refreshList
 } = useSettingsQuery(queryClient);
 const { completenessQuery, completenessItems } = useSettingsCompletenessQuery();
@@ -336,11 +335,9 @@ watch(drawer, (open) => {
 
     <SettingsFiltersCard
       :filters="filters"
+      :filter-state="filterState"
       :category-filter-items="categoryFilterItems"
-      :loaded-count="settings.length"
-      :pending="settingsQuery.isFetching.value"
-      @apply="applyFilters"
-      @clear="clearFilters"
+      :shown-count="settings.length"
     />
 
     <AdminDataState

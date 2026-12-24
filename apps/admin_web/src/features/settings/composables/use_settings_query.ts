@@ -1,44 +1,44 @@
 import { useQuery, type QueryClient } from "@tanstack/vue-query";
-import { computed, reactive, ref } from "vue";
+import { computed, reactive } from "vue";
 
 import { listSettings } from "@/core/api/settings";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   createSettingsFilterForm,
-  resetSettingsFilterForm,
   sameSettingsFilters,
-  settingsFilterSnapshot
+  settingsFilterSnapshot,
+  type SettingsFilterSnapshot
 } from "../settings_workspace_models";
 
 type SettingsQueryClient = Pick<QueryClient, "invalidateQueries">;
 
+/**
+ * The settings list and its filters: the category applies when chosen and
+ * the search once typing pauses (the shared filter behaviour). Editing a
+ * setting keeps its own explicit Save.
+ */
 export function useSettingsQuery(queryClient: SettingsQueryClient) {
   const filters = reactive(createSettingsFilterForm());
-  const appliedFilters = ref(settingsFilterSnapshot(filters));
+  const filterState = useAdminFilters({
+    form: filters,
+    defaults: createSettingsFilterForm,
+    snapshot: settingsFilterSnapshot,
+    same: sameSettingsFilters,
+    searchKeys: ["query"]
+  });
+  const appliedFilters = filterState.applied;
 
   const settingsQuery = useQuery({
     queryKey: ["settings", appliedFilters],
     queryFn: ({ queryKey }) =>
       listSettings({
-        ...(queryKey[1] as ReturnType<typeof settingsFilterSnapshot>),
+        ...(queryKey[1] as SettingsFilterSnapshot),
         limit: 100
       })
   });
 
   const settings = computed(() => settingsQuery.data.value ?? []);
-
-  function applyFilters() {
-    const snapshot = settingsFilterSnapshot(filters);
-    if (sameSettingsFilters(appliedFilters.value, snapshot)) {
-      return refreshList();
-    }
-    appliedFilters.value = snapshot;
-  }
-
-  function clearFilters() {
-    resetSettingsFilterForm(filters);
-    return applyFilters();
-  }
 
   function refreshList() {
     return queryClient.invalidateQueries({
@@ -49,10 +49,9 @@ export function useSettingsQuery(queryClient: SettingsQueryClient) {
 
   return {
     filters,
+    filterState,
     settingsQuery,
     settings,
-    applyFilters,
-    clearFilters,
     refreshList
   };
 }

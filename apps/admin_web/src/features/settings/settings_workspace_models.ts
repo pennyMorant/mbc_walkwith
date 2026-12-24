@@ -30,10 +30,6 @@ export function sameSettingsFilters(
   return first.category === second.category && first.query === second.query;
 }
 
-export function resetSettingsFilterForm(form: SettingsFilterForm) {
-  Object.assign(form, createSettingsFilterForm());
-}
-
 export function isCurrentSettingEditorContext(
   context: SettingEditorContext | undefined,
   currentSettingKey: string | undefined,

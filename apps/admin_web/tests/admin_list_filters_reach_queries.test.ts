@@ -310,6 +310,19 @@ const lists: ListCase[] = [
     },
     select: ["status", "failed"],
     typed: ["resourceId", "sermon-1"]
+  },
+  {
+    name: "settings",
+    path: "/admin/settings",
+    mount: async () => {
+      const { useSettingsQuery } = await import(
+        "../src/features/settings/composables/use_settings_query"
+      );
+      const query = mount((client) => useSettingsQuery(client));
+      return { form: query.filters, state: query.filterState };
+    },
+    select: ["category", "member"],
+    typed: ["query", "timezone"]
   }
 ];
 

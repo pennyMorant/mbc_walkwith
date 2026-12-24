@@ -3,7 +3,6 @@ import { describe, expect, test } from "bun:test";
 import {
   createSettingsFilterForm,
   isCurrentSettingEditorContext,
-  resetSettingsFilterForm,
   sameSettingsFilters,
   settingsFilterSnapshot
 } from "../src/features/settings/settings_workspace_models";
@@ -21,10 +20,10 @@ describe("settings workspace models", () => {
     expect(form.query).toBe("  registration  ");
   });
 
-  test("compares and resets filters without replacing reactive identity", () => {
+  test("compares filters by what the list request asks for", () => {
     const form = createSettingsFilterForm();
-    const identity = form;
     form.category = "church";
+    form.query = " ";
 
     expect(
       sameSettingsFilters(settingsFilterSnapshot(form), {
@@ -32,10 +31,6 @@ describe("settings workspace models", () => {
         query: ""
       })
     ).toBe(true);
-
-    resetSettingsFilterForm(form);
-    expect(form).toBe(identity);
-    expect(form).toEqual(createSettingsFilterForm());
   });
 
   test("accepts asynchronous editor results only for the active setting", () => {

@@ -1,39 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
-const toolbar = await Bun.file(
-  new URL("../src/core/ui/AdminFilterToolbar.vue", import.meta.url)
-).text();
-
-// List pages use AdminFilterBar (see admin_filter_bar.test.ts). The toolbar
-// stays for the Settings form, which still applies on submit.
-const consumers = await Promise.all(
-  ["settings/components/SettingsFiltersCard.vue"].map((path) =>
-    Bun.file(new URL(`../src/features/${path}`, import.meta.url)).text()
-  )
-);
-
-describe("admin filter toolbar", () => {
-  test("owns responsive filter layout without query state", () => {
-    expect(toolbar).toContain("@submit.prevent");
-    expect(toolbar).toContain("$emit('apply')");
-    expect(toolbar).toContain('<slot name="heading"');
-    expect(toolbar).toContain('<slot name="actions"');
-    expect(toolbar).toContain('<slot name="meta"');
-    expect(toolbar).toContain("admin-filter-control");
-    expect(toolbar).toContain("@media (min-width: 600px)");
-    expect(toolbar).toContain("@media (min-width: 1280px)");
-    expect(toolbar).not.toContain("defineModel");
-    expect(toolbar).not.toContain("@/core/api");
-  });
-
-  test("is reused by feature-owned filter intents", () => {
-    for (const source of consumers) {
-      expect(source).toContain("AdminFilterToolbar");
-      expect(source).toContain('@apply="');
-      expect(source).toContain("admin-filter-control");
-    }
-  });
-
+// Every list filter row is the shared AdminFilterBar (see
+// admin_filter_bar.test.ts); these check the pages built around it.
+describe("admin filter layout", () => {
   test("keeps giving on the shared filter bar instead of feature-local copies", async () => {
     const givingCards = await Promise.all(
       [
