@@ -75,9 +75,8 @@ Current user:
   or a stored token without a cached profile while the backend cannot be
   reached. Riverpod does not retry it (`retry: null`): while it retries, the
   session reads as loading and screens would spin instead of showing the
-  error. The App restores again when it resumes. The session
-  it holds can carry an older profile than `memberSessionProvider`; widgets
-  that show the profile watch `memberSessionProvider`.
+  error. The App restores again when it resumes. Its session can carry an
+  older profile; widgets that show the profile watch `memberSessionProvider`.
 - `currentIdentityProvider` adds this installation's external user id and the
   account key (`CurrentIdentity`, equal when account key, external user id and
   token match). Features that also identify guests by device build their own
@@ -240,8 +239,9 @@ Rules:
   guest. A transient API failure keeps the cached session, and an unchanged
   profile returns the cached session itself (no rebuild). The notifier adopts
   and stores a changed profile only while the session is still the restored
-  one, a save's answer only for the current token unless a later save's was
-  applied. A save stands when the device fails to store it (reported).
+  one, a save's answer only for the current token and when its `updatedAt` is
+  not older than the profile shown (`MemberProfileSaveOrder`; equal times go
+  by send order). A save stands when the device fails to store it (reported).
 - Missing or malformed required response fields are contract failures, not empty successful sessions.
 - Guest mode must remain possible for public content.
 - Member-only SDK calls should accept `MemberSession` explicitly.

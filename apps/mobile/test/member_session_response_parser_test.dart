@@ -109,6 +109,25 @@ void main() {
     }
   });
 
+  test('reads when the backend last changed the member', () {
+    final member = parser.memberFromEnvelope({
+      'data': {'member': _memberJson},
+    });
+    expect(member.updatedAt, DateTime.utc(2026, 5, 1, 18));
+    expect(member.toJson()['updatedAt'], '2026-05-01T18:00:00.000Z');
+    for (final value in <Object?>[null, 5, '', 'yesterday']) {
+      expect(
+        () => parser.memberFromEnvelope({
+          'data': {
+            'member': {..._memberJson, 'updatedAt': value},
+          },
+        }),
+        throwsFormatException,
+        reason: '$value',
+      );
+    }
+  });
+
   test('rejects an unknown registration state', () {
     expect(
       () => parser.registrationFromEnvelope({
@@ -183,4 +202,5 @@ const _memberJson = <String, Object?>{
     'lifePostPublished': true,
     'prayerUpdates': false,
   },
+  'updatedAt': '2026-05-01T18:00:00.000Z',
 };

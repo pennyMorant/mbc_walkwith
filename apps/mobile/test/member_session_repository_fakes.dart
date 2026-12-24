@@ -184,6 +184,7 @@ const memberJson = <String, Object?>{
     'lifePostPublished': true,
     'prayerUpdates': false,
   },
+  'updatedAt': '2026-05-01T18:00:00.000Z',
 };
 
 MemberSession cachedSession(String accessToken) {

@@ -6,6 +6,7 @@ import '../api/api_client.dart';
 import '../diagnostics/app_error_reporter.dart';
 import '../diagnostics/unexpected_error_reporting.dart';
 import 'member_app_locale.dart';
+import 'member_profile_save_order.dart';
 import 'member_session_repository.dart';
 import 'pending_sign_out.dart';
 
@@ -29,10 +30,8 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
   MemberSessionRepository get _repository =>
       ref.read(memberSessionRepositoryProvider);
 
-  /// Profile and language saves sent, and the latest of them whose answer
-  /// was applied ([_adoptSaved]).
-  int _savesSent = 0;
-  int _latestSaveApplied = 0;
+  /// Orders the answers to profile and language saves ([_adoptSaved]).
+  final _saves = MemberProfileSaveOrder();
 
   @override
   FutureOr<MemberSession?> build() async {
@@ -194,7 +193,7 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
     MemberSession session,
     Map<MemberProfileField, Object?> changes,
   ) async {
-    final sent = ++_savesSent;
+    final sent = _saves.send();
     final updated = await _repository.updateProfile(session, changes);
     await _adoptSaved(session, updated, sent);
     return updated;
@@ -256,16 +255,16 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
 
   /// Saves [appLocale] as the member's language (`MemberAppLocaleSync`).
   Future<void> updateAppLocale(MemberSession session, String appLocale) async {
-    final sent = ++_savesSent;
+    final sent = _saves.send();
     final updated = await _repository.updateAppLocale(session, appLocale);
     await _adoptSaved(session, updated, sent);
   }
 
   /// Adopts and stores [updated], the answer to save number [sent] for
   /// [session], while [session]'s token is current (not after a sign-out or
-  /// an account switch). Profile and language saves both answer with the
-  /// whole profile, so the answer to a save sent before one already applied
-  /// is dropped: it would bring back the fields the later save changed.
+  /// an account switch) and it is not older than the profile shown
+  /// ([MemberProfileSaveOrder]: by the backend's `updatedAt`, not by the
+  /// order sent).
   ///
   /// The backend saved it either way, so a device that fails to store it is
   /// reported here and the save still succeeds: the next start's session
@@ -275,11 +274,12 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
     MemberSession updated,
     int sent,
   ) async {
-    if (state.value?.accessToken != session.accessToken ||
-        sent < _latestSaveApplied) {
+    final current = state.value;
+    if (current == null ||
+        current.accessToken != session.accessToken ||
+        !_saves.apply(updated.member, sent, shown: current.member)) {
       return;
     }
-    _latestSaveApplied = sent;
     _adopt(updated);
     final reporter = ref.read(appErrorReporterProvider);
     try {

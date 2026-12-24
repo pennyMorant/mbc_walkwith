@@ -111,6 +111,7 @@ class MemberProfile {
     this.emergencyContactName,
     this.emergencyContactPhone,
     this.status = 'active',
+    this.updatedAt,
   });
 
   final String id;
@@ -128,6 +129,12 @@ class MemberProfile {
   final String appLocale;
   final String? fellowshipGroupId;
   final MemberNotificationSettings notificationSettings;
+
+  /// When the backend last changed this member, which every profile save
+  /// moves forward: of two answers, the later one is the newer profile.
+  /// Every backend answer carries it; null only for a profile built on the
+  /// device (the debug member).
+  final DateTime? updatedAt;
 
   factory MemberProfile.fromJson(Map<String, Object?> json) {
     final roles = json['roles'];
@@ -163,6 +170,7 @@ class MemberProfile {
       notificationSettings: MemberNotificationSettings.fromJson(
         notificationSettings,
       ),
+      updatedAt: _requiredTime(json, 'updatedAt'),
     );
   }
 
@@ -183,6 +191,7 @@ class MemberProfile {
       'appLocale': appLocale,
       'fellowshipGroupId': fellowshipGroupId,
       'notificationSettings': notificationSettings.toJson(),
+      'updatedAt': updatedAt?.toUtc().toIso8601String(),
     };
   }
 }
@@ -208,6 +217,15 @@ String _requiredString(Map<String, Object?> json, String key) {
     return value;
   }
   throw FormatException('Member field is missing: $key');
+}
+
+DateTime _requiredTime(Map<String, Object?> json, String key) {
+  final value = json[key];
+  final time = value is String ? DateTime.tryParse(value) : null;
+  if (time == null) {
+    throw FormatException('Member time is missing or invalid: $key');
+  }
+  return time;
 }
 
 /// [key]'s value, or null when it is missing or null; a value of another

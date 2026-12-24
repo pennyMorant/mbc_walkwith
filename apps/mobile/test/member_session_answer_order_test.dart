@@ -15,7 +15,8 @@ import 'member_session_repository_fakes.dart';
 
 /// Answers that arrive while the session changes: a profile or language save
 /// answered during a sign-out never stores the signed-out member again, and
-/// an answer older than one already applied never reverts it.
+/// an answer older than the profile shown never reverts it, whatever order
+/// the backend committed or answered the saves in.
 void main() {
   late SharedPreferences preferences;
   setUp(() async {
@@ -117,36 +118,57 @@ void main() {
     expect(storedName(store), 'Renamed elsewhere');
   });
 
-  test('a save answered after a later save is not applied', () async {
-    final backend = _Backend();
-    final store = FakeSessionStore()
-      ..accessToken = 'token-a'
-      ..memberProfileJson = jsonEncode(memberJson);
-    final container = containerFor(backend, store);
-    final session = (await container.read(memberSessionProvider.future))!;
-    await _settle();
-    final owner = container.read(memberSessionProvider.notifier);
-    final first = Completer<void>();
-    final second = Completer<void>();
-    backend.profileGates.addAll([first, second]);
+  for (final languageCommitsFirst in [false, true]) {
+    for (final languageAnswersFirst in [false, true]) {
+      final commits = languageCommitsFirst ? 'language' : 'profile';
+      final answers = languageAnswersFirst ? 'language' : 'profile';
+      test('a profile and a language save the backend commits $commits '
+          'first and answers $answers first end with both', () async {
+        final backend = _Backend();
+        final store = FakeSessionStore()
+          ..accessToken = 'token-a'
+          ..memberProfileJson = jsonEncode(memberJson);
+        final container = containerFor(backend, store);
+        final session = (await container.read(memberSessionProvider.future))!;
+        await _settle();
+        final owner = container.read(memberSessionProvider.notifier);
+        final profile = _SaveGates();
+        final language = _SaveGates();
+        backend.profileSaves.addAll([profile, language]);
 
-    final firstSave = owner.updateProfile(session, {
-      MemberProfileField.displayName: 'First',
-    });
-    final secondSave = owner.updateProfile(session, {
-      MemberProfileField.displayName: 'Second',
-    });
-    await _settle();
-    second.complete();
-    await secondSave;
-    first.complete();
-    await firstSave;
-    await _settle();
+        final saves = Future.wait([
+          owner.updateProfile(session, {
+            MemberProfileField.displayName: 'Renamed',
+          }),
+          owner.updateAppLocale(session, 'zh-Hans'),
+        ]);
+        await _settle();
+        final commitOrder = languageCommitsFirst
+            ? [language, profile]
+            : [profile, language];
+        for (final save in commitOrder) {
+          save.commit.complete();
+          await _settle();
+        }
+        final answerOrder = languageAnswersFirst
+            ? [language, profile]
+            : [profile, language];
+        for (final save in answerOrder) {
+          save.answer.complete();
+          await _settle();
+        }
+        await saves;
+        await _settle();
 
-    final current = container.read(memberSessionProvider).value;
-    expect(current?.member.displayName, 'Second');
-    expect(storedName(store), 'Second');
-  });
+        // The save committed last answers with both changes.
+        final member = container.read(memberSessionProvider).value?.member;
+        expect(member?.displayName, 'Renamed');
+        expect(member?.appLocale, 'zh-Hans');
+        expect(storedName(store), 'Renamed');
+        expect(jsonDecode(store.memberProfileJson!)['appLocale'], 'zh-Hans');
+      });
+    }
+  }
 }
 
 Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 5));
@@ -165,11 +187,19 @@ class _Backend {
               await meGate?.future;
               member = meMember;
             case '/member/profile':
-              final gate = profileGates.isEmpty
+              final gates = profileSaves.isEmpty
                   ? null
-                  : profileGates.removeAt(0);
-              await gate?.future;
-              member = {...memberJson, ...options.data as Map<String, Object?>};
+                  : profileSaves.removeAt(0);
+              await gates?.commit.future;
+              saved = member = {
+                ...saved,
+                ...options.data as Map<String, Object?>,
+                'updatedAt': DateTime.utc(
+                  2026,
+                  6,
+                ).add(Duration(seconds: ++_saves)).toIso8601String(),
+              };
+              await gates?.answer.future;
             default:
               member = memberJson;
           }
@@ -194,8 +224,19 @@ class _Backend {
   Completer<void>? meGate;
   Map<String, Object?> meMember = memberJson;
 
-  /// Each profile save waits for the next gate, in the order sent.
-  final List<Completer<void>> profileGates = [];
+  /// The member the backend holds: each profile save merges into it and
+  /// moves `updatedAt` forward, as the member repository does.
+  Map<String, Object?> saved = memberJson;
+  int _saves = 0;
+
+  /// Each profile save takes the next gates, in the order sent: it commits
+  /// once `commit` completes and answers once `answer` does.
+  final List<_SaveGates> profileSaves = [];
+}
+
+class _SaveGates {
+  final commit = Completer<void>();
+  final answer = Completer<void>();
 }
 
 /// Secure storage whose next token read is slow enough for

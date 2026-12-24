@@ -671,7 +671,10 @@ Writable fields are limited to self-editable profile data:
 ```
 
 The endpoint never accepts roles, status, finance permissions, group ownership,
-or admin-only notes. Successful updates are audited.
+or admin-only notes. Successful updates are audited. Each update answers with
+the whole member and moves its `updatedAt` forward under the row lock, so of
+two concurrent updates the answer with the later `updatedAt` holds both; the
+App orders the answers by it, not by the order it sent them.
 
 ### 4.7 Logout
 
