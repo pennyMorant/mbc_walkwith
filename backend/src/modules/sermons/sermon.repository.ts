@@ -14,6 +14,7 @@ import type {
   ClientRequestResult
 } from "../../shared/idempotency/client_request.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import type { NotificationIntentBuilder } from "../notifications/notification_outbox.js";
 
 /** A new draft's details, without the submission that asks for it. */
 export type SermonDraftInput = Omit<
@@ -63,7 +64,8 @@ export interface SermonRepository {
   getById(id: string): Promise<Sermon | null>;
   // Each change records the row audit builds from its result in the
   // change's transaction: the change and its audit commit or roll back
-  // together.
+  // together. An update also queues the notification notify builds from its
+  // result in that transaction (the notification outbox).
   /**
    * Creates the draft unless the admin submission clientRequest names
    * already created one: then, under a lock on the submission id, it
@@ -79,7 +81,8 @@ export interface SermonRepository {
     id: string,
     input: UpdateSermonRequest,
     options: SermonUpdateOptions,
-    audit: AuditLogBuilder<Sermon>
+    audit: AuditLogBuilder<Sermon>,
+    notify?: NotificationIntentBuilder<Sermon>
   ): Promise<Sermon | null>;
   attachAudio(
     id: string,

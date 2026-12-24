@@ -6,6 +6,7 @@ import { InMemoryLifePostRepository } from "../src/modules/life/in-memory-life-p
 import { LifeEventAttendanceService } from "../src/modules/life/life_event_attendance.service.js";
 import { LifeEventRegistrationService } from "../src/modules/life/life_event_registration.service.js";
 import { createdByTest } from "./life_post_test_audit.js";
+import { testNotificationOutbox } from "./notification_outbox_test_support.js";
 
 describe("event registration integrity", () => {
   it("excludes absent and cancelled registrations from active participation", async () => {
@@ -187,7 +188,10 @@ describe("event registration integrity", () => {
 });
 
 async function buildFixture() {
-  const repository = new InMemoryLifePostRepository(new InMemoryAuditRepository());
+  const repository = new InMemoryLifePostRepository(
+      new InMemoryAuditRepository(),
+      testNotificationOutbox()
+    );
   const post = await repository.create({
     type: "fellowship",
     title: "Registration Integrity Event",

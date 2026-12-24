@@ -9,6 +9,7 @@ import type {
   PrayerStatus
 } from "@mbc/api-contracts";
 
+import type { NotificationIntent } from "../notifications/notification_intent_copy.js";
 import type { FeatureSwitches } from "../settings/feature_switches.js";
 import {
   prayerCreateAudit,
@@ -16,7 +17,10 @@ import {
   prayerModerationAudit,
   type PrayerModerationAction
 } from "./prayer_audit.js";
-import { prayerApprovalNotification } from "./prayer_notification.js";
+import {
+  prayerApprovalIntent,
+  prayerApprovalNotification
+} from "./prayer_notification.js";
 import type {
   PrayerRepository,
   PrayerRequestCreateRecord
@@ -25,7 +29,9 @@ import type {
 /**
  * Prayer changes are audited here, in the change's transaction: the
  * repository records the row this service builds, so a failed audit undoes
- * the change and the request can be retried.
+ * the change and the request can be retried. An approval that asks for the
+ * prayer update push queues it in the same transaction (the notification
+ * outbox).
  *
  * The prayer switch (`features.prayerEnabled`) guards what members and
  * guests write, a new request (`create`); reads and admin moderation do not
@@ -93,7 +99,8 @@ export class PrayerService {
   }
 
   // The audit row records whether the approval asked for the prayer update
-  // push; the route sends it once the approval committed.
+  // push, and the approval queues it in its transaction; the route sends it
+  // once the approval committed.
   approve(
     id: string,
     input: AdminPrayerRequestApproveRequest,
@@ -105,7 +112,8 @@ export class PrayerService {
       id,
       { ...approval, status: "approved" },
       moderatedByAdminUserId,
-      (approved) => prayerApprovalNotification(notifyApp, approved)
+      (approved) => prayerApprovalNotification(notifyApp, approved),
+      (approved) => prayerApprovalIntent(notifyApp, approved)
     );
   }
 
@@ -142,7 +150,8 @@ export class PrayerService {
     id: string,
     input: AdminPrayerRequestUpdateRequest,
     moderatedByAdminUserId: string | null,
-    notification?: (after: AdminPrayerRequest) => unknown
+    notification?: (after: AdminPrayerRequest) => unknown,
+    notify?: (after: AdminPrayerRequest) => NotificationIntent | null
   ) {
     return this.repository.updateAdmin(
       id,
@@ -153,7 +162,8 @@ export class PrayerService {
           moderatedByAdminUserId,
           change,
           notification?.(change.after)
-        )
+        ),
+      notify && ((change) => notify(change.after))
     );
   }
 }

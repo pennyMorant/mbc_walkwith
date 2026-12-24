@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { rememberEntries } from "../audit/deferred_audit_writer.js";
 import type {
   CreateNotificationDeliveryTaskInput,
   NotificationDeliveryClaimMode,
@@ -78,7 +79,7 @@ export class InMemoryNotificationDeliveryRepository implements NotificationDeliv
       providerEvidence: {},
       lastErrorCode: null,
       lastErrorMessage: null,
-      nextAttemptAt: null,
+      nextAttemptAt: input.nextAttemptAt.toISOString(),
       sentAt: null,
       failedAt: null,
       leaseId: null,
@@ -88,6 +89,25 @@ export class InMemoryNotificationDeliveryRepository implements NotificationDeliv
     };
     this.tasks.set(task.id, task);
     return { task: publicTask(task), created: true };
+  }
+
+  async listQueuedTasks(dedupeKeys: string[]) {
+    const keys = new Set(dedupeKeys);
+    return [...this.tasks.values()]
+      .filter((task) => keys.has(task.dedupeKey) && task.status === "queued")
+      .sort((left, right) => left.createdAt.localeCompare(right.createdAt))
+      .map(publicTask);
+  }
+
+  /**
+   * Remembers the tasks of the notification [dedupeKey] names (one per
+   * locale); the returned rollback puts them back as they were, so an
+   * in-memory change that fails takes back the tasks it queued.
+   */
+  rememberTasks(dedupeKey: string): () => void {
+    return rememberEntries(this.tasks, (task) =>
+      task.dedupeKey.startsWith(`${dedupeKey}:`)
+    );
   }
 
   async claimTask(
@@ -197,12 +217,7 @@ export class InMemoryNotificationDeliveryRepository implements NotificationDeliv
 
   async listRetryableTasks(now: Date, limit: number) {
     return [...this.tasks.values()]
-      .filter(
-        (task) =>
-          task.status === "retrying" &&
-          task.nextAttemptAt != null &&
-          new Date(task.nextAttemptAt) <= now
-      )
+      .filter((task) => isDue(task, now))
       .sort((left, right) =>
         (left.nextAttemptAt ?? "").localeCompare(right.nextAttemptAt ?? "")
       )
@@ -235,8 +250,14 @@ function isClaimable(
   if (mode === "manual_retry") {
     return task.status === "failed" || task.status === "retrying";
   }
+  return isDue(task, now);
+}
+
+// Retrying tasks whose next attempt is due, and queued tasks whose change
+// committed but whose send never claimed them once their grace period passed.
+function isDue(task: NotificationDeliveryTask, now: Date) {
   return (
-    task.status === "retrying" &&
+    (task.status === "queued" || task.status === "retrying") &&
     task.nextAttemptAt !== null &&
     new Date(task.nextAttemptAt) <= now
   );

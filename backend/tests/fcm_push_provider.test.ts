@@ -15,8 +15,9 @@ import { InMemoryNotificationDeliveryRepository } from "../src/modules/notificat
 import { InMemoryNotificationInboxRepository } from "../src/modules/notifications/in-memory-notification-inbox.repository.js";
 import { InMemoryPushRepository } from "../src/modules/notifications/in-memory-push.repository.js";
 import { NotificationInboxService } from "../src/modules/notifications/notification-inbox.service.js";
-import { NotificationService } from "../src/modules/notifications/notification.service.js";
+import { sermonPublishedIntent } from "../src/modules/notifications/notification_intents.js";
 import type { PushMessage } from "../src/modules/notifications/push.provider.js";
+import { notificationHarness } from "./notification_service_test_harness.js";
 
 describe("FCM push provider", () => {
   afterEach(() => {
@@ -110,15 +111,15 @@ describe("FCM push provider", () => {
     const inboxService = new NotificationInboxService(
       new InMemoryNotificationInboxRepository(memberRepository)
     );
-    const service = new NotificationService(
+    const { publish } = notificationHarness({
       pushRepository,
-      new InMemoryNotificationDeliveryRepository(),
+      deliveryRepository: new InMemoryNotificationDeliveryRepository(),
       inboxService,
-      new FcmPushProvider(signingServiceAccount(), { timeoutMs: 100 }),
-      new MemberService(memberRepository)
-    );
+      provider: new FcmPushProvider(signingServiceAccount(), { timeoutMs: 100 }),
+      memberService: new MemberService(memberRepository)
+    });
 
-    await service.sendSermonPublished(sermonFixture);
+    await publish(sermonPublishedIntent(sermonFixture));
 
     const recipients = new Map(
       sent.map((message) => {

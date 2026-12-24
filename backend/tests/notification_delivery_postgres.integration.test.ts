@@ -179,6 +179,7 @@ function taskInput(dedupeKey: string): CreateNotificationDeliveryTaskInput {
       body: "Sermon body"
     },
     recipientCount: 2,
-    deviceIds: ["device-one", "device-two"]
+    deviceIds: ["device-one", "device-two"],
+    nextAttemptAt: new Date()
   };
 }

@@ -96,7 +96,7 @@ export function audienceForLifePost(post: LifePost): NotificationAudience {
   return post.visibility === "public" ? "public" : "members";
 }
 
-export function isWeeklyBulletinPost(post: LifePost) {
+export function isWeeklyBulletinPost(post: Pick<LifePost, "type">) {
   return post.type === "weekly_bulletin" || post.type === "sunday";
 }
 

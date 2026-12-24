@@ -1,7 +1,6 @@
 import type { MemberPushDevice } from "@mbc/api-contracts";
 
 import { isAppError } from "../../shared/http/app-error.js";
-import type { NotificationDeliveryTask } from "./notification-delivery.repository.js";
 import type { PushSendResult } from "./push.provider.js";
 
 export function mergeSendResults(results: PushSendResult[]): PushSendResult {
@@ -14,19 +13,6 @@ export function mergeSendResults(results: PushSendResult[]): PushSendResult {
     }),
     { attempted: 0, sent: 0, failed: 0, revokedTokens: 0 }
   );
-}
-
-export function sendResultFromTask(task: NotificationDeliveryTask): PushSendResult {
-  const result = task.providerEvidence.result;
-  if (isPushSendResult(result)) {
-    return result;
-  }
-  return {
-    attempted: task.recipientCount,
-    sent: task.recipientCount,
-    failed: 0,
-    revokedTokens: 0
-  };
 }
 
 export function skippedResult(): PushSendResult {
@@ -69,19 +55,6 @@ export function retryDeviceIdsForResult(
     return [...attemptedDeviceIds];
   }
   return [...new Set(requested)].filter((id) => attemptedDeviceIds.has(id));
-}
-
-function isPushSendResult(value: unknown): value is PushSendResult {
-  if (value == null || typeof value !== "object") {
-    return false;
-  }
-  const candidate = value as Partial<PushSendResult>;
-  return (
-    typeof candidate.attempted === "number" &&
-    typeof candidate.sent === "number" &&
-    typeof candidate.failed === "number" &&
-    typeof candidate.revokedTokens === "number"
-  );
 }
 
 export function deliveryFailureFromError(error: unknown) {

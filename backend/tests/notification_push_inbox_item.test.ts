@@ -9,13 +9,17 @@ import { InMemoryNotificationInboxRepository } from "../src/modules/notification
 import { InMemoryPushRepository } from "../src/modules/notifications/in-memory-push.repository.js";
 import type { CreateMemberNotificationItemsInput } from "../src/modules/notifications/notification-inbox.repository.js";
 import { NotificationInboxService } from "../src/modules/notifications/notification-inbox.service.js";
-import { NotificationService } from "../src/modules/notifications/notification.service.js";
+import {
+  prayerUpdatePublishedIntent,
+  sermonPublishedIntent
+} from "../src/modules/notifications/notification_intents.js";
 import type {
   PushMessage,
   PushProvider,
   PushSendResult,
   PushSendTarget
 } from "../src/modules/notifications/push.provider.js";
+import { notificationHarness } from "./notification_service_test_harness.js";
 
 /**
  * Each member's push names the member's backend inbox item, so a tap on it
@@ -23,7 +27,7 @@ import type {
  */
 describe("the inbox item a push names", () => {
   it("is the member's own item for a member, and none for a guest", async () => {
-    const { pushRepository, inboxService, provider, service } = setUp();
+    const { pushRepository, inboxService, provider, publish } = setUp();
     await pushRepository.upsertGuestDevice(registration("guest-android", "en"));
     await pushRepository.upsertMemberDevice({
       ...registration("lee-ios", "en"),
@@ -34,7 +38,7 @@ describe("the inbox item a push names", () => {
       userId: "member-chan"
     });
 
-    await service.sendSermonPublished(sermonFixture);
+    await publish(sermonPublishedIntent(sermonFixture));
 
     expect(provider.sent()).toEqual(
       new Map([
@@ -51,7 +55,7 @@ describe("the inbox item a push names", () => {
   it("is the member's one item on each of their devices, whatever the device's locale", async () => {
     // Lee's item is written slowly, as a database can: no push goes out
     // before every locale's items exist.
-    const { pushRepository, inboxService, provider, service } = setUp({
+    const { pushRepository, inboxService, provider, publish } = setUp({
       slowItemsFor: "member-lee"
     });
     await pushRepository.upsertMemberDevice({
@@ -63,7 +67,7 @@ describe("the inbox item a push names", () => {
       userId: "member-lee"
     });
 
-    await service.sendSermonPublished(sermonFixture);
+    await publish(sermonPublishedIntent(sermonFixture));
 
     // One push per locale; the item sits in one locale's message only.
     expect(provider.calls).toBe(2);
@@ -77,7 +81,7 @@ describe("the inbox item a push names", () => {
   });
 
   it("is named again when a members-only push is retried", async () => {
-    const { pushRepository, inboxService, provider, service, deliveries } =
+    const { pushRepository, inboxService, provider, service, deliveries, publish } =
       setUp();
     await pushRepository.upsertMemberDevice({
       ...registration("lee-ios", "en"),
@@ -85,7 +89,7 @@ describe("the inbox item a push names", () => {
     });
     provider.failNext = true;
 
-    await service.sendPrayerUpdatePublished(prayerFixture);
+    await publish(prayerUpdatePublishedIntent(prayerFixture));
     const [task] = await deliveries.listRetryableTasks(
       new Date(Date.now() + 60 * 60 * 1000),
       10
@@ -111,14 +115,14 @@ function setUp({ slowItemsFor }: { slowItemsFor?: string } = {}) {
   );
   const deliveries = new InMemoryNotificationDeliveryRepository();
   const provider = new TargetRecordingProvider();
-  const service = new NotificationService(
+  const { service, publish } = notificationHarness({
     pushRepository,
-    deliveries,
+    deliveryRepository: deliveries,
     inboxService,
     provider,
-    new MemberService(memberRepository)
-  );
-  return { pushRepository, inboxService, provider, service, deliveries };
+    memberService: new MemberService(memberRepository)
+  });
+  return { pushRepository, inboxService, provider, service, deliveries, publish };
 }
 
 async function onlyItemId(inboxService: NotificationInboxService, userId: string) {

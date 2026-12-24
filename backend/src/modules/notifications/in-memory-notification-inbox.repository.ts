@@ -1,6 +1,7 @@
 import type { MemberNotificationSettings } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import { rememberEntries } from "../audit/deferred_audit_writer.js";
 import type { MemberRepository } from "../members/member.repository.js";
 import type {
   CreateMemberNotificationItemsInput,
@@ -200,6 +201,25 @@ export class InMemoryNotificationInboxRepository
     };
     this.items.set(itemId, next);
     return next;
+  }
+
+  /**
+   * Remembers the messages of the event [dedupeKey] names (one per locale)
+   * and their members' items; the returned rollback puts them back as they
+   * were, so an in-memory change that fails takes back what it queued.
+   */
+  rememberEvent(dedupeKey: string): () => void {
+    const isEventMessage = (message: NotificationMessage | undefined) =>
+      message?.dedupeKey.startsWith(`${dedupeKey}:`) ?? false;
+    // Items first: they are found through the messages the change added.
+    const items = rememberEntries(this.items, (item) =>
+      isEventMessage(this.messages.get(item.messageId))
+    );
+    const messages = rememberEntries(this.messages, isEventMessage);
+    return () => {
+      items();
+      messages();
+    };
   }
 
   private itemsForMessage(messageId: string) {

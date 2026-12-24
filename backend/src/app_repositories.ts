@@ -1,7 +1,9 @@
 import { InMemoryAdminAuthRepository } from "./modules/admin/auth/in-memory-admin-auth.repository.js";
 import { PostgresAdminAuthRepository } from "./modules/admin/auth/postgres-admin-auth.repository.js";
+import type { AuditLogWriter } from "./modules/audit/audit.repository.js";
 import { InMemoryAuditRepository } from "./modules/audit/in-memory-audit.repository.js";
 import { PostgresAuditRepository } from "./modules/audit/postgres-audit.repository.js";
+import type { ContentLocalizationRepository } from "./modules/content-localization/content-localization.repository.js";
 import { InMemoryContentTranslationChunkRepository } from "./modules/content-localization/in_memory_content_translation_chunk.repository.js";
 import { InMemoryContentLocalizationRepository } from "./modules/content-localization/in-memory-content-localization.repository.js";
 import { PostgresContentTranslationChunkRepository } from "./modules/content-localization/postgres_content_translation_chunk.repository.js";
@@ -25,6 +27,7 @@ import { PostgresJobRepository } from "./modules/jobs/postgres-job.repository.js
 import { InMemoryLifePostRepository } from "./modules/life/in-memory-life-post.repository.js";
 import { PostgresLifePostRepository } from "./modules/life/postgres-life-post.repository.js";
 import { InMemoryMemberRepository } from "./modules/members/in-memory-member.repository.js";
+import type { MemberRepository } from "./modules/members/member.repository.js";
 import { PostgresMemberRepository } from "./modules/members/postgres-member.repository.js";
 import { InMemoryMediaRepository } from "./modules/media/in-memory-media.repository.js";
 import { PostgresMediaRepository } from "./modules/media/postgres-media.repository.js";
@@ -34,9 +37,7 @@ import { InMemoryMemberAuthRepository } from "./modules/members/auth/in-memory-m
 import { PostgresMemberAuthRepository } from "./modules/members/auth/postgres-member-auth.repository.js";
 import { InMemoryNewcomerRepository } from "./modules/newcomers/in-memory-newcomer.repository.js";
 import { PostgresNewcomerRepository } from "./modules/newcomers/postgres-newcomer.repository.js";
-import { InMemoryPushRepository } from "./modules/notifications/in-memory-push.repository.js";
-import { InMemoryNotificationDeliveryRepository } from "./modules/notifications/in-memory-notification-delivery.repository.js";
-import { InMemoryNotificationInboxRepository } from "./modules/notifications/in-memory-notification-inbox.repository.js";
+import { inMemoryNotificationRepositories } from "./modules/notifications/in_memory_notification_outbox.js";
 import { PostgresNotificationDeliveryRepository } from "./modules/notifications/postgres-notification-delivery.repository.js";
 import { PostgresNotificationInboxRepository } from "./modules/notifications/postgres-notification-inbox.repository.js";
 import { PostgresPushRepository } from "./modules/notifications/postgres-push.repository.js";
@@ -80,14 +81,6 @@ export function createAppRepositories(
   const auditRepository = db
     ? new PostgresAuditRepository(db)
     : new InMemoryAuditRepository();
-  const { sermonRepository, sermonAudioCleanupRepository } = db
-    ? {
-        sermonRepository: new PostgresSermonRepository(db),
-        sermonAudioCleanupRepository: new PostgresSermonAudioCleanupRepository(
-          db
-        )
-      }
-    : inMemorySermonRepositories(auditRepository);
   const sermonProgressRepository = db
     ? new PostgresSermonProgressRepository(db)
     : new InMemorySermonProgressRepository();
@@ -109,18 +102,12 @@ export function createAppRepositories(
   const mediaRepository = db
     ? new PostgresMediaRepository(db)
     : new InMemoryMediaRepository(mediaCleanupRepository);
-  const lifePostRepository = db
-    ? new PostgresLifePostRepository(db)
-    : new InMemoryLifePostRepository(auditRepository);
   const contentLocalizationRepository = db
     ? new PostgresContentLocalizationRepository(db)
     : new InMemoryContentLocalizationRepository();
   const settingsRepository = db
     ? new PostgresSettingsRepository(db)
     : new InMemorySettingsRepository();
-  const prayerRepository = db
-    ? new PostgresPrayerRepository(db)
-    : new InMemoryPrayerRepository(auditRepository);
   const contentTranslationChunkRepository = db
     ? new PostgresContentTranslationChunkRepository(db)
     : new InMemoryContentTranslationChunkRepository();
@@ -157,15 +144,21 @@ export function createAppRepositories(
   const memberAuthRepository = db
     ? new PostgresMemberAuthRepository(db, memberRepository)
     : new InMemoryMemberAuthRepository(memberRepository, auditRepository);
-  const pushRepository = db
-    ? new PostgresPushRepository(db)
-    : new InMemoryPushRepository(memberRepository);
-  const notificationDeliveryRepository = db
-    ? new PostgresNotificationDeliveryRepository(db)
-    : new InMemoryNotificationDeliveryRepository();
-  const notificationInboxRepository = db
-    ? new PostgresNotificationInboxRepository(db)
-    : new InMemoryNotificationInboxRepository(memberRepository);
+  const {
+    sermonRepository,
+    sermonAudioCleanupRepository,
+    lifePostRepository,
+    prayerRepository,
+    pushRepository,
+    notificationDeliveryRepository,
+    notificationInboxRepository
+  } = db
+    ? publishingRepositories(db)
+    : inMemoryPublishingRepositories(
+        auditRepository,
+        memberRepository,
+        contentLocalizationRepository
+      );
 
   return {
     rateLimitStore,
@@ -198,5 +191,53 @@ export function createAppRepositories(
     pushRepository,
     notificationDeliveryRepository,
     notificationInboxRepository
+  };
+}
+
+// The repositories of changes that queue notifications, and the notification
+// repositories they queue them in. A Postgres change writes its notification
+// in its own transaction (the outbox).
+function publishingRepositories(db: AppDb) {
+  return {
+    sermonRepository: new PostgresSermonRepository(db),
+    sermonAudioCleanupRepository: new PostgresSermonAudioCleanupRepository(db),
+    lifePostRepository: new PostgresLifePostRepository(db),
+    prayerRepository: new PostgresPrayerRepository(db),
+    pushRepository: new PostgresPushRepository(db),
+    notificationDeliveryRepository: new PostgresNotificationDeliveryRepository(
+      db
+    ),
+    notificationInboxRepository: new PostgresNotificationInboxRepository(db)
+  };
+}
+
+// In memory, a change queues its notification in the shared notification
+// stores and takes it back when the change or its audit fails.
+function inMemoryPublishingRepositories(
+  auditRepository: AuditLogWriter,
+  memberRepository: MemberRepository,
+  contentLocalizationRepository: ContentLocalizationRepository
+) {
+  const notifications = inMemoryNotificationRepositories(
+    memberRepository,
+    contentLocalizationRepository
+  );
+  return {
+    ...inMemorySermonRepositories(
+      auditRepository,
+      notifications.notificationOutbox
+    ),
+    lifePostRepository: new InMemoryLifePostRepository(
+      auditRepository,
+      notifications.notificationOutbox
+    ),
+    prayerRepository: new InMemoryPrayerRepository(
+      auditRepository,
+      notifications.notificationOutbox
+    ),
+    pushRepository: notifications.pushRepository,
+    notificationDeliveryRepository:
+      notifications.notificationDeliveryRepository,
+    notificationInboxRepository: notifications.notificationInboxRepository
   };
 }

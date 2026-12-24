@@ -1,19 +1,13 @@
-import type {
-  ContentLocale,
-  LifePost,
-  LifePostPublishNotification,
-  MemberNotificationSettings,
-  MemberPushDevice,
-  NotificationAudience,
-  PrayerRequest,
-  Sermon,
-  UpsertGuestPushDeviceRequest,
-  UpsertMemberPushDeviceRequest
+import {
+  contentLocaleSchema,
+  type MemberNotificationSettings,
+  type MemberPushDevice,
+  type UpsertGuestPushDeviceRequest,
+  type UpsertMemberPushDeviceRequest
 } from "@mbc/api-contracts";
 
 import { memberNotFound } from "../members/member-errors.js";
 import type { MemberService } from "../members/member.service.js";
-import type { ContentLocalizationService } from "../content-localization/content-localization.service.js";
 import type {
   NotificationDeliveryClaim,
   NotificationDeliveryRepository
@@ -24,34 +18,14 @@ import {
 } from "./notification-errors.js";
 import type { NotificationInboxService } from "./notification-inbox.service.js";
 import {
-  hasCustomNotificationCopy,
-  notificationPayloadForLocale,
-  withLocale,
-  type NotificationIntent
-} from "./notification_intent_copy.js";
-import {
-  audienceForLifePost,
-  lifePostPublishedMessage,
-  prayerUpdatePublishedMessage,
-  sermonPublishedMessage,
-  weeklyBulletinPublishedMessage
-} from "./notification_messages.js";
-import {
   deliveryFailureFromError,
   failedResult,
   mergeSendResults,
   publicSendResult,
   retryDeviceIdsForResult,
-  sendResultFromTask,
   skippedResult
 } from "./notification_send_results.js";
-import {
-  contentLocaleForDevice,
-  groupTargetsByLocale,
-  preferredLocalesByMember
-} from "./notification_target_locales.js";
 import type {
-  PushMessage,
   PushProvider,
   PushSendResult,
   PushSendTarget
@@ -61,14 +35,20 @@ import type {
   PushRepository
 } from "./push.repository.js";
 
+/**
+ * Device tokens, preferences and delivery. Business events do not send
+ * through this service: a change queues its notification in its own
+ * transaction (notification_outbox.ts), and this service delivers the queued
+ * tasks after the commit (deliverQueued) or once they are due
+ * (retryDueDeliveries).
+ */
 export class NotificationService {
   constructor(
     private readonly repository: PushRepository,
     private readonly deliveryRepository: NotificationDeliveryRepository,
     private readonly inboxService: NotificationInboxService,
     private readonly provider: PushProvider,
-    private readonly memberService: MemberService,
-    private readonly localizations?: ContentLocalizationService
+    private readonly memberService: MemberService
   ) {}
 
   upsertMemberDevice(
@@ -129,87 +109,39 @@ export class NotificationService {
     return member;
   }
 
-  async sendSermonPublished(sermon: Sermon): Promise<PushSendResult> {
-    const message = sermonPublishedMessage(sermon);
-    return this.sendNotificationIntent({
-      type: message.type,
-      title: message.title,
-      body: message.body,
-      route: message.route ?? null,
-      data: message.data ?? {},
-      audience: "public",
-      sourceType: "sermon",
-      sourceId: sermon.id,
-      sourceVersion: sermon.revision,
-      dedupeKey: `sermon_published:${sermon.id}`,
-      preference: "sermonPublished"
-    });
+  /**
+   * Sends the delivery tasks of the notification [dedupeKey] names that are
+   * still queued, once the change that queued them (notification_outbox.ts)
+   * committed. A task another sender claimed first is skipped. A task this
+   * call does not claim, because it failed or never ran, stays queued and is
+   * claimed by retryDueDeliveries once its grace period passed.
+   */
+  async deliverQueued(dedupeKey: string): Promise<PushSendResult> {
+    const tasks = await this.deliveryRepository.listQueuedTasks(
+      contentLocaleSchema.options.map((locale) => `${dedupeKey}:${locale}`)
+    );
+    const results = await Promise.all(
+      tasks.map(async (task) => {
+        const claim = await this.deliveryRepository.claimTask(
+          task.id,
+          "initial",
+          new Date()
+        );
+        return claim ? this.deliverClaim(claim) : skippedResult();
+      })
+    );
+    return mergeSendResults(results);
   }
 
-  async sendLifePostPublished(
-    post: LifePost,
-    notification: LifePostPublishNotification = { sourceLocale: "zh-Hans" }
-  ): Promise<PushSendResult> {
-    const message = lifePostPublishedMessage(post, notification);
-    return this.sendNotificationIntent({
-      type: message.type,
-      title: message.title,
-      body: message.body,
-      route: message.route ?? null,
-      data: message.data ?? {},
-      audience: audienceForLifePost(post),
-      sourceType: "life_post",
-      sourceId: post.id,
-      sourceVersion: post.revision,
-      customCopy: hasCustomNotificationCopy(notification),
-      notificationTranslations: notification.translations,
-      dedupeKey: `life_post_published:${post.id}`,
-      preference: "lifePostPublished"
-    });
-  }
-
-  async sendWeeklyBulletinPublished(
-    post: LifePost,
-    notification: LifePostPublishNotification = { sourceLocale: "zh-Hans" }
-  ): Promise<PushSendResult> {
-    const message = weeklyBulletinPublishedMessage(post, notification);
-    return this.sendNotificationIntent({
-      type: message.type,
-      title: message.title,
-      body: message.body,
-      route: message.route ?? null,
-      data: message.data ?? {},
-      audience: audienceForLifePost(post),
-      sourceType: "life_post",
-      sourceId: post.id,
-      sourceVersion: post.revision,
-      customCopy: hasCustomNotificationCopy(notification),
-      notificationTranslations: notification.translations,
-      dedupeKey: `weekly_bulletin_published:${post.id}`,
-      preference: "weeklyBulletin"
-    });
-  }
-
-  async sendPrayerUpdatePublished(
-    request: PrayerRequest & { visibility: "public" | "members" }
-  ): Promise<PushSendResult> {
-    const message = prayerUpdatePublishedMessage(request);
-    return this.sendNotificationIntent({
-      type: message.type,
-      title: message.title,
-      body: message.body,
-      route: message.route ?? null,
-      data: message.data ?? {},
-      audience: request.visibility,
-      sourceType: "prayer_request",
-      sourceId: request.id,
-      dedupeKey: `prayer_update_published:${request.id}`,
-      preference: "prayerUpdates"
-    });
-  }
-
-  async retryDueDeliveries(limit = 20): Promise<PushSendResult[]> {
-    const now = new Date();
+  /**
+   * Delivers due tasks: retrying tasks whose next attempt is due, and queued
+   * tasks whose post-commit send never claimed them. The retry scheduler and
+   * the admin retry-due action call it.
+   */
+  async retryDueDeliveries(
+    limit = 20,
+    now = new Date()
+  ): Promise<PushSendResult[]> {
     const tasks = await this.deliveryRepository.listRetryableTasks(now, limit);
     const results: PushSendResult[] = [];
     for (const task of tasks) {
@@ -275,142 +207,6 @@ export class NotificationService {
       throw notificationTaskTransitionNotAllowed(taskId, "cancel");
     }
     return cancelled;
-  }
-
-  private async sendNotificationIntent(input: NotificationIntent) {
-    const targets = await this.repository.listActiveTargets({
-      audience: input.audience,
-      preference: input.preference,
-      userIds: input.recipientUserIds ?? []
-    });
-    const groups = groupTargetsByLocale(targets);
-    const memberLocales = preferredLocalesByMember(targets);
-    const eligibleMembers = await this.inboxService.listEligibleMembers(
-      input.preference,
-      input.recipientUserIds
-    );
-    const inboxUserIdsByLocale = new Map<ContentLocale, string[]>();
-    for (const member of eligibleMembers) {
-      const locale = memberLocales.get(member.userId) ?? contentLocaleForDevice(member.appLocale);
-      inboxUserIdsByLocale.set(locale, [
-        ...(inboxUserIdsByLocale.get(locale) ?? []),
-        member.userId
-      ]);
-    }
-    const locales = new Set<ContentLocale>([
-      ...groups.keys(),
-      ...inboxUserIdsByLocale.keys()
-    ]);
-    // Every locale's inbox items exist before any push is sent: a member's
-    // device in another locale than the member's inbox names that item too.
-    const messages = await Promise.all(
-      [...locales].map(async (locale) => {
-        const payload = await this.localizedPayload(input, locale);
-        const inboxResult = await this.inboxService.createForPreference({
-          type: input.type,
-          title: payload.title,
-          body: payload.body,
-          audience: input.audience,
-          route: input.route ?? null,
-          data: input.data ?? {},
-          sourceType: input.sourceType,
-          sourceId: input.sourceId,
-          dedupeKey: `${input.dedupeKey}:${locale}`,
-          preference: input.preference,
-          userIds: inboxUserIdsByLocale.get(locale) ?? []
-        });
-        return { locale, payload, messageId: inboxResult.message.id };
-      })
-    );
-    const results = await Promise.all(
-      messages.map(({ locale, payload, messageId }) => {
-        const group = groups.get(locale) ?? [];
-        if (group.length === 0 && targets.length > 0) {
-          return skippedResult();
-        }
-        return this.deliverPushTask({
-          type: input.type,
-          messageId,
-          dedupeKey: `${input.dedupeKey}:${locale}`,
-          payload,
-          audience: input.audience,
-          preference: input.preference,
-          recipientUserIds: input.recipientUserIds ?? [],
-          deviceIds: group.map((target) => target.device.id)
-        });
-      })
-    );
-    return mergeSendResults(results);
-  }
-
-  private async localizedPayload(
-    input: NotificationIntent,
-    locale: ContentLocale
-  ): Promise<PushMessage> {
-    if (
-      input.customCopy ||
-      !this.localizations ||
-      !input.sourceVersion ||
-      !isLocalizedResource(input.sourceType)
-    ) {
-      return notificationPayloadForLocale(input, locale);
-    }
-    const localized = await this.localizations.resolve(
-      input.sourceType,
-      input.sourceId,
-      locale,
-      input.sourceVersion
-    );
-    return localized
-      ? withLocale(input, locale, localized.fields)
-      : notificationPayloadForLocale(input, locale);
-  }
-
-  private async deliverPushTask(input: {
-    type: string;
-    messageId: string | null;
-    dedupeKey: string;
-    payload: PushMessage;
-    audience: NotificationAudience;
-    preference: keyof MemberNotificationSettings;
-    recipientUserIds: string[];
-    deviceIds?: string[];
-  }): Promise<PushSendResult> {
-    const targets = await this.repository.listActiveTargets({
-      audience: input.audience,
-      preference: input.preference,
-      userIds: input.recipientUserIds
-    });
-    const devices = targets
-      .map((target) => target.device)
-      .filter((device) => !input.deviceIds || input.deviceIds.includes(device.id));
-    const { task, created } = await this.deliveryRepository.createOrGetTask({
-      messageId: input.messageId,
-      type: input.type,
-      channel: "push",
-      dedupeKey: input.dedupeKey,
-      audience: input.audience,
-      preferenceKey: input.preference,
-      recipientUserIds: input.recipientUserIds,
-      payload: input.payload,
-      recipientCount: devices.length,
-      deviceIds: devices.map((device) => device.id)
-    });
-    if (!created && task.status === "sent") {
-      return sendResultFromTask(task);
-    }
-    if (!created && task.status === "cancelled") {
-      return skippedResult();
-    }
-    const claim = await this.deliveryRepository.claimTask(
-      task.id,
-      "initial",
-      new Date()
-    );
-    if (!claim) {
-      return skippedResult();
-    }
-    return this.deliverClaim(claim);
   }
 
   private async deliverClaim(
@@ -486,8 +282,4 @@ export function mergeNotificationSettings(
       updates.lifePostPublished ?? existing.lifePostPublished,
     prayerUpdates: updates.prayerUpdates ?? existing.prayerUpdates
   };
-}
-
-function isLocalizedResource(value: string): value is "life_post" | "sermon" {
-  return value === "life_post" || value === "sermon";
 }

@@ -37,8 +37,8 @@ export function sermonDraftAudit(
 
 /**
  * Whether the change from beforeStatus to after published the sermon. Its
- * audit row records the publish notification as requested, and the route
- * sends it once the change committed.
+ * audit row records the publish notification as requested, and the change
+ * queues it in the same transaction.
  */
 export function publishesSermon(beforeStatus: SermonStatus, after: Sermon) {
   return beforeStatus !== "published" && after.status === "published";

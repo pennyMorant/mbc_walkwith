@@ -35,8 +35,8 @@ type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 
 /**
  * Sermon changes are audited by SermonService and SermonAudioCleanupService
- * in their transactions, not here. The publish notification is sent here
- * once the change and its audit row committed.
+ * in their transactions, not here. A publish queues its notification in the
+ * same transaction; it is sent here once the change committed.
  */
 export async function registerAdminSermonRoutes(
   app: FastifyInstance,
@@ -131,12 +131,7 @@ export async function registerAdminSermonRoutes(
       if (!sermon) {
         throw sermonNotFound(params.sermonId);
       }
-      await notifySermonPublished(
-        app,
-        notificationService,
-        before.status,
-        sermon
-      );
+      await notifySermonPublished(request, notificationService, sermon);
       return ok(sermon);
     }
   );

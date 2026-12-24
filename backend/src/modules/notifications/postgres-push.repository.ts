@@ -4,7 +4,7 @@ import type {
 } from "@mbc/api-contracts";
 import { and, eq, isNull } from "drizzle-orm";
 
-import type { AppDb } from "../../shared/db/client.js";
+import type { AppDbOrTransaction } from "../../shared/db/client.js";
 import { memberProfiles, users } from "../../shared/db/schema/members.js";
 import { memberDeviceTokens } from "../../shared/db/schema/notifications.js";
 import type {
@@ -18,7 +18,8 @@ import type {
 import { isPostgresPushDeviceConflict } from "./postgres_notification_errors.js";
 
 export class PostgresPushRepository implements PushRepository {
-  constructor(private readonly db: AppDb) {}
+  // A transaction reads as the caller's change does (the notification outbox).
+  constructor(private readonly db: AppDbOrTransaction) {}
 
   async upsertMemberDevice(
     input: UpsertMemberPushDeviceInput

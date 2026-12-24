@@ -16,6 +16,8 @@ import {
   settleClientRequest
 } from "../../shared/idempotency/client_request.js";
 import type { AuditLogInput } from "../audit/audit.repository.js";
+import type { NotificationIntent } from "../notifications/notification_intent_copy.js";
+import { sermonPublishedIntent } from "../notifications/notification_intents.js";
 import {
   publishedSermonAssetLocked,
   sermonDraftRequestConflict,
@@ -31,6 +33,7 @@ import type { SermonRepository } from "./sermon.repository.js";
 import type { SermonAudioStorageService } from "./sermon-audio-storage.service.js";
 import type { SermonAudioCleanupService } from "./sermon_audio_cleanup.service.js";
 import {
+  publishesSermon,
   sermonChangeAudit,
   sermonDeleteAudit,
   sermonDraftAudit,
@@ -46,8 +49,9 @@ export type { SermonMutationContext } from "./sermon_publish_policy.js";
  * Sermon changes are audited here, in the change's transaction: the
  * repository records the row this service builds (sermon_audit.ts), so a
  * failed audit undoes the change and the request can be retried with the
- * same revision. Object storage and notifications stay outside the
- * transaction.
+ * same revision. A change that publishes the sermon queues its notification
+ * in the same transaction (the notification outbox); it is sent after the
+ * commit, and object storage stays outside the transaction.
  */
 export class SermonService {
   constructor(
@@ -139,14 +143,19 @@ export class SermonService {
     );
   }
 
-  // An edit that publishes is audited as sermon.publish.
+  // An edit that publishes is audited as sermon.publish and queues the
+  // publish notification.
   update(
     id: string,
     input: UpdateSermonRequest,
     context: SermonMutationContext
   ) {
-    return this.change(id, input, context, (before, after) =>
-      sermonUpdateAudit(context.actorUserId, before, after)
+    return this.change(
+      id,
+      input,
+      context,
+      (before, after) => sermonUpdateAudit(context.actorUserId, before, after),
+      publishNotification
     );
   }
 
@@ -167,12 +176,13 @@ export class SermonService {
 
   // Applies input to the sermon at the context's revision. The repository
   // applies it only while the sermon still has that revision, so existing
-  // is the audit row's before.
+  // is the audit row's before and decides the notification.
   private async change(
     id: string,
     input: UpdateSermonRequest,
     context: SermonMutationContext,
-    audit: (before: Sermon, after: Sermon) => AuditLogInput
+    audit: (before: Sermon, after: Sermon) => AuditLogInput,
+    notify?: (before: Sermon, after: Sermon) => NotificationIntent | null
   ) {
     const existing = await this.repository.getById(id);
     if (!existing) {
@@ -184,7 +194,8 @@ export class SermonService {
       id,
       input,
       { expectedRevision: context.expectedRevision },
-      (after) => audit(existing, after)
+      (after) => audit(existing, after),
+      notify && ((after) => notify(existing, after))
     );
     if (updated) {
       return updated;
@@ -198,8 +209,12 @@ export class SermonService {
   }
 
   publish(id: string, context: SermonMutationContext) {
-    return this.change(id, { status: "published" }, context, (before, after) =>
-      sermonPublishAudit(context.actorUserId, before, after)
+    return this.change(
+      id,
+      { status: "published" },
+      context,
+      (before, after) => sermonPublishAudit(context.actorUserId, before, after),
+      publishNotification
     );
   }
 
@@ -445,6 +460,14 @@ export class SermonService {
     }
     return deleted;
   }
+}
+
+// The new sermon notification, queued by the change that publishes the
+// sermon; publishing it again queues nothing.
+function publishNotification(before: Sermon, after: Sermon) {
+  return publishesSermon(before.status, after)
+    ? sermonPublishedIntent(after)
+    : null;
 }
 
 function toPublicSermon(sermon: Sermon): PublicSermon {

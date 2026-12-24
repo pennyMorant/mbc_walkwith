@@ -14,7 +14,7 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
-import type { AppDb } from "../../shared/db/client.js";
+import type { AppDbOrTransaction } from "../../shared/db/client.js";
 import { memberProfiles, users } from "../../shared/db/schema/members.js";
 import {
   memberNotificationItems,
@@ -34,7 +34,8 @@ import type {
 export class PostgresNotificationInboxRepository
   implements NotificationInboxRepository
 {
-  constructor(private readonly db: AppDb) {}
+  // A transaction makes the writes part of the caller's change.
+  constructor(private readonly db: AppDbOrTransaction) {}
 
   async createOrGetMessage(input: CreateNotificationMessageInput) {
     const [created] = await this.db

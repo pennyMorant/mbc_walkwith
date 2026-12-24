@@ -13,7 +13,7 @@ import { InMemoryNotificationInboxRepository } from "../src/modules/notification
 import { InMemoryPushRepository } from "../src/modules/notifications/in-memory-push.repository.js";
 import type { CreateNotificationDeliveryTaskInput } from "../src/modules/notifications/notification-delivery.repository.js";
 import { NotificationInboxService } from "../src/modules/notifications/notification-inbox.service.js";
-import { NotificationService } from "../src/modules/notifications/notification.service.js";
+import { sermonPublishedIntent } from "../src/modules/notifications/notification_intents.js";
 import { isPostgresPushDeviceConflict } from "../src/modules/notifications/postgres_notification_errors.js";
 import type {
   PushMessage,
@@ -21,6 +21,7 @@ import type {
   PushSendResult
 } from "../src/modules/notifications/push.provider.js";
 import type { PushDeliveryTarget } from "../src/modules/notifications/push.repository.js";
+import { notificationHarness } from "./notification_service_test_harness.js";
 
 describe("notification delivery integrity", () => {
   afterEach(() => {
@@ -74,11 +75,9 @@ describe("notification delivery integrity", () => {
     });
     const harness = await createHarness(provider);
 
-    const first = harness.service.sendSermonPublished(sermon("same-sermon"));
+    const first = harness.publishSermon("same-sermon");
     await started.promise;
-    const duplicate = await harness.service.sendSermonPublished(
-      sermon("same-sermon")
-    );
+    const duplicate = await harness.publishSermon("same-sermon");
     release.resolve(undefined);
 
     await expect(first).resolves.toMatchObject({ sent: 2, failed: 0 });
@@ -103,7 +102,7 @@ describe("notification delivery integrity", () => {
     provider.enqueue(async (devices) => successResult(devices));
 
     await expect(
-      harness.service.sendSermonPublished(sermon("partial-sermon"))
+      harness.publishSermon("partial-sermon")
     ).resolves.toEqual({
       attempted: 2,
       sent: 1,
@@ -138,7 +137,7 @@ describe("notification delivery integrity", () => {
     });
     const harness = await createHarness(provider);
 
-    await harness.service.sendSermonPublished(sermon("manual-retry"));
+    await harness.publishSermon("manual-retry");
     const [task] = (await harness.deliveries.listTasks({ limit: 10 })).tasks;
     const firstRetry = harness.service.retryDelivery(task!.id);
     await retryStarted.promise;
@@ -166,8 +165,8 @@ describe("notification delivery integrity", () => {
     provider.enqueue(async (devices) => successResult(devices));
     const harness = await createHarness(provider);
 
-    await harness.service.sendSermonPublished(sermon("batch-one"));
-    await harness.service.sendSermonPublished(sermon("batch-two"));
+    await harness.publishSermon("batch-one");
+    await harness.publishSermon("batch-two");
     vi.setSystemTime(new Date("2026-07-14T12:06:00.000Z"));
 
     const results = await harness.service.retryDueDeliveries(10);
@@ -240,16 +239,21 @@ async function createHarness(provider: ScriptedPushProvider) {
     registerDevice(pushes, "member-chan", "android-two", "token-two")
   ]);
   const deliveries = new InMemoryNotificationDeliveryRepository();
-  const service = new NotificationService(
-    pushes,
-    deliveries,
-    new NotificationInboxService(
+  const { service, publish } = notificationHarness({
+    pushRepository: pushes,
+    deliveryRepository: deliveries,
+    inboxService: new NotificationInboxService(
       new InMemoryNotificationInboxRepository(members)
     ),
     provider,
     memberService
-  );
-  return { service, deliveries, devices };
+  });
+  return {
+    service,
+    deliveries,
+    devices,
+    publishSermon: (id: string) => publish(sermonPublishedIntent(sermon(id)))
+  };
 }
 
 function registerDevice(
@@ -332,7 +336,8 @@ function taskInput(dedupeKey: string): CreateNotificationDeliveryTaskInput {
       body: "Sermon body"
     },
     recipientCount: 0,
-    deviceIds: []
+    deviceIds: [],
+    nextAttemptAt: new Date()
   };
 }
 

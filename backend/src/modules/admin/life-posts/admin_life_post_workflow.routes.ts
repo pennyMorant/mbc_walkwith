@@ -1,7 +1,6 @@
 import {
   type AdminPermission,
   type LifePost,
-  type LifePostPublishNotification,
   lifePostPublishRequestSchema,
   lifePostRevisionHeaderSchema
 } from "@mbc/api-contracts";
@@ -15,8 +14,9 @@ import { roleHasPermission } from "../auth/admin-rbac.js";
 import { lifePostNotFound } from "../../life/life-post-errors.js";
 import type { LifePostService } from "../../life/life-post.service.js";
 import type { LifePostMutationContext } from "../../life/life_post_mutation_policy.js";
+import { deliverAfterCommit } from "../../notifications/deliver_after_commit.js";
 import type { NotificationService } from "../../notifications/notification.service.js";
-import { isWeeklyBulletinPost } from "../../notifications/notification_messages.js";
+import { lifePostPublishNotificationKey } from "../../notifications/notification_intents.js";
 
 type AdminPreHandler = (
   request: FastifyRequest,
@@ -28,7 +28,8 @@ type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 /**
  * Life post status changes are audited by LifePostService in their
  * transactions, not here. A publish that asks for the App notification
- * sends it here once the publish and its audit row committed.
+ * queues it in the same transaction; it is sent here once the publish
+ * committed.
  */
 export async function registerAdminLifePostWorkflowRoutes(
   app: FastifyInstance,
@@ -56,12 +57,15 @@ export async function registerAdminLifePostWorkflowRoutes(
       if (!post) {
         throw lifePostNotFound(params.postId);
       }
+      // A publish rolled back by a failed audit queued nothing. A send that
+      // fails or never runs leaves the queued tasks to the retry scheduler,
+      // and their dedupe keys keep a repeated publish from sending twice.
       if (body.notifyApp) {
-        await deliverPublishNotification(
-          request,
+        await deliverAfterCommit(
+          request.log,
           notificationService,
-          post,
-          body.notification
+          lifePostPublishNotificationKey(post),
+          { postId: post.id }
         );
       }
       return ok(post);
@@ -128,39 +132,4 @@ export function lifePostMutationContext(
     ),
     actorUserId: request.adminUser?.id ?? null
   };
-}
-
-// A send that fails is logged and does not undo the publish. Device sends
-// that fail are retried from their delivery task, and the dedupe key keeps a
-// repeated publish from sending twice; a failure before the task was created
-// leaves the publish without its push.
-async function deliverPublishNotification(
-  request: FastifyRequest,
-  notificationService: NotificationService,
-  post: LifePost,
-  notification: LifePostPublishNotification | undefined
-) {
-  try {
-    const result = isWeeklyBulletinPost(post)
-      ? await notificationService.sendWeeklyBulletinPublished(
-          post,
-          notification
-        )
-      : await notificationService.sendLifePostPublished(post, notification);
-    request.log.info(
-      {
-        postId: post.id,
-        attempted: result.attempted,
-        sent: result.sent,
-        failed: result.failed,
-        revokedTokens: result.revokedTokens
-      },
-      "Life post push processed after publish."
-    );
-  } catch (error) {
-    request.log.warn(
-      { err: error, postId: post.id },
-      "Life post push notification failed after publish."
-    );
-  }
 }

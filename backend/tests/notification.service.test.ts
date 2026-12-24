@@ -15,13 +15,18 @@ import { InMemoryNotificationDeliveryRepository } from "../src/modules/notificat
 import { InMemoryNotificationInboxRepository } from "../src/modules/notifications/in-memory-notification-inbox.repository.js";
 import { InMemoryPushRepository } from "../src/modules/notifications/in-memory-push.repository.js";
 import { NotificationInboxService } from "../src/modules/notifications/notification-inbox.service.js";
-import { NotificationService } from "../src/modules/notifications/notification.service.js";
+import {
+  lifePostPublishIntent,
+  prayerUpdatePublishedIntent,
+  sermonPublishedIntent
+} from "../src/modules/notifications/notification_intents.js";
 import type {
   PushMessage,
   PushProvider,
   PushSendResult
 } from "../src/modules/notifications/push.provider.js";
 import type { PushDeliveryTarget } from "../src/modules/notifications/push.repository.js";
+import { notificationHarness } from "./notification_service_test_harness.js";
 
 describe("notification service", () => {
   it("sends sermon published notifications only to opted-in active devices", async () => {
@@ -65,15 +70,15 @@ describe("notification service", () => {
       new InMemoryNotificationInboxRepository(memberRepository)
     );
     const provider = new RecordingPushProvider();
-    const service = new NotificationService(
+    const { service, publish } = notificationHarness({
       pushRepository,
       deliveryRepository,
       inboxService,
       provider,
       memberService
-    );
+    });
 
-    const result = await service.sendSermonPublished(sermonFixture);
+    const result = await publish(sermonPublishedIntent(sermonFixture));
 
     expect(result).toEqual({
       attempted: 1,
@@ -104,11 +109,12 @@ describe("notification service", () => {
       items: []
     });
 
-    const duplicateResult = await service.sendSermonPublished({
+    const duplicateResult = await publish(sermonPublishedIntent({
       ...sermonFixture,
       id: "sermon-1"
-    });
-    expect(duplicateResult).toEqual(result);
+    }));
+    // Its task was already sent: the repeated publish sends nothing.
+    expect(duplicateResult).toEqual(nothingSent);
     expect(provider.calls).toBe(1);
     const repeatedInbox = await inboxService.listForMember("member-lee");
     expect(repeatedInbox.items).toHaveLength(1);
@@ -154,18 +160,18 @@ describe("notification service", () => {
     const inboxService = new NotificationInboxService(
       new InMemoryNotificationInboxRepository(memberRepository)
     );
-    const service = new NotificationService(
+    const { service, publish } = notificationHarness({
       pushRepository,
-      new InMemoryNotificationDeliveryRepository(),
+      deliveryRepository: new InMemoryNotificationDeliveryRepository(),
       inboxService,
       provider,
       memberService
-    );
+    });
 
-    const result = await service.sendLifePostPublished(lifePostFixture, {
+    const result = await publish(lifePostPublishIntent(lifePostFixture, {
       sourceLocale: lifePostFixture.sourceLocale,
       body: "Join this week's fellowship meal."
-    });
+    }));
 
     expect(result).toEqual({
       attempted: 1,
@@ -204,8 +210,9 @@ describe("notification service", () => {
       items: []
     });
 
-    const duplicateResult = await service.sendLifePostPublished(lifePostFixture);
-    expect(duplicateResult).toEqual(result);
+    const duplicateResult = await publish(lifePostPublishIntent(lifePostFixture));
+    // Its task was already sent: the repeated publish sends nothing.
+    expect(duplicateResult).toEqual(nothingSent);
     expect(provider.calls).toBe(1);
     const repeatedInbox = await inboxService.listForMember("member-lee");
     expect(repeatedInbox.items).toHaveLength(1);
@@ -246,16 +253,16 @@ describe("notification service", () => {
       new InMemoryNotificationInboxRepository(memberRepository)
     );
     const provider = new RecordingPushProvider();
-    const service = new NotificationService(
+    const { service, publish } = notificationHarness({
       pushRepository,
-      new InMemoryNotificationDeliveryRepository(),
+      deliveryRepository: new InMemoryNotificationDeliveryRepository(),
       inboxService,
       provider,
       memberService,
       localizations
-    );
+    });
 
-    await service.sendLifePostPublished(lifePostFixture);
+    await publish(lifePostPublishIntent(lifePostFixture));
 
     expect(provider.message).toMatchObject({
       title: "Vida de la iglesia: Cena de compañerismo del viernes",
@@ -295,16 +302,16 @@ describe("notification service", () => {
     const inboxService = new NotificationInboxService(
       new InMemoryNotificationInboxRepository(memberRepository)
     );
-    const service = new NotificationService(
-      new InMemoryPushRepository(memberRepository),
-      new InMemoryNotificationDeliveryRepository(),
+    const { service, publish } = notificationHarness({
+      pushRepository: new InMemoryPushRepository(memberRepository),
+      deliveryRepository: new InMemoryNotificationDeliveryRepository(),
       inboxService,
-      new RecordingPushProvider(),
+      provider: new RecordingPushProvider(),
       memberService,
       localizations
-    );
+    });
 
-    await service.sendLifePostPublished(lifePostFixture);
+    await publish(lifePostPublishIntent(lifePostFixture));
 
     await expect(inboxService.listForMember("member-lee")).resolves.toMatchObject({
       items: [
@@ -344,18 +351,18 @@ describe("notification service", () => {
       fields: { title: "Título del artículo", body: "Texto del artículo", meta: "Viernes" }
     });
     const provider = new RecordingPushProvider();
-    const service = new NotificationService(
+    const { service, publish } = notificationHarness({
       pushRepository,
-      new InMemoryNotificationDeliveryRepository(),
-      new NotificationInboxService(
+      deliveryRepository: new InMemoryNotificationDeliveryRepository(),
+      inboxService: new NotificationInboxService(
         new InMemoryNotificationInboxRepository(memberRepository)
       ),
       provider,
       memberService,
       localizations
-    );
+    });
 
-    await service.sendLifePostPublished(lifePostFixture, {
+    await publish(lifePostPublishIntent(lifePostFixture, {
       sourceLocale: "en",
       translations: {
         es: {
@@ -363,7 +370,7 @@ describe("notification service", () => {
           body: "Reserve su lugar antes de las 5 PM."
         }
       }
-    });
+    }));
 
     expect(provider.message).toMatchObject({
       title: "Inscripción cierra mañana",
@@ -398,27 +405,27 @@ describe("notification service", () => {
     });
 
     const provider = new RecordingPushProvider();
-    const service = new NotificationService(
+    const { service, publish } = notificationHarness({
       pushRepository,
-      new InMemoryNotificationDeliveryRepository(),
-      new NotificationInboxService(
+      deliveryRepository: new InMemoryNotificationDeliveryRepository(),
+      inboxService: new NotificationInboxService(
         new InMemoryNotificationInboxRepository(memberRepository)
       ),
       provider,
       memberService
-    );
+    });
 
-    await service.sendLifePostPublished(lifePostFixture);
+    await publish(lifePostPublishIntent(lifePostFixture));
     expect(provider.devices.map((device) => device.installationId).sort()).toEqual([
       "guest-ios",
       "member-ios"
     ]);
 
-    await service.sendLifePostPublished({
+    await publish(lifePostPublishIntent({
       ...lifePostFixture,
       id: "members-post",
       visibility: "members"
-    });
+    }));
     expect(provider.devices.map((device) => device.installationId)).toEqual([
       "member-ios"
     ]);
@@ -470,21 +477,21 @@ describe("notification service", () => {
     });
 
     const provider = new RecordingPushProvider();
-    const service = new NotificationService(
+    const { service, publish } = notificationHarness({
       pushRepository,
-      new InMemoryNotificationDeliveryRepository(),
-      new NotificationInboxService(
+      deliveryRepository: new InMemoryNotificationDeliveryRepository(),
+      inboxService: new NotificationInboxService(
         new InMemoryNotificationInboxRepository(memberRepository)
       ),
       provider,
       memberService
-    );
+    });
 
-    const result = await service.sendWeeklyBulletinPublished({
+    const result = await publish(lifePostPublishIntent({
       ...lifePostFixture,
       id: "weekly-1",
       type: "weekly_bulletin"
-    });
+    }));
 
     expect(result.attempted).toBe(2);
     expect(provider.message).toMatchObject({
@@ -533,17 +540,17 @@ describe("notification service", () => {
     });
 
     const provider = new RecordingPushProvider();
-    const service = new NotificationService(
+    const { service, publish } = notificationHarness({
       pushRepository,
-      new InMemoryNotificationDeliveryRepository(),
-      new NotificationInboxService(
+      deliveryRepository: new InMemoryNotificationDeliveryRepository(),
+      inboxService: new NotificationInboxService(
         new InMemoryNotificationInboxRepository(memberRepository)
       ),
       provider,
       memberService
-    );
+    });
 
-    await service.sendPrayerUpdatePublished(prayerFixture);
+    await publish(prayerUpdatePublishedIntent(prayerFixture));
 
     expect(provider.devices.map((device) => device.installationId)).toEqual([
       "member-ios"
@@ -556,11 +563,11 @@ describe("notification service", () => {
     });
     expect(provider.message?.body).not.toContain(prayerFixture.body);
 
-    await service.sendPrayerUpdatePublished({
+    await publish(prayerUpdatePublishedIntent({
       ...prayerFixture,
       id: "prayer-public",
       visibility: "public"
-    });
+    }));
     expect(provider.devices.map((device) => device.installationId).sort()).toEqual([
       "guest-ios",
       "member-ios"
@@ -588,20 +595,20 @@ describe("notification service", () => {
     const inboxService = new NotificationInboxService(
       new InMemoryNotificationInboxRepository(memberRepository)
     );
-    const service = new NotificationService(
+    const { service, publish } = notificationHarness({
       pushRepository,
       deliveryRepository,
       inboxService,
-      new RecordingPushProvider({
+      provider: new RecordingPushProvider({
         attempted: 1,
         sent: 0,
         failed: 1,
         revokedTokens: 0
       }),
       memberService
-    );
+    });
 
-    await service.sendSermonPublished(sermonFixture);
+    await publish(sermonPublishedIntent(sermonFixture));
     const retryable = await deliveryRepository.listRetryableTasks(
       new Date(Date.now() + 6 * 60 * 1000),
       10
@@ -623,15 +630,15 @@ describe("notification service", () => {
     );
     const memberService = new MemberService(memberRepository);
     const deliveryRepository = new InMemoryNotificationDeliveryRepository();
-    const service = new NotificationService(
-      new InMemoryPushRepository(memberRepository),
+    const { service } = notificationHarness({
+      pushRepository: new InMemoryPushRepository(memberRepository),
       deliveryRepository,
-      new NotificationInboxService(
+      inboxService: new NotificationInboxService(
         new InMemoryNotificationInboxRepository(memberRepository)
       ),
-      new RecordingPushProvider(),
+      provider: new RecordingPushProvider(),
       memberService
-    );
+    });
     const { task } = await deliveryRepository.createOrGetTask({
       type: "sermon_published",
       channel: "push",
@@ -645,7 +652,8 @@ describe("notification service", () => {
         body: "Queued delivery"
       },
       recipientCount: 0,
-      deviceIds: []
+      deviceIds: [],
+      nextAttemptAt: new Date()
     });
 
     await expect(service.retryDelivery(task.id)).rejects.toMatchObject({
@@ -686,30 +694,25 @@ describe("notification service", () => {
       failed: 1,
       revokedTokens: 0
     });
-    const service = new NotificationService(
+    const { service, publish } = notificationHarness({
       pushRepository,
       deliveryRepository,
-      new NotificationInboxService(
+      inboxService: new NotificationInboxService(
         new InMemoryNotificationInboxRepository(memberRepository)
       ),
       provider,
       memberService
-    );
+    });
 
-    await service.sendSermonPublished(sermonFixture);
+    await publish(sermonPublishedIntent(sermonFixture));
     const tasks = await deliveryRepository.listTasks({ limit: 10 });
     const task = tasks.tasks[0];
     expect(task?.status).toBe("retrying");
 
     await service.cancelDelivery(task!.id);
-    const duplicateResult = await service.sendSermonPublished(sermonFixture);
+    const duplicateResult = await publish(sermonPublishedIntent(sermonFixture));
 
-    expect(duplicateResult).toEqual({
-      attempted: 0,
-      sent: 0,
-      failed: 0,
-      revokedTokens: 0
-    });
+    expect(duplicateResult).toEqual(nothingSent);
     expect(provider.calls).toBe(1);
     await expect(deliveryRepository.getTask(task!.id)).resolves.toMatchObject({
       status: "cancelled"
@@ -725,13 +728,13 @@ describe("notification service", () => {
     const inboxService = new NotificationInboxService(
       new InMemoryNotificationInboxRepository(memberRepository)
     );
-    const service = new NotificationService(
+    const { service } = notificationHarness({
       pushRepository,
-      new InMemoryNotificationDeliveryRepository(),
+      deliveryRepository: new InMemoryNotificationDeliveryRepository(),
       inboxService,
-      new RecordingPushProvider(),
+      provider: new RecordingPushProvider(),
       memberService
-    );
+    });
 
     const member = await service.updateMemberNotificationSettings("member-lee", {
       weeklyBulletin: false,
@@ -749,6 +752,8 @@ describe("notification service", () => {
   });
 
 });
+
+const nothingSent = { attempted: 0, sent: 0, failed: 0, revokedTokens: 0 };
 
 class RecordingPushProvider implements PushProvider {
   constructor(

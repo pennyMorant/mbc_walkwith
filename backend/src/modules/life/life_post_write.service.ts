@@ -6,6 +6,8 @@ import type {
 } from "@mbc/api-contracts";
 
 import type { AuditLogInput } from "../audit/audit.repository.js";
+import type { NotificationIntent } from "../notifications/notification_intent_copy.js";
+import { lifePostPublishIntent } from "../notifications/notification_intents.js";
 import {
   lifePostScheduleInvalid,
   lifePostStateChanged
@@ -28,7 +30,9 @@ import {
  * Life post changes are audited here, in the change's transaction: the
  * repository records the row this service builds (life_post_audit.ts), so a
  * failed audit undoes the change and the request can be retried with the
- * same revision.
+ * same revision. A publish that asks for the App notification queues it in
+ * the same transaction (the notification outbox); it is sent after the
+ * commit.
  */
 export class LifePostWriteService {
   constructor(
@@ -59,7 +63,8 @@ export class LifePostWriteService {
     id: string,
     input: LifePostUpdateRequest,
     context: LifePostMutationContext,
-    audit: (before: LifePost, after: LifePost) => AuditLogInput
+    audit: (before: LifePost, after: LifePost) => AuditLogInput,
+    notify?: (after: LifePost) => NotificationIntent | null
   ) {
     const existing = await this.repository.getById(id);
     if (!existing) {
@@ -78,7 +83,8 @@ export class LifePostWriteService {
       id,
       input,
       { expectedRevision: context.expectedRevision },
-      (after) => audit(existing, after)
+      (after) => audit(existing, after),
+      notify
     );
     if (updated) {
       return updated;
@@ -92,7 +98,7 @@ export class LifePostWriteService {
   }
 
   // The audit row records whether the publish asked for the App
-  // notification.
+  // notification, and the publish queues it in its transaction.
   publish(
     id: string,
     input: LifePostPublishRequest,
@@ -112,7 +118,11 @@ export class LifePostWriteService {
           input.notifyApp,
           before,
           after
-        )
+        ),
+      (after) =>
+        input.notifyApp
+          ? lifePostPublishIntent(after, input.notification)
+          : null
     );
   }
 

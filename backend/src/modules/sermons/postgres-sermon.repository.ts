@@ -15,6 +15,8 @@ import type {
 import { sermons } from "../../shared/db/schema/sermons.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
+import type { NotificationIntentBuilder } from "../notifications/notification_outbox.js";
+import { postgresNotificationOutbox } from "../notifications/postgres_notification_outbox.js";
 import type {
   SermonAudioInput,
   SermonAudioRecord,
@@ -161,7 +163,8 @@ export class PostgresSermonRepository implements SermonRepository {
     id: string,
     input: UpdateSermonRequest,
     options: SermonUpdateOptions,
-    audit: AuditLogBuilder<Sermon>
+    audit: AuditLogBuilder<Sermon>,
+    notify?: NotificationIntentBuilder<Sermon>
   ): Promise<Sermon | null> {
     return this.withLockedSermon(id, options, async (transaction, existing) => {
       const now = new Date();
@@ -201,7 +204,7 @@ export class PostgresSermonRepository implements SermonRepository {
 
       await replaceSermonChildren(transaction, id, input, now);
       const sermon = await this.loadChildren(row, transaction);
-      return audited(transaction, audit, sermon);
+      return audited(transaction, audit, sermon, notify);
     });
   }
 
@@ -379,12 +382,18 @@ function sermonSummaryFromRow(row: SermonRow): SermonSummary {
 type SermonRow = typeof sermons.$inferSelect;
 type AppTransaction = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
 
-// Records the change's audit row in its transaction and returns the result.
+// Queues the notification the change announces and records its audit row,
+// both in its transaction, and returns the result.
 async function audited(
   transaction: AppTransaction,
   audit: AuditLogBuilder<Sermon>,
-  sermon: Sermon
+  sermon: Sermon,
+  notify?: NotificationIntentBuilder<Sermon>
 ) {
+  const intent = notify?.(sermon);
+  if (intent) {
+    await postgresNotificationOutbox(transaction).queue(intent);
+  }
   await new PostgresAuditRepository(transaction).record(audit(sermon));
   return sermon;
 }

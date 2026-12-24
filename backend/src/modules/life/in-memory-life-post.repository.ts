@@ -20,6 +20,8 @@ import {
   rememberEntries,
   withDeferredAudit
 } from "../audit/deferred_audit_writer.js";
+import type { InMemoryNotificationOutbox } from "../notifications/in_memory_notification_outbox.js";
+import type { NotificationIntentBuilder } from "../notifications/notification_outbox.js";
 import type {
   ClientRequestRegistration,
   EventCheckInCodeCreateInput,
@@ -52,8 +54,11 @@ export class InMemoryLifePostRepository implements LifePostRepository {
   private readonly eventRegistrations: InMemoryEventRegistrationRepository;
 
   // The audit writer is where post changes and registration locks commit
-  // their audit rows.
-  constructor(private readonly audit: AuditLogWriter) {
+  // their audit rows; notifications is where a publish queues its push.
+  constructor(
+    private readonly audit: AuditLogWriter,
+    private readonly notifications: InMemoryNotificationOutbox
+  ) {
     this.eventRegistrations = new InMemoryEventRegistrationRepository(
       (id) => this.getById(id),
       audit
@@ -167,10 +172,14 @@ export class InMemoryLifePostRepository implements LifePostRepository {
     id: string,
     input: LifePostUpdateRequest,
     options: LifePostMutationOptions,
-    audit: AuditLogBuilder<LifePost>
+    audit: AuditLogBuilder<LifePost>,
+    notify?: NotificationIntentBuilder<LifePost>
   ): Promise<LifePost | null> {
-    return this.audited(id, audit, async () =>
-      this.updateNow(id, input, options)
+    return this.audited(
+      id,
+      audit,
+      async () => this.updateNow(id, input, options),
+      notify
     );
   }
 
@@ -192,22 +201,32 @@ export class InMemoryLifePostRepository implements LifePostRepository {
 
   // Like the Postgres transactions: a change's audit row is written only
   // once the change succeeded, and a failed change or audit puts the post
-  // back.
+  // back and takes back the notification it queued.
   private audited(
     id: string,
     audit: AuditLogBuilder<LifePost>,
-    change: () => Promise<LifePost | null>
+    change: () => Promise<LifePost | null>,
+    notify?: NotificationIntentBuilder<LifePost>
   ): Promise<LifePost | null> {
+    const outbox = this.notifications.begin();
+    const rollback = rememberEntries(this.posts, (_, key) => key === id);
     return withDeferredAudit(
       this.audit,
       async (writer) => {
         const post = await change();
+        const intent = post ? notify?.(post) : null;
+        if (intent) {
+          await outbox.queue(intent);
+        }
         if (post) {
           await writer.record(audit(post));
         }
         return post;
       },
-      rememberEntries(this.posts, (_, key) => key === id)
+      () => {
+        rollback();
+        outbox.rollback();
+      }
     );
   }
 

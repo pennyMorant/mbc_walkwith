@@ -44,6 +44,11 @@ export type CreateNotificationDeliveryTaskInput = {
   payload: PushMessage;
   recipientCount: number;
   deviceIds: string[];
+  /**
+   * When the retry scheduler may claim the queued task if no sender claimed
+   * it first.
+   */
+  nextAttemptAt: Date;
 };
 
 export type NotificationDeliveryClaimMode =
@@ -82,6 +87,8 @@ export interface NotificationDeliveryRepository {
   createOrGetTask(
     input: CreateNotificationDeliveryTaskInput
   ): Promise<{ task: NotificationDeliveryTask; created: boolean }>;
+  /** The queued tasks among those [dedupeKeys] name. */
+  listQueuedTasks(dedupeKeys: string[]): Promise<NotificationDeliveryTask[]>;
   claimTask(
     taskId: string,
     mode: NotificationDeliveryClaimMode,
@@ -102,6 +109,10 @@ export interface NotificationDeliveryRepository {
     taskId: string,
     now: Date
   ): Promise<NotificationDeliveryTask | null>;
+  /**
+   * Tasks a due retry may claim at [now]: retrying tasks whose next attempt
+   * is due, and queued tasks no sender claimed within their grace period.
+   */
   listRetryableTasks(
     now: Date,
     limit: number

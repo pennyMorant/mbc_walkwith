@@ -3,10 +3,14 @@ import { describe, expect, it } from "vitest";
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemoryLifePostRepository } from "../src/modules/life/in-memory-life-post.repository.js";
 import { createdByTest } from "./life_post_test_audit.js";
+import { testNotificationOutbox } from "./notification_outbox_test_support.js";
 
 describe("life post ordering", () => {
   it("includes a point event at the range start", async () => {
-    const repository = new InMemoryLifePostRepository(new InMemoryAuditRepository());
+    const repository = new InMemoryLifePostRepository(
+      new InMemoryAuditRepository(),
+      testNotificationOutbox()
+    );
     const post = await repository.create({
       type: "announcement",
       title: "Month boundary",
@@ -46,7 +50,10 @@ describe("life post ordering", () => {
   });
 
   it("selects the nearest upcoming posts before applying the limit", async () => {
-    const repository = new InMemoryLifePostRepository(new InMemoryAuditRepository());
+    const repository = new InMemoryLifePostRepository(
+      new InMemoryAuditRepository(),
+      testNotificationOutbox()
+    );
     const created = [];
     for (let day = 1; day <= 13; day += 1) {
       created.push(

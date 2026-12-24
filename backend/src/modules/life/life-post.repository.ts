@@ -7,6 +7,7 @@ import type {
 } from "@mbc/api-contracts";
 
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import type { NotificationIntentBuilder } from "../notifications/notification_outbox.js";
 import type { EventRegistrationRepository } from "./event_registration.repository.js";
 
 export type LifePostSummary = Pick<
@@ -25,7 +26,8 @@ export interface LifePostRepository extends EventRegistrationRepository {
   listByImageMediaId(mediaId: string): Promise<LifePost[]>;
   // create, update and delete record the row audit builds from their result
   // in the change's transaction: the change and its audit commit or roll
-  // back together.
+  // back together. update also queues the notification notify builds in
+  // that transaction (the notification outbox).
   create(
     input: LifePostUpsertRequest,
     audit: AuditLogBuilder<LifePost>
@@ -34,7 +36,8 @@ export interface LifePostRepository extends EventRegistrationRepository {
     id: string,
     input: LifePostUpdateRequest,
     options: LifePostMutationOptions,
-    audit: AuditLogBuilder<LifePost>
+    audit: AuditLogBuilder<LifePost>,
+    notify?: NotificationIntentBuilder<LifePost>
   ): Promise<LifePost | null>;
   // audit gets the post as it was deleted.
   delete(

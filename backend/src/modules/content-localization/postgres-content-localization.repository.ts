@@ -6,7 +6,7 @@ import type {
 } from "@mbc/api-contracts";
 import { and, eq } from "drizzle-orm";
 
-import type { AppDb } from "../../shared/db/client.js";
+import type { AppDbOrTransaction } from "../../shared/db/client.js";
 import {
   lifePostTranslations,
   sermonDiscussionGuideTranslations,
@@ -30,7 +30,8 @@ type TranslationRow = {
 export class PostgresContentLocalizationRepository
   implements ContentLocalizationRepository
 {
-  constructor(private readonly db: AppDb) {}
+  // A transaction reads as the caller's change does (the notification outbox).
+  constructor(private readonly db: AppDbOrTransaction) {}
 
   async list(resourceType: LocalizedResourceType, resourceId: string) {
     const rows = await this.rowsFor(resourceType, resourceId);

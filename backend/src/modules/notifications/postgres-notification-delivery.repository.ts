@@ -12,7 +12,7 @@ import {
   sql
 } from "drizzle-orm";
 
-import type { AppDb } from "../../shared/db/client.js";
+import type { AppDbOrTransaction } from "../../shared/db/client.js";
 import {
   notificationDeliveryTasks
 } from "../../shared/db/schema/notifications.js";
@@ -31,7 +31,8 @@ import {
 import type { PushMessage, PushSendResult } from "./push.provider.js";
 
 export class PostgresNotificationDeliveryRepository implements NotificationDeliveryRepository {
-  constructor(private readonly db: AppDb) {}
+  // A transaction makes created tasks part of the caller's change.
+  constructor(private readonly db: AppDbOrTransaction) {}
 
   async getTask(taskId: string) {
     const rows = await this.db
@@ -98,7 +99,8 @@ export class PostgresNotificationDeliveryRepository implements NotificationDeliv
         recipientUserIds: input.recipientUserIds ?? [],
         payload: input.payload,
         recipientCount: input.recipientCount,
-        pendingDeviceIds: [...new Set(input.deviceIds)]
+        pendingDeviceIds: [...new Set(input.deviceIds)],
+        nextAttemptAt: input.nextAttemptAt
       })
       .onConflictDoNothing({
         target: notificationDeliveryTasks.dedupeKey
@@ -117,6 +119,23 @@ export class PostgresNotificationDeliveryRepository implements NotificationDeliv
       throw new Error("Failed to create or load notification delivery task.");
     }
     return { task: taskFromRow(existing), created: false };
+  }
+
+  async listQueuedTasks(dedupeKeys: string[]) {
+    if (dedupeKeys.length === 0) {
+      return [];
+    }
+    const rows = await this.db
+      .select()
+      .from(notificationDeliveryTasks)
+      .where(
+        and(
+          inArray(notificationDeliveryTasks.dedupeKey, dedupeKeys),
+          eq(notificationDeliveryTasks.status, "queued")
+        )
+      )
+      .orderBy(asc(notificationDeliveryTasks.createdAt));
+    return rows.map(taskFromRow);
   }
 
   async claimTask(
@@ -258,12 +277,7 @@ export class PostgresNotificationDeliveryRepository implements NotificationDeliv
     const rows = await this.db
       .select()
       .from(notificationDeliveryTasks)
-      .where(
-        and(
-          eq(notificationDeliveryTasks.status, "retrying"),
-          lte(notificationDeliveryTasks.nextAttemptAt, now)
-        )
-      )
+      .where(dueTaskCondition(now))
       .orderBy(
         asc(notificationDeliveryTasks.nextAttemptAt),
         asc(notificationDeliveryTasks.createdAt)
@@ -328,8 +342,15 @@ function claimModeCondition(mode: NotificationDeliveryClaimMode, now: Date) {
   if (mode === "manual_retry") {
     return inArray(notificationDeliveryTasks.status, ["failed", "retrying"]);
   }
+  return dueTaskCondition(now);
+}
+
+// Retrying tasks whose next attempt is due, and queued tasks whose change
+// committed but whose send never claimed them (it failed or the process
+// stopped) once their grace period passed.
+function dueTaskCondition(now: Date) {
   return and(
-    eq(notificationDeliveryTasks.status, "retrying"),
+    inArray(notificationDeliveryTasks.status, ["queued", "retrying"]),
     lte(notificationDeliveryTasks.nextAttemptAt, now)
   );
 }

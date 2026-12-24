@@ -17,6 +17,8 @@ import {
   rememberEntries,
   withDeferredAudit
 } from "../audit/deferred_audit_writer.js";
+import type { InMemoryNotificationOutbox } from "../notifications/in_memory_notification_outbox.js";
+import type { NotificationIntentBuilder } from "../notifications/notification_outbox.js";
 import type {
   PrayerModerationChange,
   PrayerRepository,
@@ -28,7 +30,10 @@ export class InMemoryPrayerRepository implements PrayerRepository {
     seedPrayerRequests.map((request) => [request.id, request])
   );
 
-  constructor(private readonly audit: AuditLogWriter) {}
+  constructor(
+    private readonly audit: AuditLogWriter,
+    private readonly notifications: InMemoryNotificationOutbox
+  ) {}
 
   async listVisible(query: PrayerRequestListQuery): Promise<PrayerRequest[]> {
     return this.filterAndSort(query)
@@ -115,7 +120,7 @@ export class InMemoryPrayerRepository implements PrayerRepository {
 
   // Like the Postgres transactions: create, updateAdmin and delete write
   // their audit row only once the change succeeded, and a failed audit
-  // undoes the change.
+  // undoes the change and the notification it queued.
   async create(
     input: PrayerRequestCreateRecord,
     audit: AuditLogBuilder<AdminPrayerRequest>
@@ -149,12 +154,18 @@ export class InMemoryPrayerRepository implements PrayerRepository {
     input: AdminPrayerRequestUpdateRequest & {
       moderatedByAdminUserId?: string | null;
     },
-    audit: AuditLogBuilder<PrayerModerationChange>
+    audit: AuditLogBuilder<PrayerModerationChange>,
+    notify?: NotificationIntentBuilder<PrayerModerationChange>
   ): Promise<AdminPrayerRequest | null> {
-    const change = await this.audited(id, audit, async () => {
-      const before = this.requests.get(id);
-      return before ? { before, after: this.moderate(before, input) } : null;
-    });
+    const change = await this.audited(
+      id,
+      audit,
+      async () => {
+        const before = this.requests.get(id);
+        return before ? { before, after: this.moderate(before, input) } : null;
+      },
+      notify
+    );
     return change?.after ?? null;
   }
 
@@ -173,18 +184,28 @@ export class InMemoryPrayerRepository implements PrayerRepository {
   private audited<T>(
     id: string,
     audit: AuditLogBuilder<T>,
-    change: () => Promise<T | null>
+    change: () => Promise<T | null>,
+    notify?: NotificationIntentBuilder<T>
   ): Promise<T | null> {
+    const outbox = this.notifications.begin();
+    const rollback = rememberEntries(this.requests, (_, key) => key === id);
     return withDeferredAudit(
       this.audit,
       async (writer) => {
         const result = await change();
+        const intent = result !== null ? notify?.(result) : null;
+        if (intent) {
+          await outbox.queue(intent);
+        }
         if (result !== null) {
           await writer.record(audit(result));
         }
         return result;
       },
-      rememberEntries(this.requests, (_, key) => key === id)
+      () => {
+        rollback();
+        outbox.rollback();
+      }
     );
   }
 

@@ -343,8 +343,7 @@ export async function buildApp(
     notificationDeliveryRepository,
     notificationInboxService,
     pushProvider,
-    memberService,
-    contentLocalizationService
+    memberService
   );
   if (config.notificationRetrySchedulerEnabled) {
     const notificationRetryScheduler = new NotificationRetryScheduler(

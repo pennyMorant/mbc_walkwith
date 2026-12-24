@@ -11,6 +11,7 @@ import type {
 } from "@mbc/api-contracts";
 
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import type { NotificationIntentBuilder } from "../notifications/notification_outbox.js";
 
 export type PrayerRequestCreateRecord = PrayerRequestCreateRequest & {
   authorUserId?: string | null;
@@ -36,7 +37,8 @@ export interface PrayerRepository {
   getById(id: string): Promise<AdminPrayerRequest | null>;
   // create, updateAdmin and delete record the row audit builds in the
   // change's transaction: the change and its audit commit or roll back
-  // together.
+  // together. updateAdmin also queues the notification notify builds in that
+  // transaction (the notification outbox).
   create(
     input: PrayerRequestCreateRecord,
     audit: AuditLogBuilder<AdminPrayerRequest>
@@ -46,7 +48,8 @@ export interface PrayerRepository {
     input: AdminPrayerRequestUpdateRequest & {
       moderatedByAdminUserId?: string | null;
     },
-    audit: AuditLogBuilder<PrayerModerationChange>
+    audit: AuditLogBuilder<PrayerModerationChange>,
+    notify?: NotificationIntentBuilder<PrayerModerationChange>
   ): Promise<AdminPrayerRequest | null>;
   // audit gets the request as it was deleted.
   delete(

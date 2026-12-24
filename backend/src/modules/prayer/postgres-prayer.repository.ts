@@ -14,6 +14,8 @@ import type { AppDb } from "../../shared/db/client.js";
 import { prayerRequests } from "../../shared/db/schema/prayer.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
+import type { NotificationIntentBuilder } from "../notifications/notification_outbox.js";
+import { postgresNotificationOutbox } from "../notifications/postgres_notification_outbox.js";
 import type {
   PrayerModerationChange,
   PrayerRepository,
@@ -156,7 +158,8 @@ export class PostgresPrayerRepository implements PrayerRepository {
     input: AdminPrayerRequestUpdateRequest & {
       moderatedByAdminUserId?: string | null;
     },
-    audit: AuditLogBuilder<PrayerModerationChange>
+    audit: AuditLogBuilder<PrayerModerationChange>,
+    notify?: NotificationIntentBuilder<PrayerModerationChange>
   ): Promise<AdminPrayerRequest | null> {
     return this.db.transaction(async (transaction) => {
       const [currentRow] = await transaction
@@ -193,11 +196,13 @@ export class PostgresPrayerRepository implements PrayerRepository {
       if (!updated) {
         return null;
       }
-      const after = adminPrayerFromRow(updated);
-      await new PostgresAuditRepository(transaction).record(
-        audit({ before: existing, after })
-      );
-      return after;
+      const change = { before: existing, after: adminPrayerFromRow(updated) };
+      const intent = notify?.(change);
+      if (intent) {
+        await postgresNotificationOutbox(transaction).queue(intent);
+      }
+      await new PostgresAuditRepository(transaction).record(audit(change));
+      return change.after;
     }, { isolationLevel: "serializable" });
   }
 

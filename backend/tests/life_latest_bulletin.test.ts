@@ -14,6 +14,7 @@ import { InMemoryLifePostRepository } from "../src/modules/life/in-memory-life-p
 import { selectLatestBulletin } from "../src/modules/life/life_latest_bulletin.js";
 import { LifePostService } from "../src/modules/life/life-post.service.js";
 import type { MediaService } from "../src/modules/media/media.service.js";
+import { testNotificationOutbox } from "./notification_outbox_test_support.js";
 
 describe("latest life bulletin selection", () => {
   it("selects the highest-priority bulletin and ignores unrelated posts", () => {
@@ -70,7 +71,10 @@ describe("latest life bulletin selection", () => {
   });
 
   it("queries bulletin types directly instead of truncating mixed content", async () => {
-    const repository = new BulletinProbeRepository(new InMemoryAuditRepository());
+    const repository = new BulletinProbeRepository(
+      new InMemoryAuditRepository(),
+      testNotificationOutbox()
+    );
     const service = new LifePostService(
       repository,
       { findPublicByIds: async () => new Map() } as unknown as MediaService,

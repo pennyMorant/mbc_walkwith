@@ -8,7 +8,9 @@ import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
+import { deliverAfterCommit } from "../../notifications/deliver_after_commit.js";
 import type { NotificationService } from "../../notifications/notification.service.js";
+import { sermonPublishedNotificationKey } from "../../notifications/notification_intents.js";
 import {
   publishPermissionDenied,
   sermonNotFound
@@ -17,10 +19,7 @@ import type {
   SermonMutationContext,
   SermonService
 } from "../../sermons/sermon.service.js";
-import {
-  publishesSermon,
-  type SermonStatusChange
-} from "../../sermons/sermon_audit.js";
+import type { SermonStatusChange } from "../../sermons/sermon_audit.js";
 import { roleHasPermission } from "../auth/admin-rbac.js";
 
 type AdminPreHandler = (
@@ -55,12 +54,7 @@ export async function registerAdminSermonWorkflowRoutes(
       if (!sermon) {
         throw sermonNotFound(params.sermonId);
       }
-      await notifySermonPublished(
-        app,
-        notificationService,
-        before.status,
-        sermon
-      );
+      await notifySermonPublished(request, notificationService, sermon);
       return ok(sermon);
     }
   );
@@ -179,40 +173,24 @@ export function sermonMutationContext(
 }
 
 /**
- * Sends the sermon published push once the change that published the
- * sermon, and its audit row, committed: a change rolled back by a failed
- * audit sends nothing. A send that fails is logged and does not undo the
- * publish; device sends that fail are retried from their delivery task, and
- * the delivery dedupe key keeps a repeated publish from sending twice.
+ * Sends the new sermon notification once the change that published the
+ * sermon committed: the change queued it in its transaction with its audit
+ * row, so a change rolled back by a failed audit queued nothing. A send that
+ * fails or never runs leaves the queued tasks to the retry scheduler, and
+ * their dedupe keys keep a repeated publish from sending twice.
  */
 export async function notifySermonPublished(
-  app: FastifyInstance,
+  request: FastifyRequest,
   notificationService: NotificationService,
-  beforeStatus: Sermon["status"],
   sermon: Sermon
 ) {
-  if (!publishesSermon(beforeStatus, sermon)) {
+  if (sermon.status !== "published") {
     return;
   }
-  try {
-    const result = await notificationService.sendSermonPublished(sermon);
-    app.log.info(
-      {
-        sermonId: sermon.id,
-        attempted: result.attempted,
-        sent: result.sent,
-        failed: result.failed,
-        revokedTokens: result.revokedTokens
-      },
-      "sermon published push processed"
-    );
-  } catch (error) {
-    app.log.warn(
-      {
-        sermonId: sermon.id,
-        err: error
-      },
-      "sermon publish push failed"
-    );
-  }
+  await deliverAfterCommit(
+    request.log,
+    notificationService,
+    sermonPublishedNotificationKey(sermon.id),
+    { sermonId: sermon.id }
+  );
 }

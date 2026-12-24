@@ -6,6 +6,7 @@ import {
   createTestDraft,
   testSermonAudit
 } from "./sermon_test_audit.js";
+import { testNotificationOutbox } from "./notification_outbox_test_support.js";
 
 describe("InMemorySermonRepository", () => {
   it("creates local sermon drafts", async () => {
@@ -283,5 +284,8 @@ describe("InMemorySermonRepository", () => {
 });
 
 function sermonRepository() {
-  return new InMemorySermonRepository(new InMemoryAuditRepository());
+  return new InMemorySermonRepository(
+    new InMemoryAuditRepository(),
+    testNotificationOutbox()
+  );
 }

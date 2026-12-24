@@ -16,10 +16,11 @@ import {
   createTestDraft,
   testSermonAudit
 } from "./sermon_test_audit.js";
+import { testNotificationOutbox } from "./notification_outbox_test_support.js";
 
 describe("SermonService", () => {
   it("revalidates the canonical sermon after a concurrent publish change", async () => {
-    const repository = new StaleOnceSermonRepository(auditLog);
+    const repository = new StaleOnceSermonRepository(auditLog, testNotificationOutbox());
     const sermon = await createTestDraft(repository, {
       title: "Concurrent Publish",
       sourceLocale: "en",
@@ -81,6 +82,7 @@ describe("SermonService", () => {
     );
     const repository = new StaleAttachSermonRepository(
       auditLog,
+      testNotificationOutbox(),
       cleanupRepository
     );
     const sermon = await createTestDraft(repository, {
@@ -137,6 +139,7 @@ describe("SermonService", () => {
     const cleanupRepository = new FailingScheduleCleanupRepository(auditLog);
     const repository = new InMemorySermonRepository(
       auditLog,
+      testNotificationOutbox(),
       cleanupRepository
     );
     const sermon = await createTestDraft(repository, {
@@ -182,7 +185,7 @@ describe("SermonService", () => {
   });
 
   it("keeps a failing store a retryable upload_failed and a bad file a 400", async () => {
-    const repository = new InMemorySermonRepository(auditLog);
+    const repository = new InMemorySermonRepository(auditLog, testNotificationOutbox());
     const sermon = await createTestDraft(repository, {
       title: "Store outage",
       sourceLocale: "en",
@@ -227,7 +230,7 @@ describe("SermonService", () => {
   });
 
   it("rechecks published-content permission after a concurrent publish", async () => {
-    const repository = new PublishBeforeUpdateSermonRepository(auditLog);
+    const repository = new PublishBeforeUpdateSermonRepository(auditLog, testNotificationOutbox());
     const sermon = await createTestDraft(repository, {
       title: "Permission Race",
       sourceLocale: "en",
@@ -255,7 +258,7 @@ describe("SermonService", () => {
   });
 
   it("does not overwrite a concurrent admin edit", async () => {
-    const repository = new ConcurrentEditSermonRepository(auditLog);
+    const repository = new ConcurrentEditSermonRepository(auditLog, testNotificationOutbox());
     const sermon = await createTestDraft(repository, {
       title: "Concurrent Edit",
       sourceLocale: "en",
@@ -287,6 +290,7 @@ describe("SermonService", () => {
     );
     const repository = new InMemorySermonRepository(
       auditLog,
+      testNotificationOutbox(),
       cleanupRepository
     );
     let saveCount = 0;
@@ -365,6 +369,7 @@ describe("SermonService", () => {
     );
     const repository = new InMemorySermonRepository(
       auditLog,
+      testNotificationOutbox(),
       cleanupRepository
     );
     let saveCount = 0;
@@ -425,6 +430,7 @@ describe("SermonService", () => {
     const cleanupRepository = new FailingCompletionCleanupRepository(auditLog);
     const repository = new InMemorySermonRepository(
       auditLog,
+      testNotificationOutbox(),
       cleanupRepository
     );
     let saveCount = 0;

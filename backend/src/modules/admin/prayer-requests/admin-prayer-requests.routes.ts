@@ -2,8 +2,7 @@ import {
   adminPrayerRequestApproveRequestSchema,
   adminPrayerRequestListQuerySchema,
   adminPrayerRequestUpdateRequestSchema,
-  type AdminPermission,
-  type AdminPrayerRequest
+  type AdminPermission
 } from "@mbc/api-contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
@@ -11,7 +10,9 @@ import { z } from "zod";
 import { ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
+import { deliverAfterCommit } from "../../notifications/deliver_after_commit.js";
 import type { NotificationService } from "../../notifications/notification.service.js";
+import { prayerUpdatePublishedNotificationKey } from "../../notifications/notification_intents.js";
 import { prayerRequestNotFound } from "../../prayer/prayer-errors.js";
 import type { PrayerService } from "../../prayer/prayer.service.js";
 import { isBroadcastPrayerRequest } from "../../prayer/prayer_notification.js";
@@ -92,14 +93,16 @@ export async function registerAdminPrayerRequestRoutes(
       if (!prayerRequest) {
         throw prayerRequestNotFound(params.requestId);
       }
-      // After the approval and its audit row committed, on the decision the
-      // row recorded (prayerApprovalNotification). An approval rolled back
-      // by a failed audit sends nothing.
+      // The approval queued the push in its transaction, on the decision its
+      // audit row recorded (prayerApprovalNotification); it is sent now that
+      // the approval committed. An approval rolled back by a failed audit
+      // queued nothing.
       if (body.notifyApp && isBroadcastPrayerRequest(prayerRequest)) {
-        await deliverPrayerUpdateNotification(
-          request,
+        await deliverAfterCommit(
+          request.log,
           notificationService,
-          prayerRequest
+          prayerUpdatePublishedNotificationKey(prayerRequest.id),
+          { prayerRequestId: prayerRequest.id }
         );
       }
       return ok(prayerRequest);
@@ -178,34 +181,4 @@ function listAuditSnapshot(
     queryLength: query.query?.length ?? 0,
     count
   };
-}
-
-// A send that fails is logged; the approval stays committed. Device sends
-// that fail are retried from their delivery task; a failure before the task
-// was created leaves the approval without its push (see
-// docs/features/prayer_moderation.md).
-async function deliverPrayerUpdateNotification(
-  request: FastifyRequest,
-  notificationService: NotificationService,
-  prayerRequest: AdminPrayerRequest & { visibility: "public" | "members" }
-) {
-  try {
-    const result =
-      await notificationService.sendPrayerUpdatePublished(prayerRequest);
-    request.log.info(
-      {
-        prayerRequestId: prayerRequest.id,
-        attempted: result.attempted,
-        sent: result.sent,
-        failed: result.failed,
-        revokedTokens: result.revokedTokens
-      },
-      "Prayer update push processed after approval."
-    );
-  } catch (error) {
-    request.log.warn(
-      { err: error, prayerRequestId: prayerRequest.id },
-      "Prayer update push notification failed after approval."
-    );
-  }
 }

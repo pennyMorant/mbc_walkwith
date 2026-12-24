@@ -28,6 +28,8 @@ import type { AppDb, AppTransaction } from "../../shared/db/client.js";
 import { publicPosts } from "../../shared/db/schema/life.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
+import type { NotificationIntentBuilder } from "../notifications/notification_outbox.js";
+import { postgresNotificationOutbox } from "../notifications/postgres_notification_outbox.js";
 import type {
   ClientRequestRegistration,
   EventCheckInCodeCreateInput,
@@ -181,7 +183,8 @@ export class PostgresLifePostRepository implements LifePostRepository {
     id: string,
     input: LifePostUpdateRequest,
     options: LifePostMutationOptions,
-    audit: AuditLogBuilder<LifePost>
+    audit: AuditLogBuilder<LifePost>,
+    notify?: NotificationIntentBuilder<LifePost>
   ): Promise<LifePost | null> {
     return this.withLockedPost(
       id,
@@ -199,6 +202,10 @@ export class PostgresLifePostRepository implements LifePostRepository {
           return null;
         }
         const post = postFromRow(row);
+        const intent = notify?.(post);
+        if (intent) {
+          await postgresNotificationOutbox(transaction).queue(intent);
+        }
         await new PostgresAuditRepository(transaction).record(audit(post));
         return post;
       }

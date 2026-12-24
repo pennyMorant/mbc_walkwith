@@ -17,6 +17,8 @@ import {
   rememberEntries,
   withDeferredAudit
 } from "../audit/deferred_audit_writer.js";
+import type { InMemoryNotificationOutbox } from "../notifications/in_memory_notification_outbox.js";
+import type { NotificationIntentBuilder } from "../notifications/notification_outbox.js";
 import type {
   SermonAudioInput,
   SermonAudioRecord,
@@ -35,14 +37,19 @@ import { recommendationScore } from "./sermon_recommendation_ranker.js";
 /**
  * The in-memory sermon and audio cleanup repositories, sharing one task
  * store: a sermon change whose audit fails puts back the cleanup tasks it
- * scheduled or discarded, as its Postgres transaction does.
+ * scheduled or discarded, and the notification it queued, as its Postgres
+ * transaction does.
  */
-export function inMemorySermonRepositories(audit: AuditLogWriter) {
+export function inMemorySermonRepositories(
+  audit: AuditLogWriter,
+  notifications: InMemoryNotificationOutbox
+) {
   const sermonAudioCleanupRepository =
     new InMemorySermonAudioCleanupRepository(audit);
   return {
     sermonRepository: new InMemorySermonRepository(
       audit,
+      notifications,
       sermonAudioCleanupRepository
     ),
     sermonAudioCleanupRepository
@@ -59,6 +66,7 @@ export class InMemorySermonRepository implements SermonRepository {
 
   constructor(
     private readonly audit: AuditLogWriter,
+    private readonly notifications: InMemoryNotificationOutbox,
     private readonly audioCleanupRepository?: InMemorySermonAudioCleanupRepository
   ) {}
 
@@ -163,9 +171,15 @@ export class InMemorySermonRepository implements SermonRepository {
     id: string,
     input: UpdateSermonRequest,
     options: SermonUpdateOptions,
-    audit: AuditLogBuilder<Sermon>
+    audit: AuditLogBuilder<Sermon>,
+    notify?: NotificationIntentBuilder<Sermon>
   ): Promise<Sermon | null> {
-    return this.audited(id, audit, () => this.updateNow(id, input, options));
+    return this.audited(
+      id,
+      audit,
+      () => this.updateNow(id, input, options),
+      notify
+    );
   }
 
   async attachAudio(
@@ -204,22 +218,30 @@ export class InMemorySermonRepository implements SermonRepository {
 
   // Like the Postgres transaction: the change's audit row is written only
   // once the change succeeded, and a failed change or audit puts back the
-  // sermon, its audio record and its audio cleanup tasks.
+  // sermon, its audio record, its audio cleanup tasks and the notification
+  // it queued.
   private audited(
     sermonId: string,
     audit: AuditLogBuilder<Sermon>,
-    change: () => Promise<Sermon | null>
+    change: () => Promise<Sermon | null>,
+    notify?: NotificationIntentBuilder<Sermon>
   ): Promise<Sermon | null> {
+    const outbox = this.notifications.begin();
     const rollbacks = [
       rememberEntries(this.sermons, (_, id) => id === sermonId),
       rememberEntries(this.audioRecords, (_, id) => id === sermonId),
       this.audioCleanupRepository?.rememberTasks(sermonId),
-      this.draftRequests.snapshot()
+      this.draftRequests.snapshot(),
+      outbox.rollback
     ];
     return withDeferredAudit(
       this.audit,
       async (writer) => {
         const sermon = await change();
+        const intent = sermon && notify?.(sermon);
+        if (intent) {
+          await outbox.queue(intent);
+        }
         if (sermon) {
           await writer.record(audit(sermon));
         }
