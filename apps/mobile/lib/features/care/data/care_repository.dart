@@ -17,8 +17,12 @@ final careRepositoryProvider = Provider<CareRepository>((ref) {
 abstract class CareRepository {
   Future<List<CareRequest>> fetchMine(MemberSession session);
 
+  /// Sends the member's care request. [clientRequestId] names the
+  /// submission (`SubmissionId`): sent again, the backend answers with the
+  /// request it already made.
   Future<CareRequest> submitRequest({
     required MemberSession session,
+    required String clientRequestId,
     required String title,
     required String body,
     required CarePrivacyLevel privacyLevel,
@@ -42,6 +46,7 @@ class ApiCareRepository implements CareRepository {
   @override
   Future<CareRequest> submitRequest({
     required MemberSession session,
+    required String clientRequestId,
     required String title,
     required String body,
     required CarePrivacyLevel privacyLevel,
@@ -49,6 +54,7 @@ class ApiCareRepository implements CareRepository {
     final response = await apiClient.postJsonMapWithBearer(
       '/me/care-requests',
       {
+        'clientRequestId': clientRequestId,
         'title': title,
         'body': body,
         'privacyLevel': carePrivacyLevelWire.wireName(privacyLevel),
@@ -86,6 +92,7 @@ class MockCareRepository implements CareRepository {
   @override
   Future<CareRequest> submitRequest({
     required MemberSession session,
+    required String clientRequestId,
     required String title,
     required String body,
     required CarePrivacyLevel privacyLevel,

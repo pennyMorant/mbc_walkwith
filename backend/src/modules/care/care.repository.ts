@@ -29,10 +29,14 @@ export interface CareRepository {
     query: MemberCareRequestListQuery
   ): Promise<CareRequestSummary[]>;
   getById(id: string): Promise<CareRequestAdmin | null>;
+  // First looks, under a lock on the submission id, for the request the
+  // member's earlier submission with that id made, and returns it as it is
+  // now with that submission's hash, writing and auditing nothing: two at
+  // once make one request.
   create(
     input: CareRequestCreateInput,
     audit: AuditLogBuilder<CareRequestSummary>
-  ): Promise<CareRequestSummary>;
+  ): Promise<ClientRequestResult<CareRequestSummary>>;
   update(
     id: string,
     input: CareRequestUpdateInput,
@@ -78,10 +82,14 @@ export type CareFollowUpAuditBuilder = (
   attempt: CareFollowUpAttempt
 ) => readonly AuditLogInput[];
 
-export type CareRequestCreateInput = CareRequestCreateRequest & {
+export type CareRequestCreateInput = Omit<
+  CareRequestCreateRequest,
+  "clientRequestId"
+> & {
   userId: string;
   memberDisplayName: string;
   memberEmail: string;
+  clientRequest: ClientRequest;
 };
 
 export type CareFollowUpCreateInput = Omit<

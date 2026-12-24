@@ -10,6 +10,7 @@ import { createDbFromConnectionString } from "../src/shared/db/client.js";
 import { adminUsers } from "../src/shared/db/schema/admin.js";
 import { auditLogs } from "../src/shared/db/schema/audit.js";
 import { careFollowUps, careRequests } from "../src/shared/db/schema/care.js";
+import { clientRequest } from "../src/shared/idempotency/client_request.js";
 import { openConnections } from "./client_request_test_helpers.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
@@ -45,11 +46,12 @@ describeIfDatabase("admin care follow-up submissions in Postgres", () => {
             memberEmail: "care-member@example.com",
             title: "Synthetic care request",
             body: "Please call me.",
-            privacyLevel: "pastoral_only"
+            privacyLevel: "pastoral_only",
+            clientRequest: clientRequest(randomUUID(), {})
           },
           careRequestSubmitAudit
         )
-      ).id;
+      ).value.id;
     const submit = (careRequestId: string, clientRequestId: string, note = "Called the member.") =>
       service.createFollowUpForAdmin(
         careRequestId,

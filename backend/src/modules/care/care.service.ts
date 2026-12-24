@@ -23,7 +23,8 @@ import {
   careFollowUpRequestConflict,
   carePrivacyDenied,
   careRequestNotFound,
-  careRequestStateConflict
+  careRequestStateConflict,
+  careRequestSubmissionConflict
 } from "./care_errors.js";
 import type { CareRepository } from "./care.repository.js";
 import { shouldAdvanceCareRequestForFollowUp } from "./care_status_rules.js";
@@ -57,19 +58,37 @@ export class CareService {
     return this.repository.listForUser(userId, query);
   }
 
-  /** A member's care request, audited in its transaction. */
+  /**
+   * A member's care request, audited in its transaction. Its
+   * clientRequestId makes it idempotent for the member: the same submission
+   * again (a retry after a lost answer, a second tap) writes and audits
+   * nothing and returns the request the first one made, as the member reads
+   * it now. The same id with other details is refused with
+   * idempotency_conflict.
+   */
   async createForMember(
     user: { id: string; displayName: string; email: string },
     input: CareRequestCreateRequest
   ) {
-    return this.repository.create(
+    const { clientRequestId, ...requested } = input;
+    const details = {
+      title: requested.title.trim(),
+      body: requested.body.trim(),
+      privacyLevel: requested.privacyLevel
+    };
+    const submission = clientRequest(clientRequestId, details);
+    const result = await this.repository.create(
       {
-        ...input,
+        ...details,
         userId: user.id,
         memberDisplayName: user.displayName,
-        memberEmail: user.email
+        memberEmail: user.email,
+        clientRequest: submission
       },
       careRequestSubmitAudit
+    );
+    return settleClientRequest(result, submission, (earlier) =>
+      careRequestSubmissionConflict(earlier.id)
     );
   }
 

@@ -78,3 +78,16 @@ export function careFollowUpRequestConflict(
     { careRequestId, followUpId }
   );
 }
+
+/**
+ * A care request sent with the clientRequestId of the member's earlier
+ * submission that asked for other details. That submission made
+ * careRequestId, the member's own request, which this one does not change;
+ * a new submission gets a new id.
+ */
+export function careRequestSubmissionConflict(careRequestId: string) {
+  return clientRequestConflict(
+    "This care request form was already sent with other details, and that request was received. Open the form again to send another.",
+    { careRequestId }
+  );
+}

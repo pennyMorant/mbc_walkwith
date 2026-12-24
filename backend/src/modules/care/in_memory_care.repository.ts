@@ -31,6 +31,8 @@ export class InMemoryCareRepository implements CareRepository {
   private requests = new Map<string, CareRequestAdmin>();
   private followUps = new Map<string, CareFollowUp>();
   private followUpClientRequests = new InMemoryClientRequests();
+  // Each created request's submission, by its member.
+  private requestClientRequests = new InMemoryClientRequests();
 
   constructor(private readonly audit: AuditLogWriter) {}
 
@@ -61,14 +63,26 @@ export class InMemoryCareRepository implements CareRepository {
   async create(
     input: CareRequestCreateInput,
     audit: AuditLogBuilder<CareRequestSummary>
-  ): Promise<CareRequestSummary> {
+  ): Promise<ClientRequestResult<CareRequestSummary>> {
+    // The Postgres unique (member, submission id).
+    const earlier = this.requestClientRequests.earlier(
+      input.userId,
+      input.clientRequest.id,
+      this.requests
+    );
+    if (earlier) {
+      return { ...earlier, value: toSummary(earlier.value) };
+    }
     const id = randomUUID();
-    return this.auditedChange(id, async (writer) => {
+    const request = await this.auditedChange(id, async (writer) => {
       const request = this.insert(id, input);
       await writer.record(audit(request));
       return request;
     });
+    this.requestClientRequests.remember(input.userId, input.clientRequest, id);
+    return { status: "created", value: request };
   }
+
 
   async update(
     id: string,

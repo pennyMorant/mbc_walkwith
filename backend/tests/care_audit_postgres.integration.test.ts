@@ -28,6 +28,9 @@ const followUpNote = "Synthetic follow-up note kept out of audit rows.";
 // One submission: the retry after the failed audit sends it again.
 const followUpRequest = clientRequest(randomUUID(), { note: followUpNote });
 
+// A retry sends the failed submission again, with its id.
+const submission = clientRequest(randomUUID(), { title: "Synthetic" });
+
 function submit({ care, memberId }: Fixture) {
   return care.create(
     {
@@ -36,7 +39,8 @@ function submit({ care, memberId }: Fixture) {
       memberEmail: "synthetic-care-member@example.com",
       title: "Synthetic care request",
       body: "Synthetic care body kept out of audit rows.",
-      privacyLevel: "pastoral_only"
+      privacyLevel: "pastoral_only",
+      clientRequest: submission
     },
     careRequestSubmitAudit
   );

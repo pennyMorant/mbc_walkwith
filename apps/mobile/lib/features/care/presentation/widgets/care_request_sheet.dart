@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/submission_id.dart';
 import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../core/identity/current_member.dart';
@@ -30,6 +31,8 @@ class CareRequestSheet extends ConsumerStatefulWidget {
 class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
   final _titleController = TextEditingController();
   final _bodyController = TextEditingController();
+  // This form's submission: kept while it is retried, new when it reopens.
+  final _submission = SubmissionId();
   CarePrivacyLevel _privacyLevel = CarePrivacyLevel.pastoralOnly;
   bool _isSubmitting = false;
   String? _error;
@@ -164,7 +167,12 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
     try {
       await ref
           .read(careActionsProvider)
-          .submit(title: title, body: body, privacyLevel: _privacyLevel);
+          .submit(
+            submission: _submission,
+            title: title,
+            body: body,
+            privacyLevel: _privacyLevel,
+          );
       if (mounted) {
         navigator.pop();
         messenger.showSnackBar(
@@ -188,6 +196,7 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
             fallback: l10n.actionFailedError,
             signInRequired: l10n.careSignInRequired,
             requestInvalid: l10n.formRequestInvalidError,
+            submissionConflict: l10n.submissionAlreadySentError,
           ),
         );
       }

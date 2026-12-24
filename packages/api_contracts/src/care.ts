@@ -59,7 +59,15 @@ export const careAssigneeSchema = z.object({
   name: z.string()
 });
 
+/**
+ * A member's care request. `clientRequestId` names this submission: the
+ * client keeps it while retrying the submission and makes a new one for the
+ * next. The same id again from the same member returns the request it
+ * created; the same id with other details is refused
+ * (`idempotency_conflict`).
+ */
 export const careRequestCreateRequestSchema = z.object({
+  clientRequestId: z.string().uuid(),
   title: z.string().trim().min(1).max(180),
   body: z.string().trim().min(1).max(3000),
   privacyLevel: carePrivacyLevelSchema.default("pastoral_only")

@@ -7,7 +7,8 @@ import type {
 } from "@mbc/api-contracts";
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 
-import type { AppDb } from "../../shared/db/client.js";
+import type { AppDb, AppTransaction } from "../../shared/db/client.js";
+import { lockClientRequest } from "../../shared/db/client_request_lock.js";
 import { careFollowUps, careRequests } from "../../shared/db/schema/care.js";
 import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
@@ -55,8 +56,23 @@ export class PostgresCareRepository implements CareRepository {
   async create(
     input: CareRequestCreateInput,
     audit: AuditLogBuilder<CareRequestSummary>
-  ): Promise<CareRequestSummary> {
+  ): Promise<ClientRequestResult<CareRequestSummary>> {
     return this.db.transaction(async (transaction) => {
+      // Copies of one submission in flight at once wait here, and each
+      // later one finds the first's request once it commits.
+      await lockClientRequest(
+        transaction,
+        "care.request",
+        input.clientRequest.id
+      );
+      const earlier = await findBySubmission(transaction, input);
+      if (earlier) {
+        return {
+          status: "earlier" as const,
+          value: summaryFromRow(earlier),
+          requestHash: earlier.clientRequestHash
+        };
+      }
       const [row] = await transaction
         .insert(careRequests)
         .values({
@@ -66,15 +82,17 @@ export class PostgresCareRepository implements CareRepository {
           title: input.title.trim(),
           body: input.body.trim(),
           privacyLevel: input.privacyLevel,
+          clientRequestId: input.clientRequest.id,
+          clientRequestHash: input.clientRequest.requestHash,
           updatedAt: new Date()
         })
         .returning();
       if (!row) {
-        throw new Error("Failed to create care request.");
+        throw new Error("Care request insert returned no row.");
       }
       const request = summaryFromRow(row);
       await new PostgresAuditRepository(transaction).record(audit(request));
-      return request;
+      return { status: "created" as const, value: request };
     });
   }
 
@@ -278,6 +296,24 @@ function recordFromRow(row: CareRequestRow): CareRequestRecord {
     assigneeAdminUserId: row.assigneeAdminUserId,
     internalNote: row.internalNote
   };
+}
+
+/** The request the member's earlier submission with the id made, or null. */
+async function findBySubmission(
+  transaction: AppTransaction,
+  input: CareRequestCreateInput
+) {
+  const [row] = await transaction
+    .select()
+    .from(careRequests)
+    .where(
+      and(
+        eq(careRequests.userId, input.userId),
+        eq(careRequests.clientRequestId, input.clientRequest.id)
+      )
+    )
+    .limit(1);
+  return row ?? null;
 }
 
 function summaryFromRow(row: CareRequestRow): CareRequestSummary {

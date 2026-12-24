@@ -39,6 +39,10 @@ export const careRequests = pgTable(
     nextFollowUpAt: timestamp("next_follow_up_at", { withTimezone: true }),
     internalNote: text("internal_note").notNull().default(""),
     version: integer("version").notNull().default(1),
+    // The member's submission id and the hash of what it asked for: a retry
+    // returns this row, and the same id with other details is refused.
+    clientRequestId: uuid("client_request_id").notNull(),
+    clientRequestHash: text("client_request_hash").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -48,6 +52,11 @@ export const careRequests = pgTable(
   },
   (table) => ({
     userIdx: index("idx_care_requests_user").on(table.userId),
+    // One request per submission id for each member.
+    clientRequestIdx: uniqueIndex("uq_care_requests_client_request").on(
+      table.userId,
+      table.clientRequestId
+    ),
     statusIdx: index("idx_care_requests_status").on(table.status),
     assigneeIdx: index("idx_care_requests_assignee").on(
       table.assigneeAdminUserId

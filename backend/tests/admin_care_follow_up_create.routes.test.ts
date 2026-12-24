@@ -172,6 +172,7 @@ async function submitCareRequest({ app, memberToken }: CareFixture) {
       url: "/v1/me/care-requests",
       headers: { authorization: `Bearer ${memberToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         title: "Synthetic care request",
         body: "Please call me this week.",
         privacyLevel: "pastoral_only"

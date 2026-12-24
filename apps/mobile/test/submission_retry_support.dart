@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/features/care/data/care_repository.dart';
+import 'package:mbc_walkwith/features/care/domain/care_request.dart';
 import 'package:mbc_walkwith/features/prayer/data/prayer_repository.dart';
 import 'package:mbc_walkwith/features/prayer/domain/prayer_request.dart';
 
@@ -101,6 +103,41 @@ class RecordingPrayerRepository extends MockPrayerRepository {
       visibility: visibility,
       submitterName: submitterName,
       session: session,
+    );
+  }
+}
+
+/// Records each care request's submission id; fails a send for each of
+/// [failures], in order, and counts the member's list reads.
+class RecordingCareRepository extends MockCareRepository {
+  final sentIds = <String>[];
+  final failures = <Object>[];
+  int reads = 0;
+
+  @override
+  Future<List<CareRequest>> fetchMine(MemberSession session) {
+    reads += 1;
+    return super.fetchMine(session);
+  }
+
+  @override
+  Future<CareRequest> submitRequest({
+    required MemberSession session,
+    required String clientRequestId,
+    required String title,
+    required String body,
+    required CarePrivacyLevel privacyLevel,
+  }) {
+    sentIds.add(clientRequestId);
+    if (failures.isNotEmpty) {
+      throw failures.removeAt(0);
+    }
+    return super.submitRequest(
+      session: session,
+      clientRequestId: clientRequestId,
+      title: title,
+      body: body,
+      privacyLevel: privacyLevel,
     );
   }
 }

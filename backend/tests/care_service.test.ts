@@ -92,17 +92,19 @@ describe("care service concurrency", () => {
 });
 
 async function createCareRequest(repository: InMemoryCareRepository) {
-  return repository.create(
+  const { value } = await repository.create(
     {
       userId: "member-care",
       memberDisplayName: "Care Member",
       memberEmail: "care-member@example.com",
       title: "Care request",
       body: "Please ask a pastor to follow up.",
-      privacyLevel: "pastoral_only"
+      privacyLevel: "pastoral_only",
+      clientRequest: clientRequest(randomUUID(), {})
     },
     careRequestSubmitAudit
   );
+  return value;
 }
 
 function repositoryWithConcurrentUpdate(

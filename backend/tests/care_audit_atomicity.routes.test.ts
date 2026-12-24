@@ -65,7 +65,7 @@ const auditedChanges: AuditedChange[] = [
     actions: ["care.request.submit"],
     absent: [],
     prepare: async () => null,
-    send: (context) => submitCareRequest(context),
+    send: (context) => submitCareRequest(context, retriedSubmissionId),
     before: { requests: [], followUps: 0 },
     after: { requests: [submitted], followUps: 0 }
   },
@@ -200,12 +200,19 @@ describe("care audit atomicity", () => {
   );
 });
 
-function submitCareRequest({ app, memberToken }: ChangeContext) {
+// The retry of a failed request sends its submission again, with its id.
+const retriedSubmissionId = randomUUID();
+
+function submitCareRequest(
+  { app, memberToken }: ChangeContext,
+  clientRequestId = randomUUID()
+) {
   return app.inject({
     method: "POST",
     url: "/v1/me/care-requests",
     headers: authorization(memberToken),
     payload: {
+      clientRequestId,
       title: "Synthetic care request",
       body: bodyText,
       privacyLevel: "pastoral_only"

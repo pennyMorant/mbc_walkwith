@@ -193,6 +193,7 @@ class _FailingCareRepository implements CareRepository {
   @override
   Future<CareRequest> submitRequest({
     required MemberSession session,
+    required String clientRequestId,
     required String title,
     required String body,
     required CarePrivacyLevel privacyLevel,

@@ -145,6 +145,7 @@ void _prayerAndCareTests() {
     await container
         .read(careActionsProvider)
         .submit(
+          submission: SubmissionId(),
           title: 'Care',
           body: 'Please call.',
           privacyLevel: CarePrivacyLevel.pastoralOnly,

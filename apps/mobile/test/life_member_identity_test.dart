@@ -80,6 +80,7 @@ void main() {
     final submit = container
         .read(careActionsProvider)
         .submit(
+          submission: SubmissionId(),
           title: 'Care',
           body: 'Please call.',
           privacyLevel: CarePrivacyLevel.pastoralOnly,
@@ -100,6 +101,7 @@ void main() {
       container
           .read(careActionsProvider)
           .submit(
+            submission: SubmissionId(),
             title: 'Care',
             body: 'Please call.',
             privacyLevel: CarePrivacyLevel.pastoralOnly,
@@ -183,6 +185,7 @@ class _CareRepository extends MockCareRepository {
   @override
   Future<CareRequest> submitRequest({
     required MemberSession session,
+    required String clientRequestId,
     required String title,
     required String body,
     required CarePrivacyLevel privacyLevel,
@@ -190,6 +193,7 @@ class _CareRepository extends MockCareRepository {
     sent.care.add(session.accessToken);
     return super.submitRequest(
       session: session,
+      clientRequestId: clientRequestId,
       title: title,
       body: body,
       privacyLevel: privacyLevel,

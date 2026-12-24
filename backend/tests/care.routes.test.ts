@@ -38,6 +38,7 @@ describe("care routes", () => {
         authorization: `Bearer ${member.accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         title: "Pastoral visit",
         body: "Please ask a pastor to call me this week.",
         privacyLevel: "pastoral_only"
@@ -109,6 +110,7 @@ describe("care routes", () => {
         authorization: `Bearer ${member.accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         title: "Meal support",
         body: "Please help coordinate a meal this weekend.",
         privacyLevel: "pastoral_only"
@@ -550,6 +552,7 @@ describe("care routes", () => {
         authorization: `Bearer ${member.accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         title: "Restricted concern",
         body: "Please keep this with administrators.",
         privacyLevel: "admin_restricted"
@@ -569,6 +572,7 @@ describe("care routes", () => {
         authorization: `Bearer ${member.accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         title: "Pastoral concern",
         body: "Please ask a pastor to follow up.",
         privacyLevel: "pastoral_only"
