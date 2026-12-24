@@ -34,6 +34,8 @@ Life tab. Event registration and check-in are in the
 - Contracts: `packages/api_contracts/src/life.ts`
 - Member routes: `backend/src/modules/life/life.routes.ts`
 - Admin routes: `backend/src/modules/admin/life-posts/admin-life-posts.routes.ts`
+  (posts), `admin_life_post_workflow.routes.ts` (review, publish, archive) and
+  `admin_life_post_registrations.routes.ts` (event registrations)
 - Service: `backend/src/modules/life/life-post.service.ts`
 - Repositories: `backend/src/modules/life/*life-post.repository.ts`
 
