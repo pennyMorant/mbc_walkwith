@@ -59,7 +59,9 @@ describe("content pages look", () => {
       [
         "bible-knowledge/components/BibleKnowledgeEntityListCard.vue",
         "bibleKnowledgeStatusTone("
-      ]
+      ],
+      ["bible-notes/components/BibleNoteResults.vue", "bibleNoteStatusTone("],
+      ["bible-notes/components/BibleNoteModerationDrawer.vue", "bibleNoteStatusTone("]
     ] as const) {
       const source = await read(path);
       expect({ path, badge: source.includes(badgeImport) }).toEqual({ path, badge: true });
@@ -98,6 +100,10 @@ describe("content pages look", () => {
     // Translation and locale always hold a value; only a change reads as set.
     expect(knowledge).toContain(`:set="filters.translationId !== 'web'"`);
     expect(knowledge).toContain(`:set="filters.locale !== 'en'"`);
+
+    const notes = await read("bible-notes/components/BibleNoteFilterCard.vue");
+    expect(notes.match(/<AdminFilterSelect/g)?.length).toBe(2);
+    expect(notes).toContain(':placeholder="t(\'Verse ID\')"');
   });
 
   test("the guide list is one card: its filter bar, a hairline, then the rows", async () => {

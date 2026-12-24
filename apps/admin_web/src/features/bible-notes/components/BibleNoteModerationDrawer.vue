@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import type { AdminBibleVerseNote, BibleVerseNoteStatus } from "@mbc/api-contracts";
+import type { AdminBibleVerseNote } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
-import { bibleNoteLabel } from "../bible_note_presenters";
+import { bibleNoteLabel, bibleNoteStatusTone } from "../bible_note_presenters";
 import type { BibleNoteModerationForm } from "../bible_note_workspace_models";
 
 const form = defineModel<BibleNoteModerationForm>({ required: true });
@@ -14,7 +15,6 @@ defineProps<{
   hiding: boolean;
   restoring: boolean;
   errorMessage: string;
-  statusColor: (status: BibleVerseNoteStatus) => string;
 }>();
 defineEmits<{ close: []; hide: []; restore: [] }>();
 
@@ -30,15 +30,14 @@ const { t } = useI18n();
       @close="$emit('close')"
     >
       <template #meta>
-        <v-chip :color="statusColor(note.status)" variant="tonal">
-          {{ bibleNoteLabel(t, "status", note.status) }}
-        </v-chip>
+        <AdminStatusBadge
+          :label="bibleNoteLabel(t, 'status', note.status)"
+          :tone="bibleNoteStatusTone(note.status)"
+        />
       </template>
     </AdminDrawerHeader>
 
-    <v-card class="mt-5 pa-4" variant="tonal">
-      <div class="text-body-1">{{ note.content }}</div>
-    </v-card>
+    <div class="bible-note-drawer__content mt-5">{{ note.content }}</div>
 
     <v-textarea
       v-model="form.hiddenReason"
@@ -58,11 +57,10 @@ const { t } = useI18n();
       {{ errorMessage }}
     </v-alert>
 
-    <div class="d-flex justify-end ga-3 mt-5">
+    <div class="d-flex justify-end ga-2 mt-5">
       <v-btn
         v-if="note.status === 'hidden'"
         color="primary"
-        variant="tonal"
         :disabled="!canModerate || hiding || restoring"
         :loading="restoring"
         @click="$emit('restore')"
@@ -72,7 +70,7 @@ const { t } = useI18n();
       <v-btn
         v-else-if="note.status === 'published'"
         color="error"
-        variant="tonal"
+        variant="outlined"
         :disabled="!canModerate || hiding || restoring"
         :loading="hiding"
         @click="$emit('hide')"
@@ -82,3 +80,14 @@ const { t } = useI18n();
     </div>
   </div>
 </template>
+
+<style scoped>
+.bible-note-drawer__content {
+  padding: var(--mbc-space-lg);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
+  font-size: var(--mbc-size-body);
+  line-height: var(--mbc-leading-body);
+  white-space: pre-line;
+}
+</style>

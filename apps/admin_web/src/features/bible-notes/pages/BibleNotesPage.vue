@@ -10,7 +10,6 @@ import { useBibleNotesPage } from "../composables/use_bible_notes_page";
 
 const {
   filterState,
-  bibleNoteStatusColor,
   canModerate,
   commandErrorMessage,
   drawer,
@@ -45,6 +44,7 @@ const {
     <v-card class="mt-6">
       <BibleNoteFilterCard
         v-model="filters"
+        class="pa-4"
         :filter-state="filterState"
         :shown-count="notes.length"
       />
@@ -55,7 +55,6 @@ const {
         :fetching="notesQuery.isFetching.value"
         :error-message="initialErrorMessage"
         :refresh-error-message="refreshErrorMessage"
-        :status-color="bibleNoteStatusColor"
         @open="openNote"
         @retry="notesQuery.refetch()"
       />
@@ -70,7 +69,6 @@ const {
         :hiding="hiding"
         :restoring="restoring"
         :error-message="commandErrorMessage"
-        :status-color="bibleNoteStatusColor"
         @close="drawer = false"
         @hide="hideSelectedNote"
         @restore="restoreSelectedNote"

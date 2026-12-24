@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "@/core/i18n/i18n";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
@@ -14,11 +15,12 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <AdminFilterBar class="pa-5" :state="filterState">
+  <AdminFilterBar :state="filterState">
     <template #search>
       <v-text-field
         v-model="filters.query"
-        :label="t('Search')"
+        :placeholder="t('Search')"
+        :aria-label="t('Search')"
         prepend-inner-icon="mdi-magnify"
         density="compact"
         variant="outlined"
@@ -28,28 +30,21 @@ const { t } = useI18n();
     <v-text-field
       v-model="filters.verseId"
       class="admin-filter-control"
-      :label="t('Verse ID')"
+      :placeholder="t('Verse ID')"
+      :aria-label="t('Verse ID')"
       density="compact"
       variant="outlined"
       hide-details
     />
-    <v-select
+    <AdminFilterSelect
       v-model="filters.status"
-      class="admin-filter-control"
       :label="t('Status')"
       :items="bibleNoteLabelItems(t, 'status', ['', 'published', 'hidden', 'deleted'])"
-      density="compact"
-      variant="outlined"
-      hide-details
     />
-    <v-select
+    <AdminFilterSelect
       v-model="filters.authorType"
-      class="admin-filter-control"
       :label="t('bibleNotes.column.author')"
       :items="bibleNoteLabelItems(t, 'authorType', ['', 'member', 'external'])"
-      density="compact"
-      variant="outlined"
-      hide-details
     />
     <template #meta>
       <AdminShownCount :count="shownCount" />

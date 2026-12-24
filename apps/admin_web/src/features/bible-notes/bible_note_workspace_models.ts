@@ -57,12 +57,6 @@ export function fillBibleNoteModerationForm(
   form.hiddenReason = note.hiddenReason ?? "";
 }
 
-export function bibleNoteStatusColor(status: BibleVerseNoteStatus) {
-  if (status === "published") return "success";
-  if (status === "hidden") return "error";
-  return "secondary";
-}
-
 export function bibleNoteCommandTargetsSelection(
   selectedNoteId: string | null,
   commandNoteId: string

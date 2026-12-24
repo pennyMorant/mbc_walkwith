@@ -3,10 +3,10 @@ import { describe, expect, test } from "bun:test";
 import {
   bibleNoteCommandTargetsSelection,
   bibleNoteFilterSnapshot,
-  bibleNoteStatusColor,
   createBibleNoteFilterForm,
   sameBibleNoteFilters
 } from "../src/features/bible-notes/bible_note_workspace_models";
+import { bibleNoteStatusTone } from "../src/features/bible-notes/bible_note_presenters";
 
 describe("Bible note workspace models", () => {
   test("normalizes an immutable filter snapshot", () => {
@@ -29,9 +29,9 @@ describe("Bible note workspace models", () => {
     expect(bibleNoteCommandTargetsSelection(null, "note_1")).toBe(false);
   });
 
-  test("maps canonical note states to stable semantic colors", () => {
-    expect(bibleNoteStatusColor("published")).toBe("success");
-    expect(bibleNoteStatusColor("hidden")).toBe("error");
-    expect(bibleNoteStatusColor("deleted")).toBe("secondary");
+  test("maps canonical note states to stable status badge tones", () => {
+    expect(bibleNoteStatusTone("published")).toBe("success");
+    expect(bibleNoteStatusTone("hidden")).toBe("warning");
+    expect(bibleNoteStatusTone("deleted")).toBe("neutral");
   });
 });

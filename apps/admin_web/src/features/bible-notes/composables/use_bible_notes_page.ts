@@ -13,7 +13,6 @@ import { useAdminToast } from "@/core/ui/use_admin_toast";
 
 import {
   bibleNoteCommandTargetsSelection,
-  bibleNoteStatusColor,
   createBibleNoteModerationForm,
   fillBibleNoteModerationForm
 } from "../bible_note_workspace_models";
@@ -138,8 +137,7 @@ export function useBibleNotesPage() {
 
   return {
     filterState: query.filterState,
-    bibleNoteStatusColor,
-    canModerate,
+      canModerate,
     commandErrorMessage,
     drawer,
     filters: query.filters,

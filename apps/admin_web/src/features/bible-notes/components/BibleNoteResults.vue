@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import type {
-  AdminBibleVerseNote,
-  BibleVerseNoteStatus
-} from "@mbc/api-contracts";
+import type { AdminBibleVerseNote } from "@mbc/api-contracts";
 
 import { formatAdminDate } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
@@ -10,9 +7,10 @@ import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 
-import { bibleNoteLabel } from "../bible_note_presenters";
+import { bibleNoteLabel, bibleNoteStatusTone } from "../bible_note_presenters";
 
 defineProps<{
   notes: AdminBibleVerseNote[];
@@ -20,7 +18,6 @@ defineProps<{
   fetching: boolean;
   errorMessage: string;
   refreshErrorMessage: string;
-  statusColor: (status: BibleVerseNoteStatus) => string;
 }>();
 defineEmits<{ open: [note: AdminBibleVerseNote]; retry: [] }>();
 
@@ -50,58 +47,61 @@ const { locale, t } = useI18n();
     />
     <AdminResponsiveTable>
       <template #desktop>
-    <v-table hover>
-      <thead>
-        <tr>
-          <th>{{ t("bibleNotes.column.verse") }}</th>
-          <th>{{ t("bibleNotes.column.author") }}</th>
-          <th>{{ t("bibleNotes.column.content") }}</th>
-          <th>{{ t("Status") }}</th>
-          <th>{{ t("common.updated") }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <AdminTableActionRow
-          v-for="note in notes"
-          :key="note.id"
-          @activate="$emit('open', note)"
-        >
-          <td class="font-weight-bold">{{ note.verseId }}</td>
-          <td>
-            <div>{{ note.authorDisplayName }}</div>
-            <div class="text-caption text-medium-emphasis">
-              {{ bibleNoteLabel(t, "authorType", note.authorType) }}
-            </div>
-          </td>
-          <td class="text-truncate note-content">{{ note.content }}</td>
-          <td>
-            <v-chip size="small" :color="statusColor(note.status)" variant="tonal">
-              {{ bibleNoteLabel(t, "status", note.status) }}
-            </v-chip>
-          </td>
-          <td>{{ formatAdminDate(note.updatedAt, locale) }}</td>
-        </AdminTableActionRow>
-      </tbody>
-    </v-table>
-
+        <v-table hover>
+          <thead>
+            <tr>
+              <th>{{ t("bibleNotes.column.verse") }}</th>
+              <th>{{ t("bibleNotes.column.author") }}</th>
+              <th>{{ t("bibleNotes.column.content") }}</th>
+              <th>{{ t("Status") }}</th>
+              <th>{{ t("common.updated") }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <AdminTableActionRow
+              v-for="note in notes"
+              :key="note.id"
+              @activate="$emit('open', note)"
+            >
+              <td class="font-weight-medium text-no-wrap">{{ note.verseId }}</td>
+              <td>
+                <div>{{ note.authorDisplayName }}</div>
+                <div class="bible-note__meta">
+                  {{ bibleNoteLabel(t, "authorType", note.authorType) }}
+                </div>
+              </td>
+              <td class="text-truncate note-content">{{ note.content }}</td>
+              <td>
+                <AdminStatusBadge
+                  :label="bibleNoteLabel(t, 'status', note.status)"
+                  :tone="bibleNoteStatusTone(note.status)"
+                />
+              </td>
+              <td class="admin-tabular text-no-wrap">{{ formatAdminDate(note.updatedAt, locale) }}</td>
+            </AdminTableActionRow>
+          </tbody>
+        </v-table>
       </template>
       <template #mobile>
-    <div>
-      <AdminMobileRecord
-        v-for="note in notes"
-        :key="note.id"
-        @activate="$emit('open', note)"
-      >
-        <strong>{{ note.verseId }} · {{ note.authorDisplayName }}</strong>
-        <span>{{ bibleNoteLabel(t, "authorType", note.authorType) }} · {{ formatAdminDate(note.updatedAt, locale) }}</span>
-        <span class="bible-note-record__content">{{ note.content }}</span>
-        <template #trailing>
-          <v-chip size="small" :color="statusColor(note.status)" variant="tonal">
-            {{ bibleNoteLabel(t, "status", note.status) }}
-          </v-chip>
-        </template>
-      </AdminMobileRecord>
-    </div>
+        <div>
+          <AdminMobileRecord
+            v-for="note in notes"
+            :key="note.id"
+            @activate="$emit('open', note)"
+          >
+            <strong>{{ note.verseId }} · {{ note.authorDisplayName }}</strong>
+            <span>{{ bibleNoteLabel(t, "authorType", note.authorType) }} · {{ formatAdminDate(note.updatedAt, locale) }}</span>
+            <span class="bible-note-record__content">{{ note.content }}</span>
+            <template #trailing>
+              <div>
+                <AdminStatusBadge
+                  :label="bibleNoteLabel(t, 'status', note.status)"
+                  :tone="bibleNoteStatusTone(note.status)"
+                />
+              </div>
+            </template>
+          </AdminMobileRecord>
+        </div>
       </template>
     </AdminResponsiveTable>
   </AdminDataState>
@@ -109,8 +109,14 @@ const { locale, t } = useI18n();
 
 <style scoped>
 .note-content { max-width: 420px; }
+
+.bible-note__meta {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+}
+
 .admin-mobile-record .bible-note-record__content {
-  color: rgba(var(--v-theme-on-surface), 0.78);
-  font-size: 13px;
+  color: var(--mbc-text);
+  font-size: var(--mbc-size-caption);
 }
 </style>
