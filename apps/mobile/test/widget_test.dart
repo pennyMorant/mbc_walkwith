@@ -24,7 +24,7 @@ import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/care/data/care_repository.dart';
 import 'package:mbc_walkwith/features/courses/data/course_repository.dart';
 import 'package:mbc_walkwith/features/giving/presentation/giving_history_page.dart';
-import 'package:mbc_walkwith/features/life/data/group_repository.dart';
+import 'package:mbc_walkwith/features/groups/data/group_repository.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/data/serving_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';

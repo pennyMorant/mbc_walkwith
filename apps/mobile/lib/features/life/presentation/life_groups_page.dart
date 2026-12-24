@@ -11,14 +11,14 @@ import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/life_member_sign_in_card.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
-import '../data/group_repository.dart';
+import '../../groups/data/group_repository.dart';
+import '../../groups/domain/ministry_group.dart';
+import '../../groups/presentation/widgets/ministry_group_section.dart';
 import '../data/life_repository.dart';
 import '../domain/life_post_classification.dart';
 import '../domain/life_post_list_request.dart';
-import '../domain/ministry_group.dart';
 import 'widgets/life_post_feed_sliver.dart';
 import 'widgets/life_subpage_filter_bar.dart';
-import 'widgets/ministry_group_section.dart';
 
 enum _LifeGroupsFilter { all, mine, open }
 

@@ -7,7 +7,7 @@ import 'package:mbc_walkwith/core/settings/app_settings.dart';
 import 'package:mbc_walkwith/core/settings/app_settings_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/courses/data/course_repository.dart';
-import 'package:mbc_walkwith/features/life/data/group_repository.dart';
+import 'package:mbc_walkwith/features/groups/data/group_repository.dart';
 import 'package:mbc_walkwith/features/life/data/serving_repository.dart';
 import 'package:mbc_walkwith/features/life/presentation/event_check_in_scan_page.dart';
 import 'package:mbc_walkwith/features/life/presentation/my_serving_page.dart';

@@ -1,6 +1,6 @@
 import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../life/domain/ministry_group.dart';
+import '../../groups/domain/ministry_group.dart';
 
 /// The name of [member]'s group among [groups], the groups the member
 /// belongs to: their fellowship group, otherwise the first group they are

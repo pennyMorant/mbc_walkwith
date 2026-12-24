@@ -5,8 +5,8 @@ import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../care/domain/care_request.dart';
 import '../../../courses/domain/course_learning.dart';
+import '../../../groups/domain/ministry_group.dart';
 import '../../domain/member_participation.dart';
-import '../../domain/ministry_group.dart';
 import 'life_hub_destination.dart';
 
 /// Hub subtitles. The member's own counts come from [participation], the

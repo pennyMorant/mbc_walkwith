@@ -535,7 +535,7 @@ export const apiRouteContractRegistry = [
       "backend/src/modules/admin/groups/admin-groups.routes.ts"
     ],
     clientFiles: [
-      "apps/mobile/lib/features/life/data/group_repository.dart",
+      "apps/mobile/lib/features/groups/data/group_repository.dart",
       "apps/admin_web/src/core/api/groups.ts",
       "apps/admin_web/src/core/api/group_activity.ts"
     ],

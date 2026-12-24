@@ -9,11 +9,11 @@ import 'package:mbc_walkwith/features/care/data/care_repository.dart';
 import 'package:mbc_walkwith/features/care/domain/care_request.dart';
 import 'package:mbc_walkwith/features/courses/data/course_repository.dart';
 import 'package:mbc_walkwith/features/courses/domain/course_learning.dart';
-import 'package:mbc_walkwith/features/life/data/group_repository.dart';
+import 'package:mbc_walkwith/features/groups/data/group_repository.dart';
+import 'package:mbc_walkwith/features/groups/domain/ministry_group.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post_list_request.dart';
-import 'package:mbc_walkwith/features/life/domain/ministry_group.dart';
 import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan.dart';
 

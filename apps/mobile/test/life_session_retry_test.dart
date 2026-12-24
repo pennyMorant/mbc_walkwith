@@ -12,10 +12,11 @@ import 'package:mbc_walkwith/features/care/presentation/widgets/care_request_sec
 import 'package:mbc_walkwith/features/courses/data/course_repository.dart';
 import 'package:mbc_walkwith/features/courses/presentation/course_detail_page.dart';
 import 'package:mbc_walkwith/features/courses/presentation/widgets/course_learning_section.dart';
-import 'package:mbc_walkwith/features/life/data/group_repository.dart';
+import 'package:mbc_walkwith/features/groups/data/group_repository.dart';
+import 'package:mbc_walkwith/features/groups/presentation/group_detail_page.dart';
+import 'package:mbc_walkwith/features/groups/presentation/widgets/ministry_group_section.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/data/serving_repository.dart';
-import 'package:mbc_walkwith/features/life/presentation/group_detail_page.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_courses_page.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_groups_page.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_post_detail_page.dart';
@@ -28,7 +29,6 @@ import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_t
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_tab_views.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_post_feed_sliver.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_sunday_hero_state_view.dart';
-import 'package:mbc_walkwith/features/life/presentation/widgets/ministry_group_section.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/serving_assignment_section.dart';
 import 'package:mbc_walkwith/features/mine/presentation/widgets/mine_reading_plan_card.dart';
 import 'package:mbc_walkwith/features/prayer/data/prayer_repository.dart';

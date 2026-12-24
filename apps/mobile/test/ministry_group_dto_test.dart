@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/life/data/dto/group_material_assignment_dto.dart';
-import 'package:mbc_walkwith/features/life/data/dto/ministry_group_dto.dart';
-import 'package:mbc_walkwith/features/life/domain/group_material_assignment.dart';
-import 'package:mbc_walkwith/features/life/domain/ministry_group.dart';
+import 'package:mbc_walkwith/features/groups/data/dto/group_material_assignment_dto.dart';
+import 'package:mbc_walkwith/features/groups/data/dto/ministry_group_dto.dart';
+import 'package:mbc_walkwith/features/groups/domain/group_material_assignment.dart';
+import 'package:mbc_walkwith/features/groups/domain/ministry_group.dart';
 import 'package:mbc_walkwith/shared/data/dto/visibility_level_wire.dart';
 
 import 'wire_enum_checks.dart';

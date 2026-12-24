@@ -7,12 +7,12 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/life_member_sign_in_card.dart';
 import '../../../courses/domain/course_learning.dart';
 import '../../../courses/presentation/widgets/course_learning_section.dart';
+import '../../../groups/domain/ministry_group.dart';
+import '../../../groups/presentation/widgets/ministry_group_section.dart';
 import '../../domain/life_post.dart';
-import '../../domain/ministry_group.dart';
 import '../../domain/serving_assignment.dart';
 import 'life_dashboard_support_widgets.dart';
 import 'life_post_feed_sliver.dart';
-import 'ministry_group_section.dart';
 import 'serving_assignment_section.dart';
 
 class LifeWeekTabView extends StatelessWidget {

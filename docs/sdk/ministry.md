@@ -19,7 +19,7 @@ This document covers event attendance, group ministry, course learning, and serv
 - Life tab entry cards for events, groups, courses, and serving.
 - Mine pages for my registrations, my groups, my courses, and my serving assignments.
 - Repositories must call typed API clients and return canonical backend state.
-- Group SDK lives under `apps/mobile/lib/features/life/data/group_repository.dart`
+- Group SDK lives under `apps/mobile/lib/features/groups/data/group_repository.dart`
   and maps `MinistryGroup` DTOs into App domain objects.
 - Group catalog/detail use optional member identity through `/v1/groups` and
   `/v1/groups/:groupId`; `/v1/me/groups` is the only Mine membership source.
@@ -49,7 +49,7 @@ This document covers event attendance, group ministry, course learning, and serv
 - `GroupDetailPage` reads `ministryGroupByIdProvider`; `MyGroupsPage` reads
   `myMinistryGroupsProvider`. Apply/withdraw from the Life list and the detail
   page both go through `GroupActions`
-  (`apps/mobile/lib/features/life/application/group_actions.dart`), which
+  (`apps/mobile/lib/features/groups/application/group_actions.dart`), which
   refreshes catalog, detail, and Mine providers together.
 - Course SDK lives under `apps/mobile/lib/features/courses/data/course_repository.dart`
   and maps course DTOs into App domain objects with enrollment progress.
