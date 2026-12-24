@@ -135,6 +135,25 @@ void main() {
       },
     );
 
+    test('a tap in the App opens only a screen it names, never the first '
+        'tab', () async {
+      final (:opener, plugin: _, reporter: _, inbox: _) = await startOpener();
+      final routes = <String>[];
+
+      // Before the start, only a screen it may open waits.
+      opener.openNamed('/mine/giving');
+      await opener.start(routes.add);
+      expect(routes, isEmpty);
+
+      opener.openNamed(null);
+      opener.openNamed('/mine/giving');
+      opener.openNamed('https://example.com/sermons/sermon-1');
+      opener.openNamed('/sermons/..');
+      opener.openNamed('/sermons/sermon-1');
+
+      expect(routes, ['/sermons/sermon-1']);
+    });
+
     test('opens the notification that launched the App once', () async {
       final (:opener, plugin: _, reporter: _, inbox: _) = await startOpener(
         launchPayload: '/mine/reading-plans',

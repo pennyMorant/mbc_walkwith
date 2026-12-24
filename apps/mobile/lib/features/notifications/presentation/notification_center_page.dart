@@ -94,12 +94,14 @@ class NotificationCenterPage extends ConsumerWidget {
                         onTap: inboxState.isSyncing
                             ? null
                             : () async {
+                                // Read before the await: the inbox may close
+                                // while the item is marked read.
+                                final opener = ref.read(
+                                  notificationOpenerProvider,
+                                );
                                 await inboxNotifier.markRead(item.id);
-                                final route = item.targetRoute;
-                                if (route != null && context.mounted) {
-                                  ref
-                                      .read(notificationOpenerProvider)
-                                      .open(route);
+                                if (context.mounted) {
+                                  opener.openNamed(item.targetRoute);
                                 }
                               },
                       ),

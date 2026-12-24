@@ -56,13 +56,13 @@ This document covers system notification permission, device token registration, 
   notification taps, the one that launched the App, pushes Firebase opens
   from the system tray (and the cold-start initial message), which the push
   controller hands it, and notification center items. The reminder and a
-  tray push open their route when a notification may open it
-  (`openableNotificationRoute`), the first tab otherwise: the App was in the
-  background. A push shown while the App was open marks its kept item read
+  tray push open their route when a notification may open it, the first
+  tab otherwise (`open`): the App was in the background. A tap in the App
+  opens only a screen it names (`openNamed`), else leaves the screen as it
+  is: a push shown while the App was open, which marks its kept item read
   (`PushNotificationInboxRepository.markRead`, as a tray push is kept
-  read) and opens only a screen its push names; one that names none leaves
-  the screen as it is. An inbox item is marked read and opens its screen
-  only when it names one. `WalkWithApp` starts the opener after the first
+  read), and an inbox item, marked read first (the page reads the opener
+  before that await). `WalkWithApp` starts the opener after the first
   frame with `openAppLocation` (`app/app_location_opening.dart`) and on
   each return to the App, which retries a failed start (reported as
   `starting local notifications`); the launch notification opens once, and

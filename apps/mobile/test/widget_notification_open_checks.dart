@@ -188,5 +188,31 @@ void registerNotificationOpenWidgetChecks() {
       // Back returns to the inbox.
       expect(router.canPop(), isTrue);
     });
+
+    testWidgets('one whose screen a notification may not open is marked read '
+        'and leaves the inbox as it is', (tester) async {
+      final router = await openInboxFromMine(tester, {
+        'id': 'inbox-odd-sermon',
+        'type': 'sermon_published',
+        'title': 'Odd sermon',
+        'body': 'A synthetic sermon whose id is no screen.',
+        'receivedAt': '2026-07-14T12:00:00.000Z',
+        'data': {'type': 'sermon_published', 'sermonId': '..'},
+      });
+      final inboxPath = router.state.uri.path;
+
+      await tester.tap(find.text('Odd sermon'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(NotificationCenterPage), findsOneWidget);
+      expect(find.byType(StudyTab), findsNothing);
+      expect(router.state.uri.path, inboxPath);
+      final preferences = await SharedPreferences.getInstance();
+      final kept = jsonDecode(
+        preferences.getStringList('push_notification_inbox_items_v2')!.single,
+      );
+      expect((kept as Map)['readAt'], isNotNull);
+    });
   });
 }

@@ -25,11 +25,11 @@ final notificationOpenerProvider = Provider<NotificationOpener>((ref) {
 ///
 /// The reminder and a push from the system tray open the screen their route
 /// names when a notification may open it (`openableNotificationRoute`),
-/// otherwise the first tab: the App was in the background. A push shown
-/// while the App was open marks the item it was kept as read, as a push
-/// from the system tray is kept read, and opens only a screen its push
-/// names: the member is in the App, so one that names none leaves the
-/// screen as it is. The inbox opens an item only when it names a screen.
+/// otherwise the first tab ([open]): the App was in the background. A tap
+/// in the App opens only a screen it names ([openNamed]): the member is in
+/// the App, so one that names none leaves the screen as it is. That is a
+/// push shown while the App was open, which also marks the item it was kept
+/// as read, as a push from the system tray is kept read, and an inbox item.
 /// `WalkWithApp` starts it at App start, without Firebase, with
 /// `openAppLocation`: a tab is gone to and any other screen pushed over the
 /// current one. The push controller hands it the pushes Firebase opens.
@@ -76,16 +76,26 @@ class NotificationOpener {
     }
   }
 
-  /// Opens the screen for a tapped notification that names [route], or the
-  /// first tab. Before [start] the last one waits for it.
-  void open(String? route) {
-    final target = openableNotificationRoute(route);
+  /// Opens the screen a notification tapped while the App was in the
+  /// background names, or the first tab. Before [start] the last screen
+  /// opened waits for it.
+  void open(String? route) => _go(openableNotificationRoute(route));
+
+  /// Opens the screen a tap in the App names when a notification may open
+  /// it, and nothing otherwise, not even the first tab.
+  void openNamed(String? route) {
+    if (openableRouteOrNull(route) case final target?) {
+      _go(target);
+    }
+  }
+
+  void _go(String route) {
     final navigate = _navigate;
     if (navigate == null) {
-      _waiting = target;
+      _waiting = route;
       return;
     }
-    navigate(target);
+    navigate(route);
   }
 
   /// A tapped local notification: a push shown while the App was open
@@ -108,9 +118,7 @@ class NotificationOpener {
     if (banner.kept case final kept?) {
       unawaited(_markRead(kept));
     }
-    if (openableRouteOrNull(banner.route) case final route?) {
-      open(route);
-    }
+    openNamed(banner.route);
   }
 
   Future<void> _markRead(KeptPush kept) async {
