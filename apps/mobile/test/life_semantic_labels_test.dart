@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/features/courses/domain/course_learning.dart';
 import 'package:mbc_walkwith/features/courses/presentation/widgets/course_learning_card.dart';
-import 'package:mbc_walkwith/features/discipleship/data/discipleship_repository.dart';
+import 'package:mbc_walkwith/features/discipleship/application/discipleship_assignments_provider.dart';
 import 'package:mbc_walkwith/features/discipleship/domain/discipleship_assignment.dart';
 import 'package:mbc_walkwith/features/discipleship/presentation/widgets/mine_discipleship_card.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';

@@ -5,7 +5,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
-import '../../data/discipleship_repository.dart';
+import '../../application/discipleship_assignments_provider.dart';
 import '../../domain/discipleship_assignment.dart';
 
 class MineDiscipleshipCard extends ConsumerWidget {
