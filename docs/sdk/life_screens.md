@@ -12,7 +12,8 @@ in the [Life SDK](life.md), registration rules in the
   (`LifeMinistryHubGrid`), the pinned This week / Events bar, and the tab's
   feed; on This week a settled guest first sees the newcomer card.
 - One card is emphasised: a published weekly bulletin, filled with the
-  secondary container. Its empty, loading and error states are neutral. The
+  primary container, the screen's one accent fill (unread blends 12% primary
+  over it). Its empty, loading and error states are neutral. The
   four hub tiles (groups, courses, serving, prayer) are equal, on the neutral
   card surface (`tintedCardColor`) with their own coloured icon badge; none
   is focal. The newcomer card is neutral too, and its "I'm new" button stays
