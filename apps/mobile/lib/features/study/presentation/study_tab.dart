@@ -14,7 +14,7 @@ import '../../bible/application/study_annotation_providers.dart';
 import '../../bible/domain/reading_progress_entry.dart';
 import '../../shell/widgets/shell_app_bar.dart';
 import '../../bible/application/current_bible_translation_provider.dart';
-import '../../reading_plans/data/reading_plan_repository.dart';
+import '../../reading_plans/application/reading_plan_providers.dart';
 import '../../bible/domain/bible_book.dart';
 import '../../bible/presentation/widgets/bible_book_section.dart';
 import '../../bible/presentation/widgets/chapter_grid_sheet.dart';

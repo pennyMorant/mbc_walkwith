@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/current_member.dart';
-import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_repository.dart';
+import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_providers.dart';
 import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan.dart';
 import 'package:mbc_walkwith/features/study/presentation/widgets/study_top_bento.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';

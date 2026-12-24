@@ -16,6 +16,7 @@ import 'package:mbc_walkwith/features/life/application/life_post_providers.dart'
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post_list_request.dart';
+import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_providers.dart';
 import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan.dart';
 

@@ -8,7 +8,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
 import '../../../../shared/widgets/app_loading_state.dart';
 import '../../application/reading_plan_progress.dart';
-import '../../data/reading_plan_repository.dart';
+import '../../application/reading_plan_providers.dart';
 import '../../domain/reading_plan.dart';
 import 'reading_plan_assignment_card.dart';
 import 'reading_plan_sheet_states.dart';

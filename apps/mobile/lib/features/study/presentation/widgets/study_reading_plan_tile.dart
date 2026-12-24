@@ -6,7 +6,7 @@ import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/md3_expressive.dart';
 import '../../../reading_plans/application/reading_plan_progress.dart';
 import '../../application/study_reading_plans_provider.dart';
-import '../../../reading_plans/data/reading_plan_repository.dart';
+import '../../../reading_plans/application/reading_plan_providers.dart';
 import 'study_quick_tile.dart';
 
 /// The Study home's reading plan tile: the first plan in progress and how

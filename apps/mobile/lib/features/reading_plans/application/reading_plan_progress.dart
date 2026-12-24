@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/identity/local_account_key.dart';
 import '../data/reading_plan_checkin_queue.dart';
-import '../data/reading_plan_repository.dart';
 import '../domain/reading_plan.dart';
+import 'reading_plan_providers.dart';
 
 /// One day of one assignment.
 typedef ReadingPlanDayRef = ({String assignmentId, String dayId});
@@ -156,7 +156,7 @@ final readingPlanDetailAssignmentProvider = Provider.autoDispose
     ) {
       final open = ref
           .watch(activeReadingPlanAssignmentsProvider)
-          .whenData((items) => assignmentForPlan(items, request.planId));
+          .whenData((items) => _assignmentForPlan(items, request.planId));
       final shownId = request.shownAssignmentId;
       if (shownId == null ||
           open.isLoading ||
@@ -191,6 +191,18 @@ ReadingPlanAssignment? _withId(
 ) {
   for (final assignment in assignments) {
     if (assignment.id == assignmentId) {
+      return assignment;
+    }
+  }
+  return null;
+}
+
+ReadingPlanAssignment? _assignmentForPlan(
+  List<ReadingPlanAssignment> assignments,
+  String planId,
+) {
+  for (final assignment in assignments) {
+    if (assignment.planId == planId) {
       return assignment;
     }
   }

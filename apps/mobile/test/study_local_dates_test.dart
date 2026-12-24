@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
-import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_repository.dart';
+import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_providers.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_note.dart';
 import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan.dart';
 import 'package:mbc_walkwith/features/reading_plans/presentation/widgets/reading_plan_assignment_card.dart';

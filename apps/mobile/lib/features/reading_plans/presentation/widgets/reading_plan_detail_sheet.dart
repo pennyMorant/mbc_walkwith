@@ -7,7 +7,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../application/reading_plan_actions.dart';
 import '../../application/reading_plan_progress.dart';
-import '../../data/reading_plan_repository.dart';
+import '../../application/reading_plan_providers.dart';
 import '../../domain/reading_plan.dart';
 import '../../domain/reading_plan_session.dart';
 import '../reading_plan_action_error_message.dart';

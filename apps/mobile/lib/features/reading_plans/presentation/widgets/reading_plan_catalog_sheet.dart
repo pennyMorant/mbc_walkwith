@@ -8,7 +8,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
 import '../../../../shared/widgets/app_loading_state.dart';
 import '../../../../shared/widgets/app_refresh_indicator.dart';
-import '../../data/reading_plan_repository.dart';
+import '../../application/reading_plan_providers.dart';
 import '../../domain/reading_plan.dart';
 
 class ReadingPlanCatalogSheet extends ConsumerWidget {

@@ -17,7 +17,7 @@ import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/reading_plan_actions.dart';
 import '../application/reading_plan_checkin_notice.dart';
 import '../application/reading_plan_checkin_sync.dart';
-import '../data/reading_plan_repository.dart';
+import '../application/reading_plan_providers.dart';
 import '../domain/reading_plan.dart';
 import 'reading_plan_action_error_message.dart';
 import 'reading_plan_navigation.dart';

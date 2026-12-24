@@ -6,6 +6,7 @@ import '../data/reading_plan_checkin_queue.dart';
 import '../data/reading_plan_repository.dart';
 import '../domain/reading_plan.dart';
 import 'reading_plan_checkin_notice.dart';
+import 'reading_plan_providers.dart';
 
 final readingPlanActionsProvider = Provider<ReadingPlanActions>(
   (ref) => ReadingPlanActions(ref),

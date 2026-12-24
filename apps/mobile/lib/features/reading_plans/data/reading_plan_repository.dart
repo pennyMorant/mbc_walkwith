@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
-import '../../../core/identity/current_identity.dart';
 import '../domain/reading_plan.dart';
 import 'dto/reading_plan_assignment_dto.dart';
 import 'dto/reading_plan_dto.dart';
@@ -20,54 +19,6 @@ final readingPlanRepositoryProvider = Provider<ReadingPlanRepository>((ref) {
   }
   return ApiReadingPlanRepository(apiClient: ref.watch(apiClientProvider));
 });
-
-final publishedReadingPlansProvider = FutureProvider<List<ReadingPlan>>((
-  ref,
-) async {
-  final identity = await readReadingPlanIdentity(ref);
-  return ref.watch(readingPlanRepositoryProvider).listPublishedPlans(identity);
-});
-
-final myReadingPlanAssignmentsProvider =
-    FutureProvider<List<ReadingPlanAssignment>>((ref) async {
-      final identity = await readReadingPlanIdentity(ref);
-      final page = await ref
-          .watch(readingPlanRepositoryProvider)
-          .listMyAssignments(identity);
-      return page.items;
-    });
-
-final activeReadingPlanAssignmentsProvider =
-    FutureProvider<List<ReadingPlanAssignment>>((ref) async {
-      final identity = await readReadingPlanIdentity(ref);
-      final page = await ref
-          .watch(readingPlanRepositoryProvider)
-          .listMyAssignments(identity, scope: 'active', limit: 100);
-      return page.items;
-    });
-
-final readingPlanHistoryProvider = FutureProvider<ReadingPlanAssignmentPage>((
-  ref,
-) async {
-  final identity = await readReadingPlanIdentity(ref);
-  return ref
-      .watch(readingPlanRepositoryProvider)
-      .listMyAssignments(identity, scope: 'history', limit: 20);
-});
-
-final readingPlanAssignmentDetailProvider = FutureProvider.autoDispose
-    .family<ReadingPlanAssignmentDetail, String>((ref, assignmentId) async {
-      final repository = ref.watch(readingPlanRepositoryProvider);
-      final identity = await readReadingPlanIdentity(ref);
-      return repository.getAssignmentDetail(assignmentId, identity);
-    });
-
-final readingPlanDaysProvider = FutureProvider.autoDispose
-    .family<List<ReadingPlanDay>, String>((ref, planId) async {
-      final repository = ref.watch(readingPlanRepositoryProvider);
-      final identity = await readReadingPlanIdentity(ref);
-      return repository.listPlanDays(planId, identity);
-    });
 
 class ApiReadingPlanRepository implements ReadingPlanRepository {
   const ApiReadingPlanRepository({required this.apiClient});
@@ -212,26 +163,6 @@ class ApiReadingPlanRepository implements ReadingPlanRepository {
     return ReadingPlanDayProgressDto.fromJson(readingPlanEnvelopeData(response))
         .toDomain();
   }
-}
-
-Future<ReadingPlanIdentity> readReadingPlanIdentity(Ref ref) async {
-  final identity = await ref.watch(currentIdentityProvider.future);
-  return ReadingPlanIdentity(
-    session: identity.session,
-    externalUserId: identity.externalUserId,
-  );
-}
-
-ReadingPlanAssignment? assignmentForPlan(
-  List<ReadingPlanAssignment> assignments,
-  String planId,
-) {
-  for (final assignment in assignments) {
-    if (assignment.planId == planId) {
-      return assignment;
-    }
-  }
-  return null;
 }
 
 String _pathWithQuery(String path, Map<String, String?> query) {

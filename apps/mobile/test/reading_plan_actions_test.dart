@@ -10,6 +10,7 @@ import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_act
 import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_checkin_notice.dart';
 import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_checkin_sync.dart';
 import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_progress.dart';
+import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_providers.dart';
 import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_checkin_queue.dart';
 import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan.dart';

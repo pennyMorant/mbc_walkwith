@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../reading_plans/data/reading_plan_repository.dart';
+import '../../reading_plans/application/reading_plan_providers.dart';
 import '../../reading_plans/domain/reading_plan.dart';
 
 /// The reading plans the Study home shows: the member's open assignments

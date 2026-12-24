@@ -8,7 +8,7 @@ import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
 import '../../../reading_plans/application/reading_plan_progress.dart';
-import '../../../reading_plans/data/reading_plan_repository.dart';
+import '../../../reading_plans/application/reading_plan_providers.dart';
 import '../../../reading_plans/domain/reading_plan.dart';
 
 class MineReadingPlanCard extends ConsumerWidget {
