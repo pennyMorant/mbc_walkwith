@@ -179,6 +179,106 @@ describe("member Life answers", () => {
   });
 });
 
+/**
+ * The Sunday hero reads the week's bulletin from its own route, so it comes
+ * in the request's content locale like every other Life read: a field the
+ * translation leaves out, and a language the App does not translate, show
+ * the source text.
+ */
+describe("latest Life bulletin", () => {
+  it.each([
+    { reader: "guest", url: "/v1/life/bulletin/latest", asMember: false },
+    { reader: "member", url: "/v1/member/life/bulletin/latest", asMember: true }
+  ])(
+    "comes to a $reader in the request's content locale",
+    async ({ reader, url, asMember }) => {
+      const harness = await buildTestApp();
+      const { app } = harness;
+      try {
+        const { accessToken } = await login(app);
+        const member = await loginMember(app, {
+          email: `localized-bulletin-${reader}@example.com`,
+          displayName: "Localized Bulletin Member"
+        });
+        const admin = { authorization: `Bearer ${accessToken}` };
+        const created = expectResponseData(
+          await app.inject({
+            method: "POST",
+            url: "/v1/admin/life-posts",
+            headers: admin,
+            payload: {
+              type: "weekly_bulletin",
+              title: "Sunday Bulletin",
+              body: "Order of service.",
+              iconName: "bulletin",
+              startsAt: "2031-03-02T17:00:00.000Z",
+              visibility: "private"
+            }
+          }),
+          lifePostSchema,
+          "bulletin create"
+        );
+        const published = expectResponseData(
+          await app.inject({
+            method: "POST",
+            url: `/v1/admin/life-posts/${created.id}/publish`,
+            headers: {
+              ...admin,
+              "x-life-post-revision": String(created.revision)
+            },
+            payload: { visibility: "public" }
+          }),
+          lifePostSchema,
+          "bulletin publish"
+        );
+        // Only the title is translated.
+        const translated = await app.inject({
+          method: "PUT",
+          url: `/v1/admin/content-localizations/life_post/${created.id}/es`,
+          headers: admin,
+          payload: {
+            sourceVersion: published.revision,
+            fields: { title: "Boletín del domingo" }
+          }
+        });
+        expect(translated.statusCode).toBe(200);
+
+        const latest = async (language: string) => {
+          const response = await app.inject({
+            method: "GET",
+            url: `${url}?from=2031-03-02T00:00:00.000Z&to=2031-03-09T00:00:00.000Z`,
+            headers: {
+              "accept-language": language,
+              ...(asMember
+                ? { authorization: `Bearer ${member.accessToken}` }
+                : {})
+            }
+          });
+          const bulletin = expectResponseData(
+            response,
+            publicLifePostSchema,
+            `${reader} bulletin in ${language}`
+          );
+          return { id: bulletin.id, title: bulletin.title, body: bulletin.body };
+        };
+
+        expect(await latest("es-MX")).toEqual({
+          id: created.id,
+          title: "Boletín del domingo",
+          body: "Order of service."
+        });
+        expect(await latest("ko-KR")).toEqual({
+          id: created.id,
+          title: "Sunday Bulletin",
+          body: "Order of service."
+        });
+      } finally {
+        await harness.close();
+      }
+    }
+  );
+});
+
 async function publishTranslatedEvent(app: TestApp, accessToken: string) {
   const admin = { authorization: `Bearer ${accessToken}` };
   const created = expectResponseData(
