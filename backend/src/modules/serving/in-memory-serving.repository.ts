@@ -31,6 +31,7 @@ import {
   assignmentScheduleState,
   availabilityConflictIds
 } from "./serving_schedule_rules.js";
+import { seedMemberIds } from "../members/in_memory_member_seed_ids.js";
 
 export class InMemoryServingRepository implements ServingRepository {
   private teams = new Map<string, ServingTeam>(
@@ -463,7 +464,7 @@ const seedAssignments: ServingAssignment[] = [
     teamName: "Hospitality",
     roleId: "usher-role",
     roleName: "Usher",
-    userId: "member-lee",
+    userId: seedMemberIds.lee,
     memberDisplayName: "Alex Lee",
     memberEmail: "alex.lee@example.com",
     title: "Sunday worship usher",

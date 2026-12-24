@@ -20,6 +20,7 @@ import type {
   PushSendTarget
 } from "../src/modules/notifications/push.provider.js";
 import { notificationHarness } from "./notification_service_test_harness.js";
+import { seedMemberIds } from "../src/modules/members/in_memory_member_seed_ids.js";
 
 /**
  * Each member's push names the member's backend inbox item, so a tap on it
@@ -31,11 +32,11 @@ describe("the inbox item a push names", () => {
     await pushRepository.upsertGuestDevice(registration("guest-android", "en"));
     await pushRepository.upsertMemberDevice({
       ...registration("lee-ios", "en"),
-      userId: "member-lee"
+      userId: seedMemberIds.lee
     });
     await pushRepository.upsertMemberDevice({
       ...registration("chan-android", "en"),
-      userId: "member-chan"
+      userId: seedMemberIds.chan
     });
 
     await publish(sermonPublishedIntent(sermonFixture));
@@ -43,8 +44,8 @@ describe("the inbox item a push names", () => {
     expect(provider.sent()).toEqual(
       new Map([
         ["guest-android", null],
-        ["lee-ios", await onlyItemId(inboxService, "member-lee")],
-        ["chan-android", await onlyItemId(inboxService, "member-chan")]
+        ["lee-ios", await onlyItemId(inboxService, seedMemberIds.lee)],
+        ["chan-android", await onlyItemId(inboxService, seedMemberIds.chan)]
       ])
     );
     expect(provider.sent().get("lee-ios")).not.toBe(
@@ -56,22 +57,22 @@ describe("the inbox item a push names", () => {
     // Lee's item is written slowly, as a database can: no push goes out
     // before every locale's items exist.
     const { pushRepository, inboxService, provider, publish } = setUp({
-      slowItemsFor: "member-lee"
+      slowItemsFor: seedMemberIds.lee
     });
     await pushRepository.upsertMemberDevice({
       ...registration("lee-ios", "en"),
-      userId: "member-lee"
+      userId: seedMemberIds.lee
     });
     await pushRepository.upsertMemberDevice({
       ...registration("lee-android", "zh-Hans"),
-      userId: "member-lee"
+      userId: seedMemberIds.lee
     });
 
     await publish(sermonPublishedIntent(sermonFixture));
 
     // One push per locale; the item sits in one locale's message only.
     expect(provider.calls).toBe(2);
-    const itemId = await onlyItemId(inboxService, "member-lee");
+    const itemId = await onlyItemId(inboxService, seedMemberIds.lee);
     expect(provider.sent()).toEqual(
       new Map([
         ["lee-ios", itemId],
@@ -85,7 +86,7 @@ describe("the inbox item a push names", () => {
       setUp();
     await pushRepository.upsertMemberDevice({
       ...registration("lee-ios", "en"),
-      userId: "member-lee"
+      userId: seedMemberIds.lee
     });
     provider.failNext = true;
 
@@ -98,7 +99,7 @@ describe("the inbox item a push names", () => {
 
     expect(provider.calls).toBe(2);
     expect(provider.sent()).toEqual(
-      new Map([["lee-ios", await onlyItemId(inboxService, "member-lee")]])
+      new Map([["lee-ios", await onlyItemId(inboxService, seedMemberIds.lee)]])
     );
   });
 });

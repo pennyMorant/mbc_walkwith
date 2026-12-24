@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { expectResponseData } from "./contract_assertions.js";
 import { buildTestApp, login } from "./route_test_harness.js";
+import { seedMemberIds } from "../src/modules/members/in_memory_member_seed_ids.js";
 
 type TestApp = Awaited<ReturnType<typeof buildTestApp>>["app"];
 type InjectResponse = Awaited<ReturnType<TestApp["inject"]>>;
@@ -82,13 +83,13 @@ const auditedChanges: AuditedChange[] = [
         url: "/v1/admin/giving/statements/2026/generate",
         headers: authorization(adminToken),
         // One submission: the retry after the failed audit sends it again.
-        payload: { clientRequestId: statementRequestId, userId: "member-lee" }
+        payload: { clientRequestId: statementRequestId, userId: seedMemberIds.lee }
       }),
     state: async ({ app, adminToken }) =>
       expectResponseData(
         await app.inject({
           method: "GET",
-          url: "/v1/admin/giving/statements?year=2026&query=member-lee",
+          url: `/v1/admin/giving/statements?year=2026&query=${seedMemberIds.lee}`,
           headers: authorization(adminToken)
         }),
         givingStatementListResponseSchema,

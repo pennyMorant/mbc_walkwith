@@ -22,6 +22,7 @@ import type {
 } from "../src/modules/notifications/push.provider.js";
 import type { PushDeliveryTarget } from "../src/modules/notifications/push.repository.js";
 import { notificationHarness } from "./notification_service_test_harness.js";
+import { seedMemberIds } from "../src/modules/members/in_memory_member_seed_ids.js";
 
 describe("notification delivery integrity", () => {
   afterEach(() => {
@@ -235,8 +236,8 @@ async function createHarness(provider: ScriptedPushProvider) {
   const memberService = new MemberService(members);
   const pushes = new InMemoryPushRepository(members);
   const devices = await Promise.all([
-    registerDevice(pushes, "member-lee", "ios-one", "token-one"),
-    registerDevice(pushes, "member-chan", "android-two", "token-two")
+    registerDevice(pushes, seedMemberIds.lee, "ios-one", "token-one"),
+    registerDevice(pushes, seedMemberIds.chan, "android-two", "token-two")
   ]);
   const deliveries = new InMemoryNotificationDeliveryRepository();
   const { service, publish } = notificationHarness({

@@ -11,6 +11,7 @@ import {
 } from "./client_request_test_helpers.js";
 import { expectResponseData } from "./contract_assertions.js";
 import { buildTestApp, login } from "./route_test_harness.js";
+import { seedMemberIds, seedStatementId } from "../src/modules/members/in_memory_member_seed_ids.js";
 
 type TestApp = Awaited<ReturnType<typeof buildTestApp>>["app"];
 
@@ -25,7 +26,7 @@ describe("admin annual statement generate", () => {
     // The seeded member has confirmed gifts in 2026 and no 2026 statement.
     const submission = {
       clientRequestId: randomUUID(),
-      userId: "member-lee",
+      userId: seedMemberIds.lee,
       donorEmail: "grace@example.com"
     };
 
@@ -59,17 +60,17 @@ describe("admin annual statement generate", () => {
     const generated = expectResponseData(
       await generate(app, accessToken, 2026, {
         clientRequestId,
-        userId: "member-lee"
+        userId: seedMemberIds.lee
       }),
       givingStatementViewSchema,
       "admin statement generate"
     );
 
     for (const [year, changed] of [
-      [2025, { userId: "member-lee" }],
+      [2025, { userId: seedMemberIds.lee }],
       [2026, {}],
-      [2026, { userId: "member-lee", donorEmail: "grace@example.com" }],
-      [2026, { userId: "member-lee", donorName: "Grace Lee" }]
+      [2026, { userId: seedMemberIds.lee, donorEmail: "grace@example.com" }],
+      [2026, { userId: seedMemberIds.lee, donorName: "Grace Lee" }]
     ] as const) {
       const refused = await generate(app, accessToken, year, {
         clientRequestId,
@@ -90,7 +91,7 @@ describe("admin annual statement generate", () => {
 
   it("generates again for a new submission and requires the submission id", async () => {
     const { app, close, accessToken } = await adminFixture();
-    const donor = { userId: "member-lee" };
+    const donor = { userId: seedMemberIds.lee };
 
     for (const clientRequestId of [randomUUID(), randomUUID()]) {
       const response = await generate(app, accessToken, 2026, {
@@ -142,14 +143,14 @@ async function memberStatements(app: TestApp, accessToken: string) {
   return expectResponseData(
     await app.inject({
       method: "GET",
-      url: "/v1/admin/giving/statements?query=member-lee&limit=100",
+      url: `/v1/admin/giving/statements?query=${seedMemberIds.lee}&limit=100`,
       headers: { authorization: `Bearer ${accessToken}` }
     }),
     givingStatementListResponseSchema,
     "admin statements"
   ).items.filter(
     (statement) =>
-      statement.userId === "member-lee" && statement.id !== "statement-2025-lee"
+      statement.userId === seedMemberIds.lee && statement.id !== seedStatementId
   );
 }
 

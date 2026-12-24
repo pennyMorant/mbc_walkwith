@@ -2,6 +2,7 @@ import type {
   GroupMembershipStatus,
   MinistryGroup
 } from "@mbc/api-contracts";
+import { seedMemberIds } from "../members/in_memory_member_seed_ids.js";
 
 export type InMemoryGroupMembership = {
   groupId: string;
@@ -34,14 +35,14 @@ export const inMemoryGroupSeed: MinistryGroup[] = [
 export const inMemoryGroupMembershipSeed: InMemoryGroupMembership[] = [
   {
     groupId: "friday-fellowship",
-    userId: "member-lee",
+    userId: seedMemberIds.lee,
     status: "active",
     createdAt: "2026-05-01T18:00:00.000Z",
     updatedAt: "2026-05-01T18:00:00.000Z"
   },
   {
     groupId: "friday-fellowship",
-    userId: "member-chan",
+    userId: seedMemberIds.chan,
     status: "leader",
     createdAt: "2026-05-01T18:00:00.000Z",
     updatedAt: "2026-05-01T18:00:00.000Z"

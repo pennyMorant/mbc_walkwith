@@ -3,6 +3,7 @@ import type {
   GivingStatement,
   GivingTransaction
 } from "@mbc/api-contracts";
+import { seedMemberIds, seedStatementId } from "../members/in_memory_member_seed_ids.js";
 
 export const seedFunds: GivingFund[] = [
   {
@@ -49,7 +50,7 @@ export const seedFunds: GivingFund[] = [
 export const seedTransactions: GivingTransaction[] = [
   {
     id: "giving-2026-offering-1",
-    userId: "member-lee",
+    userId: seedMemberIds.lee,
     donorName: "Grace Lee",
     donorEmail: "grace@example.com",
     billingName: null,
@@ -76,7 +77,7 @@ export const seedTransactions: GivingTransaction[] = [
   },
   {
     id: "giving-2026-missions-1",
-    userId: "member-chan",
+    userId: seedMemberIds.chan,
     donorName: "Daniel Chan",
     donorEmail: "daniel@example.com",
     billingName: null,
@@ -103,7 +104,7 @@ export const seedTransactions: GivingTransaction[] = [
   },
   {
     id: "giving-2026-refund-1",
-    userId: "member-lee",
+    userId: seedMemberIds.lee,
     donorName: "Grace Lee",
     donorEmail: "grace@example.com",
     billingName: null,
@@ -130,7 +131,7 @@ export const seedTransactions: GivingTransaction[] = [
   },
   {
     id: "giving-2025-offering-1",
-    userId: "member-lee",
+    userId: seedMemberIds.lee,
     donorName: "Grace Lee",
     donorEmail: "grace@example.com",
     billingName: null,
@@ -159,8 +160,8 @@ export const seedTransactions: GivingTransaction[] = [
 
 export const seedStatements: GivingStatement[] = [
   {
-    id: "statement-2025-lee",
-    userId: "member-lee",
+    id: seedStatementId,
+    userId: seedMemberIds.lee,
     donorName: "Grace Lee",
     donorEmail: "grace@example.com",
     taxYear: 2025,

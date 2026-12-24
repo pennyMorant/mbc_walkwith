@@ -27,6 +27,7 @@ import type {
 } from "../src/modules/notifications/push.provider.js";
 import type { PushDeliveryTarget } from "../src/modules/notifications/push.repository.js";
 import { notificationHarness } from "./notification_service_test_harness.js";
+import { seedMemberIds } from "../src/modules/members/in_memory_member_seed_ids.js";
 
 describe("notification service", () => {
   it("sends sermon published notifications only to opted-in active devices", async () => {
@@ -34,7 +35,7 @@ describe("notification service", () => {
       new InMemoryAuditRepository()
     );
     const memberService = new MemberService(memberRepository);
-    await memberRepository.update("member-chan", {
+    await memberRepository.update(seedMemberIds.chan, {
       notificationSettings: {
         weeklyBulletin: true,
         sermonPublished: false,
@@ -45,7 +46,7 @@ describe("notification service", () => {
 
     const pushRepository = new InMemoryPushRepository(memberRepository);
     await pushRepository.upsertMemberDevice({
-      userId: "member-lee",
+      userId: seedMemberIds.lee,
       installationId: "ios-1",
       platform: "ios",
       provider: "fcm",
@@ -55,7 +56,7 @@ describe("notification service", () => {
       appVersion: "1.0.0"
     });
     await pushRepository.upsertMemberDevice({
-      userId: "member-chan",
+      userId: seedMemberIds.chan,
       installationId: "android-1",
       platform: "android",
       provider: "fcm",
@@ -92,7 +93,7 @@ describe("notification service", () => {
     expect(provider.message?.type).toBe("sermon_published");
     // The sermon itself, not the sermon list.
     expect(provider.message?.route).toBe("/sermons/sermon-1");
-    await expect(inboxService.listForMember("member-lee")).resolves.toMatchObject({
+    await expect(inboxService.listForMember(seedMemberIds.lee)).resolves.toMatchObject({
       unreadCount: 1,
       items: [
         {
@@ -104,7 +105,7 @@ describe("notification service", () => {
         }
       ]
     });
-    await expect(inboxService.listForMember("member-chan")).resolves.toMatchObject({
+    await expect(inboxService.listForMember(seedMemberIds.chan)).resolves.toMatchObject({
       unreadCount: 0,
       items: []
     });
@@ -116,7 +117,7 @@ describe("notification service", () => {
     // Its task was already sent: the repeated publish sends nothing.
     expect(duplicateResult).toEqual(nothingSent);
     expect(provider.calls).toBe(1);
-    const repeatedInbox = await inboxService.listForMember("member-lee");
+    const repeatedInbox = await inboxService.listForMember(seedMemberIds.lee);
     expect(repeatedInbox.items).toHaveLength(1);
   });
 
@@ -125,7 +126,7 @@ describe("notification service", () => {
       new InMemoryAuditRepository()
     );
     const memberService = new MemberService(memberRepository);
-    await memberRepository.update("member-chan", {
+    await memberRepository.update(seedMemberIds.chan, {
       notificationSettings: {
         weeklyBulletin: true,
         sermonPublished: true,
@@ -136,7 +137,7 @@ describe("notification service", () => {
 
     const pushRepository = new InMemoryPushRepository(memberRepository);
     await pushRepository.upsertMemberDevice({
-      userId: "member-lee",
+      userId: seedMemberIds.lee,
       installationId: "ios-1",
       platform: "ios",
       provider: "fcm",
@@ -146,7 +147,7 @@ describe("notification service", () => {
       appVersion: "1.0.0"
     });
     await pushRepository.upsertMemberDevice({
-      userId: "member-chan",
+      userId: seedMemberIds.chan,
       installationId: "android-1",
       platform: "android",
       provider: "fcm",
@@ -191,7 +192,7 @@ describe("notification service", () => {
         targetId: "life-post-1"
       }
     });
-    await expect(inboxService.listForMember("member-lee")).resolves.toMatchObject({
+    await expect(inboxService.listForMember(seedMemberIds.lee)).resolves.toMatchObject({
       unreadCount: 1,
       items: [
         {
@@ -205,7 +206,7 @@ describe("notification service", () => {
         }
       ]
     });
-    await expect(inboxService.listForMember("member-chan")).resolves.toMatchObject({
+    await expect(inboxService.listForMember(seedMemberIds.chan)).resolves.toMatchObject({
       unreadCount: 0,
       items: []
     });
@@ -214,7 +215,7 @@ describe("notification service", () => {
     // Its task was already sent: the repeated publish sends nothing.
     expect(duplicateResult).toEqual(nothingSent);
     expect(provider.calls).toBe(1);
-    const repeatedInbox = await inboxService.listForMember("member-lee");
+    const repeatedInbox = await inboxService.listForMember(seedMemberIds.lee);
     expect(repeatedInbox.items).toHaveLength(1);
   });
 
@@ -225,7 +226,7 @@ describe("notification service", () => {
     const memberService = new MemberService(memberRepository);
     const pushRepository = new InMemoryPushRepository(memberRepository);
     await pushRepository.upsertMemberDevice({
-      userId: "member-lee",
+      userId: seedMemberIds.lee,
       installationId: "ios-es",
       platform: "ios",
       provider: "fcm",
@@ -268,7 +269,7 @@ describe("notification service", () => {
       title: "Vida de la iglesia: Cena de compañerismo del viernes",
       body: "Reúnase para cenar, orar y compartir testimonios después del trabajo."
     });
-    await expect(inboxService.listForMember("member-lee")).resolves.toMatchObject({
+    await expect(inboxService.listForMember(seedMemberIds.lee)).resolves.toMatchObject({
       items: [
         {
           title: "Vida de la iglesia: Cena de compañerismo del viernes",
@@ -282,7 +283,7 @@ describe("notification service", () => {
     const memberRepository = new InMemoryMemberRepository(
       new InMemoryAuditRepository()
     );
-    await memberRepository.update("member-lee", { appLocale: "es" });
+    await memberRepository.update(seedMemberIds.lee, { appLocale: "es" });
     const memberService = new MemberService(memberRepository);
     const localizations = new ContentLocalizationService(
       new InMemoryContentLocalizationRepository()
@@ -313,7 +314,7 @@ describe("notification service", () => {
 
     await publish(lifePostPublishIntent(lifePostFixture));
 
-    await expect(inboxService.listForMember("member-lee")).resolves.toMatchObject({
+    await expect(inboxService.listForMember(seedMemberIds.lee)).resolves.toMatchObject({
       items: [
         {
           title: "Vida de la iglesia: Cena de compañerismo del viernes",
@@ -330,7 +331,7 @@ describe("notification service", () => {
     const memberService = new MemberService(memberRepository);
     const pushRepository = new InMemoryPushRepository(memberRepository);
     await pushRepository.upsertMemberDevice({
-      userId: "member-lee",
+      userId: seedMemberIds.lee,
       installationId: "ios-es-custom-copy",
       platform: "ios",
       provider: "fcm",
@@ -394,7 +395,7 @@ describe("notification service", () => {
       appVersion: "1.0.0"
     });
     await pushRepository.upsertMemberDevice({
-      userId: "member-lee",
+      userId: seedMemberIds.lee,
       installationId: "member-ios",
       platform: "ios",
       provider: "fcm",
@@ -436,7 +437,7 @@ describe("notification service", () => {
       new InMemoryAuditRepository()
     );
     const memberService = new MemberService(memberRepository);
-    await memberRepository.update("member-lee", {
+    await memberRepository.update(seedMemberIds.lee, {
       notificationSettings: {
         weeklyBulletin: false,
         sermonPublished: true,
@@ -456,7 +457,7 @@ describe("notification service", () => {
       appVersion: "1.0.0"
     });
     await pushRepository.upsertMemberDevice({
-      userId: "member-lee",
+      userId: seedMemberIds.lee,
       installationId: "member-lee-ios",
       platform: "ios",
       provider: "fcm",
@@ -466,7 +467,7 @@ describe("notification service", () => {
       appVersion: "1.0.0"
     });
     await pushRepository.upsertMemberDevice({
-      userId: "member-chan",
+      userId: seedMemberIds.chan,
       installationId: "member-chan-ios",
       platform: "ios",
       provider: "fcm",
@@ -509,7 +510,7 @@ describe("notification service", () => {
       new InMemoryAuditRepository()
     );
     const memberService = new MemberService(memberRepository);
-    await memberRepository.update("member-lee", {
+    await memberRepository.update(seedMemberIds.lee, {
       notificationSettings: {
         weeklyBulletin: true,
         sermonPublished: true,
@@ -529,7 +530,7 @@ describe("notification service", () => {
       appVersion: "1.0.0"
     });
     await pushRepository.upsertMemberDevice({
-      userId: "member-lee",
+      userId: seedMemberIds.lee,
       installationId: "member-ios",
       platform: "ios",
       provider: "fcm",
@@ -581,7 +582,7 @@ describe("notification service", () => {
     const memberService = new MemberService(memberRepository);
     const pushRepository = new InMemoryPushRepository(memberRepository);
     await pushRepository.upsertMemberDevice({
-      userId: "member-lee",
+      userId: seedMemberIds.lee,
       installationId: "ios-1",
       platform: "ios",
       provider: "fcm",
@@ -677,7 +678,7 @@ describe("notification service", () => {
     const memberService = new MemberService(memberRepository);
     const pushRepository = new InMemoryPushRepository(memberRepository);
     await pushRepository.upsertMemberDevice({
-      userId: "member-lee",
+      userId: seedMemberIds.lee,
       installationId: "ios-1",
       platform: "ios",
       provider: "fcm",
@@ -736,7 +737,7 @@ describe("notification service", () => {
       memberService
     });
 
-    const member = await service.updateMemberNotificationSettings("member-lee", {
+    const member = await service.updateMemberNotificationSettings(seedMemberIds.lee, {
       weeklyBulletin: false,
       sermonPublished: true,
       lifePostPublished: false,

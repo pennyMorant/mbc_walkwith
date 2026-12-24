@@ -27,6 +27,7 @@ import {
   type MemberUpdateAttempt
 } from "./member.repository.js";
 import { nextMemberUpdatedAt } from "./member_updated_at.js";
+import { seedMemberIds } from "./in_memory_member_seed_ids.js";
 
 export class InMemoryMemberRepository implements MemberRepository {
   private members = new Map<string, MemberProfile>(
@@ -275,7 +276,7 @@ function normalizeNotifications(
 
 const seedMembers: MemberProfile[] = [
   {
-    id: "member-lee",
+    id: seedMemberIds.lee,
     email: "grace@example.com",
     displayName: "Grace Lee",
     phone: null,
@@ -294,7 +295,7 @@ const seedMembers: MemberProfile[] = [
     updatedAt: "2026-05-01T18:00:00.000Z"
   },
   {
-    id: "member-chan",
+    id: seedMemberIds.chan,
     email: "daniel@example.com",
     displayName: "Daniel Chan",
     phone: "+1 555 0100",

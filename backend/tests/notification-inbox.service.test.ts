@@ -4,13 +4,14 @@ import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.re
 import { InMemoryMemberRepository } from "../src/modules/members/in-memory-member.repository.js";
 import { InMemoryNotificationInboxRepository } from "../src/modules/notifications/in-memory-notification-inbox.repository.js";
 import { NotificationInboxService } from "../src/modules/notifications/notification-inbox.service.js";
+import { seedMemberIds } from "../src/modules/members/in_memory_member_seed_ids.js";
 
 describe("notification inbox service", () => {
   it("creates deduped notification messages and member inbox items by preference", async () => {
     const memberRepository = new InMemoryMemberRepository(
       new InMemoryAuditRepository()
     );
-    await memberRepository.update("member-chan", {
+    await memberRepository.update(seedMemberIds.chan, {
       notificationSettings: {
         weeklyBulletin: true,
         sermonPublished: true,
@@ -41,7 +42,7 @@ describe("notification inbox service", () => {
     expect(first.createdMessage).toBe(true);
     expect(first.items).toHaveLength(1);
     expect(first.items[0]).toMatchObject({
-      userId: "member-lee",
+      userId: seedMemberIds.lee,
       type: "life_post_published",
       route: "/life/posts/life-post-1",
       readAt: null,
@@ -66,8 +67,8 @@ describe("notification inbox service", () => {
     const memberRepository = new InMemoryMemberRepository(
       new InMemoryAuditRepository()
     );
-    await memberRepository.update("member-lee", { status: "inactive" });
-    await memberRepository.update("member-chan", { status: "blocked" });
+    await memberRepository.update(seedMemberIds.lee, { status: "inactive" });
+    await memberRepository.update(seedMemberIds.chan, { status: "blocked" });
     const service = new NotificationInboxService(
       new InMemoryNotificationInboxRepository(memberRepository)
     );
@@ -100,21 +101,21 @@ describe("notification inbox service", () => {
       dedupeKey: "sermon_published:sermon-1",
       preference: "sermonPublished"
     });
-    const item = fanout.items.find((entry) => entry.userId === "member-lee");
+    const item = fanout.items.find((entry) => entry.userId === seedMemberIds.lee);
     expect(item).toBeDefined();
 
-    const before = await service.listForMember("member-lee");
+    const before = await service.listForMember(seedMemberIds.lee);
     expect(before.unreadCount).toBe(1);
     expect(before.items[0]?.readAt).toBeNull();
 
-    const read = await service.markRead("member-lee", item!.id);
-    const readAgain = await service.markRead("member-lee", item!.id);
+    const read = await service.markRead(seedMemberIds.lee, item!.id);
+    const readAgain = await service.markRead(seedMemberIds.lee, item!.id);
     expect(read?.readAt).toBeTruthy();
     expect(readAgain?.readAt).toBe(read?.readAt);
 
-    const archived = await service.archive("member-lee", item!.id);
+    const archived = await service.archive(seedMemberIds.lee, item!.id);
     expect(archived?.archivedAt).toBeTruthy();
-    const afterArchive = await service.listForMember("member-lee");
+    const afterArchive = await service.listForMember(seedMemberIds.lee);
     expect(afterArchive.items).toHaveLength(0);
     expect(afterArchive.unreadCount).toBe(0);
 
@@ -125,9 +126,9 @@ describe("notification inbox service", () => {
       dedupeKey: "sermon_published:sermon-2",
       preference: "sermonPublished"
     });
-    await expect(service.archiveAll("member-lee")).resolves.toBe(1);
-    await expect(service.archiveAll("member-lee")).resolves.toBe(0);
-    await expect(service.listForMember("member-lee")).resolves.toEqual({
+    await expect(service.archiveAll(seedMemberIds.lee)).resolves.toBe(1);
+    await expect(service.archiveAll(seedMemberIds.lee)).resolves.toBe(0);
+    await expect(service.listForMember(seedMemberIds.lee)).resolves.toEqual({
       items: [],
       unreadCount: 0
     });

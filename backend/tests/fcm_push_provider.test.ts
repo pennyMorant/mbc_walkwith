@@ -18,6 +18,7 @@ import { NotificationInboxService } from "../src/modules/notifications/notificat
 import { sermonPublishedIntent } from "../src/modules/notifications/notification_intents.js";
 import type { PushMessage } from "../src/modules/notifications/push.provider.js";
 import { notificationHarness } from "./notification_service_test_harness.js";
+import { seedMemberIds } from "../src/modules/members/in_memory_member_seed_ids.js";
 
 describe("FCM push provider", () => {
   afterEach(() => {
@@ -40,7 +41,7 @@ describe("FCM push provider", () => {
         },
         {
           device: device("member-ios"),
-          userId: "member-lee",
+          userId: seedMemberIds.lee,
           audience: "member",
           inboxItemId: "inbox-item-lee"
         },
@@ -80,7 +81,7 @@ describe("FCM push provider", () => {
         type: "life_post_published",
         route: "/life/posts/life-post-1",
         lifePostId: "life-post-1",
-        recipientAccount: "member:member-lee",
+        recipientAccount: `member:${seedMemberIds.lee}`,
         inboxItemId: "inbox-item-lee"
       },
       {
@@ -106,7 +107,7 @@ describe("FCM push provider", () => {
     await pushRepository.upsertGuestDevice(registration("guest-android"));
     await pushRepository.upsertMemberDevice({
       ...registration("member-ios"),
-      userId: "member-lee"
+      userId: seedMemberIds.lee
     });
     const inboxService = new NotificationInboxService(
       new InMemoryNotificationInboxRepository(memberRepository)
@@ -127,13 +128,13 @@ describe("FCM push provider", () => {
         return [message.token, [data.recipientAccount, data.inboxItemId]];
       })
     );
-    const inbox = await inboxService.listForMember("member-lee");
+    const inbox = await inboxService.listForMember(seedMemberIds.lee);
     expect(recipients).toEqual(
       new Map([
         [registration("guest-android").pushToken, ["guest", undefined]],
         [
           registration("member-ios").pushToken,
-          ["member:member-lee", inbox.items[0]!.id]
+          [`member:${seedMemberIds.lee}`, inbox.items[0]!.id]
         ]
       ])
     );
@@ -144,7 +145,7 @@ describe("FCM push provider", () => {
     expect(
       pushDeliveryDataSchema.safeParse({
         ...sermonPush,
-        recipientAccount: "member:member-lee",
+        recipientAccount: `member:${seedMemberIds.lee}`,
         inboxItemId: "inbox-item-lee"
       }).success
     ).toBe(true);
@@ -158,7 +159,7 @@ describe("FCM push provider", () => {
     expect(
       pushDeliveryDataSchema.safeParse({
         ...sermonPush,
-        recipientAccount: "member:member-lee",
+        recipientAccount: `member:${seedMemberIds.lee}`,
         inboxItemId: ""
       }).success
     ).toBe(false);
@@ -211,7 +212,7 @@ describe("FCM push provider", () => {
         [
           {
             device: device("ios-1"),
-            userId: "member-lee",
+            userId: seedMemberIds.lee,
             audience: "member",
             inboxItemId: null
           }

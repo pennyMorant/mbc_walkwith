@@ -18,6 +18,7 @@ import {
   loginMember,
   testConfig
 } from "./route_test_harness.js";
+import { seedMemberIds, seedStatementId } from "../src/modules/members/in_memory_member_seed_ids.js";
 
 describe("giving routes", () => {
   it("reports giving transactions and generates annual statements", async () => {
@@ -83,7 +84,7 @@ describe("giving routes", () => {
       },
       payload: {
         clientRequestId: randomUUID(),
-        userId: "member-lee",
+        userId: seedMemberIds.lee,
         donorName: "李恩典",
         donorEmail: "grace@example.com"
       }
@@ -179,7 +180,7 @@ describe("giving routes", () => {
     // statement holds stay out of it.
     expect(downloadAudit?.afterJson).toEqual({
       taxYear: 2026,
-      userId: "member-lee",
+      userId: seedMemberIds.lee,
       hasDonorEmail: true,
       filename: statementDownload.filename,
       byteLength: Buffer.byteLength(statementDownload.csv, "utf8")
@@ -302,7 +303,7 @@ describe("giving routes", () => {
       givingStatementListResponseSchema,
       "member giving statements"
     );
-    expect(statements.items[0]?.id).toBe("statement-2025-lee");
+    expect(statements.items[0]?.id).toBe(seedStatementId);
 
     const statementResponse = await app.inject({
       method: "GET",
@@ -317,7 +318,7 @@ describe("giving routes", () => {
       givingStatementViewSchema,
       "member giving statement"
     );
-    expect(statement.userId).toBe("member-lee");
+    expect(statement.userId).toBe(seedMemberIds.lee);
     expect(statementResponse.json().data).not.toHaveProperty("pdfObjectKey");
     expect(statementResponse.json().data).not.toHaveProperty("downloadUrl");
 
@@ -342,7 +343,7 @@ describe("giving routes", () => {
       method: "GET",
       url:
         "/v1/admin/audit-logs?action=giving.statement.download" +
-        "&resourceType=giving_statement&resourceId=statement-2025-lee&limit=20",
+        `&resourceType=giving_statement&resourceId=${seedStatementId}&limit=20`,
       headers: {
         authorization: `Bearer ${adminAccessToken}`
       }
@@ -355,10 +356,10 @@ describe("giving routes", () => {
     );
     expect(downloadAudit.items).toHaveLength(1);
     expect(downloadAudit.items[0]).toMatchObject({
-      actorUserId: "member-lee",
+      actorUserId: seedMemberIds.lee,
       action: "giving.statement.download",
       resourceType: "giving_statement",
-      resourceId: "statement-2025-lee",
+      resourceId: seedStatementId,
       beforeJson: null,
       afterJson: {
         actorType: "member",
