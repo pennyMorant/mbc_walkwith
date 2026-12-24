@@ -5,6 +5,8 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 
+import { jobResourceLabel, jobStatusLabel, jobTypeLabel } from "../job_presenters";
+
 const props = defineProps<{
   stats: JobStatsResponse | undefined;
   pending: boolean;
@@ -61,7 +63,7 @@ function statusCount(status: JobStatus) {
           <v-card class="pa-4">
             <div class="d-flex align-center justify-space-between">
               <div class="text-caption text-medium-emphasis">
-                {{ t(status) }}
+                {{ jobStatusLabel(t, status) }}
               </div>
               <v-chip size="x-small" :color="statusColor(status)" />
             </div>
@@ -127,8 +129,8 @@ function statusCount(status: JobStatus) {
               <v-list-item
                 v-for="job in stats.recentRunning"
                 :key="job.id"
-                :title="t(job.type)"
-                :subtitle="`${job.resourceType || '-'} / ${job.resourceId || '-'} · ${jobAgeLabel(job)}`"
+                :title="jobTypeLabel(t, job.type)"
+                :subtitle="`${jobResourceLabel(t, job)} · ${jobAgeLabel(job)}`"
                 @click="$emit('openJob', job)"
               >
                 <template #append>
@@ -158,7 +160,7 @@ function statusCount(status: JobStatus) {
               <v-list-item
                 v-for="job in stats.recentFailures"
                 :key="job.id"
-                :title="t(job.type)"
+                :title="jobTypeLabel(t, job.type)"
                 :subtitle="job.errorMessage || jobAgeLabel(job)"
                 @click="$emit('openJob', job)"
               >
@@ -186,8 +188,8 @@ function statusCount(status: JobStatus) {
               <v-list-item
                 v-for="job in stats.recentSucceeded"
                 :key="job.id"
-                :title="t(job.type)"
-                :subtitle="`${job.resourceType || '-'} / ${job.resourceId || '-'} · ${jobAgeLabel(job)}`"
+                :title="jobTypeLabel(t, job.type)"
+                :subtitle="`${jobResourceLabel(t, job)} · ${jobAgeLabel(job)}`"
                 @click="$emit('openJob', job)"
               >
                 <template #append>

@@ -1,4 +1,8 @@
 import {
+  jobStatusSchema,
+  jobTypeSchema,
+  notificationAudienceSchema,
+  notificationDeliveryStatusSchema,
   careFollowUpStatusSchema,
   carePrivacyLevelSchema,
   careRequestStatusSchema,
@@ -28,6 +32,9 @@ import {
 } from "../src/core/i18n/code_labels";
 import { commonLabelMessages } from "../src/core/i18n/common_label_messages";
 import { groupMessages } from "../src/core/i18n/group_messages";
+import { jobMessages } from "../src/core/i18n/job_messages";
+import { notificationMessages } from "../src/core/i18n/notification_messages";
+import { resourceMessages } from "../src/core/i18n/resource_messages";
 import type { AppLocale } from "../src/core/i18n/i18n";
 import { memberMessages } from "../src/core/i18n/member_messages";
 
@@ -54,7 +61,25 @@ const namedCodes: Array<[string, Messages, string, readonly string[]]> = [
   ["care follow-up", careMessages, "careLabel.followUp", careFollowUpStatusSchema.options],
   ["newcomer status", careMessages, "newcomerLabel.status", newcomerStatusSchema.options],
   ["newcomer follow-up", careMessages, "newcomerLabel.followUp", newcomerFollowUpStatusSchema.options],
-  ["newcomer conversion", careMessages, "newcomerLabel.conversion", newcomerConversionStatusSchema.options]
+  ["newcomer conversion", careMessages, "newcomerLabel.conversion", newcomerConversionStatusSchema.options],
+  ["notification status", notificationMessages, "notificationLabel.status", notificationDeliveryStatusSchema.options],
+  ["notification audience", notificationMessages, "notificationLabel.audience", notificationAudienceSchema.options],
+  [
+    "notification setting",
+    notificationMessages,
+    "notificationLabel.preference",
+    ["weeklyBulletin", "sermonPublished", "lifePostPublished", "prayerUpdates"]
+  ],
+  ["job status", jobMessages, "jobLabel.status", jobStatusSchema.options],
+  ["job kind", jobMessages, "jobLabel.type", jobTypeSchema.options],
+  ["job failure", jobMessages, "jobLabel.lifecycle", ["failed_recoverable", "failed_terminal"]],
+  ["pipeline check", jobMessages, "jobLabel.check", ["ready", "warning", "blocked"]],
+  [
+    "record type",
+    resourceMessages,
+    "resourceLabel",
+    Object.keys(resourceMessages.en).map((key) => key.replace("resourceLabel.", ""))
+  ]
 ];
 
 /** Words Spanish writes as English does. */

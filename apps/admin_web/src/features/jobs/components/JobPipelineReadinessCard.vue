@@ -10,6 +10,8 @@ import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 
+import { jobCheckLabel } from "../job_presenters";
+
 defineProps<{
   status: SermonProductionPipelineStatusResponse | undefined;
   pending: boolean;
@@ -84,7 +86,7 @@ const { locale, t } = useI18n();
                 :color="statusColor(check.status)"
                 variant="tonal"
               >
-                {{ t(check.status) }}
+                {{ jobCheckLabel(t, check.status) }}
               </v-chip>
             </template>
           </v-list-item>

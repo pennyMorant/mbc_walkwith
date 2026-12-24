@@ -11,6 +11,12 @@ import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 
+import {
+  notificationAudienceLabel,
+  notificationStatusLabel,
+  notificationTypeLabel
+} from "../notification_presenters";
+
 defineProps<{
   deliveries: NotificationDeliveryTask[];
   pending: boolean;
@@ -37,10 +43,9 @@ const { locale, t } = useI18n();
     <v-table density="comfortable" hover>
       <thead>
         <tr>
-          <th>{{ t("Type") }}</th>
+          <th>{{ t("notifications.column.notification") }}</th>
           <th>{{ t("Status") }}</th>
           <th>{{ t("Audience") }}</th>
-          <th>{{ t("Title") }}</th>
           <th>{{ t("Attempts") }}</th>
           <th>{{ t("Updated") }}</th>
         </tr>
@@ -51,19 +56,18 @@ const { locale, t } = useI18n();
           :key="delivery.id"
           @activate="$emit('open', delivery)"
         >
-          <td class="font-weight-bold">{{ delivery.type }}</td>
           <td>
-            <v-chip size="small" :color="statusColor(delivery.status)">
-              {{ t(delivery.status) }}
-            </v-chip>
-          </td>
-          <td>{{ t(delivery.audience) }}</td>
-          <td>
-            <div class="font-weight-medium">{{ delivery.payload.title }}</div>
+            <div class="font-weight-bold">{{ delivery.payload.title }}</div>
             <div class="text-caption text-medium-emphasis">
-              {{ delivery.payload.route || "-" }}
+              {{ notificationTypeLabel(t, delivery.type) }}
             </div>
           </td>
+          <td>
+            <v-chip size="small" :color="statusColor(delivery.status)">
+              {{ notificationStatusLabel(t, delivery.status) }}
+            </v-chip>
+          </td>
+          <td>{{ notificationAudienceLabel(t, delivery.audience) }}</td>
           <td>{{ delivery.attempts }}</td>
           <td>{{ formatAdminDateTime(delivery.updatedAt, locale) }}</td>
         </AdminTableActionRow>
@@ -79,11 +83,14 @@ const { locale, t } = useI18n();
         @activate="$emit('open', delivery)"
       >
         <strong>{{ delivery.payload.title }}</strong>
-        <span>{{ delivery.type }} · {{ t(delivery.audience) }}</span>
+        <span>
+          {{ notificationTypeLabel(t, delivery.type) }} ·
+          {{ notificationAudienceLabel(t, delivery.audience) }}
+        </span>
         <span>{{ formatAdminDateTime(delivery.updatedAt, locale) }}</span>
         <template #trailing>
           <v-chip size="small" :color="statusColor(delivery.status)">
-            {{ t(delivery.status) }}
+            {{ notificationStatusLabel(t, delivery.status) }}
           </v-chip>
           <span>{{ t("Attempts") }}: {{ delivery.attempts }}</span>
         </template>

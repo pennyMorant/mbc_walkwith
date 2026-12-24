@@ -11,6 +11,10 @@ import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 import type { NotificationDeliveryFilterForm } from "../notification_delivery_workspace_models";
+import {
+  notificationStatusItems,
+  notificationTypeItems
+} from "../notification_presenters";
 
 const props = defineProps<{
   filters: NotificationDeliveryFilterForm;
@@ -21,13 +25,9 @@ const props = defineProps<{
   filterState: AdminFilterBarState;
 }>();
 
-const { optionItems, t } = useI18n();
-const typeItems = computed(() =>
-  props.types.map((type) => ({
-    title: type ? t(`notifications.type.${type}`) : t("common.all"),
-    value: type
-  }))
-);
+const { t } = useI18n();
+const typeItems = computed(() => notificationTypeItems(t, props.types));
+const statusItems = computed(() => notificationStatusItems(t, props.statuses));
 </script>
 
 <template>
@@ -36,7 +36,7 @@ const typeItems = computed(() =>
       <v-select
         v-model="filters.status"
         class="admin-filter-control"
-        :items="optionItems(statuses)"
+        :items="statusItems"
         :label="t('notifications.statusFilter')"
         density="compact"
         variant="outlined"

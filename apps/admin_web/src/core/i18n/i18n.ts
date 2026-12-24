@@ -12,6 +12,9 @@ import { lifeMessages } from "./life_messages";
 import { mediaMessages } from "./media_messages";
 import { memberMessages } from "./member_messages";
 import { sermonMessages } from "./sermon_messages";
+import { jobMessages } from "./job_messages";
+import { notificationMessages } from "./notification_messages";
+import { resourceMessages } from "./resource_messages";
 import { settingsMessages } from "./settings_messages";
 
 export type AppLocale = "en" | "es" | "zh-Hans" | "zh-Hant";
@@ -659,7 +662,7 @@ Object.assign(messages.en, {
   "Edit transcript": "Edit transcript",
   "Edit outline": "Edit outline",
   "Edit references": "Edit references",
-  "jobs.filterSubtitle": "Filter by status, type, or resource.",
+  "jobs.filterSubtitle": "Filter by status, kind or sermon.",
   "jobs.batchResult.processed": "Processed",
   "jobs.batchResult.succeeded": "succeeded",
   "jobs.batchResult.failed": "failed",
@@ -876,7 +879,7 @@ Object.assign(messages["zh-Hans"], {
   "Edit transcript": "编辑文稿",
   "Edit outline": "编辑大纲",
   "Edit references": "编辑经文",
-  "jobs.filterSubtitle": "按状态、类型或资源筛选。",
+  "jobs.filterSubtitle": "按状态、类型或讲道筛选。",
   "jobs.batchResult.processed": "已处理",
   "jobs.batchResult.succeeded": "成功",
   "jobs.batchResult.failed": "失败",
@@ -3998,7 +4001,10 @@ for (const locale of Object.keys(commonLabelMessages) as AppLocale[]) {
     commonLabelMessages[locale],
     memberMessages[locale],
     groupMessages[locale],
-    careMessages[locale]
+    careMessages[locale],
+    notificationMessages[locale],
+    jobMessages[locale],
+    resourceMessages[locale]
   );
 }
 
@@ -5028,7 +5034,7 @@ Object.assign(messages.es, {
   "jobs.readinessTitle": "Preparación de producción de sermones",
   "jobs.pipelineChecks":
     "Comprueba Postgres, el almacenamiento de audio y el flujo local de paquetes de sermones.",
-  "jobs.filterSubtitle": "Filtre por estado, tipo o recurso."
+  "jobs.filterSubtitle": "Filtre por estado, tipo o sermón."
 });
 
 Object.assign(messages["zh-Hant"], {
@@ -5037,7 +5043,7 @@ Object.assign(messages["zh-Hant"], {
   "jobs.subtitle": "查看背景任務歷史、系統狀態和講道製作診斷。",
   "jobs.readinessTitle": "講道製作準備度",
   "jobs.pipelineChecks": "檢查 Postgres、音訊儲存和本地講道包上傳鏈路。",
-  "jobs.filterSubtitle": "按狀態、類型或資源篩選。"
+  "jobs.filterSubtitle": "按狀態、類型或講道篩選。"
 });
 
 Object.assign(messages.en, {

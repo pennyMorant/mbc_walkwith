@@ -11,15 +11,22 @@ import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
+import type { AdminNameOption } from "@/core/query/use_admin_name_options";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
+import type { JobQueueFilterForm } from "../composables/use_job_queue_query";
+import {
+  jobResourceLabel,
+  jobStatusItems,
+  jobStatusLabel,
+  jobTypeItems,
+  jobTypeLabel
+} from "../job_presenters";
+
 defineProps<{
-  filters: {
-    status: JobStatus | "";
-    type: JobType | "";
-    resourceType: string;
-    resourceId: string;
-  };
+  filters: JobQueueFilterForm;
+  /** Sermon titles for the record filter; null when sermons cannot be read. */
+  sermonOptions: AdminNameOption[] | null;
   jobStatuses: Array<JobStatus | "">;
   jobTypes: JobType[];
   jobs: Job[];
@@ -36,7 +43,7 @@ defineEmits<{
   retry: [];
 }>();
 
-const { locale, optionItems, t } = useI18n();
+const { locale, t } = useI18n();
 </script>
 
 <template>
@@ -55,7 +62,7 @@ const { locale, optionItems, t } = useI18n();
           v-model="filters.status"
           class="admin-filter-control"
           :label="t('Status')"
-          :items="optionItems(jobStatuses)"
+          :items="jobStatusItems(t, jobStatuses)"
           density="compact"
           variant="outlined"
           hide-details
@@ -64,23 +71,18 @@ const { locale, optionItems, t } = useI18n();
           v-model="filters.type"
           class="admin-filter-control"
           :label="t('Type')"
-          :items="optionItems(['', ...jobTypes])"
+          :items="jobTypeItems(t, jobTypes)"
           density="compact"
           variant="outlined"
           hide-details
         />
-        <v-text-field
-          v-model="filters.resourceType"
+        <v-autocomplete
+          v-if="sermonOptions"
+          v-model="filters.sermonId"
           class="admin-filter-control"
-          :label="t('Resource type')"
-          density="compact"
-          variant="outlined"
-          hide-details
-        />
-        <v-text-field
-          v-model="filters.resourceId"
-          class="admin-filter-control"
-          :label="t('Resource ID')"
+          :label="t('jobs.sermonFilter')"
+          :items="[{ title: t('jobs.allSermons'), value: '' }, ...sermonOptions]"
+          :no-data-text="t('filters.noMatches')"
           density="compact"
           variant="outlined"
           hide-details
@@ -126,18 +128,13 @@ const { locale, optionItems, t } = useI18n();
             :key="job.id"
             @activate="$emit('openJob', job)"
           >
-            <td class="font-weight-bold">{{ t(job.type) }}</td>
+            <td class="font-weight-bold">{{ jobTypeLabel(t, job.type) }}</td>
             <td>
               <v-chip size="small" :color="statusColor(job.status)">
-                {{ t(job.status) }}
+                {{ jobStatusLabel(t, job.status) }}
               </v-chip>
             </td>
-            <td>
-              <div>{{ job.resourceType || "-" }}</div>
-              <div class="text-caption text-medium-emphasis">
-                {{ job.resourceId || "" }}
-              </div>
-            </td>
+            <td>{{ jobResourceLabel(t, job) }}</td>
             <td>{{ job.attempts }} / {{ job.maxAttempts }}</td>
             <td>{{ formatAdminDateTime(job.createdAt, locale) }}</td>
           </AdminTableActionRow>
@@ -152,13 +149,12 @@ const { locale, optionItems, t } = useI18n();
           :key="job.id"
           @activate="$emit('openJob', job)"
         >
-          <strong>{{ t(job.type) }}</strong>
-          <span>{{ job.resourceType || "-" }}</span>
-          <span v-if="job.resourceId">{{ job.resourceId }}</span>
+          <strong>{{ jobTypeLabel(t, job.type) }}</strong>
+          <span>{{ jobResourceLabel(t, job) }}</span>
           <span>{{ formatAdminDateTime(job.createdAt, locale) }}</span>
           <template #trailing>
             <v-chip size="small" :color="statusColor(job.status)">
-              {{ t(job.status) }}
+              {{ jobStatusLabel(t, job.status) }}
             </v-chip>
             <span>{{ t("Attempts") }}: {{ job.attempts }} / {{ job.maxAttempts }}</span>
           </template>

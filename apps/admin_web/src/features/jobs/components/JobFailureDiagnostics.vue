@@ -8,6 +8,8 @@ import { computed } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
 
+import { jobLifecycleLabel } from "../job_presenters";
+
 const props = withDefaults(defineProps<{
   job: Job;
   compact?: boolean;
@@ -101,7 +103,7 @@ function formatJson(value: unknown) {
         </div>
       </div>
       <v-chip v-if="lifecycle" :color="statusColor" size="small">
-        {{ t(lifecycle.state) }}
+        {{ jobLifecycleLabel(t, lifecycle.state) }}
       </v-chip>
     </div>
 

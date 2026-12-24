@@ -308,8 +308,8 @@ const lists: ListCase[] = [
       const query = mount((client) => useJobQueueQuery(client));
       return { form: query.filters, state: query.filterState };
     },
-    select: ["status", "failed"],
-    typed: ["resourceId", "sermon-1"]
+    // The sermon picked by title reaches the request as its id.
+    select: ["sermonId", "sermon-1", "resourceId"]
   },
   {
     name: "settings",

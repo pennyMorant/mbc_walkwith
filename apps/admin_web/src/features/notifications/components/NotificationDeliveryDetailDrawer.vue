@@ -11,6 +11,13 @@ import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 
+import {
+  notificationAudienceLabel,
+  notificationPreferenceLabel,
+  notificationStatusLabel,
+  notificationTypeLabel
+} from "../notification_presenters";
+
 const drawer = defineModel<boolean>({ required: true });
 const props = defineProps<{
   task: NotificationDeliveryTask | null;
@@ -70,15 +77,15 @@ function dateTime(value: string | null) {
   <AdminResponsiveDrawer v-model="drawerProxy" :desktop-width="560">
     <div v-if="task" class="pa-5">
       <AdminDrawerHeader
-        :title="task.payload.title || task.type"
-        :subtitle="`${task.type} · ${task.id}`"
+        :title="task.payload.title || notificationTypeLabel(t, task.type)"
+        :subtitle="notificationTypeLabel(t, task.type)"
         :close-label="t('common.close')"
         :close-disabled="busy"
         @close="drawerProxy = false"
       >
         <template #meta>
           <v-chip :color="statusColor(task.status)">
-            {{ t(task.status) }}
+            {{ notificationStatusLabel(t, task.status) }}
           </v-chip>
         </template>
       </AdminDrawerHeader>
@@ -94,11 +101,11 @@ function dateTime(value: string | null) {
         />
         <v-list-item
           :title="t('notifications.audience')"
-          :subtitle="t(task.audience)"
+          :subtitle="notificationAudienceLabel(t, task.audience)"
         />
         <v-list-item
           :title="t('notifications.preference')"
-          :subtitle="task.preferenceKey || t('common.notSet')"
+          :subtitle="notificationPreferenceLabel(t, task.preferenceKey)"
         />
         <v-list-item
           :title="t('notifications.recipients')"

@@ -78,7 +78,9 @@ describe("jobs query states", () => {
     );
 
     expect(queueQuery).toContain("const appliedFilters = filterState.applied");
-    expect(queueQuery).toContain('textKeys: ["resourceType", "resourceId"]');
+    // The record filter is a sermon picked by title, not a typed type and id.
+    expect(queueQuery).toContain('resourceType: filters.sermonId ? "sermon" : ""');
+    expect(queueCard).not.toContain("t('Resource ID')");
     expect(page).toContain(':filter-state="jobFilterState"');
     expect(queueCard).toContain("<AdminFilterBar");
     expect(queueCard).not.toContain("@update:model-value");

@@ -10,6 +10,7 @@ import JobPipelineReadinessCard from "../components/JobPipelineReadinessCard.vue
 import JobQueueCard from "../components/JobQueueCard.vue";
 import JobStatsWorkspace from "../components/JobStatsWorkspace.vue";
 import { useJobsPageController } from "../composables/use_jobs_page_controller";
+import { jobResourceLabel, jobStatusLabel, jobTypeLabel } from "../job_presenters";
 
 const {
   canCancelSelected,
@@ -26,6 +27,7 @@ const {
   jobsErrorMessage,
   jobsQuery,
   jobTypes,
+  sermonOptions,
   nextCursor,
   pipelineStatusErrorMessage,
   pipelineStatusQuery,
@@ -88,6 +90,7 @@ const {
           :filters="filters"
           :job-statuses="jobStatuses"
           :job-types="jobTypes"
+          :sermon-options="sermonOptions"
           :jobs="jobs"
           :next-cursor="nextCursor"
           :is-pending="jobsQuery.isPending.value"
@@ -105,7 +108,7 @@ const {
     <AdminResponsiveDrawer v-model="drawer" :desktop-width="520">
       <div v-if="selectedJob" class="pa-5">
         <AdminDrawerHeader
-          :title="t(selectedJob.type)"
+          :title="jobTypeLabel(t, selectedJob.type)"
           :subtitle="selectedJob.id"
           :close-label="t('common.close')"
           @close="drawer = false"
@@ -113,7 +116,7 @@ const {
           <template #meta>
             <div class="d-flex align-center ga-1">
               <v-chip :color="statusColor(selectedJob.status)">
-                {{ t(selectedJob.status) }}
+                {{ jobStatusLabel(t, selectedJob.status) }}
               </v-chip>
               <AdminCopyButton :value="selectedJob.id" :label="t('action.copy')" />
             </div>
@@ -123,7 +126,7 @@ const {
         <v-divider class="my-5" />
         <div class="text-subtitle-2 font-weight-bold">{{ t("Resource") }}</div>
         <div class="d-flex align-center ga-1 text-body-2 mt-1">
-          <span>{{ selectedJob.resourceType || "-" }} / {{ selectedJob.resourceId || "-" }}</span>
+          <span>{{ jobResourceLabel(t, selectedJob) }}</span>
           <AdminCopyButton
             v-if="selectedJob.resourceId"
             :value="selectedJob.resourceId"

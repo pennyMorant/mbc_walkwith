@@ -8,19 +8,17 @@ import { useAdminFilters } from "@/core/ui/use_admin_filters";
 type JobQueryClient = Pick<QueryClient, "invalidateQueries">;
 
 export function useJobQueueQuery(queryClient: JobQueryClient) {
-  const createFilters = () => ({
-    status: "" as JobStatus | "",
-    type: "" as JobType | "",
-    resourceType: "",
-    resourceId: ""
+  const createFilters = (): JobQueueFilterForm => ({
+    status: "",
+    type: "",
+    sermonId: ""
   });
   const filters = reactive(createFilters());
   const filterState = useAdminFilters({
     form: filters,
     defaults: createFilters,
     snapshot: filterSnapshot,
-    same: sameFilters,
-    textKeys: ["resourceType", "resourceId"]
+    same: sameFilters
   });
   const appliedFilters = filterState.applied;
 
@@ -69,17 +67,23 @@ export function useJobQueueQuery(queryClient: JobQueryClient) {
   };
 }
 
-function filterSnapshot(filters: {
+/**
+ * The queue's filters. Every job kind works on a sermon, so the record
+ * filter is a sermon picked by title; the request still names the record
+ * by type and id.
+ */
+export type JobQueueFilterForm = {
   status: JobStatus | "";
   type: JobType | "";
-  resourceType: string;
-  resourceId: string;
-}): JobListFilters {
+  sermonId: string;
+};
+
+export function filterSnapshot(filters: JobQueueFilterForm): JobListFilters {
   return {
     status: filters.status,
     type: filters.type,
-    resourceType: filters.resourceType.trim(),
-    resourceId: filters.resourceId.trim(),
+    resourceType: filters.sermonId ? "sermon" : "",
+    resourceId: filters.sermonId,
     cursor: null,
     limit: 50
   };

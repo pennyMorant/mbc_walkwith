@@ -13,6 +13,7 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { formatAdminDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
+import { useSermonNameOptions } from "@/core/query/use_admin_name_options";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
 
 import { useJobQueueQuery } from "./use_job_queue_query";
@@ -34,6 +35,12 @@ export function useJobsPageController() {
     loadMore,
     refreshJobs
   } = useJobQueueQuery(queryClient);
+
+  const canPickSermon = computed(() => authStore.can("sermons:read"));
+  const { options: sermonNameOptions } = useSermonNameOptions(canPickSermon);
+  const sermonOptions = computed(() =>
+    canPickSermon.value ? sermonNameOptions.value : null
+  );
 
   const jobTypes: JobType[] = [
     "transcript_import",
@@ -247,6 +254,7 @@ export function useJobsPageController() {
     jobsErrorMessage,
     jobsQuery,
     jobTypes,
+    sermonOptions,
     nextCursor,
     pipelineStatusErrorMessage,
     pipelineStatusQuery,

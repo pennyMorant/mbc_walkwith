@@ -4,7 +4,16 @@ import { describe, expect, test } from "bun:test";
 // Features whose codes read through their presenters (`codeLabel`), never
 // through the shared one-word keys (`t(request.status)`, `optionItems([...])`)
 // where the last feature to set "pending" decides what every page shows.
-const namedFeatures = ["members", "users", "groups", "prayer", "care", "newcomers"];
+const namedFeatures = [
+  "members",
+  "users",
+  "groups",
+  "prayer",
+  "care",
+  "newcomers",
+  "notifications",
+  "jobs"
+];
 
 const root = new URL("../src/features/", import.meta.url).pathname;
 
@@ -21,7 +30,8 @@ describe("feature code names", () => {
     const files = await featureFiles(feature);
     expect(files.length).toBeGreaterThan(0);
     for (const [path, source] of files) {
-      expect(source, path).not.toMatch(/\bt\([a-zA-Z]+\.[a-zA-Z.]+\)/);
+      // `t(check.label)` translates backend copy, not a code.
+      expect(source, path).not.toMatch(/\bt\([a-zA-Z]+\.(?!label\))[a-zA-Z.]+\)/);
       expect(source, path).not.toContain("optionItems(");
     }
   });
