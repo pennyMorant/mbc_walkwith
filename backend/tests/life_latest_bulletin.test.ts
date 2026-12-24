@@ -7,6 +7,7 @@ import {
 } from "@mbc/api-contracts";
 import { describe, expect, it } from "vitest";
 
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemoryLifePostRepository } from "../src/modules/life/in-memory-life-post.repository.js";
 import {
   LifePostService,
@@ -69,7 +70,7 @@ describe("latest life bulletin selection", () => {
   });
 
   it("queries bulletin types directly instead of truncating mixed content", async () => {
-    const repository = new BulletinProbeRepository();
+    const repository = new BulletinProbeRepository(new InMemoryAuditRepository());
     const service = new LifePostService(repository, {
       findPublicByIds: async () => new Map()
     } as MediaService);

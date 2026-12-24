@@ -157,10 +157,12 @@ Event service 负责：
 持久化契约：
 
 - `EventRegistrationRepository.withEventRegistrationLock` 必须向回调提供同一事务内的
-  scoped store。
+  scoped store 和审计写入器（audit writer）。
 - 名额读取与报名写入、状态调整与容量校验必须只通过该 scoped store，不能在持锁期间回到
   root repository 做自动提交读写。
 - 签到码与自助签到由 `LifeEventAttendanceService` 管理，但复用同一事务边界和报名事实表。
+- 会友 intent 的审计行由 service 在锁内通过该审计写入器写入，与报名改动一起提交或
+  一起回滚。in-memory repository 在操作成功结束时才写入审计，写入失败同样恢复改动。
 
 ## Side Effects
 
@@ -171,10 +173,13 @@ Event service 负责：
 
 审计边界：
 
-- 会友报名、修改报名、取消报名和签到成功后记录 member intent 审计。以下重复 intent
+- 会友报名、修改报名、取消报名和签到成功后记录 member intent 审计，审计行和改动在同一
+  事务内提交（见持久化契约）。审计写入失败时改动也回滚，请求返回可重试的 500；重试
+  重新做出改动并写一次审计，不会因为“改动已经在了”而漏掉审计。以下重复 intent
   不改变报名，后端照常返回当前状态但不写审计：相同的再次报名、没有 active 报名时的
   取消、已签到后的再次签到（二维码或自助）。
-- 管理员创建线下报名、调整状态、签到和导出名单记录 admin 审计。
+- 管理员创建线下报名、调整状态、签到和导出名单记录 admin 审计。admin 审计目前由路由
+  在改动提交后写入，不在同一事务内：审计写入失败时改动已经生效，请求返回 500。
 - 审计只记录必要业务快照，不把完整备注或邮箱正文作为默认审计内容。
 - 管理员名单搜索审计只记录是否使用搜索和分页范围，不复制可能包含姓名或邮箱的搜索词。
 
@@ -224,8 +229,8 @@ tap register
 -> backend validates member and event
 -> event service reads event and registration source of truth
 -> service applies capacity and duplicate rules
--> repository writes registration atomically
--> audit/notification side effects run
+-> repository writes registration and its member audit in one transaction
+-> notification side effects run
 -> App refreshes event detail
 -> UI shows confirmed state or a structured capacity/registration error
 ```

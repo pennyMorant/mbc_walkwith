@@ -9,6 +9,8 @@ import type {
   LifePost
 } from "@mbc/api-contracts";
 
+import type { AuditLogWriter } from "../audit/audit.repository.js";
+
 export interface EventRegistrationStore {
   getById(id: string): Promise<LifePost | null>;
   listRegistrations(
@@ -56,11 +58,21 @@ export interface EventRegistrationStore {
 }
 
 export interface EventRegistrationRepository extends EventRegistrationStore {
+  /**
+   * Runs operation in one transaction that holds the event's lock. The store
+   * and the audit writer both belong to that transaction: an audit row commits
+   * or rolls back with the registration change it describes.
+   */
   withEventRegistrationLock<T>(
     lifePostId: string,
-    operation: (store: EventRegistrationStore) => Promise<T>
+    operation: EventRegistrationLockOperation<T>
   ): Promise<T>;
 }
+
+export type EventRegistrationLockOperation<T> = (
+  store: EventRegistrationStore,
+  audit: AuditLogWriter
+) => Promise<T>;
 
 export type EventRegistrationPage = {
   items: EventRegistration[];

@@ -8,12 +8,16 @@ import type {
 import { randomUUID } from "node:crypto";
 
 import type {
+  AuditLogInput,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import type {
   EventCheckInCodeCreateInput,
   EventRegistrationAdminUpdateInput,
   EventRegistrationAttendanceInput,
   EventRegistrationCreateInput,
-  EventRegistrationRepository,
-  EventRegistrationStore
+  EventRegistrationLockOperation,
+  EventRegistrationRepository
 } from "./event_registration.repository.js";
 import { normalizeEventCheckInCode } from "./event_check_in_rules.js";
 
@@ -23,7 +27,8 @@ export class InMemoryEventRegistrationRepository implements EventRegistrationRep
   private readonly locks = new Map<string, Promise<void>>();
 
   constructor(
-    private readonly getLifePostById: (id: string) => Promise<LifePost | null>
+    private readonly getLifePostById: (id: string) => Promise<LifePost | null>,
+    private readonly audit: AuditLogWriter
   ) {}
 
   getById(id: string) {
@@ -108,7 +113,7 @@ export class InMemoryEventRegistrationRepository implements EventRegistrationRep
 
   async withEventRegistrationLock<T>(
     lifePostId: string,
-    operation: (store: EventRegistrationStore) => Promise<T>
+    operation: EventRegistrationLockOperation<T>
   ): Promise<T> {
     const previous = this.locks.get(lifePostId) ?? Promise.resolve();
     let release: (() => void) | undefined;
@@ -126,8 +131,19 @@ export class InMemoryEventRegistrationRepository implements EventRegistrationRep
       this.checkInCodes,
       lifePostId
     );
+    // Like the Postgres transaction: the operation's audit rows are written
+    // only as it commits, and a failed write rolls its changes back.
+    const pendingAudits: AuditLogInput[] = [];
     try {
-      return await operation(this);
+      const result = await operation(this, {
+        record: async (input) => {
+          pendingAudits.push(input);
+        }
+      });
+      for (const input of pendingAudits) {
+        await this.audit.record(input);
+      }
+      return result;
     } catch (error) {
       restoreEventEntries(this.registrations, lifePostId, registrationsBefore);
       restoreEventEntries(this.checkInCodes, lifePostId, checkInCodesBefore);

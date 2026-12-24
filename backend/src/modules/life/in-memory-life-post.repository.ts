@@ -11,12 +11,13 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import type { AuditLogWriter } from "../audit/audit.repository.js";
 import type {
   EventCheckInCodeCreateInput,
   EventRegistrationAdminUpdateInput,
   EventRegistrationAttendanceInput,
   EventRegistrationCreateInput,
-  EventRegistrationStore
+  EventRegistrationLockOperation
 } from "./event_registration.repository.js";
 import { InMemoryEventRegistrationRepository } from "./in_memory_event_registration.repository.js";
 import { seedLifePosts } from "./in_memory_life_post_seed.js";
@@ -33,9 +34,15 @@ export class InMemoryLifePostRepository implements LifePostRepository {
     seedLifePosts.map((post) => [post.id, post])
   );
   private readStates = new Map<string, LifePostReadState>();
-  private eventRegistrations = new InMemoryEventRegistrationRepository((id) =>
-    this.getById(id)
-  );
+  private readonly eventRegistrations: InMemoryEventRegistrationRepository;
+
+  // The audit writer is where registration locks commit their audit rows.
+  constructor(audit: AuditLogWriter) {
+    this.eventRegistrations = new InMemoryEventRegistrationRepository(
+      (id) => this.getById(id),
+      audit
+    );
+  }
 
   async list(query: LifePostListQuery): Promise<LifePost[]> {
     const normalizedQuery = query.query?.trim().toLowerCase();
@@ -250,7 +257,7 @@ export class InMemoryLifePostRepository implements LifePostRepository {
 
   async withEventRegistrationLock<T>(
     lifePostId: string,
-    operation: (store: EventRegistrationStore) => Promise<T>
+    operation: EventRegistrationLockOperation<T>
   ): Promise<T> {
     return this.eventRegistrations.withEventRegistrationLock(
       lifePostId,

@@ -257,7 +257,7 @@ export async function buildApp(
   );
   const lifePostRepository = db
     ? new PostgresLifePostRepository(db)
-    : new InMemoryLifePostRepository();
+    : new InMemoryLifePostRepository(auditRepository);
   const lifePostService = new LifePostService(lifePostRepository, mediaService);
   const prayerRepository = db
     ? new PostgresPrayerRepository(db)

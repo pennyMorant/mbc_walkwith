@@ -1,7 +1,7 @@
 import type { AuditLog, AuditLogListQuery } from "@mbc/api-contracts";
 import { and, desc, eq, ilike, lt, or } from "drizzle-orm";
 
-import type { AppDb } from "../../shared/db/client.js";
+import type { AppDbOrTransaction } from "../../shared/db/client.js";
 import { auditLogs } from "../../shared/db/schema.js";
 import {
   decodeAuditCursor,
@@ -14,7 +14,8 @@ import type {
 } from "./audit.repository.js";
 
 export class PostgresAuditRepository implements AuditRepository {
-  constructor(private readonly db: AppDb) {}
+  // A transaction makes the rows part of the caller's change.
+  constructor(private readonly db: AppDbOrTransaction) {}
 
   async record(input: AuditLogInput): Promise<void> {
     await this.db.insert(auditLogs).values({

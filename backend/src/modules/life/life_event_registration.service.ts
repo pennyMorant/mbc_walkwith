@@ -17,20 +17,18 @@ import {
   registrationAlreadyExists,
   registrationNotFound
 } from "./event_registration_errors.js";
+import { memberRegistrationAudit } from "./event_registration_audit.js";
 import { eventRegistrationsToCsv } from "./event_registration_csv.js";
 import { eventRegistrationAttendancePatch } from "./event_registration_summary.js";
 import type { EventRegistrationRepository } from "./event_registration.repository.js";
 
 /**
- * The answer to a member registration or check-in intent: the registration
- * it leaves and whether the intent changed it. A repeated intent (a retry
- * after a lost answer, a second tap) changes nothing, so nothing is audited.
+ * Member intents write their audit row inside the registration lock, so the
+ * change and its audit commit or roll back together: a retry after a failed
+ * audit finds nothing done, makes the change again and audits it. A repeated
+ * intent that changes nothing (a retry after a lost answer, a second tap)
+ * writes no audit.
  */
-export type MemberRegistrationOutcome = {
-  registration: EventRegistration;
-  changed: boolean;
-};
-
 export class LifeEventRegistrationService {
   constructor(private readonly repository: EventRegistrationRepository) {}
 
@@ -54,10 +52,10 @@ export class LifeEventRegistrationService {
       email: string;
     },
     input: EventRegistrationRequest
-  ): Promise<MemberRegistrationOutcome> {
+  ): Promise<EventRegistration> {
     return this.repository.withEventRegistrationLock(
       lifePostId,
-      async (store) => {
+      async (store, audit) => {
         const post = await store.getById(lifePostId);
         if (!post || post.status !== "published") {
           throw eventNotFound(lifePostId);
@@ -80,7 +78,7 @@ export class LifeEventRegistrationService {
           if (existing.partySize !== partySize || existing.note !== note) {
             throw registrationAlreadyExists(lifePostId, existing.id);
           }
-          return { registration: existing, changed: false };
+          return existing;
         }
         if (!post.registrationEnabled) {
           throw eventNotOpen(
@@ -120,7 +118,14 @@ export class LifeEventRegistrationService {
           partySize,
           note
         });
-        return { registration, changed: true };
+        await audit.record(
+          memberRegistrationAudit(
+            "life_post.registration.member_register",
+            user.id,
+            registration
+          )
+        );
+        return registration;
       }
     );
   }
@@ -183,7 +188,7 @@ export class LifeEventRegistrationService {
   ): Promise<EventRegistration | null> {
     return this.repository.withEventRegistrationLock(
       lifePostId,
-      async (store) => {
+      async (store, audit) => {
         const post = await store.getById(lifePostId);
         if (
           !post ||
@@ -212,6 +217,13 @@ export class LifeEventRegistrationService {
         if (!registration) {
           throw registrationNotFound(lifePostId);
         }
+        await audit.record(
+          memberRegistrationAudit(
+            "life_post.registration.member_cancel",
+            userId,
+            registration
+          )
+        );
         return registration;
       }
     );
@@ -221,10 +233,10 @@ export class LifeEventRegistrationService {
     lifePostId: string,
     userId: string,
     input: EventRegistrationMemberUpdateRequest
-  ) {
+  ): Promise<EventRegistration> {
     return this.repository.withEventRegistrationLock(
       lifePostId,
-      async (store) => {
+      async (store, audit) => {
         const post = await store.getById(lifePostId);
         if (!post || post.status !== "published") {
           throw eventNotFound(lifePostId);
@@ -281,6 +293,13 @@ export class LifeEventRegistrationService {
         if (!registration) {
           throw registrationNotFound(lifePostId);
         }
+        await audit.record(
+          memberRegistrationAudit(
+            "life_post.registration.member_update",
+            userId,
+            registration
+          )
+        );
         return registration;
       }
     );

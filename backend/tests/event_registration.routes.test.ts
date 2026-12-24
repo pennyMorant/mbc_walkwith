@@ -11,6 +11,7 @@ import {
 import { describe, expect, it } from "vitest";
 
 import { expectResponseData } from "./contract_assertions.js";
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemoryLifePostRepository } from "../src/modules/life/in-memory-life-post.repository.js";
 import { buildTestApp, login, loginMember } from "./route_test_harness.js";
 
@@ -22,7 +23,7 @@ async function waitFor(predicate: () => boolean): Promise<void> {
 
 describe("event registration routes", () => {
   it("serializes concurrent capacity decisions for the same event", async () => {
-    const repository = new InMemoryLifePostRepository();
+    const repository = new InMemoryLifePostRepository(new InMemoryAuditRepository());
     const entered: string[] = [];
     let releaseFirst: (() => void) | undefined;
     const firstRelease = new Promise<void>((resolve) => {

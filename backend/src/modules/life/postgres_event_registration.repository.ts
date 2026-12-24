@@ -8,6 +8,7 @@ import type {
 import { and, desc, eq, gt, ilike, inArray, or, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import {
   eventCheckInCodes,
   eventRegistrations,
@@ -18,6 +19,7 @@ import type {
   EventRegistrationAdminUpdateInput,
   EventRegistrationAttendanceInput,
   EventRegistrationCreateInput,
+  EventRegistrationLockOperation,
   EventRegistrationRepository,
   EventRegistrationStore
 } from "./event_registration.repository.js";
@@ -350,13 +352,16 @@ export class PostgresEventRegistrationRepository
 
   async withEventRegistrationLock<T>(
     lifePostId: string,
-    operation: (store: EventRegistrationStore) => Promise<T>
+    operation: EventRegistrationLockOperation<T>
   ): Promise<T> {
     return this.rootDb.transaction(async (transaction: AppTransaction) => {
       await transaction.execute(
         sql`select pg_advisory_xact_lock(hashtext(${lifePostId}))`
       );
-      return operation(new PostgresEventRegistrationStore(transaction));
+      return operation(
+        new PostgresEventRegistrationStore(transaction),
+        new PostgresAuditRepository(transaction)
+      );
     });
   }
 }

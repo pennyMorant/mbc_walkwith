@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemoryLifePostRepository } from "../src/modules/life/in-memory-life-post.repository.js";
 import { LifeEventAttendanceService } from "../src/modules/life/life_event_attendance.service.js";
 import { LifeEventRegistrationService } from "../src/modules/life/life_event_registration.service.js";
@@ -184,7 +185,7 @@ describe("event registration integrity", () => {
 });
 
 async function buildFixture() {
-  const repository = new InMemoryLifePostRepository();
+  const repository = new InMemoryLifePostRepository(new InMemoryAuditRepository());
   const post = await repository.create({
     type: "fellowship",
     title: "Registration Integrity Event",

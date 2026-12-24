@@ -19,3 +19,9 @@ export interface AuditRepository {
   list(query: AuditLogListQuery): Promise<AuditLogPage>;
   listAiRecords(): Promise<AuditLog[]>;
 }
+
+/**
+ * Records audit rows. One bound to a transaction commits or rolls back its
+ * rows with the change they describe.
+ */
+export type AuditLogWriter = Pick<AuditRepository, "record">;

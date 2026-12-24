@@ -1,5 +1,6 @@
 import type {
   EventCheckInCodeCreateRequest,
+  EventRegistration,
   LifePost,
   PublicLifePost
 } from "@mbc/api-contracts";
@@ -13,8 +14,8 @@ import {
   eventNotOpen,
   registrationNotFound
 } from "./event_registration_errors.js";
+import { memberRegistrationAudit } from "./event_registration_audit.js";
 import type { EventRegistrationRepository } from "./event_registration.repository.js";
-import type { MemberRegistrationOutcome } from "./life_event_registration.service.js";
 import {
   defaultCheckInCodeExpiresAt,
   generateEventCheckInQrPayload,
@@ -22,6 +23,11 @@ import {
   requireMemberCheckInWindow
 } from "./event_check_in_rules.js";
 
+/**
+ * A member check-in writes its audit row inside the registration lock, so the
+ * check-in and its audit commit together; checking in again changes nothing
+ * and writes none.
+ */
 export class LifeEventAttendanceService {
   constructor(
     private readonly repository: EventRegistrationRepository,
@@ -34,10 +40,10 @@ export class LifeEventAttendanceService {
   async checkInForMember(
     lifePostId: string,
     userId: string
-  ): Promise<MemberRegistrationOutcome> {
+  ): Promise<EventRegistration> {
     return this.repository.withEventRegistrationLock(
       lifePostId,
-      async (store) => {
+      async (store, audit) => {
         const post = await store.getById(lifePostId);
         requireMemberVisibleEvent(post, lifePostId);
         const existing = await store.getActiveRegistrationForUser(
@@ -48,7 +54,7 @@ export class LifeEventAttendanceService {
           throw registrationNotFound(lifePostId);
         }
         if (existing.status === "checked_in") {
-          return { registration: existing, changed: false };
+          return existing;
         }
         if (existing.status !== "confirmed") {
           throw checkInNotAllowed(lifePostId, existing.id);
@@ -66,7 +72,14 @@ export class LifeEventAttendanceService {
         if (!registration) {
           throw registrationNotFound(lifePostId);
         }
-        return { registration, changed: true };
+        await audit.record(
+          memberRegistrationAudit(
+            "life_post.registration.member_check_in",
+            userId,
+            registration
+          )
+        );
+        return registration;
       }
     );
   }
@@ -118,7 +131,7 @@ export class LifeEventAttendanceService {
     }
     const result = await this.repository.withEventRegistrationLock(
       discoveredCode.lifePostId,
-      async (store) => {
+      async (store, audit) => {
         const checkInCode = await store.getCheckInCodeByValue(normalizedCode);
         if (!checkInCode) {
           throw eventCheckInCodeInvalid();
@@ -144,8 +157,7 @@ export class LifeEventAttendanceService {
         if (existing.status === "checked_in") {
           return {
             lifePostId: checkInCode.lifePostId,
-            registration: existing,
-            changed: false
+            registration: existing
           };
         }
         if (existing.status !== "confirmed") {
@@ -164,10 +176,16 @@ export class LifeEventAttendanceService {
         if (!registration) {
           throw registrationNotFound(checkInCode.lifePostId);
         }
+        await audit.record(
+          memberRegistrationAudit(
+            "life_post.registration.qr_check_in",
+            userId,
+            registration
+          )
+        );
         return {
           lifePostId: checkInCode.lifePostId,
-          registration,
-          changed: true
+          registration
         };
       }
     );
@@ -178,11 +196,7 @@ export class LifeEventAttendanceService {
     if (!post) {
       throw eventNotFound(result.lifePostId);
     }
-    return {
-      post,
-      registration: result.registration,
-      changed: result.changed
-    };
+    return { post, registration: result.registration };
   }
 }
 

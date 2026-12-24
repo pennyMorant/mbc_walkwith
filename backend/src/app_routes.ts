@@ -66,7 +66,7 @@ type AppRouteDependencies = {
   contentLocalizationAuditService: Parameters<typeof registerContentLocalizationRoutes>[5];
   contentLocalizationAiRateLimiter: Parameters<typeof registerContentLocalizationRoutes>[6];
   aiService: Parameters<typeof registerAiRoutes>[1];
-  auditService: Parameters<typeof registerLifeRoutes>[3];
+  auditService: Parameters<typeof registerBibleVerseNoteRoutes>[3];
   bibleKnowledgeService: Parameters<typeof registerBibleKnowledgeRoutes>[1];
   bibleVerseNoteService: Parameters<typeof registerBibleVerseNoteRoutes>[1];
   careService: Parameters<typeof registerCareRoutes>[1];
@@ -138,7 +138,6 @@ export async function registerAppRoutes(
     app,
     dependencies.lifePostService,
     dependencies.memberAuthService,
-    dependencies.auditService,
     dependencies.contentLocalizationService
   );
   await registerBibleKnowledgeRoutes(app, dependencies.bibleKnowledgeService);

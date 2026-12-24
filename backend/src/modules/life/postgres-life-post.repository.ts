@@ -36,7 +36,7 @@ import type {
   EventRegistrationAdminUpdateInput,
   EventRegistrationAttendanceInput,
   EventRegistrationCreateInput,
-  EventRegistrationStore
+  EventRegistrationLockOperation
 } from "./event_registration.repository.js";
 import type { LifePostRepository } from "./life-post.repository.js";
 import type {
@@ -337,7 +337,7 @@ export class PostgresLifePostRepository implements LifePostRepository {
 
   async withEventRegistrationLock<T>(
     lifePostId: string,
-    operation: (store: EventRegistrationStore) => Promise<T>
+    operation: EventRegistrationLockOperation<T>
   ): Promise<T> {
     return this.eventRegistrations.withEventRegistrationLock(
       lifePostId,
