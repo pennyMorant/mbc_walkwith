@@ -672,9 +672,11 @@ Writable fields are limited to self-editable profile data:
 
 The endpoint never accepts roles, status, finance permissions, group ownership,
 or admin-only notes. Successful updates are audited. Each update answers with
-the whole member and moves its `updatedAt` forward under the row lock, so of
-two concurrent updates the answer with the later `updatedAt` holds both; the
-App orders the answers by it, not by the order it sent them.
+the whole member and moves its `updatedAt` forward under the row lock, by at
+least a millisecond (the precision the API serialises), so two updates never
+answer with the same time and of two concurrent updates the answer with the
+later `updatedAt` holds both; the App orders the answers by it, not by the
+order it sent them.
 
 ### 4.7 Logout
 
