@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_scoped_value.dart';
-import '../data/course_repository.dart';
+import '../../courses/data/course_repository.dart';
 import '../data/group_repository.dart';
 import '../data/serving_repository.dart';
 import '../domain/member_participation.dart';

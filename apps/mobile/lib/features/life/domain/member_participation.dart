@@ -1,4 +1,4 @@
-import 'course_learning.dart';
+import '../../courses/domain/course_learning.dart';
 import 'ministry_group.dart';
 import 'serving_assignment.dart';
 

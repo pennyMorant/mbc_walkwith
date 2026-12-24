@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
-import 'package:mbc_walkwith/features/life/data/course_repository.dart';
+import 'package:mbc_walkwith/features/courses/data/course_repository.dart';
 import 'package:mbc_walkwith/features/life/data/group_repository.dart';
 import 'package:mbc_walkwith/features/life/data/serving_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/ministry_group.dart';

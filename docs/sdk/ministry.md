@@ -51,7 +51,7 @@ This document covers event attendance, group ministry, course learning, and serv
   page both go through `GroupActions`
   (`apps/mobile/lib/features/life/application/group_actions.dart`), which
   refreshes catalog, detail, and Mine providers together.
-- Course SDK lives under `apps/mobile/lib/features/life/data/course_repository.dart`
+- Course SDK lives under `apps/mobile/lib/features/courses/data/course_repository.dart`
   and maps course DTOs into App domain objects with enrollment progress.
 - Course lesson DTOs use ascending `position` for canonical lesson order;
   clients must not reinterpret it as descending display priority.
@@ -155,7 +155,7 @@ This document covers event attendance, group ministry, course learning, and serv
 - Course projections reject progress on non-learning enrollment states; when an
   enrollment leaves `enrolled` / `completed`, backend progress is reset to zero.
 - After enrollment, `CourseActions`
-  (`apps/mobile/lib/features/life/application/course_actions.dart`) refreshes
+  (`apps/mobile/lib/features/courses/application/course_actions.dart`) refreshes
   catalog, detail, and Mine course providers;
   Admin mutations refetch the selected canonical course and child collections.
 - Admin course mutation results are scoped by selected course and command type;

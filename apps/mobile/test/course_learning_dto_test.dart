@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/life/data/dto/course_learning_dto.dart';
-import 'package:mbc_walkwith/features/life/domain/course_learning.dart';
+import 'package:mbc_walkwith/features/courses/data/dto/course_learning_dto.dart';
+import 'package:mbc_walkwith/features/courses/domain/course_learning.dart';
 
 import 'wire_enum_checks.dart';
 

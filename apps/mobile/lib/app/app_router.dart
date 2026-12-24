@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/identity/member_session_repository.dart';
+import '../features/courses/presentation/course_detail_page.dart';
 import '../features/giving/domain/giving_checkout_return.dart';
 import '../features/giving/presentation/annual_statements_page.dart';
 import '../features/giving/presentation/giving_history_page.dart';
-import '../features/life/presentation/course_detail_page.dart';
 import '../features/life/presentation/event_check_in_scan_page.dart';
 import '../features/life/presentation/group_detail_page.dart';
 import '../features/life/presentation/life_courses_page.dart';

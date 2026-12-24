@@ -571,7 +571,7 @@ export const apiRouteContractRegistry = [
       "backend/src/modules/admin/courses/admin-courses.routes.ts"
     ],
     clientFiles: [
-      "apps/mobile/lib/features/life/data/course_repository.dart",
+      "apps/mobile/lib/features/courses/data/course_repository.dart",
       "apps/admin_web/src/core/api/courses.ts"
     ],
     routes: [
