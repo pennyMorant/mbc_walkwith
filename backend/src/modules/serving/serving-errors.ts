@@ -70,6 +70,11 @@ export function servingMemberNotFound(userId: string) {
   });
 }
 
+/**
+ * A member responding to or checking in for an assignment that is not theirs.
+ * The App shows only the member's own schedule, so the assignment was given
+ * to someone else since it loaded: the member reloads the schedule.
+ */
 export function servingPermissionDenied(assignmentId: string) {
   return appError({
     code: "serving_permission_denied",
@@ -80,7 +85,7 @@ export function servingPermissionDenied(assignmentId: string) {
     recoverable: true,
     retryable: false,
     evidence: { assignmentId },
-    nextAction: "request_permission"
+    nextAction: "refresh"
   });
 }
 

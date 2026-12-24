@@ -358,7 +358,7 @@ final _reassigned = _servingRefusal(
   'serving_permission_denied',
   'permission_denied',
   'You cannot update this serving assignment.',
-  'request_permission',
+  'refresh',
 );
 final _cannotCheckIn = _servingRefusal(
   409,

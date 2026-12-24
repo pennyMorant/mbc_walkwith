@@ -14,14 +14,10 @@ final servingActionsProvider = Provider<ServingActions>(
 /// (`serving_assignment_not_found`), given to someone else
 /// (`serving_permission_denied`), cancelled or covered
 /// (`serving_assignment_conflict`), or no longer open to check-in
-/// (`serving_check_in_invalid`). The codes that ask for it say
-/// `nextAction: refresh`; any not-found or permission refusal is the same
-/// outcome (`docs/sdk/ministry.md`).
+/// (`serving_check_in_invalid`). The backend decides which refusals those
+/// are and says `nextAction: refresh` for each (`docs/sdk/ministry.md`).
 bool servingAssignmentChanged(Object error) {
-  return error is ApiError &&
-      (error.nextAction == 'refresh' ||
-          error.isNotFound ||
-          error.isPermissionDenied);
+  return error is ApiError && error.nextAction == 'refresh';
 }
 
 /// Member responses to serving assignments and availability.

@@ -130,7 +130,7 @@ v2 后端还负责可用性规则、换班状态机、替补覆盖、到岗确�
 - `serving_member_not_found`
 - `serving_assignment_conflict`
 - `serving_role_in_use`
-- `serving_permission_denied`
+- `serving_permission_denied`：会友回应或签到的排班已改派给别人，`nextAction: refresh`。
 - `serving_notification_failed`
 - `serving_swap_not_available`
 - `serving_check_in_invalid`
