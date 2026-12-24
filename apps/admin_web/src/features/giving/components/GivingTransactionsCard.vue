@@ -6,6 +6,7 @@ import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminFilterText from "@/core/ui/AdminFilterText.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
@@ -98,14 +99,9 @@ function reference(transaction: GivingTransaction) {
         :items="fundItems"
         :no-data-text="t('filters.noMatches')"
       />
-      <v-text-field
+      <AdminFilterText
         v-model="filters.category"
-        class="admin-filter-control"
-        :placeholder="t('givingPage.transactions.category')"
-        :aria-label="t('givingPage.transactions.category')"
-        density="compact"
-        variant="outlined"
-        hide-details
+        :label="t('givingPage.transactions.category')"
       />
     </AdminFilterBar>
     <v-divider />

@@ -10,6 +10,7 @@ import type { AppLocale } from "./i18n";
 export const filterMessages: Record<AppLocale, Record<string, string>> = {
   en: {
     "filters.prefix": "{label}:",
+    "filters.any": "Any",
     "filters.allMembers": "All members",
     "filters.personSearch": "Type a name or email",
     "filters.currentNewcomer": "Current newcomer",
@@ -25,6 +26,7 @@ export const filterMessages: Record<AppLocale, Record<string, string>> = {
   },
   es: {
     "filters.prefix": "{label}:",
+    "filters.any": "Cualquiera",
     "filters.allMembers": "Todos los miembros",
     "filters.personSearch": "Escribe un nombre o correo",
     "filters.currentNewcomer": "Visitante actual",
@@ -40,6 +42,7 @@ export const filterMessages: Record<AppLocale, Record<string, string>> = {
   },
   "zh-Hans": {
     "filters.prefix": "{label}：",
+    "filters.any": "不限",
     "filters.allMembers": "全部会友",
     "filters.personSearch": "输入姓名或邮箱",
     "filters.currentNewcomer": "当前新朋友",
@@ -55,6 +58,7 @@ export const filterMessages: Record<AppLocale, Record<string, string>> = {
   },
   "zh-Hant": {
     "filters.prefix": "{label}：",
+    "filters.any": "不限",
     "filters.allMembers": "全部會友",
     "filters.personSearch": "輸入姓名或電子郵件",
     "filters.currentNewcomer": "目前新朋友",

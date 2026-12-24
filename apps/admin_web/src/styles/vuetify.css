@@ -197,6 +197,33 @@
   transform: scale(0.98);
 }
 
+/* A disabled button is plainly off: a filled one turns to a grey well with
+   text-3 (not a faded green, which reads as a pale but live action), and an
+   outlined or text one keeps text-3 on a hairline instead of fading out. */
+:is(.v-application, .v-overlay-container) .v-btn--disabled.v-btn--variant-flat,
+:is(.v-application, .v-overlay-container) .v-btn--disabled.v-btn--variant-elevated,
+:is(.v-application, .v-overlay-container) .v-btn--disabled.v-btn--variant-tonal {
+  background: var(--mbc-surface-subtle) !important;
+  color: var(--mbc-text-3) !important;
+  box-shadow: inset 0 0 0 1px var(--mbc-line) !important;
+  opacity: 1;
+}
+
+:is(.v-application, .v-overlay-container) .v-btn--disabled.v-btn--variant-outlined,
+:is(.v-application, .v-overlay-container) .v-btn--disabled.v-btn--variant-text,
+:is(.v-application, .v-overlay-container) .v-btn--disabled.v-btn--variant-plain {
+  color: var(--mbc-text-3) !important;
+  opacity: 1;
+}
+
+:is(.v-application, .v-overlay-container) .v-btn--disabled.v-btn--variant-outlined {
+  border-color: var(--mbc-line);
+}
+
+:is(.v-application, .v-overlay-container) .v-btn--disabled > .v-btn__overlay {
+  opacity: 0 !important;
+}
+
 /* Fields: a border that meets 3:1, an accent ring on focus. */
 :is(.v-application, .v-overlay-container) .v-field {
   border-radius: var(--mbc-radius-md);

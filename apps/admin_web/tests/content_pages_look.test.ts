@@ -89,6 +89,8 @@ describe("content pages look", () => {
     expect(library).toContain(':placeholder="t(\'sermonField.search\')"');
     expect(library).toContain('<AdminFilterBar class="pa-4"');
     expect(library).not.toContain('<v-select');
+    // Typed filters read "Speaker: Any" like the selects beside them.
+    expect(library.match(/<AdminFilterText/g)?.length).toBe(2);
 
     const cleanup = await read("sermons/components/SermonAudioCleanupCard.vue");
     expect(cleanup).toContain("<AdminFilterSelect");
@@ -113,7 +115,8 @@ describe("content pages look", () => {
 
     const notes = await read("bible-notes/components/BibleNoteFilterCard.vue");
     expect(notes.match(/<AdminFilterSelect/g)?.length).toBe(2);
-    expect(notes).toContain(':placeholder="t(\'Verse ID\')"');
+    expect(notes).toContain('<AdminFilterText');
+    expect(notes).toContain(':label="t(\'Verse ID\')"');
 
     // Upload is the media page's one primary action, in the page header.
     const media = await read("media/pages/MediaPage.vue");

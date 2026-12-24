@@ -280,6 +280,7 @@ describe("filter bar copy", () => {
     expect(english).toEqual([
       "filters.allGroups",
       "filters.allMembers",
+      "filters.any",
       "filters.clear",
       "filters.currentMember",
       "filters.currentNewcomer",

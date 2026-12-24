@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "@/core/i18n/i18n";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminFilterText from "@/core/ui/AdminFilterText.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
@@ -27,14 +28,9 @@ const { t } = useI18n();
         hide-details
       />
     </template>
-    <v-text-field
+    <AdminFilterText
       v-model="filters.verseId"
-      class="admin-filter-control"
-      :placeholder="t('Verse ID')"
-      :aria-label="t('Verse ID')"
-      density="compact"
-      variant="outlined"
-      hide-details
+      :label="t('Verse ID')"
     />
     <AdminFilterSelect
       v-model="filters.status"

@@ -140,7 +140,7 @@ function openProgress(assignment: DiscipleshipAssignment) {
       />
       <AdminMemberPicker
         v-model="assignmentFilters.userId"
-        class="admin-filter-control"
+        filter
         :enabled="canPickMember"
         :label="t('discipleship.memberFilter')"
         :all-title="t('filters.allMembers')"

@@ -4,6 +4,7 @@ import { computed } from "vue";
 import { useI18n } from "@/core/i18n/i18n";
 import type { AdminNameOption } from "@/core/query/use_admin_name_options";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminFilterText from "@/core/ui/AdminFilterText.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminMemberPicker from "@/core/ui/AdminMemberPicker.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
@@ -45,18 +46,13 @@ const recordTypeItems = computed(() => auditRecordTypeItems(t));
       :label="t('audit.filter.recordType')"
       :no-data-text="t('filters.noMatches')"
     />
-    <v-text-field
+    <AdminFilterText
       v-model="filters.resourceId"
-      class="admin-filter-control"
-      :placeholder="t('audit.filter.recordId')"
-      :aria-label="t('audit.filter.recordId')"
-      density="compact"
-      variant="outlined"
-      hide-details
+      :label="t('audit.filter.recordId')"
     />
     <AdminMemberPicker
       v-model="filters.actorUserId"
-      class="admin-filter-control"
+      filter
       :enabled="canPickActor"
       :label="t('audit.filter.actor')"
       :all-title="t('audit.filter.everyone')"

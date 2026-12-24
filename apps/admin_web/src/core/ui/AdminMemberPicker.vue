@@ -9,6 +9,8 @@ import {
   type PersonPickerSource
 } from "@/core/query/use_admin_name_options";
 
+import AdminFilterSelect from "./AdminFilterSelect.vue";
+
 /**
  * Picks a member (or, with `source="newcomers"`, a newcomer) by name or
  * email and holds the person's id, as the group picker holds a group's id.
@@ -31,6 +33,8 @@ const props = withDefaults(
     density?: "compact" | "comfortable" | "default";
     disabled?: boolean;
     hideDetails?: boolean;
+    /** In a filter bar: reads "Done by: Everyone" like the selects beside it. */
+    filter?: boolean;
   }>(),
   {
     source: "members",
@@ -38,7 +42,8 @@ const props = withDefaults(
     explainWhenHidden: false,
     density: "compact",
     disabled: false,
-    hideDetails: false
+    hideDetails: false,
+    filter: false
   }
 );
 
@@ -101,14 +106,32 @@ const items = computed<AdminNameOption[]>(() => {
   return list;
 });
 
-function choose(value: string | null) {
-  model.value = value ?? "";
+function choose(value: unknown) {
+  model.value = typeof value === "string" ? value : "";
 }
+
+// The filter form's value: the chosen id, "" for everyone.
+const filterValue = computed({
+  get: () => model.value,
+  set: (value: unknown) => choose(value)
+});
 </script>
 
 <template>
+  <AdminFilterSelect
+    v-if="enabled && filter"
+    v-model="filterValue"
+    v-model:search="search"
+    picker
+    :label="label"
+    :items="items"
+    :loading="query.isFetching.value"
+    :no-data-text="t('filters.noMatches')"
+    :disabled="disabled === true"
+    no-filter
+  />
   <v-autocomplete
-    v-if="enabled"
+    v-else-if="enabled"
     v-model:search="search"
     :model-value="model"
     :label="label"

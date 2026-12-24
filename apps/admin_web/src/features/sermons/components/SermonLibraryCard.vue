@@ -6,6 +6,7 @@ import { formatAdminCalendarDate } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminFilterText from "@/core/ui/AdminFilterText.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
@@ -78,23 +79,13 @@ function sermonDate(value: string) {
           :label="t('sermonField.status')"
           :items="sermonStatusFilterItems(t)"
         />
-        <v-text-field
+        <AdminFilterText
           v-model="filters.speaker"
-          class="admin-filter-control"
-          :placeholder="t('sermonField.speaker')"
-          :aria-label="t('sermonField.speaker')"
-          density="compact"
-          variant="outlined"
-          hide-details
+          :label="t('sermonField.speaker')"
         />
-        <v-text-field
+        <AdminFilterText
           v-model="filters.series"
-          class="admin-filter-control"
-          :placeholder="t('sermonField.series')"
-          :aria-label="t('sermonField.series')"
-          density="compact"
-          variant="outlined"
-          hide-details
+          :label="t('sermonField.series')"
         />
         <!-- Topics are picked by name from the topics sermons already use. -->
         <AdminFilterSelect
