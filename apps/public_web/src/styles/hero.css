@@ -221,3 +221,25 @@
     margin-top: var(--mbc-space-xl);
   }
 }
+
+/*
+ * With no visit bar and no photo the first screen has nothing to hold at its
+ * bottom edge, so it takes the height of its content and generous space
+ * around it instead of a view of empty forest.
+ */
+.hero--compact {
+  min-height: 0;
+}
+
+.hero--compact .hero__body {
+  flex: none;
+  align-content: start;
+  padding-block: 128px 112px;
+}
+
+@media (max-width: 599px) {
+  .hero--compact .hero__body {
+    padding-block: var(--mbc-space-4xl) var(--mbc-space-3xl);
+  }
+}
+

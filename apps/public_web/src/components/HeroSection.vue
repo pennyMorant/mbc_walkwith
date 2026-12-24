@@ -33,7 +33,11 @@ const showVisit = computed(() => hasVisitDetails(props.visit));
 </script>
 
 <template>
-  <section id="top" class="hero" :class="{ 'hero--image': imageUrl }">
+  <section
+    id="top"
+    class="hero"
+    :class="{ 'hero--image': imageUrl, 'hero--compact': !imageUrl && !showVisit }"
+  >
     <img
       v-if="imageUrl"
       class="hero__image"
