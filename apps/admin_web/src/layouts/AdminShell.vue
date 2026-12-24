@@ -15,6 +15,8 @@ import { pageHeaderInView } from "@/core/ui/use_page_header_visibility";
 import AdminPasswordDialog from "@/features/auth/components/AdminPasswordDialog.vue";
 
 import AdminAccountMenu from "./AdminAccountMenu.vue";
+import AdminBrand from "./AdminBrand.vue";
+import AdminLocation from "./AdminLocation.vue";
 import AdminNavigation from "./AdminNavigation.vue";
 
 const router = useRouter();
@@ -70,9 +72,12 @@ const activeItem = computed(() => {
   );
 });
 
-const activeGroup = computed(
-  () => visibleGroups.value.find((group) => activeItem.value && group.items.includes(activeItem.value)) ?? null
-);
+const activeGroupTitle = computed(() => {
+  const group = visibleGroups.value.find(
+    (candidate) => activeItem.value && candidate.items.includes(activeItem.value)
+  );
+  return group?.titleKey ? t(group.titleKey) : null;
+});
 
 const currentTitle = computed(() =>
   activeItem.value ? t(activeItem.value.titleKey) : t("app.console")
@@ -133,15 +138,7 @@ async function handlePasswordChanged() {
       :rail-width="density.navRailWidth"
       :width="mobile ? 300 : density.navWidth"
     >
-      <div class="admin-brand" :class="{ 'admin-brand--rail': rail && !mobile }">
-        <div class="admin-brand__mark" aria-hidden="true">
-          <v-icon icon="mdi-church" size="18" />
-        </div>
-        <div v-if="mobile || !rail" class="admin-brand__copy">
-          <div class="admin-brand__name">{{ t("app.brand") }}</div>
-          <div class="admin-brand__console">{{ t("app.console") }}</div>
-        </div>
-      </div>
+      <AdminBrand :rail="!mobile && rail" />
       <div v-if="mobile" class="px-4 pb-4">
         <AdminCommandSearch :items="visibleItems" @navigate="navigateTo" />
       </div>
@@ -178,13 +175,7 @@ async function handlePasswordChanged() {
       >
         {{ currentTitle }}
       </v-app-bar-title>
-      <nav v-else class="admin-location" :aria-label="t('shell.location')">
-        <template v-if="activeGroup?.titleKey">
-          <span class="admin-location__group">{{ t(activeGroup.titleKey) }}</span>
-          <v-icon icon="mdi-chevron-right" size="16" class="admin-location__separator" />
-        </template>
-        <span class="admin-location__page" aria-current="page">{{ currentTitle }}</span>
-      </nav>
+      <AdminLocation v-else :group="activeGroupTitle" :page="currentTitle" />
       <template #append>
         <div class="admin-app-bar__end">
           <AdminCommandPalette v-if="!mobile" :items="visibleItems" @navigate="navigateTo" />
@@ -215,77 +206,11 @@ async function handlePasswordChanged() {
   scrollbar-color: var(--mbc-line) transparent;
 }
 
-.admin-brand {
-  display: flex;
-  height: var(--mbc-toolbar-height);
-  align-items: center;
-  gap: 10px;
-  padding: 0 var(--mbc-space-lg);
-}
-
-.admin-brand--rail {
-  justify-content: center;
-  padding: 0;
-}
-
-.admin-brand__mark {
-  display: flex;
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--mbc-radius-md);
-  background: var(--mbc-accent);
-  color: var(--mbc-on-accent);
-}
-
-.admin-brand__copy {
-  min-width: 0;
-  line-height: 18px;
-}
-
-.admin-brand__name {
-  overflow: hidden;
-  font-size: var(--mbc-size-table);
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.admin-brand__console {
-  color: var(--mbc-text-2);
-  font-size: var(--mbc-size-caption);
-}
-
 .admin-app-bar__end {
   display: flex;
   align-items: center;
   gap: var(--mbc-space-sm);
   padding-inline-end: var(--mbc-space-md);
-}
-
-.admin-location {
-  display: flex;
-  min-width: 0;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: var(--mbc-space-xs);
-  margin-inline-start: var(--mbc-space-xs);
-  font-size: var(--mbc-size-table);
-}
-
-.admin-location__group,
-.admin-location__separator {
-  color: var(--mbc-text-3);
-}
-
-.admin-location__page {
-  overflow: hidden;
-  color: var(--mbc-text);
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* At opacity 0 alone some paths still paint a faint title behind the page's

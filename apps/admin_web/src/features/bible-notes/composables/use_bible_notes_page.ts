@@ -137,7 +137,7 @@ export function useBibleNotesPage() {
 
   return {
     filterState: query.filterState,
-      canModerate,
+    canModerate,
     commandErrorMessage,
     drawer,
     filters: query.filters,
