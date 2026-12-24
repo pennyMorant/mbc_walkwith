@@ -16,8 +16,7 @@ defineEmits<{ refresh: [] }>();
 
 <template>
   <v-btn
-    color="primary"
-    variant="tonal"
+    variant="outlined"
     prepend-icon="mdi-refresh"
     :loading="loading ?? false"
     :disabled="disabled ?? false"

@@ -119,6 +119,12 @@
   border-color: color-mix(in srgb, currentColor 30%, var(--mbc-line));
 }
 
+/* A secondary action without a colour is neutral: text on a hairline. */
+.v-application .v-btn--variant-outlined:not([class*="text-"]):not([class*="bg-"]) {
+  border-color: color-mix(in srgb, var(--mbc-line-strong) 45%, var(--mbc-line));
+  color: var(--mbc-text);
+}
+
 .v-application .v-btn--variant-flat.bg-primary:hover,
 .v-application .v-btn--variant-elevated.bg-primary:hover {
   background: var(--mbc-accent-hover) !important;

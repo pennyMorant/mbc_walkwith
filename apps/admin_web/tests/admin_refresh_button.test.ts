@@ -27,8 +27,8 @@ const consumers = await Promise.all(
 
 describe("admin refresh button", () => {
   test("owns the standard page refresh presentation", () => {
-    expect(component).toContain('color="primary"');
-    expect(component).toContain('variant="tonal"');
+    expect(component).not.toContain("color=");
+    expect(component).toContain('variant="outlined"');
     expect(component).toContain('prepend-icon="mdi-refresh"');
     expect(component).toContain(":loading=\"loading ?? false\"");
     expect(component).toContain(":disabled=\"disabled ?? false\"");

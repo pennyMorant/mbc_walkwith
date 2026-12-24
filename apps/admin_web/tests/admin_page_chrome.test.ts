@@ -66,7 +66,8 @@ describe("admin page chrome", () => {
 
   test("a page header has at most one filled action and a secondary refresh", async () => {
     const refresh = await read("core/ui/AdminRefreshButton.vue");
-    expect(refresh).toContain('variant="tonal"');
+    expect(refresh).toContain('variant="outlined"');
+    expect(refresh).not.toContain('color="primary"');
 
     for (const { path, source } of await sourcesMatching("features/**/pages/*.vue")) {
       const header = headerActions(source);
