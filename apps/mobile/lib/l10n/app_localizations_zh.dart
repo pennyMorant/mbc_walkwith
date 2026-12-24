@@ -1069,6 +1069,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sermonPausedLabel => '已暂停';
 
   @override
+  String sermonListenedMinutes(int minutes) {
+    return '已听 $minutes 分钟';
+  }
+
+  @override
   String get sermonPlayAction => '播放';
 
   @override
@@ -3399,6 +3404,11 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get sermonPausedLabel => '已暂停';
 
   @override
+  String sermonListenedMinutes(int minutes) {
+    return '已听 $minutes 分钟';
+  }
+
+  @override
   String get sermonPlayAction => '播放';
 
   @override
@@ -5727,6 +5737,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sermonPausedLabel => '已暫停';
+
+  @override
+  String sermonListenedMinutes(int minutes) {
+    return '已聽 $minutes 分鐘';
+  }
 
   @override
   String get sermonPlayAction => '播放';

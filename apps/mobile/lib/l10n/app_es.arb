@@ -520,6 +520,14 @@
   "sermonFocusLatestLabel": "Sermón más reciente",
   "sermonPlayingLabel": "Reproduciendo",
   "sermonPausedLabel": "En pausa",
+  "sermonListenedMinutes": "Escuchado: {minutes} min",
+  "@sermonListenedMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "sermonPlayAction": "Reproducir",
   "sermonPauseAction": "Pausar",
   "sermonResumeAction": "Reanudar",

@@ -520,6 +520,14 @@
   "sermonFocusLatestLabel": "最新讲道",
   "sermonPlayingLabel": "正在播放",
   "sermonPausedLabel": "已暂停",
+  "sermonListenedMinutes": "已听 {minutes} 分钟",
+  "@sermonListenedMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "sermonPlayAction": "播放",
   "sermonPauseAction": "暂停",
   "sermonResumeAction": "继续播放",

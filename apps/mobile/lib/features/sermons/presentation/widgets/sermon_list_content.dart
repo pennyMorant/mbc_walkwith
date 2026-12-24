@@ -43,10 +43,6 @@ class SermonListContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selectedSermonId = player.isPlaying
-        ? (player.sermon?.id ?? recentPlayedSermonId)
-        : recentPlayedSermonId;
-
     return AppRefreshIndicator(
       showsContent: true,
       adaptive: true,
@@ -72,7 +68,7 @@ class SermonListContent extends StatelessWidget {
           else ...[
             SermonCardSliverList(
               sermons: sermons,
-              selectedSermonId: selectedSermonId,
+              player: player,
               onSermonSelected: onSermonSelected,
             ),
             if (onSeeEarlier != null)
@@ -87,17 +83,18 @@ class SermonListContent extends StatelessWidget {
   }
 }
 
-/// One [SermonCard] per sermon with its saved position and offline badge.
+/// One [SermonCard] per sermon with its player status, saved position and
+/// offline badge.
 class SermonCardSliverList extends ConsumerWidget {
   const SermonCardSliverList({
     super.key,
     required this.sermons,
-    required this.selectedSermonId,
+    required this.player,
     required this.onSermonSelected,
   });
 
   final List<Sermon> sermons;
-  final String? selectedSermonId;
+  final SermonPlayerSnapshot player;
   final ValueChanged<Sermon> onSermonSelected;
 
   @override
@@ -111,7 +108,7 @@ class SermonCardSliverList extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: SermonCard(
             sermon: sermons[index],
-            selected: sermons[index].id == selectedSermonId,
+            status: player.statusOf(sermons[index]),
             borderRadius: Md3ExpressiveTokens.segmentedRadius(
               index,
               sermons.length,

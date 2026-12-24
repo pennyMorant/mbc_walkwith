@@ -5,6 +5,7 @@ import 'package:mbc_walkwith/core/identity/local_account_key.dart';
 import 'package:mbc_walkwith/features/sermons/application/sermon_offline_audio_providers.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_progress_models.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_progress_repository.dart';
+import 'package:mbc_walkwith/features/sermons/domain/sermon_focus.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon_offline_audio.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/widgets/sermon_list_content.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
@@ -41,7 +42,7 @@ void main() {
               slivers: [
                 SermonCardSliverList(
                   sermons: const [playerTestSermon],
-                  selectedSermonId: null,
+                  player: SermonPlayerSnapshot.idle,
                   onSermonSelected: (_) {},
                 ),
               ],
@@ -51,7 +52,7 @@ void main() {
       ),
     );
     await _settle(tester);
-    expect(find.textContaining(' / 30:00'), findsNothing);
+    expect(find.textContaining('Listened'), findsNothing);
 
     // The player saves a position while the list is not on screen.
     await tester.runAsync(
@@ -62,7 +63,7 @@ void main() {
       ),
     );
     await _settle(tester);
-    expect(find.text('6:00 / 30:00'), findsOneWidget);
+    expect(find.text('Listened 6 min'), findsOneWidget);
 
     // Newer progress from the server, which the player writes locally.
     await tester.runAsync(
@@ -77,14 +78,14 @@ void main() {
       ),
     );
     await _settle(tester);
-    expect(find.text('12:00 / 30:00'), findsOneWidget);
+    expect(find.text('Listened 12 min'), findsOneWidget);
 
     // Finishing the sermon clears it.
     await tester.runAsync(
       () => repository.clearPosition(playerTestSermon.id, forAccount: 'guest'),
     );
     await _settle(tester);
-    expect(find.textContaining(' / 30:00'), findsNothing);
+    expect(find.textContaining('Listened'), findsNothing);
   });
 }
 

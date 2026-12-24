@@ -2116,6 +2116,12 @@ abstract class AppLocalizations {
   /// **'已暂停'**
   String get sermonPausedLabel;
 
+  /// No description provided for @sermonListenedMinutes.
+  ///
+  /// In zh, this message translates to:
+  /// **'已听 {minutes} 分钟'**
+  String sermonListenedMinutes(int minutes);
+
   /// No description provided for @sermonPlayAction.
   ///
   /// In zh, this message translates to:

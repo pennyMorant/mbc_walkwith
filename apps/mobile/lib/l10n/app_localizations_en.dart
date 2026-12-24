@@ -1171,6 +1171,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sermonPausedLabel => 'Paused';
 
   @override
+  String sermonListenedMinutes(int minutes) {
+    return 'Listened $minutes min';
+  }
+
+  @override
   String get sermonPlayAction => 'Play';
 
   @override

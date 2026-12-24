@@ -520,6 +520,14 @@
   "sermonFocusLatestLabel": "Latest sermon",
   "sermonPlayingLabel": "Playing",
   "sermonPausedLabel": "Paused",
+  "sermonListenedMinutes": "Listened {minutes} min",
+  "@sermonListenedMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "sermonPlayAction": "Play",
   "sermonPauseAction": "Pause",
   "sermonResumeAction": "Resume",
