@@ -48,7 +48,8 @@
   repository 用绑定到该事务的审计写入器写入：Postgres 用
   `new PostgresAuditRepository(tx)`，in-memory repository 用
   `backend/src/modules/audit/deferred_audit_writer.ts` 的 `withDeferredAudit`（改动成功
-  后才写审计，写入失败时撤销改动）。路由不审计改动。
+  后才写审计，用 `recordAll` 一次写入它的全部审计行，要么全部写入要么一行不写；写入失败
+  时撤销改动）。路由不审计改动。
 - 审计写入失败时改动一起回滚，请求返回可重试的 500；重试做出改动并只审计一次，不会
   因为“改动已经在了”而漏掉真实动作，也不会把改动做两次。
 - 读取、列表和导出的审计（如名单查看、CSV 导出）由路由在返回答复前写入；审计写入失败
