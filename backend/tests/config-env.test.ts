@@ -191,6 +191,14 @@ describe("loadConfig", () => {
     });
   });
 
+  it("runs the notification retry scheduler unless it is turned off", () => {
+    delete process.env.NOTIFICATION_RETRY_SCHEDULER_ENABLED;
+    expect(loadConfig().notificationRetrySchedulerEnabled).toBe(true);
+
+    process.env.NOTIFICATION_RETRY_SCHEDULER_ENABLED = "false";
+    expect(loadConfig().notificationRetrySchedulerEnabled).toBe(false);
+  });
+
   it("parses notification retry scheduler configuration", () => {
     process.env.NOTIFICATION_RETRY_SCHEDULER_ENABLED = "true";
     process.env.NOTIFICATION_RETRY_SCHEDULER_INTERVAL_MS = "45000";

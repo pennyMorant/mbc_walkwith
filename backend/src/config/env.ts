@@ -165,9 +165,11 @@ export function loadConfig(): AppConfig {
       120
     ),
     fcmHttpTimeoutMs: numberFromEnv("FCM_HTTP_TIMEOUT_MS", 10000),
+    // On by default: it sends the publish notifications whose send after
+    // the commit failed or never ran (the notification outbox).
     notificationRetrySchedulerEnabled: boolFromEnv(
       "NOTIFICATION_RETRY_SCHEDULER_ENABLED",
-      false
+      true
     ),
     notificationRetrySchedulerIntervalMs: numberFromEnv(
       "NOTIFICATION_RETRY_SCHEDULER_INTERVAL_MS",
