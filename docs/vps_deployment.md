@@ -187,6 +187,11 @@ mbcwalkwith logs backup-verify
 mbcwalkwith logs backup-restore
 ```
 
+The API and Nginx log each request's method and path, never its query string
+or referer: a query can carry a search term, an email address or a filter
+(`infra/docker/nginx.conf` `log_format paths_only`,
+`backend/src/shared/http/request_logging.ts`).
+
 Configure an independent private R2 repository, initialize encryption, and
 enable backup timers:
 
