@@ -11,7 +11,7 @@ import {
   updateJobStatus
 } from "@/core/api/jobs";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
-import { formatAdminDateTime } from "@/core/i18n/date_time";
+import { formatAdminDateTime, formatAdminShortDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
 import { useSermonNameOptions } from "@/core/query/use_admin_name_options";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
@@ -175,19 +175,9 @@ export function useJobsPageController() {
     drawer.value = true;
   }
 
-  function statusColor(status: JobStatus) {
-    return {
-      queued: "info",
-      running: "warning",
-      succeeded: "success",
-      failed: "error",
-      canceled: "secondary"
-    }[status];
-  }
-
   function jobAgeLabel(job: Job) {
-    const startedAt = formatJobDateTime(job.startedAt);
-    const finishedAt = formatJobDateTime(job.finishedAt || job.updatedAt);
+    const startedAt = formatJobShortDateTime(job.startedAt);
+    const finishedAt = formatJobShortDateTime(job.finishedAt || job.updatedAt);
     if (job.status === "running") {
       return `${t("jobs.started")} ${startedAt}`;
     }
@@ -195,14 +185,6 @@ export function useJobsPageController() {
       return `${t("jobs.batchResult.failed")} ${finishedAt}`;
     }
     return `${t("jobs.finished")} ${finishedAt}`;
-  }
-
-  function pipelineStatusColor(status: "ready" | "warning" | "blocked") {
-    return {
-      ready: "success",
-      warning: "warning",
-      blocked: "error"
-    }[status];
   }
 
   function cancelSelectedJob() {
@@ -235,7 +217,11 @@ export function useJobsPageController() {
   }
 
   function formatJobDateTime(value: string | null) {
-    return value ? formatAdminDateTime(value, locale.value) : "-";
+    return value ? formatAdminDateTime(value, locale.value) : "—";
+  }
+
+  function formatJobShortDateTime(value: string | null) {
+    return value ? formatAdminShortDateTime(value, locale.value) : "—";
   }
 
   return {
@@ -270,11 +256,9 @@ export function useJobsPageController() {
     loadMore,
     markSelectedJobSucceeded,
     openJob,
-    pipelineStatusColor,
     refreshAll,
     refreshJobs,
     refreshPipelineStatus,
-    refreshStats,
-    statusColor
+    refreshStats
   };
 }

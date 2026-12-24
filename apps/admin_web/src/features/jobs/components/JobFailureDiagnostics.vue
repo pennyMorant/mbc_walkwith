@@ -8,7 +8,9 @@ import { computed } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
 
-import { jobLifecycleLabel } from "../job_presenters";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
+
+import { jobLifecycleLabel, jobLifecycleTone } from "../job_presenters";
 
 const props = withDefaults(defineProps<{
   job: Job;
@@ -44,16 +46,6 @@ const shouldShow = computed(
     Boolean(props.job.errorMessage || lifecycle.value || error.value)
 );
 
-const statusColor = computed(() => {
-  if (lifecycle.value?.state === "failed_recoverable") {
-    return "warning";
-  }
-  if (lifecycle.value?.state === "failed_terminal") {
-    return "error";
-  }
-  return "default";
-});
-
 const retryableLabel = computed(() =>
   labelFromBoolean(error.value?.retryable ?? lifecycle.value?.retryable)
 );
@@ -86,68 +78,59 @@ function formatJson(value: unknown) {
 </script>
 
 <template>
-  <v-alert
-    v-if="shouldShow"
-    type="error"
-    variant="tonal"
-    :class="props.compact ? 'mt-3' : 'mt-5'"
-    :density="props.compact ? 'compact' : 'default'"
-  >
-    <div class="d-flex align-center justify-space-between ga-3">
-      <div>
-        <div class="text-subtitle-2 font-weight-bold">
-          {{ t("jobs.failureDiagnostics") }}
-        </div>
-        <div v-if="props.job.errorMessage" class="text-body-2 mt-1">
-          {{ props.job.errorMessage }}
-        </div>
+  <!-- A failed job's diagnosis: what went wrong, the facts on an inset
+       group, what to do next, then the raw evidence folded away. -->
+  <section v-if="shouldShow" :class="['job-failure', props.compact ? 'mt-4' : 'mt-8']">
+    <div class="job-failure__head">
+      <h3 class="job-failure__title">{{ t("jobs.failureDiagnostics") }}</h3>
+      <AdminStatusBadge
+        v-if="lifecycle"
+        :label="jobLifecycleLabel(t, lifecycle.state)"
+        :tone="jobLifecycleTone(lifecycle.state)"
+      />
+    </div>
+    <p v-if="props.job.errorMessage" class="job-failure__message">
+      {{ props.job.errorMessage }}
+    </p>
+
+    <dl class="job-failure__facts">
+      <div v-if="error">
+        <dt>{{ t("Code") }}</dt>
+        <dd>{{ error.code }}</dd>
       </div>
-      <v-chip v-if="lifecycle" :color="statusColor" size="small">
-        {{ jobLifecycleLabel(t, lifecycle.state) }}
-      </v-chip>
-    </div>
-
-    <v-row v-if="error || lifecycle || phase" class="mt-3" dense>
-      <v-col v-if="error" cols="12" sm="6">
-        <div class="diagnostic-label">{{ t("Code") }}</div>
-        <div class="diagnostic-value">{{ error.code }}</div>
-      </v-col>
-      <v-col v-if="error" cols="12" sm="6">
-        <div class="diagnostic-label">{{ t("Category") }}</div>
-        <div class="diagnostic-value">{{ error.category }}</div>
-      </v-col>
-      <v-col v-if="phase" cols="12" sm="6">
-        <div class="diagnostic-label">{{ t("Phase") }}</div>
-        <div class="diagnostic-value">{{ phase }}</div>
-      </v-col>
-      <v-col v-if="error?.sourceLayer" cols="12" sm="6">
-        <div class="diagnostic-label">{{ t("Owner layer") }}</div>
-        <div class="diagnostic-value">{{ error.sourceLayer }}</div>
-      </v-col>
-      <v-col cols="12" sm="6">
-        <div class="diagnostic-label">{{ t("Retryable") }}</div>
-        <div class="diagnostic-value">{{ retryableLabel }}</div>
-      </v-col>
-      <v-col cols="12" sm="6">
-        <div class="diagnostic-label">{{ t("Recoverable") }}</div>
-        <div class="diagnostic-value">{{ recoverableLabel }}</div>
-      </v-col>
-      <v-col v-if="error?.nextAction || lifecycle?.nextAction" cols="12">
-        <div class="diagnostic-label">{{ t("Next action") }}</div>
-        <div class="diagnostic-value">
-          {{ error?.nextAction || lifecycle?.nextAction }}
-        </div>
-      </v-col>
-    </v-row>
-
-    <div v-if="suggestedAction" class="mt-4">
-      <div class="diagnostic-label">{{ t("Suggested action") }}</div>
-      <div class="text-body-2">{{ suggestedAction }}</div>
-    </div>
+      <div v-if="error">
+        <dt>{{ t("Category") }}</dt>
+        <dd>{{ error.category }}</dd>
+      </div>
+      <div v-if="phase">
+        <dt>{{ t("Phase") }}</dt>
+        <dd>{{ phase }}</dd>
+      </div>
+      <div v-if="error?.sourceLayer">
+        <dt>{{ t("Owner layer") }}</dt>
+        <dd>{{ error.sourceLayer }}</dd>
+      </div>
+      <div>
+        <dt>{{ t("Retryable") }}</dt>
+        <dd>{{ retryableLabel }}</dd>
+      </div>
+      <div>
+        <dt>{{ t("Recoverable") }}</dt>
+        <dd>{{ recoverableLabel }}</dd>
+      </div>
+      <div v-if="error?.nextAction || lifecycle?.nextAction" class="job-failure__wide">
+        <dt>{{ t("Next action") }}</dt>
+        <dd>{{ error?.nextAction || lifecycle?.nextAction }}</dd>
+      </div>
+      <div v-if="suggestedAction" class="job-failure__wide">
+        <dt>{{ t("Suggested action") }}</dt>
+        <dd>{{ suggestedAction }}</dd>
+      </div>
+    </dl>
 
     <v-expansion-panels
       v-if="error && !props.compact"
-      class="mt-4"
+      class="job-failure__evidence"
       variant="accordion"
     >
       <v-expansion-panel>
@@ -155,7 +138,7 @@ function formatJson(value: unknown) {
           {{ t("jobs.diagnosticsEvidence") }}
         </v-expansion-panel-title>
         <v-expansion-panel-text>
-          <pre class="diagnostic-json">{{ formatJson(error.evidence) }}</pre>
+          <pre class="job-failure__json">{{ formatJson(error.evidence) }}</pre>
         </v-expansion-panel-text>
       </v-expansion-panel>
       <v-expansion-panel>
@@ -163,28 +146,81 @@ function formatJson(value: unknown) {
           {{ t("jobs.diagnosticsDetails") }}
         </v-expansion-panel-title>
         <v-expansion-panel-text>
-          <pre class="diagnostic-json">{{ formatJson(error.details) }}</pre>
+          <pre class="job-failure__json">{{ formatJson(error.details) }}</pre>
         </v-expansion-panel-text>
       </v-expansion-panel>
     </v-expansion-panels>
-  </v-alert>
+  </section>
 </template>
 
 <style scoped>
-.diagnostic-label {
-  color: rgba(var(--v-theme-on-surface), 0.68);
-  font-size: 12px;
+.job-failure__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mbc-space-md);
 }
 
-.diagnostic-value {
-  font-size: 13px;
-  font-weight: 600;
+.job-failure__title {
+  margin: 0;
+  font-size: var(--mbc-size-section);
+  line-height: var(--mbc-leading-section);
+  font-weight: var(--mbc-weight-section);
+}
+
+.job-failure__message {
+  margin: var(--mbc-space-xs) 0 0;
+  color: var(--mbc-danger);
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
   overflow-wrap: anywhere;
 }
 
-.diagnostic-json {
+/* The facts two to a row on an inset group. */
+.job-failure__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mbc-space-md) var(--mbc-space-lg);
+  margin: var(--mbc-space-md) 0 0;
+  padding: var(--mbc-space-lg);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
+}
+
+.job-failure__wide {
+  grid-column: 1 / -1;
+}
+
+.job-failure__facts dt {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+}
+
+.job-failure__facts dd {
+  margin: 2px 0 0;
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.job-failure__evidence {
+  margin-top: var(--mbc-space-md);
+}
+
+.job-failure__json {
   margin: 0;
   overflow: auto;
-  font-size: 12px;
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 599px) {
+  .job-failure__facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

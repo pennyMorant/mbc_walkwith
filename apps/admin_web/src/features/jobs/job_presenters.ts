@@ -1,4 +1,9 @@
-import type { Job, JobStatus, JobType } from "@mbc/api-contracts";
+import type {
+  Job,
+  JobStatus,
+  JobType,
+  SermonProductionPipelineCheck
+} from "@mbc/api-contracts";
 
 import {
   codeLabel,
@@ -6,6 +11,7 @@ import {
   codeLabelOrPhrase,
   type Translate
 } from "@/core/i18n/code_labels";
+import type { AdminStatusTone } from "@/core/ui/AdminStatusBadge.vue";
 
 export function jobTypeLabel(t: Translate, type: JobType) {
   return codeLabel(t, "jobLabel.type", type);
@@ -40,4 +46,33 @@ export function jobStatusItems(t: Translate, statuses: ReadonlyArray<JobStatus |
 
 export function jobTypeItems(t: Translate, types: readonly JobType[]) {
   return codeLabelItems(t, "jobLabel.type", types, t("common.all"));
+}
+
+/** The badge tone of a job's status. */
+export function jobStatusTone(status: JobStatus): AdminStatusTone {
+  const tones: Record<JobStatus, AdminStatusTone> = {
+    queued: "info",
+    running: "warning",
+    succeeded: "success",
+    failed: "danger",
+    canceled: "neutral"
+  };
+  return tones[status];
+}
+
+/** The badge tone of one readiness check. */
+export function jobCheckTone(status: SermonProductionPipelineCheck["status"]): AdminStatusTone {
+  const tones: Record<SermonProductionPipelineCheck["status"], AdminStatusTone> = {
+    ready: "success",
+    warning: "warning",
+    blocked: "danger"
+  };
+  return tones[status];
+}
+
+/** A failed job that can recover is a warning; one that cannot is danger. */
+export function jobLifecycleTone(state: string): AdminStatusTone {
+  if (state === "failed_recoverable") return "warning";
+  if (state === "failed_terminal") return "danger";
+  return "neutral";
 }

@@ -10,9 +10,14 @@ const { default: JobPipelineReadinessCard } = await import(
   "../src/features/jobs/components/JobPipelineReadinessCard.vue"
 );
 const { useI18n } = await import("../src/core/i18n/i18n");
-const { jobResourceLabel, jobStatusLabel, jobTypeLabel } = await import(
-  "../src/features/jobs/job_presenters"
-);
+const {
+  jobCheckTone,
+  jobLifecycleTone,
+  jobResourceLabel,
+  jobStatusLabel,
+  jobStatusTone,
+  jobTypeLabel
+} = await import("../src/features/jobs/job_presenters");
 const { notificationPreferenceLabel } = await import(
   "../src/features/notifications/notification_presenters"
 );
@@ -90,8 +95,7 @@ describe("notification and job words", () => {
           },
           pending: false,
           fetching: false,
-          errorMessage: "",
-          statusColor: () => "success"
+          errorMessage: ""
         }
       });
     for (const [locale, words] of [
@@ -106,5 +110,32 @@ describe("notification and job words", () => {
       expect(html).not.toContain("dashboard.lastUpdated");
     }
     useI18n().setLocale("en");
+  });
+
+  test("gives job statuses, checks and failures a badge tone", async () => {
+    expect(jobStatusTone("queued")).toBe("info");
+    expect(jobStatusTone("running")).toBe("warning");
+    expect(jobStatusTone("succeeded")).toBe("success");
+    expect(jobStatusTone("failed")).toBe("danger");
+    expect(jobStatusTone("canceled")).toBe("neutral");
+    expect(jobCheckTone("ready")).toBe("success");
+    expect(jobCheckTone("warning")).toBe("warning");
+    expect(jobCheckTone("blocked")).toBe("danger");
+    expect(jobLifecycleTone("failed_recoverable")).toBe("warning");
+    expect(jobLifecycleTone("failed_terminal")).toBe("danger");
+    const html = await renderComponent(JobPipelineReadinessCard, {
+      props: {
+        status: {
+          ready: false,
+          updatedAt: "2026-05-10T18:00:00.000Z",
+          checks: [{ id: "worker", label: "Worker", status: "blocked", detail: "Not running" }]
+        },
+        pending: false,
+        fetching: false,
+        errorMessage: ""
+      }
+    });
+    expect(html).toContain("admin-status-badge--warning");
+    expect(html).toContain("admin-status-badge--danger");
   });
 });

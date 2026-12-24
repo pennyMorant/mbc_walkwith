@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import type { Job, JobStatsResponse, JobStatus } from "@mbc/api-contracts";
+import { computed } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
+import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
+import AdminStatGroup, { type AdminStatItem } from "@/core/ui/AdminStatGroup.vue";
 
 import { jobResourceLabel, jobStatusLabel, jobTypeLabel } from "../job_presenters";
 
@@ -12,7 +15,6 @@ const props = defineProps<{
   pending: boolean;
   fetching: boolean;
   errorMessage: string;
-  statusColor: (status: JobStatus) => string;
   jobAgeLabel: (job: Job) => string;
 }>();
 defineEmits<{ openJob: [job: Job]; retry: [] }>();
@@ -22,6 +24,47 @@ const { t } = useI18n();
 function statusCount(status: JobStatus) {
   return props.stats?.byStatus[status] ?? 0;
 }
+
+// The queue by status, in one row of figures; failures are marked when any.
+const statusFigures = computed<AdminStatItem[]>(() =>
+  (["queued", "running", "failed", "succeeded"] as JobStatus[]).map((status) => ({
+    id: status,
+    label: jobStatusLabel(t, status),
+    value: statusCount(status),
+    tone: status === "failed" && statusCount(status) > 0 ? "error" : undefined
+  }))
+);
+
+// The three recent lists share one shape: a title, the jobs and what each
+// row says under its name.
+const recentLists = computed(() => {
+  const stats = props.stats;
+  if (!stats) return [];
+  const resourceAndAge = (job: Job) => `${jobResourceLabel(t, job)} · ${props.jobAgeLabel(job)}`;
+  return [
+    {
+      id: "running",
+      title: t("Running now"),
+      empty: t("No running jobs."),
+      jobs: stats.recentRunning,
+      detail: resourceAndAge
+    },
+    {
+      id: "failures",
+      title: t("Recent failures"),
+      empty: t("No recent failures."),
+      jobs: stats.recentFailures,
+      detail: (job: Job) => job.errorMessage || props.jobAgeLabel(job)
+    },
+    {
+      id: "completed",
+      title: t("Recent completed"),
+      empty: t("No completed jobs yet."),
+      jobs: stats.recentSucceeded,
+      detail: resourceAndAge
+    }
+  ];
+});
 </script>
 
 <template>
@@ -43,176 +86,213 @@ function statusCount(status: JobStatus) {
         v-if="fetching && stats"
         indeterminate
         color="primary"
-        class="mt-6"
+        class="mb-4"
       />
       <AdminRetryAlert
         :message="stats ? errorMessage : ''"
         :retry-label="t('common.refresh')"
-        class="mt-6"
+        class="mb-4"
         @retry="$emit('retry')"
       />
 
       <template v-if="stats">
-        <v-row class="mt-6" dense>
-        <v-col
-          v-for="status in ['queued', 'running', 'failed', 'succeeded'] as JobStatus[]"
-          :key="status"
-          cols="6"
-          md="3"
-        >
-          <v-card class="pa-4">
-            <div class="d-flex align-center justify-space-between">
-              <div class="text-caption text-medium-emphasis">
-                {{ jobStatusLabel(t, status) }}
-              </div>
-              <v-chip size="x-small" :color="statusColor(status)" />
-            </div>
-            <div class="text-h5 font-weight-bold mt-2">
-              {{ statusCount(status) }}
-            </div>
-          </v-card>
-        </v-col>
-        </v-row>
+        <AdminStatGroup :items="statusFigures" />
 
-        <v-row class="mt-2" dense>
-        <v-col cols="12" md="4">
-          <v-card class="pa-4">
-            <div class="d-flex align-center justify-space-between">
-              <div class="text-subtitle-2 font-weight-bold">
-                {{ t("Local package workflow") }}
-              </div>
-              <v-chip color="info" size="small" variant="tonal">
-                {{ t("Queued") }} {{ statusCount("queued") }}
-              </v-chip>
-            </div>
-            <div class="text-body-2 text-medium-emphasis mt-3">
+        <div class="job-stats__grid">
+          <v-card class="job-stats__card">
+            <AdminPanelHeader :title="t('Local package workflow')" />
+            <p class="job-stats__text">
               {{
                 t(
                   "Sermon text, outline, and Scripture references are prepared locally. The server only stores reviewed packages and historical diagnostics."
                 )
               }}
-            </div>
+            </p>
           </v-card>
-        </v-col>
-        <v-col cols="12" md="4">
-          <v-card class="pa-4">
-            <div class="d-flex align-center justify-space-between">
-              <div class="text-subtitle-2 font-weight-bold">
-                {{ t("Failure health") }}
-              </div>
-              <v-chip color="error" size="small">
-                {{ stats.byStatus.failed }}
-              </v-chip>
-            </div>
-            <div class="d-flex ga-2 mt-3">
-              <v-chip color="warning" variant="tonal" size="small">
-                {{ t("Retryable") }} {{ stats.retryableFailed }}
-              </v-chip>
-              <v-chip color="error" variant="tonal" size="small">
-                {{ t("Exhausted") }} {{ stats.exhaustedFailed }}
-              </v-chip>
-            </div>
-          </v-card>
-        </v-col>
-        <v-col cols="12" md="4">
-          <v-card class="pa-4">
-            <div class="text-subtitle-2 font-weight-bold">
-              {{ t("Running now") }}
-            </div>
-            <div
-              v-if="stats.recentRunning.length === 0"
-              class="text-body-2 text-medium-emphasis mt-2"
-            >
-              {{ t("No running jobs.") }}
-            </div>
-            <v-list v-else density="compact" class="mt-2">
-              <v-list-item
-                v-for="job in stats.recentRunning"
-                :key="job.id"
-                :title="jobTypeLabel(t, job.type)"
-                :subtitle="`${jobResourceLabel(t, job)} · ${jobAgeLabel(job)}`"
-                @click="$emit('openJob', job)"
-              >
-                <template #append>
-                  <v-chip size="x-small" :color="statusColor(job.status)">
-                    {{ job.attempts }} / {{ job.maxAttempts }}
-                  </v-chip>
-                </template>
-              </v-list-item>
-            </v-list>
-          </v-card>
-        </v-col>
-        </v-row>
 
-        <v-row class="mt-2" dense>
-        <v-col cols="12" md="6">
-          <v-card class="pa-4">
-            <div class="text-subtitle-2 font-weight-bold">
-              {{ t("Recent failures") }}
-            </div>
-            <div
-              v-if="stats.recentFailures.length === 0"
-              class="text-body-2 text-medium-emphasis mt-2"
-            >
-              {{ t("No recent failures.") }}
-            </div>
-            <v-list v-else density="compact" class="mt-2">
-              <v-list-item
-                v-for="job in stats.recentFailures"
-                :key="job.id"
-                :title="jobTypeLabel(t, job.type)"
-                :subtitle="job.errorMessage || jobAgeLabel(job)"
-                @click="$emit('openJob', job)"
-              >
-                <template #append>
-                  <v-chip size="x-small" color="error">
-                    {{ job.attempts }} / {{ job.maxAttempts }}
-                  </v-chip>
-                </template>
-              </v-list-item>
-            </v-list>
+          <v-card class="job-stats__card">
+            <AdminPanelHeader :title="t('Failure health')" />
+            <dl class="job-stats__figures">
+              <div class="job-stats__figure">
+                <dt>{{ t("Retryable") }}</dt>
+                <dd class="admin-tabular">{{ stats.retryableFailed }}</dd>
+              </div>
+              <div class="job-stats__figure">
+                <dt>{{ t("Exhausted") }}</dt>
+                <dd class="admin-tabular">{{ stats.exhaustedFailed }}</dd>
+              </div>
+            </dl>
           </v-card>
-        </v-col>
-        <v-col cols="12" md="6">
-          <v-card class="pa-4">
-            <div class="text-subtitle-2 font-weight-bold">
-              {{ t("Recent completed") }}
-            </div>
-            <div
-              v-if="stats.recentSucceeded.length === 0"
-              class="text-body-2 text-medium-emphasis mt-2"
-            >
-              {{ t("No completed jobs yet.") }}
-            </div>
-            <v-list v-else density="compact" class="mt-2">
-              <v-list-item
-                v-for="job in stats.recentSucceeded"
-                :key="job.id"
-                :title="jobTypeLabel(t, job.type)"
-                :subtitle="`${jobResourceLabel(t, job)} · ${jobAgeLabel(job)}`"
-                @click="$emit('openJob', job)"
-              >
-                <template #append>
-                  <v-chip size="x-small" color="success">
+        </div>
+
+        <div class="job-stats__grid job-stats__grid--lists">
+          <v-card v-for="list in recentLists" :key="list.id">
+            <AdminPanelHeader class="px-4 pt-4" :title="list.title" />
+            <p v-if="list.jobs.length === 0" class="job-stats__empty">
+              {{ list.empty }}
+            </p>
+            <ul v-else class="job-stats__rows">
+              <li v-for="job in list.jobs" :key="job.id">
+                <button type="button" class="job-stats__row" @click="$emit('openJob', job)">
+                  <span class="job-stats__main">
+                    <span class="job-stats__name">{{ jobTypeLabel(t, job.type) }}</span>
+                    <span class="job-stats__detail">{{ list.detail(job) }}</span>
+                  </span>
+                  <span class="job-stats__attempts admin-tabular" :title="t('Attempts')">
                     {{ job.attempts }} / {{ job.maxAttempts }}
-                  </v-chip>
-                </template>
-              </v-list-item>
-            </v-list>
+                  </span>
+                </button>
+              </li>
+            </ul>
           </v-card>
-        </v-col>
-        </v-row>
+        </div>
       </template>
     </AdminDataState>
   </div>
 </template>
 
 <style scoped>
+.job-stats-workspace {
+  margin-top: var(--mbc-space-2xl);
+}
+
 .job-stats-workspace--state {
-  margin-top: 24px;
   overflow: hidden;
-  border: 1px solid rgba(var(--v-theme-outline-variant), 0.55);
-  border-radius: 20px;
-  background: rgb(var(--v-theme-surface));
+  border: 1px solid var(--mbc-line);
+  border-radius: var(--mbc-radius-lg);
+  background: var(--mbc-surface);
+}
+
+.job-stats__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mbc-space-lg);
+  margin-top: var(--mbc-space-lg);
+}
+
+.job-stats__grid--lists {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.job-stats__card {
+  padding: var(--mbc-space-lg);
+}
+
+.job-stats__text,
+.job-stats__empty {
+  margin: var(--mbc-space-sm) 0 0;
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+}
+
+.job-stats__empty {
+  margin: 0;
+  padding: var(--mbc-space-sm) var(--mbc-space-lg) var(--mbc-space-lg);
+}
+
+/* Failure figures as two quiet rows, the value at the row end. */
+.job-stats__figures {
+  margin: var(--mbc-space-sm) 0 0;
+}
+
+.job-stats__figure {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mbc-space-md);
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
+}
+
+.job-stats__figure + .job-stats__figure {
+  border-top: 1px solid var(--mbc-line);
+}
+
+.job-stats__figure dt {
+  color: var(--mbc-text-2);
+}
+
+.job-stats__figure dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+/* Recent jobs: hairline rows that open the job. */
+.job-stats__rows {
+  margin: var(--mbc-space-md) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--mbc-line);
+}
+
+.job-stats__rows li + li {
+  border-top: 1px solid var(--mbc-line);
+}
+
+.job-stats__row {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  gap: var(--mbc-space-md);
+  padding: var(--mbc-space-sm) var(--mbc-space-lg);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--mbc-duration-fast) var(--mbc-ease-standard);
+}
+
+@media (hover: hover) {
+  .job-stats__row:hover {
+    background: var(--mbc-surface-hover);
+  }
+}
+
+.job-stats__row:focus-visible {
+  outline: 2px solid var(--mbc-accent);
+  outline-offset: -2px;
+}
+
+.job-stats__main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.job-stats__name {
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
+  font-weight: 500;
+}
+
+.job-stats__detail,
+.job-stats__attempts {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+}
+
+.job-stats__detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.job-stats__attempts {
+  flex: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 959px) {
+  .job-stats__grid,
+  .job-stats__grid--lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>
