@@ -399,6 +399,25 @@
   border-radius: var(--mbc-radius-md);
 }
 
+/* A note is not a warning: info alerts sit on the subtle surface in text-2
+   with the icon in text-3, and only errors and warnings keep a colour. */
+:is(.v-application, .v-overlay-container) .v-alert--variant-tonal.text-info {
+  background: var(--mbc-surface-subtle);
+  color: var(--mbc-text-2) !important;
+}
+
+:is(.v-application, .v-overlay-container) .v-alert--variant-tonal.text-info > .v-alert__underlay {
+  opacity: 0;
+}
+
+:is(.v-application, .v-overlay-container) .v-alert--variant-tonal.text-info .v-alert__prepend {
+  color: var(--mbc-text-3);
+}
+
+:is(.v-application, .v-overlay-container) .v-alert__prepend > .v-icon {
+  font-size: 20px;
+}
+
 :is(.v-application, .v-overlay-container) .v-snackbar__wrapper {
   border-radius: var(--mbc-radius-md);
   box-shadow: var(--mbc-shadow-overlay);
