@@ -143,8 +143,9 @@ its own beyond layout.
   fixed at the bottom. Fields keep Vuetify's outlined floating label, which
   sits in the border once the field has a value, so a drawer stays compact.
 - **Dialog** (`AdminConfirmDialog`, `AdminDialogHeader`,
-  `AdminDialogActions`): confirmations and small focused tasks; a command's
-  error shows in the dialog.
+  `AdminDialogActions`): confirmations and small focused tasks. A dialog
+  opens on its title (18 / 600, no icon tile) with the close button at the
+  end; a command's error shows in the dialog.
 - **Status badge** (`AdminStatusBadge`): a dot and a localized label
   on the tone's soft colour; tones neutral, accent, success, warning, danger,
   info. Presenters map a status to its tone; pages do not pick colours.
@@ -246,10 +247,13 @@ direction, the App, other sections the content has, footer.
   `prefers-reduced-motion`, without JavaScript, in print or for a slow
   observer the content simply shows.
 - Drawers, dialogs and menus use `overscroll-behavior: contain`.
-- A submit button is never disabled before it is pressed: pressing it with a
-  field missing marks that field with a message. It shows a spinner while
-  the request runs. A password field reveals its text from an eye button
-  inside the field (`aria-pressed`).
+- The sign-in and password forms never disable their button before it is
+  pressed: pressing it with a field missing marks that field with a message.
+  Other editors still disable Save until their required fields are filled;
+  moving them to the same rule needs a message for each required field and
+  is a separate change. Buttons show a spinner while the request runs. A
+  password field reveals its text from an eye button inside the field
+  (`AdminPasswordReveal`, `aria-pressed`).
 
 ## 9. Accessibility
 
