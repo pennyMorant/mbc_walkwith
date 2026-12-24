@@ -2556,6 +2556,8 @@ The write and auto-translate requests include `sourceVersion`. The backend
 rejects missing resources, stale source versions, and fields not allowed for
 that resource type. Public Life and sermon endpoints select a current
 translation from `Accept-Language`; they fall back to the approved source text.
+So do the posts member Life actions answer with (mark read, register, change,
+cancel, both check-ins): the App shows that post in place of the one it read.
 
 `GET /v1/admin/ai/status` requires `ai:use` and returns provider status:
 

@@ -5,7 +5,7 @@ import {
   lifeLatestBulletinQuerySchema,
   lifePostListQuerySchema
 } from "@mbc/api-contracts";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../shared/http/api-response.js";
@@ -121,7 +121,7 @@ export async function registerLifeRoutes(
       if (!post) {
         throw lifePostNotFound(params.postId);
       }
-      return ok(post);
+      return ok(await localizeAnswer(request, post));
     }
   );
 
@@ -136,7 +136,10 @@ export async function registerLifeRoutes(
       );
       // The post as this intent left it (see LifeEventRegistrationService).
       return ok(
-        await service.registerForEvent(params.postId, request.member!, body)
+        await localizeAnswer(
+          request,
+          await service.registerForEvent(params.postId, request.member!, body)
+        )
       );
     }
   );
@@ -149,7 +152,13 @@ export async function registerLifeRoutes(
       // Nothing active to cancel (a repeated cancel) is not an error: the
       // answer is the current state.
       return ok(
-        await service.cancelEventRegistration(params.postId, request.member!.id)
+        await localizeAnswer(
+          request,
+          await service.cancelEventRegistration(
+            params.postId,
+            request.member!.id
+          )
+        )
       );
     }
   );
@@ -164,10 +173,13 @@ export async function registerLifeRoutes(
         request.body ?? {}
       );
       return ok(
-        await service.updateEventRegistrationForMember(
-          params.postId,
-          request.member!.id,
-          body
+        await localizeAnswer(
+          request,
+          await service.updateEventRegistrationForMember(
+            params.postId,
+            request.member!.id,
+            body
+          )
         )
       );
     }
@@ -181,12 +193,12 @@ export async function registerLifeRoutes(
         eventCheckInCodeCheckInRequestSchema,
         request.body ?? {}
       );
-      return ok(
+      const { post, registration } =
         await service.checkInEventRegistrationWithCode(
           body.code,
           request.member!.id
-        )
-      );
+        );
+      return ok({ post: await localizeAnswer(request, post), registration });
     }
   );
 
@@ -197,14 +209,30 @@ export async function registerLifeRoutes(
       const params = parseRequest(postParamsSchema, request.params);
       // The post as this check-in left it (see LifeEventAttendanceService).
       return ok(
-        await service.checkInEventRegistrationForMember(
-          params.postId,
-          request.member!.id
+        await localizeAnswer(
+          request,
+          await service.checkInEventRegistrationForMember(
+            params.postId,
+            request.member!.id
+          )
         )
       );
     }
   );
 
+  // A member action answers with the post as it left it, which the App shows
+  // in place of the one it read: in the request's content locale, as reads.
+  function localizeAnswer<T extends { id: string }>(
+    request: FastifyRequest,
+    post: T
+  ) {
+    return localizePost(
+      post,
+      contentLocaleFromHeader(request.headers["accept-language"]),
+      service,
+      contentLocalizationService
+    );
+  }
 }
 
 const postParamsSchema = z.object({
