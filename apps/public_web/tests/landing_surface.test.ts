@@ -47,17 +47,17 @@ describe("public landing surface", () => {
     expect(app).toContain('id="main-content"');
     expect(app).toContain('tabindex="-1"');
     expect(styles).toContain(".landing-skip-link:focus");
-    expect(styles).toContain(".quick-action:focus-visible");
     expect(styles).toContain(".gallery-item:focus-visible");
   });
 
-  test("uses stable action identity for hero quick links", () => {
+  test("uses stable action identity for hero actions", () => {
     const hero = readFileSync(
       new URL("../src/components/HeroSection.vue", import.meta.url),
       "utf8"
     );
     expect(hero).toContain(':key="action.id"');
     expect(hero).not.toContain(':key="action.href"');
+    expect(hero).not.toContain("quickActions");
   });
 
   test("builds locale-aware share and search metadata from landing content", () => {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type {
+  PublicLandingActionSetting,
   PublicLandingEventsConfig,
   PublicLandingGallerySetting,
   PublicLandingHeroSetting,
@@ -9,8 +10,9 @@ import type {
 } from "@mbc/api-contracts";
 import { computed } from "vue";
 
+import { useI18n } from "@/core/i18n/i18n";
 import { publicLandingStructuredSection } from "../public_landing_editor";
-import PublicLandingActionSettingEditor from "./PublicLandingActionSettingEditor.vue";
+import PublicLandingActionListEditor from "./PublicLandingActionListEditor.vue";
 import PublicLandingEventsEditor from "./PublicLandingEventsEditor.vue";
 import PublicLandingGalleryEditor from "./PublicLandingGalleryEditor.vue";
 import PublicLandingHeroEditor from "./PublicLandingHeroEditor.vue";
@@ -21,6 +23,11 @@ import PublicLandingServiceEditor from "./PublicLandingServiceEditor.vue";
 const props = defineProps<{ settingKey: string }>();
 const model = defineModel<unknown>({ required: true });
 const section = computed(() => publicLandingStructuredSection(props.settingKey));
+const { t } = useI18n();
+const footerActions = computed({
+  get: () => model.value as PublicLandingActionSetting[],
+  set: (value: PublicLandingActionSetting[]) => (model.value = value)
+});
 const hero = computed({
   get: () => model.value as PublicLandingHeroSetting,
   set: (value: PublicLandingHeroSetting) => (model.value = value)
@@ -48,16 +55,11 @@ const gallery = computed({
 </script>
 
 <template>
-  <PublicLandingActionSettingEditor
-    v-if="
-      section === 'brandAction' ||
-      section === 'navigation' ||
-      section === 'headerActions' ||
-      section === 'mobileActions' ||
-      section === 'footerActions'
-    "
-    v-model="model"
-    :section="section"
+  <PublicLandingActionListEditor
+    v-if="section === 'footerActions'"
+    v-model="footerActions"
+    :title="t('settings.landing.footerActions')"
+    item-prefix="footer-action"
   />
   <PublicLandingHeroEditor v-else-if="section === 'hero'" v-model="hero" />
   <PublicLandingServiceEditor

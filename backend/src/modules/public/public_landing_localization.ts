@@ -17,23 +17,10 @@ export function localizePublicLandingContent(
       ...base.identity,
       ...text.identity
     },
-    brandAction: localizeAction(base.brandAction, text.actions["brand-home"]),
-    navigation: base.navigation.map((item) =>
-      localizeAction(item, text.actions[item.id])
-    ),
-    headerActions: base.headerActions.map((item) =>
-      localizeAction(item, text.actions[item.id])
-    ),
-    mobileActions: base.mobileActions.map((item) =>
-      localizeAction(item, text.actions[item.id])
-    ),
     hero: {
       ...base.hero,
       ...text.hero,
       primaryActions: base.hero.primaryActions.map((item) =>
-        localizeAction(item, text.actions[item.id])
-      ),
-      quickActions: base.hero.quickActions.map((item) =>
         localizeAction(item, text.actions[item.id])
       )
     },

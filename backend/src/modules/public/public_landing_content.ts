@@ -1,6 +1,5 @@
 import {
   publicLandingActionListSettingSchema,
-  publicLandingActionSettingSchema,
   publicLandingAppSettingSchema,
   publicLandingContactSettingSchema,
   publicLandingContentSchema,
@@ -118,30 +117,6 @@ export async function getPublicLandingContent(
       publicLandingSettingKey(locale, "identity"),
       publicLandingIdentitySchema,
       fallbackContent.identity
-    ),
-    brandAction: settingValue(
-      settingByKey,
-      publicLandingSettingKey(locale, "brandAction"),
-      publicLandingActionSettingSchema,
-      fallbackContent.brandAction
-    ),
-    navigation: settingValue(
-      settingByKey,
-      publicLandingSettingKey(locale, "navigation"),
-      publicLandingActionListSettingSchema,
-      fallbackContent.navigation
-    ),
-    headerActions: settingValue(
-      settingByKey,
-      publicLandingSettingKey(locale, "headerActions"),
-      publicLandingActionListSettingSchema,
-      fallbackContent.headerActions
-    ),
-    mobileActions: settingValue(
-      settingByKey,
-      publicLandingSettingKey(locale, "mobileActions"),
-      publicLandingActionListSettingSchema,
-      fallbackContent.mobileActions
     ),
     hero: {
       ...settingValue(
@@ -349,13 +324,9 @@ function orderLandingContent(
 ) {
   return {
     ...content,
-    navigation: byDisplayPriority(content.navigation),
-    headerActions: byDisplayPriority(content.headerActions),
-    mobileActions: byDisplayPriority(content.mobileActions),
     hero: {
       ...content.hero,
-      primaryActions: byDisplayPriority(content.hero.primaryActions),
-      quickActions: byDisplayPriority(content.hero.quickActions)
+      primaryActions: byDisplayPriority(content.hero.primaryActions)
     },
     mission: {
       ...content.mission,

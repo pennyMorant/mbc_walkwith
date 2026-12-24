@@ -120,26 +120,5 @@ const heroStyle = computed(() => ({
       </motion.div>
     </div>
 
-    <motion.div
-      class="hero-quick-actions"
-      :initial="{ opacity: 0, y: 16 }"
-      :animate="{ opacity: 1, y: 0 }"
-      :transition="{ duration: 0.52, delay: 0.34, ease: editorialEase }"
-    >
-      <a
-        v-for="action in hero.quickActions"
-        :key="action.id"
-        class="quick-action"
-        :href="action.href"
-        :target="actionTarget(action)"
-        :rel="actionRel(action)"
-      >
-        <v-icon :icon="action.iconName" />
-        <span>
-          <strong>{{ action.title }}</strong>
-          <small>{{ action.subtitle }}</small>
-        </span>
-      </a>
-    </motion.div>
   </section>
 </template>

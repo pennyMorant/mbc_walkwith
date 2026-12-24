@@ -9,12 +9,6 @@ import {
 
 describe("public landing structured editor", () => {
   test("recognizes base and localized structured settings", () => {
-    expect(publicLandingStructuredSection("publicLanding.brandAction")).toBe(
-      "brandAction"
-    );
-    expect(publicLandingStructuredSection("publicLanding.es.navigation")).toBe(
-      "navigation"
-    );
     expect(
       publicLandingStructuredSection("publicLanding.zh-Hant.footerActions")
     ).toBe("footerActions");
@@ -34,6 +28,9 @@ describe("public landing structured editor", () => {
   });
 
   test("keeps unrelated settings in the advanced JSON editor", () => {
+    expect(isPublicLandingStructuredSetting("publicLanding.navigation")).toBe(
+      false
+    );
     expect(isPublicLandingStructuredSetting("publicLanding.contact")).toBe(
       false
     );

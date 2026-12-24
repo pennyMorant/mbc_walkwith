@@ -81,7 +81,6 @@ describe("admin media boundary", () => {
       "landing_gallery_image",
       "settings.landing.heroKicker",
       "settings.landing.primaryActions",
-      "settings.landing.quickActions",
       "settings.landing.serviceFacts",
       "settings.landing.serviceFactsHint",
       "settings.landing.addAction",
@@ -99,10 +98,6 @@ describe("admin media boundary", () => {
       "settings.landing.actionKind.external_link",
       "settings.landing.actionTarget.same_tab",
       "settings.landing.actionTarget.new_tab",
-      "settings.landing.brandAction",
-      "settings.landing.navigation",
-      "settings.landing.headerActions",
-      "settings.landing.mobileActions",
       "settings.landing.footerActions",
       "relocated_source"
     ]) {

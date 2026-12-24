@@ -4214,7 +4214,6 @@ Object.assign(messages.en, {
   "settings.landing.heroKicker": "Hero label",
   "settings.landing.mission": "Mission statement",
   "settings.landing.primaryActions": "Primary actions",
-  "settings.landing.quickActions": "Quick actions",
   "settings.landing.serviceFacts": "Service times",
   "settings.landing.serviceFactsHint":
     "Write the service time in this language, for example \"Sunday worship 10:00 AM\". The address, map link, phone and email come from Church profile.",
@@ -4233,10 +4232,6 @@ Object.assign(messages.en, {
   "settings.landing.actionKind.external_link": "External link",
   "settings.landing.actionTarget.same_tab": "Current tab",
   "settings.landing.actionTarget.new_tab": "New tab",
-  "settings.landing.brandAction": "Brand home action",
-  "settings.landing.navigation": "Desktop navigation",
-  "settings.landing.headerActions": "Header actions",
-  "settings.landing.mobileActions": "Mobile navigation",
   "settings.landing.footerActions": "Footer actions",
   "settings.landing.eventsManagedInLife":
     "Event records are created, reviewed, and published in Life Posts. This setting only controls section copy and display count."
@@ -4277,7 +4272,6 @@ Object.assign(messages.es, {
   "settings.landing.heroKicker": "Etiqueta principal",
   "settings.landing.mission": "Declaración de misión",
   "settings.landing.primaryActions": "Acciones principales",
-  "settings.landing.quickActions": "Acciones rápidas",
   "settings.landing.serviceFacts": "Horarios de culto",
   "settings.landing.serviceFactsHint":
     "Escribe el horario en este idioma, por ejemplo \"Culto dominical 10:00 a. m.\". La dirección, el mapa, el teléfono y el correo se toman del perfil de la iglesia.",
@@ -4296,10 +4290,6 @@ Object.assign(messages.es, {
   "settings.landing.actionKind.external_link": "Enlace externo",
   "settings.landing.actionTarget.same_tab": "Pestaña actual",
   "settings.landing.actionTarget.new_tab": "Nueva pestaña",
-  "settings.landing.brandAction": "Acción de inicio de la marca",
-  "settings.landing.navigation": "Navegación de escritorio",
-  "settings.landing.headerActions": "Acciones del encabezado",
-  "settings.landing.mobileActions": "Navegación móvil",
   "settings.landing.footerActions": "Acciones del pie de página",
   "settings.landing.eventsManagedInLife":
     "Los eventos se crean, revisan y publican en Contenido de vida. Aquí solo se configura el texto de la sección y la cantidad mostrada."
@@ -4340,7 +4330,6 @@ Object.assign(messages["zh-Hans"], {
   "settings.landing.heroKicker": "首屏标签",
   "settings.landing.mission": "教会宗旨",
   "settings.landing.primaryActions": "主要按钮",
-  "settings.landing.quickActions": "快捷入口",
   "settings.landing.serviceFacts": "聚会时间",
   "settings.landing.serviceFactsHint":
     "用这种语言填写聚会时间，例如“主日崇拜 10:00”。地址、地图链接、电话和邮箱在“教会资料”中填写一次。",
@@ -4359,10 +4348,6 @@ Object.assign(messages["zh-Hans"], {
   "settings.landing.actionKind.external_link": "外部链接",
   "settings.landing.actionTarget.same_tab": "当前页面",
   "settings.landing.actionTarget.new_tab": "新页面",
-  "settings.landing.brandAction": "品牌首页按钮",
-  "settings.landing.navigation": "桌面导航",
-  "settings.landing.headerActions": "顶部按钮",
-  "settings.landing.mobileActions": "移动端导航",
   "settings.landing.footerActions": "页脚按钮",
   "settings.landing.eventsManagedInLife":
     "活动资料在生活内容中创建、审核和发布。这里仅设置区块文案和显示数量。"
@@ -4403,7 +4388,6 @@ Object.assign(messages["zh-Hant"], {
   "settings.landing.heroKicker": "首屏標籤",
   "settings.landing.mission": "教會宗旨",
   "settings.landing.primaryActions": "主要按鈕",
-  "settings.landing.quickActions": "快捷入口",
   "settings.landing.serviceFacts": "聚會時間",
   "settings.landing.serviceFactsHint":
     "用這種語言填寫聚會時間，例如「主日崇拜 10:00」。地址、地圖連結、電話和電郵在「教會資料」中填寫一次。",
@@ -4422,10 +4406,6 @@ Object.assign(messages["zh-Hant"], {
   "settings.landing.actionKind.external_link": "外部連結",
   "settings.landing.actionTarget.same_tab": "目前頁面",
   "settings.landing.actionTarget.new_tab": "新頁面",
-  "settings.landing.brandAction": "品牌首頁按鈕",
-  "settings.landing.navigation": "桌面導覽",
-  "settings.landing.headerActions": "頂部按鈕",
-  "settings.landing.mobileActions": "行動版導覽",
   "settings.landing.footerActions": "頁尾按鈕",
   "settings.landing.eventsManagedInLife":
     "活動資料在生活內容中建立、審核和發佈。這裡只設定區塊文案和顯示數量。"

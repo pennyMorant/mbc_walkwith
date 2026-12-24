@@ -14,30 +14,6 @@ export const publicLandingZhHansDefaults = {
     welcome:
       "在 Glendora 一起敬拜、学习真道、彼此扶持，并把福音带进家庭、社区与世界。"
   },
-  brandAction: {
-    id: "brand-home",
-    title: "回到首页",
-    subtitle: null,
-    href: "#top",
-    iconName: "mdi-home-outline",
-    kind: "anchor",
-    target: "same_tab"
-  },
-  navigation: [
-    action("new", "新朋友", "#new", "mdi-hand-heart"),
-    action("service", "本周聚会", "#service", "mdi-calendar-heart"),
-    action("app", "App", "#app", "mdi-cellphone"),
-    action("contact", "联系", "#contact", "mdi-message-text-outline")
-  ],
-  headerActions: [
-    action("header-service", "本周聚会", "#service", "mdi-calendar-heart"),
-    action("header-contact", "联系教会", "#contact", "mdi-message-text-outline")
-  ],
-  mobileActions: [
-    action("mobile-service", "时间", "#service", "mdi-clock-outline"),
-    action("mobile-app", "App", "#app", "mdi-cellphone"),
-    action("mobile-contact", "联系", "#contact", "mdi-message-text-outline")
-  ],
   hero: {
     kicker: "Mandarin Baptist Church of Glendora",
     title: "格兰朵拉国语浸信会",
@@ -47,36 +23,6 @@ export const publicLandingZhHansDefaults = {
     primaryActions: [
       action("hero-new", "我是新朋友", "#new", "mdi-hand-heart"),
       action("hero-service", "本周聚会", "#service", "mdi-calendar-heart")
-    ],
-    quickActions: [
-      action(
-        "quick-service",
-        "本周聚会",
-        "#service",
-        "mdi-calendar-heart",
-        "时间、地点、儿童安排"
-      ),
-      action(
-        "quick-app",
-        "WalkWith App",
-        "#app",
-        "mdi-cellphone",
-        "读经、讲道、活动和通知"
-      ),
-      action(
-        "quick-new",
-        "我是新朋友",
-        "#new",
-        "mdi-hand-heart",
-        "欢迎你来到我们当中"
-      ),
-      action(
-        "quick-contact",
-        "联系教会",
-        "#contact",
-        "mdi-message-text-outline",
-        "问题、探访、代祷和联系"
-      )
     ]
   },
   mission: {

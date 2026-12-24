@@ -1,6 +1,5 @@
 import {
   publicLandingActionListSettingSchema,
-  publicLandingActionSettingSchema,
   publicLandingAppSettingSchema,
   publicLandingContactSettingSchema,
   publicLandingEntranceSettingSchema,
@@ -26,10 +25,6 @@ export const publicLandingSettingSchemaById = new Map<
   z.ZodTypeAny
 >([
   ["identity", publicLandingIdentitySchema],
-  ["brandAction", publicLandingActionSettingSchema],
-  ["navigation", publicLandingActionListSettingSchema],
-  ["headerActions", publicLandingActionListSettingSchema],
-  ["mobileActions", publicLandingActionListSettingSchema],
   ["hero", publicLandingHeroSettingSchema],
   ["mission", publicLandingMissionSectionSchema],
   ["service", publicLandingServiceSettingSchema],

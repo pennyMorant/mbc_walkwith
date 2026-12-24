@@ -81,18 +81,12 @@ describe("public landing routes", () => {
     expect(landing.contact.links).toEqual([]);
     expect(landing.entrance.actions.every((action) => action.kind === "anchor"))
       .toBe(true);
-    expect(landing.hero.quickActions.map((action) => action.id)).not.toContain(
-      "quick-sermons"
-    );
-    expect(landing.navigation.map((action) => action.title)).not.toContain(
-      "讲道"
-    );
-    expect(landing.brandAction.href).toBe("#top");
-    expect(landing.navigation.every((action) => action.sort === 0)).toBe(true);
-    expect(landing.headerActions.map((action) => action.href)).toEqual([
-      "#service",
-      "#contact"
-    ]);
+    const raw = response.json().data;
+    expect(raw).not.toHaveProperty("navigation");
+    expect(raw).not.toHaveProperty("brandAction");
+    expect(raw.hero).not.toHaveProperty("quickActions");
+    expect(landing.hero.primaryActions.every((action) => action.sort === 0))
+      .toBe(true);
     expect(landing.footerActions.map((action) => action.href)).toEqual(["#top"]);
     expect(landing.entrance.actions.length).toBeGreaterThan(0);
     await harness.close();
@@ -302,9 +296,8 @@ describe("public landing routes", () => {
     expect(spanishLanding.identity.name).toBe(
       "Iglesia Bautista Mandarin de Glendora"
     );
-    expect(spanishLanding.navigation.map((action) => action.title)).toContain(
-      "Soy nuevo"
-    );
+    expect(spanishLanding.hero.primaryActions.map((action) => action.title))
+      .toContain("Soy nuevo");
 
     const traditionalResponse = await app.inject({
       method: "GET",
@@ -452,6 +445,23 @@ describe("public landing routes", () => {
     expect(settings.items.map((setting) => setting.key)).toContain(
       "publicLanding.es.contact"
     );
+    // Only sections the site shows are settings: no navigation bar, no
+    // brand or header actions.
+    expect(settings.items).toHaveLength(12 * 4);
+    expect(
+      settings.items.filter((setting) =>
+        /\.(brandAction|navigation|headerActions|mobileActions)$/.test(
+          setting.key
+        )
+      )
+    ).toEqual([]);
+    const retiredResponse = await app.inject({
+      method: "PATCH",
+      url: "/v1/admin/settings/publicLanding.navigation",
+      headers: { authorization: `Bearer ${accessToken}` },
+      payload: { value: [] }
+    });
+    expect(retiredResponse.statusCode).toBe(404);
 
     const publicResponse = await app.inject({
       method: "GET",

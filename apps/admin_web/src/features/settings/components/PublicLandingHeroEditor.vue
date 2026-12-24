@@ -39,11 +39,6 @@ const { t } = useI18n();
       :title="t('settings.landing.primaryActions')"
       item-prefix="hero-primary"
     />
-    <PublicLandingActionListEditor
-      v-model="model.quickActions"
-      :title="t('settings.landing.quickActions')"
-      item-prefix="hero-quick"
-    />
   </div>
 </template>
 

@@ -84,16 +84,12 @@ export const publicLandingHeroSchema = z.object({
   body: z.string(),
   imageUrl: z.string(),
   imageMediaId: z.string().uuid().nullable().default(null),
-  primaryActions: z.array(publicLandingActionSchema),
-  quickActions: z.array(publicLandingActionSchema)
+  primaryActions: z.array(publicLandingActionSchema)
 });
 
 export const publicLandingHeroSettingSchema = publicLandingHeroSchema
   .omit({ imageUrl: true })
-  .extend({
-    primaryActions: publicLandingActionListSettingSchema,
-    quickActions: publicLandingActionListSettingSchema
-  })
+  .extend({ primaryActions: publicLandingActionListSettingSchema })
   .strict();
 
 export const publicLandingPillarSchema = z.object({
@@ -275,10 +271,6 @@ export const publicLandingContentSchema = z.object({
   locale: supportedLocaleSchema,
   timeZone: z.string().min(1),
   identity: publicLandingIdentitySchema,
-  brandAction: publicLandingActionSchema,
-  navigation: z.array(publicLandingActionSchema),
-  headerActions: z.array(publicLandingActionSchema),
-  mobileActions: z.array(publicLandingActionSchema),
   hero: publicLandingHeroSchema,
   mission: publicLandingMissionSectionSchema,
   service: publicLandingServiceSectionSchema,

@@ -1,8 +1,4 @@
 export type PublicLandingStructuredSection =
-  | "brandAction"
-  | "navigation"
-  | "headerActions"
-  | "mobileActions"
   | "footerActions"
   | "hero"
   | "service"
@@ -15,7 +11,7 @@ export function publicLandingStructuredSection(
   settingKey: string
 ): PublicLandingStructuredSection | null {
   const match = settingKey.match(
-    /^publicLanding(?:\.(?:en|es|zh-Hans|zh-Hant))?\.(brandAction|navigation|headerActions|mobileActions|footerActions|hero|service|schedule|people|events|gallery)$/
+    /^publicLanding(?:\.(?:en|es|zh-Hans|zh-Hant))?\.(footerActions|hero|service|schedule|people|events|gallery)$/
   );
   return (match?.[1] as PublicLandingStructuredSection | undefined) ?? null;
 }

@@ -5,10 +5,6 @@ export const publicLandingDefaultLocale: SupportedLocale = "zh-Hans";
 
 export const publicLandingSettingIds = [
   "identity",
-  "brandAction",
-  "navigation",
-  "headerActions",
-  "mobileActions",
   "hero",
   "mission",
   "service",

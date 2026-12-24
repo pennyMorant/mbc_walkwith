@@ -125,10 +125,6 @@ function setting(
 function sectionLabel(id: PublicLandingSettingId) {
   return {
     identity: "官网身份与 Logo",
-    brandAction: "官网品牌点击行为",
-    navigation: "官网顶部导航",
-    headerActions: "官网顶部按钮",
-    mobileActions: "手机版官网底部快捷入口",
     hero: "官网首屏内容",
     mission: "教会宗旨区块",
     service: "聚会时间与欢迎",
