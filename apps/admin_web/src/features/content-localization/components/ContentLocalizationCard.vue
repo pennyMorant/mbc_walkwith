@@ -10,6 +10,12 @@ import {
 } from "@/core/api/content_localizations";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
+
+import {
+  contentTranslationTone,
+  type ContentTranslationState
+} from "../content_localization_presenters";
 
 const props = withDefaults(
   defineProps<{
@@ -178,18 +184,17 @@ async function generateAll() {
   }
 }
 
-function translationChipColor(targetLocale: ContentLocale) {
-  if (generatingLocales.value.includes(targetLocale)) return "primary";
-  if (failedLocales.value.includes(targetLocale)) return "error";
-  return translationsByLocale.value.has(targetLocale) ? "success" : "warning";
+function translationState(targetLocale: ContentLocale): ContentTranslationState {
+  if (generatingLocales.value.includes(targetLocale)) return "generating";
+  if (failedLocales.value.includes(targetLocale)) return "failed";
+  return translationsByLocale.value.has(targetLocale) ? "ready" : "missing";
 }
 
 function translationChipLabel(targetLocale: ContentLocale) {
-  if (generatingLocales.value.includes(targetLocale)) return t("localization.generating");
-  if (failedLocales.value.includes(targetLocale)) return t("localization.failed");
-  return translationsByLocale.value.has(targetLocale)
-    ? t("localization.ready")
-    : t("localization.missing");
+  const state = translationState(targetLocale);
+  if (state === "generating") return t("localization.generating");
+  if (state === "failed") return t("localization.failed");
+  return state === "ready" ? t("localization.ready") : t("localization.missing");
 }
 </script>
 
@@ -199,9 +204,8 @@ function translationChipLabel(targetLocale: ContentLocale) {
       <AdminPanelHeader :title="t('localization.title')">
         <template #actions>
           <v-btn
-            color="primary"
             size="small"
-            variant="tonal"
+            variant="outlined"
             :disabled="!canEdit || !canUseAi || isGeneratingAll"
             :loading="isGeneratingAll"
             @click="generateAll"
@@ -218,15 +222,12 @@ function translationChipLabel(targetLocale: ContentLocale) {
         :value="item.value"
       >
         {{ item.title }}
-        <v-chip
+        <AdminStatusBadge
           v-if="item.value !== selectedSourceLocale"
           class="ml-2"
-          size="x-small"
-          :color="translationChipColor(item.value)"
-          variant="tonal"
-        >
-          {{ translationChipLabel(item.value) }}
-        </v-chip>
+          :label="translationChipLabel(item.value)"
+          :tone="contentTranslationTone(translationState(item.value))"
+        />
       </v-tab>
     </v-tabs>
     <v-card-text>
@@ -238,9 +239,7 @@ function translationChipLabel(targetLocale: ContentLocale) {
         class="mb-2"
       />
       <div class="d-flex align-center justify-space-between ga-3 mb-4">
-        <v-chip size="small" variant="tonal">
-          {{ currentStatus }}
-        </v-chip>
+        <AdminStatusBadge :label="currentStatus" />
         <span v-if="isGeneratingAll" class="text-caption text-medium-emphasis">
           {{ t("localization.generating") }}
         </span>
@@ -269,7 +268,7 @@ function translationChipLabel(targetLocale: ContentLocale) {
         {{ t("common.save") }}
       </v-btn>
       <v-btn
-        variant="tonal"
+        variant="outlined"
         :disabled="!canEdit || !canUseAi || isSourceLocale || isGeneratingAll"
         :loading="autoMutation.isPending.value && !isGeneratingAll"
         @click="generate()"
