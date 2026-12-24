@@ -49,6 +49,13 @@ show the outcome of actions. Repository, DTO and cache rules stay in the
   The prayer form shows progress instead of guest or member copy, hides the
   guest name field and keeps submit disabled; the care form keeps its care
   copy and stays disabled.
+- Shared screen states name no screen, so one copy fits each screen that
+  shows them: `MemberSignInCard` (`memberSignInToViewBody`, also the member
+  profile page's guest card) on the Life groups, courses and serving pages,
+  my serving, serving detail and my registrations, and
+  `ContentLoadErrorView` (`contentLoadError*`, with its screen's retry) when
+  a Life post, my registrations, a course, a group, my groups or courses, or
+  a serving schedule fails to load (`lib/shared/widgets/`).
 - Registration and QR check-in copy (`event_registration_error_message.dart`,
   `event_check_in_error_message.dart`) maps the stable codes in
   `backend/src/modules/life/event_registration_errors.ts`. A
