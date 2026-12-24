@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
 import {
+  typedNameSearch,
   usePersonName,
   usePersonNameOptions,
   type AdminNameOption,
@@ -77,10 +78,7 @@ const currentTitle = computed(() => {
     t(props.source === "newcomers" ? "filters.currentNewcomer" : "filters.currentMember")
   );
 });
-// After a choice the field shows the chosen title; that is not a search.
-const serverSearch = computed(() =>
-  model.value && search.value === currentTitle.value ? "" : search.value
-);
+const serverSearch = computed(() => typedNameSearch(search.value, currentTitle.value));
 const { options, query } = usePersonNameOptions(
   props.source,
   () => props.enabled,

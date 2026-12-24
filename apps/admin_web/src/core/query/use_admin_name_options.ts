@@ -82,6 +82,14 @@ const personSources: Record<
 };
 
 /**
+ * What a picker's text searches for. A focused picker first holds the title
+ * it shows (a person, or "Everyone"); that is its value, not a search.
+ */
+export function typedNameSearch(text: string, shownTitle: string) {
+  return text === shownTitle ? "" : text;
+}
+
+/**
  * People by name for pickers that store a member or newcomer id (a filter
  * or a field), searched by name or email through that list API once typing
  * pauses. The picker shows "Name · email"; the page still sends the id.

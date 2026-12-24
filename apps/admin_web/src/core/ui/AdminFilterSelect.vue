@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, nextTick, useTemplateRef } from "vue";
 import { VAutocomplete, VSelect } from "vuetify/components";
 
 import { useI18n } from "@/core/i18n/i18n";
@@ -22,6 +22,16 @@ const { t } = useI18n();
 const isSet = computed(() => props.set ?? valueIsSet(model.value));
 const prefix = computed(() => t("filters.prefix").replace("{label}", props.label));
 
+const field = useTemplateRef<{ $el: HTMLElement }>("field");
+
+// A focused picker holds its current choice as text. Selected, the first key
+// replaces it; otherwise "All groups" + "Young" would search for both.
+async function selectChoiceText(focused: boolean) {
+  if (!focused || !props.picker) return;
+  await nextTick();
+  field.value?.$el.querySelector("input")?.select();
+}
+
 function valueIsSet(value: unknown) {
   if (value === null || value === undefined || value === "") return false;
   return Array.isArray(value) ? value.length > 0 : true;
@@ -31,6 +41,7 @@ function valueIsSet(value: unknown) {
 <template>
   <component
     :is="picker ? VAutocomplete : VSelect"
+    ref="field"
     v-model="model"
     v-bind="$attrs"
     :prefix="prefix"
@@ -40,6 +51,7 @@ function valueIsSet(value: unknown) {
     hide-details
     class="admin-filter-select admin-filter-control"
     :class="{ 'admin-filter-select--set': isSet }"
+    @update:focused="selectChoiceText"
   />
 </template>
 

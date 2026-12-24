@@ -9,7 +9,7 @@ import { ref } from "vue";
 const harness = useListQueryHarness();
 const { mount, requestsTo, settle, settleSearch } = harness;
 
-const { personNameOrShort, personOption, usePersonName, usePersonNameOptions } = await import(
+const { personNameOrShort, personOption, typedNameSearch, usePersonName, usePersonNameOptions } = await import(
   "../src/core/query/use_admin_name_options"
 );
 const { useI18n } = await import("../src/core/i18n/i18n");
@@ -39,6 +39,12 @@ describe("member picker", () => {
     expect(requestsTo("/admin/members").length).toBe(before);
     await settleSearch();
     expect(requestsTo("/admin/members").at(-1)?.searchParams.get("query")).toBe("grace");
+  });
+
+  test("the title a focused picker shows is not a search", () => {
+    expect(typedNameSearch("Everyone", "Everyone")).toBe("");
+    expect(typedNameSearch("Grace Lee · grace@example.com", "Grace Lee · grace@example.com")).toBe("");
+    expect(typedNameSearch("gra", "Everyone")).toBe("gra");
   });
 
   test("asks nothing without access to members", async () => {
