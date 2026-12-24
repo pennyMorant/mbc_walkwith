@@ -104,6 +104,7 @@ Rules:
 - A tab's label and its screen title say the same thing in every locale.
 - Keep the four main tabs focused on primary app areas: the Bible, Sermons, Life, and Mine.
 - Use detail routes for deeper screens.
+- Sheets and dialogs cover the navigation bar: they open on the root navigator, so the member cannot switch tabs with one open (§9).
 - Preserve tab state when switching tabs.
 - Avoid global drawers unless admin/member tools require them later.
 
@@ -137,7 +138,7 @@ Book library rules:
 
 Chapter picker rules:
 
-- Open chapter selection in a modal bottom sheet on the root navigator, so it covers the navigation bar like the reader it leads to, at most about 80% of the viewport high: Psalms has 150 chapters and a half-height sheet hides most of them. Its content stays clear of the home indicator.
+- Open chapter selection in a modal bottom sheet (`showAppBottomSheet`, §9), at most about 80% of the viewport high: Psalms has 150 chapters and a half-height sheet hides most of them. Its content stays clear of the home indicator.
 - Keep the sheet header (book name and a neutral chapter count chip) and the 50-chapter range chips of long books fixed; the chapter grid scrolls internally, and the book introduction scrolls after it.
 - Five chapter cells a row, 48 high (four above text scale 1.25, three above 1.6). A book of six chapters or fewer keeps two wide "Ch 1" cells a row.
 - The chapter being read is filled with `primary`, its number bold in `onPrimary` with a small dot under it, and its button semantics are selected. The picker opens on its range with it in view, centred where the grid allows; with no chapter being read it opens at the top, and choosing another range starts that range at its top.
@@ -307,9 +308,37 @@ form-style modal sheets. Feature widgets own their fields, validation, business
 state, and submission; they should not duplicate SafeArea, keyboard inset, or
 standard content-padding code.
 
-Use `showAppBottomSheet` for the standard scroll-controlled modal with a drag
-handle. Sheets with distinct navigation, background, safe-area, or handle
-requirements continue to call Flutter's modal API directly.
+Every modal bottom sheet opens with `showAppBottomSheet`. It opens the sheet
+on the root navigator, from a tab and from a pushed page alike: the sheet
+covers the navigation bar, and its barrier dims the bar and takes its taps,
+so the member cannot switch tabs with a sheet open. The sheet is
+scroll-controlled, as tall as its content up to the screen, with a drag
+handle. `showDragHandle: false` is for a sheet that draws its own header,
+`useSafeArea: true` keeps a tall sheet below the status bar, and
+`backgroundColor` gives a surface other than the theme's.
+
+The sheet reaches the bottom edge of the screen, under the home indicator and
+the keyboard, so its content keeps clear of both: `AppBottomSheetScaffold`
+does, and other sheets use a bottom `SafeArea` (or pad their scroll end by
+`MediaQuery.paddingOf(context).bottom`) and read the keyboard inset from the
+sheet's own `context` while it shows, not once when it opens.
+
+The sheet's `context` is under the root navigator: `Navigator.of(context)`
+there pops the sheet. To move on from a sheet, close it first, then push the
+next route or show the message: the chapter picker and the reading plan
+sheets push the reader from the `context` of the screen that opened them,
+and the form sheets close and then show their SnackBar on that screen. A
+SnackBar shown while the sheet stays open sits under it, so the sheet shows
+the message itself: an error line in the form, or the sheet's own
+`ScaffoldMessenger` (the Life post sheet).
+
+Call `showModalBottomSheet` directly only for a sheet the helper cannot
+open, and then with `useRootNavigator: true`. Do not call `showBottomSheet`:
+a persistent sheet has no barrier and sits in a Scaffold that ends at the
+bar. `bun run check:mobile-sheets` fails on either. Dialogs (`showDialog`)
+open on the root navigator by default. A notification that opens a tab
+closes the sheets and dialogs open over the shell
+(`app/app_location_opening.dart`).
 
 Admin Web responsive result lists use `AdminMobileRecord` for the small-screen
 interactive row, truncation, trailing status area, and navigation affordance.

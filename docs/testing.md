@@ -94,9 +94,10 @@ checks below pass.
 | Mobile error codes | `bun run check:mobile-error-codes` | Verifies the App's `ApiError.developerTextCodes` equals the contract's `genericApiErrorCodes`, the codes the backend's shared HTTP layer sends with developer text. |
 | SDK boundaries | `bun run check:sdk-boundaries` | Verifies mobile/admin surfaces do not bypass repository or API helper boundaries. |
 | Mobile import graph | `bun run check:mobile-imports` | Verifies `apps/mobile/lib` imports follow the layer order, screens import no `data/` file except the reads in `tools/scripts/mobile_presentation_data_reads.mjs`, `core/`/`shared/`/`theme/` import no feature, and features import each other only along the edges in `development_guidelines.md` §3.2. |
+| Mobile bottom sheets | `bun run check:mobile-sheets` | Verifies every `showModalBottomSheet` call in `apps/mobile/lib` passes `useRootNavigator: true` (the shared `showAppBottomSheet` does), so a sheet covers the navigation bar, and that no file calls `showBottomSheet` unless `tools/scripts/check_mobile_bottom_sheets.mjs` lists it with a reason. |
 | Surface docs | `bun run check:surfaces` | Verifies documented mobile/admin route maps and backend route registry references stay aligned with code. |
 | Capability docs | `bun run check:capabilities` | Verifies capability docs, matrix entries, required sections, and owner file paths stay aligned. |
-| Checker tests | `bun run test:scripts` | `bun test` fixtures in `tools/scripts/tests` run the mobile import, contract limit and error code checkers on the repository and on one mutation per rule, which must fail. Required when one of those checkers changes. |
+| Checker tests | `bun run test:scripts` | `bun test` fixtures in `tools/scripts/tests` run the mobile import, contract limit, error code and bottom sheet checkers on the repository and on one mutation per rule, which must fail. Required when one of those checkers changes. |
 | Backend API | `cd backend && bun run test` | Required when routes, services, repositories, jobs, payments, statements, uploads, auth, or permissions change. |
 | Admin Web | `cd apps/admin_web && bun run typecheck` | Required for any admin page, component, API helper, auth, i18n, or router change. |
 | Admin Web build | `cd apps/admin_web && bun run build` | Required before deployment or when Vite/env/bundle behavior changes. |

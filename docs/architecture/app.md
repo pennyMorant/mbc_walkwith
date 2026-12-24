@@ -51,9 +51,11 @@ screen/widget
 - repository：App 端 feature 数据访问 owner，隐藏 remote/local/mock 来源。
 - API client：HTTP transport、auth header、错误映射。
 - local data source：本地缓存、偏好、离线数据。
-- platform service：TTS、音频播放、系统分享、通知 token 等设备能力。本地通知能力在 `core/platform/local_notifications.dart`（`LocalNotifications`）：App 启动时初始化本地通知插件（不依赖 Firebase），拥有点击事件流和冷启动的启动通知；读经计划提醒和 App 打开时显示的推送只排程或显示，不再初始化插件。所有被点开的通知（本地通知、冷启动通知、从系统通知栏打开的推送、通知中心里的条目）都经过 `notifications/application/notification_opener.dart`，按 App 自己的路由表（`notifications/domain/notification_route.dart`）只打开允许的页面：App 在后台时点开的（提醒、系统通知栏的推送）其余回到第一个 tab（`open`），App 内的点击（App 打开时显示的推送、通知中心里的条目）只打开指名的页面，否则停在原处（`openNamed`）；打开方式只有一条规则（`app/app_location_opening.dart`）：tab 用 go（shell 不能被 push 第二次），其他页面 push 到当前页面之上，返回时回到原处；要打开的正是当前页面时不再叠一份；路由器对没有匹配的地址同样回到第一个 tab。通知权限只有一个 owner（`notifications/application/notification_permission_controller.dart`）：推送注册和读经计划提醒监听它，Mine 设置、通知中心和提醒卡片都通过它请求权限或跳转系统设置，不各自保存权限状态。
+- platform service：TTS、音频播放、系统分享、通知 token 等设备能力。本地通知能力在 `core/platform/local_notifications.dart`（`LocalNotifications`）：App 启动时初始化本地通知插件（不依赖 Firebase），拥有点击事件流和冷启动的启动通知；读经计划提醒和 App 打开时显示的推送只排程或显示，不再初始化插件。所有被点开的通知（本地通知、冷启动通知、从系统通知栏打开的推送、通知中心里的条目）都经过 `notifications/application/notification_opener.dart`，按 App 自己的路由表（`notifications/domain/notification_route.dart`）只打开允许的页面：App 在后台时点开的（提醒、系统通知栏的推送）其余回到第一个 tab（`open`），App 内的点击（App 打开时显示的推送、通知中心里的条目）只打开指名的页面，否则停在原处（`openNamed`）；打开方式只有一条规则（`app/app_location_opening.dart`）：tab 用 go（shell 不能被 push 第二次），同时关闭盖在 shell 上的底部弹窗和对话框（它们在根 navigator 上、随 shell 页面保留，否则一个 tab 打开的弹窗会留在另一个 tab 上），其他页面 push 到当前页面之上，返回时回到原处（包括原来开着的弹窗）；要打开的正是当前页面时不再叠一份；路由器对没有匹配的地址同样回到第一个 tab。通知权限只有一个 owner（`notifications/application/notification_permission_controller.dart`）：推送注册和读经计划提醒监听它，Mine 设置、通知中心和提醒卡片都通过它请求权限或跳转系统设置，不各自保存权限状态。
 
 UI 不直接调用 HTTP client、secure storage、TTS engine、audio engine 或分享插件，除非这是极小的纯展示工具且没有业务状态。
+
+导航层级：四个 tab 是 `app_router.dart` 里 `StatefulShellRoute` 的分支，各有自己的 navigator，位于底部导航栏之上；其他页面都在根 navigator 上，盖住导航栏。底部弹窗一律用 `showAppBottomSheet`（`shared/widgets/app_bottom_sheet_scaffold.dart`）在根 navigator 上打开：从 tab 打开时也盖住导航栏，弹窗开着时不能切换 tab（`bun run check:mobile-sheets` 检查，规则见 [UI design system](../ui_design_system.md#9-shared-components) §9）。弹窗的 `context` 在根 navigator 下：先关闭弹窗，再打开下一页或显示 SnackBar（选章和读经计划弹窗用打开它们的页面的 `context` 打开阅读页）。
 
 Feature actions（`features/<feature>/application/*_actions.dart`）：
 

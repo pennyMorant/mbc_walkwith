@@ -50,7 +50,7 @@ daily reminder) are in [Reading Plans SDK](reading_plans.md).
   ([UI design system](../ui_design_system.md#5-study-ui)).
 - Chapter picker: `widgets/chapter_grid_sheet.dart` (header, range chips) with
   `widgets/chapter_number_grid.dart` and `widgets/chapter_number_cell.dart`;
-  the Study tab opens it on the root navigator.
+  the Study tab opens it with `showAppBottomSheet`, on the root navigator.
 - Screens import `application/` and `domain/`, not `data/`. The exceptions,
   listed in `tools/scripts/mobile_presentation_data_reads.mjs`: the AI study sheet (a
   one-shot answer) and the reader page, which hands the reader settings

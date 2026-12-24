@@ -2,7 +2,7 @@
 
 自动测试覆盖不到的 iOS 系统行为，发布前在真机上逐项点一遍。每项写明操作和应看到的结果；不符合的，记下机型、iOS 版本、操作步骤和截图。
 
-规则出处：通知权限见 [notifications.md](sdk/notifications.md)，点通知打开见 [notifications_opening.md](sdk/notifications_opening.md)，读经提醒见 [reading_plans.md](sdk/reading_plans.md)，讲道播放见 [sermon_playback.md](sdk/sermon_playback.md)，奉献见 [giving.md](sdk/giving.md)，推送配置见 [push_notifications.md](push_notifications.md)，读经书卷和选章见 [ui_design_system.md](ui_design_system.md#5-study-ui)。
+规则出处：通知权限见 [notifications.md](sdk/notifications.md)，点通知打开见 [notifications_opening.md](sdk/notifications_opening.md)，读经提醒见 [reading_plans.md](sdk/reading_plans.md)，讲道播放见 [sermon_playback.md](sdk/sermon_playback.md)，奉献见 [giving.md](sdk/giving.md)，推送配置见 [push_notifications.md](push_notifications.md)，读经书卷和选章见 [ui_design_system.md](ui_design_system.md#5-study-ui)，底部弹窗见 [ui_design_system.md](ui_design_system.md#9-shared-components)。
 
 ## 0. 准备
 
@@ -124,3 +124,17 @@
 | 8.6 | 点创世记 | 选章弹窗盖住底部导航栏，高度不超过屏幕约八成，最后一行不被底部横条挡住；一行 5 章，第 45 章在视野中间，填充主题色、数字下有小圆点；书卷简介在章节格子后面，跟着一起滚动；顶部章数标签不是选中色 |
 | 8.7 | 读到诗篇 119 篇后回来点诗篇 | 选中"101–150"段，119 在视野里；点"1–50"从第 1 章开始 |
 | 8.8 | 系统字体调大后再点诗篇 | 一行 4 章，最大字体时一行 3 章；数字完整，不被截断 |
+
+## 9. 底部弹窗
+
+在有底部横条的 iPhone 上核对。
+
+| # | 操作 | 应看到 |
+| --- | --- | --- |
+| 9.1 | 在讲道页点日期按钮（"最近"） | 月份面板盖住底部导航栏，导航栏和页面一起变暗；点导航栏的位置不会切换标签页；面板最下面一行不被底部横条挡住 |
+| 9.2 | 选一个月份 | 面板关闭，讲道页显示那个月，导航栏恢复可点 |
+| 9.3 | 以访客身份在生活页点"我是新朋友"，再点输入框 | 弹窗盖住导航栏；键盘弹出时弹窗随之上移，"发送给教会同工"按钮能滚到键盘上方；填好姓名和邮箱提交后弹窗关闭，生活页底部出现"谢谢，我们已经收到你的资料。" |
+| 9.4 | 在生活页点一条可报名的活动，把详情弹窗拉到最高并滑到底 | 弹窗盖住导航栏；最后的按钮不被底部横条挡住；会员点备注框时弹窗随键盘上移 |
+| 9.5 | 访客在活动详情弹窗里点"登录"，再返回 | 打开登录页；返回后详情弹窗还在，仍盖住导航栏 |
+| 9.6 | 在"我的读经计划"里打开一个计划，点某一天的"阅读" | 弹窗关闭，打开阅读页；返回时回到读经计划页，没有留下弹窗 |
+| 9.7 | 讲道页的月份面板开着时把 App 退到后台，从通知栏点一条打开生活页的推送 | 面板关闭，显示生活页；点打开讲道详情的推送时，返回后面板还在 |

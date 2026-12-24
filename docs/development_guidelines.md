@@ -1084,6 +1084,7 @@ Rules:
 - Avoid page sections styled as nested cards.
 - Feature category groupings, such as Bible book groups, may use a single card wrapper when it improves scanning.
 - Bottom sheets that present pickers should define a clear max height and scroll internally.
+- Open every modal bottom sheet with `showAppBottomSheet`, on the root navigator, so it covers the navigation bar ([UI design system](ui_design_system.md#9-shared-components) §9).
 - Use icons for compact actions and tooltips for less obvious icons.
 - Keep dense church operations screens quiet and scannable.
 - Do not put business logic in widgets.
@@ -1092,7 +1093,7 @@ Shared widgets to reach for before writing a new one (all in
 `lib/shared/widgets/`):
 
 ```text
-app_bottom_sheet_scaffold.dart   bottom sheet body: safe area, scrolling, keyboard inset
+app_bottom_sheet_scaffold.dart   showAppBottomSheet; sheet body: safe area, scrolling, keyboard inset
 app_button.dart                  filled, tonal, outlined and text buttons
 app_chip.dart                    filled, tonal and outlined chips, optionally selected
 app_error_state.dart             failed load with retry
