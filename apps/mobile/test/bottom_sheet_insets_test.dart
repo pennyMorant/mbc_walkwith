@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_verse.dart';
+import 'package:mbc_walkwith/features/bible/presentation/widgets/lexicon_bottom_sheet.dart';
+import 'package:mbc_walkwith/features/bible/presentation/widgets/reader_settings_sheet.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_post_detail_sheet.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/event_registration_card.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon_discovery_facets.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/sermon_filter_sheet.dart';
+import 'package:mbc_walkwith/shared/widgets/app_bottom_sheet_scaffold.dart';
 import 'package:mbc_walkwith/shared/widgets/app_button.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'life_test_fakes.dart';
 import 'member_session_test_support.dart';
@@ -74,6 +80,55 @@ void main() {
     );
     await tester.tap(find.text('Open sheet'));
     await tester.pumpAndSettle();
+  }
+
+  for (final (name, sheet) in [
+    (
+      'reader settings',
+      ReaderSettingsSheet(readerScale: 1, onReaderScaleChanged: (_) {}),
+    ),
+    (
+      'lexicon',
+      const LexiconBottomSheet(
+        verse: BibleVerse(id: 'rom.8.28', number: 28, text: 'All things'),
+      ),
+    ),
+  ]) {
+    testWidgets('the $name sheet keeps its content clear of the system bar', (
+      tester,
+    ) async {
+      setScreen(tester);
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      await tester.pumpWidget(
+        lifeTestApp(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Center(
+                child: TextButton(
+                  onPressed: () => showAppBottomSheet<void>(
+                    context: context,
+                    builder: (_) => sheet,
+                  ),
+                  child: const Text('Open sheet'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open sheet'));
+      await tester.pumpAndSettle();
+
+      final content = find
+          .descendant(of: find.byWidget(sheet), matching: find.byType(Column))
+          .first;
+      expect(
+        tester.getRect(content).bottom,
+        lessThanOrEqualTo(screen.height - systemBar),
+      );
+    });
   }
 
   testWidgets('the sermon filter actions keep clear of the system bar', (

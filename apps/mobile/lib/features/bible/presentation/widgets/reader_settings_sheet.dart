@@ -33,17 +33,23 @@ class _ReaderSettingsSheetState extends ConsumerState<ReaderSettingsSheet> {
     final l10n = AppLocalizations.of(context)!;
     final assistSettings = ref.watch(readerAssistSettingsProvider);
 
+    // The sheet reaches the bottom edge of the screen, under the system's
+    // bottom bar, so its last control keeps clear of that bar.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        4,
+        20,
+        28 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             l10n.readerSettingsTitle,
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 20),
           Row(
