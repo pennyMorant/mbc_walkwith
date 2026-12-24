@@ -5,8 +5,10 @@ import '../../../../shared/utils/app_formatters.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
 import '../../../../shared/widgets/app_chip.dart';
 import '../../domain/event_registration_note.dart';
+import '../../domain/event_registration_party_choice.dart';
 import '../../domain/life_post.dart';
 import 'event_registration_action_buttons.dart';
+import 'event_registration_party_size_field.dart';
 import 'event_registration_pending_action.dart';
 
 /// Shows a post's registration as the backend last returned it. Which
@@ -24,7 +26,7 @@ class EventRegistrationCard extends StatelessWidget {
     required this.onCancel,
     required this.onCheckIn,
     required this.noteController,
-    required this.partySize,
+    required this.partyChoice,
     required this.onPartySizeChanged,
   });
 
@@ -38,9 +40,9 @@ class EventRegistrationCard extends StatelessWidget {
   final VoidCallback? onCheckIn;
   final TextEditingController noteController;
 
-  /// The party size the member chose; null until they choose one, as when
-  /// their party is more than the event now takes.
-  final int? partySize;
+  /// The party size on the form; none while the member's party is more
+  /// than the event now takes or their pick no longer fits.
+  final EventRegistrationPartyChoice partyChoice;
   final ValueChanged<int> onPartySizeChanged;
 
   @override
@@ -54,9 +56,6 @@ class EventRegistrationCard extends StatelessWidget {
         !post.takesMemberRegistrations || post.registrationClosedAt(now);
     final canRegister = post.canRegisterAt(now);
     final canUpdate = post.canUpdateRegistrationAt(now);
-    final partySizeLimit = post.registrationPartySizeLimit;
-    final chosenPartySize = partySize;
-    final myPartySize = summary?.myPartySize;
 
     return Card(
       child: Padding(
@@ -163,46 +162,12 @@ class EventRegistrationCard extends StatelessWidget {
               ],
               if (isSignedIn && (canRegister || canUpdate)) ...[
                 const SizedBox(height: 14),
-                DropdownButtonFormField<int>(
-                  isExpanded: true,
-                  initialValue:
-                      chosenPartySize != null &&
-                          post.registrationAcceptsPartySize(chosenPartySize)
-                      ? chosenPartySize
-                      : null,
-                  decoration: appFilledInputDecoration(
-                    context,
-                    hintText: l10n.eventRegistrationPartySizeLabel,
-                    prefixIcon: const Icon(Icons.people_outline),
-                  ),
-                  items: [
-                    for (var size = 1; size <= partySizeLimit; size++)
-                      DropdownMenuItem<int>(
-                        value: size,
-                        child: Text(l10n.eventRegistrationPartySize(size)),
-                      ),
-                  ],
-                  onChanged: isSubmitting
-                      ? null
-                      : (value) {
-                          if (value != null) {
-                            onPartySizeChanged(value);
-                          }
-                        },
+                EventRegistrationPartySizeField(
+                  post: post,
+                  partyChoice: partyChoice,
+                  enabled: !isSubmitting,
+                  onChanged: onPartySizeChanged,
                 ),
-                if (chosenPartySize == null &&
-                    canUpdate &&
-                    myPartySize != null &&
-                    post.registrationPartyOverLimit) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.eventRegistrationPartyOverLimit(myPartySize),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.error,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
                 const SizedBox(height: 10),
                 AppFilledTextField(
                   controller: noteController,

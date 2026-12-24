@@ -88,12 +88,13 @@ Rules:
   from `registrationFormPartySize`: null when the member's party is more than
   the backend now accepts, so the member must choose a party size before
   saving and the App never sends one they did not choose. When the post
-  reloads, `registrationFormPartySizeKeeping` keeps the member's choice while
-  it fits and otherwise goes back to that starting party, so a party that fits
-  again can be saved; the over-limit message shows only while
-  `registrationPartyOverLimit`. A post without a
-  `registrationSummary` (an offline cache copy) shows that spots and the
-  member's registration are unavailable offline and offers no action.
+  reloads, `EventRegistrationPartyChoice.keptFor` keeps a party the member
+  picked while it fits and otherwise drops it (Register and Save wait for a
+  new pick), and an untouched form follows that starting party, so a party
+  that fits again can be sent; the over-limit message shows only while
+  `registrationPartyOverLimit`. A post without a `registrationSummary` (an
+  offline cache copy) shows that spots and the member's registration are
+  unavailable offline and offers no action.
 - App domain types post type, status and visibility, registration status and
   check-in method (`errors.md`); unknown values, bad dates, negative counts, or
   inconsistent summaries fail the request. Section classification lives in

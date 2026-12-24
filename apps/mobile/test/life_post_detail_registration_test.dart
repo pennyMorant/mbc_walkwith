@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_post_detail_page.dart';
 import 'package:mbc_walkwith/l10n/app_localizations_en.dart';
+import 'package:mbc_walkwith/shared/widgets/app_button.dart';
 
 import 'life_test_fakes.dart';
 import 'member_session_test_support.dart';
@@ -48,6 +50,13 @@ void main() {
     await tester.tap(find.text(label));
     await tester.pumpAndSettle();
   }
+
+  bool canTap(WidgetTester tester, String label) =>
+      tester
+          .widgetList<AppButton>(find.byType(AppButton))
+          .singleWhere((button) => button.label == label)
+          .onPressed !=
+      null;
 
   String noteText(WidgetTester tester) =>
       tester.widget<TextField>(find.byType(TextField)).controller!.text;
@@ -141,8 +150,8 @@ void main() {
     });
   }
 
-  testWidgets('an unsaved choice the event no longer takes goes back to the '
-      'saved party, which still fits', (tester) async {
+  testWidgets('an unsaved pick the event no longer takes is dropped, not '
+      'replaced by the saved party', (tester) async {
     final repository = _RegistrationRepository(
       _event(partySize: 1, note: 'Vegetarian meal'),
     );
@@ -155,9 +164,40 @@ void main() {
       _event(partySize: 1, note: 'Vegetarian meal', maxPartySize: 2),
     );
     expect(find.textContaining('Your registration is for'), findsNothing);
-    await tapAction(tester, 'Save changes');
+    expect(find.text('Choose a smaller party size.'), findsOneWidget);
+    expect(canTap(tester, 'Save changes'), isFalse);
 
-    expect(repository.sent, [(partySize: 1, note: 'Vegetarian meal')]);
+    await choosePartySize(tester, '2 people');
+    await tapAction(tester, 'Save changes');
+    expect(repository.sent, [(partySize: 2, note: 'Vegetarian meal')]);
+    expect(reporter.recentReports, isEmpty);
+  });
+
+  testWidgets('a new registration\'s pick that the event no longer takes is '
+      'never sent as another party', (tester) async {
+    final repository = _RegistrationRepository(_event(capacity: 10, others: 5));
+    await pumpDetail(tester, repository);
+    await choosePartySize(tester, '3 people');
+
+    // Others took spots first: the backend refuses 3, and 2 are left.
+    repository.refusal = (
+      error: _capacityFull,
+      post: _event(capacity: 10, others: 8),
+    );
+    await tapAction(tester, 'Register');
+    expect(repository.sent, [(partySize: 3, note: '')]);
+    expect(find.text('Choose a smaller party size.'), findsOneWidget);
+    expect(canTap(tester, 'Register'), isFalse);
+    await tapAction(tester, 'Register');
+    expect(repository.sent, [(partySize: 3, note: '')]);
+
+    await choosePartySize(tester, '2 people');
+    expect(find.text('Choose a smaller party size.'), findsNothing);
+    await tapAction(tester, 'Register');
+    expect(repository.sent, [
+      (partySize: 3, note: ''),
+      (partySize: 2, note: ''),
+    ]);
     expect(reporter.recentReports, isEmpty);
   });
 
@@ -239,6 +279,15 @@ void main() {
   });
 }
 
+const _capacityFull = ApiError(
+  message: 'Event registration is full.',
+  statusCode: 409,
+  code: 'event_capacity_full',
+  category: 'state_conflict',
+  retryable: false,
+  nextAction: 'refresh',
+);
+
 /// An event with room for [capacity], where [others] are already registered
 /// besides the member's party of [partySize].
 LifePost _event({
@@ -287,6 +336,10 @@ class _RegistrationRepository extends FakeLifeRepository {
   /// When set, actions answer once it completes.
   Completer<void>? pending;
 
+  /// When set, the next save is refused with its error, and the backend then
+  /// holds its post.
+  ({ApiError error, LifePost post})? refusal;
+
   @override
   Future<LifePost?> getLifePostById(
     String postId, {
@@ -321,6 +374,11 @@ class _RegistrationRepository extends FakeLifeRepository {
   Future<LifePost> _save(int partySize, String? note) async {
     sent.add((partySize: partySize, note: note));
     await pending?.future;
+    if (refusal case final refused?) {
+      refusal = null;
+      _post = refused.post;
+      throw refused.error;
+    }
     return _post = _event(partySize: partySize, note: note?.trim() ?? '');
   }
 }

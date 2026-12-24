@@ -128,7 +128,8 @@ class LifePost {
   /// registration, the member's party for a change. Null when the member's
   /// party is more than the backend now accepts (the event filled past its
   /// capacity, or its maximum was lowered): the member must choose a smaller
-  /// party themselves, and the form never sends one they did not choose.
+  /// party themselves, and the form never sends one they did not choose
+  /// (`EventRegistrationPartyChoice`).
   int? get registrationFormPartySize {
     final party = _myActiveParty;
     if (party == null) {
@@ -136,14 +137,6 @@ class LifePost {
     }
     return registrationAcceptsPartySize(party) ? party : null;
   }
-
-  /// The party size the form keeps when the post changes: the member's
-  /// [choice] while the backend accepts it, otherwise the form's starting
-  /// party again ([registrationFormPartySize]). A choice is never cut down.
-  int? registrationFormPartySizeKeeping(int? choice) =>
-      choice != null && registrationAcceptsPartySize(choice)
-      ? choice
-      : registrationFormPartySize;
 
   /// The member's active party is more than the backend now accepts, so
   /// they must choose a party size before saving a change.

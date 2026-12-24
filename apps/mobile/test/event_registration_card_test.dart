@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/features/life/domain/event_registration_party_choice.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/event_registration_card.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/event_registration_pending_action.dart';
@@ -62,7 +63,7 @@ void main() {
                 onCancel: _noop,
                 onCheckIn: _noop,
                 noteController: noteController,
-                partySize: 3,
+                partyChoice: const EventRegistrationPartyChoice.picked(3),
                 onPartySizeChanged: _ignorePartySize,
               ),
             ),
@@ -106,8 +107,10 @@ void main() {
     expect(cancelled, isFalse);
   });
 
-  testWidgets('without a chosen party size the card explains only a party '
-      'the event cannot take', (tester) async {
+  testWidgets('without a party size to send the card says why: a saved '
+      'party the event cannot take or a pick that no longer fits', (
+    tester,
+  ) async {
     EventRegistrationSummary confirmed(int registeredCount) =>
         EventRegistrationSummary(
           enabled: true,
@@ -118,15 +121,37 @@ void main() {
           myPartySize: 3,
         );
     const overLimit = 'Your registration is for 3 people';
+    const pickAgain = 'Choose a smaller party size.';
+    Future<void> pumpCard(LifePost post, EventRegistrationPartyChoice choice) =>
+        tester.pumpWidget(_cardApp(post: post, partyChoice: choice));
 
-    await tester.pumpWidget(
-      _cardApp(post: _post(summary: confirmed(12)), partySize: null),
+    final overbooked = _post(summary: confirmed(12));
+    await pumpCard(
+      overbooked,
+      EventRegistrationPartyChoice.startingFor(overbooked),
     );
     expect(find.textContaining(overLimit), findsOneWidget);
+    expect(find.text(pickAgain), findsNothing);
 
-    await tester.pumpWidget(
-      _cardApp(post: _post(summary: confirmed(9)), partySize: null),
+    final fits = _post(summary: confirmed(9));
+    await pumpCard(fits, EventRegistrationPartyChoice.startingFor(fits));
+    expect(find.textContaining(overLimit), findsNothing);
+    expect(find.text(pickAgain), findsNothing);
+
+    // A new registration whose pick of 3 no longer fits the 2 spots left.
+    final twoLeft = _post(
+      summary: const EventRegistrationSummary(
+        enabled: true,
+        capacity: 10,
+        registeredCount: 8,
+        remainingCount: 2,
+      ),
     );
+    await pumpCard(
+      twoLeft,
+      const EventRegistrationPartyChoice.picked(3).keptFor(twoLeft),
+    );
+    expect(find.text(pickAgain), findsOneWidget);
     expect(find.textContaining(overLimit), findsNothing);
   });
 
@@ -181,7 +206,8 @@ LifePost _post({required EventRegistrationSummary? summary}) {
 Widget _cardApp({
   required LifePost post,
   VoidCallback? onCancel,
-  int? partySize = 1,
+  EventRegistrationPartyChoice partyChoice =
+      const EventRegistrationPartyChoice.picked(1),
 }) {
   final noteController = TextEditingController();
   return MaterialApp(
@@ -200,7 +226,7 @@ Widget _cardApp({
           onCancel: onCancel ?? _noop,
           onCheckIn: _noop,
           noteController: noteController,
-          partySize: partySize,
+          partyChoice: partyChoice,
           onPartySizeChanged: _ignorePartySize,
         ),
       ),

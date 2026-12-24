@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/features/life/domain/event_registration_party_choice.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 
 /// The App's registration rules mirror `LifeEventRegistrationService`
@@ -150,8 +151,11 @@ void main() {
       expect(overbooked.registrationAcceptsPartySize(3), isFalse);
     });
 
-    test('a choice the event no longer takes goes back to the starting '
-        'party, and only a party that does not fit is over the limit', () {
+    test('a pick the event no longer takes is dropped, an untouched form '
+        'follows the starting party, and only a saved party that does not '
+        'fit is over the limit', () {
+      const pickTwo = EventRegistrationPartyChoice.picked(2);
+      const pickFive = EventRegistrationPartyChoice.picked(5);
       final fits = _event(
         capacity: 10,
         registered: 9,
@@ -159,9 +163,10 @@ void main() {
         partySize: 3,
       );
       expect(fits.registrationPartyOverLimit, isFalse);
-      expect(fits.registrationFormPartySizeKeeping(2), 2);
-      expect(fits.registrationFormPartySizeKeeping(5), 3);
-      expect(fits.registrationFormPartySizeKeeping(null), 3);
+      expect(pickTwo.keptFor(fits).size, 2);
+      expect(pickFive.keptFor(fits).size, isNull);
+      expect(pickFive.keptFor(fits).mustPickAgain, isTrue);
+      expect(pickFive.keptFor(fits).keptFor(_event()).size, isNull);
 
       final overbooked = _event(
         capacity: 10,
@@ -170,10 +175,26 @@ void main() {
         partySize: 3,
       );
       expect(overbooked.registrationPartyOverLimit, isTrue);
-      expect(overbooked.registrationFormPartySizeKeeping(1), 1);
-      expect(overbooked.registrationFormPartySizeKeeping(2), isNull);
+      final untouched = EventRegistrationPartyChoice.startingFor(overbooked);
+      expect(untouched.size, isNull);
+      expect(untouched.mustPickAgain, isFalse);
+      expect(untouched.keptFor(fits).size, 3);
+      expect(pickTwo.keptFor(overbooked).size, isNull);
+
+      // A new registration: picked 3, then only 2 spots are left.
+      final twoLeft = _event(capacity: 10, registered: 8);
       expect(_event().registrationPartyOverLimit, isFalse);
-      expect(_event().registrationFormPartySizeKeeping(null), 1);
+      expect(EventRegistrationPartyChoice.startingFor(twoLeft).size, 1);
+      expect(
+        EventRegistrationPartyChoice.startingFor(_event())
+            .keptFor(twoLeft)
+            .size,
+        1,
+      );
+      expect(
+        const EventRegistrationPartyChoice.picked(3).keptFor(twoLeft).size,
+        isNull,
+      );
     });
 
     test('a full event takes no new registration', () {

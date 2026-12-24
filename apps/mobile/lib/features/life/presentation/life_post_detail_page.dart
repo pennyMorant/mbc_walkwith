@@ -16,6 +16,7 @@ import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/life_post_actions.dart';
 import '../data/life_repository.dart';
 import '../domain/event_registration_note.dart';
+import '../domain/event_registration_party_choice.dart';
 import '../domain/life_post.dart';
 import 'event_registration_error_message.dart';
 import 'life_post_action.dart';
@@ -79,9 +80,8 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
   final _registrationNoteController = TextEditingController();
   EventRegistrationPendingAction? _pendingRegistrationAction;
 
-  /// The party size the member chose; null until they choose one the
-  /// backend accepts (see [LifePost.registrationFormPartySize]).
-  int? _registrationPartySize = 1;
+  /// The party size on the form and whether the member picked it.
+  late EventRegistrationPartyChoice _partyChoice;
   String? _pendingReadKey;
   String? _lastMarkedReadKey;
 
@@ -102,12 +102,9 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
       _syncRegistrationFormFromPost(widget.post);
       return;
     }
-    // The spots or the maximum changed: a choice the backend no longer
-    // accepts goes back to the form's starting party, and no choice takes
-    // it again once it fits.
-    _registrationPartySize = widget.post.registrationFormPartySizeKeeping(
-      _registrationPartySize,
-    );
+    // The spots or the maximum changed: a pick that no longer fits is
+    // dropped, an untouched form follows the starting party.
+    _partyChoice = _partyChoice.keptFor(widget.post);
   }
 
   @override
@@ -124,7 +121,7 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
     // Only chooses the controls; each action resolves the member it runs as.
     final isSignedIn = ref.watch(currentMemberProvider).value != null;
     final detailDateLabel = _detailDateLabel(context, post);
-    final partySize = _registrationPartySize;
+    final partySize = _partyChoice.size;
     final canSend = isSignedIn && partySize != null;
     _scheduleMarkRead(isSignedIn, post);
 
@@ -204,10 +201,11 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
                 onCancel: isSignedIn ? _cancelEventRegistration : null,
                 onCheckIn: isSignedIn ? _openCheckInScanner : null,
                 noteController: _registrationNoteController,
-                partySize: partySize,
-                onPartySizeChanged: (value) {
-                  setState(() => _registrationPartySize = value);
-                },
+                partyChoice: _partyChoice,
+                onPartySizeChanged: (value) => setState(
+                  () =>
+                      _partyChoice = EventRegistrationPartyChoice.picked(value),
+                ),
               ),
             ),
           ),
@@ -331,7 +329,7 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
   }
 
   void _syncRegistrationFormFromPost(LifePost post) {
-    _registrationPartySize = post.registrationFormPartySize;
+    _partyChoice = EventRegistrationPartyChoice.startingFor(post);
     _registrationNoteController.text = post.registrationSummary?.myNote ?? "";
   }
 
