@@ -38,6 +38,13 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const editorDisabled = computed(() => !props.canManage || props.saving);
+// The form shows once the member has loaded (or a new one is being made).
+const formVisible = computed(
+  () =>
+    !props.detailLoading &&
+    !props.detailErrorMessage &&
+    (props.creating || Boolean(props.member))
+);
 const dirtyGuard = useDrawerDirtyGuard(() => props.form);
 
 watch(
@@ -73,63 +80,67 @@ function handleDrawerUpdate(open: boolean) {
 
 <template>
   <AdminResponsiveDrawer :model-value="drawer" :desktop-width="500" @update:model-value="handleDrawerUpdate">
-    <div class="pa-6">
-      <AdminDrawerHeader
-        :title="title"
-        :close-label="t('common.close')"
-        @close="handleDrawerUpdate(false)"
-      />
-
-      <v-progress-linear
-        v-if="detailLoading"
-        indeterminate
-        color="primary"
-        class="mt-6"
-      />
-      <AdminRetryAlert
-        v-else-if="detailErrorMessage"
-        :message="detailErrorMessage"
-        :retry-label="t('common.refresh')"
-        class="mt-6"
-        @retry="emit('retry')"
-      />
-
-      <v-form
-        v-else-if="creating || member"
-        class="mt-6"
-        @submit.prevent="emit('save')"
-      >
-        <MemberProfileFields
-          :form="form"
-          :disabled="editorDisabled"
-          :group-options="groupOptions"
+    <div class="member-editor-drawer d-flex flex-column pa-6">
+      <div class="flex-grow-1">
+        <AdminDrawerHeader
+          :title="title"
+          :close-label="t('common.close')"
+          @close="handleDrawerUpdate(false)"
         />
-        <MemberNotificationFields :form="form" :disabled="editorDisabled" />
 
-        <v-alert
-          v-if="commandErrorMessage"
-          type="error"
-          variant="tonal"
+        <v-progress-linear
+          v-if="detailLoading"
+          indeterminate
+          color="primary"
           class="mt-6"
-        >
-          {{ commandErrorMessage }}
-        </v-alert>
+        />
+        <AdminRetryAlert
+          v-else-if="detailErrorMessage"
+          :message="detailErrorMessage"
+          :retry-label="t('common.refresh')"
+          class="mt-6"
+          @retry="emit('retry')"
+        />
 
-        <div class="admin-drawer-footer d-flex justify-end ga-2 mt-6 mx-n6 mb-n6 px-6 pb-6">
-          <v-btn variant="text" @click="handleDrawerUpdate(false)">
-            {{ t("common.cancel") }}
-          </v-btn>
-          <v-btn
-            v-if="canManage"
-            type="submit"
-            color="primary"
-            :disabled="!canSave || saving"
-            :loading="saving"
+        <v-form
+          v-else-if="formVisible"
+          id="member-editor-form"
+          class="mt-6"
+          @submit.prevent="emit('save')"
+        >
+          <MemberProfileFields
+            :form="form"
+            :disabled="editorDisabled"
+            :group-options="groupOptions"
+          />
+          <MemberNotificationFields :form="form" :disabled="editorDisabled" />
+
+          <v-alert
+            v-if="commandErrorMessage"
+            type="error"
+            variant="tonal"
+            class="mt-6"
           >
-            {{ t("common.save") }}
-          </v-btn>
-        </div>
-      </v-form>
+            {{ commandErrorMessage }}
+          </v-alert>
+        </v-form>
+      </div>
+
+      <div class="admin-drawer-footer d-flex justify-end ga-2 mt-6 mx-n6 mb-n6 px-6 pb-6">
+        <v-btn variant="text" @click="handleDrawerUpdate(false)">
+          {{ t("common.cancel") }}
+        </v-btn>
+        <v-btn
+          v-if="canManage && formVisible"
+          type="submit"
+          form="member-editor-form"
+          color="primary"
+          :disabled="!canSave || saving"
+          :loading="saving"
+        >
+          {{ t("common.save") }}
+        </v-btn>
+      </div>
     </div>
   </AdminResponsiveDrawer>
   <AdminConfirmDialog
@@ -144,3 +155,9 @@ function handleDrawerUpdate(open: boolean) {
   />
 </template>
 
+<style scoped>
+/* The footer rests at the drawer's foot even when the form is short. */
+.member-editor-drawer {
+  min-height: 100%;
+}
+</style>

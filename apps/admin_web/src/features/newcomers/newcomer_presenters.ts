@@ -79,6 +79,15 @@ export function newcomerStatusTone(status: NewcomerStatus): AdminStatusTone {
   return "info";
 }
 
+export function newcomerFollowUpStatusTone(
+  status: NewcomerFollowUpStatus
+): AdminStatusTone {
+  if (status === "completed") return "success";
+  if (status === "planned") return "info";
+  if (status === "missed") return "warning";
+  return "neutral";
+}
+
 export function newcomerContactLine(
   newcomer: Pick<NewcomerProfile, "email" | "phone">
 ) {

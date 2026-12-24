@@ -259,7 +259,7 @@ watch(drawer, (open) => {
       </template>
     </AdminPageHeader>
 
-    <v-card class="mt-6">
+    <v-card class="mt-4">
       <AdminFilterBar class="pa-4" :state="filterState">
         <template #search>
           <v-text-field

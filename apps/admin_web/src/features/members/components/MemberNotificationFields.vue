@@ -13,7 +13,7 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <AdminSection :title="t('Notifications')" :level="3">
+  <AdminSection class="mt-2" :title="t('Notifications')" :level="3">
     <v-row dense class="mb-2">
       <v-col cols="12" sm="6">
         <v-checkbox

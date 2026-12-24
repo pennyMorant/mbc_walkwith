@@ -123,7 +123,7 @@ const yearRules = [
     </v-row>
   </AdminSection>
 
-  <AdminSection :title="t('members.churchJourney')" :level="3">
+  <AdminSection class="mt-2" :title="t('members.churchJourney')" :level="3">
     <v-row dense>
       <v-col cols="12" sm="6">
         <v-text-field
@@ -162,7 +162,7 @@ const yearRules = [
     </v-row>
   </AdminSection>
 
-  <AdminSection :title="t('members.emergencyContact')" :level="3">
+  <AdminSection class="mt-2" :title="t('members.emergencyContact')" :level="3">
     <v-row dense>
       <v-col cols="12" sm="6">
         <v-text-field

@@ -73,14 +73,16 @@ const { locale, t } = useI18n();
               :tone="newcomerStatusTone(newcomer.status)"
             />
           </td>
-          <td>{{ newcomer.assigneeName || t("common.notSet") }}</td>
-          <td>{{ newcomerSourceLabel(t, newcomer.source) }}</td>
           <td>
-            {{
-              newcomer.nextFollowUpAt
-                ? formatAdminDateTime(newcomer.nextFollowUpAt, locale)
-                : t("Not scheduled")
-            }}
+            <template v-if="newcomer.assigneeName">{{ newcomer.assigneeName }}</template>
+            <span v-else class="text-disabled" :title="t('common.notSet')">—</span>
+          </td>
+          <td>{{ newcomerSourceLabel(t, newcomer.source) }}</td>
+          <td class="text-no-wrap">
+            <template v-if="newcomer.nextFollowUpAt">
+              {{ formatAdminDateTime(newcomer.nextFollowUpAt, locale) }}
+            </template>
+            <span v-else class="text-disabled" :title="t('Not scheduled')">—</span>
           </td>
         </AdminTableActionRow>
       </tbody>
@@ -96,7 +98,7 @@ const { locale, t } = useI18n();
       >
         <strong>{{ newcomer.displayName }}</strong>
         <span>{{ newcomerContactLine(newcomer) || t("common.notSet") }}</span>
-        <span>{{ newcomer.assigneeName || t("common.notSet") }}</span>
+        <span v-if="newcomer.assigneeName">{{ newcomer.assigneeName }}</span>
         <span>
           {{ newcomerSourceLabel(t, newcomer.source) }} ·
           {{
