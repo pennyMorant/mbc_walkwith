@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/current_bible_translation_provider.dart';
-import '../../reading_plans/application/reading_plan_progress.dart';
 import '../application/bible_reading_progress_recorder.dart';
 import '../application/tts/bible_reader_tts_binding.dart';
 import '../application/tts/bible_reader_tts_session.dart';
@@ -20,13 +19,12 @@ import 'bible_chapter_prefetcher.dart';
 import 'bible_reader_app_bar.dart';
 import 'bible_reader_chapter_state.dart';
 import 'bible_reader_navigation.dart';
-import 'bible_reader_plan_day_actions.dart';
 import 'bible_reader_scroll_session.dart';
 import 'bible_reader_sheet_actions.dart';
 import 'widgets/bible_reader_content_view.dart';
 import 'widgets/bible_reader_loading_view.dart';
 import 'widgets/reader_load_error.dart';
-import '../../reading_plans/presentation/widgets/reading_plan_session_banner.dart';
+import '../../reading_plans/presentation/widgets/reading_plan_day_banner.dart';
 
 class BibleReaderPage extends ConsumerStatefulWidget {
   const BibleReaderPage({
@@ -58,7 +56,6 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
   final _chapterPrefetcher = BibleChapterPrefetcher();
   double _readerScale = 1;
   String? _lastVisibleTtsVerseId;
-  bool _completingPlanDay = false;
 
   @override
   void initState() {
@@ -151,19 +148,6 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       chapter: widget.chapter,
     );
 
-    final isPlanSession =
-        widget.readingSource == BibleReadingSource.readingPlan;
-    final planBannerTitle =
-        (widget.readingPlanTitle != null &&
-            widget.readingPlanTitle!.trim().isNotEmpty)
-        ? widget.readingPlanTitle!.trim()
-        : l10n.mineReadingPlansTitle;
-
-    final planSession = widget.readingPlanSession;
-    final planDayState = isPlanSession
-        ? _planDay.watchDayState()
-        : ReadingPlanDayState.closed;
-
     return Scaffold(
       appBar: BibleReaderAppBar(
         title: bookAsync.maybeWhen(
@@ -192,23 +176,12 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       ),
       body: Column(
         children: [
-          if (isPlanSession)
-            ReadingPlanSessionBanner(
-              title: planBannerTitle,
-              session: planSession,
-              isCompleted: planDayState == ReadingPlanDayState.completed,
-              isCompleting:
-                  _completingPlanDay ||
-                  planDayState == ReadingPlanDayState.unknown,
+          if (widget.readingSource == BibleReadingSource.readingPlan)
+            ReadingPlanDayBanner(
+              title: widget.readingPlanTitle ?? '',
+              session: widget.readingPlanSession,
               onBackToPlan: _closeReader,
-              onNextReference: planSession?.hasNextReference == true
-                  ? _openNextPlanReference
-                  : null,
-              onCompleteDay:
-                  planDayState == ReadingPlanDayState.open ||
-                      planDayState == ReadingPlanDayState.unknown
-                  ? _completePlanDay
-                  : null,
+              onNextReference: _navigation.openNextPlanReference,
             ),
           Expanded(
             child: AnimatedSwitcher(
@@ -376,25 +349,6 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       readingSource: widget.readingSource,
       readingPlanTitle: widget.readingPlanTitle,
       readingPlanSession: widget.readingPlanSession,
-    );
-  }
-
-  void _openNextPlanReference() => _navigation.openNextPlanReference();
-
-  BibleReaderPlanDayActions get _planDay {
-    return BibleReaderPlanDayActions(
-      context: context,
-      ref: ref,
-      session: widget.readingPlanSession,
-    );
-  }
-
-  Future<void> _completePlanDay() {
-    return _planDay.completeDay(
-      isCompleting: _completingPlanDay,
-      onCompletingChanged: (completing) {
-        setState(() => _completingPlanDay = completing);
-      },
     );
   }
 

@@ -1112,7 +1112,6 @@
   "readingPlanNextPassageAction": "下一段",
   "readingPlanCompleteTodayAction": "完成今日打卡",
   "readingPlanCompletedBadge": "已完成",
-  "readingPlanDayCompletedMessage": "今日读经已完成打卡。",
   "readingPlanCheckinQueuedMessage": "已暂存到本地，恢复网络后将自动同步。",
   "readingPlanCheckinRejectedMessage": "有一条本地暂存的打卡无法同步，读经计划已显示最新进度。",
   "readingPlanReminderTitle": "每日读经提醒",

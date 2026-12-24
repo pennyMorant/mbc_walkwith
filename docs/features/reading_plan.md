@@ -232,6 +232,11 @@ Admin controller 在提交计划、日程或个人分配前冻结目标 `planId`
   所以不会变成访客的 `404` 而被当作最终拒绝丢弃）：App 让会员退出登录，打卡
   留在该会员账户的队列里，访客身份不会发送它；会员重新登录后再同步。
 - 当场完成某天时若后端最终拒绝，不进入队列：刷新 assignment 后提示操作失败。
+- 打卡入口有两个：计划详情和读经器上的计划横幅（`ReadingPlanDayBanner`，归
+  reading_plans，读经器只放置它）。两者都经 `checkInReadingPlanDay`：后端已记录
+  时不提示（这一天直接显示已完成）；进入离线队列时提示“已暂存到本地”；失败时
+  显示 `readingPlanActionErrorMessage` 的文案，App 自身的失败以
+  `completing a reading plan day` 上报一次。
 - 每个页面（学习页概览、计划详情和历史、我的读经计划、我的页面、读经器横幅）
   显示的完成天数都是后端已完成的天加上当前账户队列里等待发送的天，来自同一个
   application 层 selector；队列每次写入都通知，所以排队、发送成功或被拒绝后各

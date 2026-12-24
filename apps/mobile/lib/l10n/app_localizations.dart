@@ -4286,12 +4286,6 @@ abstract class AppLocalizations {
   /// **'已完成'**
   String get readingPlanCompletedBadge;
 
-  /// No description provided for @readingPlanDayCompletedMessage.
-  ///
-  /// In zh, this message translates to:
-  /// **'今日读经已完成打卡。'**
-  String get readingPlanDayCompletedMessage;
-
   /// No description provided for @readingPlanCheckinQueuedMessage.
   ///
   /// In zh, this message translates to:

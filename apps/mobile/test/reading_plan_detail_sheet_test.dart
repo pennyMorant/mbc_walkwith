@@ -80,7 +80,10 @@ void main() {
       container.read(readingPlanCheckinQueueProvider).pendingEntries(),
       isEmpty,
     );
-    expect(reporter.recentReports.single.context, 'changing a reading plan');
+    expect(
+      reporter.recentReports.single.context,
+      'completing a reading plan day',
+    );
     expect(reporter.recentReports.single.errorType, 'FormatException');
   });
 

@@ -11,6 +11,7 @@ import '../../data/reading_plan_repository.dart';
 import '../../domain/reading_plan.dart';
 import '../../domain/reading_plan_session.dart';
 import '../reading_plan_action_error_message.dart';
+import '../reading_plan_day_checkin.dart';
 import 'reading_plan_day_card.dart';
 import 'reading_plan_detail_header.dart';
 import 'reading_plan_sheet_states.dart';
@@ -188,26 +189,14 @@ class _ReadingPlanDetailSheetState
     ReadingPlanDay day,
   ) async {
     setState(() => _busyDayId = day.id);
-    final errorReporter = ref.read(appErrorReporterProvider);
-    try {
-      final result = await ref
-          .read(readingPlanActionsProvider)
-          .completeDay(assignmentId: assignment.id, dayId: day.id);
-      if (result == ReadingPlanDayCheckin.queued && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)!.readingPlanCheckinQueuedMessage,
-            ),
-          ),
-        );
-      }
-    } catch (error, stack) {
-      _showActionError(errorReporter, error, stack);
-    } finally {
-      if (mounted) {
-        setState(() => _busyDayId = null);
-      }
+    await checkInReadingPlanDay(
+      context: context,
+      ref: ref,
+      assignmentId: assignment.id,
+      dayId: day.id,
+    );
+    if (mounted) {
+      setState(() => _busyDayId = null);
     }
   }
 

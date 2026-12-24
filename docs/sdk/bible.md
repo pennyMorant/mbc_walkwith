@@ -252,23 +252,23 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   non-API errors keep it queued. The flush result reports how many were sent
   and which were rejected.
 - A final rejection refreshes the assignment lists so the day shows the
-  server state, and leaves a one-time notice for that account. Flushes can
-  run with no screen open, so the notice waits in application state for the
-  App session until the reading plans page shows and clears it; it is never
-  shown to a different account or while the account is still loading.
+  server state, and leaves a one-time notice for that account, kept in
+  application state (flushes run with no screen open) until the reading
+  plans page shows it; never to another account or while one loads.
 - Completing a day does not queue a final rejection: the action refreshes the
-  assignment lists and reports the error to the screen instead.
+  plans and the screen shows the error. The plan detail sheet and the reader
+  banner share `checkInReadingPlanDay` (a message only for a queued day).
 - A plan's completed days are the server's completed days plus the current
   account's days waiting in the queue, read through
   `readingPlanProgressProvider`; no screen counts `assignment.progress` on
   its own or keeps its own "completed" flag. The queue notifies on every
   write, so a day queued, sent or rejected shows everywhere at once. The
-  reader route carries no completion: the banner reads
-  `readingPlanDayStateProvider` (open assignments, then history once the last
-  day completed the plan) and takes no check-in while the plans are still
-  loading or the plan is paused or ended. The plan detail sheet finds its
-  assignment the same way (`readingPlanDetailAssignmentProvider`), so after
-  the last day it shows the plan completed instead of offering Start.
+  reader route carries no completion: its `ReadingPlanDayBanner` (owned by
+  reading_plans) reads `readingPlanDayStateProvider` (open assignments, then
+  history once the last day completed the plan) and takes no check-in while
+  the plans load or the plan is paused or ended. The plan detail sheet finds
+  its assignment the same way (`readingPlanDetailAssignmentProvider`), so
+  after the last day it shows the plan completed instead of offering Start.
 - Starting a plan or changing its status refreshes the assignment lists when
   the server refuses it as out of date (`nextAction: refresh`). The screens
   word failures through `readingPlanActionErrorMessage`: a plan that takes no

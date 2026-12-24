@@ -2451,10 +2451,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get readingPlanCompletedBadge => 'Listo';
 
   @override
-  String get readingPlanDayCompletedMessage =>
-      'La lectura de hoy quedó marcada como completada.';
-
-  @override
   String get readingPlanCheckinQueuedMessage =>
       'Guardado sin conexión. Se sincronizará cuando vuelvas a tener internet.';
 

@@ -2227,9 +2227,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readingPlanCompletedBadge => '已完成';
 
   @override
-  String get readingPlanDayCompletedMessage => '今日读经已完成打卡。';
-
-  @override
   String get readingPlanCheckinQueuedMessage => '已暂存到本地，恢复网络后将自动同步。';
 
   @override
@@ -4491,9 +4488,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get readingPlanCompletedBadge => '已完成';
 
   @override
-  String get readingPlanDayCompletedMessage => '今日读经已完成打卡。';
-
-  @override
   String get readingPlanCheckinQueuedMessage => '已暂存到本地，恢复网络后将自动同步。';
 
   @override
@@ -6753,9 +6747,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get readingPlanCompletedBadge => '已完成';
-
-  @override
-  String get readingPlanDayCompletedMessage => '今日讀經已完成打卡。';
 
   @override
   String get readingPlanCheckinQueuedMessage => '已暫存至本機，恢復網路後將自動同步。';
