@@ -1,0 +1,23 @@
+{
+  "versionId": "rvr1909",
+  "sourceId": "spaRV1909",
+  "sourceArchive": "packages/bible_content/sources/rvr1909/raw/spaRV1909_usfm.zip",
+  "sourceArchiveSha256": "25da82e20aafba5a1c4e7bc3ab4805e098a72fcbe2ded4c05dc17539c9e7dfc1",
+  "bookCount": 66,
+  "chapterCount": 1189,
+  "verseCount": 31102,
+  "emptyVerseCount": 0,
+  "remappedVerseCount": 212,
+  "alignmentGroupCount": 14,
+  "recasedChapterOpenings": 1188,
+  "idPattern": {
+    "bookId": "rom",
+    "chapterId": "rom.8",
+    "verseId": "rom.8.28"
+  },
+  "outputs": {
+    "books": "books.json",
+    "chapters": "chapters.jsonl",
+    "verses": "verses.jsonl"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "versionId": "rvr1909",
+  "sourceId": "spaRV1909",
+  "name": "Reina-Valera 1909",
+  "language": "es",
+  "languageName": "Spanish",
+  "bookSet": "66-book protocanon",
+  "format": "USFM",
+  "sourceProvider": "eBible.org",
+  "sourceUrl": "https://ebible.org/spaRV1909/",
+  "downloadUrl": "https://eBible.org/Scriptures/spaRV1909_usfm.zip",
+  "copyrightUrl": "https://ebible.org/spaRV1909/copyright.htm",
+  "edition": "Santa Biblia, Reina-Valera 1909 (Castellano 1909)",
+  "sourceFilesDate": "2015-08-10",
+  "archiveSignedAt": "2026-12-08",
+  "downloadedAt": "2026-12-23",
+  "rawArchive": {
+    "path": "raw/spaRV1909_usfm.zip",
+    "sha256": "25da82e20aafba5a1c4e7bc3ab4805e098a72fcbe2ded4c05dc17539c9e7dfc1",
+    "fileCount": 70,
+    "fileChecksums": "signature.txt.asc in the archive, a PGP-signed list of the SHA-256 of every file; the normalizer checks each USFM file and copr.htm against it"
+  },
+  "license": {
+    "status": "Public Domain",
+    "localHtml": "licenses/copr.htm",
+    "localSummary": "licenses/license.md"
+  },
+  "versification": {
+    "alignment": "versification/kjv_alignment.json",
+    "kjvVerseCounts": "versification/kjv_verse_counts.json"
+  },
+  "bookNames": "book_names.json",
+  "normalization": {
+    "tool": "packages/bible_content/tools/normalize_rvr1909.py",
+    "books": "normalized/books.json",
+    "chapters": "normalized/chapters.jsonl",
+    "verses": "normalized/verses.jsonl",
+    "index": "normalized/index.json"
+  }
+}
