@@ -10,15 +10,15 @@ import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../shell/widgets/shell_app_bar.dart';
-import '../application/current_bible_translation_provider.dart';
+import '../../bible/application/current_bible_translation_provider.dart';
 import '../../reading_plans/data/reading_plan_repository.dart';
-import '../data/study_repository.dart';
-import '../domain/bible_book.dart';
-import 'widgets/bible_book_section.dart';
-import 'widgets/chapter_grid_sheet.dart';
+import '../../bible/data/study_repository.dart';
+import '../../bible/domain/bible_book.dart';
+import '../../bible/presentation/widgets/bible_book_section.dart';
+import '../../bible/presentation/widgets/chapter_grid_sheet.dart';
 import 'widgets/study_loading_view.dart';
 import 'widgets/study_top_bento.dart';
-import 'widgets/testament_segmented_control.dart';
+import '../../bible/presentation/widgets/testament_segmented_control.dart';
 
 class StudyTab extends ConsumerStatefulWidget {
   const StudyTab({super.key});

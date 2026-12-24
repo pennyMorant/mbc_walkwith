@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_book.dart';
-import 'package:mbc_walkwith/features/study/presentation/bible_book_display.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_book.dart';
+import 'package:mbc_walkwith/features/bible/presentation/bible_book_display.dart';
 
 void main() {
   test('uses English book name when English names are requested', () {

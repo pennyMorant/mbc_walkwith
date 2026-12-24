@@ -2,10 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
-import 'package:mbc_walkwith/features/study/data/bible_people_repository.dart';
-import 'package:mbc_walkwith/features/study/data/bible_places_repository.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_person.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_place.dart';
+import 'package:mbc_walkwith/features/bible/data/bible_people_repository.dart';
+import 'package:mbc_walkwith/features/bible/data/bible_places_repository.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_person.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_place.dart';
 
 void main() {
   test(

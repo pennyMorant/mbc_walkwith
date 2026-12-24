@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/settings/app_text_scale_provider.dart';
 import '../../../notifications/presentation/widgets/notification_permission_switch.dart';
-import '../../../study/domain/bible_translation.dart';
-import '../../../study/domain/reader_assist_settings.dart';
+import '../../../bible/domain/bible_translation.dart';
+import '../../../bible/domain/reader_assist_settings.dart';
 import 'preference_display_section.dart';
 import 'preference_reader_assist_section.dart';
 import 'preference_system_section.dart';

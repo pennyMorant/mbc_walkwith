@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_book.dart';
-import 'package:mbc_walkwith/features/study/presentation/widgets/bible_book_section.dart';
-import 'package:mbc_walkwith/features/study/presentation/widgets/chapter_grid_sheet.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_book.dart';
+import 'package:mbc_walkwith/features/bible/presentation/widgets/bible_book_section.dart';
+import 'package:mbc_walkwith/features/bible/presentation/widgets/chapter_grid_sheet.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/shared/widgets/app_button.dart';
 import 'package:mbc_walkwith/shared/widgets/app_chip.dart';

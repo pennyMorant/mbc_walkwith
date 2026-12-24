@@ -7,12 +7,12 @@ import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/local_account_key.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
-import 'package:mbc_walkwith/features/study/application/tts/bible_reader_tts_session.dart';
-import 'package:mbc_walkwith/features/study/application/tts/bible_reader_tts_session_provider.dart';
-import 'package:mbc_walkwith/features/study/data/bible_tts_controller.dart';
-import 'package:mbc_walkwith/features/study/data/study_repository.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_reading_source.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_verse.dart';
+import 'package:mbc_walkwith/features/bible/application/tts/bible_reader_tts_session.dart';
+import 'package:mbc_walkwith/features/bible/application/tts/bible_reader_tts_session_provider.dart';
+import 'package:mbc_walkwith/features/bible/data/bible_tts_controller.dart';
+import 'package:mbc_walkwith/features/bible/data/study_repository.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_reading_source.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_verse.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'bible_translation_fixtures.dart';

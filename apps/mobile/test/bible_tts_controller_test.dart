@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/study/data/bible_tts_controller.dart';
+import 'package:mbc_walkwith/features/bible/data/bible_tts_controller.dart';
 
 void main() {
   test('speaks Bible verses through the playback engine in order', () async {

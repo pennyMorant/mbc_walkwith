@@ -11,11 +11,11 @@ import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_ai_repository.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/widgets/sermon_ai_question_sheet.dart';
-import 'package:mbc_walkwith/features/study/data/ai_study_repository.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_book.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_translation.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_verse.dart';
-import 'package:mbc_walkwith/features/study/presentation/widgets/ai_study_sheet.dart';
+import 'package:mbc_walkwith/features/bible/data/ai_study_repository.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_book.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_translation.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_verse.dart';
+import 'package:mbc_walkwith/features/bible/presentation/widgets/ai_study_sheet.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 

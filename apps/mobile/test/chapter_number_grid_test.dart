@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/study/presentation/widgets/chapter_number_grid.dart';
+import 'package:mbc_walkwith/features/bible/presentation/widgets/chapter_number_grid.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 
 void main() {

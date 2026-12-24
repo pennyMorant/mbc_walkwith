@@ -87,12 +87,12 @@ const presentationRepositoryReads = [
     reason: "one-shot AI answer shown in the sheet"
   },
   {
-    file: "features/study/presentation/widgets/ai_study_sheet.dart",
+    file: "features/bible/presentation/widgets/ai_study_sheet.dart",
     provider: "aiStudyRepositoryProvider",
     reason: "one-shot AI answer shown in the sheet"
   },
   {
-    file: "features/study/presentation/bible_reader_page.dart",
+    file: "features/bible/presentation/bible_reader_page.dart",
     provider: "readerSettingsRepositoryProvider",
     reason: "scroll offsets saved by the page's scroll session after dispose"
   }

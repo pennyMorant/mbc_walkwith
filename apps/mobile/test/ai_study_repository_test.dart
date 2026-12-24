@@ -3,9 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
-import 'package:mbc_walkwith/features/study/data/ai_study_repository.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_book.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_verse.dart';
+import 'package:mbc_walkwith/features/bible/data/ai_study_repository.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_book.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_verse.dart';
 
 import 'bible_translation_fixtures.dart';
 

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_reading_source.dart';
-import 'package:mbc_walkwith/features/study/presentation/bible_reader_scroll_session.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_reading_source.dart';
+import 'package:mbc_walkwith/features/bible/presentation/bible_reader_scroll_session.dart';
 
 /// Only the member's own reading keeps where a chapter was scrolled to; the
 /// session follows the reader when it moves between personal reading and a

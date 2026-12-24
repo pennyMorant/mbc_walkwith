@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/media/app_media_session.dart';
-import 'package:mbc_walkwith/features/study/application/tts/bible_reader_tts_session.dart';
-import 'package:mbc_walkwith/features/study/data/bible_tts_controller.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_reading_source.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_tts_rate.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_verse.dart';
-import 'package:mbc_walkwith/features/study/presentation/widgets/bible_tts_bar.dart';
+import 'package:mbc_walkwith/features/bible/application/tts/bible_reader_tts_session.dart';
+import 'package:mbc_walkwith/features/bible/data/bible_tts_controller.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_reading_source.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_tts_rate.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_verse.dart';
+import 'package:mbc_walkwith/features/bible/presentation/widgets/bible_tts_bar.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 
 import 'bible_translation_fixtures.dart';

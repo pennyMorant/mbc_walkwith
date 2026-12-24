@@ -7,10 +7,10 @@ import 'package:mbc_walkwith/core/content_packs/content_pack_manager.dart';
 import 'package:mbc_walkwith/core/content_packs/content_pack_models.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
-import 'package:mbc_walkwith/features/study/application/current_bible_translation_provider.dart';
-import 'package:mbc_walkwith/features/study/data/bible_tts_engine_setup.dart';
-import 'package:mbc_walkwith/features/study/data/study_repository.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_translation.dart';
+import 'package:mbc_walkwith/features/bible/application/current_bible_translation_provider.dart';
+import 'package:mbc_walkwith/features/bible/data/bible_tts_engine_setup.dart';
+import 'package:mbc_walkwith/features/bible/data/study_repository.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_translation.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'bible_translation_fixtures.dart';

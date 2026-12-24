@@ -447,7 +447,7 @@ export const apiRouteContractRegistry = [
     sdkDocs: ["docs/sdk/ai.md"],
     backendRouteFiles: ["backend/src/modules/ai/ai.routes.ts"],
     clientFiles: [
-      "apps/mobile/lib/features/study/data/ai_study_repository.dart",
+      "apps/mobile/lib/features/bible/data/ai_study_repository.dart",
       "apps/mobile/lib/features/sermons/data/sermon_ai_repository.dart",
       "apps/admin_web/src/core/api/ai.ts"
     ],
@@ -487,8 +487,8 @@ export const apiRouteContractRegistry = [
       "backend/src/modules/admin/bible-knowledge/admin-bible-knowledge.routes.ts"
     ],
     clientFiles: [
-      "apps/mobile/lib/features/study/data/bible_people_repository.dart",
-      "apps/mobile/lib/features/study/data/bible_places_repository.dart",
+      "apps/mobile/lib/features/bible/data/bible_people_repository.dart",
+      "apps/mobile/lib/features/bible/data/bible_places_repository.dart",
       "apps/admin_web/src/core/api/bible_knowledge.ts"
     ],
     routes: [
@@ -509,7 +509,7 @@ export const apiRouteContractRegistry = [
       "backend/src/modules/bible-verse-notes/bible-verse-note.routes.ts"
     ],
     clientFiles: [
-      "apps/mobile/lib/features/study/data/bible_notes_repository.dart",
+      "apps/mobile/lib/features/bible/data/bible_notes_repository.dart",
       "apps/admin_web/src/core/api/bible_verse_notes.ts"
     ],
     routes: [

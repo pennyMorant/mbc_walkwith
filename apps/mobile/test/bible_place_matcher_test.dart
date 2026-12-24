@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_place.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_place_matcher.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_verse.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_place.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_place_matcher.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_verse.dart';
 
 void main() {
   test('chapter places are deduplicated in first-appearance order', () {

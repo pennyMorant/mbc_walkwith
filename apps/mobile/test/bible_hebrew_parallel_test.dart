@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
-import 'package:mbc_walkwith/features/study/application/reader_assist_settings_provider.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_translation.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_verse.dart';
-import 'package:mbc_walkwith/features/study/domain/study_annotation.dart';
-import 'package:mbc_walkwith/features/study/presentation/widgets/bible_verse_tile.dart';
+import 'package:mbc_walkwith/features/bible/application/reader_assist_settings_provider.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_translation.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_verse.dart';
+import 'package:mbc_walkwith/features/bible/domain/study_annotation.dart';
+import 'package:mbc_walkwith/features/bible/presentation/widgets/bible_verse_tile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'bible_translation_fixtures.dart';

@@ -1,5 +1,5 @@
 import 'package:mbc_walkwith/core/content_packs/content_pack_models.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_translation.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_translation.dart';
 
 /// The translations of the bundled pack manifest, as tests need them without
 /// opening the packs.

@@ -1,14 +1,14 @@
 import 'dart:async';
 
-import 'package:mbc_walkwith/features/study/data/bible_catalog_new_testament.dart';
-import 'package:mbc_walkwith/features/study/data/bible_catalog_old_testament.dart';
-import 'package:mbc_walkwith/features/study/data/bible_tts_engine.dart';
-import 'package:mbc_walkwith/features/study/data/study_repository.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_book.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_search_result.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_translation.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_verse.dart';
-import 'package:mbc_walkwith/features/study/domain/study_annotation.dart';
+import 'package:mbc_walkwith/features/bible/data/bible_catalog_new_testament.dart';
+import 'package:mbc_walkwith/features/bible/data/bible_catalog_old_testament.dart';
+import 'package:mbc_walkwith/features/bible/data/bible_tts_engine.dart';
+import 'package:mbc_walkwith/features/bible/data/study_repository.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_book.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_search_result.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_translation.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_verse.dart';
+import 'package:mbc_walkwith/features/bible/domain/study_annotation.dart';
 
 import 'bible_translation_fixtures.dart';
 

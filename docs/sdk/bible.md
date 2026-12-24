@@ -4,13 +4,13 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
 
 ## Mobile Files
 
-- Study repository: `apps/mobile/lib/features/study/data/study_repository.dart`
-- Bible people repository: `apps/mobile/lib/features/study/data/bible_people_repository.dart`
-- Bible places repository: `apps/mobile/lib/features/study/data/bible_places_repository.dart`
-- Bible notes repository: `apps/mobile/lib/features/study/data/bible_notes_repository.dart`
-- Church note actions: `apps/mobile/lib/features/study/application/bible_note_actions.dart`
+- Study repository: `apps/mobile/lib/features/bible/data/study_repository.dart`
+- Bible people repository: `apps/mobile/lib/features/bible/data/bible_people_repository.dart`
+- Bible places repository: `apps/mobile/lib/features/bible/data/bible_places_repository.dart`
+- Bible notes repository: `apps/mobile/lib/features/bible/data/bible_notes_repository.dart`
+- Church note actions: `apps/mobile/lib/features/bible/application/bible_note_actions.dart`
 - Progress, bookmark, highlight, and private note actions:
-  `apps/mobile/lib/features/study/application/study_annotation_actions.dart`
+  `apps/mobile/lib/features/bible/application/study_annotation_actions.dart`
 - Reading plan actions (start, status, day check-in with offline queue, queue
   flush, history paging):
   `apps/mobile/lib/features/reading_plans/application/reading_plan_actions.dart`
@@ -108,7 +108,7 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
     failure shows `notificationPermissionActionError` on the card. The
     reminder controller listens to the permission, so notifications allowed
     on any screen or in the system settings schedule a reminder that is on.
-- Bible verse note DTOs: `apps/mobile/lib/features/study/data/dto/bible_verse_note_dto.dart`
+- Bible verse note DTOs: `apps/mobile/lib/features/bible/data/dto/bible_verse_note_dto.dart`
 - Reading plan repository: `apps/mobile/lib/features/reading_plans/data/reading_plan_repository.dart`
 - Reading plan DTOs: `apps/mobile/lib/features/reading_plans/data/dto/reading_plan_dto.dart`
 - Reading plan assignments DTOs: `apps/mobile/lib/features/reading_plans/data/dto/reading_plan_assignment_dto.dart`
@@ -119,17 +119,17 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
 - App support directory for installed packs: `apps/mobile/lib/core/storage/application_directories.dart` (resolved in `main.dart`, passed in by override)
   (registry and read-only connections), with `content_pack_installer.dart`
   (install, checks, old-version cleanup) beside it
-- Reader UI: `apps/mobile/lib/features/study/presentation/bible_reader_page.dart`
-- Search UI: `apps/mobile/lib/features/study/presentation/bible_search_page.dart`
+- Reader UI: `apps/mobile/lib/features/bible/presentation/bible_reader_page.dart`
+- Search UI: `apps/mobile/lib/features/bible/presentation/bible_search_page.dart`
 - Reading plan Study UI: `apps/mobile/lib/features/study/presentation/widgets/study_reading_plan_tile.dart`
   in the Study bento, over `studyReadingPlansProvider` (`application/study_reading_plans_provider.dart`):
   `not_started`/`active` assignments only, and a failed load shows a retry, never "Find plans".
 - Reading plan Mine summary: `apps/mobile/lib/features/mine/presentation/widgets/mine_reading_plan_card.dart`
 - Reading plan current/history page: `apps/mobile/lib/features/reading_plans/presentation/my_reading_plans_page.dart`
-- Reader settings storage: `apps/mobile/lib/features/study/data/reader_settings_repository.dart`
+- Reader settings storage: `apps/mobile/lib/features/bible/data/reader_settings_repository.dart`
   owns every reader preference key (study aids, speech rate, per-chapter
   scroll offset). These are device preferences, not per-account data.
-- Reader settings state: `apps/mobile/lib/features/study/application/reader_assist_settings_provider.dart`
+- Reader settings state: `apps/mobile/lib/features/bible/application/reader_assist_settings_provider.dart`
 
 ## Assets
 
@@ -153,7 +153,7 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
 - Bible text reading should work offline from packaged assets.
 - The translation a screen reads comes from one place:
   `currentBibleTranslationProvider(appLocale)`
-  (`apps/mobile/lib/features/study/application/current_bible_translation_provider.dart`),
+  (`apps/mobile/lib/features/bible/application/current_bible_translation_provider.dart`),
   which picks from the packs the manifest lists
   (`StudyRepository.listBibleTranslations`, `bibleTranslationsProvider`) by
   `BibleTranslation.forContentLocale` over `contentLocaleFor`. Of the full,
@@ -187,7 +187,7 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   same source, so personal reading aloud does not go on recording while a
   plan day of that chapter is open. Both the page (opening a chapter) and
   TTS (each verse) record through `BibleReadingProgressRecorder`
-  (`apps/mobile/lib/features/study/application/bible_reading_progress_recorder.dart`),
+  (`apps/mobile/lib/features/bible/application/bible_reading_progress_recorder.dart`),
   which records only personal reading. Reading a plan day, on screen or
   aloud, never moves "continue reading"; the plan keeps its own progress
   through day check-ins. The scroll position is likewise saved only for

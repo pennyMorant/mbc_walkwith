@@ -9,7 +9,7 @@ const mobileRoot = path.join(root, "apps/mobile");
 const exempt = [
   /\.g\.dart$/,
   /^lib\/l10n\//,
-  /^lib\/features\/study\/data\/bible_catalog_[a-z_]+\.dart$/
+  /^lib\/features\/bible\/data\/bible_catalog_[a-z_]+\.dart$/
 ];
 
 function walk(dir) {

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
-import '../../../study/domain/bible_translation.dart';
+import '../../../bible/domain/bible_translation.dart';
 
 class PreferenceLanguageControl extends StatelessWidget {
   const PreferenceLanguageControl({

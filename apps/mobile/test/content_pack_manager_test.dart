@@ -9,7 +9,7 @@ import 'package:mbc_walkwith/core/content_packs/content_pack_manager.dart';
 import 'package:mbc_walkwith/core/content_packs/content_pack_models.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
-import 'package:mbc_walkwith/features/study/data/local_study_repository.dart';
+import 'package:mbc_walkwith/features/bible/data/local_study_repository.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'test_database.dart';

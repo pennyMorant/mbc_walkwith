@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_book.dart';
-import 'package:mbc_walkwith/features/study/presentation/widgets/related_sermons_section.dart';
-import 'package:mbc_walkwith/features/study/presentation/widgets/study_chapter_header.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_book.dart';
+import 'package:mbc_walkwith/features/bible/presentation/widgets/related_sermons_section.dart';
+import 'package:mbc_walkwith/features/bible/presentation/widgets/study_chapter_header.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 

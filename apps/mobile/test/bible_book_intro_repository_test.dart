@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
-import 'package:mbc_walkwith/features/study/data/bible_book_intro_repository.dart';
+import 'package:mbc_walkwith/features/bible/data/bible_book_intro_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

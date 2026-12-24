@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/study/data/dto/bible_verse_note_dto.dart';
-import 'package:mbc_walkwith/features/study/domain/bible_note.dart';
+import 'package:mbc_walkwith/features/bible/data/dto/bible_verse_note_dto.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_note.dart';
 
 import 'wire_enum_checks.dart';
 

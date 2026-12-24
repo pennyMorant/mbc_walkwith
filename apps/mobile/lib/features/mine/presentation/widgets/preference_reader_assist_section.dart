@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
-import '../../../study/domain/reader_assist_settings.dart';
+import '../../../bible/domain/reader_assist_settings.dart';
 
 class PreferenceReaderAssistSection extends StatelessWidget {
   const PreferenceReaderAssistSection({

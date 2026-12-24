@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_tts/flutter_tts.dart';
-import 'package:mbc_walkwith/features/study/data/bible_tts_engine.dart';
+import 'package:mbc_walkwith/features/bible/data/bible_tts_engine.dart';
 
 void main() {
   test('an utterance the system engine fails ends the awaited speak', () async {

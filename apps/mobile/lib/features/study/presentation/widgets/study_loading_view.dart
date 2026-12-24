@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../../../shared/widgets/md3_expressive.dart';
 import '../../../../theme/app_colors.dart';
-import 'bible_book_section_skeleton.dart';
+import '../../../bible/presentation/widgets/bible_book_section_skeleton.dart';
 
 class StudyLoadingView extends StatelessWidget {
   const StudyLoadingView({super.key});
