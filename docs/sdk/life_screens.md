@@ -58,9 +58,11 @@ show the outcome of actions. Repository, DTO and cache rules stay in the
   registration, prayer, care, serving availability and newcomer forms report
   it once with `reportFormSubmitFailure` (`errors.md`); any other
   backend failure shows `ApiError.userMessage`, and a failure in the App
-  shows generic copy. A scan whose answer the App cannot read
-  (`FormatException`) may have been recorded: it says the check-in could not
-  be confirmed and to open the event, not to scan again.
+  shows generic copy. A change or scan whose answer the App cannot read
+  (`FormatException`) may have been recorded: a registration change says it
+  could not be confirmed and to check the registration before trying again
+  (`eventRegistrationUnconfirmed`), never that it failed; a scan says the
+  check-in could not be confirmed and to open the event, not to scan again.
 - Form text the request schema caps (`z.string().trim().max(n)`) is checked
   before sending with `RequestTextLimit` (`lib/shared/domain/`), which counts
   the trimmed text in UTF-16 code units as zod does. A text field's

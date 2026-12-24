@@ -28,6 +28,12 @@ String eventRegistrationErrorMessage(
   if (error is RequestTextTooLong) {
     return l10n.textTooLongError(error.max);
   }
+  // The backend answered, but not in a way the App can read: the change may
+  // have been committed, so the member checks the registration on the
+  // reloaded post (`LifePostActions`) instead of being told it failed.
+  if (error is FormatException) {
+    return l10n.eventRegistrationUnconfirmed;
+  }
   if (error is! ApiError) {
     return l10n.eventRegistrationFailed;
   }

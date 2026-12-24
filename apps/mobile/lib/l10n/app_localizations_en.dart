@@ -1762,6 +1762,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your registration could not be completed. Please try again.';
 
   @override
+  String get eventRegistrationUnconfirmed =>
+      'Your change could not be confirmed. Check your registration for this event before trying again.';
+
+  @override
   String get eventCheckInFailed =>
       'Check-in could not be completed. Please try again or ask a leader.';
 

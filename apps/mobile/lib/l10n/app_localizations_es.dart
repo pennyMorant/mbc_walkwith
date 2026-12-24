@@ -1770,6 +1770,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo completar la inscripción. Inténtalo de nuevo.';
 
   @override
+  String get eventRegistrationUnconfirmed =>
+      'No se pudo confirmar tu cambio. Revisa tu inscripción en este evento antes de intentarlo de nuevo.';
+
+  @override
   String get eventCheckInFailed =>
       'No se pudo registrar tu asistencia. Inténtalo de nuevo o consulta a un líder.';
 

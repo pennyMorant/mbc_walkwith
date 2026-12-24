@@ -1600,6 +1600,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get eventRegistrationFailed => '报名操作未能完成，请重试。';
 
   @override
+  String get eventRegistrationUnconfirmed =>
+      '未能确认你的报名改动。请先查看你在此活动的报名状态，再决定是否重试。';
+
+  @override
   String get eventCheckInFailed => '签到未能完成，请重试或联系同工。';
 
   @override
@@ -3860,6 +3864,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get eventRegistrationFailed => '报名操作未能完成，请重试。';
 
   @override
+  String get eventRegistrationUnconfirmed =>
+      '未能确认你的报名改动。请先查看你在此活动的报名状态，再决定是否重试。';
+
+  @override
   String get eventCheckInFailed => '签到未能完成，请重试或联系同工。';
 
   @override
@@ -6118,6 +6126,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get eventRegistrationFailed => '報名操作未能完成，請重試。';
+
+  @override
+  String get eventRegistrationUnconfirmed =>
+      '未能確認你的報名改動。請先查看你在此活動的報名狀態，再決定是否重試。';
 
   @override
   String get eventCheckInFailed => '簽到未能完成，請重試或聯絡同工。';

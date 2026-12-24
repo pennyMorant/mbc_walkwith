@@ -311,6 +311,29 @@ void main() {
     expect(reporter.recentReports, isEmpty);
   });
 
+  testWidgets('a registration whose answer the App cannot read says it is '
+      'unconfirmed next to the reloaded registration, not that it failed', (
+    tester,
+  ) async {
+    final repository = _RegistrationRepository(_event());
+    await pumpDetail(tester, repository);
+
+    // The backend committed the registration, but its answer broke the
+    // contract: the reload shows the member registered.
+    repository.refusal = (
+      error: const FormatException('Life post response must be an object.'),
+      post: _event(partySize: 1, note: ''),
+    );
+    await tapAction(tester, 'Register');
+
+    final l10n = AppLocalizationsEn();
+    expect(find.text(l10n.eventRegistrationUnconfirmed), findsOneWidget);
+    expect(find.text(l10n.eventRegistrationFailed), findsNothing);
+    expect(find.text('Cancel registration'), findsOneWidget);
+    // A contract defect is still reported, once.
+    expect(reporter.recentReports, hasLength(1));
+  });
+
   testWidgets('an event removed since it loaded says it is no longer '
       'available and offers back, not a retry that cannot work', (
     tester,
@@ -432,9 +455,9 @@ class _RegistrationRepository extends FakeLifeRepository {
   /// When set, actions answer once it completes.
   Completer<void>? pending;
 
-  /// When set, the next save is refused with its error, and the backend then
+  /// When set, the next save fails with its error, and the backend then
   /// holds its post.
-  ({ApiError error, LifePost? post})? refusal;
+  ({Object error, LifePost? post})? refusal;
 
   @override
   Future<LifePost?> getLifePostById(

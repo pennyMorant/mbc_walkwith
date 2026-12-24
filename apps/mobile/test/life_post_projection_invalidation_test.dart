@@ -11,6 +11,9 @@ import 'package:mbc_walkwith/features/life/application/life_post_actions.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post_list_request.dart';
+import 'package:mbc_walkwith/features/life/presentation/event_check_in_error_message.dart';
+import 'package:mbc_walkwith/features/life/presentation/event_registration_error_message.dart';
+import 'package:mbc_walkwith/l10n/app_localizations_en.dart';
 
 import 'member_session_test_support.dart';
 
@@ -158,22 +161,40 @@ void main() {
     });
   }
 
-  // The backend committed the change, but its answer could not be read: the
-  // member sees whether it took effect instead of a plain failure. The scan
+  // The backend may have committed the change, but its answer could not be
+  // read: the post reloads so the member sees whether it took effect, and
+  // the message says the change is unconfirmed, not that it failed. The scan
   // does not say which event it was for, so every open detail reloads.
-  for (final (name, change)
-      in <(String, Future<LifePost> Function(LifePostActions))>[
+  final l10n = AppLocalizationsEn();
+  for (final (name, change, message, unconfirmed)
+      in <
+        (
+          String,
+          Future<LifePost> Function(LifePostActions),
+          String Function(Object),
+          String,
+        )
+      >[
         (
           'a registration',
           (actions) => actions.registerForEvent(_post.id, partySize: 2),
+          (error) => eventRegistrationErrorMessage(l10n, error),
+          l10n.eventRegistrationUnconfirmed,
         ),
-        ('a QR check-in', (actions) => actions.checkInWithCode('CODE-1')),
+        (
+          'a QR check-in',
+          (actions) => actions.checkInWithCode('CODE-1'),
+          (error) => eventCheckInErrorMessage(l10n, error),
+          l10n.eventCheckInUnconfirmed,
+        ),
       ]) {
-    test('$name whose answer the App cannot read reloads the post', () async {
+    test('$name whose answer the App cannot read reloads the post and is '
+        'called unconfirmed', () async {
       const unreadable = FormatException(
         'Event check-in response must show the member checked in.',
       );
       expect(await reloadsAfter(unreadable, change), (detail: 1, lists: 0));
+      expect(message(unreadable), unconfirmed);
     });
   }
 

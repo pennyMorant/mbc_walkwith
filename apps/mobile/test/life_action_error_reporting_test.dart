@@ -81,7 +81,7 @@ void main() {
     await tester.tap(find.text('Register'));
     await tester.pumpAndSettle();
 
-    expect(find.text(_registrationFailed), findsOneWidget);
+    expect(find.text(_registrationUnconfirmed), findsOneWidget);
     expect(contexts(), ['registering for an event']);
   });
 
@@ -99,7 +99,7 @@ void main() {
       await tester.ensureVisible(find.text(label));
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
-      expect(find.text(_registrationFailed), findsOneWidget);
+      expect(find.text(_registrationUnconfirmed), findsOneWidget);
       ScaffoldMessenger.of(tester.element(find.text(label)))
           .hideCurrentSnackBar();
       await tester.pumpAndSettle();
@@ -367,5 +367,9 @@ const _schemaRefusal = ApiError(
     },
   },
 );
-const _registrationFailed =
-    'Your registration could not be completed. Please try again.';
+/// The fakes fail every write with an answer the App cannot read, which the
+/// backend may have committed: the registration copy says it could not be
+/// confirmed rather than that it failed.
+const _registrationUnconfirmed =
+    'Your change could not be confirmed. Check your registration for this '
+    'event before trying again.';

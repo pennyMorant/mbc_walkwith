@@ -745,6 +745,7 @@
   "eventRegistrationCheckInLocked": "Solo un líder puede cambiar una inscripción con asistencia registrada.",
   "eventRequestRetry": "No se pudo completar en este momento. Revisa tu conexión e inténtalo de nuevo.",
   "eventRegistrationFailed": "No se pudo completar la inscripción. Inténtalo de nuevo.",
+  "eventRegistrationUnconfirmed": "No se pudo confirmar tu cambio. Revisa tu inscripción en este evento antes de intentarlo de nuevo.",
   "eventCheckInFailed": "No se pudo registrar tu asistencia. Inténtalo de nuevo o consulta a un líder.",
   "eventCheckInUnconfirmed": "No se pudo confirmar tu asistencia. Abre el evento para ver si quedó registrada.",
   "eventCheckInNotOpenYet": "El registro de asistencia aún no está abierto. Escanea de nuevo cerca de la hora de inicio.",

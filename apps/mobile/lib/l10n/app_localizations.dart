@@ -3142,6 +3142,12 @@ abstract class AppLocalizations {
   /// **'报名操作未能完成，请重试。'**
   String get eventRegistrationFailed;
 
+  /// No description provided for @eventRegistrationUnconfirmed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能确认你的报名改动。请先查看你在此活动的报名状态，再决定是否重试。'**
+  String get eventRegistrationUnconfirmed;
+
   /// No description provided for @eventCheckInFailed.
   ///
   /// In zh, this message translates to:
