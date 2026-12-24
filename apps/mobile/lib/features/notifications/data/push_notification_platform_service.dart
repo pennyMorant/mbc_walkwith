@@ -6,6 +6,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/firebase/firebase_app_initializer.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
 import '../domain/push_device.dart';
@@ -21,6 +22,7 @@ final pushNotificationPlatformServiceProvider =
         preferences: ref.watch(sharedPreferencesProvider),
         firebaseInitializer: ref.watch(firebaseAppInitializerProvider),
         inboxRepository: ref.watch(pushNotificationInboxRepositoryProvider),
+        errorReporter: ref.watch(appErrorReporterProvider),
       ),
     );
 
@@ -47,12 +49,14 @@ class FirebasePushNotificationPlatformService
     required SharedPreferences preferences,
     required FirebaseAppInitializer firebaseInitializer,
     required PushNotificationInboxRepository inboxRepository,
+    required AppErrorReporter errorReporter,
     FirebaseMessaging? messaging,
     Stream<RemoteMessage>? foregroundMessages,
     FlutterLocalNotificationsPlugin? localNotifications,
   }) : _preferences = preferences,
        _firebaseInitializer = firebaseInitializer,
        _inboxRepository = inboxRepository,
+       _errorReporter = errorReporter,
        _messagingOverride = messaging,
        _foregroundMessagesOverride = foregroundMessages,
        _localNotificationPresenter = PushLocalNotificationPresenter(
@@ -62,6 +66,7 @@ class FirebasePushNotificationPlatformService
   final SharedPreferences _preferences;
   final FirebaseAppInitializer _firebaseInitializer;
   final PushNotificationInboxRepository _inboxRepository;
+  final AppErrorReporter _errorReporter;
   final FirebaseMessaging? _messagingOverride;
 
   /// `FirebaseMessaging.onMessage` unless a test gives its own.
@@ -174,7 +179,10 @@ class FirebasePushNotificationPlatformService
   /// A push that arrives while the App is open: kept unread for its account
   /// and shown, naming the item it was kept as so a tap marks it read.
   Future<void> _recordAndShowForegroundMessage(RemoteMessage message) async {
-    final kept = await _inboxRepository.recordRemoteMessage(message);
+    final kept = await _record(
+      message,
+      context: 'keeping a push shown while the App is open',
+    );
     await _localNotificationPresenter.showForegroundNotification(
       message,
       kept: kept,
@@ -184,12 +192,37 @@ class FirebasePushNotificationPlatformService
   /// A push opened from the system tray: kept for its account, and its
   /// screen opened even when it is not kept.
   void _handleOpenedMessage(RemoteMessage message) {
-    unawaited(_inboxRepository.recordRemoteMessage(message, markRead: true));
+    unawaited(
+      _record(
+        message,
+        markRead: true,
+        context: 'keeping a push opened from the system tray',
+      ),
+    );
     _onRoute?.call(
       routeFromPushData(
         message.data.map((key, value) => MapEntry(key, value.toString())),
       ),
     );
+  }
+
+  /// Keeps [message] in the local inbox. Local storage that fails is
+  /// reported and the push is not kept (null): it is still shown and its
+  /// screen still opens.
+  Future<RecordedPushNotification?> _record(
+    RemoteMessage message, {
+    bool markRead = false,
+    required String context,
+  }) async {
+    try {
+      return await _inboxRepository.recordRemoteMessage(
+        message,
+        markRead: markRead,
+      );
+    } catch (error, stack) {
+      _errorReporter.report(error, stack, context: context);
+      return null;
+    }
   }
 
   @override

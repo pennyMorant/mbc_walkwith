@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/firebase/firebase_app_initializer.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_banner_payload.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
@@ -38,6 +39,7 @@ void main() {
       preferences: preferences,
       firebaseInitializer: _FakeFirebaseInitializer(),
       inboxRepository: inbox,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       messaging: _FakeMessaging(initialMessage: _openedPush),
       localNotifications: _FakeLocalNotifications(),
     );
@@ -102,6 +104,7 @@ void main() {
       preferences: preferences,
       firebaseInitializer: _FakeFirebaseInitializer(),
       inboxRepository: inbox,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       messaging: _FakeMessaging(),
       foregroundMessages: foreground.stream,
       localNotifications: plugin,
@@ -126,6 +129,76 @@ void main() {
     expect(notKept.kept, isNull);
   });
 
+  group('a push the local inbox fails to keep', () {
+    Future<
+      ({
+        FirebasePushNotificationPlatformService service,
+        LocalAppErrorReporter reporter,
+        List<String?> routes,
+      })
+    >
+    start({
+      RemoteMessage? initialMessage,
+      Stream<RemoteMessage>? foreground,
+      FakeLocalNotificationsPlugin? plugin,
+    }) async {
+      SharedPreferences.setMockInitialValues({
+        'push_notification_registration_owner': 'guest',
+      });
+      final inbox = _FailingInbox(
+        preferences: await SharedPreferences.getInstance(),
+      );
+      addTearDown(inbox.dispose);
+      final reporter = LocalAppErrorReporter(logToConsole: false);
+      final service = FirebasePushNotificationPlatformService(
+        preferences: await SharedPreferences.getInstance(),
+        firebaseInitializer: _FakeFirebaseInitializer(),
+        inboxRepository: inbox,
+        errorReporter: reporter,
+        messaging: _FakeMessaging(initialMessage: initialMessage),
+        foregroundMessages: foreground,
+        localNotifications: plugin ?? _FakeLocalNotifications(),
+      );
+      addTearDown(service.dispose);
+      final routes = <String?>[];
+      await service.start(onRoute: routes.add, onTokenRefresh: (_) async {});
+      await pumpEventQueue();
+      return (service: service, reporter: reporter, routes: routes);
+    }
+
+    test('while the App is open is still shown, and reported once', () async {
+      final foreground = StreamController<RemoteMessage>();
+      addTearDown(foreground.close);
+      final plugin = FakeLocalNotificationsPlugin();
+      final (service: _, :reporter, routes: _) = await start(
+        foreground: foreground.stream,
+        plugin: plugin,
+      );
+
+      foreground.add(_foregroundPush('guest-push', to: 'guest'));
+      await pumpEventQueue();
+
+      final shown = PushBannerPayload.decode(plugin.shown.single.payload!)!;
+      expect(shown.route, '/sermons/sermon-1');
+      expect(shown.kept, isNull);
+      expect(reporter.recentReports.map((report) => report.context), [
+        'keeping a push shown while the App is open',
+      ]);
+    });
+
+    test('opened from the system tray still opens its screen, and is '
+        'reported once', () async {
+      final (service: _, :reporter, :routes) = await start(
+        initialMessage: _openedPush,
+      );
+
+      expect(routes, ['/sermons/sermon-1']);
+      expect(reporter.recentReports.map((report) => report.context), [
+        'keeping a push opened from the system tray',
+      ]);
+    });
+  });
+
   test('a start that fails after Firebase started is not kept: the next '
       'start runs again and handles the opened push', () async {
     SharedPreferences.setMockInitialValues({});
@@ -140,6 +213,7 @@ void main() {
       preferences: preferences,
       firebaseInitializer: _FakeFirebaseInitializer(),
       inboxRepository: inbox,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       messaging: messaging,
       localNotifications: _FakeLocalNotifications(),
     );
@@ -189,6 +263,19 @@ RemoteMessage _foregroundPush(String id, {required String to}) {
       'recipientAccount': to,
     },
   );
+}
+
+/// Local storage that fails to keep any push.
+class _FailingInbox extends PushNotificationInboxRepository {
+  _FailingInbox({required super.preferences});
+
+  @override
+  Future<RecordedPushNotification?> recordRemoteMessage(
+    RemoteMessage message, {
+    bool markRead = false,
+  }) async {
+    throw PlatformException(code: 'storage_unavailable');
+  }
 }
 
 class _FakeFirebaseInitializer extends Fake implements FirebaseAppInitializer {
