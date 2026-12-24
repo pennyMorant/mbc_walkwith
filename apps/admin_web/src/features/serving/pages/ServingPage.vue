@@ -153,7 +153,7 @@ const {
     </div>
 
     <v-card class="mt-8">
-      <v-tabs v-model="workspaceTab" color="primary">
+      <v-tabs v-model="workspaceTab" class="px-1" color="primary">
         <v-tab value="availability">{{ t("Availability") }}</v-tab>
         <v-tab value="check-ins">{{ t("Arrival status") }}</v-tab>
       </v-tabs>

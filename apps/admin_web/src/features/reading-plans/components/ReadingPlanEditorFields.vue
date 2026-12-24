@@ -40,7 +40,9 @@ const { t } = useI18n();
       <v-textarea v-model="form.description" :label="t('Description')" :disabled="!canManage || contentLocked || saving" rows="2" density="compact" variant="outlined" />
     </v-col>
   </v-row>
-  <v-btn v-if="canManage" color="primary" :disabled="!canSave || saving" :loading="saving" @click="$emit('save')">
-    {{ t("common.save") }}
-  </v-btn>
+  <div v-if="canManage" class="d-flex justify-end">
+    <v-btn color="primary" :disabled="!canSave || saving" :loading="saving" @click="$emit('save')">
+      {{ t("common.save") }}
+    </v-btn>
+  </div>
 </template>

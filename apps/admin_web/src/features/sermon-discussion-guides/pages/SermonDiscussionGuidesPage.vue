@@ -114,17 +114,12 @@ const {
             "
           />
         </div>
+        <v-tabs v-model="activePanel" class="guides-editor__tabs" density="compact" mandatory>
+          <v-tab value="guide">{{ t("Guide") }}</v-tab>
+          <v-tab value="responses">{{ t("Responses") }}</v-tab>
+        </v-tabs>
+        <v-divider />
         <div class="guides-editor__body">
-          <v-btn-toggle
-            v-model="activePanel"
-            class="mb-5"
-            density="comfortable"
-            mandatory
-          >
-            <v-btn value="guide">{{ t("Guide") }}</v-btn>
-            <v-btn value="responses">{{ t("Responses") }}</v-btn>
-          </v-btn-toggle>
-
           <v-alert
             v-if="activePanel === 'guide' && saveErrorMessage"
             class="mb-4"
@@ -205,6 +200,12 @@ const {
 .guides-editor__header {
   padding: calc(var(--mbc-space-lg) + var(--mbc-space-xs));
   padding-bottom: 0;
+}
+
+/* Guide and responses are tabs like the plan and journey editors'. */
+.guides-editor__tabs {
+  margin-top: var(--mbc-space-md);
+  padding-inline: var(--mbc-space-sm);
 }
 
 .guides-editor__body {

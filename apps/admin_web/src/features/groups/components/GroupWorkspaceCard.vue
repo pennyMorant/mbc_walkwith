@@ -151,7 +151,7 @@ function forwardMaterialUpdate(
       empty-icon="mdi-account-group-outline"
     />
     <template v-else>
-      <v-tabs v-model="tab" color="primary" show-arrows>
+      <v-tabs v-model="tab" class="px-1" color="primary" show-arrows>
         <v-tab value="applications">{{ t("Applications") }}</v-tab>
         <v-tab value="memberships">{{ t("Members") }}</v-tab>
         <v-tab value="materials">{{ t("Materials") }}</v-tab>

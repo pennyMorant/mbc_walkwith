@@ -118,7 +118,7 @@ const {
             "
           />
         </div>
-        <v-tabs v-model="activePanel" color="primary" mandatory>
+        <v-tabs v-model="activePanel" class="px-1" color="primary" mandatory>
           <v-tab value="journey">{{ t("Journey") }}</v-tab>
           <v-tab value="assignments">{{ t("discipleship.assignmentsTab") }}</v-tab>
         </v-tabs>
