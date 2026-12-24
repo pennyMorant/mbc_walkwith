@@ -44,8 +44,8 @@ Future<void> main() async {
     errorReporter: errorReporter,
   );
   // Load the offline index in the background; screens that ask before it
-  // finishes wait for it. The cache reports a failure itself and retries it
-  // on first use, so nothing is left to handle here.
+  // finishes wait for it. The cache reports a failure itself and then works
+  // as empty, so nothing is left to handle here.
   sermonAudioCache.ensureInitialized().ignore();
 
   runApp(

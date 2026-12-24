@@ -78,14 +78,14 @@ class SermonAudioCacheStore {
   /// removes partial downloads left by an interrupted session.
   ///
   /// The folder is in the App's own support directory, so a failure here
-  /// means the device storage failed: it is reported and rethrown, and
-  /// offline audio stays unavailable until a later load succeeds. It is
-  /// reported as unexpected, so a screen that reports the rethrown error
-  /// does not report it again.
+  /// means the device storage failed: it is reported and rethrown, and no
+  /// entry is kept. It is reported as unexpected, so a caller that reports
+  /// the rethrown error does not report it again.
   Future<void> load() async {
     try {
       await _load();
     } catch (error, stack) {
+      _entries.clear();
       _errorReporter.reportUnlessExpected(
         error,
         stack,
@@ -145,7 +145,17 @@ class SermonAudioCacheStore {
     }
 
     if (dirty) {
-      await inOrder(persist);
+      try {
+        await inOrder(persist);
+      } on FileSystemException catch (error, stack) {
+        // A full disk: the entries read are right, and the next save drops
+        // the others from the index on disk (the next load drops them too).
+        _errorReporter.report(
+          error,
+          stack,
+          context: 'saving the sermon audio cache index',
+        );
+      }
     }
   }
 

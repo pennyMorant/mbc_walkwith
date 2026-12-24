@@ -17,8 +17,11 @@ export 'sermon_audio_transfer.dart' hide SermonAudioTransfer;
 /// Offline copies of sermon audio under `<rootDirectory>/sermon_audio`.
 ///
 /// The app creates one manager at startup and calls [ensureInitialized] right
-/// away; every public async method also awaits it, so a failed start is
-/// reported and retried on first use.
+/// away; every public async method also awaits it. An index that cannot be
+/// loaded is reported once and the cache works as empty until the App starts
+/// again: sermons stream, and downloads, removals and clearing fail with
+/// that failure, so none saves an index without the downloads it could not
+/// read.
 class SermonAudioCacheManager {
   SermonAudioCacheManager({
     required Directory rootDirectory,
@@ -45,27 +48,31 @@ class SermonAudioCacheManager {
   final _changesController = StreamController<String>.broadcast();
   final _statsController = StreamController<SermonAudioCacheStats>.broadcast();
 
-  bool _initialized = false;
   Future<void>? _initFuture;
+  ({Object error, StackTrace stackTrace})? _loadFailure;
   bool _disposed = false;
 
   /// Loads the cache index and removes partial downloads left by an
-  /// interrupted session.
-  Future<void> ensureInitialized() {
-    if (_initialized) return Future.value();
-    return _initFuture ??= _initializeInternal().catchError((
-      Object error,
-      StackTrace stackTrace,
-    ) {
-      _initFuture = null;
-      Error.throwWithStackTrace(error, stackTrace);
-    });
-  }
+  /// interrupted session, once. It does not fail: a failed load leaves the
+  /// cache empty (see the class comment).
+  Future<void> ensureInitialized() => _initFuture ??= _initializeInternal();
 
   Future<void> _initializeInternal() async {
-    await _store.load();
-    _initialized = true;
+    try {
+      await _store.load();
+    } catch (error, stackTrace) {
+      // Any failure: the store reported it and kept no entries.
+      _loadFailure = (error: error, stackTrace: stackTrace);
+    }
     _emitStats();
+  }
+
+  /// Waits for the index before a write; fails with its load failure.
+  Future<void> _ensureIndexLoaded() async {
+    await ensureInitialized();
+    if (_loadFailure case (:final error, :final stackTrace)) {
+      Error.throwWithStackTrace(error, stackTrace);
+    }
   }
 
   SermonAudioCacheStats get currentStats => _store.stats;
@@ -140,7 +147,7 @@ class SermonAudioCacheManager {
   }
 
   Future<File> download(Sermon sermon) async {
-    await ensureInitialized();
+    await _ensureIndexLoaded();
     final audioUrl = sermon.audioUrl?.trim();
     if (audioUrl == null || audioUrl.isEmpty) {
       throw StateError('Sermon ${sermon.id} does not have an audio URL.');
@@ -164,7 +171,7 @@ class SermonAudioCacheManager {
   void cancelDownload(String sermonId) => _downloads.cancel(sermonId);
 
   Future<void> delete(String sermonId) async {
-    await ensureInitialized();
+    await _ensureIndexLoaded();
     cancelDownload(sermonId);
     await _store.inOrder(() async {
       final entry = _store.remove(sermonId);
@@ -180,7 +187,7 @@ class SermonAudioCacheManager {
   /// Removes every offline file. A download that is still running or being
   /// installed ends cancelled and keeps nothing.
   Future<void> clearAll() async {
-    await ensureInitialized();
+    await _ensureIndexLoaded();
     _downloads.cancelAll();
     await _store.inOrder(() async {
       await _store.deleteAllFiles();
