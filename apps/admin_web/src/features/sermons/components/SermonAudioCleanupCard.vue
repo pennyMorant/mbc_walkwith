@@ -13,22 +13,28 @@ import {
 } from "@/core/api/sermons";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { useSermonNameOptions } from "@/core/query/use_admin_name_options";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
+import { sermonCleanupStatusFilterItems } from "../sermon_presenters";
 import SermonAudioCleanupResults from "./SermonAudioCleanupResults.vue";
 
 const cleanupQueryKey = ["admin-sermon-audio-cleanups"];
-const cleanupStatuses = ["", "failed", "pending", "succeeded"] as const;
 
 const authStore = useAdminAuthStore();
 const queryClient = useQueryClient();
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 const status = ref<SermonAudioCleanupStatus | "">("failed");
 const retryingTaskId = ref<string | null>(null);
 const canRead = computed(() => authStore.can("sermons:read"));
 const canRetry = computed(() => authStore.can("sermons:update"));
-const statusItems = computed(() => optionItems(cleanupStatuses));
+const statusItems = computed(() => sermonCleanupStatusFilterItems(t));
+// Tasks name their sermon by id; the latest sermons give the titles.
+const sermonNames = useSermonNameOptions(canRead);
+const sermonTitles = computed(
+  () => new Map(sermonNames.options.value.map((option) => [option.value, option.title]))
+);
 
 const cleanupQuery = useQuery({
   queryKey: [...cleanupQueryKey, status],
@@ -119,6 +125,7 @@ async function retryTask(task: SermonAudioCleanupTask) {
     >
       <SermonAudioCleanupResults
         :tasks="tasks"
+        :sermon-titles="sermonTitles"
         :can-retry="canRetry"
         :retrying-task-id="retryingTaskId"
         :action-error="retryMutation.error.value ? actionError : ''"

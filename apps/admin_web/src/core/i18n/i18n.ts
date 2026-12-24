@@ -3,6 +3,7 @@ import { computed, ref, watchEffect } from "vue";
 import { apiErrorMessages } from "./api_error_messages";
 import { filterMessages } from "./filter_messages";
 import { givingMessages } from "./giving_messages";
+import { sermonMessages } from "./sermon_messages";
 import { settingsMessages } from "./settings_messages";
 
 export type AppLocale = "en" | "es" | "zh-Hans" | "zh-Hant";
@@ -3999,6 +4000,10 @@ for (const locale of Object.keys(apiErrorMessages) as AppLocale[]) {
 
 for (const locale of Object.keys(settingsMessages) as AppLocale[]) {
   Object.assign(messages[locale], settingsMessages[locale]);
+}
+
+for (const locale of Object.keys(sermonMessages) as AppLocale[]) {
+  Object.assign(messages[locale], sermonMessages[locale]);
 }
 
 const currentLocale = ref<AppLocale>(readLocale());

@@ -11,6 +11,11 @@ import {
   type SermonPipelineStep,
   type SermonPipelineStepInput
 } from "../sermon_pipeline";
+import {
+  sermonAudioFormat,
+  sermonLabel,
+  sermonTranscriptSourceLine
+} from "../sermon_presenters";
 
 type Translate = (key: string) => string;
 type PermissionReader = { can(permission: string): boolean };
@@ -106,10 +111,10 @@ export function useSermonPipelineState(input: UseSermonPipelineStateInput) {
         detail:
           sermon.audio.status === "ready"
             ? [
-                sermon.audio.mimeType || t("unknown type"),
+                sermonAudioFormat(sermon.audio.mimeType) || t("unknown type"),
                 formatFileSize(sermon.audio.sizeBytes)
               ].join(" · ")
-            : t(sermon.audio.status),
+            : sermonLabel(t, "audio", sermon.audio.status),
         ready: audioReady,
         failed: sermon.audio.status === "failed",
         missingLabel: t("Missing"),
@@ -132,7 +137,9 @@ export function useSermonPipelineState(input: UseSermonPipelineStateInput) {
         subtitle: transcriptReady
           ? `${editForm.transcriptText.trim().length} ${t("characters")}`
           : t("Upload reviewed local transcript"),
-        detail: editForm.transcriptSource.trim() || t("No transcript source"),
+        detail:
+          sermonTranscriptSourceLine(t, editForm.transcriptSource) ||
+          t("No transcript source"),
         ready: transcriptReady,
         missingLabel: t("Missing"),
         blockedLabel: t("Missing"),

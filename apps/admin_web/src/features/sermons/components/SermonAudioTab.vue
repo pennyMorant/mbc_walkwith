@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { Sermon } from "@mbc/api-contracts";
 
+import { formatAdminDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
 import { formatSermonFileSize } from "../sermon_pipeline";
+import { sermonAudioFormat, sermonLabel } from "../sermon_presenters";
 
 defineProps<{
   sermon: Sermon;
@@ -29,7 +31,7 @@ const emit = defineEmits<{
   uploadAudio: [];
 }>();
 
-const { t } = useI18n();
+const { locale, t } = useI18n();
 </script>
 
 <template>
@@ -46,32 +48,27 @@ const { t } = useI18n();
       <div
         class="d-flex flex-column flex-sm-row align-start align-sm-center justify-space-between ga-4 mb-3"
       >
-        <div>
-          <div class="text-subtitle-2 font-weight-bold">
-            {{ t("Audio file") }}
-          </div>
-          <div class="text-caption text-medium-emphasis">
-            {{ t(sermon.audio.status) }}
-          </div>
+        <div class="text-subtitle-2 font-weight-bold">
+          {{ t("Audio file") }}
         </div>
         <v-chip
           :color="sermon.audio.status === 'ready' ? 'success' : 'grey'"
           variant="tonal"
         >
-          {{ t(sermon.audio.status) }}
+          {{ sermonLabel(t, "audio", sermon.audio.status) }}
         </v-chip>
       </div>
 
       <div v-if="sermon.audio.status === 'ready'">
         <v-list density="compact" class="pa-0">
-          <v-list-item :title="t('File')">
+          <v-list-item v-if="sermon.audio.fileName" :title="t('File')">
             <template #subtitle>
-              {{ sermon.audio.fileName || "sermon-audio" }}
+              {{ sermon.audio.fileName }}
             </template>
           </v-list-item>
-          <v-list-item :title="t('Type')">
+          <v-list-item v-if="sermon.audio.mimeType" :title="t('Type')">
             <template #subtitle>
-              {{ sermon.audio.mimeType || t("unknown") }}
+              {{ sermonAudioFormat(sermon.audio.mimeType) }}
             </template>
           </v-list-item>
           <v-list-item :title="t('Size')">
@@ -79,9 +76,9 @@ const { t } = useI18n();
               {{ formatSermonFileSize(sermon.audio.sizeBytes) }}
             </template>
           </v-list-item>
-          <v-list-item :title="t('Uploaded')">
+          <v-list-item v-if="sermon.audio.uploadedAt" :title="t('Uploaded')">
             <template #subtitle>
-              {{ sermon.audio.uploadedAt || t("unknown") }}
+              {{ formatAdminDateTime(sermon.audio.uploadedAt, locale) }}
             </template>
           </v-list-item>
         </v-list>
@@ -140,7 +137,7 @@ const { t } = useI18n();
     >
       {{ t("Selected audio") }}:
       {{ pendingAudioFile.name }} ·
-      {{ pendingAudioFile.type || t("unknown type") }} ·
+      {{ sermonAudioFormat(pendingAudioFile.type) || t("unknown type") }} ·
       {{ formatSermonFileSize(pendingAudioFile.size) }}
     </div>
     <div v-else class="text-caption text-medium-emphasis mb-3">

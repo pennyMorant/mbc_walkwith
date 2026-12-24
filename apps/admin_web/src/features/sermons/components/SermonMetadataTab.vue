@@ -25,29 +25,26 @@ const { t } = useI18n();
   <div>
     <v-text-field
       v-model="editForm.title"
-      :label="t('Title')"
+      :label="t('sermonField.title')"
       density="comfortable"
       variant="outlined"
     />
     <v-text-field
       v-model="editForm.speaker"
-      :label="t('Speaker')"
+      :label="t('sermonField.speaker')"
       density="comfortable"
       variant="outlined"
     />
-    <v-row dense>
-      <v-col cols="12">
-        <v-text-field
-          v-model="editForm.sermonDate"
-          :label="t('Date')"
-          density="comfortable"
-          variant="outlined"
-        />
-      </v-col>
-    </v-row>
+    <v-text-field
+      v-model="editForm.sermonDate"
+      :label="t('sermonField.date')"
+      type="date"
+      density="comfortable"
+      variant="outlined"
+    />
     <v-text-field
       v-model="editForm.series"
-      :label="t('Series')"
+      :label="t('sermonField.series')"
       density="comfortable"
       variant="outlined"
     />
@@ -58,13 +55,13 @@ const { t } = useI18n();
     />
     <v-text-field
       v-model="editForm.primaryReference"
-      :label="t('Primary Scripture')"
+      :label="t('sermonField.primaryScripture')"
       density="comfortable"
       variant="outlined"
     />
     <v-textarea
       v-model="editForm.summary"
-      :label="t('Summary')"
+      :label="t('sermonField.summary')"
       rows="4"
       density="comfortable"
       variant="outlined"

@@ -2,6 +2,7 @@
 import type { Sermon } from "@mbc/api-contracts";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
+import { formatAdminCalendarDate } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
@@ -11,6 +12,11 @@ import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 import { sermonStatusColor } from "../sermon_pipeline";
+import {
+  sermonAudioLine,
+  sermonLabel,
+  sermonStatusFilterItems
+} from "../sermon_presenters";
 
 type SermonLibraryFilters = {
   query: string;
@@ -37,15 +43,19 @@ const emit = defineEmits<{
   open: [sermon: Sermon];
 }>();
 
-const { optionItems, t } = useI18n();
+const { locale, t } = useI18n();
+
+function sermonDate(value: string) {
+  return formatAdminCalendarDate(value, locale.value);
+}
 </script>
 
 <template>
   <v-card>
     <div class="pa-5">
       <AdminPanelHeader
-        :title="t('Sermon library')"
-        :subtitle="t('sermons.librarySubtitle')"
+        :title="t('sermonPage.library.title')"
+        :subtitle="t('sermonPage.library.subtitle')"
       >
         <template #actions>
           <AdminShownCount :count="sermons.length" :more="hasMore" />
@@ -55,7 +65,7 @@ const { optionItems, t } = useI18n();
         <template #search>
           <v-text-field
             v-model="filters.query"
-            :label="t('Search')"
+            :label="t('sermonField.search')"
             prepend-inner-icon="mdi-magnify"
             density="compact"
             variant="outlined"
@@ -65,18 +75,8 @@ const { optionItems, t } = useI18n();
         <v-select
           v-model="filters.status"
           class="admin-filter-control"
-          :label="t('Status')"
-          :items="
-            optionItems([
-              '',
-              'draft',
-              'processing',
-              'needs_review',
-              'published',
-              'archived',
-              'failed'
-            ])
-          "
+          :label="t('sermonField.status')"
+          :items="sermonStatusFilterItems(t)"
           density="compact"
           variant="outlined"
           hide-details
@@ -84,7 +84,7 @@ const { optionItems, t } = useI18n();
         <v-text-field
           v-model="filters.speaker"
           class="admin-filter-control"
-          :label="t('Speaker')"
+          :label="t('sermonField.speaker')"
           density="compact"
           variant="outlined"
           hide-details
@@ -92,21 +92,26 @@ const { optionItems, t } = useI18n();
         <v-text-field
           v-model="filters.series"
           class="admin-filter-control"
-          :label="t('Series')"
+          :label="t('sermonField.series')"
           density="compact"
           variant="outlined"
           hide-details
         />
+        <!-- No topic is null, not "": an empty string would show as a
+             blank chosen value instead of the "All topics" placeholder. -->
         <v-combobox
-          v-model="filters.topic"
+          :model-value="filters.topic || null"
           class="admin-filter-control"
-          :label="t('Topic')"
+          :label="t('sermonField.topic')"
+          :placeholder="t('sermonPage.allTopics')"
+          persistent-placeholder
           :items="topicOptions"
           :loading="topicsLoading"
           density="compact"
           variant="outlined"
           clearable
           hide-details
+          @update:model-value="filters.topic = $event ?? ''"
         />
       </AdminFilterBar>
     </div>
@@ -130,11 +135,11 @@ const { optionItems, t } = useI18n();
       <v-table hover>
         <thead>
           <tr>
-            <th>{{ t("Title") }}</th>
-            <th>{{ t("Speaker") }}</th>
-            <th>{{ t("Date") }}</th>
-            <th>{{ t("Audio") }}</th>
-            <th>{{ t("Status") }}</th>
+            <th>{{ t("sermonField.title") }}</th>
+            <th>{{ t("sermonField.speaker") }}</th>
+            <th>{{ t("sermonField.date") }}</th>
+            <th>{{ t("sermonField.audio") }}</th>
+            <th>{{ t("sermonField.status") }}</th>
           </tr>
         </thead>
         <tbody>
@@ -146,23 +151,23 @@ const { optionItems, t } = useI18n();
             <td>
               <div class="font-weight-bold">{{ sermon.title }}</div>
               <div class="text-caption text-medium-emphasis">
-                {{ sermon.primaryReference || t("No Scripture tagged") }}
+                {{ sermon.primaryReference || t("sermonPage.library.noScripture") }}
               </div>
             </td>
             <td>{{ sermon.speaker }}</td>
-            <td>{{ sermon.sermonDate }}</td>
+            <td class="text-no-wrap">{{ sermonDate(sermon.sermonDate) }}</td>
             <td>
               <v-chip
                 size="small"
                 :color="sermon.audio.status === 'ready' ? 'success' : 'grey'"
                 variant="tonal"
               >
-                {{ t(sermon.audio.status) }}
+                {{ sermonLabel(t, "audio", sermon.audio.status) }}
               </v-chip>
             </td>
             <td>
               <v-chip size="small" :color="sermonStatusColor(sermon.status)">
-                {{ t(sermon.status) }}
+                {{ sermonLabel(t, "status", sermon.status) }}
               </v-chip>
             </td>
           </AdminTableActionRow>
@@ -178,25 +183,17 @@ const { optionItems, t } = useI18n();
           @activate="emit('open', sermon)"
         >
           <strong>{{ sermon.title }}</strong>
-          <span>{{ sermon.speaker }} · {{ sermon.sermonDate }}</span>
-          <span>{{ sermon.primaryReference || t("No Scripture tagged") }}</span>
+          <span>{{ sermon.speaker }} · {{ sermonDate(sermon.sermonDate) }}</span>
+          <span>{{ sermon.primaryReference || t("sermonPage.library.noScripture") }}</span>
+          <span>{{ sermonAudioLine(t, sermon.audio.status) }}</span>
           <template #trailing>
-            <div class="d-flex flex-column align-end ga-1">
-              <v-chip
-                size="small"
-                :color="sermonStatusColor(sermon.status)"
-                variant="tonal"
-              >
-                {{ t(sermon.status) }}
-              </v-chip>
-              <v-chip
-                size="small"
-                :color="sermon.audio.status === 'ready' ? 'success' : 'grey'"
-                variant="tonal"
-              >
-                {{ t(sermon.audio.status) }}
-              </v-chip>
-            </div>
+            <v-chip
+              size="small"
+              :color="sermonStatusColor(sermon.status)"
+              variant="tonal"
+            >
+              {{ sermonLabel(t, "status", sermon.status) }}
+            </v-chip>
           </template>
         </AdminMobileRecord>
       </div>
@@ -206,7 +203,7 @@ const { optionItems, t } = useI18n();
 
     <div v-if="hasMore" class="pa-4 d-flex justify-center">
       <v-btn variant="tonal" :loading="fetching" @click="emit('loadMore')">
-        {{ t("Load more") }}
+        {{ t("sermonPage.library.loadMore") }}
       </v-btn>
     </div>
   </v-card>

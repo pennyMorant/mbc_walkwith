@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { getAdminSermon } from "@/core/api/sermons";
+import { formatAdminCalendarDate } from "@/core/i18n/date_time";
 import { useAdminResourceDeepLink } from "@/core/navigation/use_admin_resource_deep_link";
 import AdminDeepLinkState from "@/core/ui/AdminDeepLinkState.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
@@ -21,6 +22,7 @@ import SermonReferencesTab from "../components/SermonReferencesTab.vue";
 import SermonReviewTab from "../components/SermonReviewTab.vue";
 import SermonTranscriptTab from "../components/SermonTranscriptTab.vue";
 import { useSermonsPageController } from "../composables/use_sermons_page_controller";
+import { sermonLabel } from "../sermon_presenters";
 
 const {
   activeDetailTab,
@@ -101,6 +103,7 @@ const {
   statusColor,
   submitCurrentSermonReview,
   submitReviewMutation,
+  locale,
   t,
   updateMutation,
   uploadSelectedAudio,
@@ -177,13 +180,13 @@ const deepLink = useAdminResourceDeepLink(getAdminSermon, openSermon);
       <div v-if="selectedSermon" class="pa-5">
         <AdminDrawerHeader
           :title="selectedSermon.title"
-          :subtitle="`${selectedSermon.speaker} · ${selectedSermon.sermonDate}`"
+          :subtitle="`${selectedSermon.speaker} · ${formatAdminCalendarDate(selectedSermon.sermonDate, locale)}`"
           :close-label="t('common.close')"
           @close="detailDrawer = false"
         >
           <template #meta>
             <v-chip :color="statusColor(selectedSermon.status)">
-              {{ t(selectedSermon.status) }}
+              {{ sermonLabel(t, "status", selectedSermon.status) }}
             </v-chip>
           </template>
         </AdminDrawerHeader>

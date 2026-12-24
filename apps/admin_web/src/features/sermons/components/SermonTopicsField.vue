@@ -17,7 +17,7 @@ const { t } = useI18n();
 <template>
   <v-combobox
     v-model="topics"
-    :label="t('Topics')"
+    :label="t('sermonField.topics')"
     :items="props.items"
     :loading="props.loading"
     :density="props.density"

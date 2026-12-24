@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { useI18n } from "@/core/i18n/i18n";
+import { sermonTranscriptSourceLine } from "../sermon_presenters";
 
 type SermonTranscriptForm = {
   transcriptText: string;
@@ -40,12 +41,14 @@ const { t } = useI18n();
     <v-alert v-if="importError" type="error" variant="tonal" class="mb-4">
       {{ formatApiErrorMessage(importError, t) }}
     </v-alert>
-    <v-text-field
-      v-model="editForm.transcriptSource"
-      :label="t('Transcript source')"
-      density="comfortable"
-      variant="outlined"
-    />
+    <!-- The source is written for the admin (by hand, or the imported
+         file's name), so it reads as a line, not a field holding a code. -->
+    <div
+      v-if="editForm.transcriptSource.trim()"
+      class="text-caption text-medium-emphasis mb-3"
+    >
+      {{ sermonTranscriptSourceLine(t, editForm.transcriptSource) }}
+    </div>
     <v-textarea
       v-model="editForm.transcriptText"
       :label="t('Transcript')"

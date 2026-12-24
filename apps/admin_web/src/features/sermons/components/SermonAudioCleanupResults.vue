@@ -6,11 +6,13 @@ import type {
 
 import { formatAdminDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
+import { sermonCleanupSermonName, sermonLabel } from "../sermon_presenters";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 
-defineProps<{
+const props = defineProps<{
   tasks: SermonAudioCleanupTask[];
+  sermonTitles: ReadonlyMap<string, string>;
   canRetry: boolean;
   retryingTaskId: string | null;
   actionError: string;
@@ -23,6 +25,10 @@ defineEmits<{
 }>();
 
 const { locale, t } = useI18n();
+
+function sermonName(task: SermonAudioCleanupTask) {
+  return sermonCleanupSermonName(task, props.sermonTitles, t);
+}
 
 function statusColor(value: SermonAudioCleanupStatus) {
   if (value === "succeeded") {
@@ -62,9 +68,9 @@ function statusColor(value: SermonAudioCleanupStatus) {
     </thead>
     <tbody>
       <tr v-for="task in tasks" :key="task.id">
-        <td class="task-id text-caption">{{ task.sermonId }}</td>
+        <td class="task-sermon">{{ sermonName(task) }}</td>
         <td>
-          <div>{{ t(task.reason) }}</div>
+          <div>{{ sermonLabel(t, "cleanupReason", task.reason) }}</div>
           <div
             v-if="task.lastError"
             class="error-copy text-caption text-error mt-1"
@@ -74,7 +80,7 @@ function statusColor(value: SermonAudioCleanupStatus) {
         </td>
         <td>
           <v-chip size="small" :color="statusColor(task.status)" variant="tonal">
-            {{ t(task.status) }}
+            {{ sermonLabel(t, "cleanupStatus", task.status) }}
           </v-chip>
         </td>
         <td>{{ task.attempts }}</td>
@@ -105,14 +111,12 @@ function statusColor(value: SermonAudioCleanupStatus) {
   <div class="cleanup-mobile-list">
     <article v-for="task in tasks" :key="task.id" class="cleanup-mobile-task">
       <div class="cleanup-mobile-task__heading">
-        <span class="task-id text-caption text-medium-emphasis">
-          {{ task.sermonId }}
-        </span>
+        <strong class="task-sermon">{{ sermonName(task) }}</strong>
         <v-chip size="small" :color="statusColor(task.status)" variant="tonal">
-          {{ t(task.status) }}
+          {{ sermonLabel(t, "cleanupStatus", task.status) }}
         </v-chip>
       </div>
-      <strong>{{ t(task.reason) }}</strong>
+      <span>{{ sermonLabel(t, "cleanupReason", task.reason) }}</span>
       <p v-if="task.lastError" class="error-copy text-caption text-error mb-0">
         {{ task.lastError }}
       </p>
@@ -139,8 +143,8 @@ function statusColor(value: SermonAudioCleanupStatus) {
 </template>
 
 <style scoped>
-.task-id {
-  max-width: 220px;
+.task-sermon {
+  max-width: 240px;
   overflow-wrap: anywhere;
 }
 
@@ -173,7 +177,7 @@ function statusColor(value: SermonAudioCleanupStatus) {
   gap: 12px;
 }
 
-.cleanup-mobile-task__heading .task-id {
+.cleanup-mobile-task__heading .task-sermon {
   flex: 1;
 }
 

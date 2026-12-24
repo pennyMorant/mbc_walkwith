@@ -15,6 +15,17 @@ plugin({
   setup(build) {
     build.onLoad({ filter: /\.vue$/ }, async ({ path }) => {
       const { descriptor } = sfc.parse(await Bun.file(path).text(), { filename: path });
+      if (!descriptor.script && !descriptor.scriptSetup) {
+        // A template-only component (AdminResponsiveTable).
+        const template = sfc.compileTemplate({
+          source: descriptor.template?.content ?? "",
+          filename: path,
+          id: Bun.hash(path).toString(16),
+          ssr: true,
+          ssrCssVars: []
+        });
+        return { contents: `${template.code}\nexport default { ssrRender };`, loader: "ts" };
+      }
       const script = sfc.compileScript(descriptor, {
         id: Bun.hash(path).toString(16),
         inlineTemplate: true,

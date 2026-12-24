@@ -31,7 +31,7 @@ import { useSermonWorkflow } from "./use_sermon_workflow";
 export function useSermonsPageController() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const selectedSermon = ref<Sermon | null>(null);
   const detailDrawer = ref(false);
   const activeDetailTab = ref("pipeline");
@@ -555,6 +555,7 @@ export function useSermonsPageController() {
     statusColor: sermonStatusColor,
     submitCurrentSermonReview,
     submitReviewMutation,
+    locale,
     t,
     updateMutation,
     uploadSelectedAudio,
