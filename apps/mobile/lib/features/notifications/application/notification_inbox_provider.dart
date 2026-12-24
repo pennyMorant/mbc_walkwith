@@ -48,11 +48,8 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
     _account.open();
     _refreshQueued = false;
     _reporter = ref.read(appErrorReporterProvider);
-    final changes = ref
-        .watch(pushNotificationInboxRepositoryProvider)
-        .changes
-        .listen(_onPushesChanged);
-    ref.onDispose(changes.cancel);
+    final pushes = ref.watch(pushNotificationInboxRepositoryProvider);
+    ref.onDispose(pushes.changes.listen(_onPushesChanged).cancel);
     _tapReads = ref.watch(pushTapReadsProvider);
     ref.onDispose(_tapReads.changes.listen(_onTapRead).cancel);
     listenSelf((_, next) {
@@ -245,7 +242,10 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
   /// member after their session ended; the push controller drops them when
   /// the account changes.
   void _dropOtherMembersPushes(String accountKey) {
-    unawaited(_localRepository.dropOtherMembersPushes(accountKey));
+    _reporter.reportFailureOf(
+      _localRepository.dropOtherMembersPushes(accountKey),
+      context: "dropping other members' pushes",
+    );
   }
 
   void _refreshWhenIdle() {

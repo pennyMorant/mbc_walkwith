@@ -72,10 +72,11 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
       if (!next.hasError) {
         // Sign-in, sign-out and expiry, whether or not a screen shows the
         // inbox and whether or not this device registers for pushes.
-        unawaited(
+        _reporter.reportFailureOf(
           _inboxRepository.switchAccount(
             localAccountKeyFor(next.value?.member.id),
           ),
+          context: 'switching the local push inbox to another account',
         );
       }
       unawaited(_syncRecordingFailure());

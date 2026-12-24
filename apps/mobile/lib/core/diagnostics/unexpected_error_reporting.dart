@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/misc.dart' show ProviderException;
 
 import '../api/api_error.dart';
@@ -43,6 +45,18 @@ extension UnexpectedErrorReporting on AppErrorReporter {
       return;
     }
     report(cause, causeStack, context: context);
+  }
+
+  /// Lets [work] run without awaiting it. Nothing waits for it, so its
+  /// failure is reported here ([reportUnlessExpected], as [context]) instead
+  /// of escaping as an uncaught async error.
+  void reportFailureOf(Future<void> work, {required String context}) {
+    unawaited(
+      work.catchError(
+        (Object error, StackTrace stack) =>
+            reportUnlessExpected(error, stack, context: context),
+      ),
+    );
   }
 
   /// [reportUnlessExpected] for a failed form submit, which also reports
