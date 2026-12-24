@@ -9,13 +9,10 @@ export const publicLandingEnText: LocalizedLandingText = {
   },
   actions: {
     "hero-new": ["I'm new"],
-    "hero-service": ["This Sunday"],
-    "entrance-new": ["New visitor entrance", "First visit, service questions, and care"],
-    "entrance-app": ["Open WalkWith App", "Bible reading, sermons, events, and updates"],
-    "app-notify": ["Get App launch updates"],
     "footer-top": ["Back to top"]
   },
   hero: {
+    kicker: "",
     title: "Mandarin Baptist Church of Glendora",
     mission: "Make disciples, send workers, lead people to Christ",
     body: "Worship, learn God's Word, care for one another, and carry the gospel into our homes, community, and world."
@@ -40,7 +37,7 @@ export const publicLandingEnText: LocalizedLandingText = {
     ]
   },
   service: {
-    eyebrow: "This Sunday",
+    eyebrow: "Your first visit",
     title: "You are welcome to join us this Sunday",
     body: "We look forward to worshiping with you, learning God's Word together, and continuing in fellowship after the service.",
     facts: []
@@ -48,7 +45,7 @@ export const publicLandingEnText: LocalizedLandingText = {
   schedule: {
     eyebrow: "Weekly gatherings",
     title: "Church life throughout the week",
-    body: "Service times and locations are maintained by church staff. Please review the latest schedule before visiting."
+    body: "Besides Sunday worship, these groups meet every week. You are welcome to join."
   },
   people: {
     eyebrow: "Meet us",
@@ -58,7 +55,7 @@ export const publicLandingEnText: LocalizedLandingText = {
   events: {
     eyebrow: "Upcoming events",
     title: "Take part in church life",
-    body: "Explore upcoming activities that have been reviewed and published by the church.",
+    body: "What's coming up at church. Everyone is welcome.",
     emptyText: "There are no published upcoming events right now."
   },
   gallery: {
@@ -67,9 +64,9 @@ export const publicLandingEnText: LocalizedLandingText = {
     body: "Moments from worship, fellowship, classes, and service in our community."
   },
   entrance: {
-    eyebrow: "Church entrances",
+    eyebrow: "Next steps",
     title: "Start here to get to know us",
-    body: "Find service time, address, visitor information, and contact links here. We would be glad to stay connected with you."
+    body: "Ways to get to know us better. We would be glad to walk with you."
   },
   app: {
     title: "Walk with the church during the week",
@@ -81,15 +78,15 @@ export const publicLandingEnText: LocalizedLandingText = {
     ],
     highlights: [
       [
-        "Bible reading and TTS",
-        "Read, listen, and meditate with Bible text that is public domain or properly licensed."
+        "Read and listen",
+        "Read the Bible quietly, or let the App read the passage aloud."
       ],
       [
         "Sermons and study",
         "Review Sunday messages, outlines, and Scripture references during the week."
       ],
       ["Events and notifications", "Follow upcoming activities, bulletins, and reminders."],
-      ["Personal entrance", "Member profile, notification preferences, and future personal services have clear entry points."]
+      ["Your account", "Your member profile and notification settings in one place."]
     ]
   },
   contact: {

@@ -88,7 +88,40 @@ describe("public landing routes", () => {
     expect(landing.hero.primaryActions.every((action) => action.sort === 0))
       .toBe(true);
     expect(landing.footerActions.map((action) => action.href)).toEqual(["#top"]);
-    expect(landing.entrance.actions.length).toBeGreaterThan(0);
+    await harness.close();
+  });
+
+  it("offers each way in once, none that lead nowhere, in plain words", async () => {
+    const harness = await buildTestApp();
+    for (const locale of ["zh-Hans", "zh-Hant", "en", "es"]) {
+      const landing = expectResponseData(
+        await harness.app.inject({
+          method: "GET",
+          url: `/v1/public/landing?locale=${locale}`
+        }),
+        publicLandingResponseSchema,
+        `public landing ${locale}`
+      );
+      const actions = [
+        ...landing.hero.primaryActions,
+        ...landing.service.actions,
+        ...landing.entrance.actions,
+        ...landing.app.actions,
+        ...landing.footerActions
+      ];
+      const hrefs = actions.map((action) => action.href);
+      // One "I'm new" to the first-visit section and "Back to top": the
+      // default page has no other section worth a button.
+      expect(hrefs, locale).toEqual(["#service", "#top"]);
+      expect(new Set(hrefs).size).toBe(hrefs.length);
+      expect(landing.hero.kicker.trim().toLowerCase(), locale).not.toBe(
+        landing.hero.title.trim().toLowerCase()
+      );
+      const copy = textValues(landing).join("\n");
+      for (const word of [/\bTTS\b/, /entrance/i, /\bentrada/i, /入口/]) {
+        expect(copy, `${locale} ${word}`).not.toMatch(word);
+      }
+    }
     await harness.close();
   });
 
@@ -687,3 +720,16 @@ describe("public landing routes", () => {
     await harness.close();
   });
 });
+
+function textValues(value: unknown): string[] {
+  if (typeof value === "string") {
+    return [value];
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap(textValues);
+  }
+  if (value && typeof value === "object") {
+    return Object.values(value).flatMap(textValues);
+  }
+  return [];
+}

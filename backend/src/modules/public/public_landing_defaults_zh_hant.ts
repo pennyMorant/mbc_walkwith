@@ -9,13 +9,10 @@ export const publicLandingZhHantText: LocalizedLandingText = {
   },
   actions: {
     "hero-new": ["我是新朋友"],
-    "hero-service": ["本週聚會"],
-    "entrance-new": ["新朋友入口", "第一次來訪、聚會問題、探訪聯繫"],
-    "entrance-app": ["進入 WalkWith App", "讀經、聽講道、報名活動、接收通知"],
-    "app-notify": ["獲取 App 上線通知"],
     "footer-top": ["回到頂部"]
   },
   hero: {
+    kicker: "Mandarin Baptist Church of Glendora",
     title: "格蘭朵拉國語浸信會",
     mission: "造就門徒，差派工人，領人歸主",
     body: "在 Glendora 一起敬拜、學習真道、彼此扶持，並把福音帶進家庭、社區與世界。"
@@ -40,7 +37,7 @@ export const publicLandingZhHantText: LocalizedLandingText = {
     ]
   },
   service: {
-    eyebrow: "本週聚會",
+    eyebrow: "第一次來",
     title: "歡迎你這個主日來到我們當中",
     body: "我們期待與你一同敬拜、認識真道，也在聚會後繼續彼此扶持、同行。",
     facts: []
@@ -48,7 +45,7 @@ export const publicLandingZhHantText: LocalizedLandingText = {
   schedule: {
     eyebrow: "固定聚會",
     title: "一週中的教會生活",
-    body: "聚會時間與地點由教會同工在後台維護，請在來訪前查看最新安排。"
+    body: "主日之外，教會每週還有這些聚會，歡迎你來參加。"
   },
   people: {
     eyebrow: "認識我們",
@@ -58,7 +55,7 @@ export const publicLandingZhHantText: LocalizedLandingText = {
   events: {
     eyebrow: "近期活動",
     title: "一起參與教會生活",
-    body: "查看已公開發布並仍在進行中的近期活動。",
+    body: "最近的教會活動，歡迎一起參加。",
     emptyText: "目前沒有已發布的近期活動。"
   },
   gallery: {
@@ -67,9 +64,9 @@ export const publicLandingZhHantText: LocalizedLandingText = {
     body: "從敬拜、團契、課程到社區服事，記錄我們一起經歷的教會生活。"
   },
   entrance: {
-    eyebrow: "教會入口",
+    eyebrow: "下一步",
     title: "從這裡開始認識我們",
-    body: "你可以在這裡找到聚會時間、地址、來訪指引和聯繫方式。若你願意繼續認識我們，也歡迎與我們保持聯繫。"
+    body: "從這裡邁出下一步，我們很樂意陪你同行。"
   },
   app: {
     title: "在一週中繼續與教會同行",
@@ -82,11 +79,11 @@ export const publicLandingZhHantText: LocalizedLandingText = {
     highlights: [
       [
         "讀經與朗讀",
-        "使用已獲授權或公開版權的聖經文本，幫助會友安靜閱讀、聆聽和默想。"
+        "安靜閱讀聖經，也可以讓 App 為你朗讀經文。"
       ],
       ["講道與學習", "回顧主日信息、講章要點與經文引用，幫助一週中繼續思想神的話。"],
       ["活動與通知", "查看近期活動、週報和提醒，讓教會生活更容易跟上。"],
-      ["個人入口", "會友資料、通知偏好和未來個人服務都有清楚入口。"]
+      ["個人帳戶", "在一處管理你的會友資料和通知設定。"]
     ]
   },
   contact: {

@@ -9,13 +9,10 @@ export const publicLandingEsText: LocalizedLandingText = {
   },
   actions: {
     "hero-new": ["Soy nuevo"],
-    "hero-service": ["Este domingo"],
-    "entrance-new": ["Entrada para visitantes", "Primera visita, preguntas y cuidado"],
-    "entrance-app": ["Abrir WalkWith App", "Lectura bíblica, sermones, eventos y avisos"],
-    "app-notify": ["Recibir aviso del lanzamiento de la App"],
     "footer-top": ["Volver arriba"]
   },
   hero: {
+    kicker: "",
     title: "Iglesia Bautista Mandarin de Glendora",
     mission: "Formar discípulos, enviar obreros y guiar personas a Cristo",
     body: "Adoramos, aprendemos la Palabra de Dios, nos cuidamos unos a otros y llevamos el evangelio a nuestros hogares, comunidad y mundo."
@@ -40,7 +37,7 @@ export const publicLandingEsText: LocalizedLandingText = {
     ]
   },
   service: {
-    eyebrow: "Este domingo",
+    eyebrow: "Tu primera visita",
     title: "Eres bienvenido este domingo",
     body: "Esperamos adorar contigo, aprender juntos la Palabra de Dios y seguir en comunión después del servicio.",
     facts: []
@@ -48,7 +45,7 @@ export const publicLandingEsText: LocalizedLandingText = {
   schedule: {
     eyebrow: "Reuniones semanales",
     title: "Vida de iglesia durante la semana",
-    body: "El equipo de la iglesia mantiene los horarios y lugares. Revisa la información más reciente antes de visitarnos."
+    body: "Además del culto del domingo, cada semana tenemos estas reuniones. Te esperamos."
   },
   people: {
     eyebrow: "Conócenos",
@@ -58,7 +55,7 @@ export const publicLandingEsText: LocalizedLandingText = {
   events: {
     eyebrow: "Próximos eventos",
     title: "Participa en la vida de la iglesia",
-    body: "Explora las próximas actividades revisadas y publicadas por la iglesia.",
+    body: "Lo que viene en la iglesia. Todos son bienvenidos.",
     emptyText: "No hay próximos eventos publicados en este momento."
   },
   gallery: {
@@ -67,9 +64,9 @@ export const publicLandingEsText: LocalizedLandingText = {
     body: "Momentos de adoración, compañerismo, clases y servicio a nuestra comunidad."
   },
   entrance: {
-    eyebrow: "Entradas de la iglesia",
+    eyebrow: "Próximos pasos",
     title: "Comienza aquí para conocernos",
-    body: "Encuentra horario, dirección, información para visitantes y formas de contacto. Nos alegraría seguir conectados contigo."
+    body: "Formas de conocernos mejor. Nos alegrará caminar contigo."
   },
   app: {
     title: "Camina con la iglesia durante la semana",
@@ -81,15 +78,15 @@ export const publicLandingEsText: LocalizedLandingText = {
     ],
     highlights: [
       [
-        "Lectura bíblica y voz",
-        "Lee, escucha y medita con textos bíblicos de dominio público o debidamente autorizados."
+        "Leer y escuchar",
+        "Lee la Biblia con calma o deja que la App te lea el pasaje en voz alta."
       ],
       [
         "Sermones y estudio",
         "Repasa mensajes dominicales, bosquejos y referencias bíblicas durante la semana."
       ],
       ["Eventos y notificaciones", "Sigue actividades, boletines y recordatorios."],
-      ["Entrada personal", "Perfil de miembro, preferencias de notificación y futuros servicios personales tienen entradas claras."]
+      ["Tu cuenta", "Tu perfil de miembro y tus avisos en un solo lugar."]
     ]
   },
   contact: {

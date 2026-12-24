@@ -123,6 +123,8 @@ export type LocalizedLandingText = {
   };
   actions: Record<string, readonly [string, string?]>;
   hero: {
+    /** Shown above the title; leave empty rather than repeat the title. */
+    kicker: string;
     title: string;
     mission: string;
     body: string;

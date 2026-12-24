@@ -21,8 +21,7 @@ export const publicLandingZhHansDefaults = {
     body: "在 Glendora 一起敬拜、学习真道、彼此扶持，并把福音带进家庭、社区与世界。",
     imageUrl: "",
     primaryActions: [
-      action("hero-new", "我是新朋友", "#new", "mdi-hand-heart"),
-      action("hero-service", "本周聚会", "#service", "mdi-calendar-heart")
+      action("hero-new", "我是新朋友", "#service", "mdi-hand-heart")
     ]
   },
   mission: {
@@ -48,7 +47,7 @@ export const publicLandingZhHansDefaults = {
     ]
   },
   service: {
-    eyebrow: "本周聚会",
+    eyebrow: "第一次来",
     title: "欢迎你这个主日来到我们当中",
     body: "我们期待与你一同敬拜、认识真道，也在聚会后继续彼此扶持、同行。",
     imageUrl: "",
@@ -58,7 +57,7 @@ export const publicLandingZhHansDefaults = {
   schedule: {
     eyebrow: "固定聚会",
     title: "一周中的教会生活",
-    body: "聚会时间与地点由教会同工在后台维护，请在来访前查看最新安排。",
+    body: "主日之外，教会每周还有这些聚会，欢迎你来参加。",
     items: []
   },
   people: {
@@ -70,7 +69,7 @@ export const publicLandingZhHansDefaults = {
   events: {
     eyebrow: "近期活动",
     title: "一起参与教会生活",
-    body: "查看已公开发布并仍在进行中的近期活动。",
+    body: "最近的教会活动，欢迎一起参加。",
     emptyText: "目前没有已发布的近期活动。",
     maxItems: 6,
     items: []
@@ -82,25 +81,10 @@ export const publicLandingZhHansDefaults = {
     items: []
   },
   entrance: {
-    eyebrow: "教会入口",
+    eyebrow: "下一步",
     title: "从这里开始认识我们",
-    body: "你可以在这里找到聚会时间、地址、来访指引和联系方式。若你愿意继续认识我们，也欢迎与我们保持联系。",
-    actions: [
-      action(
-        "entrance-new",
-        "新朋友入口",
-        "#contact",
-        "mdi-hand-heart",
-        "第一次来访、聚会问题、探访联系"
-      ),
-      action(
-        "entrance-app",
-        "进入 WalkWith App",
-        "#app",
-        "mdi-cellphone",
-        "读经、听讲道、报名活动、接收通知"
-      )
-    ]
+    body: "从这里迈出下一步，我们很乐意陪你同行。",
+    actions: []
   },
   app: {
     eyebrow: "MBC WalkWith App",
@@ -116,7 +100,7 @@ export const publicLandingZhHansDefaults = {
       {
         title: "读经与朗读",
         iconName: "mdi-book-open-page-variant",
-        body: "使用已获授权或公开版权的圣经文本，帮助会友安静阅读、聆听和默想。"
+        body: "安静阅读圣经，也可以让 App 为你朗读经文。"
       },
       {
         title: "讲道与学习",
@@ -129,14 +113,12 @@ export const publicLandingZhHansDefaults = {
         body: "查看近期活动、周报和提醒，让教会生活更容易跟上。"
       },
       {
-        title: "个人入口",
+        title: "个人账户",
         iconName: "mdi-account-heart-outline",
-        body: "会友资料、通知偏好和未来个人服务都有清楚入口。"
+        body: "在一处管理你的会友资料和通知设置。"
       }
     ],
-    actions: [
-      action("app-notify", "获取 App 上线通知", "#contact", "mdi-bell-outline")
-    ]
+    actions: []
   },
   contact: {
     eyebrow: "联系教会",
