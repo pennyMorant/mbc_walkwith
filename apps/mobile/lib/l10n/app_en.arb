@@ -178,18 +178,7 @@
   "continueReadingTitle": "Continue reading",
   "continueReadingAction": "Continue",
   "defaultContinueReadingTitle": "Romans 8",
-  "defaultContinueReadingSubtitle": "Resume from Romans 8",
-  "continueReadingChapterSubtitle": "Resume from {bookName} {chapter}",
-  "@continueReadingChapterSubtitle": {
-    "placeholders": {
-      "bookName": {
-        "type": "String"
-      },
-      "chapter": {
-        "type": "int"
-      }
-    }
-  },
+  "defaultContinueReadingSubtitle": "Suggested place to start",
   "continueReadingVerseSubtitle": "Last read {chapter}:{verse} · {bookName}",
   "@continueReadingVerseSubtitle": {
     "placeholders": {
@@ -244,8 +233,7 @@
   },
   "mineReadingPlansTitle": "My reading plans",
   "mineReadingPlansBody": "Your personal reading plans and completion progress.",
-  "mineReadingPlansEmpty": "Start a plan from Study to keep your progress here.",
-  "mineReadingPlansOpenStudyAction": "Open Study",
+  "mineReadingPlansEmpty": "Start a plan from the Bible tab to keep your progress here.",
   "readingPlanCurrentTab": "Current",
   "readingPlanHistoryTab": "History",
   "readingPlanBrowseAction": "Find plans",
@@ -371,7 +359,7 @@
   "categoryApocalyptic": "Apocalyptic",
   "studyLoadErrorTitle": "Bible catalog could not be loaded",
   "studyLoadErrorBody": "Try again later, or check that local Bible seed data is bundled correctly.",
-  "readerFallbackTitle": "Study",
+  "readerFallbackTitle": "Bible",
   "previousChapterTooltip": "Previous chapter",
   "nextChapterTooltip": "Next chapter",
   "readerLoadErrorTitle": "Chapter could not be loaded",

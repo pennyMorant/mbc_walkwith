@@ -462,12 +462,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get defaultContinueReadingTitle => '罗马书 8';
 
   @override
-  String get defaultContinueReadingSubtitle => '从罗马书 8 继续';
-
-  @override
-  String continueReadingChapterSubtitle(String bookName, int chapter) {
-    return '从 $bookName $chapter 继续';
-  }
+  String get defaultContinueReadingSubtitle => '推荐从这里开始';
 
   @override
   String continueReadingVerseSubtitle(
@@ -534,9 +529,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mineReadingPlansEmpty => '从读经页面开始一个计划后，进度会显示在这里。';
-
-  @override
-  String get mineReadingPlansOpenStudyAction => '打开读经';
 
   @override
   String get readingPlanCurrentTab => '进行中';
@@ -2800,12 +2792,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get defaultContinueReadingTitle => '罗马书 8';
 
   @override
-  String get defaultContinueReadingSubtitle => '从罗马书 8 继续';
-
-  @override
-  String continueReadingChapterSubtitle(String bookName, int chapter) {
-    return '从 $bookName $chapter 继续';
-  }
+  String get defaultContinueReadingSubtitle => '推荐从这里开始';
 
   @override
   String continueReadingVerseSubtitle(
@@ -2872,9 +2859,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get mineReadingPlansEmpty => '从读经页面开始一个计划后，进度会显示在这里。';
-
-  @override
-  String get mineReadingPlansOpenStudyAction => '打开读经';
 
   @override
   String get readingPlanCurrentTab => '进行中';
@@ -5138,12 +5122,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get defaultContinueReadingTitle => '羅馬書 8';
 
   @override
-  String get defaultContinueReadingSubtitle => '從羅馬書 8 繼續';
-
-  @override
-  String continueReadingChapterSubtitle(String bookName, int chapter) {
-    return '從 $bookName $chapter 繼續';
-  }
+  String get defaultContinueReadingSubtitle => '推薦從這裡開始';
 
   @override
   String continueReadingVerseSubtitle(
@@ -5210,9 +5189,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get mineReadingPlansEmpty => '從讀經頁面開始一個計畫後，進度會顯示在這裡。';
-
-  @override
-  String get mineReadingPlansOpenStudyAction => '打開讀經';
 
   @override
   String get readingPlanCurrentTab => '進行中';

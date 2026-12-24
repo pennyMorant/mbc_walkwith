@@ -139,7 +139,7 @@ void main() {
     expect(find.text('Please refresh and try again.'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
     expect(
-      find.text('Start a plan from Study to keep your progress here.'),
+      find.text('Start a plan from the Bible tab to keep your progress here.'),
       findsNothing,
     );
     expect(find.text('Find plans'), findsNothing);

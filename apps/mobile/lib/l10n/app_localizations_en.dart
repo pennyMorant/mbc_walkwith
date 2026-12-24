@@ -498,12 +498,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get defaultContinueReadingTitle => 'Romans 8';
 
   @override
-  String get defaultContinueReadingSubtitle => 'Resume from Romans 8';
-
-  @override
-  String continueReadingChapterSubtitle(String bookName, int chapter) {
-    return 'Resume from $bookName $chapter';
-  }
+  String get defaultContinueReadingSubtitle => 'Suggested place to start';
 
   @override
   String continueReadingVerseSubtitle(
@@ -580,10 +575,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mineReadingPlansEmpty =>
-      'Start a plan from Study to keep your progress here.';
-
-  @override
-  String get mineReadingPlansOpenStudyAction => 'Open Study';
+      'Start a plan from the Bible tab to keep your progress here.';
 
   @override
   String get readingPlanCurrentTab => 'Current';
@@ -768,7 +760,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Try again later, or check that local Bible seed data is bundled correctly.';
 
   @override
-  String get readerFallbackTitle => 'Study';
+  String get readerFallbackTitle => 'Bible';
 
   @override
   String get previousChapterTooltip => 'Previous chapter';

@@ -178,18 +178,7 @@
   "continueReadingTitle": "Continuar leyendo",
   "continueReadingAction": "Continuar",
   "defaultContinueReadingTitle": "Romanos 8",
-  "defaultContinueReadingSubtitle": "Continuar desde Romanos 8",
-  "continueReadingChapterSubtitle": "Continuar desde {bookName} {chapter}",
-  "@continueReadingChapterSubtitle": {
-    "placeholders": {
-      "bookName": {
-        "type": "String"
-      },
-      "chapter": {
-        "type": "int"
-      }
-    }
-  },
+  "defaultContinueReadingSubtitle": "Un buen lugar para empezar",
   "continueReadingVerseSubtitle": "Última lectura {chapter}:{verse} · {bookName}",
   "@continueReadingVerseSubtitle": {
     "placeholders": {
@@ -244,8 +233,7 @@
   },
   "mineReadingPlansTitle": "Mis planes de lectura",
   "mineReadingPlansBody": "Tus planes personales de lectura y su progreso.",
-  "mineReadingPlansEmpty": "Comienza un plan desde Estudio para ver tu progreso aquí.",
-  "mineReadingPlansOpenStudyAction": "Abrir Estudio",
+  "mineReadingPlansEmpty": "Comienza un plan desde la pestaña Biblia para ver tu progreso aquí.",
   "readingPlanCurrentTab": "Actuales",
   "readingPlanHistoryTab": "Historial",
   "readingPlanBrowseAction": "Buscar planes",
@@ -371,7 +359,7 @@
   "categoryApocalyptic": "Apocalíptica",
   "studyLoadErrorTitle": "No se pudo cargar el catálogo bíblico",
   "studyLoadErrorBody": "Intenta de nuevo más tarde, o revisa que los datos bíblicos locales estén incluidos correctamente.",
-  "readerFallbackTitle": "Estudio",
+  "readerFallbackTitle": "Biblia",
   "previousChapterTooltip": "Capítulo anterior",
   "nextChapterTooltip": "Capítulo siguiente",
   "readerLoadErrorTitle": "No se pudo cargar el capítulo",

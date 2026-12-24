@@ -178,18 +178,7 @@
   "continueReadingTitle": "继续阅读",
   "continueReadingAction": "继续",
   "defaultContinueReadingTitle": "罗马书 8",
-  "defaultContinueReadingSubtitle": "从罗马书 8 继续",
-  "continueReadingChapterSubtitle": "从 {bookName} {chapter} 继续",
-  "@continueReadingChapterSubtitle": {
-    "placeholders": {
-      "bookName": {
-        "type": "String"
-      },
-      "chapter": {
-        "type": "int"
-      }
-    }
-  },
+  "defaultContinueReadingSubtitle": "推荐从这里开始",
   "continueReadingVerseSubtitle": "上次读到 {chapter}:{verse} · {bookName}",
   "@continueReadingVerseSubtitle": {
     "placeholders": {
@@ -245,7 +234,6 @@
   "mineReadingPlansTitle": "我的读经计划",
   "mineReadingPlansBody": "查看我的读经计划和完成进度。",
   "mineReadingPlansEmpty": "从读经页面开始一个计划后，进度会显示在这里。",
-  "mineReadingPlansOpenStudyAction": "打开读经",
   "readingPlanCurrentTab": "进行中",
   "readingPlanHistoryTab": "历史",
   "readingPlanBrowseAction": "查找计划",

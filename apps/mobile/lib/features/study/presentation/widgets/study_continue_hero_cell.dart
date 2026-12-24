@@ -7,14 +7,16 @@ class StudyContinueHeroCell extends StatelessWidget {
     super.key,
     required this.borderRadius,
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     required this.actionLabel,
     required this.onTap,
   });
 
   final BorderRadius borderRadius;
   final String title;
-  final String subtitle;
+
+  /// What the title does not already say; none when it would repeat it.
+  final String? subtitle;
   final String actionLabel;
   final VoidCallback onTap;
 
@@ -66,26 +68,26 @@ class StudyContinueHeroCell extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 4),
+                    // The passage is the card's key information: it wraps
+                    // with large text instead of being cut.
                     Text(
                       title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleLarge?.copyWith(
                         color: colorScheme.onPrimaryContainer,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onPrimaryContainer.withValues(
-                          alpha: 0.78,
+                    if (subtitle case final subtitle?) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onPrimaryContainer.withValues(
+                            alpha: 0.78,
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

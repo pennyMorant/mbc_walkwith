@@ -987,14 +987,8 @@ abstract class AppLocalizations {
   /// No description provided for @defaultContinueReadingSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'从罗马书 8 继续'**
+  /// **'推荐从这里开始'**
   String get defaultContinueReadingSubtitle;
-
-  /// No description provided for @continueReadingChapterSubtitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'从 {bookName} {chapter} 继续'**
-  String continueReadingChapterSubtitle(String bookName, int chapter);
 
   /// No description provided for @continueReadingVerseSubtitle.
   ///
@@ -1107,12 +1101,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'从读经页面开始一个计划后，进度会显示在这里。'**
   String get mineReadingPlansEmpty;
-
-  /// No description provided for @mineReadingPlansOpenStudyAction.
-  ///
-  /// In zh, this message translates to:
-  /// **'打开读经'**
-  String get mineReadingPlansOpenStudyAction;
 
   /// No description provided for @readingPlanCurrentTab.
   ///

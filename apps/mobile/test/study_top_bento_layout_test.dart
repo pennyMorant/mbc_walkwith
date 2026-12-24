@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_book.dart';
 import 'package:mbc_walkwith/features/bible/domain/reading_progress_entry.dart';
 import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_progress.dart';
 import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan.dart';
 import 'package:mbc_walkwith/features/study/application/study_reading_plans_provider.dart';
+import 'package:mbc_walkwith/features/study/presentation/widgets/study_continue_hero_cell.dart';
 import 'package:mbc_walkwith/features/study/presentation/widgets/study_quick_tile.dart';
 import 'package:mbc_walkwith/features/study/presentation/widgets/study_top_bento.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
@@ -70,7 +72,76 @@ void main() {
       });
     }
   }
+
+  group('the continue reading card', () {
+    testWidgets('names a chapter once when only the chapter is known', (
+      tester,
+    ) async {
+      await _pumpBento(
+        tester,
+        locale: const Locale('en'),
+        progress: const AsyncValue.data(
+          ReadingProgressEntry(book: _thessalonians, chapter: 5),
+        ),
+      );
+
+      final card = find.byType(StudyContinueHeroCell);
+      expect(
+        find.descendant(of: card, matching: find.textContaining('5')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('keeps the verse it stopped at under the chapter', (
+      tester,
+    ) async {
+      await _pumpBento(
+        tester,
+        locale: const Locale('en'),
+        progress: const AsyncValue.data(
+          ReadingProgressEntry(
+            book: _thessalonians,
+            chapter: 5,
+            verseId: '1th.5.17',
+          ),
+        ),
+      );
+
+      expect(find.textContaining('5:17'), findsOneWidget);
+    });
+
+    testWidgets('wraps a long passage at twice the text size instead of '
+        'cutting it', (tester) async {
+      await _pumpBento(
+        tester,
+        locale: const Locale('en'),
+        textScale: 2,
+        progress: const AsyncValue.data(
+          ReadingProgressEntry(book: _thessalonians, chapter: 5),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      final title = find.descendant(
+        of: find.byType(StudyContinueHeroCell),
+        matching: find.text('1 Thessalonians 5'),
+      );
+      expect(_paragraph(tester, title).didExceedMaxLines, isFalse);
+    });
+  });
 }
+
+const _thessalonians = BibleBook(
+  id: '1th',
+  testament: BibleTestament.newTestament,
+  category: BibleBookCategory.paulineLetters,
+  nameZh: '帖撒罗尼迦前书',
+  nameEn: '1 Thessalonians',
+  abbreviationZh: '帖前',
+  abbreviationEn: '1Th',
+  chapterCount: 5,
+  sortOrder: 52,
+);
 
 Future<void> _pumpBento(
   WidgetTester tester, {
@@ -78,6 +149,7 @@ Future<void> _pumpBento(
   double width = 360,
   double textScale = 1,
   List<ReadingPlanAssignment> plans = const [],
+  AsyncValue<ReadingProgressEntry> progress = const AsyncValue.loading(),
 }) async {
   tester.view.physicalSize = Size(width, 800);
   tester.view.devicePixelRatio = 1;
@@ -107,7 +179,7 @@ Future<void> _pumpBento(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
             child: StudyTopBento(
               translation: testWebTranslation,
-              progressAsync: const AsyncValue<ReadingProgressEntry>.loading(),
+              progressAsync: progress,
               onOpenReader: (bookId, chapter, {restoreScrollOffset = false}) {},
               onOpenSearch: () {},
               onOpenReadingPlans: () {},

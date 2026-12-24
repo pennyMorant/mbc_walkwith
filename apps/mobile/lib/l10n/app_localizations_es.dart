@@ -499,12 +499,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get defaultContinueReadingTitle => 'Romanos 8';
 
   @override
-  String get defaultContinueReadingSubtitle => 'Continuar desde Romanos 8';
-
-  @override
-  String continueReadingChapterSubtitle(String bookName, int chapter) {
-    return 'Continuar desde $bookName $chapter';
-  }
+  String get defaultContinueReadingSubtitle => 'Un buen lugar para empezar';
 
   @override
   String continueReadingVerseSubtitle(
@@ -582,10 +577,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mineReadingPlansEmpty =>
-      'Comienza un plan desde Estudio para ver tu progreso aquí.';
-
-  @override
-  String get mineReadingPlansOpenStudyAction => 'Abrir Estudio';
+      'Comienza un plan desde la pestaña Biblia para ver tu progreso aquí.';
 
   @override
   String get readingPlanCurrentTab => 'Actuales';
@@ -771,7 +763,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Intenta de nuevo más tarde, o revisa que los datos bíblicos locales estén incluidos correctamente.';
 
   @override
-  String get readerFallbackTitle => 'Estudio';
+  String get readerFallbackTitle => 'Biblia';
 
   @override
   String get previousChapterTooltip => 'Capítulo anterior';

@@ -139,7 +139,9 @@ class StudyTopBento extends StatelessWidget {
   }
 }
 
-String _progressSubtitle(
+/// The verse the member stopped at; none when only the chapter is known, as
+/// the card's title already names it.
+String? _progressSubtitle(
   AppLocalizations l10n,
   ReadingProgressEntry progress, {
   required bool useEnglishNames,
@@ -150,7 +152,7 @@ String _progressSubtitle(
   );
   final verseNumber = progress.verseId?.split('.').last;
   if (verseNumber == null || verseNumber.isEmpty) {
-    return l10n.continueReadingChapterSubtitle(bookName, progress.chapter);
+    return null;
   }
 
   return l10n.continueReadingVerseSubtitle(

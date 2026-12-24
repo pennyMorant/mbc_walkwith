@@ -178,18 +178,7 @@
   "continueReadingTitle": "繼續閱讀",
   "continueReadingAction": "繼續",
   "defaultContinueReadingTitle": "羅馬書 8",
-  "defaultContinueReadingSubtitle": "從羅馬書 8 繼續",
-  "continueReadingChapterSubtitle": "從 {bookName} {chapter} 繼續",
-  "@continueReadingChapterSubtitle": {
-    "placeholders": {
-      "bookName": {
-        "type": "String"
-      },
-      "chapter": {
-        "type": "int"
-      }
-    }
-  },
+  "defaultContinueReadingSubtitle": "推薦從這裡開始",
   "continueReadingVerseSubtitle": "上次讀到 {chapter}:{verse} · {bookName}",
   "@continueReadingVerseSubtitle": {
     "placeholders": {
@@ -245,7 +234,6 @@
   "mineReadingPlansTitle": "我的讀經計畫",
   "mineReadingPlansBody": "查看我的讀經計畫和完成進度。",
   "mineReadingPlansEmpty": "從讀經頁面開始一個計畫後，進度會顯示在這裡。",
-  "mineReadingPlansOpenStudyAction": "打開讀經",
   "readingPlanCurrentTab": "進行中",
   "readingPlanHistoryTab": "歷史",
   "readingPlanBrowseAction": "尋找計畫",
