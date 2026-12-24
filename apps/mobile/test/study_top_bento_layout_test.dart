@@ -110,6 +110,55 @@ void main() {
       expect(find.textContaining('5:17'), findsOneWidget);
     });
 
+    for (final locale in const [Locale('en'), Locale('es'), Locale('zh')]) {
+      testWidgets('keeps its eyebrow and action whole at twice the text size '
+          '(${locale.languageCode})', (tester) async {
+        await _pumpBento(
+          tester,
+          locale: locale,
+          textScale: 2,
+          progress: const AsyncValue.data(
+            ReadingProgressEntry(book: _jude, chapter: 1),
+          ),
+        );
+        final l10n = await AppLocalizations.delegate.load(locale);
+
+        expect(tester.takeException(), isNull);
+        final card = find.byType(StudyContinueHeroCell);
+        for (final text in [
+          l10n.continueReadingTitle,
+          l10n.continueReadingAction,
+        ]) {
+          final paragraph = _paragraph(
+            tester,
+            find.descendant(of: card, matching: find.text(text)),
+          );
+          expect(paragraph.didExceedMaxLines, isFalse, reason: text);
+        }
+      });
+    }
+
+    testWidgets('fills its row when the action moves below the passage', (
+      tester,
+    ) async {
+      // Wide enough that the passage and its label are narrower than the
+      // card, as on a phone with the App's real, narrower glyphs.
+      await _pumpBento(
+        tester,
+        locale: const Locale('es'),
+        width: 900,
+        textScale: 2,
+        progress: const AsyncValue.data(
+          ReadingProgressEntry(book: _jude, chapter: 1),
+        ),
+      );
+
+      expect(
+        tester.getSize(find.byType(StudyContinueHeroCell)).width,
+        tester.getSize(find.byType(StudyTopBento)).width,
+      );
+    });
+
     testWidgets('wraps a long passage at twice the text size instead of '
         'cutting it', (tester) async {
       await _pumpBento(
@@ -218,4 +267,17 @@ const _plan = ReadingPlanAssignment(
   progress: [],
   createdAt: null,
   updatedAt: null,
+);
+
+// A short passage, so the card's content is narrower than the card.
+const _jude = BibleBook(
+  id: 'jud',
+  testament: BibleTestament.newTestament,
+  category: BibleBookCategory.generalLetters,
+  nameZh: '犹大书',
+  nameEn: 'Jude',
+  abbreviationZh: '犹',
+  abbreviationEn: 'Jude',
+  chapterCount: 1,
+  sortOrder: 65,
 );

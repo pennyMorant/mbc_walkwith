@@ -35,84 +35,131 @@ class StudyContinueHeroCell extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 15, 14, 15),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.menu_book_rounded,
-                          size: 14,
-                          color: colorScheme.onPrimaryContainer.withValues(
-                            alpha: 0.82,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Flexible(
-                          child: Text(
-                            l10n.continueReadingTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: colorScheme.onPrimaryContainer.withValues(
-                                alpha: 0.82,
-                              ),
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    // The passage is the card's key information: it wraps
-                    // with large text instead of being cut.
-                    Text(
-                      title,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: colorScheme.onPrimaryContainer,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    if (subtitle case final subtitle?) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onPrimaryContainer.withValues(
-                            alpha: 0.78,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              // Long localized action labels (for example Spanish) must not
-              // squeeze the reading summary on narrow phones.
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 132),
-                child: FilledButton(
-                  onPressed: onTap,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 40),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                  ),
-                  child: Text(
-                    actionLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+          child: Builder(
+            builder: (context) {
+              final summary = _Summary(
+                eyebrow: l10n.continueReadingTitle,
+                title: title,
+                subtitle: subtitle,
+              );
+              final button = FilledButton(
+                onPressed: onTap,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: _buttonPadding,
                   ),
                 ),
-              ),
-            ],
+                child: Text(actionLabel, textAlign: TextAlign.center),
+              );
+              // The action keeps its whole label: beside the passage while
+              // it fits there, below it with large text or a long language.
+              if (!_actionFitsBeside(context)) {
+                // Full width, as beside the action the summary would be.
+                return SizedBox(
+                  width: double.infinity,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [summary, const SizedBox(height: 12), button],
+                  ),
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: summary),
+                  const SizedBox(width: 10),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: _buttonMaxWidth,
+                    ),
+                    child: button,
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
+    );
+  }
+
+  // Beside the passage the action may take at most this width, so a long
+  // label does not squeeze the passage on a narrow phone.
+  static const double _buttonMaxWidth = 132;
+  static const double _buttonPadding = 14;
+
+  bool _actionFitsBeside(BuildContext context) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: actionLabel,
+        style: Theme.of(context).textTheme.labelLarge,
+      ),
+      maxLines: 1,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final fits = painter.width + _buttonPadding * 2 <= _buttonMaxWidth;
+    painter.dispose();
+    return fits;
+  }
+}
+
+class _Summary extends StatelessWidget {
+  const _Summary({required this.eyebrow, required this.title, this.subtitle});
+
+  final String eyebrow;
+  final String title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final muted = colorScheme.onPrimaryContainer.withValues(alpha: 0.82);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(Icons.menu_book_rounded, size: 14, color: muted),
+            ),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                eyebrow,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: muted,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        // The passage is the card's key information: it wraps with large
+        // text instead of being cut.
+        Text(
+          title,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: colorScheme.onPrimaryContainer,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        if (subtitle case final subtitle?) ...[
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onPrimaryContainer.withValues(alpha: 0.78),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
