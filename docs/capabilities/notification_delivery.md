@@ -40,7 +40,7 @@ Backend notification service/scheduler。
 - delivery task 必须记录 attempts、状态、下一次重试时间和 provider evidence。
 - delivery task 必须保存初始目标设备快照、当前待重试设备集合和带过期时间的内部 lease；lease 不得暴露为客户端 source of truth。
 - delivery task 必须记录 audience、preference key 和指定 recipient user IDs。
-- 业务发布动作不得因为 push provider 失败而回滚；失败进入 retry 或审计摘要。
+- 业务发布动作不得因为 push provider 失败而回滚；失败进入 delivery task 的 retry 和日志。讲道发布和代祷批准在改动与审计行同一事务提交之后才发送，审计行只记录是否请求发送（`notification.requested`），不记录发送结果；Life 内容发布仍由路由在发送后写审计，审计里带发送结果摘要。
 - Life 发布通知的偏好键是 `lifePostPublished`，任务类型是 `life_post_published`。
 - 周报通知的偏好键是 `weeklyBulletin`，任务类型是 `weekly_bulletin_published`。
 - 祷告更新通知的偏好键是 `prayerUpdates`，任务类型是 `prayer_update_published`，payload 不得包含祷告正文；`public` 走公开受众，`members` 走会友受众，未解析出明确收件人的 `private`/`group` 不得群发。
