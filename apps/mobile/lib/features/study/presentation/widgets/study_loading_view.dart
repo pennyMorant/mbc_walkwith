@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../../../shared/widgets/md3_expressive.dart';
 import '../../../../theme/app_colors.dart';
+import '../../../bible/presentation/widgets/bible_book_grid_layout.dart';
 import '../../../bible/presentation/widgets/bible_book_section_skeleton.dart';
 
 class StudyLoadingView extends StatelessWidget {
@@ -10,16 +11,31 @@ class StudyLoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const AppSkeletonGroup(
+    // The book names are not loaded yet: Chinese names usually fit three
+    // to a row and others two, and large text takes one.
+    final columns =
+        MediaQuery.textScalerOf(context).scale(1) > bibleBookOneLineTextScale
+        ? 1
+        : Localizations.localeOf(context).languageCode == 'zh'
+        ? 3
+        : 2;
+
+    // The New Testament's first categories: the Gospels, Acts, and the
+    // start of Paul's letters.
+    return AppSkeletonGroup(
       child: CustomScrollView(
-        physics: NeverScrollableScrollPhysics(),
+        physics: const NeverScrollableScrollPhysics(),
         slivers: [
-          SliverToBoxAdapter(child: ContinueReadingCardSkeleton()),
-          SliverToBoxAdapter(child: _TestamentSkeleton()),
-          BibleBookSectionSkeleton(index: 0, totalCount: 3, expandedRows: 4),
-          BibleBookSectionSkeleton(index: 1, totalCount: 3, expandedRows: 0),
-          BibleBookSectionSkeleton(index: 2, totalCount: 3, expandedRows: 0),
-          SliverToBoxAdapter(child: SizedBox(height: 24)),
+          const SliverToBoxAdapter(child: ContinueReadingCardSkeleton()),
+          const SliverToBoxAdapter(child: _TestamentSkeleton()),
+          for (final (index, cellCount) in const [(0, 4), (1, 1), (2, 6)])
+            BibleBookSectionSkeleton(
+              index: index,
+              totalCount: 3,
+              cellCount: cellCount,
+              columns: columns,
+            ),
+          const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ],
       ),
     );

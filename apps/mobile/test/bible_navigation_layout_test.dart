@@ -74,6 +74,7 @@ void main() {
             BibleBookSection(
               title: 'Libros poéticos y sapienciales',
               books: const [_songOfSolomon],
+              columns: 1,
               currentBookId: _songOfSolomon.id,
               useEnglishNames: true,
               onBookSelected: (_) {},

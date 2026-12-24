@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_book.dart';
 import 'package:mbc_walkwith/features/bible/presentation/widgets/bible_active_reading_dot.dart';
+import 'package:mbc_walkwith/features/bible/presentation/widgets/bible_book_cell.dart';
 import 'package:mbc_walkwith/features/bible/presentation/widgets/bible_book_section.dart';
 import 'package:mbc_walkwith/features/study/presentation/widgets/study_loading_view.dart';
 import 'package:mbc_walkwith/features/study/presentation/widgets/study_quick_tile.dart';
@@ -14,9 +16,8 @@ import 'package:mbc_walkwith/theme/app_theme.dart';
 /// fill: the book being read is marked by its dot and a primary title on
 /// the same neutral surface as the other books.
 void main() {
-  testWidgets('the book being read in an open category keeps the row surface', (
-    tester,
-  ) async {
+  testWidgets('the book being read keeps the cell surface and is marked by '
+      'a dot, a bolder primary name and selected semantics', (tester) async {
     await tester.pumpWidget(
       _app(
         CustomScrollView(
@@ -24,6 +25,7 @@ void main() {
             BibleBookSection(
               title: 'Pauline letters',
               books: const [_romans, _galatians],
+              columns: 2,
               currentBookId: _romans.id,
               useEnglishNames: true,
               onBookSelected: (_) {},
@@ -40,19 +42,27 @@ void main() {
     _expectNoPrimaryContainerFill(tester);
     expect(_textColor(tester, 'Romans'), colorScheme.primary);
     expect(_textColor(tester, 'Galatians'), colorScheme.onSurface);
+    expect(_textWeight(tester, 'Romans'), FontWeight.w800);
+    expect(_textWeight(tester, 'Galatians'), FontWeight.w700);
     expect(
       find.descendant(
-        of: find.ancestor(
-          of: find.text('Romans'),
-          matching: find.byType(Material),
-        ),
+        of: find.widgetWithText(BibleBookCell, 'Romans'),
         matching: find.byType(BibleActiveReadingDot),
       ),
       findsOneWidget,
     );
+    expect(find.byType(BibleActiveReadingDot), findsOneWidget);
+    expect(
+      _cellSemantics(tester, 'Romans'),
+      containsSemantics(isSelected: true, isButton: true),
+    );
+    expect(
+      _cellSemantics(tester, 'Galatians'),
+      containsSemantics(isSelected: false, isButton: true),
+    );
   });
 
-  testWidgets('a one-book category being read keeps the card surface', (
+  testWidgets('a one-book category is a category card with one cell', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -62,6 +72,7 @@ void main() {
             BibleBookSection(
               title: 'Prophecy',
               books: const [_revelation],
+              columns: 2,
               currentBookId: _revelation.id,
               useEnglishNames: true,
               onBookSelected: (_) {},
@@ -69,6 +80,7 @@ void main() {
             BibleBookSection(
               title: 'History',
               books: const [_acts],
+              columns: 2,
               currentBookId: _revelation.id,
               useEnglishNames: true,
               onBookSelected: (_) {},
@@ -79,6 +91,9 @@ void main() {
     );
 
     final colorScheme = _colorScheme(tester);
+    expect(find.byType(BibleBookCell), findsNWidgets(2));
+    expect(find.text('1 book'), findsNWidgets(2));
+    expect(find.text('22 chapters'), findsOneWidget);
     expect(
       _nearestMaterial(tester, 'Revelation').color,
       _nearestMaterial(tester, 'Acts').color,
@@ -143,6 +158,16 @@ Material _nearestMaterial(WidgetTester tester, String text) {
 
 Color? _textColor(WidgetTester tester, String text) {
   return tester.widget<Text>(find.text(text)).style?.color;
+}
+
+FontWeight? _textWeight(WidgetTester tester, String text) {
+  return tester.widget<Text>(find.text(text)).style?.fontWeight;
+}
+
+SemanticsNode _cellSemantics(WidgetTester tester, String text) {
+  return tester.getSemantics(
+    find.ancestor(of: find.text(text), matching: find.byType(InkWell)),
+  );
 }
 
 /// No surface in the tree is filled with primaryContainer, at any opacity.
