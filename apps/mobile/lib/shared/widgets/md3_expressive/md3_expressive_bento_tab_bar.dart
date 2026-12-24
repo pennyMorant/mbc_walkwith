@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../theme/app_colors.dart';
@@ -38,6 +40,41 @@ class Md3ExpressiveBentoTabBar<T> extends StatelessWidget {
     this.unselectedColor,
   });
 
+  static const double _verticalPadding = 10;
+
+  static double _horizontalPadding(int itemCount) => itemCount >= 3 ? 8 : 12;
+
+  /// The bar's height at [width] with its default padding, for a parent that
+  /// must know it before layout, such as a pinned header: the tallest label
+  /// wrapped to its segment, measured bold as the selected label is drawn.
+  /// Items with an icon or a trailing widget are not measured.
+  static double heightFor(
+    BuildContext context, {
+    required List<String> labels,
+    required double width,
+    double minHeight = 46,
+  }) {
+    if (labels.isEmpty) return 0;
+    final style = Theme.of(context).textTheme.labelLarge
+        ?.copyWith(fontWeight: FontWeight.w800);
+    final segmentWidth =
+        (width - Md3ExpressiveTokens.seamGap * (labels.length - 1)) /
+            labels.length -
+        _horizontalPadding(labels.length) * 2;
+    var tallest = 0.0;
+    for (final label in labels) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textAlign: TextAlign.center,
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout(maxWidth: math.max(0, segmentWidth));
+      tallest = math.max(tallest, painter.height);
+      painter.dispose();
+    }
+    return math.max(minHeight, tallest + _verticalPadding * 2);
+  }
+
   final List<Md3ExpressiveBentoTabItem<T>> items;
   final T selectedValue;
   final ValueChanged<T> onChanged;
@@ -58,8 +95,8 @@ class Md3ExpressiveBentoTabBar<T> extends StatelessWidget {
     final effectivePadding =
         padding ??
         EdgeInsets.symmetric(
-          horizontal: items.length >= 3 ? 8 : 12,
-          vertical: 10,
+          horizontal: _horizontalPadding(items.length),
+          vertical: _verticalPadding,
         );
 
     return IntrinsicHeight(

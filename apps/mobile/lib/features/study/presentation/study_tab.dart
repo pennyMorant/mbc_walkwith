@@ -21,8 +21,8 @@ import '../../bible/presentation/widgets/bible_book_section.dart';
 import '../../bible/presentation/widgets/chapter_grid_sheet.dart';
 import '../application/study_reading_progress_provider.dart';
 import 'widgets/study_loading_view.dart';
+import 'widgets/study_testament_header.dart';
 import 'widgets/study_top_bento.dart';
-import '../../bible/presentation/widgets/testament_segmented_control.dart';
 
 class StudyTab extends ConsumerStatefulWidget {
   const StudyTab({super.key});
@@ -158,31 +158,11 @@ class _StudyTabState extends ConsumerState<StudyTab> {
                           ),
                         ),
                       ),
-                      SliverPersistentHeader(
-                        pinned: true,
-                        delegate: Md3ExpressiveStickyHeaderDelegate(
-                          height:
-                              64 +
-                              (MediaQuery.textScalerOf(context)
-                                          .scale(1)
-                                          .clamp(1.0, 1.4) -
-                                      1.0) *
-                                  20,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
-                            child: Center(
-                              child: SizedBox(
-                                width: double.infinity,
-                                child: TestamentSegmentedControl(
-                                  selected: _selectedTestament,
-                                  onChanged: (value) {
-                                    setState(() => _selectedTestament = value);
-                                  },
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
+                      StudyTestamentHeader(
+                        selected: _selectedTestament,
+                        onChanged: (value) {
+                          setState(() => _selectedTestament = value);
+                        },
                       ),
                       for (var i = 0; i < categories.length; i++)
                         BibleBookSection(

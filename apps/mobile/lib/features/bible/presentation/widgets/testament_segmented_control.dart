@@ -14,6 +14,16 @@ class TestamentSegmentedControl extends StatelessWidget {
   final BibleTestament selected;
   final ValueChanged<BibleTestament> onChanged;
 
+  /// The control's height at [width], its labels wrapped as they are drawn.
+  static double heightFor(BuildContext context, double width) {
+    final l10n = AppLocalizations.of(context)!;
+    return Md3ExpressiveBentoTabBar.heightFor(
+      context,
+      labels: [l10n.oldTestamentLabel, l10n.newTestamentLabel],
+      width: width,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
