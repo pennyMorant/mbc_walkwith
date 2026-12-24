@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/media/app_media_session.dart';
+import 'package:mbc_walkwith/features/bible/application/tts/bible_reader_tts_binding.dart';
 import 'package:mbc_walkwith/features/bible/application/tts/bible_reader_tts_session.dart';
 import 'package:mbc_walkwith/features/bible/data/bible_tts_controller.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_reading_source.dart';
@@ -97,7 +98,6 @@ void main() {
       '1. In the beginning',
       '2. With God',
     ]);
-    expect(session.isActivePassage(bookId: 'rom', chapter: 8), isTrue);
     expect(
       session.isActivePassage(
         bookId: 'rom',
@@ -115,6 +115,97 @@ void main() {
       ),
       isFalse,
     );
+    session.dispose();
+  });
+
+  test('a reader of the chapter for another reason does not take over its '
+      'reading aloud', () async {
+    final engine = _SessionTtsEngine()..blockSpeak = true;
+    final session = _session(engine: engine);
+
+    // The member reads John 1 aloud for themselves, now at verse 2.
+    final personal = session.play(
+      verses: _verses,
+      translation: testWebTranslation,
+      source: BibleReadingSource.personal,
+      bookId: 'john',
+      bookName: 'John',
+      chapter: 1,
+      firstVisibleVerseIndex: 1,
+    );
+    await pumpEventQueue();
+    expect(engine.spokenTexts, ['2. With God']);
+
+    // A plan day of John 1 shows nothing read there and moves nothing.
+    final plan = session.stateFor(
+      bookId: 'john',
+      chapter: 1,
+      source: BibleReadingSource.readingPlan,
+    );
+    expect(plan.status, BibleTtsStatus.idle);
+    expect(plan.currentVerseId, isNull);
+    expect(plan.rate, session.state.rate);
+    expect(
+      session.currentVerseNumber(
+        verses: _verses,
+        bookId: 'john',
+        chapter: 1,
+        source: BibleReadingSource.readingPlan,
+      ),
+      isNull,
+    );
+    expect(
+      session.currentVerseNumber(
+        verses: _verses,
+        bookId: 'john',
+        chapter: 1,
+        source: BibleReadingSource.personal,
+      ),
+      2,
+    );
+    final move = session.moveBy(
+      delta: -1,
+      verses: _verses,
+      translation: testWebTranslation,
+      bookId: 'john',
+      bookName: 'John',
+      chapter: 1,
+      source: BibleReadingSource.readingPlan,
+    );
+    await pumpEventQueue();
+    expect(engine.spokenTexts, ['2. With God']);
+    expect(
+      session.isActivePassage(
+        bookId: 'john',
+        chapter: 1,
+        source: BibleReadingSource.personal,
+      ),
+      isTrue,
+    );
+
+    // Its play starts the plan day from its own visible verse.
+    final planPlayback = session.play(
+      verses: _verses,
+      translation: testWebTranslation,
+      source: BibleReadingSource.readingPlan,
+      bookId: 'john',
+      bookName: 'John',
+      chapter: 1,
+      firstVisibleVerseIndex: 0,
+    );
+    await pumpEventQueue();
+    expect(engine.spokenTexts, ['2. With God', '1. In the beginning']);
+    expect(
+      session.isActivePassage(
+        bookId: 'john',
+        chapter: 1,
+        source: BibleReadingSource.readingPlan,
+      ),
+      isTrue,
+    );
+
+    await session.stop();
+    await Future.wait([personal, move, planPlayback]);
     session.dispose();
   });
 

@@ -67,6 +67,7 @@ import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan.dart';
 import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan_session.dart';
 import 'package:mbc_walkwith/features/reading_plans/presentation/my_reading_plans_page.dart';
 import 'package:mbc_walkwith/features/study/presentation/study_tab.dart';
+import 'package:mbc_walkwith/features/bible/presentation/widgets/bible_verse_list.dart';
 import 'package:mbc_walkwith/features/bible/presentation/widgets/reader_settings_sheet.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/shared/utils/date_period.dart';

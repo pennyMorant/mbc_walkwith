@@ -143,6 +143,92 @@ void registerReadingSourceWidgetChecks() {
     expect(engine.spoken, hasLength(1));
   });
 
+  testWidgets('a plan day shown again does not take over the member reading '
+      'its chapter aloud', (tester) async {
+    final engine = WidgetTestTtsEngine();
+    final harness = await _localizedApp(
+      locale: const Locale('zh'),
+      providerOverrides: [
+        bibleTtsEngineFactoryProvider.overrideWithValue(() => engine),
+      ],
+    );
+    addTearDown(harness.close);
+
+    await tester.pumpWidget(harness.widget);
+    final continueCard = find.byKey(const ValueKey('study-continue-reading'));
+    await _pumpUntilFound(tester, continueCard);
+    final container = ProviderScope.containerOf(tester.element(continueCard));
+    final tts = container.read(bibleReaderTtsSessionProvider);
+    final router = GoRouter.of(tester.element(continueCard));
+    final planBanner = find.text('我的读经计划');
+    final readyTitle = find.text('朗读圣经');
+
+    Future<void> pumpUntil(bool Function() done) async {
+      for (var i = 0; i < 80 && !done(); i += 1) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(done(), isTrue);
+      // Past the route transition.
+      await tester.pump(const Duration(milliseconds: 600));
+    }
+
+    bool isReading(BibleReadingSource source) =>
+        tts.isActivePassage(bookId: 'gen', chapter: 1, source: source);
+
+    // A plan day opens Genesis 1, then a personal reader of it opens over the
+    // plan day (as a related sermon's reference does) and reads it aloud, now
+    // at verse 19.
+    unawaited(
+      router.pushNamed(
+        AppRouteNames.studyReader,
+        pathParameters: {'bookId': 'gen', 'chapter': '1'},
+        queryParameters: {'source': 'plan'},
+      ),
+    );
+    await pumpUntil(() => planBanner.evaluate().isNotEmpty);
+    unawaited(
+      router.pushNamed(
+        AppRouteNames.studyReader,
+        pathParameters: {'bookId': 'gen', 'chapter': '1'},
+      ),
+    );
+    await pumpUntil(
+      () => planBanner.evaluate().isEmpty && readyTitle.evaluate().isNotEmpty,
+    );
+    await tester.tap(find.byIcon(Icons.play_arrow));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.skip_next));
+    await tester.pump();
+    expect(isReading(BibleReadingSource.personal), isTrue);
+    expect(find.text('正在朗读第 19 节'), findsOneWidget);
+
+    // Back on the plan day, the member's reading aloud goes on, but the plan
+    // reader shows nothing read there and follows no verse.
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+    await pumpUntil(() => planBanner.evaluate().isNotEmpty);
+    expect(tts.state.status, BibleTtsStatus.speaking);
+    expect(isReading(BibleReadingSource.personal), isTrue);
+    expect(readyTitle, findsOneWidget);
+    expect(find.textContaining('正在朗读'), findsNothing);
+    expect(find.byIcon(Icons.pause), findsNothing);
+    expect(
+      tester
+          .widget<BibleVerseList>(find.byType(BibleVerseList))
+          .currentTtsVerseId,
+      isNull,
+    );
+
+    // Its play reads the plan day from its own visible verse instead.
+    await tester.tap(find.byIcon(Icons.play_arrow));
+    await tester.pump();
+    expect(isReading(BibleReadingSource.readingPlan), isTrue);
+    expect(engine.spoken.last, startsWith('1. 起初'));
+    expect(find.text('正在朗读第 1 节'), findsOneWidget);
+
+    await tts.stop();
+    await tester.pump();
+  });
+
   testWidgets('a plan day keeps no scroll position for the chapter; '
       'personal reading does', (tester) async {
     final harness = await _localizedApp(locale: const Locale('zh'));

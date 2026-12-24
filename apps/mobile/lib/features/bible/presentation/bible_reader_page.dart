@@ -271,13 +271,18 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
                         scrollController: _scrollSession.controller,
                         recommendedSermons: chapterState.recommendedSermons,
                         annotations: chapterState.annotations,
-                        ttsState: _ttsSession.state,
+                        ttsState: _ttsSession.stateFor(
+                          bookId: widget.bookId,
+                          chapter: widget.chapter,
+                          source: widget.readingSource,
+                        ),
                         readerScale: _readerScale,
                         highlightedVerseId: _scrollSession.highlightedVerseId,
                         currentTtsVerseNumber: _ttsSession.currentVerseNumber(
                           verses: verses,
                           bookId: widget.bookId,
                           chapter: widget.chapter,
+                          source: widget.readingSource,
                         ),
                         parallelHebrewByVerseNumber:
                             chapterState.parallelHebrewByVerseNumber,
@@ -423,13 +428,13 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
     if (!mounted) {
       return;
     }
-    final verseId =
-        _ttsSession.isActivePassage(
+    final verseId = _ttsSession
+        .stateFor(
           bookId: widget.bookId,
           chapter: widget.chapter,
+          source: widget.readingSource,
         )
-        ? _ttsSession.state.currentVerseId
-        : null;
+        .currentVerseId;
     if (verseId != null && verseId != _lastVisibleTtsVerseId) {
       _lastVisibleTtsVerseId = verseId;
       unawaited(_scrollSession.bringVerseIntoView(verseId));

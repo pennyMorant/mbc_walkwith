@@ -63,18 +63,19 @@ class BibleReaderTtsSession extends ChangeNotifier {
 
   bool get hasActivePassage => _active != null;
 
-  /// Whether [bookId] [chapter] is the passage being read aloud and, when
-  /// [source] is given, read for that reason.
+  /// Whether [bookId] [chapter] read for [source] is the passage being read
+  /// aloud. A reader binds to reading aloud only then: the same chapter read
+  /// for another reason, such as a plan day, is not its reading.
   bool isActivePassage({
     required String bookId,
     required int chapter,
-    BibleReadingSource? source,
+    required BibleReadingSource source,
   }) {
     final active = _active;
     return active != null &&
         active.bookId == bookId &&
         active.chapter == chapter &&
-        (source == null || active.source == source);
+        active.source == source;
   }
 
   Future<void> restoreSavedRate(double? savedRate) async {
@@ -108,7 +109,13 @@ class BibleReaderTtsSession extends ChangeNotifier {
       return;
     }
 
-    final samePassage = isActivePassage(bookId: bookId, chapter: chapter);
+    // A reader of another chapter or another reading source starts its own
+    // reading aloud from its visible verse, which stops the one running.
+    final samePassage = isActivePassage(
+      bookId: bookId,
+      chapter: chapter,
+      source: source,
+    );
     final startIndex = !samePassage
         ? (firstVisibleVerseIndex ?? 0).clamp(0, verses.length - 1)
         : switch (state.status) {
@@ -156,7 +163,9 @@ class BibleReaderTtsSession extends ChangeNotifier {
     required int chapter,
     required BibleReadingSource source,
   }) async {
-    if (verses.isEmpty) {
+    // A reader moves only its own reading aloud.
+    if (verses.isEmpty ||
+        !isActivePassage(bookId: bookId, chapter: chapter, source: source)) {
       return;
     }
     await _moveWithin((
