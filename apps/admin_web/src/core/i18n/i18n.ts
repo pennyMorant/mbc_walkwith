@@ -348,7 +348,6 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "Moderation note": "审核备注",
     "Name": "名称",
     "New password": "新密码",
-    "No Scripture tagged": "未标注经文",
     "Note": "备注",
     "Operational focus": "运营关注点",
     "Outline": "大纲",
@@ -360,7 +359,6 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "Pipeline": "流程",
     "Planned structure": "计划结构",
     "Prayer updates": "祷告更新",
-    "Primary Scripture": "主要经文",
     "Publish, archive, and rollback actions": "发布、归档和回滚操作",
     "Queued": "排队中",
     "Recent completed": "最近完成",
@@ -380,7 +378,6 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "Search": "搜索",
     "Sections": "段落",
     "Sermon date": "讲道日期",
-    "Sermon library": "讲道库",
     "Sermon published": "讲道发布",
     "Series": "系列",
     "Size": "大小",
@@ -396,7 +393,6 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "Title": "标题",
     "Transactions": "交易数",
     "Transcript": "转录",
-    "Transcript source": "转录来源",
     "Translation": "译本",
     "Type": "类型",
     "Updated": "更新时间",
@@ -424,7 +420,6 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "jobs.noCompleted": "没有最近完成任务。",
     "jobs.noJobs": "没有符合筛选条件的任务。",
     "sermons.subtitle": "创建、补全、发布、归档并管理教会讲道资源。",
-    "sermons.librarySubtitle": "搜索和筛选后端讲道记录。",
     "sermons.pipelineTitle": "讲道流程",
     "sermons.pipelineSubtitle": "按顺序处理元数据、音频、转录、审核和发布。",
     "sermons.reviewTitle": "审核准备度",
@@ -445,7 +440,6 @@ const messages: Record<AppLocale, Record<string, string>> = {
 
 Object.assign(messages.en, {
   "Topic": "Topic",
-  "Topics": "Topics",
   "ai.applyToBody": "Apply to body",
   "ai.applyToNotification": "Apply to notification",
   "ai.applyToOutline": "Apply to outline",
@@ -637,15 +631,11 @@ Object.assign(messages.en, {
     "Review giving transactions, finance reports, and annual statements.",
   "giving.statementsSubtitle":
     "Generated statement records and private PDF object keys.",
-  "sermons.noImportPermission":
-    "Your role can review sermons but cannot import new drafts.",
   "sermons.pipelineNext": "Next",
   "sermons.pipelineComplete": "All steps complete",
   "sermons.reviewMetric.characters": "characters",
   "sermons.reviewMetric.sections": "sections",
   "sermons.reviewMetric.references": "references",
-  "sermons.manualSubtitle":
-    "Create a church-recorded sermon draft, paste prepared manuscript text, then upload audio from the detail drawer.",
   "sermons.audioUploadHelp":
     "Supported formats: MP3, M4A/AAC, or WAV. Maximum file size: 250 MB.",
   "jobs.pipelineChecks":
@@ -691,7 +681,6 @@ Object.assign(messages.en, {
 
 Object.assign(messages["zh-Hans"], {
   "Topic": "主题",
-  "Topics": "主题",
   "ai.applyToBody": "应用到正文",
   "ai.applyToNotification": "应用到通知",
   "ai.applyToOutline": "应用到大纲",
@@ -861,14 +850,11 @@ Object.assign(messages["zh-Hans"], {
   "prayer.pageSubtitle": "审核敏感祷告请求并控制教会可见范围。",
   "prayer.sensitiveNotice":
     "祷告内容较敏感。只有适合在牧者/后台审核之外分享的请求才应执行公开相关操作。",
-  "sermons.noImportPermission": "你的角色可以审核讲道，但不能导入新草稿。",
   "sermons.pipelineNext": "下一步",
   "sermons.pipelineComplete": "全部步骤已完成",
   "sermons.reviewMetric.characters": "字符",
   "sermons.reviewMetric.sections": "段落",
   "sermons.reviewMetric.references": "引用",
-  "sermons.manualSubtitle":
-    "创建教会自录讲道草稿，先粘贴预备好的文案，再到详情里上传音频。",
   "sermons.audioUploadHelp":
     "支持 MP3、M4A/AAC 或 WAV，最大文件 250 MB。",
   "jobs.pipelineChecks": "检查 Postgres、音频存储和本地讲道包上传链路。",
@@ -934,7 +920,6 @@ Object.assign(messages["zh-Hans"], {
   "Church": "教会",
   "Clear image": "清除图片",
   "Complete the checklist before publishing.": "发布前请先完成检查项。",
-  "Create sermon": "创建讲道",
   "Create user": "创建用户",
   "Delete": "删除",
   "Delete audio": "删除音频",
@@ -959,7 +944,6 @@ Object.assign(messages["zh-Hans"], {
   "Load more": "加载更多",
   "Load preview": "加载预览",
   "Manual sermon record": "手动讲道记录",
-  "Manual sermon": "手动讲道",
   "Mark succeeded": "标记成功",
   "Missing": "缺失",
   "Move down": "下移",
@@ -1020,16 +1004,13 @@ Object.assign(messages["zh-Hans"], {
   "Sent": "已发送",
   "Selected audio": "已选择音频",
   "Sermon pipeline": "讲道流程",
-  "Sermon manuscript": "讲道文案",
   "Submit only": "仅提交审核",
   "Stale": "过期",
   "Stopped": "已停止",
   "Transcript is required first": "需要先准备转录",
-  "Transcript source": "转录来源",
   "Transcript, outline, or summary is required first":
     "需要先准备转录、大纲或摘要",
   "Upload audio": "上传音频",
-  "Upload manuscript file": "上传讲章文件",
   "Uploaded sermon audio": "已上传讲道音频",
   "Unsupported audio file type.": "不支持的音频格式。",
   "Unsupported image file type.": "不支持的图片格式。",
@@ -1107,7 +1088,6 @@ Object.assign(messages.en, {
   "Clear image": "Clear image",
   "Confirm": "Confirm",
   "Create a fellowship group": "Create a fellowship group",
-  "Create sermon": "Create sermon",
   "Decline": "Decline",
   "Disabled": "Disabled",
   "Draft": "Draft",
@@ -1128,7 +1108,6 @@ Object.assign(messages.en, {
   "Jobs and sermon update access required":
     "Jobs and sermon update access required",
   "System diagnostics": "System diagnostics",
-  "Manual sermon": "Manual sermon",
   "Max party size": "Max party size",
   "Manage fellowship groups, applications, and member assignment.":
     "Manage fellowship groups, applications, and member assignment.",
@@ -1157,14 +1136,11 @@ Object.assign(messages.en, {
   "Save": "Save",
   "Scripture": "Scripture",
   "sermons.verseIdPlaceholder": "rom.8.28",
-  "Sermon manuscript": "Sermon manuscript",
   "Sermon update access required": "Sermon update access required",
   "Selected audio": "Selected audio",
   "Title, speaker, and date": "Title, speaker, and date",
   "Total": "Total",
-  "Transcript source": "Transcript source",
   "Unpublish": "Unpublish",
-  "Upload manuscript file": "Upload manuscript file",
   "Unsupported audio file type.": "Unsupported audio file type.",
   "Unsupported image file type.": "Unsupported image file type.",
   "Users and Roles": "Users and Roles",
@@ -2321,7 +2297,6 @@ Object.assign(messages.es, {
 
 Object.assign(messages["zh-Hant"], {
   "Topic": "主題",
-  "Topics": "主題",
   "Add stage": "新增階段",
   "Add task": "新增任務",
   "Assignee": "負責人",
@@ -2487,7 +2462,6 @@ Object.assign(messages["zh-Hant"], {
 
 Object.assign(messages.es, {
   "Topic": "Tema",
-  "Topics": "Temas",
   "Check-in QR": "QR de asistencia",
   "Check-in QR is ready.": "El QR de asistencia esta listo.",
   "Expires": "Vence",
@@ -2669,7 +2643,6 @@ Object.assign(messages.en, {
   "media.asset": "Media asset",
   "sermons.subtitle":
     "Create, complete, review, publish, archive, and manage church sermon resources.",
-  "sermons.librarySubtitle": "Search and filter backend sermon records.",
   "sermons.audioCleanupTitle": "Audio cleanup",
   "sermons.audioCleanupSubtitle":
     "Review recoverable cleanup tasks created when sermon audio is replaced, removed, or left unbound.",
@@ -2725,7 +2698,6 @@ Object.assign(messages["zh-Hans"], {
   "media.cleanupRefreshFailed": "媒体清理任务刷新失败，已保留上次成功加载的结果。",
   "media.asset": "媒体资源",
   "sermons.subtitle": "创建、补全、审核、发布、归档并管理教会讲道资源。",
-  "sermons.librarySubtitle": "搜索和筛选后端讲道记录。",
   "sermons.audioCleanupTitle": "音频清理",
   "sermons.audioCleanupSubtitle":
     "查看讲道音频替换、移除、删除或绑定失败后产生的可恢复清理任务。",
@@ -2781,7 +2753,6 @@ Object.assign(messages["zh-Hant"], {
   "media.cleanupRefreshFailed": "媒體清理任務重新整理失敗，已保留上次成功載入的結果。",
   "media.asset": "媒體資源",
   "sermons.subtitle": "建立、補全、審核、發布、封存並管理教會講道資源。",
-  "sermons.librarySubtitle": "搜尋和篩選後端講道記錄。",
   "sermons.audioCleanupTitle": "音訊清理",
   "sermons.audioCleanupSubtitle":
     "查看講道音訊替換、移除、刪除或綁定失敗後產生的可恢復清理任務。",
@@ -2844,8 +2815,6 @@ Object.assign(messages.es, {
   "media.asset": "Recurso multimedia",
   "sermons.subtitle":
     "Crea, completa, revisa, publica, archiva y administra los sermones de la iglesia.",
-  "sermons.librarySubtitle":
-    "Busca y filtra los registros de sermones del servidor.",
   "sermons.audioCleanupTitle": "Limpieza de audio",
   "sermons.audioCleanupSubtitle":
     "Revisa las tareas recuperables creadas al reemplazar, quitar, eliminar o no vincular un audio de sermón.",

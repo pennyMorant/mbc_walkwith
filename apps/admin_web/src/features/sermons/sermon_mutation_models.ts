@@ -26,10 +26,15 @@ export type ManualSermonFormValues = {
   reviewMarkdown: string;
 };
 
-export type ManualSermonCreateIntent = {
-  draft: CreateLocalSermonDraftRequest;
+/** What the page showed when the admin pressed Create. */
+export type ManualSermonCreateView = {
   selectedSermonId: string | null;
   detailDrawerOpen: boolean;
+  createDrawerOpen: boolean;
+};
+
+export type ManualSermonCreateIntent = ManualSermonCreateView & {
+  draft: CreateLocalSermonDraftRequest;
 };
 
 export type SermonUpdateIntent = {
@@ -45,7 +50,7 @@ export type SermonCommandIntent = {
 
 export function manualSermonCreateIntent(
   form: ManualSermonFormValues,
-  view: { selectedSermonId: string | null; detailDrawerOpen: boolean }
+  view: ManualSermonCreateView
 ): ManualSermonCreateIntent {
   const transcriptText = form.transcriptText.trim();
   const reviewMarkdown = form.reviewMarkdown.trim();
@@ -72,7 +77,8 @@ export function manualSermonCreateIntent(
       ...(reviewMarkdown ? { reviewMarkdown } : {})
     },
     selectedSermonId: view.selectedSermonId,
-    detailDrawerOpen: view.detailDrawerOpen
+    detailDrawerOpen: view.detailDrawerOpen,
+    createDrawerOpen: view.createDrawerOpen
   };
 }
 
@@ -80,10 +86,7 @@ export function sameManualSermonCreateIntent(
   form: ManualSermonFormValues,
   intent: ManualSermonCreateIntent
 ) {
-  const current = manualSermonCreateIntent(form, {
-    selectedSermonId: intent.selectedSermonId,
-    detailDrawerOpen: intent.detailDrawerOpen
-  });
+  const current = manualSermonCreateIntent(form, intent);
   return samePayload(current.draft, intent.draft);
 }
 
@@ -104,14 +107,20 @@ export function finishManualSermonCreate(
   }
 }
 
+/**
+ * Whether the page still shows what it showed when Create was pressed, so
+ * the new draft can open in place of the create drawer. An admin who closed
+ * the drawer or opened another sermon meanwhile stays where they are.
+ */
 export function isManualSermonCreateViewCurrent(
   selectedSermon: Pick<Sermon, "id"> | null,
-  detailDrawerOpen: boolean,
+  view: Omit<ManualSermonCreateView, "selectedSermonId">,
   intent: ManualSermonCreateIntent
 ) {
   return (
     (selectedSermon?.id ?? null) === intent.selectedSermonId &&
-    detailDrawerOpen === intent.detailDrawerOpen
+    view.detailDrawerOpen === intent.detailDrawerOpen &&
+    view.createDrawerOpen === intent.createDrawerOpen
   );
 }
 

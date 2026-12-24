@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { getAdminSermon } from "@/core/api/sermons";
 import { formatAdminCalendarDate } from "@/core/i18n/date_time";
+import { useAdminCreateDeepLink } from "@/core/navigation/use_admin_create_deep_link";
 import { useAdminResourceDeepLink } from "@/core/navigation/use_admin_resource_deep_link";
 import AdminDeepLinkState from "@/core/ui/AdminDeepLinkState.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
@@ -13,8 +14,8 @@ import ContentLocalizationCard from "../../content-localization/components/Conte
 import SermonAudioCleanupCard from "../components/SermonAudioCleanupCard.vue";
 import SermonAudioTab from "../components/SermonAudioTab.vue";
 import SermonEditorActions from "../components/SermonEditorActions.vue";
+import SermonCreateDrawer from "../components/SermonCreateDrawer.vue";
 import SermonLibraryCard from "../components/SermonLibraryCard.vue";
-import SermonManualDraftCard from "../components/SermonManualDraftCard.vue";
 import SermonMetadataTab from "../components/SermonMetadataTab.vue";
 import SermonOutlineTab from "../components/SermonOutlineTab.vue";
 import SermonPipelineTab from "../components/SermonPipelineTab.vue";
@@ -36,8 +37,10 @@ const {
   canDeleteAudio,
   canLoadAudioPreview,
   canUploadAudio,
+  cancelCreateSermon,
   cleanedOutline,
   cleanedReferences,
+  createDrawer,
   createManualSermon,
   createManualSermonMutation,
   deleteCurrentAudio,
@@ -62,6 +65,7 @@ const {
   moveOutlineItem,
   nextCursor,
   nextSermonPipelineStep,
+  openCreateSermon,
   openSermon,
   pendingAudioFile,
   pendingAudioValidation,
@@ -72,7 +76,6 @@ const {
   removeOutlineItem,
   removeReference,
   filterState,
-  resetManualSermonForm,
   returnCurrentSermonDraft,
   returnDraftMutation,
   reviewChecks,
@@ -112,6 +115,7 @@ const {
   applySermonOutlineDraft
 } = useSermonsPageController();
 const deepLink = useAdminResourceDeepLink(getAdminSermon, openSermon);
+useAdminCreateDeepLink(openCreateSermon, () => authStore.can("sermons:create"));
 </script>
 
 <template>
@@ -129,49 +133,50 @@ const deepLink = useAdminResourceDeepLink(getAdminSermon, openSermon);
           :loading="sermonsQuery.isFetching.value"
           @refresh="refreshList"
         />
+        <v-btn
+          v-if="authStore.can('sermons:create')"
+          color="primary"
+          prepend-icon="mdi-plus"
+          @click="openCreateSermon"
+        >
+          {{ t("sermonPage.new") }}
+        </v-btn>
       </template>
     </AdminPageHeader>
 
-    <v-row class="mt-6" dense>
-      <v-col cols="12" lg="4">
-        <SermonManualDraftCard
-          v-if="authStore.can('sermons:create')"
-          v-model="selectedManualManuscriptFile"
-          :form="manualSermonForm"
-          :can-create="canCreateManualSermon"
-          :loading="createManualSermonMutation.isPending.value"
-          :error="createManualSermonMutation.error.value"
-          :import-pending="manualManuscriptImportPending"
-          :import-error="manualManuscriptImportError"
-          :topic-options="topicOptions"
-          :topics-loading="facetsQuery.isPending.value"
-          @import-manuscript-file="importManualManuscriptFile"
-          @reset="resetManualSermonForm"
-          @submit="createManualSermon"
-        />
-        <v-alert v-else type="info" variant="tonal">
-          {{ t("sermons.noImportPermission") }}
-        </v-alert>
-      </v-col>
-
-      <v-col cols="12" lg="8">
-        <SermonLibraryCard
-          :filters="filters"
-          :sermons="sermons"
-          :pending="sermonsQuery.isPending.value"
-          :fetching="sermonsQuery.isFetching.value"
-          :error="sermonsQuery.error.value"
-          :has-more="Boolean(nextCursor)"
-          :topic-options="topicOptions"
-          :topics-loading="facetsQuery.isPending.value"
-          :filter-state="filterState"
-          @load-more="loadMore"
-          @open="openSermon"
-        />
-      </v-col>
-    </v-row>
+    <SermonLibraryCard
+      class="mt-6"
+      :filters="filters"
+      :sermons="sermons"
+      :pending="sermonsQuery.isPending.value"
+      :fetching="sermonsQuery.isFetching.value"
+      :error="sermonsQuery.error.value"
+      :has-more="Boolean(nextCursor)"
+      :topic-options="topicOptions"
+      :topics-loading="facetsQuery.isPending.value"
+      :filter-state="filterState"
+      @load-more="loadMore"
+      @open="openSermon"
+    />
 
     <SermonAudioCleanupCard />
+
+    <SermonCreateDrawer
+      v-if="authStore.can('sermons:create')"
+      v-model:open="createDrawer"
+      v-model:manuscript-file="selectedManualManuscriptFile"
+      :form="manualSermonForm"
+      :can-create="canCreateManualSermon"
+      :loading="createManualSermonMutation.isPending.value"
+      :error="createManualSermonMutation.error.value"
+      :import-pending="manualManuscriptImportPending"
+      :import-error="manualManuscriptImportError"
+      :topic-options="topicOptions"
+      :topics-loading="facetsQuery.isPending.value"
+      @import-manuscript-file="importManualManuscriptFile"
+      @cancel="cancelCreateSermon"
+      @submit="createManualSermon"
+    />
 
     <AdminResponsiveDrawer
       v-model="detailDrawer"
@@ -202,7 +207,7 @@ const deepLink = useAdminResourceDeepLink(getAdminSermon, openSermon);
             <v-tab value="transcript">{{ t("Transcript") }}</v-tab>
           </v-tabs>
 
-          <v-window v-model="activeDetailTab" class="mt-4">
+          <v-window v-model="activeDetailTab" class="mt-2 pt-2">
             <v-window-item value="pipeline">
               <SermonPipelineTab
                 :steps="sermonPipelineSteps"

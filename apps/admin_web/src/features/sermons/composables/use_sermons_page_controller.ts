@@ -34,6 +34,7 @@ export function useSermonsPageController() {
   const { locale, t } = useI18n();
   const selectedSermon = ref<Sermon | null>(null);
   const detailDrawer = ref(false);
+  const createDrawer = ref(false);
   const activeDetailTab = ref("pipeline");
   const {
     filterState,
@@ -119,10 +120,14 @@ export function useSermonsPageController() {
       if (
         isManualSermonCreateViewCurrent(
           selectedSermon.value,
-          detailDrawer.value,
+          {
+            detailDrawerOpen: detailDrawer.value,
+            createDrawerOpen: createDrawer.value
+          },
           intent
         )
       ) {
+        createDrawer.value = false;
         openSermon(sermon);
         activeDetailTab.value = sermon.transcript?.text
           ? "transcript"
@@ -265,6 +270,7 @@ export function useSermonsPageController() {
     saveAndPublishPending: saveAndPublishMutation.isPending
   });
   function openSermon(sermon: Sermon) {
+    createDrawer.value = false;
     clearAudioPreviewForOtherSermon(sermon.id);
     applySermonToDetail(sermon);
     activeDetailTab.value = "pipeline";
@@ -309,14 +315,26 @@ export function useSermonsPageController() {
     createManualSermonMutation.mutate(
       manualSermonCreateIntent(manualSermonForm, {
         selectedSermonId: selectedSermon.value?.id ?? null,
-        detailDrawerOpen: detailDrawer.value
+        detailDrawerOpen: detailDrawer.value,
+        createDrawerOpen: createDrawer.value
       })
     );
   }
 
-  function resetManualSermonForm() {
+  /** The header's New sermon: the create drawer replaces an open sermon. */
+  function openCreateSermon() {
+    if (!authStore.can("sermons:create")) {
+      return;
+    }
+    detailDrawer.value = false;
+    createDrawer.value = true;
+  }
+
+  /** Cancel clears the draft; closing the drawer otherwise keeps it. */
+  function cancelCreateSermon() {
     resetManualSermonFields();
     createManualSermonMutation.reset();
+    createDrawer.value = false;
   }
 
   function saveCurrentSermon() {
@@ -490,6 +508,8 @@ export function useSermonsPageController() {
     canUploadAudio,
     cleanedOutline,
     cleanedReferences,
+    cancelCreateSermon,
+    createDrawer,
     createManualSermon,
     createManualSermonMutation,
     deleteCurrentAudio,
@@ -513,6 +533,7 @@ export function useSermonsPageController() {
     moveOutlineItem,
     nextCursor,
     nextSermonPipelineStep,
+    openCreateSermon,
     openSermon,
     pendingAudioFile,
     pendingAudioValidation,
@@ -523,7 +544,6 @@ export function useSermonsPageController() {
     removeReference,
     refreshList,
     filterState,
-    resetManualSermonForm,
     returnCurrentSermonDraft,
     returnDraftMutation,
     reviewChecks,

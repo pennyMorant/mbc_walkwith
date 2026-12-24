@@ -16,7 +16,7 @@ import {
 describe("sermon mutation models", () => {
   test("keeps one draft submission id through retries and makes a new one after a draft is created", () => {
     const form = manualForm();
-    const view = { selectedSermonId: null, detailDrawerOpen: false };
+    const view = { selectedSermonId: null, detailDrawerOpen: false, createDrawerOpen: true };
     const sent = manualSermonCreateIntent(form, view);
     expect(sent.draft.clientRequestId).toBe(form.clientRequestId);
 
@@ -51,7 +51,8 @@ describe("sermon mutation models", () => {
     const form = manualForm();
     const intent = manualSermonCreateIntent(form, {
       selectedSermonId: "sermon-open",
-      detailDrawerOpen: true
+      detailDrawerOpen: false,
+      createDrawerOpen: true
     });
 
     form.title = "A newer draft";
@@ -61,15 +62,43 @@ describe("sermon mutation models", () => {
     expect(intent.draft.transcript?.text).toBe("Reviewed manuscript");
     expect(intent.draft.reviewMarkdown).toBe("Reviewed");
     expect(sameManualSermonCreateIntent(form, intent)).toBeFalse();
-    expect(isManualSermonCreateViewCurrent(null, false, intent)).toBeFalse();
-
-    const emptyViewIntent = manualSermonCreateIntent(manualForm(), {
-      selectedSermonId: null,
-      detailDrawerOpen: false
-    });
+    const shown = { detailDrawerOpen: false, createDrawerOpen: true };
+    expect(isManualSermonCreateViewCurrent(null, shown, intent)).toBeFalse();
     expect(
-      isManualSermonCreateViewCurrent(null, false, emptyViewIntent)
+      isManualSermonCreateViewCurrent({ id: "sermon-open" }, shown, intent)
     ).toBeTrue();
+  });
+
+  test("opens the new draft only while the create drawer is still open", () => {
+    const intent = manualSermonCreateIntent(manualForm(), {
+      selectedSermonId: null,
+      detailDrawerOpen: false,
+      createDrawerOpen: true
+    });
+
+    expect(
+      isManualSermonCreateViewCurrent(
+        null,
+        { detailDrawerOpen: false, createDrawerOpen: true },
+        intent
+      )
+    ).toBeTrue();
+    // Closed while the draft was being created: the admin stays on the list.
+    expect(
+      isManualSermonCreateViewCurrent(
+        null,
+        { detailDrawerOpen: false, createDrawerOpen: false },
+        intent
+      )
+    ).toBeFalse();
+    // Opened a sermon instead.
+    expect(
+      isManualSermonCreateViewCurrent(
+        { id: "sermon-2" },
+        { detailDrawerOpen: true, createDrawerOpen: false },
+        intent
+      )
+    ).toBeFalse();
   });
 
   test("matches editor results only to the active unchanged resource", () => {
