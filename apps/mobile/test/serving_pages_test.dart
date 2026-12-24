@@ -211,7 +211,7 @@ void main() {
       find.text('This assignment is no longer on your schedule'),
       findsOneWidget,
     );
-    expect(find.text('Church life could not be loaded'), findsNothing);
+    expect(find.text('This content could not be loaded'), findsNothing);
     expect(reporter.recentReports, isEmpty);
   });
   testWidgets('a response refused because the assignment was removed '

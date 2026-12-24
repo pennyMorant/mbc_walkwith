@@ -1168,10 +1168,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get memberSessionRestoreErrorBody => '请重试，重新加载本机上的账户。';
 
   @override
-  String get lifeLoadErrorTitle => '教会生活数据暂时无法加载';
+  String get contentLoadErrorTitle => '内容暂时无法加载';
 
   @override
-  String get lifeLoadErrorBody => '稍后会从后端重新获取周报和生活信息。';
+  String get contentLoadErrorBody => '请稍后重试。';
 
   @override
   String get lifePostUnavailableTitle => '这则内容已无法查看';
@@ -3435,10 +3435,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get memberSessionRestoreErrorBody => '请重试，重新加载本机上的账户。';
 
   @override
-  String get lifeLoadErrorTitle => '教会生活数据暂时无法加载';
+  String get contentLoadErrorTitle => '内容暂时无法加载';
 
   @override
-  String get lifeLoadErrorBody => '稍后会从后端重新获取周报和生活信息。';
+  String get contentLoadErrorBody => '请稍后重试。';
 
   @override
   String get lifePostUnavailableTitle => '这则内容已无法查看';
@@ -5702,10 +5702,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get memberSessionRestoreErrorBody => '請重試，重新載入本機上的帳戶。';
 
   @override
-  String get lifeLoadErrorTitle => '教會生活資料暫時無法載入';
+  String get contentLoadErrorTitle => '內容暫時無法載入';
 
   @override
-  String get lifeLoadErrorBody => '稍後會從後端重新取得週報和生活資訊。';
+  String get contentLoadErrorBody => '請稍後重試。';
 
   @override
   String get lifePostUnavailableTitle => '這則內容已無法查看';

@@ -11,7 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_markdown_body.dart';
-import '../../../shared/widgets/church_life_load_error_view.dart';
+import '../../../shared/widgets/content_load_error_view.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/life_post_actions.dart';
 import '../application/life_post_providers.dart';
@@ -40,7 +40,7 @@ class LifePostDetailPage extends ConsumerWidget {
       appBar: SecondaryAppBar(title: '', onBack: () => _goBack(context)),
       body: postAsync.when(
         loading: () => const LifeLoadingView(),
-        error: (error, stackTrace) => ChurchLifeLoadErrorView(onRetry: retry),
+        error: (error, stackTrace) => ContentLoadErrorView(onRetry: retry),
         data: (post) => post == null
             ? LifePostUnavailableView(onBack: () => _goBack(context))
             : LifePostDetailContent(post: post),

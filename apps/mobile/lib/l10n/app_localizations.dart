@@ -2308,17 +2308,17 @@ abstract class AppLocalizations {
   /// **'请重试，重新加载本机上的账户。'**
   String get memberSessionRestoreErrorBody;
 
-  /// No description provided for @lifeLoadErrorTitle.
+  /// No description provided for @contentLoadErrorTitle.
   ///
   /// In zh, this message translates to:
-  /// **'教会生活数据暂时无法加载'**
-  String get lifeLoadErrorTitle;
+  /// **'内容暂时无法加载'**
+  String get contentLoadErrorTitle;
 
-  /// No description provided for @lifeLoadErrorBody.
+  /// No description provided for @contentLoadErrorBody.
   ///
   /// In zh, this message translates to:
-  /// **'稍后会从后端重新获取周报和生活信息。'**
-  String get lifeLoadErrorBody;
+  /// **'请稍后重试。'**
+  String get contentLoadErrorBody;
 
   /// No description provided for @lifePostUnavailableTitle.
   ///

@@ -8,7 +8,7 @@ import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/session_retry.dart';
-import '../../../shared/widgets/church_life_load_error_view.dart';
+import '../../../shared/widgets/content_load_error_view.dart';
 import '../../../shared/widgets/member_sign_in_card.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/my_event_registrations_provider.dart';
@@ -50,7 +50,7 @@ class MyEventRegistrationsPage extends ConsumerWidget {
       appBar: appBar,
       body: postsAsync.when(
         loading: () => const LifeLoadingView(),
-        error: (error, stackTrace) => ChurchLifeLoadErrorView(
+        error: (error, stackTrace) => ContentLoadErrorView(
           onRetry: () =>
               retryAfterSessionError(ref, myEventRegistrationsProvider),
         ),

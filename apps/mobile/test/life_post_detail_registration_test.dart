@@ -409,7 +409,7 @@ void main() {
     expect(find.text('This post is no longer available'), findsOneWidget);
     expect(find.text('Back'), findsOneWidget);
     expect(find.text('Retry'), findsNothing);
-    expect(find.text('Church life could not be loaded'), findsNothing);
+    expect(find.text('This content could not be loaded'), findsNothing);
     expect(reporter.recentReports, isEmpty);
   });
 

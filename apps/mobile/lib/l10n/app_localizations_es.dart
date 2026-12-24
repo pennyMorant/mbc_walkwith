@@ -1293,11 +1293,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Vuelve a intentarlo para cargar tu cuenta en este dispositivo.';
 
   @override
-  String get lifeLoadErrorTitle => 'No se pudo cargar Vida';
+  String get contentLoadErrorTitle => 'No se pudo cargar este contenido';
 
   @override
-  String get lifeLoadErrorBody =>
-      'La app volverá a pedir contenido de vida al backend.';
+  String get contentLoadErrorBody => 'Inténtalo de nuevo en un momento.';
 
   @override
   String get lifePostUnavailableTitle =>

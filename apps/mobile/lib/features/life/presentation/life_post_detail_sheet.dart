@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/utils/session_retry.dart';
-import '../../../shared/widgets/church_life_load_error_view.dart';
+import '../../../shared/widgets/content_load_error_view.dart';
 import '../application/life_post_providers.dart';
 import 'life_post_detail_page.dart';
 import 'widgets/life_loading_view.dart';
@@ -49,7 +49,7 @@ class LifePostDetailSheet extends ConsumerWidget {
               loading: () =>
                   const _SheetStateContainer(child: LifeLoadingView()),
               error: (error, stackTrace) => _SheetStateContainer(
-                child: ChurchLifeLoadErrorView(onRetry: retry),
+                child: ContentLoadErrorView(onRetry: retry),
               ),
               data: (post) {
                 if (post == null) {

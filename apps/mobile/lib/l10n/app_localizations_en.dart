@@ -1286,11 +1286,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Try again to load your account on this device.';
 
   @override
-  String get lifeLoadErrorTitle => 'Church life could not be loaded';
+  String get contentLoadErrorTitle => 'This content could not be loaded';
 
   @override
-  String get lifeLoadErrorBody =>
-      'The app will fetch bulletin and life content from the backend again.';
+  String get contentLoadErrorBody => 'Please try again in a moment.';
 
   @override
   String get lifePostUnavailableTitle => 'This post is no longer available';

@@ -13,7 +13,7 @@ import '../../../shared/widgets/app_chip.dart';
 import '../../../shared/widgets/app_error_state.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
-import '../../../shared/widgets/church_life_load_error_view.dart';
+import '../../../shared/widgets/content_load_error_view.dart';
 import '../../../shared/widgets/member_sign_in_card.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../../shared/widgets/session_restore_error_view.dart';
@@ -71,7 +71,7 @@ class _ServingAssignmentDetailPageState
             // The assignment is read from the schedule list, so retry
             // reloads the list; reloading the assignment alone would await
             // the same failed list again.
-            error: (error, stackTrace) => ChurchLifeLoadErrorView(
+            error: (error, stackTrace) => ContentLoadErrorView(
               onRetry: () => ref.invalidate(servingAssignmentsProvider),
             ),
             data: (assignment) => assignment == null
@@ -80,7 +80,7 @@ class _ServingAssignmentDetailPageState
                   )
                 : checkInsAsync.when(
                     loading: () => const AppLoadingState(),
-                    error: (error, stackTrace) => ChurchLifeLoadErrorView(
+                    error: (error, stackTrace) => ContentLoadErrorView(
                       onRetry: () => ref.invalidate(servingCheckInsProvider),
                     ),
                     data: (checkIns) => _buildContent(
