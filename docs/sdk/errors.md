@@ -128,7 +128,10 @@ Backend error envelopes follow `packages/api_contracts/src/envelope.ts`.
 
 Mobile maps backend failures to `ApiError`:
 
-- `message` is safe display text.
+- `message` is the backend's text, or the HTTP client's or web server's when
+  the backend's error body is missing. It is not always written for members:
+  screens show `userMessage` (see Mobile Transport) and their own localized
+  copy when that is null, never `message` directly.
 - `code` is the stable backend error code.
 - `category` is the high-level recovery category. The backend sends only
   `apiErrorCategories` from `packages/api_contracts/src/envelope.ts`; the
