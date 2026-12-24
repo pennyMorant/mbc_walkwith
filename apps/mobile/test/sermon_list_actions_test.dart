@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/features/sermons/application/sermon_list_actions.dart';
+import 'package:mbc_walkwith/features/sermons/application/sermon_providers.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermons_repository.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon_discovery_facets.dart';

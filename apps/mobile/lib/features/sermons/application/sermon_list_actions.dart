@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/sermons_repository.dart';
 import '../domain/sermon_list_request.dart';
+import 'sermon_providers.dart';
 
 final sermonListActionsProvider = Provider<SermonListActions>(
   (ref) => SermonListActions(ref),

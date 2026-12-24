@@ -7,7 +7,7 @@ import '../../../../core/providers/shown_content.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
-import '../../data/sermon_discussion_guide_repository.dart';
+import '../../application/sermon_discussion_guide_provider.dart';
 import '../../domain/sermon_discussion_guide.dart';
 import 'sermon_discussion_guide_parts.dart';
 import 'sermon_discussion_response_sheet.dart';

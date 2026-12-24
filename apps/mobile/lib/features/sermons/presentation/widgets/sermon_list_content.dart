@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../../shared/widgets/md3_expressive.dart';
+import '../../application/sermon_providers.dart';
 import '../../data/local/sermon_audio_cache_manager.dart';
 import '../../data/sermon_progress_models.dart';
 import '../../data/sermon_progress_repository.dart';
-import '../../data/sermons_repository.dart';
 import '../../domain/sermon.dart';
 import 'sermon_card.dart';
 import 'sermon_empty_view.dart';

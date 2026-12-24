@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/shown_content.dart';
-import '../../sermons/data/sermons_repository.dart';
+import '../../sermons/application/sermon_providers.dart';
 import '../../sermons/domain/sermon.dart';
+import '../../sermons/domain/sermon_recommendation_request.dart';
 import '../application/reader_assist_settings_provider.dart';
 import '../data/bible_people_repository.dart';
 import '../data/bible_places_repository.dart';

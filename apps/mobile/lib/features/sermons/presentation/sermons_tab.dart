@@ -17,7 +17,7 @@ import '../../shell/widgets/shell_app_bar.dart';
 import '../application/player/sermon_player_session_provider.dart';
 import '../application/recent_played_sermon_provider.dart';
 import '../application/sermon_list_actions.dart';
-import '../data/sermons_repository.dart';
+import '../application/sermon_providers.dart';
 import '../domain/sermon.dart';
 import '../domain/sermon_list_request.dart';
 import 'sermon_filter_sheet.dart';
