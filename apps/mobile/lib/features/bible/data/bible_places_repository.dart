@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/config/app_config.dart';
+import 'bible_knowledge_language.dart';
 import 'dto/bible_knowledge_envelope.dart';
 import '../domain/bible_place.dart';
 
@@ -43,13 +44,19 @@ class AssetBiblePlacesRepository implements BiblePlacesRepository {
 
   @override
   Future<List<BiblePlace>> getPlaces(String translationId) async {
+    final language = BibleKnowledgeLanguage.forTranslation(translationId);
+    if (language == null) {
+      return const [];
+    }
     final raw = await assetBundle.loadString(
       'assets/bible_knowledge/places.json',
     );
     final rows = (jsonDecode(raw) as List<Object?>)
         .cast<Map<String, Object?>>();
 
-    return rows.map((row) => _placeFromJson(row, translationId)).toList();
+    return rows
+        .map((row) => _placeFromJson(row, translationId, language))
+        .toList();
   }
 }
 
@@ -64,36 +71,45 @@ class RemoteFirstBiblePlacesRepository implements BiblePlacesRepository {
 
   @override
   Future<List<BiblePlace>> getPlaces(String translationId) async {
+    final language = BibleKnowledgeLanguage.forTranslation(translationId);
+    if (language == null) {
+      return const [];
+    }
     try {
-      return await _fetchRemotePlaces(translationId);
+      return await _fetchRemotePlaces(translationId, language);
     } on ApiError {
       // Fall back to bundled knowledge when the backend is unavailable.
       return assetRepository.getPlaces(translationId);
     }
   }
 
-  Future<List<BiblePlace>> _fetchRemotePlaces(String translationId) async {
+  Future<List<BiblePlace>> _fetchRemotePlaces(
+    String translationId,
+    BibleKnowledgeLanguage language,
+  ) async {
     final query = Uri(
       queryParameters: {
         'type': 'place',
         'translationId': translationId,
-        'locale': _localeForTranslationId(translationId),
+        'locale': language.locale,
         'limit': '100',
       },
     ).query;
     final response = await apiClient.getJsonMap('/bible-knowledge?$query');
     return readBibleKnowledgeItems(
-          response,
-          expectedType: 'place',
-          translationId: translationId,
-        )
-        .map((json) => _placeFromApiJson(json, translationId))
-        .toList(growable: false);
+      response,
+      expectedType: 'place',
+      translationId: translationId,
+    ).map((json) => _placeFromApiJson(json, language)).toList(growable: false);
   }
 }
 
-BiblePlace _placeFromJson(Map<String, Object?> row, String translationId) {
-  final localeSuffix = _localeSuffixForTranslationId(translationId);
+BiblePlace _placeFromJson(
+  Map<String, Object?> row,
+  String translationId,
+  BibleKnowledgeLanguage language,
+) {
+  final localeSuffix = language.fieldSuffix;
   final aliasesByTranslation =
       (row['aliases'] as Map<String, Object?>?) ?? const {};
   final rawAliases =
@@ -104,7 +120,7 @@ BiblePlace _placeFromJson(Map<String, Object?> row, String translationId) {
   final summary = (row['summary$localeSuffix'] as String?) ?? description;
   final sections = _localizedSections(
     row: row,
-    localeSuffix: localeSuffix,
+    language: language,
     fallbackBody: description,
   );
 
@@ -120,13 +136,15 @@ BiblePlace _placeFromJson(Map<String, Object?> row, String translationId) {
   );
 }
 
-BiblePlace _placeFromApiJson(Map<String, Object?> row, String translationId) {
-  final localeSuffix = _localeSuffixForTranslationId(translationId);
+BiblePlace _placeFromApiJson(
+  Map<String, Object?> row,
+  BibleKnowledgeLanguage language,
+) {
   final description = (row['description'] as String?) ?? '';
   final summary = (row['summary'] as String?) ?? description;
   final sections = _sectionsFromApiJson(
     row['sections'],
-    localeSuffix: localeSuffix,
+    language: language,
     fallbackBody: description,
   );
   return BiblePlace(
@@ -145,7 +163,7 @@ BiblePlace _placeFromApiJson(Map<String, Object?> row, String translationId) {
 
 List<BiblePlaceSection> _sectionsFromApiJson(
   Object? value, {
-  required String localeSuffix,
+  required BibleKnowledgeLanguage language,
   required String fallbackBody,
 }) {
   final sections = ((value as List<Object?>?) ?? const [])
@@ -153,9 +171,7 @@ List<BiblePlaceSection> _sectionsFromApiJson(
       .map(
         (section) => BiblePlaceSection(
           type: section['type'] as String? ?? 'overview',
-          title:
-              _nonEmptyString(section['title']) ??
-              _fallbackSectionTitle(localeSuffix),
+          title: _nonEmptyString(section['title']) ?? language.overviewTitle,
           body: _nonEmptyString(section['body']) ?? fallbackBody,
         ),
       )
@@ -168,7 +184,7 @@ List<BiblePlaceSection> _sectionsFromApiJson(
   return [
     BiblePlaceSection(
       type: 'overview',
-      title: _fallbackSectionTitle(localeSuffix),
+      title: language.overviewTitle,
       body: fallbackBody,
     ),
   ];
@@ -176,9 +192,10 @@ List<BiblePlaceSection> _sectionsFromApiJson(
 
 List<BiblePlaceSection> _localizedSections({
   required Map<String, Object?> row,
-  required String localeSuffix,
+  required BibleKnowledgeLanguage language,
   required String fallbackBody,
 }) {
+  final localeSuffix = language.fieldSuffix;
   final rawSections = (row['sections'] as List<Object?>?) ?? const [];
   final sections = rawSections
       .cast<Map<String, Object?>>()
@@ -187,7 +204,7 @@ List<BiblePlaceSection> _localizedSections({
           type: (section['type'] as String?) ?? 'overview',
           title:
               (section['title$localeSuffix'] as String?) ??
-              _fallbackSectionTitle(localeSuffix),
+              language.overviewTitle,
           body: (section['body$localeSuffix'] as String?) ?? fallbackBody,
         );
       })
@@ -201,26 +218,10 @@ List<BiblePlaceSection> _localizedSections({
   return [
     BiblePlaceSection(
       type: 'overview',
-      title: _fallbackSectionTitle(localeSuffix),
+      title: language.overviewTitle,
       body: fallbackBody,
     ),
   ];
-}
-
-String _fallbackSectionTitle(String localeSuffix) {
-  return switch (localeSuffix) {
-    'ZhHans' => '简介',
-    'ZhHant' => '簡介',
-    _ => 'Overview',
-  };
-}
-
-String _localeSuffixForTranslationId(String translationId) {
-  return switch (translationId) {
-    'cuvs' => 'ZhHans',
-    'cuvt' => 'ZhHant',
-    _ => 'En',
-  };
 }
 
 String? _nonEmptyString(Object? value) {
@@ -260,12 +261,4 @@ Map<String, List<String>> _verseAliasesFromApiJson(Object? value) {
       ),
     );
   });
-}
-
-String _localeForTranslationId(String translationId) {
-  return switch (translationId) {
-    'cuvs' => 'zh-Hans',
-    'cuvt' => 'zh-Hant',
-    _ => 'en',
-  };
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
@@ -88,6 +89,61 @@ void main() {
     expect(await places.getPlaces('web'), isEmpty);
   });
 
+  test(
+    'a translation without people or places data asks nothing and finds none',
+    () async {
+      final apiClient = _RecordingApiClient();
+      final bundle = _RecordingAssetBundle();
+      final remotePeople = RemoteFirstBiblePeopleRepository(
+        apiClient: apiClient,
+        assetRepository: const _FallbackPeopleRepository(),
+      );
+      final remotePlaces = RemoteFirstBiblePlacesRepository(
+        apiClient: apiClient,
+        assetRepository: const _FallbackPlacesRepository(),
+      );
+
+      // The data names people and places in English and Chinese words; the
+      // Spanish text has none of them.
+      expect(await remotePeople.getPeople('rvr1909'), isEmpty);
+      expect(await remotePlaces.getPlaces('rvr1909'), isEmpty);
+      expect(
+        await AssetBiblePeopleRepository(assetBundle: bundle)
+            .getPeople('rvr1909'),
+        isEmpty,
+      );
+      expect(
+        await AssetBiblePlacesRepository(assetBundle: bundle)
+            .getPlaces('rvr1909'),
+        isEmpty,
+      );
+      expect(apiClient.paths, isEmpty);
+      expect(bundle.keys, isEmpty);
+    },
+  );
+
+  test('asks for the locale of each translation with data', () async {
+    final apiClient = _RecordingApiClient();
+    final people = RemoteFirstBiblePeopleRepository(
+      apiClient: apiClient,
+      assetRepository: const _EmptyPeopleRepository(),
+    );
+    final places = RemoteFirstBiblePlacesRepository(
+      apiClient: apiClient,
+      assetRepository: const _EmptyPlacesRepository(),
+    );
+
+    await people.getPeople('web');
+    await people.getPeople('cuvs');
+    await places.getPlaces('cuvt');
+
+    expect(apiClient.paths, [
+      '/bible-knowledge?type=person&translationId=web&locale=en&limit=100',
+      '/bible-knowledge?type=person&translationId=cuvs&locale=zh-Hans&limit=100',
+      '/bible-knowledge?type=place&translationId=cuvt&locale=zh-Hant&limit=100',
+    ]);
+  });
+
   test('does not hide malformed people or place contracts', () async {
     final malformed = _StaticApiClient({'data': <String, Object?>{}});
     final people = RemoteFirstBiblePeopleRepository(
@@ -161,6 +217,31 @@ class _StaticApiClient extends ApiClient {
   @override
   Future<Map<String, Object?>> getJsonMap(String path) async {
     return response;
+  }
+}
+
+class _RecordingApiClient extends ApiClient {
+  _RecordingApiClient()
+    : super(config: const AppConfig(apiBaseUrl: '', useMockRemoteData: false));
+
+  final paths = <String>[];
+
+  @override
+  Future<Map<String, Object?>> getJsonMap(String path) async {
+    paths.add(path);
+    return {
+      'data': {'items': <Object?>[]},
+    };
+  }
+}
+
+class _RecordingAssetBundle extends CachingAssetBundle {
+  final keys = <String>[];
+
+  @override
+  Future<ByteData> load(String key) async {
+    keys.add(key);
+    throw StateError('no asset $key in this test');
   }
 }
 
