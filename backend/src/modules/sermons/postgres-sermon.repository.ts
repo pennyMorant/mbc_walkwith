@@ -215,24 +215,6 @@ export class PostgresSermonRepository implements SermonRepository {
     });
   }
 
-  async markAudioFailed(
-    id: string,
-    options: SermonUpdateOptions = {}
-  ): Promise<Sermon | null> {
-    return this.withLockedSermon(id, options, async (transaction) => {
-      const [row] = await transaction
-        .update(sermons)
-        .set({
-          audioStatus: "failed",
-          revision: sql`${sermons.revision} + 1`,
-          updatedAt: new Date()
-        })
-        .where(eq(sermons.id, id))
-        .returning();
-      return row ? this.loadChildren(row, transaction) : null;
-    });
-  }
-
   async removeAudio(
     id: string,
     options: SermonUpdateOptions = {}

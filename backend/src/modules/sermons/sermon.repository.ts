@@ -60,10 +60,6 @@ export interface SermonRepository {
     input: SermonAudioInput,
     options?: SermonUpdateOptions
   ): Promise<Sermon | null>;
-  markAudioFailed(
-    id: string,
-    options?: SermonUpdateOptions
-  ): Promise<Sermon | null>;
   removeAudio(
     id: string,
     options?: SermonUpdateOptions

@@ -259,39 +259,6 @@ export class SermonService {
     return updated;
   }
 
-  async markProcessingFailed(
-    id: string,
-    input: { audioFailed?: boolean } = {},
-    context: SermonMutationContext
-  ) {
-    const existing = await this.repository.getById(id);
-    if (!existing) {
-      return null;
-    }
-    assertExpectedRevision(existing, context.expectedRevision);
-    assertSermonMutationAllowed(existing, existing.status, context);
-    let current = existing;
-    if (input.audioFailed && existing.audio.status !== "ready") {
-      const marked = await this.repository.markAudioFailed(id, {
-        expectedRevision: context.expectedRevision
-      });
-      if (!marked && (await this.repository.getById(id))) {
-        throw sermonStateChanged(id);
-      }
-      if (!marked) {
-        return null;
-      }
-      current = marked;
-    }
-    if (existing.status === "published" || existing.status === "archived") {
-      return current;
-    }
-    return this.update(id, { status: "failed" }, {
-      ...context,
-      expectedRevision: current.revision
-    });
-  }
-
   async readAudio(id: string, rangeHeader: string | undefined) {
     const audio = await this.repository.getAudioRecord(id);
     if (!audio?.storagePath) {

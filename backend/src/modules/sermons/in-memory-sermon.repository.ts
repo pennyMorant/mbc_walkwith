@@ -268,27 +268,6 @@ export class InMemorySermonRepository implements SermonRepository {
     return updated;
   }
 
-  async markAudioFailed(
-    id: string,
-    options: SermonUpdateOptions = {}
-  ): Promise<Sermon | null> {
-    const existing = this.sermons.get(id);
-    if (!existing || !matchesRevision(existing, options)) {
-      return null;
-    }
-    const updated: Sermon = {
-      ...existing,
-      revision: existing.revision + 1,
-      audio: {
-        ...existing.audio,
-        status: "failed"
-      },
-      updatedAt: new Date().toISOString()
-    };
-    this.sermons.set(id, updated);
-    return updated;
-  }
-
   async removeAudio(
     id: string,
     options: SermonUpdateOptions = {}
