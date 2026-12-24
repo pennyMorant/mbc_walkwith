@@ -7,6 +7,10 @@ import {
 import type { FastifyInstance } from "fastify";
 
 import { ok } from "../../shared/http/api-response.js";
+import {
+  enforceAnonymousWriteRateLimit,
+  type AnonymousWriteRateLimiter
+} from "../../shared/http/anonymous-write-rate-limiter.js";
 import { parseRequest } from "../../shared/http/request_validation.js";
 import {
   optionalMember,
@@ -21,7 +25,8 @@ import type { PrayerService } from "./prayer.service.js";
 export async function registerPrayerRoutes(
   app: FastifyInstance,
   service: PrayerService,
-  memberAuthService: MemberAuthService
+  memberAuthService: MemberAuthService,
+  anonymousWriteRateLimiter?: AnonymousWriteRateLimiter
 ) {
   app.get("/v1/prayer-requests", async (request) => {
     const query = parseRequest(prayerRequestListQuerySchema, request.query);
@@ -32,7 +37,13 @@ export async function registerPrayerRoutes(
   app.post(
     "/v1/prayer-requests",
     { preHandler: optionalMember(memberAuthService) },
-    async (request) => {
+    async (request, reply) => {
+      await enforceAnonymousWriteRateLimit(
+        request,
+        reply,
+        anonymousWriteRateLimiter,
+        "prayer_request"
+      );
       const body = parseRequest(prayerRequestCreateRequestSchema, request.body);
       const prayerRequest = await service.create(body, request.member?.id);
       return ok(publicPrayerRequest(prayerRequest));

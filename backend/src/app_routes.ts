@@ -93,7 +93,8 @@ export async function registerAppRoutes(
   await registerPrayerRoutes(
     app,
     dependencies.prayerService,
-    dependencies.memberAuthService
+    dependencies.memberAuthService,
+    dependencies.anonymousWriteRateLimiter
   );
   await registerReadingPlanRoutes(
     app,

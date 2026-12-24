@@ -14,7 +14,8 @@ export type AnonymousWriteScope =
   | "reading_plan"
   | "sermon_progress"
   | "sermon_discussion_response"
-  | "newcomer";
+  | "newcomer"
+  | "prayer_request";
 
 export type AnonymousWriteRateLimiterOptions = {
   windowMs: number;

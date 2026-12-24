@@ -59,6 +59,10 @@ App 对后端代祷 DTO 使用严格映射，坏响应必须显式失败，不�
 
 后端负责默认私密、可见性、审核状态、身份权限、敏感数据保护和审计。
 
+访客提交代祷与其他匿名写入共用一套限流（按安装 ID 和 IP，见
+[../operations.md](../operations.md)），超过时返回
+`429 anonymous_write_rate_limit_exceeded`；会友提交不受它限制。
+
 祷告开关 `features.prayerEnabled` 关闭时，prayer service 先问 settings 模块的
 `FeatureSwitches`，拒绝访客和会友的新代祷请求（`POST /v1/prayer-requests`，
 目前唯一的会友/访客代祷写入），返回 `409 feature_disabled`，不写入任何记录。
@@ -66,7 +70,7 @@ App 对后端代祷 DTO 使用严格映射，坏响应必须显式失败，不�
 请求都重新读取，管理员改动后下一个请求就生效。规则见
 [../api.md](../api.md) 3.10。
 
-提交按 `clientRequestId` 幂等（开关检查仍在最前）。后端把它和所请求字段（标题、正文、
+提交按 `clientRequestId` 幂等（限流和开关检查仍在最前）。后端把它和所请求字段（标题、正文、
 可见性、小组、提交者姓名和邮箱）的哈希存在代祷行上，唯一约束为
 `UNIQUE NULLS NOT DISTINCT (author_user_id, client_request_id)`：会友各自一个范围，
 访客没有账号，共用一个范围（UUID v4 无法猜到）。创建事务内先取这个 id 的 advisory

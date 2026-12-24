@@ -214,7 +214,7 @@ ANONYMOUS_WRITE_RATE_LIMIT_PER_IP=120
   IP need more room than login. Admin Web keeps the session when refresh is
   rate limited and signs out only when the refresh session is rejected.
 - Anonymous App writes (sermon progress, reading plans, verse notes, discussion
-  responses, newcomer forms) are limited per `x-external-user-id`
+  responses, newcomer forms, prayer requests) are limited per `x-external-user-id`
   installation. Requests without one are limited per IP at the same value.
   Identified installations behind one IP, such as church Wi-Fi on Sunday, share
   the higher `ANONYMOUS_WRITE_RATE_LIMIT_PER_IP` ceiling. The App reports sermon
