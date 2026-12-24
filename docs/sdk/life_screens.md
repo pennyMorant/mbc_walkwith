@@ -1,9 +1,40 @@
 # Life Screens SDK
 
-How Life screens in the mobile App wait on the member session, retry, and
-show the outcome of actions. Repository, DTO and cache rules stay in the
-[Life SDK](life.md), registration rules in the
+How Life screens in the mobile App are laid out, wait on the member session,
+retry, and show the outcome of actions. Repository, DTO and cache rules stay
+in the [Life SDK](life.md), registration rules in the
 [Life Registration SDK](life_registration.md).
+
+## Layout
+
+- The Life tab (`LifeTab`, `LifeDashboardView`) is, top to bottom: the app
+  bar, the weekly bulletin (`LifeSundayHeroStateView`), the ministry hub
+  (`LifeMinistryHubGrid`), the pinned This week / Events bar, and the tab's
+  feed; on This week a settled guest first sees the newcomer card.
+- One card is emphasised: a published weekly bulletin, filled with the
+  secondary container. Its empty, loading and error states are neutral. The
+  four hub tiles (groups, courses, serving, prayer) are equal, on the neutral
+  card surface (`tintedCardColor`) with their own coloured icon badge; none
+  is focal. The newcomer card is neutral too, and its "I'm new" button stays
+  a filled primary button. The week/events bar is the shared
+  `Md3ExpressiveBentoTabControllerBar`: its selected item uses the secondary
+  container with a bolder label and the `selected` semantics flag, and an
+  unread count badge keeps 3:1 contrast against it.
+- Text wraps instead of being cut: the empty bulletin text and the hub tile
+  titles and subtitles have no line limit. The hub has two columns only
+  while every tile title fits on one line in a column (measured with the
+  tile's title style and the text scale) and stacks otherwise, and above
+  1.45x text as before.
+- The app bar (`LifeAppBarActions`) shows, after the title, the check-in
+  scan button and then the dates of the week the This week request loads
+  (`lifeWeekRangeLabel`: intl `MMMd`/`d` in the App language, such as
+  "Dec 20–26", "12月20日–26日", "20–26 dic", across months
+  "Dec 27 – Jan 2") on This week, or the month picker on Events. The scan
+  button opens `lifeCheckInScan` and keeps the `eventCheckInScanAction`
+  tooltip; it shows its short label (`lifeCheckInAction`) only while the
+  whole title, the label and the period control fit, measured with the app
+  bar's own (clamped) text scaler against the bar width from a
+  `LayoutBuilder`, and is the icon alone otherwise.
 
 ## Rules
 
