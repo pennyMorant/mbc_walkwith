@@ -34,8 +34,9 @@ Backend attendance capability adapter。当前第一版由 `LifePostService` 直
 - QR capability 不写 attendance source of truth；最终状态仍是 `event_registrations`。
 - 后台生成活动级现场二维码，参与者用 App 扫码。
 - 扫码后端按当前会员 session 查找该活动 active 报名。
-- 重复扫码必须幂等返回现有 `checked_in` 状态。
-- 二维码可以轮换；旧码写入 `disabled_at` 后不能再签到。
+- 重复扫码必须幂等返回现有 `checked_in` 状态，包括用已轮换或已过期的码重扫
+  （丢失答复后重扫）。
+- 二维码可以轮换；旧码写入 `disabled_at` 后不能再完成新的签到。
 - 签到码默认有过期时间，也可由 Admin 请求指定过期时间。
 - 失败原因必须结构化返回。
 

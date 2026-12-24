@@ -67,13 +67,13 @@ App 展示我的报名、扫描现场二维码入口、签到状态和活动提�
 
 ## Lifecycle And Recovery
 
-签到码可过期并重新签发。后台轮换二维码时旧码禁用。会友自助和二维码签到仅在活动开始前 30 分钟至结束后 12 小时的窗口内可用；未设置活动排期时保持可签到，后台手动补签不受该窗口限制。重复签到返回现有 canonical state。离线扫码不得绕过后端确认。
+签到码可过期并重新签发。后台轮换二维码时旧码禁用。会友自助和二维码签到仅在活动开始前 30 分钟至结束后 12 小时的窗口内可用；未设置活动排期时保持可签到，后台手动补签不受该窗口限制。重复签到返回现有 canonical state，不再写审计：已签到的会友丢失答复后重扫，即使扫的码已被轮换（禁用）或已过期，也得到自己的签到状态，而不是“码已失效”；禁用或过期的码不能完成新的签到。离线扫码不得绕过后端确认。
 
 ## Error Model
 
 - `event_check_in_code_invalid`
-- `event_check_in_code_expired`
-- `event_check_in_code_disabled`
+- `event_check_in_code_expired`：只拒绝新的签到；该活动已签到的会友得到自己的签到状态。
+- `event_check_in_code_disabled`：同上。
 - `registration_not_found`
 - `check_in_not_allowed`：签到窗口外时 `evidence.reason` 为 `before_window` 或
   `after_window`，App 据此提示签到尚未开始或已经结束。

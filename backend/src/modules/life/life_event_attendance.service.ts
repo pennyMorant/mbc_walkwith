@@ -7,8 +7,6 @@ import type {
 
 import {
   checkInNotAllowed,
-  eventCheckInCodeDisabled,
-  eventCheckInCodeExpired,
   eventCheckInCodeInvalid,
   eventNotFound,
   eventNotOpen,
@@ -24,7 +22,8 @@ import {
   defaultCheckInCodeExpiresAt,
   generateEventCheckInQrPayload,
   generateEventCheckInShortCode,
-  requireMemberCheckInWindow
+  requireMemberCheckInWindow,
+  requireUsableCheckInCode
 } from "./event_check_in_rules.js";
 
 /**
@@ -33,7 +32,8 @@ import {
  * and writes none. The answer shows the post as the check-in left it: its
  * registration summary is built inside the lock from the registration the
  * check-in committed, so an admin change committed right after it cannot make
- * the answer deny the check-in.
+ * the answer deny the check-in. A member already checked in gets that state
+ * from any code of the event, even one rotated or expired since.
  */
 export class LifeEventAttendanceService {
   constructor(
@@ -145,26 +145,22 @@ export class LifeEventAttendanceService {
         if (!checkInCode) {
           throw eventCheckInCodeInvalid();
         }
-        if (checkInCode.disabledAt) {
-          throw eventCheckInCodeDisabled(checkInCode.lifePostId);
-        }
-        if (
-          checkInCode.expiresAt &&
-          new Date(checkInCode.expiresAt).getTime() <= Date.now()
-        ) {
-          throw eventCheckInCodeExpired(checkInCode.lifePostId);
-        }
         const post = await store.getById(checkInCode.lifePostId);
-        requireMemberVisibleEvent(post, checkInCode.lifePostId);
         const existing = await store.getActiveRegistrationForUser(
           checkInCode.lifePostId,
           userId
         );
+        // A member already checked in gets that state even from a code
+        // rotated or expired since: rescanning after a lost answer must not
+        // say the check-in failed. Only a new check-in needs a usable code.
+        if (existing?.status === "checked_in") {
+          requireMemberVisibleEvent(post, checkInCode.lifePostId);
+          return checkedInAnswer(store, post, existing);
+        }
+        requireUsableCheckInCode(checkInCode);
+        requireMemberVisibleEvent(post, checkInCode.lifePostId);
         if (!existing) {
           throw registrationNotFound(checkInCode.lifePostId);
-        }
-        if (existing.status === "checked_in") {
-          return checkedInAnswer(store, post, existing);
         }
         if (existing.status !== "confirmed") {
           throw checkInNotAllowed(checkInCode.lifePostId, existing.id);

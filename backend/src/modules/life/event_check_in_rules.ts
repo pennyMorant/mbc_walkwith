@@ -1,7 +1,11 @@
-import type { LifePost } from "@mbc/api-contracts";
+import type { EventCheckInCode, LifePost } from "@mbc/api-contracts";
 import { randomBytes } from "node:crypto";
 
-import { checkInOutsideWindow } from "./event_registration_errors.js";
+import {
+  checkInOutsideWindow,
+  eventCheckInCodeDisabled,
+  eventCheckInCodeExpired
+} from "./event_registration_errors.js";
 
 const eventCheckInQrPrefix = "mbcg:event-check-in:";
 const memberCheckInEarlyWindowMs = 30 * 60 * 1000;
@@ -28,6 +32,20 @@ export function defaultCheckInCodeExpiresAt(post: LifePost) {
     ).toISOString();
   }
   return new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+}
+
+/**
+ * A rotated (disabled) or expired code cannot complete a new check-in. It
+ * still answers a member already checked in for its event with that state
+ * (LifeEventAttendanceService.checkInWithCode).
+ */
+export function requireUsableCheckInCode(code: EventCheckInCode) {
+  if (code.disabledAt) {
+    throw eventCheckInCodeDisabled(code.lifePostId);
+  }
+  if (code.expiresAt && new Date(code.expiresAt).getTime() <= Date.now()) {
+    throw eventCheckInCodeExpired(code.lifePostId);
+  }
 }
 
 export function requireMemberCheckInWindow(

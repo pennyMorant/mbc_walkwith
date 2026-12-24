@@ -240,6 +240,119 @@ describe("event registration idempotency routes", () => {
   });
 });
 
+/**
+ * A rescan after a lost answer can use a code the leader has rotated since,
+ * or one that has expired: the member is checked in, so the answer is that
+ * check-in. The retired code still checks in nobody new.
+ */
+const retiredCodes = [
+  {
+    retired: "rotated",
+    expiresAt: () => undefined,
+    retire: async ({ app, postId, adminAccessToken }: IntentContext) => {
+      const response = await app.inject({
+        method: "POST",
+        url: `/v1/admin/life-posts/${postId}/check-in-code`,
+        headers: { authorization: `Bearer ${adminAccessToken}` },
+        payload: { rotate: true }
+      });
+      expect(response.statusCode).toBe(200);
+    },
+    refusal: "event_check_in_code_disabled"
+  },
+  {
+    retired: "expired",
+    expiresAt: () => new Date(Date.now() + 60_000).toISOString(),
+    retire: async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(Date.now() + 120_000);
+    },
+    refusal: "event_check_in_code_expired"
+  }
+];
+
+describe("event check-in with a retired code", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each(retiredCodes)(
+    "answers a checked-in member's rescan of a $retired code with the check-in",
+    async ({ retired, expiresAt, retire, refusal }) => {
+      const harness = await buildTestApp();
+      const { app } = harness;
+      const { accessToken } = await login(app);
+      const member = await loginMember(app, {
+        email: `rescan-${retired}-member@example.com`,
+        displayName: "Rescan Member"
+      });
+      const neighbour = await loginMember(app, {
+        email: `rescan-${retired}-neighbour@example.com`,
+        displayName: "Rescan Neighbour"
+      });
+      const published = await publishEvent(app, accessToken, {
+        title: `Rescan ${retired} Event`,
+        registrationCapacity: 10,
+        registrationMaxPartySize: 2,
+        startsAt: new Date().toISOString()
+      });
+      for (const { accessToken: memberAccessToken } of [member, neighbour]) {
+        const response = await register(app, published.id, memberAccessToken, 1);
+        expect(response.statusCode).toBe(200);
+      }
+      const codeResponse = await app.inject({
+        method: "POST",
+        url: `/v1/admin/life-posts/${published.id}/check-in-code`,
+        headers: { authorization: `Bearer ${accessToken}` },
+        payload: { rotate: false, expiresAt: expiresAt() }
+      });
+      const code = expectResponseData(
+        codeResponse,
+        eventCheckInCodeSchema,
+        `${retired} check-in code`
+      ).qrPayload;
+      const checkedIn = expectResponseData(
+        await scan(app, member.accessToken, code),
+        eventCheckInCodeCheckInResponseSchema,
+        "first scan"
+      ).registration;
+      expect(checkedIn).toMatchObject({
+        status: "checked_in",
+        checkInMethod: "onsite_qr"
+      });
+
+      await retire({
+        app,
+        postId: published.id,
+        memberAccessToken: member.accessToken,
+        adminAccessToken: accessToken
+      });
+      const rescan = expectResponseData(
+        await scan(app, member.accessToken, code),
+        eventCheckInCodeCheckInResponseSchema,
+        `rescan of the ${retired} code`
+      );
+      expect(rescan.registration).toEqual(checkedIn);
+      expect(rescan.post.registrationSummary).toMatchObject({
+        registeredCount: 2,
+        myRegistrationStatus: "checked_in",
+        myCheckedInAt: checkedIn.checkedInAt,
+        myCheckInMethod: "onsite_qr"
+      });
+
+      const newcomer = await scan(app, neighbour.accessToken, code);
+      expect(newcomer.statusCode).toBe(409);
+      expect(newcomer.json().error).toMatchObject({
+        code: refusal,
+        nextAction: "ask_leader"
+      });
+      expect(await auditRows(app, accessToken, "qr_check_in")).toHaveLength(1);
+
+      await harness.close();
+    }
+  );
+});
+
 type IntentContext = {
   app: TestApp;
   postId: string;
@@ -493,5 +606,14 @@ function register(
     url: `/v1/member/life/posts/${postId}/register`,
     headers: { authorization: `Bearer ${memberAccessToken}` },
     payload: note === undefined ? { partySize } : { partySize, note }
+  });
+}
+
+function scan(app: TestApp, memberAccessToken: string, code: string) {
+  return app.inject({
+    method: "POST",
+    url: "/v1/member/life/check-in-code",
+    headers: { authorization: `Bearer ${memberAccessToken}` },
+    payload: { code }
   });
 }
