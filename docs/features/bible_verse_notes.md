@@ -16,7 +16,7 @@
 
 ## 3. Owners
 
-- Feature owner：Bible Agent / Study feature。
+- Feature owner：Bible Agent / App bible feature（`apps/mobile/lib/features/bible/`）。
 - App surface owner：Study reader verse tools sheet。
 - Backend owner：Bible verse notes service。
 - Admin Web owner：Content moderation surface。

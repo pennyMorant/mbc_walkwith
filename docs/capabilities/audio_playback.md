@@ -122,6 +122,9 @@ iOS 必须具备：
 - `flutter analyze`
 - `flutter test test/sermon_player_session_test.dart`
 - `flutter test test/sermon_player_source_loading_test.dart`
+- `flutter test test/sermon_audio_cache_manager_test.dart`
+- `flutter test test/sermon_audio_cache_writes_test.dart`
+- `flutter test test/sermon_offline_audio_actions_test.dart`
 - `flutter test test/widget_test.dart`
 - 真机/模拟器人工验证：后台播放、锁屏控制、系统暂停/继续、耳机拔出、完成后重播。
 

@@ -15,7 +15,7 @@
 
 ## Owners
 
-- Feature owner：App study feature。
+- Feature owner：App bible feature（`apps/mobile/lib/features/bible/`）。
 - Lifecycle owner：App TTS service/controller。
 - Text owner：Bible content domain and local Bible data source。
 - Surface owner：Study reader screen。

@@ -153,7 +153,9 @@ as the member's own (`BibleReadingSource`).
   plans page shows it; never to another account or while one loads.
 - Completing a day does not queue a final rejection: the action refreshes the
   plans and the screen shows the error. The plan detail sheet and the reader
-  banner share `checkInReadingPlanDay` (a message only for a queued day).
+  banner share `checkInReadingPlanDay`: no message when the server records
+  the day (it shows completed), "saved offline" when it is queued, and the
+  action's error (`readingPlanActionErrorMessage`) otherwise.
 - A plan's completed days are the server's completed days plus the current
   account's days waiting in the queue, read through
   `readingPlanProgressProvider`; no screen counts `assignment.progress` on

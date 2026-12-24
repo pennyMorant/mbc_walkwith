@@ -1155,11 +1155,11 @@ Splitting rules:
 Recommended page pattern:
 
 ```text
-study/
+bible/
   presentation/
-    study_tab.dart                 # screen composition
+    bible_reader_page.dart         # screen composition
     widgets/
-      bible_chapter_header.dart
+      study_chapter_header.dart
       bible_verse_tile.dart
       ai_study_sheet.dart
       lexicon_bottom_sheet.dart
