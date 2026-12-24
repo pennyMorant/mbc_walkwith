@@ -78,6 +78,35 @@ void registerNotificationOpenWidgetChecks() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a tap that opens a screen keeps an open sheet to come back '
+      'to, and one that opens a tab closes it', (tester) async {
+    final plugin = await startApp(tester);
+    await tester.tap(_tabLabel('Sermons'));
+    await _pumpUntilFound(tester, find.byTooltip('Choose date range'));
+    await tester.pump(const Duration(seconds: 1));
+    final router = GoRouter.of(tester.element(find.byType(SermonsTab)));
+    await tester.tap(find.byTooltip('Choose date range'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(BottomSheet), findsOneWidget);
+
+    plugin.tap(AppRoutePaths.myReadingPlans);
+    await _pumpUntilFound(tester, find.byType(MyReadingPlansPage));
+    router.pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(BottomSheet), findsOneWidget);
+
+    // The tab the sheet came from is left; the sheet does not follow.
+    plugin.tap(AppRoutePaths.life);
+    await _pumpUntilFound(tester, find.byType(LifeTab));
+    // The sheet's exit transition.
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byType(NavigationBar).hitTestable(), findsOneWidget);
+  });
+
   testWidgets('a tap on a push shown while the App was open that names no '
       'screen marks it read and leaves the screen as it is', (tester) async {
     final plugin = await startApp(
