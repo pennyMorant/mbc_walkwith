@@ -459,6 +459,27 @@ refuses, with `400 setting_value_invalid`, a map link that is not an
 `+ ( ) . -` (or fewer than three digits), and an email that is not an address.
 An empty string clears a value.
 
+```text
+GET /v1/admin/settings/completeness
+```
+
+Needs `settings:read`. It returns what the public site and the App still lack,
+read from the same settings they read (`settingsCompleteness` in
+`backend/src/modules/settings/settings_completeness.ts`). Each item has the
+`check`, the `locale` (only for a per-language fact, else `null`), the
+`surfaces` that show it (`public_web`, `app`), whether it is `complete`, and
+the `setting` that holds it, so the admin can open that setting directly:
+
+| `check` | Complete when | Setting returned |
+| --- | --- | --- |
+| `service_time` (one per locale) | that locale's `publicLanding.<locale>.service` has a non-empty fact | that service setting |
+| `church_address` | `church.address` is not empty | `church.address` |
+| `church_map_url` | `church.mapUrl` is not empty | `church.mapUrl` |
+| `church_contact` | `church.contactPhone` or `church.contactEmail` is not empty | `church.contactPhone` |
+| `church_about` | `church.about` is not empty | `church.about` |
+| `privacy_policy` | `legal.privacyPolicyUrl` is not empty | `legal.privacyPolicyUrl` |
+| `terms_of_use` | `legal.termsOfUseUrl` is not empty | `legal.termsOfUseUrl` |
+
 Feature switches are public settings too. Turning one off hides the feature in
 the App and makes the backend refuse its member and guest writes with
 `409 feature_disabled` (`state_conflict`, `nextAction: refresh`,

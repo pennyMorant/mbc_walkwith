@@ -105,6 +105,12 @@ This document covers admin Web API helper structure and admin-facing SDK rules.
     Event records remain owned by the Life feature. The church address, map
     link, phone and email are `church` settings the App and the public site
     share; landing action editors offer only page-section and web links.
+  - `getSettingsCompleteness()` reads `GET /v1/admin/settings/completeness`
+    (`docs/api.md` 3.10). Its query key, `["settings", "completeness"]`, sits
+    under the settings list key, so saving any setting refreshes it.
+  - Setting names and descriptions come from the admin locale
+    (`settings.keys.<key>.*`, `settings.landingSection.<id>.label`); the
+    backend `label` is only a fallback for a key without admin copy.
   - Recurring schedules, public people profiles, and events section copy use
     typed structured editors. Other settings retain the advanced JSON editor;
     both paths save through the same Settings API and backend contract.

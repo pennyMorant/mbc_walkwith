@@ -230,6 +230,17 @@ Surface rule:
   errors remain scoped to the editor drawer. The feature switch help text
   says that turning prayer or giving off also makes the API refuse their new
   writes (`docs/api.md` 3.10); the API stores only `true` or `false` there.
+- The Settings page opens with "Missing church information"
+  (`SettingsCompletenessPanel`). It has one row per fact the public site or the
+  App still lacks: the service time, address, map link, phone or email, About
+  text, and privacy and terms links. Each row has a button that opens the
+  setting's editor; the service time has one button per missing language.
+  The backend decides what counts as complete (`docs/api.md` 3.10); the panel
+  only groups and labels the items.
+- Every setting name, description and category title is in the admin locale.
+  Labels are looked up by setting key, and website sections are named by
+  section and language ("首屏 · 英文"). The backend label shows only for a key
+  the admin has no copy for.
 - Reading Plans keeps filters, plan results, and base fields in focused
   presentation components. Its page controller owns queries, mutations,
   permission checks, content locks, day rules, and assignment eligibility;
