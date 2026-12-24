@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/identity/current_member.dart';
+import '../../../core/identity/local_account_key.dart';
+import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_loading_state.dart';
@@ -63,9 +65,11 @@ class MyServingPage extends ConsumerWidget {
                       child: TabBarView(
                         children: [
                           _ServingScheduleView(
-                            assignmentsAsync: ref.watch(
-                              servingAssignmentsProvider,
-                            ),
+                            assignmentsAsync: ref
+                                .watch(servingAssignmentsProvider)
+                                .memberStateFor(
+                                  ref.watch(localAccountKeyProvider),
+                                ),
                           ),
                           _ServingAvailabilityView(
                             availabilityAsync: ref.watch(

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/identity/current_member.dart';
+import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_scoped_value.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/app_settings_repository.dart';
@@ -67,16 +68,19 @@ class _LifePrayerPageState extends ConsumerState<LifePrayerPage> {
     final publicPrayerAsync = prayerEnabled
         ? ref.watch(publicPrayerRequestsProvider)
         : const AsyncData<List<PrayerRequest>>([]);
+    // The member's own requests and posts: kept through a refresh that
+    // fails, never a previous member's while they load again.
+    final account = ref.watch(localAccountKeyProvider);
     final memberPrayerAsync = prayerEnabled && memberSession != null
-        ? ref.watch(memberPrayerRequestsProvider)
+        ? ref.watch(memberPrayerRequestsProvider).memberStateFor(account)
         : const AsyncData<List<PrayerRequest>>([]);
     final careRequestsAsync = memberSession != null
-        ? ref.watch(careRequestsProvider)
+        ? ref.watch(careRequestsProvider).memberStateFor(account)
         : const AsyncData<List<CareRequest>>([]);
-    final monthPostsAsync = ref.watch(lifePostListProvider(monthRequest));
-    final prayerPostsAsync = monthPostsAsync.whenData(
-      (posts) => posts.where(lifePostIsPrayerLike).toList(),
-    );
+    final prayerPostsAsync = ref
+        .watch(lifePostListProvider(monthRequest))
+        .memberStateFor(account)
+        .whenData((posts) => posts.where(lifePostIsPrayerLike).toList());
 
     final activeSegment = memberSession == null
         ? _LifePrayerSegment.wall
@@ -155,12 +159,12 @@ class _LifePrayerPageState extends ConsumerState<LifePrayerPage> {
                     LifeSubpageFilterOption(
                       value: _LifePrayerSegment.mine,
                       label: l10n.prayerMineLabel,
-                      count: memberPrayerAsync.memberValue?.length,
+                      count: memberPrayerAsync.value?.length,
                     ),
                     LifeSubpageFilterOption(
                       value: _LifePrayerSegment.care,
                       label: l10n.careTitle,
-                      count: careRequestsAsync.memberValue?.length,
+                      count: careRequestsAsync.value?.length,
                     ),
                   ],
                 ),

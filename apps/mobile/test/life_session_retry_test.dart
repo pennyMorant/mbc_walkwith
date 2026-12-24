@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dart';
+import 'package:mbc_walkwith/core/identity/local_account_key.dart';
+import 'package:mbc_walkwith/core/identity/member_scoped_value.dart';
 import 'package:mbc_walkwith/core/settings/app_settings.dart';
 import 'package:mbc_walkwith/core/settings/app_settings_repository.dart';
 import 'package:mbc_walkwith/features/care/data/care_repository.dart';
@@ -201,7 +203,7 @@ final _screens = [
     'serving section',
     _Watching(
       (ref) => ServingAssignmentSection(
-        assignmentsAsync: ref.watch(servingAssignmentsProvider),
+        assignmentsAsync: _mine(ref, servingAssignmentsProvider),
       ),
     ),
     [_Retry('list', _retry)],
@@ -210,7 +212,7 @@ final _screens = [
     'care section',
     _Watching(
       (ref) =>
-          CareRequestSection(requestsAsync: ref.watch(careRequestsProvider)),
+          CareRequestSection(requestsAsync: _mine(ref, careRequestsProvider)),
     ),
     [_Retry('list', _retry)],
   ),
@@ -219,7 +221,7 @@ final _screens = [
     _Watching(
       (ref) => PrayerRequestSection(
         publicPrayerRequestsAsync: const AsyncData([]),
-        memberPrayerRequestsAsync: ref.watch(memberPrayerRequestsProvider),
+        memberPrayerRequestsAsync: _mine(ref, memberPrayerRequestsProvider),
         memberSession: lifeTestMember,
       ),
     ),
@@ -231,6 +233,12 @@ final _screens = [
 ];
 
 /// A section fed by the provider [section] watches, as its page feeds it.
+/// [provider] as screens show it to the member using the App.
+AsyncValue<T> _mine<T>(
+  WidgetRef ref,
+  FutureProvider<MemberScoped<T>> provider,
+) => ref.watch(provider).memberStateFor(ref.watch(localAccountKeyProvider));
+
 class _Watching extends ConsumerWidget {
   const _Watching(this.section);
 

@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/identity/current_member.dart';
+import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_scoped_value.dart';
 import '../../courses/data/course_repository.dart';
 import '../../groups/data/group_repository.dart';
@@ -12,20 +12,23 @@ import '../domain/member_participation.dart';
 /// profile name. Built from the member's own lists, which group, course and
 /// serving actions refresh.
 ///
-/// Screens ask for the member they show. Each list stays unknown until it is
-/// known to be that member's ([MemberScopedAsyncValue.memberValue]) and is
-/// known on its own, so after one member signs out and another signs in
-/// nothing of the previous member's shows, and one failing list does not
+/// Screens ask for the member they show; while someone else (or nobody yet)
+/// uses the App, everything is unknown. Each list is known on its own once
+/// it holds a value loaded for that member
+/// ([MemberScopedValue.memberValueFor]), kept through a refresh that failed,
+/// so nothing of a previous member's shows and one failing list does not
 /// hide the others.
 final memberParticipationProvider = Provider.autoDispose
     .family<MemberParticipation, String>((ref, memberId) {
-      final session = ref.watch(currentMemberProvider);
-      if (session.isLoading || session.memberValue?.member.id != memberId) {
+      final account = ref.watch(localAccountKeyProvider);
+      if (settledAccountKey(account) != localAccountKeyFor(memberId)) {
         return const MemberParticipation.unknown();
       }
       return MemberParticipation(
-        groups: ref.watch(myMinistryGroupsProvider).memberValue,
-        courses: ref.watch(myCoursesProvider).memberValue,
-        servingAssignments: ref.watch(servingAssignmentsProvider).memberValue,
+        groups: ref.watch(myMinistryGroupsProvider).memberValueFor(account),
+        courses: ref.watch(myCoursesProvider).memberValueFor(account),
+        servingAssignments: ref
+            .watch(servingAssignmentsProvider)
+            .memberValueFor(account),
       );
     });

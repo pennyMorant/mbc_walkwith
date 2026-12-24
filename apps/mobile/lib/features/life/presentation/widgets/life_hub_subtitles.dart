@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/identity/member_scoped_value.dart';
 import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../care/domain/care_request.dart';
@@ -10,9 +9,10 @@ import '../../domain/member_participation.dart';
 import 'life_hub_destination.dart';
 
 /// Hub subtitles. The member's own counts come from [participation], the
-/// same source as Mine; the visible catalogs only give the open counts. A
-/// count that is not known to be this member's falls back to the next
-/// subtitle rather than showing a previous member's or zero.
+/// same source as Mine; the visible catalogs only give the open counts. The
+/// lists are as `memberStateFor` shows them, a value only while it is this
+/// member's, so a count that is not known to be theirs falls back to the
+/// next subtitle rather than showing a previous member's or zero.
 Map<LifeHubDestination, String> lifeHubSubtitles(
   AppLocalizations l10n, {
   required MemberSession? memberSession,
@@ -24,7 +24,7 @@ Map<LifeHubDestination, String> lifeHubSubtitles(
 }) {
   final mine = memberSession == null ? null : participation;
 
-  final groups = groupsAsync.memberValue ?? const <MinistryGroup>[];
+  final groups = groupsAsync.value ?? const <MinistryGroup>[];
   final openGroupsCount = groups.where((g) => g.canApply).length;
   final myGroupCount = mine?.groupCount ?? 0;
   final groupsSubtitle = myGroupCount > 0
@@ -33,7 +33,7 @@ Map<LifeHubDestination, String> lifeHubSubtitles(
       ? '${l10n.lifeGroupsFilterOpen} · $openGroupsCount'
       : l10n.groupsTitle;
 
-  final courses = coursesAsync.memberValue ?? const <CourseLearning>[];
+  final courses = coursesAsync.value ?? const <CourseLearning>[];
   final openCoursesCount = courses.where((c) => c.canEnroll).length;
   final myCourseCount = mine?.courseCount ?? 0;
   final coursesSubtitle = myCourseCount > 0
@@ -50,7 +50,7 @@ Map<LifeHubDestination, String> lifeHubSubtitles(
       ? l10n.mineLifeServingCountLabel(myServingCount)
       : l10n.servingTitle;
 
-  final careRequests = careRequestsAsync.memberValue ?? const <CareRequest>[];
+  final careRequests = careRequestsAsync.value ?? const <CareRequest>[];
   final activeCareCount = careRequests.where((c) => c.isActive).length;
   final prayerSubtitle = !prayerEnabled
       ? l10n.careTitle

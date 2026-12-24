@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
+import 'package:mbc_walkwith/core/identity/local_account_key.dart';
 import 'package:mbc_walkwith/core/identity/member_scoped_value.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/localization/app_content_locale.dart';
@@ -164,13 +165,18 @@ void main() {
     );
     const request = LifePostListRequest();
     container.listen(lifePostListProvider(request), (_, _) {});
+    container.listen(localAccountKeyProvider, (_, _) {});
     await container.read(lifePostListProvider(request).future);
+    await container.read(localAccountKeyProvider.future);
 
     switchTo(container, otherLocale(container));
     final posts = container.read(lifePostListProvider(request));
 
     expect(posts.isRefreshing, isTrue);
-    expect(posts.memberValue, hasLength(1));
+    expect(
+      posts.memberValueFor(container.read(localAccountKeyProvider)),
+      hasLength(1),
+    );
     await container.read(lifePostListProvider(request).future);
   });
 

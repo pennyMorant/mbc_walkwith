@@ -367,7 +367,9 @@ Future<AppLocalizations> _pumpProfilePage(
           apiClientProvider.overrideWithValue(restoreWith)
         else
           memberSession ?? memberSessionOverride(_initialSession),
-        myMinistryGroupsProvider.overrideWith((ref) async => groups),
+        myMinistryGroupsProvider.overrideWith(
+          (ref) => loadedForCurrentMember(ref, groups),
+        ),
         ?signOut,
       ],
       child: MaterialApp(

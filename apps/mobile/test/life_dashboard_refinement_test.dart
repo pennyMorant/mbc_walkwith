@@ -102,7 +102,7 @@ void main() {
           overrides: [
             memberSessionOverride(_memberSession),
             ministryGroupsProvider.overrideWith(
-              (ref) async => const <MinistryGroup>[],
+              (ref) => loadedForCurrentMember(ref, const <MinistryGroup>[]),
             ),
             lifePostListProvider.overrideWith(
               (ref, request) async => throw StateError('offline'),

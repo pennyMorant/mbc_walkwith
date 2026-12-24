@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/identity/current_member.dart';
+import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
@@ -51,14 +52,15 @@ class _LifeCoursesPageState extends ConsumerState<LifeCoursesPage> {
     final member = ref.watch(currentMemberProvider);
     final isSignedIn = member.value != null;
     final isGuest = member.hasValue && !isSignedIn;
-    final coursesAsync = ref.watch(coursesProvider);
-    final monthPostsAsync = ref.watch(lifePostListProvider(monthRequest));
-    final coursePostsAsync = monthPostsAsync.whenData(
-      (posts) => posts.where(lifePostIsCourseLike).toList(),
-    );
-    // Counts and the course to continue come only from this member's
-    // courses, never a previous member's kept while the list reloads.
-    final loadedCourses = coursesAsync.memberValue;
+    // Courses and posts as this member's (or this guest's): kept through a
+    // refresh that fails, never a previous member's while they load again.
+    final account = ref.watch(localAccountKeyProvider);
+    final coursesAsync = ref.watch(coursesProvider).memberStateFor(account);
+    final coursePostsAsync = ref
+        .watch(lifePostListProvider(monthRequest))
+        .memberStateFor(account)
+        .whenData((posts) => posts.where(lifePostIsCourseLike).toList());
+    final loadedCourses = coursesAsync.value;
     final allCourses = loadedCourses ?? const <CourseLearning>[];
     final activeFilter = !isSignedIn && _filter == _LifeCoursesFilter.inProgress
         ? _LifeCoursesFilter.all

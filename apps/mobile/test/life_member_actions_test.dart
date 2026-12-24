@@ -33,7 +33,7 @@ void main() {
       myMinistryGroupsProvider,
     ];
     await _watchAll(container, watched);
-    final group = (await container.read(ministryGroupsProvider.future))
+    final group = (await container.read(ministryGroupsProvider.future)).value
         .firstWhere((group) => group.id == 'friday-fellowship');
 
     await container.read(groupActionsProvider).apply(group);

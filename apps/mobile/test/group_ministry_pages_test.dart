@@ -98,7 +98,7 @@ void main() {
         overrides: [
           memberSessionOverride(_memberSession),
           myMinistryGroupsProvider.overrideWith(
-            (ref) async => const [_memberGroup],
+            (ref) => loadedForCurrentMember(ref, const [_memberGroup]),
           ),
         ],
         child: const MyGroupsPage(),

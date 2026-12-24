@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/identity/current_member.dart';
+import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
@@ -51,16 +52,17 @@ class _LifeServingPageState extends ConsumerState<LifeServingPage> {
     final member = ref.watch(currentMemberProvider);
     final isSignedIn = member.value != null;
     final isGuest = member.hasValue && !isSignedIn;
+    // The schedule and posts as this member's: kept through a refresh that
+    // fails, never a previous member's while they load again.
+    final account = ref.watch(localAccountKeyProvider);
     final servingAsync = isSignedIn
-        ? ref.watch(servingAssignmentsProvider)
+        ? ref.watch(servingAssignmentsProvider).memberStateFor(account)
         : const AsyncData<List<ServingAssignment>>([]);
-    final monthPostsAsync = ref.watch(lifePostListProvider(monthRequest));
-    final servingPostsAsync = monthPostsAsync.whenData(
-      (posts) => posts.where(lifePostIsServingLike).toList(),
-    );
-    // Counts come only from this member's schedule, never a previous
-    // member's kept while the list reloads.
-    final loadedAssignments = servingAsync.memberValue;
+    final servingPostsAsync = ref
+        .watch(lifePostListProvider(monthRequest))
+        .memberStateFor(account)
+        .whenData((posts) => posts.where(lifePostIsServingLike).toList());
+    final loadedAssignments = servingAsync.value;
     final assignments = loadedAssignments ?? const <ServingAssignment>[];
     final pendingCount = assignments.where((a) => a.isAwaitingResponse).length;
     final confirmedCount = assignments.where((a) => a.isConfirmed).length;

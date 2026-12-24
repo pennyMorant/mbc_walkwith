@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/identity/local_account_key.dart';
+import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/life_error_view.dart';
@@ -24,7 +26,9 @@ class MyEventRegistrationsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final postsAsync = ref.watch(lifePostListProvider(_myRegistrationRequest));
+    final postsAsync = ref
+        .watch(lifePostListProvider(_myRegistrationRequest))
+        .memberStateFor(ref.watch(localAccountKeyProvider));
     return Scaffold(
       appBar: SecondaryAppBar(title: l10n.myEventRegistrationsTitle),
       body: postsAsync.when(

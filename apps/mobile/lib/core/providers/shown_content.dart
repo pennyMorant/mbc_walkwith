@@ -28,7 +28,8 @@ AsyncValue<T> shownContent<T>(AsyncValue<Object?> state, (T,)? content) {
 }
 
 /// Public content: the same for every guest and member (sermons, discussion
-/// guides, recommendations).
+/// guides, recommendations). Data that belongs to whoever uses the App reads
+/// `memberStateFor` (`core/identity/member_scoped_value.dart`) instead.
 extension ShownPublicContent<T> on AsyncValue<T> {
   /// This state as a screen shows it ([shownContent]): its value whenever it
   /// has one, kept or not.

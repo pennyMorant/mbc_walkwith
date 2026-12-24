@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/current_identity.dart';
 import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dart';
+import 'package:mbc_walkwith/core/identity/member_scoped_value.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/care/data/care_repository.dart';
 import 'package:mbc_walkwith/features/care/domain/care_request.dart';
@@ -50,12 +51,12 @@ void main() {
       (_, _) {},
     );
     container.listen(publishedReadingPlansProvider, (_, _) {});
-    container.listen<AsyncValue<List<CareRequest>>>(careRequestsProvider, (
-      _,
-      next,
-    ) {
-      if (next case AsyncData(:final value)) careResults.add(value);
-    });
+    container.listen<AsyncValue<MemberScoped<List<CareRequest>>>>(
+      careRequestsProvider,
+      (_, next) {
+        if (next case AsyncData(:final value)) careResults.add(value.value);
+      },
+    );
   });
 
   _ControlledSessionNotifier session() =>

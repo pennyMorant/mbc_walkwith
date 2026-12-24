@@ -71,13 +71,13 @@ Rules:
   cancelled. Neither counts from a catalog page, and neither shows the
   profile's `fellowshipGroupId`. Screens ask for the member they show
   (`memberParticipationProvider(memberId)`); each list is known on its own,
-  and a list that has not loaded, failed, or is not yet that member's is
+  and a list with no value of that member's yet (loading, failed) is
   unknown ("—"), never another member's data or "none"/zero.
-- Member-scoped reads (anything that waits on `currentMemberProvider`) use
-  `memberValue` (`core/identity/member_scoped_value.dart`) instead of
-  `.value`: Riverpod keeps the last value while a provider reloads after the
-  member changed and after it fails, and that value can be the previous
-  member's. A refresh for the same member keeps showing theirs.
+- Member-scoped lists load as `MemberScoped` values tagged with the account
+  (`core/identity/member_scoped_value.dart`); screens read `memberStateFor`,
+  never `.value`. Only a value tagged with the settled current account
+  shows: a failed refresh keeps the member's (or guest's) own list, and a
+  previous member's never shows after an account switch.
 - Registration state comes from `registrationSummary`.
 - UI should treat `myRegistrationStatus` as the source of truth.
 - Which registration controls show comes from the `LifePost` and

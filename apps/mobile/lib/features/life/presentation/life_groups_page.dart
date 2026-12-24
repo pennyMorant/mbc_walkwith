@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/identity/current_member.dart';
+import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
@@ -51,14 +52,17 @@ class _LifeGroupsPageState extends ConsumerState<LifeGroupsPage> {
     final member = ref.watch(currentMemberProvider);
     final isSignedIn = member.value != null;
     final isGuest = member.hasValue && !isSignedIn;
-    final groupsAsync = ref.watch(ministryGroupsProvider);
-    final monthPostsAsync = ref.watch(lifePostListProvider(monthRequest));
-    final groupPostsAsync = monthPostsAsync.whenData(
-      (posts) => posts.where(lifePostIsGroupLike).toList(),
-    );
-    // Counts come only from this member's groups, never a previous
-    // member's kept while the list reloads.
-    final loadedGroups = groupsAsync.memberValue;
+    // Groups and posts as this member's (or this guest's): kept through a
+    // refresh that fails, never a previous member's while they load again.
+    final account = ref.watch(localAccountKeyProvider);
+    final groupsAsync = ref
+        .watch(ministryGroupsProvider)
+        .memberStateFor(account);
+    final groupPostsAsync = ref
+        .watch(lifePostListProvider(monthRequest))
+        .memberStateFor(account)
+        .whenData((posts) => posts.where(lifePostIsGroupLike).toList());
+    final loadedGroups = groupsAsync.value;
     final allGroups = loadedGroups ?? const <MinistryGroup>[];
     final activeFilter = !isSignedIn && _filter == _LifeGroupsFilter.mine
         ? _LifeGroupsFilter.all

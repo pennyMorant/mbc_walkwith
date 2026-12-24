@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/identity/current_member.dart';
+import '../../../core/identity/local_account_key.dart';
+import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
@@ -37,7 +39,11 @@ class MyGroupsPage extends ConsumerWidget {
                 onSignIn: () =>
                     context.pushNamed(AppRouteNames.memberLoginEmail),
               )
-            : _MyGroupsList(groupsAsync: ref.watch(myMinistryGroupsProvider)),
+            : _MyGroupsList(
+                groupsAsync: ref
+                    .watch(myMinistryGroupsProvider)
+                    .memberStateFor(ref.watch(localAccountKeyProvider)),
+              ),
       ),
     );
   }

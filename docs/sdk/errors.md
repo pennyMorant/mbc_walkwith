@@ -26,7 +26,7 @@ Rules:
   `WalkWithApp.didChangeLocales` updates `appContentLocaleProvider`, and those
   providers refresh (`ref.refreshOnContentLocaleChange()`, no loading view).
   Screens keep their content and state until the new language arrives; sermon
-  screens keep it when that fails and show an error only without content. The
+  screens and Life lists keep it when that fails (error only without it). The
   sermon and Life caches never keep a reply to a previous-locale request.
 - JSON object responses are expected for normal API calls. A success that is
   not a JSON object breaks the contract and throws `FormatException`, which is

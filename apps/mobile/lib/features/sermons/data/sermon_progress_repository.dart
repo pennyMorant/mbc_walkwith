@@ -32,20 +32,22 @@ final sermonProgressRepositoryProvider = Provider<SermonProgressRepository>((
   );
 });
 
+/// The saved position in the account's own partition, tagged with that
+/// account; it subscribes again after a sign-in change.
 final sermonSavedPositionStreamProvider = StreamProvider.autoDispose
-    .family<Duration, String>((ref, sermonId) {
-      // Re-subscribe in the new account's partition after a sign-in change.
-      ref.watch(localAccountKeyProvider);
-      return ref
-          .watch(sermonProgressRepositoryProvider)
-          .watchSavedPosition(sermonId);
+    .family<MemberScoped<Duration>, String>((ref, sermonId) async* {
+      final repository = ref.watch(sermonProgressRepositoryProvider);
+      final accountKey = await ref.watch(localAccountKeyProvider.future);
+      yield* repository
+          .watchSavedPosition(sermonId)
+          .map((position) => MemberScoped(accountKey, position));
     });
 
 final sermonSavedPositionProvider = Provider.autoDispose
     .family<Duration, String>((ref, sermonId) {
       return ref
               .watch(sermonSavedPositionStreamProvider(sermonId))
-              .memberValue ??
+              .memberValueFor(ref.watch(localAccountKeyProvider)) ??
           Duration.zero;
     });
 

@@ -17,9 +17,11 @@ void main() {
       lifeTestApp(
         overrides: [
           memberSessionOverride(null),
-          ministryGroupsProvider.overrideWith((ref) async => [_publicGroup]),
+          ministryGroupsProvider.overrideWith(
+            (ref) => loadedForCurrentMember(ref, [_publicGroup]),
+          ),
           lifePostListProvider.overrideWith(
-            (ref, request) async => const <LifePost>[],
+            (ref, request) => loadedForCurrentMember(ref, const <LifePost>[]),
           ),
         ],
         home: const LifeGroupsPage(),

@@ -1,10 +1,10 @@
-import '../../../core/identity/member_scoped_value.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
+import '../../../core/identity/local_account_key.dart';
+import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
@@ -16,6 +16,7 @@ import '../../bible/data/study_repository.dart';
 import '../../bible/domain/bible_book.dart';
 import '../../bible/presentation/widgets/bible_book_section.dart';
 import '../../bible/presentation/widgets/chapter_grid_sheet.dart';
+import '../application/study_reading_progress_provider.dart';
 import 'widgets/study_loading_view.dart';
 import 'widgets/study_top_bento.dart';
 import '../../bible/presentation/widgets/testament_segmented_control.dart';
@@ -52,9 +53,13 @@ class _StudyTabState extends ConsumerState<StudyTab> {
       );
     }
     final booksAsync = ref.watch(bibleBooksProvider(translation.id));
-    final progressAsync = ref.watch(readingProgressProvider(translation.id));
+    // The account's own reading progress: never a previous account's while
+    // it loads again after a sign-in change.
+    final progressAsync = ref
+        .watch(studyReadingProgressProvider(translation.id))
+        .memberStateFor(ref.watch(localAccountKeyProvider));
     final categories = _categoriesFor(_selectedTestament);
-    final currentProgress = progressAsync.memberValue;
+    final currentProgress = progressAsync.value;
     final currentBookId = currentProgress?.book.id;
     final effectiveExpandedCategory = _resolveExpandedCategory(
       categories: categories,

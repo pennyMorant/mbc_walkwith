@@ -4,8 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/core/identity/current_member.dart';
 import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dart';
+import 'package:mbc_walkwith/core/identity/local_account_key.dart';
 import 'package:mbc_walkwith/core/identity/member_scoped_value.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/settings/app_settings.dart';
@@ -35,72 +35,138 @@ import 'member_switch_test_support.dart';
 
 /// Life screens read the member's own data only while it is that member's:
 /// after member A signs out and member B signs in, nothing member A had
-/// shows while member B's data loads, and a refresh for the same member
-/// keeps showing theirs.
+/// shows while member B's data loads or after it fails, and a refresh that
+/// fails for the same member (or guest) keeps showing theirs.
 void main() {
-  test('a member-scoped value is unknown while it reloads for another '
-      'member and after that fails; a refresh keeps it', () async {
-    MemberSession? current = memberSwitchA;
-    var memberBFails = false;
-    final names = FutureProvider<List<String>>((ref) async {
-      final session = await ref.watch(currentMemberProvider.future);
-      if (session?.member.id == memberSwitchA.member.id) {
-        return const ['A'];
-      }
-      if (memberBFails) {
-        throw memberSwitchOffline;
-      }
-      return Completer<List<String>>().future;
+  group('a member-scoped value', () {
+    late _Names names;
+    late ProviderContainer container;
+    setUp(() {
+      names = _Names();
+      container = ProviderContainer(
+        overrides: [memberSessionOverrideWith(() => names.current)],
+        retry: (_, _) => null,
+      );
+      addTearDown(container.dispose);
+      container.listen(names.provider, (_, _) {});
+      container.listen(localAccountKeyProvider, (_, _) {});
     });
-    final container = ProviderContainer(
-      overrides: [memberSessionOverrideWith(() => current)],
-      retry: (_, _) => null,
-    );
-    addTearDown(container.dispose);
-    container.listen(names, (_, _) {});
+    AsyncValue<List<String>> shown() => container
+        .read(names.provider)
+        .memberStateFor(container.read(localAccountKeyProvider));
 
-    await container.read(names.future);
-    expect(container.read(names).memberValue, ['A']);
+    test('stays the member\'s own through a refresh that fails', () async {
+      await container.read(names.provider.future);
+      expect(shown(), const AsyncData(['A']));
 
-    container.invalidate(names);
-    expect(container.read(names).isRefreshing, isTrue);
-    expect(container.read(names).memberValue, ['A']);
-    await container.read(names.future);
+      names.failing = true;
+      container.invalidate(names.provider);
+      expect(container.read(names.provider).isRefreshing, isTrue);
+      expect(shown(), const AsyncData(['A']));
+      await expectLater(
+        container.read(names.provider.future),
+        throwsA(memberSwitchOffline),
+      );
 
-    current = memberSwitchB;
-    container.invalidate(memberSessionProvider);
-    await container.pump();
-    await Future<void>.delayed(Duration.zero);
-    // Riverpod keeps member A's value while it reloads for member B.
-    expect(container.read(names).value, ['A']);
-    expect(container.read(names).memberValue, isNull);
+      expect(container.read(names.provider).hasError, isTrue);
+      expect(shown(), const AsyncData(['A']));
+      expect(
+        container
+            .read(names.provider)
+            .memberValueFor(container.read(localAccountKeyProvider)),
+        ['A'],
+      );
+    });
 
-    memberBFails = true;
-    container.invalidate(names);
-    await expectLater(
-      container.read(names.future),
-      throwsA(memberSwitchOffline),
-    );
-    expect(container.read(names).value, ['A']);
-    expect(container.read(names).memberValue, isNull);
+    test('shows nothing of member A\'s while member B\'s loads, nor after '
+        'it fails', () async {
+      await container.read(names.provider.future);
+
+      names.current = memberSwitchB;
+      container.invalidate(memberSessionProvider);
+      await container.pump();
+      await Future<void>.delayed(Duration.zero);
+      // Riverpod keeps member A's value while it loads for member B.
+      expect(container.read(names.provider).value?.value, ['A']);
+      expect(shown(), isA<AsyncLoading<List<String>>>());
+
+      names.failing = true;
+      container.invalidate(names.provider);
+      await expectLater(
+        container.read(names.provider.future),
+        throwsA(memberSwitchOffline),
+      );
+      expect(container.read(names.provider).value?.value, ['A']);
+      expect(shown(), isA<AsyncError<List<String>>>());
+      expect(shown().value, isNull);
+    });
+
+    test('shows nobody\'s while the account using the App changes', () async {
+      await container.read(names.provider.future);
+      final whileChanging = <AsyncValue<List<String>>>[];
+      container.listen(localAccountKeyProvider, (_, account) {
+        if (account.isLoading) {
+          whileChanging.add(
+            container.read(names.provider).memberStateFor(account),
+          );
+        }
+      });
+
+      names.current = memberSwitchB;
+      container.invalidate(memberSessionProvider);
+      await _settle();
+
+      expect(whileChanging, isNotEmpty);
+      for (final shownThen in whileChanging) {
+        expect(shownThen, isA<AsyncLoading<List<String>>>());
+      }
+      expect(
+        settledAccountKey(container.read(localAccountKeyProvider)),
+        'member:member-b',
+      );
+      expect(shown(), isA<AsyncLoading<List<String>>>());
+    });
+
+    test('stays the guest\'s own through a refresh that fails', () async {
+      names.current = null;
+      container.invalidate(memberSessionProvider);
+      await _settle();
+      await container.read(names.provider.future);
+      expect(shown(), const AsyncData(['guest']));
+
+      names.failing = true;
+      container.invalidate(names.provider);
+      await expectLater(
+        container.read(names.provider.future),
+        throwsA(memberSwitchOffline),
+      );
+
+      expect(container.read(names.provider).hasError, isTrue);
+      expect(shown(), const AsyncData(['guest']));
+    });
   });
 
   test('unread badges count only the member\'s own read state', () async {
     MemberSession? current = memberSwitchA;
-    final posts = FutureProvider<List<LifePost>>((ref) async {
-      final session = await ref.watch(currentMemberProvider.future);
-      return session?.member.id == memberSwitchA.member.id
-          ? [_unreadPost]
-          : Completer<List<LifePost>>().future;
-    });
+    final posts = FutureProvider<MemberScoped<List<LifePost>>>(
+      (ref) => loadForCurrentMember(
+        ref,
+        (session) => session?.member.id == memberSwitchA.member.id
+            ? Future.value([_unreadPost])
+            : Completer<List<LifePost>>().future,
+      ),
+    );
     final container = ProviderContainer(
       overrides: [memberSessionOverrideWith(() => current)],
     );
     addTearDown(container.dispose);
     container.listen(posts, (_, _) {});
+    container.listen(localAccountKeyProvider, (_, _) {});
     await container.read(posts.future);
     int weekUnread() => LifeDashboardPostBuckets.fromFeeds(
-      weekPostsAsync: container.read(posts),
+      weekPostsAsync: container
+          .read(posts)
+          .memberStateFor(container.read(localAccountKeyProvider)),
       monthPostsAsync: const AsyncData([]),
       heroPostAsync: const AsyncData(null),
       showUnreadBadges: true,
@@ -113,6 +179,40 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(container.read(posts).isReloading, isTrue);
     expect(weekUnread(), 0);
+  });
+
+  testWidgets('a pull to refresh that fails keeps the member\'s groups on '
+      'screen', (tester) async {
+    final groups = _OfflineAfterFirstGroups();
+    await tester.pumpWidget(
+      lifeTestApp(
+        overrides: [
+          memberSessionOverride(lifeTestMember),
+          appSettingsProvider.overrideWith((ref) async => AppSettings.defaults),
+          lifeRepositoryProvider.overrideWithValue(FakeLifeRepository()),
+          groupRepositoryProvider.overrideWithValue(groups),
+          externalUserIdProvider.overrideWith((ref) async => 'ext-test'),
+        ],
+        home: const LifeGroupsPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Friday Fellowship'), findsOneWidget);
+
+    await tester.fling(
+      find.byType(CustomScrollView),
+      const Offset(0, 400),
+      1000,
+    );
+    await tester.pumpAndSettle();
+
+    expect(groups.loads, 2);
+    expect(find.text('Friday Fellowship'), findsOneWidget);
+    expect(find.text('My groups (1)'), findsOneWidget);
+    expect(
+      find.text('This section could not be loaded. Please try again.'),
+      findsNothing,
+    );
   });
 
   for (final screen in _screens) {
@@ -296,3 +396,46 @@ final _unreadPost = LifePost(
   iconName: 'church',
   startsAt: DateTime.now(),
 );
+
+Future<void> _settle() async {
+  for (var turn = 0; turn < 5; turn += 1) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
+/// Names for whoever uses the App: member A's at once, member B's never
+/// (still loading) and the guest's at once; every load fails once [failing]
+/// is set.
+class _Names {
+  MemberSession? current = memberSwitchA;
+  var failing = false;
+
+  late final provider = FutureProvider<MemberScoped<List<String>>>(
+    (ref) => loadForCurrentMember(ref, (session) async {
+      if (failing) {
+        throw memberSwitchOffline;
+      }
+      if (session == null) {
+        return const ['guest'];
+      }
+      if (session.member.id == memberSwitchA.member.id) {
+        return const ['A'];
+      }
+      return Completer<List<String>>().future;
+    }),
+  );
+}
+
+/// The member's groups once; then the network is gone.
+class _OfflineAfterFirstGroups extends FakeGroupRepository {
+  var loads = 0;
+
+  @override
+  Future<List<MinistryGroup>> getGroups(MemberSession? session) async {
+    loads += 1;
+    if (loads > 1) {
+      throw memberSwitchOffline;
+    }
+    return [_group(GroupMembershipStatus.active)];
+  }
+}

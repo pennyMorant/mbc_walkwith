@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/identity/member_scoped_value.dart';
 import '../../domain/life_post.dart';
 import '../../domain/life_post_classification.dart';
 import 'life_dashboard_tab_bar.dart';
@@ -9,6 +8,10 @@ import 'life_post_read_state.dart';
 
 /// Life feed posts split into the dashboard tab lists and hub categories, with
 /// the Sunday hero post left out, plus the unread badge counts for each.
+///
+/// The feeds are the member's posts as `memberStateFor` shows them: a value
+/// only while it is this member's, so read state never counts a previous
+/// member's posts.
 class LifeDashboardPostBuckets {
   const LifeDashboardPostBuckets({
     required this.weekCardPostsAsync,
@@ -24,9 +27,7 @@ class LifeDashboardPostBuckets {
     required bool showUnreadBadges,
   }) {
     final heroPost = heroPostAsync.value;
-    // Read state is the member's: no badge counts from a previous member's
-    // posts kept while the feed reloads.
-    final weekPosts = weekPostsAsync.memberValue ?? const <LifePost>[];
+    final weekPosts = weekPostsAsync.value ?? const <LifePost>[];
     final weekCardPostsAsync = weekPostsAsync.whenData(
       (posts) => _withoutHero(posts, heroPost),
     );

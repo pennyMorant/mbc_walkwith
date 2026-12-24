@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
-import '../../../core/identity/current_member.dart';
+import '../../../core/identity/member_scoped_value.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../domain/care_request.dart';
 import 'dto/care_request_dto.dart';
@@ -15,12 +15,16 @@ final careRepositoryProvider = Provider<CareRepository>((ref) {
   return ApiCareRepository(apiClient: ref.watch(apiClientProvider));
 });
 
-final careRequestsProvider = FutureProvider<List<CareRequest>>((ref) async {
-  final session = await ref.watch(currentMemberProvider.future);
-  if (session == null) {
-    return const [];
-  }
-  return ref.watch(careRepositoryProvider).fetchMine(session);
+/// The member's own care requests; none for a guest.
+final careRequestsProvider = FutureProvider<MemberScoped<List<CareRequest>>>((
+  ref,
+) {
+  final repository = ref.watch(careRepositoryProvider);
+  return loadForCurrentMember(
+    ref,
+    (session) async =>
+        session == null ? const [] : repository.fetchMine(session),
+  );
 });
 
 abstract class CareRepository {

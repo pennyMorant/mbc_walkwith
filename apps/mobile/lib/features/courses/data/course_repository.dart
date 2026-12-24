@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/identity/current_member.dart';
+import '../../../core/identity/member_scoped_value.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../domain/course_learning.dart';
 import 'dto/course_learning_dto.dart';
@@ -15,9 +16,12 @@ final courseRepositoryProvider = Provider<CourseRepository>((ref) {
   return ApiCourseRepository(apiClient: ref.watch(apiClientProvider));
 });
 
-final coursesProvider = FutureProvider<List<CourseLearning>>((ref) async {
-  final session = await ref.watch(currentMemberProvider.future);
-  return ref.watch(courseRepositoryProvider).getCourses(session);
+/// The course catalog with the member's own enrollment in each course.
+final coursesProvider = FutureProvider<MemberScoped<List<CourseLearning>>>((
+  ref,
+) {
+  final repository = ref.watch(courseRepositoryProvider);
+  return loadForCurrentMember(ref, repository.getCourses);
 });
 
 final courseByIdProvider = FutureProvider.autoDispose
@@ -27,12 +31,16 @@ final courseByIdProvider = FutureProvider.autoDispose
       return repository.getCourse(courseId, session);
     });
 
-final myCoursesProvider = FutureProvider<List<CourseLearning>>((ref) async {
-  final session = await ref.watch(currentMemberProvider.future);
-  if (session == null) {
-    return const [];
-  }
-  return ref.watch(courseRepositoryProvider).getMyCourses(session);
+/// The courses the member takes; none for a guest.
+final myCoursesProvider = FutureProvider<MemberScoped<List<CourseLearning>>>((
+  ref,
+) {
+  final repository = ref.watch(courseRepositoryProvider);
+  return loadForCurrentMember(
+    ref,
+    (session) async =>
+        session == null ? const [] : repository.getMyCourses(session),
+  );
 });
 
 abstract class CourseRepository {

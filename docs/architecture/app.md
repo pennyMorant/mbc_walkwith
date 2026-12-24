@@ -59,7 +59,7 @@ Feature actions（`features/<feature>/application/*_actions.dart`）：
 
 - 会改变服务端或本地状态的用户动作（报名、奉献结账、小组申请、课程报名、服事回复、代祷/关怀提交、阅读计划打卡、经文标注与教会笔记、讲道讨论回复）由 feature action 执行：调用 repository，然后用 action 自己的 `Ref` 刷新受影响的 provider。
 - 页面只保留自己的 pending、校验和提示状态，不在 `await` 之后用 `WidgetRef` 调用 `invalidate`。页面在请求完成前关闭时，`WidgetRef` 已失效，缓存会停留在旧状态。
-- 下拉刷新统一用 `AppRefreshIndicator`（`shared/widgets/`），不直接用 `RefreshIndicator`（`check:sdk-boundaries` 检查）。`RefreshIndicator` 不处理 `onRefresh` 返回 future 的错误，刷新失败（例如离线）会变成未捕获错误并按致命错误上报；`AppRefreshIndicator` 停下指示器，失败由被刷新的 provider 状态在页面上显示；失败仍经 `reportUnlessExpected` 上报：后端回答和网络失败不报，`ProviderFailureReporter` 已报过的 provider 失败是同一个错误对象，不重复报，只有刷新动作本身坏了才多一条报告。
+- 下拉刷新统一用 `AppRefreshIndicator`（`shared/widgets/`），不直接用 `RefreshIndicator`（`check:sdk-boundaries` 检查）。`RefreshIndicator` 不处理 `onRefresh` 返回 future 的错误，刷新失败（例如离线）会变成未捕获错误并按致命错误上报；`AppRefreshIndicator` 停下指示器，失败由被刷新的 provider 状态在页面上显示（页面已有内容时保留内容，不换成错误，见下面的显示规则）；失败仍经 `reportUnlessExpected` 上报：后端回答和网络失败不报，`ProviderFailureReporter` 已报过的 provider 失败是同一个错误对象，不重复报，只有刷新动作本身坏了才多一条报告。
 - 页面在 `await`（请求、弹窗、下拉刷新）之后还要用 `ref` 或 `setState` 时，先检查 `mounted`；需要的 provider 对象在 `await` 之前取好。等待期间页面可能已经关闭，这时再用 `WidgetRef` 会抛错。
 - 同一个动作有多个入口（列表卡片和详情页）时，共用同一个 action，保证刷新范围一致。
 - 会员会话只由 `memberSessionProvider`（`MemberSessionNotifier`）改变；见 `docs/sdk/auth.md`。
@@ -83,8 +83,9 @@ Feature actions（`features/<feature>/application/*_actions.dart`）：
 
 Provider 生命周期（family）：
 
-- 默认 `autoDispose`：按 id 或请求参数取数据的 family（小组、课程、服事、生活文章详情，按周或按月的生活列表，读经计划详情和天数，阅读进度，章节标注，讲道行的离线下载状态）在最后一个监听者离开后释放，内存里不为每个打开过的 id 各留一份。会员数据的 family 依赖 `currentMemberProvider`、`currentIdentityProvider` 或 `localAccountKeyProvider`，账户切换时随之重建或释放。读取这类 provider 用 `memberValue`（`core/identity/member_scoped_value.dart`），不用 `.value`：Riverpod 在依赖变化后重建期间和重建失败后保留上一个值，那可能是上一个账户的数据；同一账户的刷新仍显示自己的旧值。经 `whenData` 映射过的值在重建时不带旧值，不受影响。
+- 默认 `autoDispose`：按 id 或请求参数取数据的 family（小组、课程、服事、生活文章详情，按周或按月的生活列表，读经计划详情和天数，阅读进度，章节标注，讲道行的离线下载状态）在最后一个监听者离开后释放，内存里不为每个打开过的 id 各留一份。会员数据的 family 依赖 `currentMemberProvider`、`currentIdentityProvider` 或 `localAccountKeyProvider`，账户切换时随之重建或释放。
 - 页面按同一条规则显示 provider 的状态：有内容就显示内容（重新加载、刷新、自动重试和刷新失败之后都保留），没有内容时只有最终失败才显示错误，其余显示加载中；第一次加载自动重试期间仍是加载中，不是错误卡片。公共内容（讲道列表和详情、讨论指引、推荐讲道）读 `shown`（`core/providers/shown_content.dart`），不手写 `switch` 或 `.value`。
+- 属于当前使用者的数据（会员或访客自己的小组、课程、服事、代祷、关怀、生活文章、阅读进度、讲道播放位置）带上加载时的账户：provider 返回 `MemberScoped<T>`（`core/identity/member_scoped_value.dart`，用 `loadForCurrentMember` 加载），页面用 `memberStateFor(localAccountKeyProvider 的状态)` 取显示状态，单个值用 `memberValueFor`。Riverpod 在重新加载和失败之后保留上一个值，但分不清是同一账户的刷新还是换了账户；只有标记等于已确定的当前账户的值才算内容。所以同一账户（含访客）刷新失败仍显示自己的旧值，换人登录后上一个账户的值不显示，账户加载中或会话恢复失败时谁的值都不显示。不对带标记的值用 `whenData` 或 `.value`，先取显示状态再映射。
 - 加载失败的 provider 由 `ProviderFailureReporter`（`core/diagnostics/provider_failure_reporting.dart`，同样在 `main.dart` 的 `ProviderScope` 安装）上报：后端应答、网络失败、需要登录属于预期，不上报；同一个错误对象只报一次，所以会话恢复失败不会被每个依赖它的页面再报一遍。
 - 失败的 provider 按 `appProviderRetry`（`core/providers/provider_retry.dart`，在 `main.dart` 的 `ProviderScope` 设置）重试：只有可能第二次就成功的请求（无响应、超时、429、5xx、后端标记可重试）快速重试两次，其余失败立即显示，由页面的重试按钮处理。Riverpod 默认对任何 `Exception` 重试 10 次约 40 秒，重试期间状态是加载中，页面会一直转圈。会话恢复（`memberSessionProvider`）完全不自动重试：App 回到前台和各重试按钮会重新恢复。
 - `autoDispose` 的异步 provider 在第一个 `await` 之前取完所有 `ref.watch`。没有监听者的一次性 `ref.read(xProvider(id).future)`，或下拉刷新途中页面关闭，都可能让 provider 在加载中被释放；这时 `await` 之后再用 `ref` 会抛 `UnmountedRefException`，依赖先取好则照常返回结果。

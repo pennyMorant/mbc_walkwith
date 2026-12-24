@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/identity/member_scoped_value.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/settings/app_settings.dart';
 import 'package:mbc_walkwith/core/settings/app_settings_repository.dart';
@@ -31,11 +32,13 @@ void main() {
     (tester) async {
       final lifeRepository = _RefreshAwareLifeRepository();
       final publicPrayerRequests = Completer<List<PrayerRequest>>();
-      final memberPrayerRequests = Completer<List<PrayerRequest>>();
-      final ministryGroups = Completer<List<MinistryGroup>>();
-      final courses = Completer<List<CourseLearning>>();
-      final servingAssignments = Completer<List<ServingAssignment>>();
-      final careRequests = Completer<List<CareRequest>>();
+      final memberPrayerRequests =
+          Completer<MemberScoped<List<PrayerRequest>>>();
+      final ministryGroups = Completer<MemberScoped<List<MinistryGroup>>>();
+      final courses = Completer<MemberScoped<List<CourseLearning>>>();
+      final servingAssignments =
+          Completer<MemberScoped<List<ServingAssignment>>>();
+      final careRequests = Completer<MemberScoped<List<CareRequest>>>();
       var supportProviderReads = 0;
 
       addTearDown(() {
@@ -43,12 +46,20 @@ void main() {
           publicPrayerRequests.complete([]);
         }
         if (!memberPrayerRequests.isCompleted) {
-          memberPrayerRequests.complete([]);
+          memberPrayerRequests.complete(const MemberScoped('guest', []));
         }
-        if (!ministryGroups.isCompleted) ministryGroups.complete([]);
-        if (!courses.isCompleted) courses.complete([]);
-        if (!servingAssignments.isCompleted) servingAssignments.complete([]);
-        if (!careRequests.isCompleted) careRequests.complete([]);
+        if (!ministryGroups.isCompleted) {
+          ministryGroups.complete(const MemberScoped('guest', []));
+        }
+        if (!courses.isCompleted) {
+          courses.complete(const MemberScoped('guest', []));
+        }
+        if (!servingAssignments.isCompleted) {
+          servingAssignments.complete(const MemberScoped('guest', []));
+        }
+        if (!careRequests.isCompleted) {
+          careRequests.complete(const MemberScoped('guest', []));
+        }
       });
 
       await tester.pumpWidget(

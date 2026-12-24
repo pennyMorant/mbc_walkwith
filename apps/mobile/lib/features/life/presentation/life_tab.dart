@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/identity/current_member.dart';
+import '../../../core/identity/local_account_key.dart';
+import '../../../core/identity/member_scoped_value.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/app_settings_repository.dart';
 import '../../../l10n/app_localizations.dart';
@@ -56,8 +58,15 @@ class _LifeTabState extends ConsumerState<LifeTab> {
     final l10n = AppLocalizations.of(context)!;
     final weekRequest = _weekRequest;
     final monthRequest = _monthRequest;
-    final weekPostsAsync = ref.watch(lifePostListProvider(weekRequest));
-    final monthPostsAsync = ref.watch(lifePostListProvider(monthRequest));
+    // The member's own posts (read and registration state): nothing of a
+    // previous member's while they load again for another one.
+    final account = ref.watch(localAccountKeyProvider);
+    final weekPostsAsync = ref
+        .watch(lifePostListProvider(weekRequest))
+        .memberStateFor(account);
+    final monthPostsAsync = ref
+        .watch(lifePostListProvider(monthRequest))
+        .memberStateFor(account);
     final heroPostAsync = ref.watch(latestLifeBulletinProvider(weekRequest));
     // Only chooses guest or member content; nothing here sends it. A
     // restoring session is neither guest nor member.
@@ -121,10 +130,10 @@ class _LifeTabState extends ConsumerState<LifeTab> {
           participation: memberSession != null
               ? ref.watch(memberParticipationProvider(memberSession.member.id))
               : null,
-          groupsAsync: _watchIfLoaded(ministryGroupsProvider),
-          coursesAsync: _watchIfLoaded(coursesProvider),
+          groupsAsync: _watchIfLoaded(ministryGroupsProvider, account),
+          coursesAsync: _watchIfLoaded(coursesProvider, account),
           careRequestsAsync: memberSession != null
-              ? _watchIfLoaded(careRequestsProvider)
+              ? _watchIfLoaded(careRequestsProvider, account)
               : const AsyncData([]),
           memberSessionResolved: member.hasValue,
         ),
@@ -132,8 +141,13 @@ class _LifeTabState extends ConsumerState<LifeTab> {
     );
   }
 
-  AsyncValue<List<T>> _watchIfLoaded<T>(FutureProvider<List<T>> provider) {
-    return ref.exists(provider) ? ref.watch(provider) : AsyncData(<T>[]);
+  AsyncValue<List<T>> _watchIfLoaded<T>(
+    FutureProvider<MemberScoped<List<T>>> provider,
+    AsyncValue<String> account,
+  ) {
+    return ref.exists(provider)
+        ? ref.watch(provider).memberStateFor(account)
+        : AsyncData(<T>[]);
   }
 
   void _changeMonth(DatePeriod period) {

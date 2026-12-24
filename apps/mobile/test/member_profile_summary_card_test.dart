@@ -79,10 +79,14 @@ Widget _app({
         const MemberSession(accessToken: 'member-token', member: _member),
       ),
       myMinistryGroupsProvider.overrideWith(
-        (ref) async => const [_fellowshipGroup],
+        (ref) => loadedForCurrentMember(ref, const [_fellowshipGroup]),
       ),
-      myCoursesProvider.overrideWith((ref) async => const []),
-      servingAssignmentsProvider.overrideWith((ref) async => const []),
+      myCoursesProvider.overrideWith(
+        (ref) => loadedForCurrentMember(ref, const []),
+      ),
+      servingAssignmentsProvider.overrideWith(
+        (ref) => loadedForCurrentMember(ref, const []),
+      ),
     ],
     child: _localizedApp(child: child, width: width, textScaler: textScaler),
   );

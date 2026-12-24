@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
-import '../../../core/identity/current_member.dart';
+import '../../../core/identity/member_scoped_value.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../domain/prayer_request.dart';
 import 'dto/prayer_request_dto.dart';
@@ -19,15 +19,17 @@ final publicPrayerRequestsProvider = FutureProvider<List<PrayerRequest>>((ref) {
   return ref.watch(prayerRepositoryProvider).fetchPublicRequests();
 });
 
-final memberPrayerRequestsProvider = FutureProvider<List<PrayerRequest>>((
-  ref,
-) async {
-  final session = await ref.watch(currentMemberProvider.future);
-  if (session == null) {
-    return const [];
-  }
-  return ref.watch(prayerRepositoryProvider).fetchMemberRequests(session);
-});
+/// The member's own prayer requests; none for a guest.
+final memberPrayerRequestsProvider =
+    FutureProvider<MemberScoped<List<PrayerRequest>>>((ref) {
+      final repository = ref.watch(prayerRepositoryProvider);
+      return loadForCurrentMember(
+        ref,
+        (session) async => session == null
+            ? const []
+            : repository.fetchMemberRequests(session),
+      );
+    });
 
 abstract class PrayerRepository {
   Future<List<PrayerRequest>> fetchPublicRequests();

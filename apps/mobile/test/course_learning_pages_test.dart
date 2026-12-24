@@ -77,7 +77,7 @@ void main() {
         overrides: [
           memberSessionOverride(_memberSession),
           myCoursesProvider.overrideWith(
-            (ref) async => const [_enrolledCourse],
+            (ref) => loadedForCurrentMember(ref, const [_enrolledCourse]),
           ),
         ],
         child: const MyCoursesPage(),

@@ -52,7 +52,7 @@ void main() {
             ),
           ),
           myMinistryGroupsProvider.overrideWith(
-            (ref) async => const [
+            (ref) => loadedForCurrentMember(ref, const [
               MinistryGroup(
                 id: 'group-1',
                 name: 'Friday Fellowship',
@@ -68,10 +68,10 @@ void main() {
                 myApplicationStatus: null,
                 myMembershipStatus: GroupMembershipStatus.active,
               ),
-            ],
+            ]),
           ),
           myCoursesProvider.overrideWith(
-            (ref) async => const [
+            (ref) => loadedForCurrentMember(ref, const [
               CourseLearning(
                 id: 'course-1',
                 title: 'Foundations',
@@ -104,10 +104,10 @@ void main() {
                 myCompletedLessonCount: 0,
                 lessons: [],
               ),
-            ],
+            ]),
           ),
           servingAssignmentsProvider.overrideWith(
-            (ref) async => [
+            (ref) => loadedForCurrentMember(ref, [
               ServingAssignment(
                 id: 'serving-1',
                 teamName: 'Hospitality',
@@ -120,7 +120,7 @@ void main() {
                 note: '',
                 responseNote: '',
               ),
-            ],
+            ]),
           ),
         ],
         child: MaterialApp(

@@ -306,11 +306,21 @@ void registerLifeWidgetChecks() {
             ),
           ),
           publicPrayerRequestsProvider.overrideWith((ref) async => const []),
-          memberPrayerRequestsProvider.overrideWith((ref) async => const []),
-          ministryGroupsProvider.overrideWith((ref) async => const []),
-          coursesProvider.overrideWith((ref) async => const []),
-          servingAssignmentsProvider.overrideWith((ref) async => const []),
-          careRequestsProvider.overrideWith((ref) async => const []),
+          memberPrayerRequestsProvider.overrideWith(
+            (ref) => loadedForCurrentMember(ref, const []),
+          ),
+          ministryGroupsProvider.overrideWith(
+            (ref) => loadedForCurrentMember(ref, const []),
+          ),
+          coursesProvider.overrideWith(
+            (ref) => loadedForCurrentMember(ref, const []),
+          ),
+          servingAssignmentsProvider.overrideWith(
+            (ref) => loadedForCurrentMember(ref, const []),
+          ),
+          careRequestsProvider.overrideWith(
+            (ref) => loadedForCurrentMember(ref, const []),
+          ),
         ],
         child: MaterialApp(
           locale: const Locale('zh'),

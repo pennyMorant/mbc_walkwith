@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:mbc_walkwith/core/identity/member_scoped_value.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 
 /// Pins the member session to [session] without restoring from storage or
@@ -42,3 +43,9 @@ class ControlledMemberSessionNotifier extends MemberSessionNotifier {
 
   void adopt(MemberSession? session) => state = AsyncData(session);
 }
+
+/// An override answer for a member-scoped provider: [value] loaded for
+/// whoever uses the App, tagged with their account as the real provider
+/// tags it (`loadForCurrentMember`).
+Future<MemberScoped<T>> loadedForCurrentMember<T>(Ref ref, T value) =>
+    loadForCurrentMember(ref, (_) async => value);

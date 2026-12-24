@@ -108,8 +108,9 @@ extension AppContentLocaleRef on Ref {
   /// For a provider of content the backend localizes (sermons, Life posts,
   /// discussion guides): loads it again in the new content locale as a
   /// refresh. Screens keep showing the current content, and their own state
-  /// (a typed note, an action under way), until the new language arrives;
-  /// `memberValue` keeps the member's value.
+  /// (a typed note, an action under way), until the new language arrives,
+  /// and keep it when that fails (`shown`, and `memberStateFor` for the
+  /// member's own posts).
   void refreshOnContentLocaleChange() {
     listen<String>(appContentLocaleProvider, (_, _) => invalidateSelf());
   }
