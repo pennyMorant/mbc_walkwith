@@ -15,10 +15,11 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
 }
 
-/* Portraits keep one size: a short team fills the row from the start
-   instead of leaving an empty slot, and one person is not a banner. */
+/* Portraits sit four to a row on the same column edges as the sections
+   around them; a short team fills from the start and keeps the portrait
+   size, so one person is not a banner. */
 .landing-cards--people {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 352px));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
 }
 
 .landing-card {
