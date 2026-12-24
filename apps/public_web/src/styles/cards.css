@@ -3,6 +3,9 @@
  * steps): radius 12, a hairline, no shadow, a quiet hover where they link.
  */
 
+/* Events and people share these columns with the gallery, so their edges
+   line up down the page; auto-fill keeps a short row at card size instead
+   of stretching one person into a banner. */
 .landing-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
@@ -13,13 +16,6 @@
 .landing-cards--three,
 .entrance-section .landing-cards {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-}
-
-/* Portraits sit four to a row on the same column edges as the sections
-   around them; a short team fills from the start and keeps the portrait
-   size, so one person is not a banner. */
-.landing-cards--people {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
 }
 
 .landing-card {
