@@ -49,14 +49,11 @@ class CachedLifeRepository extends LifeRepository {
             await localDataSource.replaceLifePosts(
               postDtos,
               request: request,
-              // A guest's answer never lists members-only posts, so it says
-              // nothing about them.
+              // A guest's answer says nothing about members-only posts.
               covers: (post) => isCachedLifePostVisible(post, session),
             );
           } else {
-            for (final post in postDtos) {
-              await localDataSource.upsertLifePost(post);
-            }
+            await Future.wait(postDtos.map(localDataSource.upsertLifePost));
           }
         });
       }
