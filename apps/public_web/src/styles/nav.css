@@ -1,0 +1,314 @@
+/*
+ * The fixed top bar: transparent at the top of the first screen, forest
+ * while the first screen scrolls under it, cream with a hairline past it.
+ * The two backgrounds are layers that fade; only their opacity moves.
+ */
+
+.landing-nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  height: var(--landing-nav-height);
+  isolation: isolate;
+  color: var(--mbc-forest-text);
+  --landing-nav-link: var(--mbc-forest-text-2);
+}
+
+.landing-nav::before,
+.landing-nav::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--mbc-duration-base) var(--mbc-ease-standard);
+}
+
+.landing-nav::before {
+  background: var(--mbc-forest-background);
+  box-shadow: inset 0 -1px 0 var(--mbc-forest-line);
+}
+
+.landing-nav::after {
+  background: color-mix(in srgb, var(--mbc-cream-background) 94%, transparent);
+  box-shadow: inset 0 -1px 0 var(--mbc-cream-line);
+  backdrop-filter: saturate(1.4) blur(12px);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+}
+
+.landing-nav--hero::before,
+.landing-nav--page::after,
+.landing-nav.is-menu-open::after {
+  opacity: 1;
+}
+
+.landing-nav--page,
+.landing-nav.is-menu-open {
+  color: var(--mbc-cream-text);
+  --landing-nav-link: var(--mbc-cream-text-2);
+  --landing-focus: var(--mbc-cream-accent);
+}
+
+.landing-nav__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--mbc-space-lg);
+  height: 100%;
+}
+
+.landing-nav__brand {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--mbc-space-md);
+  min-width: 0;
+  min-height: 44px;
+  border-radius: var(--mbc-radius-md);
+}
+
+/* The mark is light on clear; a forest chip keeps it legible on cream too. */
+.landing-nav__brand img {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-forest-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--mbc-forest-line);
+  object-fit: contain;
+}
+
+.landing-nav__name {
+  max-width: 18em;
+  font-size: var(--mbc-public-size-caption);
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.landing-nav__links {
+  display: flex;
+  align-items: center;
+  gap: var(--mbc-space-xs);
+  margin-inline-start: auto;
+}
+
+.landing-nav__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: var(--mbc-space-md);
+  border-radius: var(--mbc-radius-md);
+  color: var(--landing-nav-link);
+  font-size: var(--mbc-public-size-caption);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.landing-nav__link::after {
+  content: "";
+  position: absolute;
+  right: var(--mbc-space-md);
+  bottom: 10px;
+  left: var(--mbc-space-md);
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--mbc-duration-fast) var(--mbc-ease-standard);
+}
+
+.landing-nav__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--mbc-space-sm);
+}
+
+.landing-nav__links + .landing-nav__actions {
+  margin-inline-start: var(--mbc-space-sm);
+}
+
+.landing-nav__menu-button {
+  display: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mbc-radius-md);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .landing-nav__link:hover {
+    color: inherit;
+  }
+
+  .landing-nav__link:hover::after {
+    transform: scaleX(1);
+  }
+
+  .landing-nav__menu-button:hover {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+}
+
+/* The language menu: an icon button in the bar, a cream list below it. */
+.landing-language-control {
+  position: relative;
+  display: flex;
+}
+
+.v-btn.landing-language-button {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--mbc-radius-md);
+  color: inherit;
+}
+
+.v-list.landing-language-menu {
+  min-width: 200px;
+  padding: var(--mbc-space-sm);
+  border: 1px solid var(--mbc-cream-line);
+  border-radius: var(--mbc-radius-lg);
+  background: var(--mbc-cream-surface);
+  color: var(--mbc-cream-text);
+  box-shadow: var(--mbc-shadow-overlay);
+}
+
+.landing-language-menu .v-list-item {
+  min-height: 44px;
+  border-radius: var(--mbc-radius-md);
+}
+
+.landing-language-menu .v-list-item-title {
+  font-size: var(--mbc-public-size-caption);
+  font-weight: 500;
+}
+
+.landing-language-menu .v-list-item--active {
+  color: var(--mbc-cream-accent);
+}
+
+.landing-language-error {
+  position: absolute;
+  top: calc(100% + var(--mbc-space-sm));
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--mbc-space-sm);
+  width: max-content;
+  max-width: min(360px, 100vw - 2 * var(--landing-gutter));
+  min-height: 44px;
+  padding: var(--mbc-space-sm) var(--mbc-space-lg);
+  border: 1px solid var(--mbc-cream-line);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-cream-surface);
+  color: var(--mbc-cream-text);
+  font: inherit;
+  font-size: var(--mbc-public-size-caption);
+  text-align: start;
+  box-shadow: var(--mbc-shadow-overlay);
+  cursor: pointer;
+}
+
+.landing-language-error strong {
+  flex: none;
+  color: var(--mbc-cream-accent);
+}
+
+/* The phone menu: a cream panel under the bar. */
+.landing-nav__menu {
+  position: absolute;
+  top: calc(100% + var(--mbc-space-sm));
+  right: var(--landing-gutter);
+  left: var(--landing-gutter);
+  display: grid;
+  padding: var(--mbc-space-sm);
+  border: 1px solid var(--mbc-cream-line);
+  border-radius: var(--mbc-radius-lg);
+  background: var(--mbc-cream-surface);
+  color: var(--mbc-cream-text);
+  box-shadow: var(--mbc-shadow-overlay);
+  overscroll-behavior: contain;
+  --landing-focus: var(--mbc-cream-accent);
+}
+
+.landing-nav__menu-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding-inline: var(--mbc-space-lg);
+  border-radius: var(--mbc-radius-md);
+  font-size: var(--mbc-public-size-body);
+  font-weight: 500;
+}
+
+.landing-nav__menu-link .v-icon {
+  color: var(--mbc-cream-text-3);
+}
+
+.landing-nav__menu-link:active {
+  background: var(--mbc-cream-surface-warm);
+}
+
+.landing-menu-enter-active {
+  transition:
+    opacity var(--mbc-duration-base) var(--mbc-ease-standard),
+    transform var(--mbc-duration-base) var(--mbc-ease-standard);
+}
+
+.landing-menu-leave-active {
+  transition:
+    opacity var(--mbc-duration-fast) var(--mbc-ease-standard),
+    transform var(--mbc-duration-fast) var(--mbc-ease-standard);
+}
+
+.landing-menu-enter-from,
+.landing-menu-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+@media (max-width: 1023px) {
+  .landing-nav__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 767px) {
+  .landing-nav__links {
+    display: none;
+  }
+
+  .landing-nav__actions,
+  .landing-nav__links + .landing-nav__actions {
+    margin-inline-start: auto;
+    gap: var(--mbc-space-xs);
+  }
+
+  .landing-nav__menu-button {
+    display: grid;
+  }
+
+  .landing-nav .landing-nav__primary {
+    margin-inline-end: var(--mbc-space-xs);
+  }
+}
+
+@media (min-width: 768px) {
+  .landing-nav__menu {
+    display: none;
+  }
+}

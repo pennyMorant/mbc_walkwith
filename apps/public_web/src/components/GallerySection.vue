@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import type { PublicLandingGallerySection } from "@mbc/api-contracts";
-import { motion } from "motion-v";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
 import LandingMediaImage from "@/components/LandingMediaImage.vue";
 import LandingSectionHeading from "@/components/LandingSectionHeading.vue";
 import { stepGalleryIndex } from "@/core/gallery_navigation";
 import { usePublicLocale } from "@/core/locale";
+import { vReveal } from "@/core/scroll_reveal";
 
 const props = defineProps<{ gallery: PublicLandingGallerySection }>();
-const editorialEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const selectedIndex = ref(-1);
 let touchStartX = 0;
 let touchStartY = 0;
@@ -82,46 +81,49 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleKeydown));
 </script>
 
 <template>
-  <section id="gallery" class="section gallery-section">
-    <LandingSectionHeading
-      :eyebrow="gallery.eyebrow"
-      :title="gallery.title"
-      :body="gallery.body"
-      variant="gallery"
-    />
-    <div class="gallery-grid">
-      <motion.button
-        v-for="(item, index) in gallery.items"
-        :key="item.id"
-        class="gallery-item"
-        :class="{ 'gallery-item--wide': index % 5 === 0 }"
-        type="button"
-        :aria-label="photoLabel(index)"
-        :initial="{ opacity: 0, y: 18, scale: 0.985 }"
-        :whileInView="{ opacity: 1, y: 0, scale: 1 }"
-        :inViewOptions="{ once: true, margin: '-60px' }"
-        :transition="{
-          duration: 0.54,
-          delay: Math.min(index, 4) * 0.045,
-          ease: editorialEase
-        }"
-        @click="openPhoto(index)"
-      >
-        <LandingMediaImage
-          :src="item.imageUrl"
-          :alt="item.altText || item.title || photoLabel(index)"
-        />
-        <span v-if="item.title || item.body" class="gallery-item-caption">
-          <strong v-if="item.title">{{ item.title }}</strong>
-          <span v-if="item.body">{{ item.body }}</span>
-        </span>
-      </motion.button>
+  <section id="gallery" class="landing-section gallery-section">
+    <div class="landing-column">
+      <LandingSectionHeading
+        v-reveal
+        :eyebrow="gallery.eyebrow"
+        :title="gallery.title"
+        :body="gallery.body"
+      />
+
+      <ul class="gallery-grid">
+        <li v-for="(item, index) in gallery.items" :key="item.id" v-reveal="index % 3">
+          <button
+            class="gallery-item"
+            type="button"
+            :aria-label="photoLabel(index)"
+            @click="openPhoto(index)"
+          >
+            <span class="gallery-item__frame">
+              <LandingMediaImage
+                :src="item.imageUrl"
+                :alt="item.altText || item.title || photoLabel(index)"
+                :width="960"
+                :height="720"
+              />
+            </span>
+            <span v-if="item.title || item.body" class="gallery-item__caption">
+              <strong v-if="item.title">{{ item.title }}</strong>
+              <span v-if="item.body">{{ item.body }}</span>
+            </span>
+          </button>
+        </li>
+      </ul>
     </div>
 
-    <v-dialog v-model="dialogOpen" max-width="1120" scroll-strategy="block">
+    <v-dialog
+      v-model="dialogOpen"
+      class="gallery-viewer-overlay"
+      max-width="1120"
+      scroll-strategy="block"
+    >
       <v-card v-if="selectedItem" class="gallery-viewer">
         <v-btn
-          class="gallery-viewer-close"
+          class="gallery-viewer__close"
           icon="mdi-close"
           :aria-label="t('closePhoto')"
           :title="t('closePhoto')"
@@ -130,13 +132,13 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleKeydown));
         />
 
         <div
-          class="gallery-viewer-stage"
+          class="gallery-viewer__stage"
           @touchstart.passive="handleTouchStart"
           @touchend.passive="handleTouchEnd"
         >
           <v-btn
             v-if="gallery.items.length > 1"
-            class="gallery-viewer-nav gallery-viewer-nav--previous"
+            class="gallery-viewer__nav gallery-viewer__nav--previous"
             icon="mdi-chevron-left"
             :aria-label="t('previousPhoto')"
             :title="t('previousPhoto')"
@@ -146,11 +148,13 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleKeydown));
           <LandingMediaImage
             :src="selectedItem.imageUrl"
             :alt="selectedItem.altText || selectedItem.title || photoLabel(selectedIndex)"
+            :width="1600"
+            :height="1200"
             loading="eager"
           />
           <v-btn
             v-if="gallery.items.length > 1"
-            class="gallery-viewer-nav gallery-viewer-nav--next"
+            class="gallery-viewer__nav gallery-viewer__nav--next"
             icon="mdi-chevron-right"
             :aria-label="t('nextPhoto')"
             :title="t('nextPhoto')"
@@ -159,10 +163,10 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleKeydown));
           />
         </div>
 
-        <div class="gallery-viewer-caption">
-          <div class="gallery-viewer-meta">
+        <div class="gallery-viewer__caption">
+          <div class="gallery-viewer__meta">
             <strong v-if="selectedItem.title">{{ selectedItem.title }}</strong>
-            <span v-if="gallery.items.length > 1" class="gallery-viewer-counter">
+            <span v-if="gallery.items.length > 1" class="gallery-viewer__counter">
               {{ photoCounter }}
             </span>
           </div>
@@ -172,21 +176,3 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleKeydown));
     </v-dialog>
   </section>
 </template>
-
-<style scoped>
-.gallery-viewer-meta {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.gallery-viewer-counter {
-  margin-inline-start: auto;
-  font-size: 13px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: rgba(246, 223, 159, 0.88);
-  white-space: nowrap;
-}
-</style>

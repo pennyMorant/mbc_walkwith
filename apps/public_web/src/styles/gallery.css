@@ -1,0 +1,139 @@
+/* The church's photos, and the read-only viewer they open in. */
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--mbc-space-2xl) var(--mbc-space-xl);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gallery-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mbc-space-md);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mbc-radius-lg);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: zoom-in;
+}
+
+.gallery-item__frame {
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--mbc-radius-lg);
+  background: var(--mbc-cream-surface-warm);
+}
+
+.gallery-item__frame .landing-media-image {
+  transition:
+    opacity var(--mbc-duration-base) var(--mbc-ease-standard),
+    transform var(--mbc-duration-base) var(--mbc-ease-standard);
+}
+
+.gallery-item__caption {
+  display: grid;
+  gap: var(--mbc-space-xs);
+}
+
+.gallery-item__caption strong {
+  font-weight: 600;
+}
+
+.gallery-item__caption span {
+  color: var(--mbc-cream-text-2);
+  font-size: var(--mbc-public-size-caption);
+  line-height: var(--mbc-public-leading-caption);
+}
+
+@media (hover: hover) {
+  .gallery-item:hover .gallery-item__frame .landing-media-image {
+    transform: scale(1.02);
+  }
+}
+
+.v-card.gallery-viewer {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--mbc-forest-line);
+  border-radius: var(--mbc-radius-lg);
+  background: var(--mbc-forest-surface);
+  color: var(--mbc-forest-text);
+  --landing-focus: var(--mbc-forest-text);
+}
+
+.gallery-viewer .gallery-viewer__stage {
+  position: relative;
+  display: grid;
+  height: min(72vh, 720px);
+  place-items: center;
+  background: var(--mbc-forest-background);
+}
+
+.gallery-viewer .gallery-viewer__stage .landing-media-image {
+  object-fit: contain;
+}
+
+.v-btn.gallery-viewer__close {
+  position: absolute;
+  top: var(--mbc-space-sm);
+  right: var(--mbc-space-sm);
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  color: var(--mbc-forest-text);
+}
+
+.v-btn.gallery-viewer__nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  color: var(--mbc-forest-text);
+  transform: translateY(-50%);
+}
+
+.gallery-viewer__nav--previous {
+  left: var(--mbc-space-md);
+}
+
+.gallery-viewer__nav--next {
+  right: var(--mbc-space-md);
+}
+
+.gallery-viewer__caption {
+  display: grid;
+  gap: var(--mbc-space-xs);
+  padding: var(--mbc-space-lg) var(--mbc-space-xl);
+}
+
+.gallery-viewer__caption > span {
+  color: var(--mbc-forest-text-2);
+}
+
+.gallery-viewer__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mbc-space-md);
+}
+
+.gallery-viewer__counter {
+  margin-inline-start: auto;
+  color: var(--mbc-forest-text-2);
+  font-size: var(--mbc-public-size-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gallery-viewer-overlay > .v-overlay__scrim {
+  opacity: 0.86;
+}

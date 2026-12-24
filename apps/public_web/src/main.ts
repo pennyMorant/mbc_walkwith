@@ -5,7 +5,7 @@ import { createApp } from "vue";
 
 import App from "./App.vue";
 import { vuetify } from "./plugins/vuetify";
-import "./styles.css";
+import "./styles/index.css";
 
 injectTokenCss(publicTokenCss());
 setThemeColor(publicPalette.forest.background);

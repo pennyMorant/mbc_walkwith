@@ -1,0 +1,188 @@
+/* Page frame, type, the content column, focus and the skip link. */
+
+:root {
+  --landing-nav-height: 64px;
+  --landing-column: 1120px;
+  --landing-gutter: 20px;
+  --landing-section-space: 80px;
+  --landing-measure: 64ch;
+  --landing-leading-body: var(--mbc-public-leading-body);
+  --landing-leading-lead: var(--mbc-public-leading-lead);
+  --landing-focus: var(--mbc-cream-accent);
+  color-scheme: light;
+}
+
+/* Chinese reads better with more air between lines. */
+:root:lang(zh) {
+  --landing-leading-body: 1.75;
+  --landing-leading-lead: 1.75;
+}
+
+@media (min-width: 600px) {
+  :root {
+    --landing-gutter: 24px;
+    --landing-section-space: 96px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --landing-gutter: 32px;
+    --landing-section-space: 120px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  overflow-x: hidden;
+  /* The dark ends of the page (first screen, footer) show when it bounces. */
+  background: var(--mbc-forest-background);
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--landing-nav-height) + var(--mbc-space-lg));
+}
+
+body {
+  margin: 0;
+  overflow-x: hidden;
+  background: var(--mbc-forest-background);
+  color: var(--mbc-cream-text);
+  font-family: var(--mbc-font-sans);
+  font-size: var(--mbc-public-size-body);
+  line-height: var(--landing-leading-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.v-application,
+.v-overlay-container,
+.v-btn,
+.v-list,
+.v-card {
+  font-family: var(--mbc-font-sans);
+}
+
+.v-application {
+  background: var(--mbc-forest-background);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 650;
+  text-wrap: balance;
+}
+
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/* Short lines of one to three rows break evenly, with no word left alone. */
+.hero__intro,
+.section-intro,
+.site-footer__body,
+.visit-item__link {
+  text-wrap: balance;
+}
+
+/* Chinese has no spaces, so balancing would split a word across lines;
+   a short last line is the lesser fault there. */
+:root:lang(zh) :is(.hero__intro, .section-intro, .site-footer__body) {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img {
+  max-width: 100%;
+}
+
+/* One content column, with the side margins of web_design_system.md §3. */
+.landing-column {
+  width: min(var(--landing-column), 100% - 2 * var(--landing-gutter));
+  margin-inline: auto;
+}
+
+.landing-main {
+  display: block;
+  outline: none;
+}
+
+.landing-body {
+  background: var(--mbc-cream-background);
+  color: var(--mbc-cream-text);
+  color-scheme: light;
+  --landing-focus: var(--mbc-cream-accent);
+}
+
+/* On forest the accent is under 3:1, so the ring takes the light text colour. */
+.hero,
+.site-footer,
+.landing-load-state,
+.landing-nav--top,
+.landing-nav--hero {
+  --landing-focus: var(--mbc-forest-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--landing-focus);
+  outline-offset: 2px;
+}
+
+.landing-skip-link {
+  position: fixed;
+  top: var(--mbc-space-md);
+  left: var(--landing-gutter);
+  z-index: 120;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: var(--mbc-space-lg);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-cream-surface);
+  color: var(--mbc-cream-accent);
+  font-size: var(--mbc-public-size-caption);
+  font-weight: 600;
+  transform: translateY(calc(-100% - var(--mbc-space-xl)));
+  transition: transform var(--mbc-duration-fast) var(--mbc-ease-standard);
+}
+
+/* The shadow only while shown, so it never bleeds in from above. */
+.landing-skip-link:focus {
+  outline: 2px solid var(--mbc-cream-accent);
+  box-shadow: var(--mbc-shadow-overlay);
+  transform: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The language choice stays reachable while the first load runs or fails. */
+.landing-load-language {
+  position: fixed;
+  top: var(--mbc-space-md);
+  right: var(--landing-gutter);
+  z-index: 60;
+  color: var(--mbc-forest-text);
+}

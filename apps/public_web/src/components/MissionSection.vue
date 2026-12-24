@@ -1,44 +1,38 @@
 <script setup lang="ts">
 import type { PublicLandingMissionSection } from "@mbc/api-contracts";
-import { motion } from "motion-v";
 
 import LandingSectionHeading from "@/components/LandingSectionHeading.vue";
+import { vReveal } from "@/core/scroll_reveal";
 
 defineProps<{
   mission: PublicLandingMissionSection;
 }>();
-
-const editorialEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
 </script>
 
 <template>
-  <section id="mission" class="section mission-section">
-    <LandingSectionHeading
-      :eyebrow="mission.eyebrow"
-      :title="mission.title"
-      :body="mission.body"
-    />
+  <section id="mission" class="landing-section mission-section">
+    <div class="landing-column">
+      <LandingSectionHeading
+        v-reveal
+        :eyebrow="mission.eyebrow"
+        :title="mission.title"
+        :body="mission.body"
+      />
 
-    <div class="mission-grid">
-      <motion.article
-        v-for="(pillar, index) in mission.pillars"
-        :key="`${pillar.title}-${index}`"
-        class="mission-card"
-        :initial="{ opacity: 0, y: 18 }"
-        :whileInView="{ opacity: 1, y: 0 }"
-        :inViewOptions="{ once: true, margin: '-70px' }"
-        :transition="{
-          duration: 0.54,
-          delay: Math.min(index, 4) * 0.045,
-          ease: editorialEase
-        }"
-      >
-        <div class="icon-box">
-          <v-icon :icon="pillar.iconName" />
-        </div>
-        <h3>{{ pillar.title }}</h3>
-        <p>{{ pillar.body }}</p>
-      </motion.article>
+      <div class="landing-cards landing-cards--three">
+        <article
+          v-for="(pillar, index) in mission.pillars"
+          :key="`${pillar.title}-${index}`"
+          v-reveal="index"
+          class="landing-card mission-card"
+        >
+          <span class="landing-card__icon" aria-hidden="true">
+            <v-icon :icon="pillar.iconName" size="20" />
+          </span>
+          <h3 class="landing-card__title">{{ pillar.title }}</h3>
+          <p v-if="pillar.body" class="landing-card__body">{{ pillar.body }}</p>
+        </article>
+      </div>
     </div>
   </section>
 </template>

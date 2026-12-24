@@ -33,15 +33,14 @@ defineEmits<{
         />
       </template>
 
-      <v-list class="landing-language-menu" density="comfortable" nav>
+      <v-list class="landing-language-menu" density="comfortable" theme="publicCream" nav>
         <v-list-item
           v-for="option in options"
           :key="option.value"
           :active="option.value === currentLocale"
+          :lang="option.value"
           :title="option.title"
-          :prepend-icon="
-            option.value === currentLocale ? 'mdi-check-circle' : 'mdi-circle-outline'
-          "
+          :append-icon="option.value === currentLocale ? 'mdi-check' : undefined"
           @click="$emit('change', option.value)"
         />
       </v-list>
@@ -53,7 +52,7 @@ defineEmits<{
       type="button"
       @click="$emit('retry')"
     >
-      <v-icon icon="mdi-cloud-alert-outline" size="18" />
+      <v-icon icon="mdi-cloud-alert-outline" size="18" aria-hidden="true" />
       <span>{{ errorMessage }}</span>
       <strong>{{ retryLabel }}</strong>
     </button>

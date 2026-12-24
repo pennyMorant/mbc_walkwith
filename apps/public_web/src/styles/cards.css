@@ -1,0 +1,201 @@
+/*
+ * Cards hold repeated items only (mission pillars, events, people, next
+ * steps): radius 12, a hairline, no shadow, a quiet hover where they link.
+ */
+
+.landing-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--mbc-space-xl);
+}
+
+/* Pillars and next steps fill the row, so a short row leaves no gap. */
+.landing-cards--three,
+.entrance-section .landing-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+
+/* Portraits keep one size: a short team fills the row from the start
+   instead of leaving an empty slot, and one person is not a banner. */
+.landing-cards--people {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 352px));
+}
+
+.landing-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mbc-space-md);
+  min-width: 0;
+  padding: var(--mbc-space-2xl);
+  border: 1px solid var(--mbc-cream-line);
+  border-radius: var(--mbc-radius-lg);
+  background: var(--mbc-cream-surface);
+  color: var(--mbc-cream-text);
+}
+
+.landing-card__icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--mbc-space-sm);
+  place-items: center;
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-cream-accent-soft);
+  color: var(--mbc-cream-accent);
+}
+
+.landing-card__title {
+  font-size: var(--mbc-public-size-lead);
+  font-weight: 600;
+  line-height: var(--mbc-public-leading-lead);
+}
+
+.landing-card__body {
+  color: var(--mbc-cream-text-2);
+  line-height: var(--landing-leading-body);
+}
+
+/* Events and people: the picture runs to the card's edges. */
+.event-card,
+.person-card {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.event-card__image,
+.person-card__photo {
+  overflow: hidden;
+  border-bottom: 1px solid var(--mbc-cream-line);
+  background: var(--mbc-cream-surface-warm);
+}
+
+.event-card__image,
+.event-card__day {
+  aspect-ratio: 16 / 9;
+}
+
+.event-card__day {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--mbc-space-xs);
+  padding: var(--mbc-space-xl);
+  border-bottom: 1px solid var(--mbc-cream-line);
+  background: var(--mbc-cream-accent-soft);
+  color: var(--mbc-cream-accent);
+}
+
+.event-card__day-number {
+  font-size: var(--mbc-public-display);
+  font-weight: 650;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.event-card__day-label {
+  font-size: var(--mbc-public-size-caption);
+  font-weight: 600;
+  line-height: var(--mbc-public-leading-caption);
+}
+
+.person-card__photo {
+  aspect-ratio: 4 / 5;
+}
+
+.event-card__copy,
+.person-card__copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--mbc-space-sm);
+  padding: var(--mbc-space-xl) var(--mbc-space-xl) var(--mbc-space-2xl);
+}
+
+.event-card__date,
+.person-card__role {
+  color: var(--mbc-cream-accent);
+  font-size: var(--mbc-public-size-caption);
+  font-weight: 600;
+  line-height: var(--mbc-public-leading-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.event-card .landing-text-link {
+  margin-top: auto;
+  padding-top: var(--mbc-space-sm);
+}
+
+/* Next steps: the whole card is the link. */
+.entrance-card {
+  position: relative;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--mbc-space-lg);
+  transition: transform var(--mbc-duration-fast) var(--mbc-ease-standard);
+}
+
+.entrance-card .landing-card__icon {
+  flex: none;
+  margin-bottom: 0;
+}
+
+.entrance-card__copy {
+  text-wrap: pretty;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--mbc-space-xs);
+  min-width: 0;
+}
+
+.entrance-card__arrow {
+  flex: none;
+  align-self: center;
+  color: var(--mbc-cream-text-3);
+  transition: transform var(--mbc-duration-fast) var(--mbc-ease-standard);
+}
+
+.entrance-card:active {
+  transform: scale(0.99);
+}
+
+@media (hover: hover) {
+  .entrance-card:hover {
+    border-color: color-mix(in srgb, var(--mbc-cream-accent) 36%, var(--mbc-cream-line));
+  }
+
+  .entrance-card:hover .entrance-card__arrow {
+    color: var(--mbc-cream-accent);
+    transform: translateX(2px);
+  }
+}
+
+@media (max-width: 599px) {
+  .landing-card {
+    padding: var(--mbc-space-xl);
+  }
+
+  .event-card,
+  .person-card {
+    padding: 0;
+  }
+
+  /* Phones: a portrait beside the name, so a team is not a column of
+     full-width photos. */
+  .person-card {
+    flex-direction: row;
+  }
+
+  .person-card__photo {
+    flex: none;
+    width: 112px;
+    border-bottom: 0;
+    border-inline-end: 1px solid var(--mbc-cream-line);
+  }
+
+  .person-card__copy {
+    padding: var(--mbc-space-lg);
+  }
+}

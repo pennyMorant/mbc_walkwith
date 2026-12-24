@@ -12,8 +12,9 @@ export const vuetify = createVuetify({
     themes: publicVuetifyThemes
   },
   defaults: {
+    // One button shape: radius 8 (docs/web_design_system.md §2).
     VBtn: {
-      rounded: "pill",
+      rounded: "lg",
       elevation: 0
     },
     VCard: {
@@ -23,8 +24,9 @@ export const vuetify = createVuetify({
     VChip: {
       rounded: "pill"
     },
+    // The scrim is the forest background, set in the dialog's theme.
     VDialog: {
-      scrim: "rgba(5, 9, 7, 0.78)"
+      scrim: "background"
     },
     VMenu: {
       transition: "fade-transition"

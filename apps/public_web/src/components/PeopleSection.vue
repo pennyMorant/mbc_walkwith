@@ -1,52 +1,55 @@
 <script setup lang="ts">
 import type { PublicLandingPeopleSection } from "@mbc/api-contracts";
-import { motion } from "motion-v";
+import { computed } from "vue";
 
 import LandingMediaImage from "@/components/LandingMediaImage.vue";
 import LandingSectionHeading from "@/components/LandingSectionHeading.vue";
+import { vReveal } from "@/core/scroll_reveal";
 
-defineProps<{
+const props = defineProps<{
   people: PublicLandingPeopleSection;
 }>();
 
-const editorialEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
+// Portraits only when the church published some; otherwise the cards are
+// typographic rather than a row of empty frames.
+const hasPortraits = computed(() =>
+  props.people.items.some((person) => person.imageUrl.trim())
+);
 </script>
 
 <template>
-  <section id="people" class="section people-section">
-    <LandingSectionHeading
-      :eyebrow="people.eyebrow"
-      :title="people.title"
-      :body="people.body"
-    />
+  <section id="people" class="landing-section people-section">
+    <div class="landing-column">
+      <LandingSectionHeading
+        v-reveal
+        :eyebrow="people.eyebrow"
+        :title="people.title"
+        :body="people.body"
+      />
 
-    <div class="people-grid">
-      <motion.article
-        v-for="(person, index) in people.items"
-        :key="person.id"
-        class="person-card"
-        :initial="{ opacity: 0, y: 18 }"
-        :whileInView="{ opacity: 1, y: 0 }"
-        :inViewOptions="{ once: true, margin: '-60px' }"
-        :transition="{
-          duration: 0.54,
-          delay: Math.min(index, 4) * 0.045,
-          ease: editorialEase
-        }"
-      >
-        <div class="person-photo">
-          <LandingMediaImage
-            :src="person.imageUrl"
-            :alt="person.name"
-            fallback-icon="mdi-account-heart-outline"
-          />
-        </div>
-        <div class="person-copy">
-          <p class="person-role">{{ person.role }}</p>
-          <h3>{{ person.name }}</h3>
-          <p>{{ person.summary }}</p>
-        </div>
-      </motion.article>
+      <div class="landing-cards landing-cards--people">
+        <article
+          v-for="(person, index) in people.items"
+          :key="person.id"
+          v-reveal="index"
+          class="landing-card person-card"
+        >
+          <div v-if="hasPortraits" class="person-card__photo">
+            <LandingMediaImage
+              :src="person.imageUrl.trim() || null"
+              :alt="person.name"
+              :width="640"
+              :height="800"
+              fallback-icon="mdi-account-outline"
+            />
+          </div>
+          <div class="person-card__copy">
+            <p class="person-card__role">{{ person.role }}</p>
+            <h3 class="landing-card__title">{{ person.name }}</h3>
+            <p v-if="person.summary" class="landing-card__body">{{ person.summary }}</p>
+          </div>
+        </article>
+      </div>
     </div>
   </section>
 </template>

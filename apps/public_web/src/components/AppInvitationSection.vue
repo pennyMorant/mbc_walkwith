@@ -3,74 +3,55 @@ import type {
   PublicLandingAction,
   PublicLandingAppSection
 } from "@mbc/api-contracts";
-import { motion } from "motion-v";
 
+import LandingSectionHeading from "@/components/LandingSectionHeading.vue";
 import { actionRel, actionTarget } from "@/core/actions";
+import { vReveal } from "@/core/scroll_reveal";
 
+// The App section is the church's own words and the store links it set; it
+// shows no imitation screens. `planLanding` renders it only with a link.
 defineProps<{
   actions: PublicLandingAction[];
   app: PublicLandingAppSection;
 }>();
-
-const editorialEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
 </script>
 
 <template>
-  <section id="app" class="section app-section">
-    <motion.div
-      class="phone-preview"
-      :initial="{ opacity: 0, rotate: -1, y: 18 }"
-      :whileInView="{ opacity: 1, rotate: 0, y: 0 }"
-      :inViewOptions="{ once: true, margin: '-70px' }"
-      :transition="{ duration: 0.58, ease: editorialEase }"
-    >
-      <div class="phone-shell">
-        <div class="phone-header">{{ app.previewTitle }}</div>
-        <div
-          v-for="(item, index) in app.previewItems"
-          :key="`${item}-${index}`"
-          class="phone-card"
-          :class="{ active: index === 0 }"
-        >
-          {{ item }}
+  <section id="app" class="landing-section app-section">
+    <div class="landing-column app-section__layout">
+      <div v-reveal class="app-section__copy">
+        <LandingSectionHeading :eyebrow="app.eyebrow" :title="app.title" :body="app.body" />
+        <div class="app-section__actions">
+          <v-btn
+            v-for="(action, index) in actions"
+            :key="action.id"
+            :href="action.href"
+            :target="actionTarget(action)"
+            :rel="actionRel(action)"
+            :prepend-icon="action.iconName"
+            color="primary"
+            size="large"
+            :variant="index === 0 ? 'flat' : 'outlined'"
+          >
+            {{ action.title }}
+          </v-btn>
         </div>
       </div>
-    </motion.div>
 
-    <div class="app-copy">
-      <p class="eyebrow">{{ app.eyebrow }}</p>
-      <h2>{{ app.title }}</h2>
-      <p>{{ app.body }}</p>
-      <div class="highlight-grid">
-        <motion.div
+      <ul v-if="app.highlights.length" class="app-section__highlights">
+        <li
           v-for="(item, index) in app.highlights"
           :key="`${item.title}-${index}`"
-          class="highlight-item"
-          :initial="{ opacity: 0, y: 16 }"
-          :whileInView="{ opacity: 1, y: 0 }"
-          :inViewOptions="{ once: true, margin: '-60px' }"
-          :transition="{
-            duration: 0.52,
-            delay: Math.min(index, 4) * 0.045,
-            ease: editorialEase
-          }"
+          v-reveal="index"
+          class="app-highlight"
         >
-          <h3>{{ item.title }}</h3>
-          <p>{{ item.body }}</p>
-        </motion.div>
-      </div>
-      <div v-if="actions.length" class="app-actions">
-        <v-btn
-          v-for="action in actions"
-          :key="action.id"
-          :href="action.href"
-          :target="actionTarget(action)"
-          :rel="actionRel(action)"
-          color="primary"
-        >
-          {{ action.title }}
-        </v-btn>
-      </div>
+          <v-icon class="app-highlight__icon" :icon="item.iconName" size="20" aria-hidden="true" />
+          <div>
+            <h3 class="app-highlight__title">{{ item.title }}</h3>
+            <p v-if="item.body" class="app-highlight__body">{{ item.body }}</p>
+          </div>
+        </li>
+      </ul>
     </div>
   </section>
 </template>

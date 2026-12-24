@@ -1,0 +1,223 @@
+/*
+ * The first screen (forest): the church name in display type, the mission
+ * phrases, one line of introduction, "I'm new" and a quieter link. It fills
+ * the first view, with the visit bar on its bottom edge.
+ */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-top: var(--landing-nav-height);
+  overflow: hidden;
+  background: var(--mbc-forest-background);
+  color: var(--mbc-forest-text);
+  color-scheme: dark;
+}
+
+/* A soft light from the upper end; it never sits behind the headline. */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60% 70% at 100% 0%, var(--mbc-forest-surface-raised), transparent 70%),
+    radial-gradient(50% 60% at 0% 100%, var(--mbc-forest-surface), transparent 70%);
+  pointer-events: none;
+}
+
+.hero__image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero--image::before {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--mbc-forest-background) 64%, transparent) 0%,
+    color-mix(in srgb, var(--mbc-forest-background) 80%, transparent) 55%,
+    var(--mbc-forest-background) 100%
+  );
+}
+
+/* Phones stack the parts; wide screens set the mission beside the name. */
+.hero__body {
+  display: grid;
+  flex: 1;
+  grid-template-areas: "kicker" "title" "phrases" "intro" "actions";
+  grid-template-columns: minmax(0, 1fr);
+  align-content: end;
+  padding-block: var(--mbc-space-3xl) var(--mbc-space-3xl);
+}
+
+.hero__kicker {
+  grid-area: kicker;
+  margin-bottom: var(--mbc-space-lg);
+  color: var(--mbc-forest-text-2);
+  font-size: var(--mbc-public-size-caption);
+  font-weight: 500;
+  line-height: var(--mbc-public-leading-caption);
+}
+
+.hero__title {
+  grid-area: title;
+  max-width: 18ch;
+  font-size: var(--mbc-public-display);
+  font-weight: 650;
+  line-height: 1.05;
+}
+
+:root:not(:lang(zh)) .hero__title {
+  letter-spacing: -0.02em;
+}
+
+/* A Chinese name has no word spaces to break at; on a phone it shrinks a
+   little so a usual name of up to nine characters stays on one line. */
+:root:lang(zh) .hero__title {
+  max-width: 12em;
+  font-size: min(var(--mbc-public-display), 9.4vw);
+  line-height: 1.15;
+}
+
+.hero__phrases {
+  grid-area: phrases;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mbc-space-sm);
+  margin: var(--mbc-space-xl) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero__phrases li {
+  display: flex;
+  gap: var(--mbc-space-md);
+  padding: 6px var(--mbc-space-md);
+  border: 1px solid var(--mbc-forest-line);
+  border-radius: var(--mbc-radius-full);
+  background: var(--mbc-forest-surface);
+  color: var(--mbc-forest-gold);
+  font-size: var(--mbc-public-size-caption);
+  font-weight: 600;
+  line-height: var(--mbc-public-leading-caption);
+}
+
+.hero__phrase-index {
+  display: none;
+  color: var(--mbc-forest-gold);
+  font-size: var(--mbc-public-size-caption);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero__intro {
+  grid-area: intro;
+  max-width: 56ch;
+  margin-top: var(--mbc-space-xl);
+  color: var(--mbc-forest-text-2);
+  font-size: var(--mbc-public-size-lead);
+  line-height: var(--landing-leading-lead);
+}
+
+.hero__actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mbc-space-sm) var(--mbc-space-xl);
+  margin-top: var(--mbc-space-2xl);
+}
+
+.hero__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mbc-space-sm);
+  min-height: 44px;
+  border-radius: var(--mbc-radius-md);
+  color: var(--mbc-forest-text);
+  font-size: var(--mbc-public-size-caption);
+  font-weight: 600;
+  --landing-underline: var(--mbc-forest-line);
+}
+
+@media (hover: hover) {
+  .hero__link:hover {
+    --landing-underline: currentColor;
+  }
+
+  .hero__link:hover .v-icon {
+    transform: translateY(2px);
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero__body {
+    grid-template-areas:
+      "kicker ."
+      "title phrases"
+      "intro phrases"
+      "actions phrases";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+    column-gap: var(--mbc-space-4xl);
+    align-content: center;
+    padding-block: var(--mbc-space-4xl);
+  }
+
+  .hero__phrases {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0;
+    align-self: end;
+    margin: 0;
+  }
+
+  .hero__phrases li {
+    align-items: baseline;
+    padding: var(--mbc-space-lg) 0;
+    border: 0;
+    border-top: 1px solid var(--mbc-forest-line);
+    border-radius: 0;
+    background: none;
+    color: var(--mbc-forest-text);
+    font-size: var(--mbc-public-size-lead);
+    font-weight: 500;
+    line-height: var(--mbc-public-leading-lead);
+  }
+
+  .hero__phrases li:last-child {
+    border-bottom: 1px solid var(--mbc-forest-line);
+  }
+
+  .hero__phrase-index {
+    display: inline;
+    min-width: 2em;
+  }
+}
+
+@media (max-width: 599px) {
+  .hero__body {
+    padding-block: var(--mbc-space-2xl);
+  }
+
+  .hero__phrases {
+    margin-top: var(--mbc-space-lg);
+  }
+
+  .hero__intro {
+    margin-top: var(--mbc-space-lg);
+    font-size: var(--mbc-public-size-body);
+    line-height: var(--landing-leading-body);
+  }
+
+  .hero__actions {
+    margin-top: var(--mbc-space-xl);
+  }
+}

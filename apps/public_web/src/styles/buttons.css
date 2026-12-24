@@ -1,0 +1,89 @@
+/*
+ * One button shape everywhere: 44 high, radius 8, 20 of padding, the label
+ * as written (sentence case). The primary is the accent green; the
+ * secondary is an outline or a quiet text link with an arrow.
+ */
+
+.v-application .v-btn,
+.v-overlay-container .v-btn {
+  letter-spacing: 0;
+  text-transform: none;
+  transition-property: transform, opacity;
+  transition-duration: var(--mbc-duration-fast);
+  transition-timing-function: var(--mbc-ease-standard);
+}
+
+.v-application .v-btn:not(.v-btn--icon) {
+  height: 44px;
+  min-width: 0;
+  padding-inline: var(--mbc-space-xl);
+  border-radius: var(--mbc-radius-md);
+  font-size: var(--mbc-public-size-caption);
+  font-weight: 600;
+}
+
+.v-application .v-btn:not(.v-btn--icon) .v-btn__prepend {
+  margin-inline: 0 var(--mbc-space-sm);
+}
+
+.v-application .v-btn:not(.v-btn--icon) .v-icon {
+  font-size: 20px;
+}
+
+.v-application .v-btn:active {
+  transform: scale(0.98);
+}
+
+.v-application .v-btn:focus-visible,
+.v-overlay-container .v-btn:focus-visible {
+  outline: 2px solid var(--landing-focus);
+  outline-offset: 2px;
+}
+
+/* Vuetify's focus tint is replaced by the ring above. */
+.v-btn:focus-visible > .v-btn__overlay {
+  opacity: 0;
+}
+
+.v-application .v-btn.v-btn--variant-outlined {
+  border-color: currentColor;
+}
+
+/* A quiet text link with an arrow: the secondary action. */
+.landing-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mbc-space-sm);
+  min-height: 44px;
+  color: var(--mbc-cream-accent);
+  font-size: var(--mbc-public-size-caption);
+  font-weight: 600;
+}
+
+/* Links underline their words only; a flex item would carry the line under
+   the arrow too. */
+.landing-text-link > span,
+.hero__link > span,
+.visit-item__link > span,
+.site-footer__link > span,
+.site-footer__language {
+  text-decoration: underline;
+  text-decoration-color: var(--landing-underline, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+
+.landing-text-link .v-icon,
+.hero__link .v-icon {
+  transition: transform var(--mbc-duration-fast) var(--mbc-ease-standard);
+}
+
+@media (hover: hover) {
+  .landing-text-link:hover {
+    --landing-underline: currentColor;
+  }
+
+  .landing-text-link:hover .v-icon {
+    transform: translateX(2px);
+  }
+}

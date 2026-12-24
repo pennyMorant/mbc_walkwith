@@ -1,47 +1,42 @@
 <script setup lang="ts">
 import type { PublicLandingServiceSection } from "@mbc/api-contracts";
-import { motion } from "motion-v";
+import { computed } from "vue";
 
 import LandingMediaImage from "@/components/LandingMediaImage.vue";
+import LandingSectionHeading from "@/components/LandingSectionHeading.vue";
+import { vReveal } from "@/core/scroll_reveal";
 
-defineProps<{
+// The first-visit section: the welcome and the church's own photo. The
+// service time is on the visit bar and in the footer, not repeated here.
+const props = defineProps<{
   service: PublicLandingServiceSection;
 }>();
 
-const editorialEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const imageUrl = computed(() => props.service.imageUrl.trim());
 </script>
 
 <template>
-  <section
-    id="service"
-    class="section service-section"
-    :class="{ 'service-section--text-only': !service.imageUrl.trim() }"
-  >
-    <motion.div
-      v-if="service.imageUrl.trim()"
-      class="service-photo"
-      :initial="{ opacity: 0, scale: 0.985 }"
-      :whileInView="{ opacity: 1, scale: 1 }"
-      :inViewOptions="{ once: true, margin: '-70px' }"
-      :transition="{ duration: 0.58, ease: editorialEase }"
+  <section id="service" class="landing-section service-section">
+    <div
+      class="landing-column service-section__layout"
+      :class="{ 'service-section__layout--photo': imageUrl }"
     >
-      <LandingMediaImage
-        :src="service.imageUrl"
-        :alt="service.title"
-        fallback-icon="mdi-church-outline"
-      />
-    </motion.div>
-
-    <motion.div
-      class="service-panel"
-      :initial="{ opacity: 0, y: 18 }"
-      :whileInView="{ opacity: 1, y: 0 }"
-      :inViewOptions="{ once: true, margin: '-70px' }"
-      :transition="{ duration: 0.54, delay: 0.05, ease: editorialEase }"
-    >
-      <p v-if="service.eyebrow" class="eyebrow">{{ service.eyebrow }}</p>
-      <h2 v-if="service.title">{{ service.title }}</h2>
-      <p v-if="service.body">{{ service.body }}</p>
-    </motion.div>
+      <div v-reveal class="service-section__copy">
+        <LandingSectionHeading
+          :eyebrow="service.eyebrow"
+          :title="service.title"
+          :body="service.body"
+        />
+      </div>
+      <div v-if="imageUrl" v-reveal="1" class="service-section__photo">
+        <LandingMediaImage
+          :src="imageUrl"
+          :alt="service.title"
+          :width="960"
+          :height="720"
+          fallback-icon="mdi-church-outline"
+        />
+      </div>
+    </div>
   </section>
 </template>

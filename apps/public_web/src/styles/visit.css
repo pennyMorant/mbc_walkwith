@@ -1,0 +1,125 @@
+/*
+ * The visit bar: an information strip on the bottom edge of the first
+ * screen. A small label over each value, items divided by hairlines, the
+ * first item on the headline's left edge.
+ */
+
+.visit-bar {
+  border-top: 1px solid var(--mbc-forest-line);
+  background: color-mix(in srgb, var(--mbc-forest-surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.visit-bar__items {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.visit-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mbc-space-xs);
+  min-width: 0;
+  padding-block: var(--mbc-space-xl);
+}
+
+.visit-item + .visit-item {
+  padding-inline-start: var(--mbc-space-xl);
+  border-inline-start: 1px solid var(--mbc-forest-line);
+}
+
+.visit-item:not(:last-child) {
+  padding-inline-end: var(--mbc-space-xl);
+}
+
+.visit-item__label {
+  color: var(--mbc-forest-text-2);
+  font-size: var(--mbc-public-size-caption);
+  font-weight: 500;
+  line-height: var(--mbc-public-leading-caption);
+}
+
+.visit-item__values {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.visit-item__value,
+.visit-item__link {
+  color: var(--mbc-forest-text);
+  font-size: var(--mbc-public-size-body);
+  font-weight: 500;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+}
+
+.visit-item__value--time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A block of text, so the arrow follows the last word of a wrapped address. */
+.visit-item__link {
+  display: block;
+  border-radius: var(--mbc-radius-sm);
+  --landing-underline: var(--mbc-forest-line);
+}
+
+.visit-item__link .v-icon {
+  margin-inline-start: var(--mbc-space-xs);
+  color: var(--mbc-forest-text-3);
+  vertical-align: -3px;
+  transition: transform var(--mbc-duration-fast) var(--mbc-ease-standard);
+}
+
+@media (hover: hover) {
+  .visit-item__link:hover {
+    --landing-underline: currentColor;
+  }
+
+  .visit-item__link:hover .v-icon {
+    transform: translate(2px, -2px);
+  }
+}
+
+/* Touch: links grow to 44 high without moving the text. */
+@media (pointer: coarse) {
+  .visit-item__link {
+    padding-block: var(--mbc-space-sm);
+  }
+}
+
+/* Phones: one row per item, the label beside its value. */
+@media (max-width: 767px) {
+  .visit-bar__items {
+    grid-auto-flow: row;
+  }
+
+  .visit-item {
+    display: grid;
+    grid-template-columns: 6.5em minmax(0, 1fr);
+    gap: var(--mbc-space-md);
+    align-items: baseline;
+    padding-block: var(--mbc-space-sm);
+  }
+
+  .visit-item + .visit-item {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    border-top: 1px solid var(--mbc-forest-line);
+  }
+
+  .visit-item:not(:last-child) {
+    padding-inline-end: 0;
+  }
+
+  .visit-item:first-child {
+    padding-top: var(--mbc-space-md);
+  }
+
+  .visit-item:last-child {
+    padding-bottom: var(--mbc-space-md);
+  }
+}

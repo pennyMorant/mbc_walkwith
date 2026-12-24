@@ -1,0 +1,166 @@
+/*
+ * The footer (forest) is the "contact" destination: the church's name, then
+ * columns of small labels over values (visit, contact, App, language), then
+ * the copyright and the way back to the top.
+ */
+
+.site-footer {
+  padding-block: var(--landing-section-space) var(--mbc-space-2xl);
+  background: var(--mbc-forest-background);
+  color: var(--mbc-forest-text);
+  color-scheme: dark;
+  scroll-margin-top: var(--landing-nav-height);
+}
+
+.site-footer__identity {
+  max-width: 720px;
+  margin-bottom: var(--mbc-space-3xl);
+}
+
+.site-footer__name {
+  font-size: var(--mbc-public-heading);
+  font-weight: 650;
+  line-height: 1.15;
+}
+
+:root:not(:lang(zh)) .site-footer__name {
+  letter-spacing: -0.015em;
+}
+
+.site-footer__body {
+  margin-top: var(--mbc-space-md);
+  color: var(--mbc-forest-text-2);
+  font-size: var(--mbc-public-size-lead);
+  line-height: var(--landing-leading-lead);
+}
+
+.site-footer__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--mbc-space-2xl);
+  padding-top: var(--mbc-space-2xl);
+  border-top: 1px solid var(--mbc-forest-line);
+}
+
+.site-footer__group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.site-footer__label {
+  margin-bottom: var(--mbc-space-sm);
+  color: var(--mbc-forest-text-3);
+  font-size: var(--mbc-public-size-caption);
+  font-weight: 500;
+  line-height: var(--mbc-public-leading-caption);
+}
+
+.site-footer__value {
+  padding-block: var(--mbc-space-xs);
+  font-weight: 500;
+  line-height: 28px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.site-footer__link,
+.site-footer__language {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mbc-radius-sm);
+  background: none;
+  color: var(--mbc-forest-text);
+  font: inherit;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* A link is a run of text, so the arrow follows its last word when the
+   title wraps; the padding makes it 36 high (44 on touch). */
+.site-footer__link {
+  display: inline-block;
+  min-height: 0;
+  padding-block: var(--mbc-space-xs);
+  line-height: 28px;
+  overflow-wrap: normal;
+}
+
+.site-footer__link .v-icon {
+  margin-inline-start: var(--mbc-space-xs);
+  color: var(--mbc-forest-text-3);
+  vertical-align: -3px;
+}
+
+.site-footer__language {
+  color: var(--mbc-forest-text-2);
+}
+
+.site-footer__language[aria-pressed="true"] {
+  color: var(--mbc-forest-text);
+  --landing-underline: var(--mbc-forest-gold);
+}
+
+@media (hover: hover) {
+  .site-footer__link:hover,
+  .site-footer__language:hover {
+    color: var(--mbc-forest-text);
+    --landing-underline: currentColor;
+  }
+}
+
+@media (pointer: coarse) {
+  .site-footer__language {
+    min-height: 44px;
+  }
+
+  .site-footer__link {
+    padding-block: var(--mbc-space-sm);
+  }
+}
+
+.site-footer__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mbc-space-md) var(--mbc-space-xl);
+  margin-top: var(--mbc-space-3xl);
+  padding-top: var(--mbc-space-xl);
+  border-top: 1px solid var(--mbc-forest-line);
+}
+
+.site-footer__copyright {
+  color: var(--mbc-forest-text-3);
+  font-size: var(--mbc-public-size-caption);
+  line-height: var(--mbc-public-leading-caption);
+}
+
+.site-footer__link--quiet {
+  margin-inline-start: auto;
+  color: var(--mbc-forest-text-2);
+  font-size: var(--mbc-public-size-caption);
+}
+
+/* Phones: one group per row, so an address or an email never breaks
+   mid-word; the language choices sit on one line. */
+@media (max-width: 599px) {
+  .site-footer__columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .site-footer__group--language {
+    flex-flow: row wrap;
+    column-gap: var(--mbc-space-xl);
+  }
+
+  .site-footer__group--language .site-footer__label {
+    flex-basis: 100%;
+  }
+}

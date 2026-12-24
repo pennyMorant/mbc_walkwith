@@ -8,29 +8,32 @@ const component = readFileSync(
 );
 
 const consumers = [
-  "PeopleSection.vue",
+  "ServiceInfoSection.vue",
   "MissionSection.vue",
+  "AppInvitationSection.vue",
+  "ScheduleSection.vue",
   "UpcomingEventsSection.vue",
-  "ChurchEntranceSection.vue",
+  "PeopleSection.vue",
   "GallerySection.vue",
-  "ScheduleSection.vue"
+  "ChurchEntranceSection.vue"
 ].map((file) =>
   readFileSync(new URL(`../src/components/${file}`, import.meta.url), "utf8")
 );
 
 describe("landing section heading", () => {
-  test("owns the shared heading hierarchy and existing style variants", () => {
-    expect(component).toContain('class="eyebrow"');
-    expect(component).toContain("<h2>{{ title }}</h2>");
-    expect(component).toContain("'gallery-heading'");
-    expect(component).toContain("'section-heading'");
-    expect(component).toContain("{ narrow }");
+  test("owns the label, title and introduction of every section", () => {
+    expect(component).toContain('class="section-label"');
+    expect(component).toContain('<h2 class="section-title">{{ title }}</h2>');
+    expect(component).toContain('class="section-intro"');
+    // A section without a label shows none, rather than an empty line.
+    expect(component).toContain('v-if="eyebrow.trim()"');
   });
 
-  test("is reused by standard landing sections", () => {
+  test("is reused by every cream section", () => {
     for (const source of consumers) {
       expect(source).toContain("LandingSectionHeading");
-      expect(source).not.toContain('<p class="eyebrow">');
+      expect(source).not.toContain('class="eyebrow"');
+      expect(source).not.toContain('class="section-label"');
     }
   });
 });

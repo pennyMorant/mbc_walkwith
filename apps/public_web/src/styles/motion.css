@@ -1,0 +1,50 @@
+/*
+ * Motion only adds to content that is already laid out and visible
+ * (docs/web_design_system.md §8): `v-reveal` (src/core/scroll_reveal.ts)
+ * adds `.is-revealing` to content entering while the visitor scrolls.
+ * Only transform and opacity move.
+ */
+
+@keyframes landing-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.is-revealing {
+  animation: landing-reveal 400ms var(--mbc-ease-editorial) var(--reveal-delay, 0ms) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+
+  .is-revealing {
+    animation: none;
+  }
+}
+
+@media print {
+  .landing-nav,
+  .landing-skip-link {
+    position: absolute;
+  }
+
+  .is-revealing {
+    animation: none;
+  }
+}
