@@ -203,7 +203,7 @@ void main() {
     await tester.pumpWidget(
       _screens(
         container,
-        ReadingPlanDetailSheet(plan: _plan, onOpenReference: (_) {}),
+        ReadingPlanDetailSheet(plan: _plan, onOpenSession: (_) {}),
       ),
     );
     await tester.pumpAndSettle();

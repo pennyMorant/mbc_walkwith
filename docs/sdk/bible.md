@@ -180,27 +180,27 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   fails, the verse is not recorded. A write that fails is reported once by
   the action and reading goes on.
 - Whether reading counts as the member's own progress is one input, the
-  `BibleReadingSource` the reader route was opened with (`source=plan` or a
-  `ReadingPlanSessionContext` means `readingPlan`, anything else
-  `personal`). The reader passes it to every TTS `play`/`moveBy`, and a
-  reader binds to reading aloud (state, verse highlight, auto-scroll, a
-  `play` that continues, `moveBy`) only for the same chapter and the same
-  source (`isActivePassage`, `BibleReaderTtsBinding`). A reader that opens
-  stops reading aloud unless it shows that passage, so opening a plan day
-  stops personal reading aloud of its chapter. A plan reader shown again
-  after a personal reader of its chapter closes does not take that reading
-  over: it goes on in the background as the member's own, and the plan
-  reader's play starts the plan day from its visible verse, which stops
-  it. Both the page (opening a chapter) and
-  TTS (each verse) record through `BibleReadingProgressRecorder`
-  (`apps/mobile/lib/features/bible/application/bible_reading_progress_recorder.dart`),
-  which records only personal reading. Reading a plan day, on screen or
-  aloud, never moves "continue reading"; the plan keeps its own progress
-  through day check-ins. The scroll position is likewise saved only for
-  personal reading: the reader's `BibleReaderScrollSession` takes the same
-  source (and follows it when the route changes), so a plan day saves no
-  offset after a scroll, on another chapter, or when the reader closes by
-  the app bar or the system back.
+  `BibleReadingSource` the reader route was opened with: `readingPlan` when
+  `ReadingPlanReaderRoute` (`reading_plans/presentation/`, sole writer and
+  reader of `source=plan`, the plan title and the day as `extra`)
+  finds a plan day, else `personal`. It goes to every TTS `play`/`moveBy`,
+  and a reader binds to reading aloud (state, verse highlight, auto-scroll,
+  a `play` that continues, `moveBy`) only for the same chapter and source
+  (`isActivePassage`, `BibleReaderTtsBinding`). A reader that opens stops
+  reading aloud unless it shows that passage, so opening a plan day stops
+  personal reading aloud of its chapter. A plan reader shown again after a
+  personal reader of its chapter closes does not take that reading over:
+  it goes on in the background as the member's own, and the plan reader's
+  play starts the plan day from its visible verse, which stops it. Both
+  the page (opening a chapter) and TTS (each verse) record through
+  `BibleReadingProgressRecorder` (`bible/application/`), which records only
+  personal reading. Reading a plan day, on screen or aloud, never moves
+  "continue reading"; the plan keeps its own progress through day
+  check-ins. The scroll position is likewise saved only for personal
+  reading: the reader's `BibleReaderScrollSession` takes the same source
+  (and follows it when the route changes), so a plan day saves no offset
+  after a scroll, on another chapter, or when the reader closes by the app
+  bar or the system back.
 - Reading aloud belongs to the account that started it, as sermon playback
   does: when another account settles, `bibleReaderTtsSessionProvider` stops
   it, so the old session records no verses for the new account.

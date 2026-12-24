@@ -32,11 +32,10 @@ import '../features/sermons/presentation/sermons_tab.dart';
 import '../features/serving/presentation/my_serving_page.dart';
 import '../features/serving/presentation/serving_assignment_detail_page.dart';
 import '../features/shell/shell_page.dart';
-import '../features/bible/domain/bible_reading_source.dart';
-import '../features/reading_plans/domain/reading_plan_session.dart';
 import '../features/bible/presentation/bible_reader_page.dart';
 import '../features/bible/presentation/bible_search_page.dart';
 import '../features/reading_plans/presentation/my_reading_plans_page.dart';
+import '../features/reading_plans/presentation/reading_plan_reader_route.dart';
 import '../features/study/presentation/study_tab.dart';
 import 'app_routes.dart';
 
@@ -161,25 +160,15 @@ GoRouter createAppRouter() {
                 chapter: chapter,
                 verse: state.uri.queryParameters['verse'],
               );
-          final source = state.uri.queryParameters['source'];
-          final planTitle = state.uri.queryParameters['planTitle'];
-          final planSession = state.extra is ReadingPlanSessionContext
-              ? state.extra as ReadingPlanSessionContext
-              : null;
-          final isPlanSource = source == 'plan' || planSession != null;
-
           return BibleReaderPage(
             bookId: bookId,
             chapter: chapter,
             restoreScrollOffset: restoreScrollOffset,
             targetVerseId: targetVerseId,
-            readingSource: isPlanSource
-                ? BibleReadingSource.readingPlan
-                : BibleReadingSource.personal,
-            readingPlanTitle: isPlanSource
-                ? (planSession?.planTitle ?? planTitle)
-                : null,
-            readingPlanSession: planSession,
+            plan: ReadingPlanReaderRoute.fromRoute(
+              state.uri.queryParameters,
+              state.extra,
+            ),
           );
         },
       ),

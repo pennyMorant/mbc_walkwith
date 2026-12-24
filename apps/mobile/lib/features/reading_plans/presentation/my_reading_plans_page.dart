@@ -21,6 +21,7 @@ import '../data/reading_plan_repository.dart';
 import '../domain/reading_plan.dart';
 import 'reading_plan_action_error_message.dart';
 import 'reading_plan_navigation.dart';
+import 'reading_plan_reader_route.dart';
 import 'widgets/reading_plan_abandon_dialog.dart';
 import 'widgets/reading_plan_assignment_card.dart';
 import 'widgets/reading_plan_collection_states.dart';
@@ -236,23 +237,7 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
         onOpenSession: (session) {
           Navigator.of(sheetContext).pop();
           if (!mounted) return;
-          openReadingPlanSessionInReader(context, session);
-        },
-        onOpenReference: (reference) {
-          Navigator.of(sheetContext).pop();
-          if (!mounted) return;
-          context.pushNamed(
-            AppRouteNames.studyReader,
-            pathParameters: {
-              'bookId': reference.bookId,
-              'chapter': '${reference.chapter}',
-            },
-            queryParameters: {
-              'verse': '${reference.startVerse}',
-              'source': 'plan',
-              if (plan.title.isNotEmpty) 'planTitle': plan.title,
-            },
-          );
+          openReadingPlanDayInReader(context, session);
         },
       ),
     );

@@ -118,7 +118,7 @@ enum _EntryPoint {
     return switch (this) {
       _EntryPoint.detailSheet => ReadingPlanDetailSheet(
         plan: _plan,
-        onOpenReference: (_) {},
+        onOpenSession: (_) {},
       ),
       _EntryPoint.readerBanner => Column(
         children: [

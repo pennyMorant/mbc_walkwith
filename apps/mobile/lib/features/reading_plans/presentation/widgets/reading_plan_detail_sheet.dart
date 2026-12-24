@@ -20,13 +20,13 @@ class ReadingPlanDetailSheet extends ConsumerStatefulWidget {
   const ReadingPlanDetailSheet({
     super.key,
     required this.plan,
-    required this.onOpenReference,
-    this.onOpenSession,
+    required this.onOpenSession,
   });
 
   final ReadingPlan plan;
-  final ValueChanged<ScriptureReference> onOpenReference;
-  final ValueChanged<ReadingPlanSessionContext>? onOpenSession;
+
+  /// Opens a day's passages in the Bible reader.
+  final ValueChanged<ReadingPlanSessionContext> onOpenSession;
 
   @override
   ConsumerState<ReadingPlanDetailSheet> createState() {
@@ -144,23 +144,17 @@ class _ReadingPlanDetailSheetState
   }
 
   void _openDay(ReadingPlanDay day, ReadingPlanAssignment? assignment) {
-    final onOpenSession = widget.onOpenSession;
-    if (onOpenSession != null && day.references.isNotEmpty) {
-      onOpenSession(
-        ReadingPlanSessionContext(
-          planId: widget.plan.id,
-          planTitle: widget.plan.title,
-          assignmentId: assignment?.id,
-          dayId: day.id,
-          dayNumber: day.dayNumber,
-          dayTitle: day.title,
-          references: day.references,
-          currentIndex: 0,
-        ),
-      );
-      return;
-    }
-    widget.onOpenReference(day.references.first);
+    widget.onOpenSession(
+      ReadingPlanSessionContext(
+        planId: widget.plan.id,
+        planTitle: widget.plan.title,
+        assignmentId: assignment?.id,
+        dayId: day.id,
+        dayNumber: day.dayNumber,
+        dayTitle: day.title,
+        references: day.references,
+      ),
+    );
   }
 
   Widget _stateSliver(Widget state) {

@@ -13,7 +13,6 @@ import '../application/tts/bible_reader_tts_session_provider.dart';
 import '../data/reader_settings_repository.dart';
 import '../data/study_repository.dart';
 import '../domain/bible_reading_source.dart';
-import '../../reading_plans/domain/reading_plan_session.dart';
 import 'bible_book_display.dart';
 import 'bible_chapter_prefetcher.dart';
 import 'bible_reader_app_bar.dart';
@@ -24,6 +23,7 @@ import 'bible_reader_sheet_actions.dart';
 import 'widgets/bible_reader_content_view.dart';
 import 'widgets/bible_reader_loading_view.dart';
 import 'widgets/reader_load_error.dart';
+import '../../reading_plans/presentation/reading_plan_reader_route.dart';
 import '../../reading_plans/presentation/widgets/reading_plan_day_banner.dart';
 
 class BibleReaderPage extends ConsumerStatefulWidget {
@@ -33,18 +33,20 @@ class BibleReaderPage extends ConsumerStatefulWidget {
     required this.chapter,
     required this.restoreScrollOffset,
     this.targetVerseId,
-    this.readingSource = BibleReadingSource.personal,
-    this.readingPlanTitle,
-    this.readingPlanSession,
+    this.plan,
   });
 
   final String bookId;
   final int chapter;
   final bool restoreScrollOffset;
   final String? targetVerseId;
-  final BibleReadingSource readingSource;
-  final String? readingPlanTitle;
-  final ReadingPlanSessionContext? readingPlanSession;
+
+  /// The reading plan day the route opened; null for personal reading.
+  final ReadingPlanReaderRoute? plan;
+
+  BibleReadingSource get readingSource => plan == null
+      ? BibleReadingSource.personal
+      : BibleReadingSource.readingPlan;
 
   @override
   ConsumerState<BibleReaderPage> createState() => _BibleReaderPageState();
@@ -94,8 +96,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
         oldWidget.restoreScrollOffset != widget.restoreScrollOffset ||
         oldWidget.targetVerseId != widget.targetVerseId ||
         oldWidget.readingSource != widget.readingSource ||
-        oldWidget.readingPlanSession?.dayId !=
-            widget.readingPlanSession?.dayId) {
+        oldWidget.plan?.session?.dayId != widget.plan?.session?.dayId) {
       unawaited(_ttsSession.stop());
       _lastVisibleTtsVerseId = null;
       _scrollSession.resetRouteState();
@@ -176,10 +177,10 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       ),
       body: Column(
         children: [
-          if (widget.readingSource == BibleReadingSource.readingPlan)
+          if (widget.plan case final plan?)
             ReadingPlanDayBanner(
-              title: widget.readingPlanTitle ?? '',
-              session: widget.readingPlanSession,
+              title: plan.title,
+              session: plan.session,
               onBackToPlan: _closeReader,
               onNextReference: _navigation.openNextPlanReference,
             ),
@@ -346,9 +347,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
     return BibleReaderNavigation(
       context: context,
       bookId: widget.bookId,
-      readingSource: widget.readingSource,
-      readingPlanTitle: widget.readingPlanTitle,
-      readingPlanSession: widget.readingPlanSession,
+      plan: widget.plan,
     );
   }
 

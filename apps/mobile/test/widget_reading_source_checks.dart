@@ -20,7 +20,7 @@ void registerReadingSourceWidgetChecks() {
       GoRouter.of(tester.element(continueCard)).pushNamed(
         AppRouteNames.studyReader,
         pathParameters: {'bookId': 'gen', 'chapter': '1'},
-        queryParameters: {'source': 'plan'},
+        queryParameters: _planDayQuery,
       ),
     );
     await _pumpUntilFound(tester, find.textContaining('起初， 神创造天地'));
@@ -64,19 +64,23 @@ void registerReadingSourceWidgetChecks() {
     );
 
     // The route carries no completion: the plan screens' state does.
-    unawaited(
-      GoRouter.of(tester.element(continueCard)).pushNamed(
-        AppRouteNames.studyReader,
-        pathParameters: {'bookId': 'gen', 'chapter': '1'},
-        queryParameters: {'source': 'plan'},
-        extra: ReadingPlanSessionContext(
-          planId: _readerPlanAssignment.planId,
-          planTitle: _readerPlanAssignment.planTitle,
-          assignmentId: _readerPlanAssignment.id,
-          dayId: 'synthetic-day-2',
-          dayNumber: 2,
-          references: const [],
-        ),
+    openReadingPlanDayInReader(
+      tester.element(continueCard),
+      ReadingPlanSessionContext(
+        planId: _readerPlanAssignment.planId,
+        planTitle: _readerPlanAssignment.planTitle,
+        assignmentId: _readerPlanAssignment.id,
+        dayId: 'synthetic-day-2',
+        dayNumber: 2,
+        references: const [
+          ScriptureReference(
+            bookId: 'gen',
+            chapter: 1,
+            startVerse: 1,
+            endVerse: 5,
+            referenceLabel: 'Genesis 1:1-5',
+          ),
+        ],
       ),
     );
     await _pumpUntilFound(tester, find.text('已完成'));
@@ -133,7 +137,7 @@ void registerReadingSourceWidgetChecks() {
       GoRouter.of(tester.element(continueCard)).pushNamed(
         AppRouteNames.studyReader,
         pathParameters: {'bookId': 'gen', 'chapter': '1'},
-        queryParameters: {'source': 'plan'},
+        queryParameters: _planDayQuery,
       ),
     );
     await _pumpUntilFound(tester, find.textContaining('起初， 神创造天地'));
@@ -182,7 +186,7 @@ void registerReadingSourceWidgetChecks() {
       router.pushNamed(
         AppRouteNames.studyReader,
         pathParameters: {'bookId': 'gen', 'chapter': '1'},
-        queryParameters: {'source': 'plan'},
+        queryParameters: _planDayQuery,
       ),
     );
     await pumpUntil(() => planBanner.evaluate().isNotEmpty);
@@ -246,7 +250,7 @@ void registerReadingSourceWidgetChecks() {
         router.pushNamed(
           AppRouteNames.studyReader,
           pathParameters: {'bookId': 'psa', 'chapter': '119'},
-          queryParameters: {if (plan) 'source': 'plan'},
+          queryParameters: plan ? _planDayQuery : const {},
         ),
       );
       await _pumpUntilFound(tester, find.textContaining('第1节'));
@@ -283,6 +287,9 @@ void registerReadingSourceWidgetChecks() {
     expect(settings.readScrollOffset(passageKey), greaterThan(0));
   });
 }
+
+/// A reader opened for a reading plan day whose route lost the day itself.
+final _planDayQuery = const ReadingPlanReaderRoute(title: '').queryParameters;
 
 final _readerPlanAssignment = ReadingPlanAssignment(
   id: 'synthetic-assignment',

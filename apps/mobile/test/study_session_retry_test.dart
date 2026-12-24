@@ -112,7 +112,7 @@ void main() {
     await pump(
       tester,
       Scaffold(
-        body: ReadingPlanDetailSheet(plan: plan, onOpenReference: (_) {}),
+        body: ReadingPlanDetailSheet(plan: plan, onOpenSession: (_) {}),
       ),
     );
     await retry(tester);

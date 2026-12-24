@@ -47,7 +47,7 @@ void main() {
             child: child!,
           ),
           home: Scaffold(
-            body: ReadingPlanDetailSheet(plan: _plan, onOpenReference: (_) {}),
+            body: ReadingPlanDetailSheet(plan: _plan, onOpenSession: (_) {}),
           ),
         ),
       ),
@@ -144,7 +144,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.build(null, Brightness.light),
           home: Scaffold(
-            body: ReadingPlanDetailSheet(plan: _plan, onOpenReference: (_) {}),
+            body: ReadingPlanDetailSheet(plan: _plan, onOpenSession: (_) {}),
           ),
         ),
       ),
@@ -196,7 +196,7 @@ Future<(ProviderContainer, LocalAppErrorReporter)> _completeDayFailing(
         supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.build(null, Brightness.light),
         home: Scaffold(
-          body: ReadingPlanDetailSheet(plan: _plan, onOpenReference: (_) {}),
+          body: ReadingPlanDetailSheet(plan: _plan, onOpenSession: (_) {}),
         ),
       ),
     ),

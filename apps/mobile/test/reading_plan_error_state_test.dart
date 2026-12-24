@@ -109,7 +109,7 @@ void main() {
           ),
           readingPlanDaysProvider.overrideWith((ref, planId) async => [_day]),
         ],
-        child: ReadingPlanDetailSheet(plan: _plan, onOpenReference: (_) {}),
+        child: ReadingPlanDetailSheet(plan: _plan, onOpenSession: (_) {}),
       ),
     );
     await tester.pumpAndSettle();
