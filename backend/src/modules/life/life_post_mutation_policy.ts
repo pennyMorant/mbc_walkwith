@@ -11,6 +11,7 @@ import {
 export type LifePostMutationContext = {
   canPublish: boolean;
   expectedRevision: number;
+  actorUserId: string | null;
 };
 
 export function validateLifePostMutation(

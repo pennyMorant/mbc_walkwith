@@ -243,8 +243,10 @@ export class LifePostService {
     );
   }
 
-  async create(input: LifePostUpsertRequest) {
-    return this.withMediaPost(await this.writeService.create(input));
+  async create(input: LifePostUpsertRequest, actorUserId: string | null) {
+    return this.withMediaPost(
+      await this.writeService.create(input, actorUserId)
+    );
   }
 
   async update(

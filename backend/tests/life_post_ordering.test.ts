@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemoryLifePostRepository } from "../src/modules/life/in-memory-life-post.repository.js";
+import { createdByTest } from "./life_post_test_audit.js";
 
 describe("life post ordering", () => {
   it("includes a point event at the range start", async () => {
@@ -25,7 +26,7 @@ describe("life post ordering", () => {
       registrationAllowCancellation: true,
       registrationMaxPartySize: 1,
       status: "draft"
-    });
+    }, createdByTest);
 
     const included = await repository.list({
       limit: 20,
@@ -68,7 +69,7 @@ describe("life post ordering", () => {
           registrationAllowCancellation: true,
           registrationMaxPartySize: 1,
           status: "draft"
-        })
+        }, createdByTest)
       );
     }
 

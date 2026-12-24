@@ -6,6 +6,7 @@ import type {
   LifePostUpsertRequest
 } from "@mbc/api-contracts";
 
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import type { EventRegistrationRepository } from "./event_registration.repository.js";
 
 export type LifePostSummary = Pick<
@@ -22,13 +23,25 @@ export interface LifePostRepository extends EventRegistrationRepository {
   summarizeEventParticipation(): Promise<EventParticipationSummary>;
   getById(id: string): Promise<LifePost | null>;
   listByImageMediaId(mediaId: string): Promise<LifePost[]>;
-  create(input: LifePostUpsertRequest): Promise<LifePost>;
+  // create, update and delete record the row audit builds from their result
+  // in the change's transaction: the change and its audit commit or roll
+  // back together.
+  create(
+    input: LifePostUpsertRequest,
+    audit: AuditLogBuilder<LifePost>
+  ): Promise<LifePost>;
   update(
     id: string,
     input: LifePostUpdateRequest,
-    options: LifePostMutationOptions
+    options: LifePostMutationOptions,
+    audit: AuditLogBuilder<LifePost>
   ): Promise<LifePost | null>;
-  delete(id: string, options: LifePostMutationOptions): Promise<boolean>;
+  // audit gets the post as it was deleted.
+  delete(
+    id: string,
+    options: LifePostMutationOptions,
+    audit: AuditLogBuilder<LifePost>
+  ): Promise<boolean>;
   listReadStates(
     userId: string,
     lifePostIds: readonly string[]

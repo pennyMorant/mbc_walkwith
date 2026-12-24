@@ -422,18 +422,15 @@ describe("life post routes", () => {
       auditLogListResponseSchema,
       "life post publish audit"
     ).items.find((log: { action: string }) => log.action === "life_post.publish");
+    // The row records the request, not the send: the publish's
+    // transaction committed before the push went out.
     expect(publishAudit).toMatchObject({
       action: "life_post.publish",
       afterJson: {
-        notification: {
-          requested: true,
-          status: "sent",
-          result: {
-            attempted: 0
-          }
-        }
+        notification: { requested: true, type: "life_post_published" }
       }
     });
+    expect(publishAudit?.afterJson).not.toHaveProperty("notification.status");
 
     const publicMemberOnlyDetail = await app.inject({
       method: "GET",

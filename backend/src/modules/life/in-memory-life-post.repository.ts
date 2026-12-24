@@ -12,7 +12,14 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
-import type { AuditLogWriter } from "../audit/audit.repository.js";
+import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
 import type {
   ClientRequestRegistration,
   EventCheckInCodeCreateInput,
@@ -44,8 +51,9 @@ export class InMemoryLifePostRepository implements LifePostRepository {
   private readStates = new Map<string, LifePostReadState>();
   private readonly eventRegistrations: InMemoryEventRegistrationRepository;
 
-  // The audit writer is where registration locks commit their audit rows.
-  constructor(audit: AuditLogWriter) {
+  // The audit writer is where post changes and registration locks commit
+  // their audit rows.
+  constructor(private readonly audit: AuditLogWriter) {
     this.eventRegistrations = new InMemoryEventRegistrationRepository(
       (id) => this.getById(id),
       audit
@@ -117,7 +125,10 @@ export class InMemoryLifePostRepository implements LifePostRepository {
     );
   }
 
-  async create(input: LifePostUpsertRequest): Promise<LifePost> {
+  async create(
+    input: LifePostUpsertRequest,
+    audit: AuditLogBuilder<LifePost>
+  ): Promise<LifePost> {
     const now = new Date().toISOString();
     const post: LifePost = {
       id: randomUUID(),
@@ -145,15 +156,66 @@ export class InMemoryLifePostRepository implements LifePostRepository {
       status: input.status,
       updatedAt: now
     };
-    this.posts.set(post.id, post);
+    await this.audited(post.id, audit, async () => {
+      this.posts.set(post.id, post);
+      return post;
+    });
     return post;
   }
 
   async update(
     id: string,
     input: LifePostUpdateRequest,
-    options: LifePostMutationOptions
+    options: LifePostMutationOptions,
+    audit: AuditLogBuilder<LifePost>
   ): Promise<LifePost | null> {
+    return this.audited(id, audit, async () =>
+      this.updateNow(id, input, options)
+    );
+  }
+
+  async delete(
+    id: string,
+    options: LifePostMutationOptions,
+    audit: AuditLogBuilder<LifePost>
+  ): Promise<boolean> {
+    const deleted = await this.audited(id, audit, async () => {
+      const existing = this.posts.get(id);
+      if (!existing || existing.revision !== options.expectedRevision) {
+        return null;
+      }
+      this.posts.delete(id);
+      return existing;
+    });
+    return deleted !== null;
+  }
+
+  // Like the Postgres transactions: a change's audit row is written only
+  // once the change succeeded, and a failed change or audit puts the post
+  // back.
+  private audited(
+    id: string,
+    audit: AuditLogBuilder<LifePost>,
+    change: () => Promise<LifePost | null>
+  ): Promise<LifePost | null> {
+    return withDeferredAudit(
+      this.audit,
+      async (writer) => {
+        const post = await change();
+        if (post) {
+          await writer.record(audit(post));
+        }
+        return post;
+      },
+      rememberEntries(this.posts, (_, key) => key === id)
+    );
+  }
+
+  private updateNow(
+    id: string,
+    input: LifePostUpdateRequest,
+    options: LifePostMutationOptions
+  ): LifePost | null {
     const existing = this.posts.get(id);
     if (!existing || existing.revision !== options.expectedRevision) {
       return null;
@@ -222,14 +284,6 @@ export class InMemoryLifePostRepository implements LifePostRepository {
     };
     this.posts.set(id, updated);
     return updated;
-  }
-
-  async delete(id: string, options: LifePostMutationOptions): Promise<boolean> {
-    const existing = this.posts.get(id);
-    if (!existing || existing.revision !== options.expectedRevision) {
-      return false;
-    }
-    return this.posts.delete(id);
   }
 
   async listRegistrations(

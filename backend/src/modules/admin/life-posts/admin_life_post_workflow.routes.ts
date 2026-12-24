@@ -1,5 +1,7 @@
 import {
   type AdminPermission,
+  type LifePost,
+  type LifePostPublishNotification,
   lifePostPublishRequestSchema,
   lifePostRevisionHeaderSchema
 } from "@mbc/api-contracts";
@@ -8,7 +10,6 @@ import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
-import type { AuditService } from "../../audit/audit.service.js";
 import { adminPermissionDenied } from "../auth/admin-auth-errors.js";
 import { roleHasPermission } from "../auth/admin-rbac.js";
 import { lifePostNotFound } from "../../life/life-post-errors.js";
@@ -24,17 +25,21 @@ type AdminPreHandler = (
 
 type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 
+/**
+ * Life post status changes are audited by LifePostService in their
+ * transactions, not here. A publish that asks for the App notification
+ * sends it here once the publish and its audit row committed.
+ */
 export async function registerAdminLifePostWorkflowRoutes(
   app: FastifyInstance,
   service: LifePostService,
   notificationService: NotificationService,
-  auditService: AuditService,
   permissionPreHandler: PermissionPreHandler
 ) {
   app.post(
     "/v1/admin/life-posts/:postId/publish",
     { preHandler: permissionPreHandler("life_posts:publish") },
-    async (request, reply) => {
+    async (request) => {
       const params = parseRequest(postParamsSchema, request.params);
       const body = parseRequest(lifePostPublishRequestSchema, request.body ?? {});
       if (
@@ -43,33 +48,22 @@ export async function registerAdminLifePostWorkflowRoutes(
       ) {
         throw adminPermissionDenied("life_posts:update");
       }
-      const context = lifePostMutationContext(request);
-      const before = await service.getById(params.postId);
-      if (!before) {
-        throw lifePostNotFound(params.postId);
-      }
-      const post = await service.publish(params.postId, body, context);
+      const post = await service.publish(
+        params.postId,
+        body,
+        lifePostMutationContext(request)
+      );
       if (!post) {
         throw lifePostNotFound(params.postId);
       }
-      const notificationAudit = await deliverPublishNotification({
-        request,
-        notificationService,
-        post,
-        notifyApp: body.notifyApp,
-        notification: body.notification
-      });
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "life_post.publish",
-        resourceType: "life_post",
-        resourceId: post.id,
-        beforeJson: before,
-        afterJson: {
+      if (body.notifyApp) {
+        await deliverPublishNotification(
+          request,
+          notificationService,
           post,
-          notification: notificationAudit
-        }
-      });
+          body.notification
+        );
+      }
       return ok(post);
     }
   );
@@ -77,106 +71,45 @@ export async function registerAdminLifePostWorkflowRoutes(
   app.post(
     "/v1/admin/life-posts/:postId/submit-review",
     { preHandler: permissionPreHandler("life_posts:update") },
-    async (request, reply) => {
-      const params = parseRequest(postParamsSchema, request.params);
-      const context = lifePostMutationContext(request);
-      const before = await service.getById(params.postId);
-      if (!before) {
-        throw lifePostNotFound(params.postId);
-      }
-      const post = await service.submitReview(params.postId, context);
-      if (!post) {
-        throw lifePostNotFound(params.postId);
-      }
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "life_post.submit_review",
-        resourceType: "life_post",
-        resourceId: post.id,
-        beforeJson: before,
-        afterJson: post
-      });
-      return ok(post);
-    }
+    async (request) =>
+      changeStatus(request, (id, context) => service.submitReview(id, context))
   );
 
   app.post(
     "/v1/admin/life-posts/:postId/return-draft",
     { preHandler: permissionPreHandler("life_posts:update") },
-    async (request, reply) => {
-      const params = parseRequest(postParamsSchema, request.params);
-      const context = lifePostMutationContext(request);
-      const before = await service.getById(params.postId);
-      if (!before) {
-        throw lifePostNotFound(params.postId);
-      }
-      const post = await service.returnDraft(params.postId, context);
-      if (!post) {
-        throw lifePostNotFound(params.postId);
-      }
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "life_post.return_draft",
-        resourceType: "life_post",
-        resourceId: post.id,
-        beforeJson: before,
-        afterJson: post
-      });
-      return ok(post);
-    }
+    async (request) =>
+      changeStatus(request, (id, context) => service.returnDraft(id, context))
   );
 
   app.post(
     "/v1/admin/life-posts/:postId/archive",
     { preHandler: permissionPreHandler("life_posts:update") },
-    async (request, reply) => {
-      const params = parseRequest(postParamsSchema, request.params);
-      const context = lifePostMutationContext(request);
-      const before = await service.getById(params.postId);
-      if (!before) {
-        throw lifePostNotFound(params.postId);
-      }
-      const post = await service.archive(params.postId, context);
-      if (!post) {
-        throw lifePostNotFound(params.postId);
-      }
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "life_post.archive",
-        resourceType: "life_post",
-        resourceId: post.id,
-        beforeJson: before,
-        afterJson: post
-      });
-      return ok(post);
-    }
+    async (request) =>
+      changeStatus(request, (id, context) => service.archive(id, context))
   );
 
   app.post(
     "/v1/admin/life-posts/:postId/unpublish",
     { preHandler: permissionPreHandler("life_posts:publish") },
-    async (request, reply) => {
-      const params = parseRequest(postParamsSchema, request.params);
-      const context = lifePostMutationContext(request);
-      const before = await service.getById(params.postId);
-      if (!before) {
-        throw lifePostNotFound(params.postId);
-      }
-      const post = await service.unpublish(params.postId, context);
-      if (!post) {
-        throw lifePostNotFound(params.postId);
-      }
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "life_post.unpublish",
-        resourceType: "life_post",
-        resourceId: post.id,
-        beforeJson: before,
-        afterJson: post
-      });
-      return ok(post);
-    }
+    async (request) =>
+      changeStatus(request, (id, context) => service.unpublish(id, context))
   );
+}
+
+async function changeStatus(
+  request: FastifyRequest,
+  change: (
+    id: string,
+    context: LifePostMutationContext
+  ) => Promise<LifePost | null>
+) {
+  const params = parseRequest(postParamsSchema, request.params);
+  const post = await change(params.postId, lifePostMutationContext(request));
+  if (!post) {
+    throw lifePostNotFound(params.postId);
+  }
+  return ok(post);
 }
 
 const postParamsSchema = z.object({
@@ -192,50 +125,42 @@ export function lifePostMutationContext(
     expectedRevision: parseRequest(
       lifePostRevisionHeaderSchema,
       Array.isArray(revisionHeader) ? revisionHeader[0] : revisionHeader
-    )
+    ),
+    actorUserId: request.adminUser?.id ?? null
   };
 }
 
-async function deliverPublishNotification(input: {
-  request: FastifyRequest;
-  notificationService: NotificationService;
-  post: Parameters<NotificationService["sendLifePostPublished"]>[0];
-  notifyApp: boolean;
-  notification: Parameters<NotificationService["sendLifePostPublished"]>[1];
-}) {
-  if (!input.notifyApp) {
-    return { requested: false };
-  }
+// A send that fails is logged and does not undo the publish. Device sends
+// that fail are retried from their delivery task, and the dedupe key keeps a
+// repeated publish from sending twice; a failure before the task was created
+// leaves the publish without its push.
+async function deliverPublishNotification(
+  request: FastifyRequest,
+  notificationService: NotificationService,
+  post: LifePost,
+  notification: LifePostPublishNotification | undefined
+) {
   try {
-    const result = isWeeklyBulletinPost(input.post)
-      ? await input.notificationService.sendWeeklyBulletinPublished(
-          input.post,
-          input.notification
+    const result = isWeeklyBulletinPost(post)
+      ? await notificationService.sendWeeklyBulletinPublished(
+          post,
+          notification
         )
-      : await input.notificationService.sendLifePostPublished(
-          input.post,
-          input.notification
-        );
-    return {
-      requested: true,
-      type: isWeeklyBulletinPost(input.post)
-        ? "weekly_bulletin_published"
-        : "life_post_published",
-      status: result.failed > 0 ? "retrying" : "sent",
-      result
-    };
+      : await notificationService.sendLifePostPublished(post, notification);
+    request.log.info(
+      {
+        postId: post.id,
+        attempted: result.attempted,
+        sent: result.sent,
+        failed: result.failed,
+        revokedTokens: result.revokedTokens
+      },
+      "Life post push processed after publish."
+    );
   } catch (error) {
-    input.request.log.warn(
-      { err: error, postId: input.post.id },
+    request.log.warn(
+      { err: error, postId: post.id },
       "Life post push notification failed after publish."
     );
-    return {
-      requested: true,
-      status: "failed",
-      error:
-        error instanceof Error
-          ? { message: error.message }
-          : { message: "Notification delivery failed." }
-    };
   }
 }

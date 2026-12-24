@@ -26,6 +26,8 @@ import {
 
 import type { AppDb, AppTransaction } from "../../shared/db/client.js";
 import { publicPosts } from "../../shared/db/schema/life.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
   ClientRequestRegistration,
   EventCheckInCodeCreateInput,
@@ -157,21 +159,29 @@ export class PostgresLifePostRepository implements LifePostRepository {
     return rows.map(postFromRow);
   }
 
-  async create(input: LifePostUpsertRequest): Promise<LifePost> {
-    const [row] = await this.db
-      .insert(publicPosts)
-      .values(lifePostInsertValues(input))
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create life post.");
-    }
-    return postFromRow(row);
+  async create(
+    input: LifePostUpsertRequest,
+    audit: AuditLogBuilder<LifePost>
+  ): Promise<LifePost> {
+    return this.db.transaction(async (transaction) => {
+      const [row] = await transaction
+        .insert(publicPosts)
+        .values(lifePostInsertValues(input))
+        .returning();
+      if (!row) {
+        throw new Error("Failed to create life post.");
+      }
+      const post = postFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(post));
+      return post;
+    });
   }
 
   async update(
     id: string,
     input: LifePostUpdateRequest,
-    options: LifePostMutationOptions
+    options: LifePostMutationOptions,
+    audit: AuditLogBuilder<LifePost>
   ): Promise<LifePost | null> {
     return this.withLockedPost(
       id,
@@ -185,21 +195,37 @@ export class PostgresLifePostRepository implements LifePostRepository {
           })
           .where(eq(publicPosts.id, id))
           .returning();
-        return row ? postFromRow(row) : null;
+        if (!row) {
+          return null;
+        }
+        const post = postFromRow(row);
+        await new PostgresAuditRepository(transaction).record(audit(post));
+        return post;
       }
     );
   }
 
-  async delete(id: string, options: LifePostMutationOptions): Promise<boolean> {
+  async delete(
+    id: string,
+    options: LifePostMutationOptions,
+    audit: AuditLogBuilder<LifePost>
+  ): Promise<boolean> {
     const deleted = await this.withLockedPost(
       id,
       options,
-      async (transaction) => {
+      async (transaction, existingRow) => {
         const rows = await transaction
           .delete(publicPosts)
           .where(eq(publicPosts.id, id))
           .returning({ id: publicPosts.id });
-        return rows.length > 0;
+        if (rows.length === 0) {
+          return false;
+        }
+        // The post as it is deleted, under the lock, for its audit row.
+        await new PostgresAuditRepository(transaction).record(
+          audit(postFromRow(existingRow))
+        );
+        return true;
       }
     );
     return deleted ?? false;

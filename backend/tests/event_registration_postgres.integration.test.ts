@@ -15,6 +15,7 @@ import { PostgresLifePostRepository } from "../src/modules/life/postgres-life-po
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
 import { auditLogs } from "../src/shared/db/schema/audit.js";
 import { publicPosts } from "../src/shared/db/schema/life.js";
+import { createdByTest } from "./life_post_test_audit.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;
@@ -421,5 +422,5 @@ function createEvent(repository: PostgresLifePostRepository, suffix: string) {
     registrationAllowCancellation: true,
     registrationMaxPartySize: 5,
     status: "published"
-  });
+  }, createdByTest);
 }

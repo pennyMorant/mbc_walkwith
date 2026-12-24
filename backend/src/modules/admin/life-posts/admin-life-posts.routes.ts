@@ -36,6 +36,11 @@ type AdminPreHandler = (
 
 type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 
+/**
+ * Life post changes are audited by LifePostService in their transactions,
+ * not here. Image uploads and AI notification translations are audited
+ * here.
+ */
 export async function registerAdminLifePostRoutes(
   app: FastifyInstance,
   service: LifePostService,
@@ -57,7 +62,6 @@ export async function registerAdminLifePostRoutes(
     app,
     service,
     notificationService,
-    auditService,
     permissionPreHandler
   );
 
@@ -155,14 +159,7 @@ export async function registerAdminLifePostRoutes(
     async (request) => {
       const body = parseRequest(lifePostUpsertRequestSchema, request.body);
       assertNotDirectPublish(body);
-      const post = await service.create(body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "life_post.create",
-        resourceType: "life_post",
-        resourceId: post.id,
-        afterJson: post
-      });
+      const post = await service.create(body, request.adminUser?.id ?? null);
       return ok(post);
     }
   );
@@ -174,23 +171,14 @@ export async function registerAdminLifePostRoutes(
       const params = parseRequest(postParamsSchema, request.params);
       const body = parseRequest(lifePostUpdateRequestSchema, request.body);
       assertNotDirectPublish(body);
-      const context = lifePostMutationContext(request);
-      const before = await service.getById(params.postId);
-      if (!before) {
-        throw lifePostNotFound(params.postId);
-      }
-      const post = await service.update(params.postId, body, context);
+      const post = await service.update(
+        params.postId,
+        body,
+        lifePostMutationContext(request)
+      );
       if (!post) {
         throw lifePostNotFound(params.postId);
       }
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "life_post.update",
-        resourceType: "life_post",
-        resourceId: post.id,
-        beforeJson: before,
-        afterJson: post
-      });
       return ok(post);
     }
   );
@@ -200,22 +188,13 @@ export async function registerAdminLifePostRoutes(
     { preHandler: permissionPreHandler("life_posts:update") },
     async (request, reply) => {
       const params = parseRequest(postParamsSchema, request.params);
-      const context = lifePostMutationContext(request);
-      const before = await service.getById(params.postId);
-      if (!before) {
-        throw lifePostNotFound(params.postId);
-      }
-      const deleted = await service.delete(params.postId, context);
+      const deleted = await service.delete(
+        params.postId,
+        lifePostMutationContext(request)
+      );
       if (!deleted) {
         throw lifePostNotFound(params.postId);
       }
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "life_post.delete",
-        resourceType: "life_post",
-        resourceId: params.postId,
-        beforeJson: before
-      });
       return ok({ deleted: true });
     }
   );

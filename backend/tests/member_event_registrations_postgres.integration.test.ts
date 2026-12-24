@@ -14,6 +14,7 @@ import {
   eventRegistrations,
   publicPosts
 } from "../src/shared/db/schema/life.js";
+import { createdByTest } from "./life_post_test_audit.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;
@@ -62,7 +63,7 @@ describeIfDatabase("member event registrations in Postgres", () => {
         registrationMaxPartySize: 5,
         status: "published",
         ...overrides
-      });
+      }, createdByTest);
     const fair = await event("Spring Fair");
     const concert = await event("Spring Concert", { visibility: "public" });
     const walk = await event("Prayer Walk", { startsAt: null });
