@@ -8,14 +8,14 @@ import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
+import type { FormErrors } from "@/core/ui/use_form_check";
 
 import { givingLabel } from "../giving_presenters";
 
 const props = defineProps<{
   fund: GivingFund | null;
   canManage: boolean;
-  canSave: boolean;
-  codeValid: boolean;
+  errors: FormErrors<"name" | "code" | "description" | "targetAmountDollars" | "sort">;
   dollars: (amountCents: number | undefined) => string;
   error: unknown;
   form: {
@@ -117,6 +117,7 @@ const statusItems = computed(() =>
           <v-text-field
             v-model="form.name"
             :disabled="!canManage || isSaving"
+            :error-messages="errors.name"
             :label="t('Name')"
             density="comfortable"
             variant="outlined"
@@ -124,11 +125,7 @@ const statusItems = computed(() =>
           <v-text-field
             v-model="form.code"
             :disabled="fund !== null || !canManage || isSaving"
-            :error-messages="
-              form.code.trim() && !codeValid
-                ? [t('Fund code must use lowercase letters, numbers, hyphens, or underscores.')]
-                : []
-            "
+            :error-messages="errors.code"
             :label="t('givingDrawer.fund.code')"
             density="comfortable"
             variant="outlined"
@@ -137,6 +134,7 @@ const statusItems = computed(() =>
             v-model="form.description"
             class="giving-fund-drawer__wide"
             :disabled="!canManage || isSaving"
+            :error-messages="errors.description"
             :label="t('Description')"
             density="comfortable"
             rows="3"
@@ -153,6 +151,7 @@ const statusItems = computed(() =>
           <v-text-field
             v-model="form.targetAmountDollars"
             :disabled="!canManage || isSaving"
+            :error-messages="errors.targetAmountDollars"
             :label="t('givingDrawer.fund.targetAmount')"
             density="comfortable"
             inputmode="decimal"
@@ -161,6 +160,7 @@ const statusItems = computed(() =>
           <v-text-field
             v-model.number="form.sort"
             :disabled="!canManage || isSaving"
+            :error-messages="errors.sort"
             :label="t('common.sort')"
             density="comfortable"
             min="0"
@@ -182,7 +182,7 @@ const statusItems = computed(() =>
           v-if="canManage"
           color="primary"
           type="submit"
-          :disabled="!canSave"
+          :disabled="isSaving"
           :loading="isSaving"
         >
           {{ t("common.save") }}

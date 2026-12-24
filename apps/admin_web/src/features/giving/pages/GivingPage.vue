@@ -25,7 +25,6 @@ const {
   canDownloadStatement,
   canGenerateStatement,
   canManageFunds,
-  canSaveFund,
   dateTime,
   dollars,
   downloadStatement,
@@ -37,7 +36,7 @@ const {
   exportTransactionsError,
   filters,
   fundDrawer,
-  fundCodeValid,
+  fundErrors,
   fundDirectoryError,
   fundFilterItems,
   fundFilterState,
@@ -305,8 +304,7 @@ const {
       v-model="fundDrawer"
       :fund="selectedFund"
       :can-manage="canManageFunds"
-      :can-save="canSaveFund"
-      :code-valid="fundCodeValid"
+      :errors="fundErrors"
       :dollars="dollars"
       :error="fundSaveError"
       :form="fundForm"

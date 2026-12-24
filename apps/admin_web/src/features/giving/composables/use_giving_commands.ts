@@ -18,15 +18,15 @@ import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { downloadTextFile } from "@/core/files/download_text_file";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useFormCheck } from "@/core/ui/use_form_check";
 import {
   createGivingFundForm,
   createGivingStatementGenerateForm,
   fillGivingFundForm,
   givingFundCreatePayload,
+  givingFundFormProblems,
   givingFundUpdatePayload,
   givingStatementGeneratePayload,
-  isGivingFundCodeValid,
-  isGivingFundFormValid,
   renewGivingStatementGenerateRequest,
   resetGivingFundForm,
   type GivingStatementFilterForm,
@@ -55,6 +55,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
     createGivingStatementGenerateForm(options.currentYear)
   );
   const fundForm = reactive(createGivingFundForm());
+  const fundCheck = useFormCheck(() => givingFundFormProblems(fundForm, t));
 
   const generateStatementMutation = useMutation({
     mutationFn: () => {
@@ -108,7 +109,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
   const saveFundMutation = useMutation({
     mutationFn: () => {
       requireCanManageFunds();
-      if (!canSaveFund.value) {
+      if (!fundCheck.ready.value) {
         throw new Error(t("givingCommand.fundCodeAndNameRequired"));
       }
       return selectedFund.value
@@ -120,6 +121,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
     },
     onSuccess: async (fund) => {
       selectedFund.value = fund;
+      fundCheck.reset();
       fillGivingFundForm(fundForm, fund);
       await options.queryClient.invalidateQueries({
         queryKey: ["giving-funds"]
@@ -160,13 +162,6 @@ export function useGivingCommands(options: GivingCommandOptions) {
       !isGeneratingStatement.value &&
       isValidYear(statementForm.year)
   );
-  const fundCodeValid = computed(() => isGivingFundCodeValid(fundForm.code));
-  const canSaveFund = computed(
-    () =>
-      canManageFunds.value &&
-      !isSavingFund.value &&
-      isGivingFundFormValid(fundForm)
-  );
 
   function exportTransactions() {
     if (canExport.value && !isExportingTransactions.value) {
@@ -193,6 +188,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
   function newFund() {
     saveFundMutation.reset();
     selectedFund.value = null;
+    fundCheck.reset();
     resetGivingFundForm(fundForm);
     fundDrawer.value = true;
   }
@@ -200,14 +196,16 @@ export function useGivingCommands(options: GivingCommandOptions) {
   function openFund(fund: GivingFund) {
     saveFundMutation.reset();
     selectedFund.value = fund;
+    fundCheck.reset();
     fillGivingFundForm(fundForm, fund);
     fundDrawer.value = true;
   }
 
   function saveFund() {
-    if (canSaveFund.value) {
-      saveFundMutation.mutate();
+    if (!canManageFunds.value || isSavingFund.value || !fundCheck.check()) {
+      return;
     }
+    saveFundMutation.mutate();
   }
 
   function requireCanExport() {
@@ -239,7 +237,6 @@ export function useGivingCommands(options: GivingCommandOptions) {
     canPickMember,
     canGenerateStatement,
     canManageFunds,
-    canSaveFund,
     downloadStatement,
     downloadingStatementId,
     downloadStatementError: downloadStatementMutation.error,
@@ -247,8 +244,8 @@ export function useGivingCommands(options: GivingCommandOptions) {
     exportedFilename,
     exportTransactions,
     exportTransactionsError: exportTransactionsMutation.error,
-    fundCodeValid,
     fundDrawer,
+    fundErrors: fundCheck.errors,
     fundForm,
     fundSaveError: saveFundMutation.error,
     generateStatement,

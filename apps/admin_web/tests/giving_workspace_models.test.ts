@@ -8,8 +8,8 @@ import {
   fillGivingFundForm,
   givingFundCreatePayload,
   givingFundUpdatePayload,
+  givingFundFormProblems,
   isGivingFundCodeValid,
-  isGivingFundFormValid,
   givingFilterSnapshot,
   givingStatementGeneratePayload,
   parseTargetAmountCents,
@@ -72,6 +72,30 @@ describe("giving workspace models", () => {
     expect(isGivingFundCodeValid("community care")).toBeFalse();
   });
 
+  test("names each fund field that is missing or wrong when Save is pressed", () => {
+    const form = createGivingFundForm();
+    Object.assign(form, {
+      code: "Community Care",
+      description: "x".repeat(501),
+      targetAmountDollars: "12.345",
+      sort: 3_000_000_000
+    });
+
+    expect(givingFundFormProblems(form, (key) => key)).toEqual({
+      name: "form.required",
+      code: "Fund code must use lowercase letters, numbers, hyphens, or underscores.",
+      description: "givingDrawer.fund.descriptionTooLong",
+      targetAmountDollars: "givingDrawer.fund.targetAmountInvalid",
+      sort: "givingDrawer.fund.sortInvalid"
+    });
+    form.code = "";
+    form.name = "x".repeat(121);
+    expect(givingFundFormProblems(form, (key) => key)).toMatchObject({
+      name: "givingDrawer.fund.nameTooLong",
+      code: "form.required"
+    });
+  });
+
   test("parses target dollars without silent rounding", () => {
     expect(parseTargetAmountCents("")).toEqual({ valid: true, value: null });
     expect(parseTargetAmountCents("12.34")).toEqual({
@@ -93,7 +117,13 @@ describe("giving workspace models", () => {
       sort: 4.9
     });
 
-    expect(isGivingFundFormValid(form)).toBeTrue();
+    expect(Object.values(givingFundFormProblems(form, (key) => key))).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null
+    ]);
     expect(givingFundCreatePayload(form)).toEqual({
       code: "community_care",
       name: "Community Care",

@@ -176,19 +176,39 @@ export function isGivingFundCodeValid(code: string) {
   return givingFundCodeSchema.safeParse(code).success;
 }
 
-export function isGivingFundFormValid(form: GivingFundForm) {
-  const target = parseTargetAmountCents(form.targetAmountDollars);
-  if (!target.valid) {
-    return false;
-  }
-  return givingFundUpsertRequestSchema.safeParse({
-    code: form.code,
-    name: form.name,
-    description: form.description,
-    status: form.status,
-    targetAmountCents: target.value,
-    sort: normalizeInteger(form.sort)
-  }).success;
+/**
+ * What the fund form is missing or has wrong when Save is pressed
+ * (`use_form_check`): a message per field, or null. Each field is checked
+ * against the shared upsert contract the save sends.
+ */
+export function givingFundFormProblems(
+  form: GivingFundForm,
+  t: (key: string) => string
+) {
+  const fields = givingFundUpsertRequestSchema.shape;
+  const fits = (schema: { safeParse(value: unknown): { success: boolean } }, value: unknown) =>
+    schema.safeParse(value).success;
+  return {
+    name: !form.name.trim()
+      ? t("form.required")
+      : fits(fields.name, form.name)
+        ? null
+        : t("givingDrawer.fund.nameTooLong"),
+    code: !form.code.trim()
+      ? t("form.required")
+      : isGivingFundCodeValid(form.code)
+        ? null
+        : t("Fund code must use lowercase letters, numbers, hyphens, or underscores."),
+    description: fits(fields.description, form.description)
+      ? null
+      : t("givingDrawer.fund.descriptionTooLong"),
+    targetAmountDollars: parseTargetAmountCents(form.targetAmountDollars).valid
+      ? null
+      : t("givingDrawer.fund.targetAmountInvalid"),
+    sort: fits(fields.sort, normalizeInteger(form.sort))
+      ? null
+      : t("givingDrawer.fund.sortInvalid")
+  };
 }
 
 export function givingFundCreatePayload(
