@@ -8,7 +8,20 @@ import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 
-defineProps<{ logs: AuditLog[]; pending: boolean; errorMessage: string }>();
+import {
+  auditActionLabel,
+  auditActorLabel,
+  auditRecordId,
+  auditRecordTypeLabel
+} from "../audit_presenters";
+
+defineProps<{
+  logs: AuditLog[];
+  pending: boolean;
+  errorMessage: string;
+  /** Names of the accounts the viewer can read, by id. */
+  actorNames: ReadonlyMap<string, string>;
+}>();
 defineEmits<{ open: [log: AuditLog]; retry: [] }>();
 
 const { locale, t } = useI18n();
@@ -29,10 +42,10 @@ const { locale, t } = useI18n();
     <v-table density="comfortable" hover>
       <thead>
         <tr>
-          <th>{{ t("Action") }}</th>
-          <th>{{ t("Resource") }}</th>
-          <th>{{ t("Actor") }}</th>
-          <th>{{ t("Created") }}</th>
+          <th>{{ t("audit.column.action") }}</th>
+          <th>{{ t("audit.column.record") }}</th>
+          <th>{{ t("audit.column.actor") }}</th>
+          <th>{{ t("audit.column.time") }}</th>
         </tr>
       </thead>
       <tbody>
@@ -41,9 +54,17 @@ const { locale, t } = useI18n();
           :key="log.id"
           @activate="$emit('open', log)"
         >
-          <td class="font-weight-bold">{{ log.action }}</td>
-          <td>{{ log.resourceType }} · {{ log.resourceId }}</td>
-          <td>{{ log.actorUserId || t("audit.systemActor") }}</td>
+          <td class="font-weight-bold">{{ auditActionLabel(t, log.action) }}</td>
+          <td>
+            <div>{{ auditRecordTypeLabel(t, log.resourceType) }}</div>
+            <div
+              v-if="auditRecordId(log)"
+              class="audit-record-id text-caption text-medium-emphasis"
+            >
+              {{ auditRecordId(log) }}
+            </div>
+          </td>
+          <td>{{ auditActorLabel(t, log, actorNames) }}</td>
           <td>{{ formatAdminDateTime(log.createdAt, locale) }}</td>
         </AdminTableActionRow>
       </tbody>
@@ -57,12 +78,20 @@ const { locale, t } = useI18n();
         :key="log.id"
         @activate="$emit('open', log)"
       >
-        <strong>{{ log.action }}</strong>
-        <span>{{ log.resourceType }} · {{ log.resourceId }}</span>
-        <span>{{ log.actorUserId || t("audit.systemActor") }} · {{ formatAdminDateTime(log.createdAt, locale) }}</span>
+        <strong>{{ auditActionLabel(t, log.action) }} · {{ auditRecordTypeLabel(t, log.resourceType) }}</strong>
+        <span>{{ auditActorLabel(t, log, actorNames) }} · {{ formatAdminDateTime(log.createdAt, locale) }}</span>
       </AdminMobileRecord>
     </div>
       </template>
     </AdminResponsiveTable>
   </AdminDataState>
 </template>
+
+<style scoped>
+.audit-record-id {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

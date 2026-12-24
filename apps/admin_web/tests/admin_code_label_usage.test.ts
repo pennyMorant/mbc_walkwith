@@ -12,7 +12,8 @@ const namedFeatures = [
   "care",
   "newcomers",
   "notifications",
-  "jobs"
+  "jobs",
+  "audit"
 ];
 
 const root = new URL("../src/features/", import.meta.url).pathname;

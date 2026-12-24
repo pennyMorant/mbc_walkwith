@@ -296,7 +296,9 @@ const lists: ListCase[] = [
       const query = mount((client) => useAuditLogQuery(client));
       return { form: query.filters, state: query.filterState };
     },
-    typed: ["action", "member.update"]
+    // The action is picked by its verb; the record id is typed.
+    select: ["action", ".update"],
+    typed: ["resourceId", "sermon-1"]
   },
   {
     name: "jobs",

@@ -23,6 +23,7 @@ import {
 } from "@mbc/api-contracts";
 import { describe, expect, test } from "bun:test";
 
+import { auditMessages, auditVerbs } from "../src/core/i18n/audit_messages";
 import { careMessages } from "../src/core/i18n/care_messages";
 import {
   codeLabel,
@@ -74,6 +75,7 @@ const namedCodes: Array<[string, Messages, string, readonly string[]]> = [
   ["job kind", jobMessages, "jobLabel.type", jobTypeSchema.options],
   ["job failure", jobMessages, "jobLabel.lifecycle", ["failed_recoverable", "failed_terminal"]],
   ["pipeline check", jobMessages, "jobLabel.check", ["ready", "warning", "blocked"]],
+  ["audit action", auditMessages, "auditLabel.verb", auditVerbs],
   [
     "record type",
     resourceMessages,

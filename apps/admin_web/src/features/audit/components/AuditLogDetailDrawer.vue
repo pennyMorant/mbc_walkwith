@@ -7,8 +7,20 @@ import AdminCopyButton from "@/core/ui/AdminCopyButton.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 
+import {
+  auditActionLabel,
+  auditRecordId,
+  auditRecordTypeLabel
+} from "../audit_presenters";
+
 const drawer = defineModel<boolean>({ required: true });
-defineProps<{ log: AuditLog | null }>();
+defineProps<{
+  log: AuditLog | null;
+  /** Who did it, by name when the viewer can read the account. */
+  actorName: string;
+  /** False when only the account id is known. */
+  actorNamed: boolean;
+}>();
 
 const { locale, t } = useI18n();
 
@@ -21,17 +33,23 @@ function json(value: unknown) {
   <AdminResponsiveDrawer v-model="drawer" :desktop-width="620">
     <div v-if="log" class="pa-5">
       <AdminDrawerHeader
-        :title="log.action"
-        :subtitle="`${log.resourceType} · ${log.resourceId}`"
+        :title="auditActionLabel(t, log.action)"
+        :subtitle="auditRecordTypeLabel(t, log.resourceType)"
         :close-label="t('common.close')"
         @close="drawer = false"
       >
-        <template #meta>
-          <AdminCopyButton :value="log.resourceId" />
-        </template>
       </AdminDrawerHeader>
 
       <v-list density="compact" class="mt-4 detail-list">
+        <v-list-item
+          v-if="auditRecordId(log)"
+          :title="t('audit.recordId')"
+          :subtitle="auditRecordId(log)"
+        >
+          <template #append>
+            <AdminCopyButton :value="log.resourceId" />
+          </template>
+        </v-list-item>
         <v-list-item
           :title="t('audit.logId')"
           :subtitle="log.id"
@@ -40,11 +58,13 @@ function json(value: unknown) {
             <AdminCopyButton :value="log.id" />
           </template>
         </v-list-item>
+        <v-list-item :title="t('audit.column.actor')" :subtitle="actorName" />
         <v-list-item
-          :title="t('audit.actor')"
-          :subtitle="log.actorUserId || t('audit.systemActor')"
+          v-if="log.actorUserId"
+          :title="t('audit.actorId')"
+          :subtitle="actorNamed ? log.actorUserId : `${log.actorUserId} · ${t('audit.actorAccountHint')}`"
         >
-          <template v-if="log.actorUserId" #append>
+          <template #append>
             <AdminCopyButton :value="log.actorUserId" />
           </template>
         </v-list-item>

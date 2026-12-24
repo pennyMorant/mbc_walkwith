@@ -20,7 +20,8 @@ export function useAuditLogQuery(queryClient: AuditQueryClient) {
     defaults: createAuditLogFilterForm,
     snapshot: auditLogFilterSnapshot,
     same: sameAuditLogFilters,
-    textKeys: ["action", "resourceType", "resourceId", "actorUserId"]
+    // Action, record type and who did it are picked; the record id is typed.
+    textKeys: ["resourceId"]
   });
   const appliedFilters = filterState.applied;
 
