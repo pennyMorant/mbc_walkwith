@@ -21,7 +21,9 @@
 
 ## 4. Source Of Truth
 
-- 身份、导航、宗旨、聚会说明、固定日程、人员介绍、照片墙、联系与 App 入口：`app_settings`。
+- 身份、导航、宗旨、聚会说明与聚会时间、固定日程、人员介绍、照片墙、社交与 App 入口：`app_settings` 的 `public_landing` 分类。
+- 教会地址、地图链接、电话和邮箱：`church` 分类的 `church.address`、`church.mapUrl`、
+  `church.contactPhone`、`church.contactEmail`，与 App“关于教会”卡片共用；Landing 设置不保存副本。
 - 近期活动：公开、已发布、尚未结束且 `type=event` 的 Life post。
 - 文件本体：Cloudflare R2；媒体元数据：`media_assets`。Landing 设置只保存媒体 ID。
 - Public Web 不保存第二份内容或活动列表。
@@ -42,11 +44,17 @@
 
 ## 8. Admin Web Surface Boundary
 
-Settings 页面为品牌首页按钮、桌面/移动导航、顶部/页脚入口、Hero、主日聚会、固定日程、人员介绍、照片墙和近期活动区块提供结构化编辑器。所有行动入口共享同一个字段组件，统一维护标题、说明、目标、类型、打开方式、图标和排序。Hero、主日聚会、人物和照片墙通过统一媒体选择器上传或复用 R2 图片，不手填 object key。Hero 与主日聚会的行动按钮、聚会事实和展示顺序同样由结构化控件维护，保存时仍一次提交完整 setting。活动继续在 Life 内容页面创建、审核和发布，不在 Settings 中重复录入。
+Settings 页面为品牌首页按钮、桌面/移动导航、顶部/页脚入口、Hero、主日聚会、固定日程、人员介绍、照片墙和近期活动区块提供结构化编辑器。所有行动入口共享同一个字段组件，统一维护标题、说明、目标、类型（页面区块或网页链接）、打开方式、图标和排序。Hero、主日聚会、人物和照片墙通过统一媒体选择器上传或复用 R2 图片，不手填 object key。Hero 的行动按钮、主日聚会时间和展示顺序同样由结构化控件维护，保存时仍一次提交完整 setting。活动继续在 Life 内容页面创建、审核和发布，不在 Settings 中重复录入。
 
 ## 9. Backend Service Boundary
 
 `GET /v1/public/landing?locale=...` 聚合 locale 对应的 Landing 配置，从 Life service 读取近期活动，并通过 Media service 把媒体 ID 解析为安全公开 URL。聚合层只生成公开只读投影，不改变活动或媒体状态。
+
+聚合层同时读取教会资料，在排序后的 Landing 内容上放入地址事实（聚会时间之后）、
+地图链接，以及地图、电话、邮箱联系链接（已保存的社交链接之前），标签使用请求语言
+（`public_landing_church_facts.ts`）。Settings 写入时校验地图链接为 `http(s)`、电话只含
+数字和常见分隔符、邮箱格式正确；Landing 设置中的行动只能是页面区块（`#id`）或 `http(s)`
+网页链接。
 
 Public Landing 提供 Feature-owned media usage provider，从通过 schema 校验的 canonical
 Settings 中解析 Hero、聚会、人员和照片墙媒体引用；Media 模块不读取原始 setting payload。
@@ -94,7 +102,9 @@ Settings 中解析 Hero、聚会、人员和照片墙媒体引用；Media 模块
 
 - 四种 locale 均返回完整 Landing contract。
 - Settings 可校验 schedule、people 和 events 配置。
-- Admin 可结构化维护 Hero 与主日聚会的文案、媒体、行动按钮和聚会事实，无需编辑原始 JSON。
+- Admin 可结构化维护 Hero 与主日聚会的文案、媒体、行动按钮和聚会时间，无需编辑原始 JSON。
+- 地址、地图、电话和邮箱只在教会资料中填写；四种 locale 的官网与 App 读取同一值。
+- Landing 设置拒绝保存地图、电话、邮箱类型的行动和非 `#id`、非 `http(s)` 链接。
 - 品牌首页、桌面/移动导航、顶部和页脚行动入口复用同一结构化编辑契约。
 - 只有公开、已发布、未结束的 event 被聚合。
 - 活动按 `sort` 高值优先；相同优先级按开始时间升序、再按稳定 ID 排序，并受 `maxItems` 限制。

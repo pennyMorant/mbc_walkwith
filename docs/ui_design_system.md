@@ -457,5 +457,9 @@ Visitors, often on a phone, want to know when and where, and how to start.
 
 The church address, map link, phone and email are entered once, in the
 Church profile settings, and both the App's About card and the public site
-read them. Public site settings hold copy and images only. The admin
+read them. Public site settings hold copy, images and page links only; a
+landing action is a page section or a web page, never a phone number or a
+map. The Sunday service time is localized copy ("主日崇拜 10:00", "Sunday
+worship 10:00 AM") written per language in the public site's service times,
+and only there; the weekly schedule lists the other gatherings. The admin
 Settings page shows which facts the public site and the App still lack.

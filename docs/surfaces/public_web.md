@@ -45,9 +45,16 @@ Public Web does not own:
 
 - `GET /v1/public/landing?locale=...` 读取官网身份、首屏、宗旨、聚会信息、教会入口、App 引导、联系信息和 CTA action。
 - 同一聚合响应读取固定日程、公开人员介绍、R2 照片墙，并投影公开、已发布、尚未结束的近期活动。
-- `public_landing` 分类下的 `app_settings` 是官网可变资源的后端 source of truth。
+- `public_landing` 分类下的 `app_settings` 是官网文案、图片和页面链接的后端 source of truth。
+- 教会地址、地图链接、电话和邮箱只在“教会资料”（`church.address`、`church.mapUrl`、
+  `church.contactPhone`、`church.contactEmail`）中填写一次，App 的“关于教会”卡片读取同一组设置。
+  Landing 响应据此生成地址信息（`service.facts` 末项）、地图链接（`service.actions`）、
+  页脚地址（`contact.address`）以及地图、电话、邮箱联系链接（`contact.links` 前部）；
+  Landing 设置不再保存这些事实，后端拒绝在 Landing 设置中保存地图、电话或邮箱类型的行动。
+- 主日聚会时间是按语言填写的文案，只保存在 `publicLanding.<locale>.service.facts`；
+  固定日程只列一周中的其他聚会，不重复主日时间。
 - 所有重复展示资源使用统一 `sort` 字段，由后端按数值降序聚合；官网只按返回顺序渲染，不在组件内重复排序。
-- 管理员通过管理 Web 的 Settings 页面维护官网导航、新朋友入口、地图链接、联系方式、社交媒体和 App 下载入口。
+- 管理员通过管理 Web 的 Settings 页面维护官网文案、聚会时间、新朋友入口、固定日程、人员、照片、社交媒体和 App 下载入口。
 - 官网不调用 `GET /v1/sermons` 作为内容列表。
 - 官网不直接调用 `GET /v1/life/posts`；Landing 后端聚合层只读取 canonical Life event 投影。
 - 官网不展开 App 内业务模块清单，只保留公开介绍和入口。
@@ -61,7 +68,7 @@ Public Web does not own:
 
 聚会时间、固定日程、人员介绍、地址、社媒、App 下载链接等资源保持 `GET /v1/public/landing?locale=...`
 作为 public web 聚合入口，由后端从 settings 组合返回，不在 public Web
-写死业务规则。
+写死业务规则；Public Web 不自行拼接 `tel:`、`mailto:` 或地图链接。
 
 近期活动不是 Landing setting。活动仍由 Life feature 创建、审核和发布；聚合层只返回
 `type=event`、`visibility=public`、`status=published` 且尚未结束的记录。

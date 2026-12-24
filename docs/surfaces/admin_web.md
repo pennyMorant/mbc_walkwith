@@ -380,7 +380,8 @@ Surface rule:
   可重试状态；已有快照时刷新失败仍保留上次数据并显示告警，不能退化为空看板。
   趋势和统计导出尚未接入。
 - Public landing settings：Settings 页面维护官网身份、导航、新朋友入口、
-  固定日程、公开人员介绍、聚会地图链接、联系方式、社交媒体和 App 下载入口；
+  聚会时间、固定日程、公开人员介绍、社交媒体和 App 下载入口；教会地址、地图链接、
+  电话和邮箱只在“教会资料”中填写一次，App 和官网共用；
   近期活动由 Life 中已发布的公开活动动态投影，不在 Settings 重复维护。公开官网只
   读取后端聚合后的 `/v1/public/landing?locale=...`。简体中文保留基础 key，例如
   `publicLanding.contact`；其他语言使用 locale key，例如

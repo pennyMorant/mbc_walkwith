@@ -81,6 +81,27 @@ contact links, recurring schedules, public people profiles, map links, social
 media, or App download URLs. Those values are
 admin-managed settings under the `public_landing` category and are exposed to
 the website through `GET /v1/public/landing?locale=...`.
+The church address, map link, phone and email are not landing settings: they
+live once in the church profile settings (`church.address`, `church.mapUrl`,
+`church.contactPhone`, `church.contactEmail`), which the App's About card also
+reads. The landing response derives from them, with labels in the requested
+locale:
+
+- `service.facts`: the stored, localized service-time facts, then the address
+  (`id: "church-address"`) when it is set.
+- `service.actions`: the map link (`id: "church-map"`, `kind: "map"`) when it
+  is set.
+- `contact.address`: the plain address, or `""`.
+- `contact.links`: the map, phone (`tel:`) and email (`mailto:`) links, in that
+  order and only those set, followed by the stored contact links (social
+  media, App stores).
+
+Every action stored in a landing setting is a page-section link
+(`kind: "anchor"`, `href` like `#service`) or a web link
+(`kind: "external_link"`, `http(s)://`); the backend refuses map, phone and
+email actions there with `400 setting_value_invalid`, and the service setting
+holds no actions. The Sunday service time is localized copy written per
+language in `publicLanding.<locale>.service.facts`, and only there.
 The same response projects upcoming public events from canonical Life posts;
 Landing settings own only the events section copy and display limit. The
 response includes `timeZone` from `church.timezone`; public event dates must be
@@ -414,7 +435,9 @@ GET /v1/settings/public
 ```
 
 This endpoint returns admin-managed public settings used by App and Web
-surfaces. The App About card consumes these keys when present:
+surfaces. The App About card consumes these keys when present; the address,
+map link, phone and email are the same values the public landing response
+derives its contact details from (§1.1):
 
 ```text
 church.name
@@ -429,6 +452,12 @@ legal.termsOfUseUrl
 
 Missing optional values are hidden by the App instead of being replaced with
 promotional or hard-coded content.
+
+`PATCH /v1/admin/settings/:settingKey` trims the church contact values and
+refuses, with `400 setting_value_invalid`, a map link that is not an
+`http(s)` URL, a phone number with characters other than digits, spaces and
+`+ ( ) . -` (or fewer than three digits), and an email that is not an address.
+An empty string clears a value.
 
 Feature switches are public settings too. Turning one off hides the feature in
 the App and makes the backend refuse its member and guest writes with

@@ -13,6 +13,14 @@ GET /v1/public/landing?locale=en|es|zh-Hans|zh-Hant
 
 The response includes identity, church timezone, hero, mission, service information, recurring schedule, public people profiles, upcoming events, visitor entrances, App links, contact links, and footer actions.
 
+Church facts come from the church profile settings, never from a landing
+setting ([API](../api.md#11-current-api-scope)): the address is the
+last of `service.facts` (`id: "church-address"`) and `contact.address`; the map
+link is `service.actions` and the first of `contact.links`; phone and email
+links follow it in `contact.links`, before the stored social links. Public Web
+renders these as returned and does not build `tel:`, `mailto:` or map links
+itself.
+
 Repeated landing resources carry a shared non-negative `sort` field. The
 backend returns larger values first and preserves authored order for ties.
 Public Web renders the returned order and must not own a second sorting rule.
