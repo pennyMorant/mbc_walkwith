@@ -136,6 +136,16 @@ needs for scheduled local notifications (the daily reading plan reminder):
 `ScheduledNotificationBootReceiver` for boot and App updates. The reminder
 uses inexact alarms, so the App asks for no exact-alarm permission.
 
+Every Android notification uses the launcher's monochrome layer,
+`@drawable/ic_launcher_monochrome`, as its status-bar icon, never the
+adaptive `@mipmap/ic_launcher` (a blob, and Android 8.0 fails to post it):
+the plugin default (`LocalNotifications.androidIcon`), the reading plan
+reminder, foreground pushes (`PushLocalNotificationPresenter.androidIcon`),
+background pushes (the
+`com.google.firebase.messaging.default_notification_icon` manifest
+meta-data) and the media notification (`AudioServiceConfig` in
+`main.dart`). `res/raw/keep.xml` keeps it in release builds.
+
 ### iOS
 
 Required manual steps:
@@ -267,6 +277,10 @@ notification source of truth.
   account switch routes to its screen but is not kept. Guests see only guest
   pushes, and a member's local pushes are deleted when the member signs
   out.
+- Tapping a member's push, from the system tray or as shown while the App
+  was open, marks only the device copy read: the push carries no backend
+  inbox item id, so the backend item stays unread until it is read in the
+  notification center.
 - APNs credentials are still a manual setup step.
 - `ios/Runner/AppDelegate.swift` does not set
   `UNUserNotificationCenter.current().delegate`, which the

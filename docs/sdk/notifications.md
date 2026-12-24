@@ -46,33 +46,30 @@ This document covers system notification permission, device token registration, 
   reminder (`apps/mobile/lib/features/reading_plans/data/reading_plan_reminder_service.dart`,
   see `docs/sdk/bible.md`) and pushes shown while the App is open
   (`PushLocalNotificationPresenter`, which creates its channel when the push
-  service starts) only schedule or show, naming their own Android icon and
-  iOS presentation, with the route to open as the payload: never empty, the
-  first tab for a push that names no screen, because a tap without a payload
-  is dropped.
+  service starts) only schedule or show, naming their own Android icon (see
+  Android in `docs/push_notifications.md`) and iOS presentation. The
+  reminder's payload is its route; a push's is a `PushBannerPayload` (JSON):
+  the screen its push names, if any, and the inbox item and account it was
+  kept as, if kept.
 - Every tapped notification goes through `NotificationOpener`
   (`notifications/application/notification_opener.dart`): local
-  notification taps, the local notification that launched the App, pushes
-  Firebase opens from the system tray (including its cold-start initial
-  message), which the push controller hands it, and items tapped in the
-  notification center. It opens the route when a notification may open it
-  (`openableNotificationRoute`) and the first tab otherwise. `WalkWithApp`
-  starts it after the first frame with `openAppLocation`
-  (`app/app_location_opening.dart`), and again on each return to the App,
-  which retries a failed start; the launch notification is opened once. A
-  tab is gone to, because the shell that holds the tabs is never pushed a
-  second time; any other screen is pushed over the current one, so back
-  returns to it. A failed start is reported (`starting local
-  notifications`). A push opened before the start waits for it.
-- Every Android notification uses the launcher's monochrome layer,
-  `@drawable/ic_launcher_monochrome`, as its status-bar icon, never the
-  adaptive `@mipmap/ic_launcher` (a blob, and Android 8.0 fails to post it):
-  the plugin default (`LocalNotifications.androidIcon`), the reading plan
-  reminder, foreground pushes
-  (`PushLocalNotificationPresenter.androidIcon`), background pushes (the
-  `com.google.firebase.messaging.default_notification_icon` manifest
-  meta-data) and the media notification (`AudioServiceConfig` in
-  `main.dart`). `res/raw/keep.xml` keeps it in release builds.
+  notification taps, the one that launched the App, pushes Firebase opens
+  from the system tray (and the cold-start initial message), which the push
+  controller hands it, and notification center items. The reminder and a
+  tray push open their route when a notification may open it
+  (`openableNotificationRoute`), the first tab otherwise: the App was in the
+  background. A push shown while the App was open marks its kept item read
+  (`PushNotificationInboxRepository.markOpened`, as a tray push is kept
+  read) and opens only a screen its push names; one that names none leaves
+  the screen as it is. An inbox item is marked read and opens its screen
+  only when it names one. `WalkWithApp` starts the opener after the first
+  frame with `openAppLocation` (`app/app_location_opening.dart`) and on
+  each return to the App, which retries a failed start (reported as
+  `starting local notifications`); the launch notification opens once, and
+  a push opened before the start waits for it. A tab is gone to (`go`),
+  never pushed a second time, which by design closes the screens pushed
+  over the tabs (a half-filled form, the Bible reader); any other screen is
+  pushed over the current one, so back returns to it.
 - `NotificationPermissionController` (`notificationPermissionProvider`) is
   the one owner of the notification permission: status, reads, the ask, the
   hand-off to the system settings and the asked-once flag
@@ -179,10 +176,9 @@ This document covers system notification permission, device token registration, 
   `/life`). The backend's `route` counts only for a type the App has no screen
   for, and only when it matches one of the screens a notification may open
   (the tabs, a sermon, a Life post, the notification center and My reading
-  plans), with no scheme, host, query or fragment. A tapped notification that
-  names no such screen opens the first tab; the inbox opens nothing for it.
-  The router sends any location it has no route for to the first tab
-  (`onException` in `app_router.dart`). A member's inbox is not remote until the first backend
+  plans), with no scheme, host, query or fragment (see `NotificationOpener`
+  above for a tap that names none). The router sends any location it has
+  no route for to the first tab (`onException` in `app_router.dart`). A member's inbox is not remote until the first backend
   inbox arrives: if that sync fails, the member's local pushes show with the
   error, and the next successful sync replaces them. That fallback is
   read-only (`NotificationInboxState.readOnly`): a member's read and cleared
