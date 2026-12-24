@@ -96,6 +96,7 @@ checks below pass.
 | Mobile import graph | `bun run check:mobile-imports` | Verifies `apps/mobile/lib` imports follow the layer order, `core/`/`shared/`/`theme/` import no feature, and features import each other only along the edges in `development_guidelines.md` §3.2. |
 | Surface docs | `bun run check:surfaces` | Verifies documented mobile/admin route maps and backend route registry references stay aligned with code. |
 | Capability docs | `bun run check:capabilities` | Verifies capability docs, matrix entries, required sections, and owner file paths stay aligned. |
+| Checker tests | `bun run test:scripts` | `bun test` fixtures in `tools/scripts/tests` run the mobile import, contract limit and error code checkers on the repository and on one mutation per rule, which must fail. Required when one of those checkers changes. |
 | Backend API | `cd backend && bun run test` | Required when routes, services, repositories, jobs, payments, statements, uploads, auth, or permissions change. |
 | Admin Web | `cd apps/admin_web && bun run typecheck` | Required for any admin page, component, API helper, auth, i18n, or router change. |
 | Admin Web build | `cd apps/admin_web && bun run build` | Required before deployment or when Vite/env/bundle behavior changes. |
