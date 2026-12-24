@@ -138,6 +138,8 @@ export function useGivingCommands(options: GivingCommandOptions) {
   });
 
   const canExport = computed(() => authStore.can("giving:export"));
+  // The statement's member is picked by name, which needs the members list.
+  const canPickMember = computed(() => authStore.can("users:read"));
   const canManageFunds = computed(() => authStore.can("giving:manage"));
   const isExportingTransactions = computed(
     () => exportTransactionsMutation.isPending.value
@@ -234,6 +236,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
   return {
     canDownloadStatement,
     canExport,
+    canPickMember,
     canGenerateStatement,
     canManageFunds,
     canSaveFund,

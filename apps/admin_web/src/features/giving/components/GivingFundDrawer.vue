@@ -9,6 +9,8 @@ import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 
+import { givingLabel } from "../giving_presenters";
+
 const props = defineProps<{
   fund: GivingFund | null;
   canManage: boolean;
@@ -65,7 +67,7 @@ function handleDrawerUpdate(open: boolean) {
 
 const statusItems = computed(() =>
   ["draft", "active", "paused", "archived"].map((status) => ({
-    title: t(status),
+    title: givingLabel(t, "fundStatus", status),
     value: status
   }))
 );
@@ -75,11 +77,11 @@ const statusItems = computed(() =>
   <AdminResponsiveDrawer :model-value="drawer" :desktop-width="420" @update:model-value="handleDrawerUpdate">
     <div class="pa-5">
       <AdminDrawerHeader
-        :title="fund ? fund.name : t('New giving fund')"
+        :title="fund ? fund.name : t('givingDrawer.fund.new')"
         :subtitle="
           fund
             ? fund.description || fund.code
-            : t('Create a restricted giving purpose.')
+            : t('givingDrawer.fund.newSubtitle')
         "
         :close-label="t('common.close')"
         @close="handleDrawerUpdate(false)"
@@ -95,7 +97,7 @@ const statusItems = computed(() =>
               ? [t('Fund code must use lowercase letters, numbers, hyphens, or underscores.')]
               : []
           "
-          :label="t('Code')"
+          :label="t('givingDrawer.fund.code')"
           density="comfortable"
           variant="outlined"
         />
@@ -125,7 +127,7 @@ const statusItems = computed(() =>
         <v-text-field
           v-model="form.targetAmountDollars"
           :disabled="!canManage || isSaving"
-          :label="t('Target amount')"
+          :label="t('givingDrawer.fund.targetAmount')"
           density="comfortable"
           inputmode="decimal"
           variant="outlined"
@@ -159,17 +161,17 @@ const statusItems = computed(() =>
       <div v-if="fund" class="d-flex flex-column ga-3 mt-5">
         <div>
           <div class="text-caption text-medium-emphasis">{{ t("Status") }}</div>
-          <div class="font-weight-bold">{{ t(fund.status) }}</div>
+          <div class="font-weight-bold">{{ givingLabel(t, "fundStatus", fund.status) }}</div>
         </div>
         <div>
-          <div class="text-caption text-medium-emphasis">{{ t("Total") }}</div>
+          <div class="text-caption text-medium-emphasis">{{ t("givingDrawer.fund.total") }}</div>
           <div class="font-weight-bold">
             {{ dollars(fund.totalAmountCents) }}
           </div>
         </div>
         <div>
           <div class="text-caption text-medium-emphasis">
-            {{ t("Transactions") }}
+            {{ t("givingDrawer.fund.transactions") }}
           </div>
           <div class="font-weight-bold">
             {{ fund.transactionCount }}
@@ -177,12 +179,12 @@ const statusItems = computed(() =>
         </div>
         <div>
           <div class="text-caption text-medium-emphasis">
-            {{ t("Target") }}
+            {{ t("givingDrawer.fund.target") }}
           </div>
           <div class="font-weight-bold">
             {{
               fund.targetAmountCents == null
-                ? t("Not set")
+                ? t("common.notSet")
                 : dollars(fund.targetAmountCents)
             }}
           </div>

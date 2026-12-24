@@ -28,7 +28,7 @@ const { t } = useI18n();
   <AdminResponsiveDrawer v-model="drawer" :desktop-width="460">
     <div v-if="transaction" class="pa-5">
       <AdminDrawerHeader
-        :title="t('Giving transaction')"
+        :title="t('givingDrawer.transaction.title')"
         :subtitle="transaction.id"
         :close-label="t('common.close')"
         @close="drawer = false"
@@ -44,7 +44,7 @@ const { t } = useI18n();
       <v-card class="pa-4 mt-5" variant="outlined">
         <div>
           <div class="text-caption text-medium-emphasis">
-            {{ t("Amount") }}
+            {{ t("givingDrawer.transaction.amount") }}
           </div>
           <div class="text-h6 font-weight-bold admin-tabular">
             {{ dollars(transaction.amountCents) }}
@@ -54,11 +54,11 @@ const { t } = useI18n();
 
       <v-list class="mt-4" density="compact">
         <v-list-item
-          :title="t('Donor')"
-          :subtitle="transaction.donorName || t('Anonymous')"
+          :title="t('givingDrawer.transaction.donor')"
+          :subtitle="transaction.donorName || t('givingDrawer.transaction.anonymous')"
         />
         <v-list-item
-          :title="t('Donor email')"
+          :title="t('givingDrawer.transaction.donorEmail')"
           :subtitle="transaction.donorEmail || t('common.notSet')"
         >
           <template v-if="transaction.donorEmail" #append>
@@ -66,11 +66,11 @@ const { t } = useI18n();
           </template>
         </v-list-item>
         <v-list-item
-          :title="t('Payer (Stripe)')"
+          :title="t('givingDrawer.transaction.payer')"
           :subtitle="transaction.billingName || t('common.notSet')"
         />
         <v-list-item
-          :title="t('Payer email (Stripe)')"
+          :title="t('givingDrawer.transaction.payerEmail')"
           :subtitle="transaction.billingEmail || t('common.notSet')"
         >
           <template v-if="transaction.billingEmail" #append>
@@ -78,25 +78,25 @@ const { t } = useI18n();
           </template>
         </v-list-item>
         <v-list-item
-          :title="t('Fund')"
+          :title="t('givingDrawer.transaction.fund')"
           :subtitle="fundName(transaction.fundId)"
         />
         <v-list-item
-          :title="t('Category')"
+          :title="t('givingDrawer.transaction.category')"
           :subtitle="label('category', transaction.category)"
         />
-        <v-list-item :title="t('Fees')" :subtitle="dollars(transaction.feeCents)" />
-        <v-list-item :title="t('Net')" :subtitle="dollars(transaction.netAmountCents)" />
+        <v-list-item :title="t('givingDrawer.transaction.fees')" :subtitle="dollars(transaction.feeCents)" />
+        <v-list-item :title="t('givingDrawer.transaction.net')" :subtitle="dollars(transaction.netAmountCents)" />
         <v-list-item
-          :title="t('Refunded')"
+          :title="t('givingDrawer.transaction.refunded')"
           :subtitle="dollars(transaction.refundedAmountCents)"
         />
         <v-list-item
-          :title="t('Reconciliation')"
+          :title="t('givingDrawer.transaction.reconciliation')"
           :subtitle="label('reconciliationStatus', transaction.reconciliationStatus)"
         />
         <v-list-item
-          :title="t('Payout ID')"
+          :title="t('givingDrawer.transaction.payoutId')"
           :subtitle="transaction.payoutId || t('common.notSet')"
         >
           <template v-if="transaction.payoutId" #append>
@@ -104,11 +104,11 @@ const { t } = useI18n();
           </template>
         </v-list-item>
         <v-list-item
-          :title="t('Available on')"
+          :title="t('givingDrawer.transaction.availableOn')"
           :subtitle="dateTime(transaction.availableOn)"
         />
         <v-list-item
-          :title="t('Dispute')"
+          :title="t('givingDrawer.transaction.dispute')"
           :subtitle="
             transaction.disputeId
               ? `${transaction.disputeId} · ${label('disputeStatus', transaction.disputeStatus)}`
@@ -116,12 +116,12 @@ const { t } = useI18n();
           "
         />
         <v-list-item
-          :title="t('Disputed')"
+          :title="t('givingDrawer.transaction.disputed')"
           :subtitle="dollars(transaction.disputedAmountCents)"
         />
-        <v-list-item :title="t('Provider')" :subtitle="label('provider', transaction.provider)" />
+        <v-list-item :title="t('givingDrawer.provider')" :subtitle="label('provider', transaction.provider)" />
         <v-list-item
-          :title="t('Provider transaction ID')"
+          :title="t('givingDrawer.transaction.providerTransactionId')"
           :subtitle="transaction.providerTransactionId || t('common.notSet')"
         >
           <template v-if="transaction.providerTransactionId" #append>
@@ -129,7 +129,7 @@ const { t } = useI18n();
           </template>
         </v-list-item>
         <v-list-item
-          :title="t('Checkout session ID')"
+          :title="t('givingDrawer.transaction.checkoutSessionId')"
           :subtitle="
             transaction.providerCheckoutSessionId || t('common.notSet')
           "
@@ -138,8 +138,8 @@ const { t } = useI18n();
             <AdminCopyButton :value="transaction.providerCheckoutSessionId" />
           </template>
         </v-list-item>
-        <v-list-item :title="t('Given')" :subtitle="dateTime(transaction.givenAt)" />
-        <v-list-item :title="t('Created')" :subtitle="dateTime(transaction.createdAt)" />
+        <v-list-item :title="t('givingDrawer.transaction.given')" :subtitle="dateTime(transaction.givenAt)" />
+        <v-list-item :title="t('givingDrawer.transaction.created')" :subtitle="dateTime(transaction.createdAt)" />
       </v-list>
     </div>
   </AdminResponsiveDrawer>

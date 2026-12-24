@@ -20,6 +20,7 @@ import { useGivingPageController } from "../composables/use_giving_page_controll
 
 const {
   canExport,
+  canPickMember,
   canDownloadStatement,
   canGenerateStatement,
   canManageFunds,
@@ -252,6 +253,7 @@ const {
         <GivingStatementGeneratorCard
           :can-export="canExport"
           :can-generate="canGenerateStatement"
+          :can-pick-member="canPickMember"
           :error="generateStatementError"
           :form="statementForm"
           :generate="generateStatement"

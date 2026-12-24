@@ -25,8 +25,8 @@ const { t } = useI18n();
   <AdminResponsiveDrawer v-model="drawer" :desktop-width="460">
     <div v-if="event" class="pa-5">
       <AdminDrawerHeader
-        :title="t('Payment provider event')"
-        :subtitle="event.id"
+        :title="t('givingDrawer.event.title')"
+        :subtitle="label('provider', event.provider)"
         :close-label="t('common.close')"
         @close="drawer = false"
       >
@@ -40,7 +40,7 @@ const { t } = useI18n();
       <v-card class="pa-4 mt-5" variant="outlined">
         <div>
           <div class="text-caption text-medium-emphasis">
-            {{ t("Event type") }}
+            {{ t("givingDrawer.event.type") }}
           </div>
           <div class="font-weight-bold">
             {{ event.eventType }}
@@ -49,18 +49,18 @@ const { t } = useI18n();
       </v-card>
 
       <v-list class="mt-4" density="compact">
-        <v-list-item :title="t('Provider')" :subtitle="label('provider', event.provider)" />
+        <v-list-item :title="t('givingDrawer.provider')" :subtitle="label('provider', event.provider)" />
         <v-list-item
-          :title="t('Provider event ID')"
+          :title="t('givingDrawer.event.providerEventId')"
           :subtitle="event.providerEventId"
         />
-        <v-list-item :title="t('Received')" :subtitle="dateTime(event.receivedAt)" />
+        <v-list-item :title="t('givingDrawer.event.received')" :subtitle="dateTime(event.receivedAt)" />
         <v-list-item
-          :title="t('Processed')"
+          :title="t('givingDrawer.event.processed')"
           :subtitle="dateTime(event.processedAt)"
         />
         <v-list-item
-          :title="t('Error message')"
+          :title="t('givingDrawer.event.errorMessage')"
           :subtitle="event.errorMessage || t('common.notSet')"
         />
       </v-list>

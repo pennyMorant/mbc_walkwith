@@ -36,6 +36,7 @@ export type GivingLabelGroup =
   | "disputeStatus"
   | "statementStatus"
   | "eventStatus"
+  | "fundStatus"
   | "provider"
   | "category";
 

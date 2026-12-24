@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { useI18n } from "@/core/i18n/i18n";
+import AdminMemberPicker from "@/core/ui/AdminMemberPicker.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 
 defineProps<{
   canExport: boolean;
   canGenerate: boolean;
+  /** `users:read`: the member is picked by name; otherwise not offered. */
+  canPickMember: boolean;
   form: {
     year: number;
     userId: string;
@@ -22,30 +25,33 @@ const { t } = useI18n();
 
 <template>
   <v-card class="pa-5 h-100">
-    <AdminPanelHeader :title="t('Generate statement')" />
+    <AdminPanelHeader :title="t('givingStatement.title')" />
     <v-form class="mt-4" @submit.prevent="generate">
       <v-text-field
         v-model.number="form.year"
-        :label="t('Tax year')"
+        :label="t('givingStatement.taxYear')"
         type="number"
         density="comfortable"
         variant="outlined"
       />
-      <v-text-field
+      <AdminMemberPicker
         v-model="form.userId"
-        :label="t('User ID')"
+        :enabled="canPickMember"
+        :label="t('givingStatement.member')"
+        :hint="t('givingStatement.memberHint')"
+        persistent-hint
         density="comfortable"
-        variant="outlined"
+        explain-when-hidden
       />
       <v-text-field
         v-model="form.donorName"
-        :label="t('Donor name')"
+        :label="t('givingStatement.donorName')"
         density="comfortable"
         variant="outlined"
       />
       <v-text-field
         v-model="form.donorEmail"
-        :label="t('Donor email')"
+        :label="t('givingStatement.donorEmail')"
         type="email"
         density="comfortable"
         variant="outlined"
@@ -67,7 +73,7 @@ const { t } = useI18n();
         :disabled="!canExport || !canGenerate"
         :loading="isGenerating"
       >
-        {{ t("Generate") }}
+        {{ t("givingStatement.generate") }}
       </v-btn>
     </v-form>
   </v-card>
