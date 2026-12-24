@@ -16,6 +16,8 @@ export type AuditLogPage = {
 
 export interface AuditRepository {
   record(input: AuditLogInput): Promise<void>;
+  /** Records every row, or none of them when one cannot be written. */
+  recordAll(inputs: readonly AuditLogInput[]): Promise<void>;
   list(query: AuditLogListQuery): Promise<AuditLogPage>;
   listAiRecords(): Promise<AuditLog[]>;
 }
@@ -24,7 +26,7 @@ export interface AuditRepository {
  * Records audit rows. One bound to a transaction commits or rolls back its
  * rows with the change they describe.
  */
-export type AuditLogWriter = Pick<AuditRepository, "record">;
+export type AuditLogWriter = Pick<AuditRepository, "record" | "recordAll">;
 
 /**
  * Builds the audit row for the result of a change. The repository records it

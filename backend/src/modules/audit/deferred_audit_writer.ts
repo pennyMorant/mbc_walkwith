@@ -3,9 +3,10 @@ import type { AuditLogInput, AuditLogWriter } from "./audit.repository.js";
 /**
  * Runs an in-memory change the way a Postgres transaction runs a change and
  * its audit rows. The rows the change records are held until it finishes and
- * only then written to target; when the change throws or writing a row
- * fails, rollback undoes the change and the error is rethrown. A change that
- * fails leaves no audit row behind, and a failed audit leaves no change.
+ * only then written to target, all of them or none (`recordAll`); when the
+ * change throws or writing the rows fails, rollback undoes the change and the
+ * error is rethrown. A change that fails leaves no audit row behind, and a
+ * failed audit leaves no change and none of its rows.
  */
 export async function withDeferredAudit<T>(
   target: AuditLogWriter,
@@ -17,11 +18,12 @@ export async function withDeferredAudit<T>(
     const result = await change({
       record: async (input) => {
         pending.push(input);
+      },
+      recordAll: async (inputs) => {
+        pending.push(...inputs);
       }
     });
-    for (const input of pending) {
-      await target.record(input);
-    }
+    await target.recordAll(pending);
     return result;
   } catch (error) {
     rollback();

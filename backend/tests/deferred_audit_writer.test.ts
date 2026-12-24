@@ -61,7 +61,8 @@ describe("withDeferredAudit", () => {
   it("rolls the change back when writing its audit row fails", async () => {
     const rollback = vi.fn();
     const target = {
-      record: vi.fn().mockRejectedValue(new Error("audit store unavailable"))
+      record: vi.fn(),
+      recordAll: vi.fn().mockRejectedValue(new Error("audit store unavailable"))
     };
 
     await expect(
@@ -75,7 +76,39 @@ describe("withDeferredAudit", () => {
       )
     ).rejects.toThrow("audit store unavailable");
 
-    expect(target.record).toHaveBeenCalledWith(row);
+    expect(target.recordAll).toHaveBeenCalledWith([row]);
+    expect(rollback).toHaveBeenCalledOnce();
+  });
+
+  it("writes none of the change's rows when one of them fails", async () => {
+    const target = new InMemoryAuditRepository();
+    const rollback = vi.fn();
+    const secondRow = { ...row, action: "synthetic.second_change" };
+    const writeRow = InMemoryAuditRepository.prototype.record;
+    // The first row is written, the second fails.
+    const write = vi
+      .spyOn(InMemoryAuditRepository.prototype, "record")
+      .mockImplementationOnce(writeRow)
+      .mockRejectedValueOnce(new Error("audit store unavailable"));
+
+    try {
+      await expect(
+        withDeferredAudit(
+          target,
+          async (audit) => {
+            await audit.record(row);
+            await audit.record(secondRow);
+            return "changed";
+          },
+          rollback
+        )
+      ).rejects.toThrow("audit store unavailable");
+      expect(write).toHaveBeenCalledTimes(2);
+    } finally {
+      write.mockRestore();
+    }
+
+    expect(target.logs).toHaveLength(0);
     expect(rollback).toHaveBeenCalledOnce();
   });
 });

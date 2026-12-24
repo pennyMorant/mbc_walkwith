@@ -28,6 +28,16 @@ export class InMemoryAuditRepository implements AuditRepository {
     });
   }
 
+  // Each row is written through record to a staging log first, and the
+  // rows are added here together once all of them were written.
+  async recordAll(inputs: readonly AuditLogInput[]): Promise<void> {
+    const staged = new InMemoryAuditRepository();
+    for (const input of inputs) {
+      await staged.record(input);
+    }
+    this.logs.push(...staged.logs);
+  }
+
   async list(query: AuditLogListQuery): Promise<AuditLogPage> {
     const cursor = query.cursor ? decodeAuditCursor(query.cursor) : null;
     const matchingLogs = this.logs

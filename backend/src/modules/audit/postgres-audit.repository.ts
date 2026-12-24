@@ -18,14 +18,24 @@ export class PostgresAuditRepository implements AuditRepository {
   constructor(private readonly db: AppDbOrTransaction) {}
 
   async record(input: AuditLogInput): Promise<void> {
-    await this.db.insert(auditLogs).values({
-      actorUserId: input.actorUserId,
-      action: input.action,
-      resourceType: input.resourceType,
-      resourceId: input.resourceId,
-      beforeJson: input.beforeJson,
-      afterJson: input.afterJson
-    });
+    await this.recordAll([input]);
+  }
+
+  // One statement, so its rows are written together or not at all.
+  async recordAll(inputs: readonly AuditLogInput[]): Promise<void> {
+    if (inputs.length === 0) {
+      return;
+    }
+    await this.db.insert(auditLogs).values(
+      inputs.map((input) => ({
+        actorUserId: input.actorUserId,
+        action: input.action,
+        resourceType: input.resourceType,
+        resourceId: input.resourceId,
+        beforeJson: input.beforeJson,
+        afterJson: input.afterJson
+      }))
+    );
   }
 
   async list(query: AuditLogListQuery): Promise<AuditLogPage> {
