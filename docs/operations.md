@@ -69,10 +69,11 @@ The normal VPS artifact is built by
 `.github/workflows/prebuilt_release.yml`. Configure repository variables
 `DEPLOY_API_BASE_URL` and `DEPLOY_ADMIN_BASE_PATH`; every successful `main`
 build updates the `deployment-latest` prerelease with a stable archive name and
-SHA-256 checksum. The workflow starts a PostgreSQL service, runs `bun run check`
-with the Postgres integration tests on a second database (`TEST_DATABASE_URL`),
-and runs the complete Drizzle migration chain twice on the empty
-`DATABASE_URL` database before it publishes an artifact.
+SHA-256 checksum. Before it builds, the workflow runs the verification workflow
+(`.github/workflows/verify.yml`, see [testing.md](testing.md) §4 CI):
+`bun run check` with the Postgres integration tests, the complete Drizzle
+migration chain twice on an empty PostgreSQL database, the Web tests, and the
+Flutter App's analyzer and tests. A failure in any of them stops the release.
 
 Start the production API with Bun running the TypeScript sources:
 
@@ -149,7 +150,8 @@ Source deploy order:
 Small VPS prebuilt order:
 
 1. Push the reviewed commit to `main` or run the GitHub workflow manually.
-2. GitHub Actions verifies and builds the complete linux-x64 release.
+2. GitHub Actions runs the full verification (backend, Web and Flutter App),
+   then builds the complete linux-x64 release.
 3. Run `mbcwalkwith deploy-release` on the VPS.
 4. The VPS downloads only the archive and checksum, validates the release
    manifest, runs Drizzle Kit migrations, switches

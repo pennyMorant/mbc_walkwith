@@ -114,6 +114,24 @@ coverage, SDK boundary checks, surface doc checks, capability doc checks, and
 backend tests; [verification.md](agent-workflow/verification.md) lists every
 step. It does not replace Flutter verification for Dart/App changes.
 
+### CI
+
+`.github/workflows/verify.yml` runs every check above on GitHub Actions, in
+three parallel jobs:
+
+- **Repository check and backend tests:** `bun run check` with the Postgres
+  integration tests on their own database (`TEST_DATABASE_URL`), then the
+  complete Drizzle migration chain twice on an empty database.
+- **Web tests:** `bun test tests` in `apps/admin_web` and `apps/public_web`.
+- **Flutter App:** `flutter analyze --no-fatal-infos` and `flutter test`.
+  Info-level notices (mostly deprecations) do not fail the job; errors and
+  warnings do. Pin the Flutter version in the workflow when the App moves to a
+  new one.
+
+It runs on a push to any branch except `main`, and by hand. The release
+workflow (`prebuilt_release.yml`) runs it first on every `main` build, so no
+release is built from code that fails it.
+
 For each feature chain, add the closest test to the owner layer:
 
 - Route/service behavior belongs in backend tests.
