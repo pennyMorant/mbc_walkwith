@@ -5,7 +5,6 @@ import type {
   EventRegistrationListQuery,
   EventRegistrationMemberUpdateRequest,
   EventRegistrationRequest,
-  EventRegistrationStatus,
   EventRegistrationUpdateRequest,
   LifePost,
   LifePostStatus,
@@ -373,18 +372,6 @@ export class LifePostService {
       post: await this.presentForMember(post, userId, locale),
       registration
     };
-  }
-
-  updateRegistrationStatus(
-    lifePostId: string,
-    registrationId: string,
-    status: EventRegistrationStatus
-  ) {
-    return this.eventRegistrationService.updateRegistrationStatus(
-      lifePostId,
-      registrationId,
-      status
-    );
   }
 
   updateRegistration(

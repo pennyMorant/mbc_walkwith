@@ -3,7 +3,6 @@ import type {
   EventRegistrationListQuery,
   EventRegistrationMemberUpdateRequest,
   EventRegistrationRequest,
-  EventRegistrationStatus,
   EventRegistrationUpdateRequest,
   LifePost
 } from "@mbc/api-contracts";
@@ -334,14 +333,6 @@ export class LifeEventRegistrationService {
         return withEventRegistrationSummary(store, post, registration);
       }
     );
-  }
-
-  async updateRegistrationStatus(
-    lifePostId: string,
-    registrationId: string,
-    status: EventRegistrationStatus
-  ) {
-    return this.updateRegistration(lifePostId, registrationId, { status });
   }
 
   async updateRegistration(
