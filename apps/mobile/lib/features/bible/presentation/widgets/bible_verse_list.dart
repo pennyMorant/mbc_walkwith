@@ -57,6 +57,7 @@ class BibleVerseList extends StatelessWidget {
                   : () => onOpenVerseTools(verse),
             ),
           ),
+          // Keeps the backgrounds of highlighted neighbours apart.
           const SizedBox(height: 4),
         ],
       ],

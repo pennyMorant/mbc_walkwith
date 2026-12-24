@@ -66,6 +66,8 @@ class BibleVerseTile extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOut,
+        // A verse that fits on one line is still a 44 px tap target.
+        constraints: const BoxConstraints(minHeight: 44),
         decoration: BoxDecoration(
           color: isHighlighted
               ? colorScheme.primaryContainer.withValues(alpha: 0.42)
@@ -76,8 +78,11 @@ class BibleVerseTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           onLongPress: isReferenceOnly ? null : onExplain,
           onTap: isReferenceOnly ? null : onOpenTools,
+          // 6 above and below, plus the list's 4 between tiles, keeps verses
+          // reading as one passage; the line height gives the text its air
+          // and a highlight still ends before the next verse's begins.
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
