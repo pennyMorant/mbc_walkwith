@@ -159,6 +159,25 @@ void main() {
       );
     });
 
+    testWidgets('opens at the verse it names, else where the chapter was '
+        'scrolled to', (tester) async {
+      final opened = <(String, int, bool, int?)>[];
+      for (final verseId in ['jud.1.20', null]) {
+        await _pumpBento(
+          tester,
+          locale: const Locale('en'),
+          progress: AsyncValue.data(
+            ReadingProgressEntry(book: _jude, chapter: 1, verseId: verseId),
+          ),
+          onOpenReader: (book, chapter, {restoreScrollOffset = false, verse}) =>
+              opened.add((book, chapter, restoreScrollOffset, verse)),
+        );
+        await tester.tap(find.byType(StudyContinueHeroCell));
+      }
+
+      expect(opened, [('jud', 1, true, 20), ('jud', 1, true, null)]);
+    });
+
     testWidgets('wraps a long passage at twice the text size instead of '
         'cutting it', (tester) async {
       await _pumpBento(
@@ -199,6 +218,8 @@ Future<void> _pumpBento(
   double textScale = 1,
   List<ReadingPlanAssignment> plans = const [],
   AsyncValue<ReadingProgressEntry> progress = const AsyncValue.loading(),
+  void Function(String, int, {bool restoreScrollOffset, int? verse})?
+  onOpenReader,
 }) async {
   tester.view.physicalSize = Size(width, 800);
   tester.view.devicePixelRatio = 1;
@@ -229,7 +250,9 @@ Future<void> _pumpBento(
             child: StudyTopBento(
               translation: testWebTranslation,
               progressAsync: progress,
-              onOpenReader: (bookId, chapter, {restoreScrollOffset = false}) {},
+              onOpenReader:
+                  onOpenReader ??
+                  (_, _, {restoreScrollOffset = false, verse}) {},
               onOpenSearch: () {},
               onOpenReadingPlans: () {},
             ),

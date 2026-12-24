@@ -23,7 +23,15 @@ class StudyTopBento extends StatelessWidget {
 
   final BibleTranslation translation;
   final AsyncValue<ReadingProgressEntry> progressAsync;
-  final void Function(String bookId, int chapter, {bool restoreScrollOffset})
+
+  /// Opens the reader at [verse], else where the chapter was scrolled to
+  /// when `restoreScrollOffset` is set.
+  final void Function(
+    String bookId,
+    int chapter, {
+    bool restoreScrollOffset,
+    int? verse,
+  })
   onOpenReader;
   final VoidCallback onOpenSearch;
   final VoidCallback onOpenReadingPlans;
@@ -83,6 +91,8 @@ class StudyTopBento extends StatelessWidget {
           progress.book.id,
           progress.chapter,
           restoreScrollOffset: true,
+          // The verse the card names.
+          verse: progress.verseNumber,
         ),
       ),
       orElse: () => StudyContinueHeroCell(
@@ -150,14 +160,14 @@ String? _progressSubtitle(
     progress.book,
     useEnglishNames: useEnglishNames,
   );
-  final verseNumber = progress.verseId?.split('.').last;
-  if (verseNumber == null || verseNumber.isEmpty) {
+  final verseNumber = progress.verseNumber;
+  if (verseNumber == null) {
     return null;
   }
 
   return l10n.continueReadingVerseSubtitle(
     progress.chapter,
-    verseNumber,
+    '$verseNumber',
     bookName,
   );
 }

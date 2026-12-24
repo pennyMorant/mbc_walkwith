@@ -358,7 +358,7 @@ class _SummaryScreens extends ConsumerWidget {
         StudyTopBento(
           translation: testWebTranslation,
           progressAsync: AsyncValue.error(StateError('none'), StackTrace.empty),
-          onOpenReader: (_, _, {restoreScrollOffset = false}) {},
+          onOpenReader: (_, _, {restoreScrollOffset = false, verse}) {},
           onOpenSearch: () {},
           onOpenReadingPlans: () {},
         ),
