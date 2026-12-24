@@ -1,16 +1,25 @@
 import { randomUUID } from "node:crypto";
-import { ministryGroupUpsertRequestSchema } from "@mbc/api-contracts";
+import {
+  courseUpsertRequestSchema,
+  ministryGroupUpsertRequestSchema
+} from "@mbc/api-contracts";
 import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PostgresAuditRepository } from "../src/modules/audit/postgres-audit.repository.js";
+import { courseEnrollmentAudit } from "../src/modules/courses/course_audit.js";
+import { PostgresCourseRepository } from "../src/modules/courses/postgres-course.repository.js";
 import {
   groupApplicationAudit,
   groupMembershipAudit
 } from "../src/modules/groups/group_audit.js";
 import { PostgresGroupRepository } from "../src/modules/groups/postgres-group.repository.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
-import { auditLogs, ministryGroups } from "../src/shared/db/schema.js";
+import {
+  auditLogs,
+  courses,
+  ministryGroups
+} from "../src/shared/db/schema.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;
@@ -192,4 +201,69 @@ describeIfDatabase("group audits in Postgres", () => {
       }
     }
   );
+});
+
+describeIfDatabase("course enrollment audit in Postgres", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("rolls back an enrollment with its failed audit and audits the retry once", async () => {
+    const db = createDbFromConnectionString(testDatabaseUrl!);
+    const repository = new PostgresCourseRepository(db);
+    const course = await repository.create(
+      courseUpsertRequestSchema.parse({
+        title: `Audit atomicity ${randomUUID()}`,
+        visibility: "members",
+        status: "open"
+      })
+    );
+    const memberId = randomUUID();
+    const enroll = () =>
+      repository.enroll(
+        {
+          courseId: course.id,
+          userId: memberId,
+          memberDisplayName: "Synthetic Member",
+          memberEmail: "synthetic-member@example.com",
+          note: ""
+        },
+        () => "enrolled",
+        ({ enrollment, created }) =>
+          courseEnrollmentAudit(
+            created ? "course.enrollment.submit" : "course.enrollment.duplicate",
+            memberId,
+            enrollment
+          )
+      );
+    const statuses = async () =>
+      (await repository.listEnrollments(course.id, { limit: 10 })).map(
+        (enrollment) => enrollment.status
+      );
+    const auditActions = async () =>
+      (
+        await db
+          .select({ action: auditLogs.action })
+          .from(auditLogs)
+          .where(eq(auditLogs.actorUserId, memberId))
+      ).map((row) => row.action);
+
+    try {
+      vi.spyOn(PostgresAuditRepository.prototype, "record").mockRejectedValueOnce(
+        new Error("audit store unavailable")
+      );
+      await expect(enroll()).rejects.toThrow("audit store unavailable");
+      await expect(statuses()).resolves.toEqual([]);
+      await expect(auditActions()).resolves.toEqual([]);
+
+      await enroll();
+      await expect(statuses()).resolves.toEqual(["enrolled"]);
+      await expect(auditActions()).resolves.toEqual([
+        "course.enrollment.submit"
+      ]);
+    } finally {
+      await db.delete(auditLogs).where(eq(auditLogs.actorUserId, memberId));
+      await db.delete(courses).where(eq(courses.id, course.id));
+    }
+  });
 });

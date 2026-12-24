@@ -341,7 +341,7 @@ export async function buildApp(
     : new InMemoryGroupRepository(auditRepository);
   const courseRepository = db
     ? new PostgresCourseRepository(db)
-    : new InMemoryCourseRepository();
+    : new InMemoryCourseRepository(auditRepository);
   const courseService = new CourseService(courseRepository);
   const servingRepository = db
     ? new PostgresServingRepository(db)

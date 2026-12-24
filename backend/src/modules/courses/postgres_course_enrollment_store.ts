@@ -11,6 +11,8 @@ import {
   courseLessons,
   courses
 } from "../../shared/db/schema.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
   CourseEnrollmentAttempt,
   CourseEnrollmentCreateInput,
@@ -77,9 +79,14 @@ export class PostgresCourseEnrollmentStore {
 
   async enroll(
     input: CourseEnrollmentCreateInput,
-    decideStatus: CourseEnrollmentStatusDecision
+    decideStatus: CourseEnrollmentStatusDecision,
+    audit: AuditLogBuilder<CourseEnrollmentAttempt>
   ): Promise<CourseEnrollmentAttempt | null> {
     return this.db.transaction(async (transaction) => {
+      const audited = async (attempt: CourseEnrollmentAttempt) => {
+        await new PostgresAuditRepository(transaction).record(audit(attempt));
+        return attempt;
+      };
       const [course] = await transaction
         .select({
           status: courses.status,
@@ -110,7 +117,10 @@ export class PostgresCourseEnrollmentStore {
         .orderBy(desc(courseEnrollments.updatedAt))
         .limit(1);
       if (existing) {
-        return { enrollment: courseEnrollmentFromRow(existing), created: false };
+        return audited({
+          enrollment: courseEnrollmentFromRow(existing),
+          created: false
+        });
       }
       const status = decideStatus({
         status: course.status,
@@ -134,7 +144,10 @@ export class PostgresCourseEnrollmentStore {
         throw new Error("Failed to create course enrollment.");
       }
       await touchCourse(transaction, input.courseId);
-      return { enrollment: courseEnrollmentFromRow(row), created: true };
+      return audited({
+        enrollment: courseEnrollmentFromRow(row),
+        created: true
+      });
     });
   }
 

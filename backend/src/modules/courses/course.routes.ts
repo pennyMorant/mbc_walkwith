@@ -1,14 +1,12 @@
 import {
   courseEnrollmentRequestSchema,
-  courseListQuerySchema,
-  type CourseEnrollment
+  courseListQuerySchema
 } from "@mbc/api-contracts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../shared/http/api-response.js";
 import { parseRequest } from "../../shared/http/request_validation.js";
-import type { AuditService } from "../audit/audit.service.js";
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
 import {
   optionalMember,
@@ -16,11 +14,13 @@ import {
 } from "../members/auth/member-auth.middleware.js";
 import type { CourseService } from "./course.service.js";
 
+/**
+ * An enrollment is audited by CourseService in its transaction, not here.
+ */
 export async function registerCourseRoutes(
   app: FastifyInstance,
   service: CourseService,
-  memberAuthService: MemberAuthService,
-  auditService: AuditService
+  memberAuthService: MemberAuthService
 ) {
   const optionalMemberPreHandler = optionalMember(memberAuthService);
   const memberPreHandler = requireMember(memberAuthService);
@@ -67,17 +67,7 @@ export async function registerCourseRoutes(
         request.member!,
         body
       );
-      const enrollment = attempt.enrollment;
-      await auditService.record({
-        actorUserId: request.member!.id,
-        action: attempt.created
-          ? "course.enrollment.submit"
-          : "course.enrollment.duplicate",
-        resourceType: "course_enrollment",
-        resourceId: enrollment.id,
-        afterJson: enrollmentAuditSnapshot(enrollment)
-      });
-      return ok(enrollment);
+      return ok(attempt.enrollment);
     }
   );
 }
@@ -85,14 +75,3 @@ export async function registerCourseRoutes(
 const courseParamsSchema = z.object({
   courseId: z.string()
 });
-
-function enrollmentAuditSnapshot(enrollment: CourseEnrollment) {
-  return {
-    id: enrollment.id,
-    courseId: enrollment.courseId,
-    userId: enrollment.userId,
-    status: enrollment.status,
-    completedLessonCount: enrollment.completedLessonCount,
-    hasNote: enrollment.note.trim().length > 0
-  };
-}

@@ -13,6 +13,14 @@ import type {
 import { randomUUID } from "node:crypto";
 
 import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
+import type {
   CourseEnrollmentAttempt,
   CourseEnrollmentCreateInput,
   CourseEnrollmentStatusDecision,
@@ -30,6 +38,8 @@ export class InMemoryCourseRepository implements CourseRepository {
     seedLessons.map((lesson) => [lesson.id, lesson])
   );
   private enrollments = new Map<string, CourseEnrollment>();
+
+  constructor(private readonly audit: AuditLogWriter) {}
 
   async list(query: CourseListQuery): Promise<Course[]> {
     return this.filteredCourses(query).slice(0, query.limit);
@@ -241,7 +251,34 @@ export class InMemoryCourseRepository implements CourseRepository {
     return enrollment?.courseId === courseId ? enrollment : null;
   }
 
+  // Like the Postgres transaction: the enrollment's audit row is written only
+  // once it succeeded, and a failed enrollment or audit undoes it.
   async enroll(
+    input: CourseEnrollmentCreateInput,
+    decideStatus: CourseEnrollmentStatusDecision,
+    audit: AuditLogBuilder<CourseEnrollmentAttempt>
+  ): Promise<CourseEnrollmentAttempt | null> {
+    const rollbacks = [
+      rememberEntries(this.courses, (_, id) => id === input.courseId),
+      rememberEntries(
+        this.enrollments,
+        (enrollment) => enrollment.courseId === input.courseId
+      )
+    ];
+    return withDeferredAudit(
+      this.audit,
+      async (writer) => {
+        const attempt = await this.enrollNow(input, decideStatus);
+        if (attempt) {
+          await writer.record(audit(attempt));
+        }
+        return attempt;
+      },
+      () => rollbacks.forEach((rollback) => rollback())
+    );
+  }
+
+  private async enrollNow(
     input: CourseEnrollmentCreateInput,
     decideStatus: CourseEnrollmentStatusDecision
   ): Promise<CourseEnrollmentAttempt | null> {

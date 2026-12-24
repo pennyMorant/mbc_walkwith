@@ -66,6 +66,14 @@ App 课程目录和普通详情只展示 `open` 与 `in_progress` 课程；`draf
 
 后端负责报名规则、资料授权、出勤、进度、权限和审计。
 
+会友报名的审计行由 `CourseService` 构建（`course_audit.ts`），repository 在报名事务内
+写入，路由不再审计报名：审计写入失败时报名回滚，请求返回可重试的 500，重试建立报名并
+记录 `course.enrollment.submit`，而不是发现报名已在、只记录
+`course.enrollment.duplicate`。已有有效报名时的重复报名不改动，照常在事务内记录
+`course.enrollment.duplicate`。管理员修改报名和进度（`course.enrollment.update`）以及
+课程、课次的后台审计目前仍由路由在提交后写入，属于后续批次（见
+[../domains/audit_log.md](../domains/audit_log.md)）。
+
 ## Side Effects
 
 - 资料上传和签名访问。

@@ -13,6 +13,7 @@ import type {
 import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import {
   courseEnrollments,
   courseLessons,
@@ -320,9 +321,10 @@ export class PostgresCourseRepository implements CourseRepository {
 
   async enroll(
     input: CourseEnrollmentCreateInput,
-    decideStatus: CourseEnrollmentStatusDecision
+    decideStatus: CourseEnrollmentStatusDecision,
+    audit: AuditLogBuilder<CourseEnrollmentAttempt>
   ): Promise<CourseEnrollmentAttempt | null> {
-    return this.enrollmentStore.enroll(input, decideStatus);
+    return this.enrollmentStore.enroll(input, decideStatus, audit);
   }
 
   async updateEnrollment(

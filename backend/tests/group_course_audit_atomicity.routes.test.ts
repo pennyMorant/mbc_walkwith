@@ -1,5 +1,7 @@
 import {
   auditLogListResponseSchema,
+  courseEnrollmentListResponseSchema,
+  courseSchema,
   groupApplicationListResponseSchema,
   groupApplicationSchema,
   groupMembershipListResponseSchema,
@@ -113,6 +115,33 @@ const auditedChanges: AuditedChange[] = [
     state: groupState,
     before: { applications: ["approved"], memberships: ["active"] },
     after: { applications: ["approved"], memberships: ["inactive"] }
+  },
+  {
+    change: "course-enroll",
+    action: "course.enrollment.submit",
+    duplicate: "course.enrollment.duplicate",
+    resourceType: "course_enrollment",
+    setup: createCourse,
+    prepare: async () => null,
+    send: ({ app, memberToken, resourceId }) =>
+      app.inject({
+        method: "POST",
+        url: `/v1/courses/${resourceId}/enrollments`,
+        headers: authorization(memberToken),
+        payload: {}
+      }),
+    state: async ({ app, adminToken, resourceId }) =>
+      expectResponseData(
+        await app.inject({
+          method: "GET",
+          url: `/v1/admin/courses/${resourceId}/enrollments`,
+          headers: authorization(adminToken)
+        }),
+        courseEnrollmentListResponseSchema,
+        "audited course enrollments"
+      ).items.map((enrollment) => enrollment.status),
+    before: [],
+    after: ["enrolled"]
   }
 ];
 
@@ -176,6 +205,20 @@ async function createGroup(app: TestApp, adminToken: string) {
     }
   });
   return expectResponseData(response, ministryGroupSchema, "audited group").id;
+}
+
+async function createCourse(app: TestApp, adminToken: string) {
+  const response = await app.inject({
+    method: "POST",
+    url: "/v1/admin/courses",
+    headers: authorization(adminToken),
+    payload: {
+      title: "Audit Atomicity Course",
+      visibility: "members",
+      status: "open"
+    }
+  });
+  return expectResponseData(response, courseSchema, "audited course").id;
 }
 
 function submitApplication({ app, memberToken, resourceId }: ChangeContext) {

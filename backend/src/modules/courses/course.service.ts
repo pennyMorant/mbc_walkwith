@@ -25,6 +25,7 @@ import {
   courseStatusTransitionInvalid
 } from "./course-errors.js";
 import type { CourseRepository } from "./course.repository.js";
+import { courseEnrollmentAudit } from "./course_audit.js";
 
 export class CourseService {
   constructor(private readonly repository: CourseRepository) {}
@@ -166,7 +167,15 @@ export class CourseService {
           context.enrolledCount >= context.capacity
           ? "waitlisted"
           : "enrolled";
-      }
+      },
+      // Audited in the enrollment's transaction; an active enrollment
+      // repeated is audited as a duplicate.
+      ({ enrollment, created }) =>
+        courseEnrollmentAudit(
+          created ? "course.enrollment.submit" : "course.enrollment.duplicate",
+          user.id,
+          enrollment
+        )
     );
     if (!attempt) {
       throw courseEnrollmentClosed(courseId);

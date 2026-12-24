@@ -13,6 +13,8 @@ import type {
   CourseUpsertRequest
 } from "@mbc/api-contracts";
 
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+
 export interface CourseRepository {
   list(query: CourseListQuery): Promise<Course[]>;
   listForMember(query: CourseListQuery, userId: string): Promise<Course[]>;
@@ -46,9 +48,12 @@ export interface CourseRepository {
     courseId: string,
     enrollmentId: string
   ): Promise<CourseEnrollment | null>;
+  // Records the row audit builds from the attempt in the enrollment's
+  // transaction: the enrollment and its audit commit or roll back together.
   enroll(
     input: CourseEnrollmentCreateInput,
-    decideStatus: CourseEnrollmentStatusDecision
+    decideStatus: CourseEnrollmentStatusDecision,
+    audit: AuditLogBuilder<CourseEnrollmentAttempt>
   ): Promise<CourseEnrollmentAttempt | null>;
   updateEnrollment(
     courseId: string,
