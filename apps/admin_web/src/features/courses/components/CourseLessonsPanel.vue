@@ -8,6 +8,7 @@ import { lessonStatusOptions } from "@/core/api/courses";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminSection from "@/core/ui/AdminSection.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 import {
   courseLabel,
   courseLabelItems,
@@ -27,7 +28,7 @@ const lessonForm = defineModel<LessonForm>("lessonForm", { required: true });
 defineProps<{
   lessons: CourseLesson[];
   canManage: boolean;
-  canCreateLesson: boolean;
+  lessonErrors: FormErrors<"title">;
   lessonsPending: boolean;
   lessonPending: boolean;
   lessonStatusPending: boolean;
@@ -128,6 +129,7 @@ const { locale, t } = useI18n();
           <v-text-field
             v-model="lessonForm.title"
             :label="t('Lesson title')"
+            :error-messages="lessonErrors.title"
             density="compact"
             variant="outlined"
             hide-details="auto"
@@ -177,7 +179,7 @@ const { locale, t } = useI18n();
       <div class="d-flex justify-end mt-3">
         <v-btn
           color="primary"
-          :disabled="!canCreateLesson || lessonPending"
+          :disabled="lessonPending"
           :loading="lessonPending"
           @click="$emit('createLesson')"
         >

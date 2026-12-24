@@ -10,9 +10,8 @@ import { courseLabelItems } from "../course_presenters";
 
 const {
   advanceProgress,
-  canCreateLesson,
   canManage,
-  canSave,
+  courseErrors,
   courseFilterState,
   courseStatusOptions,
   courseMutationErrorMessage,
@@ -28,6 +27,7 @@ const {
   pendingEnrollmentId,
   pendingEnrollmentStatus,
   enrollments,
+  lessonErrors,
   enrollmentsErrorMessage,
   enrollmentsQuery,
   enrollmentsRefreshErrorMessage,
@@ -102,7 +102,7 @@ const {
           :lessons="lessons"
           :enrollments="enrollments"
           :can-manage="canManage"
-          :can-create-lesson="canCreateLesson"
+          :lesson-errors="lessonErrors"
           :lessons-pending="lessonsQuery.isPending.value"
           :enrollments-pending="enrollmentsQuery.isPending.value"
           :lesson-pending="lessonMutation.isPending.value"
@@ -132,7 +132,7 @@ const {
       v-model:form="form"
       :course="selectedCourse"
       :can-manage="canManage"
-      :can-save="canSave"
+      :errors="courseErrors"
       :saving="saveMutation.isPending.value"
       :error-message="courseMutationErrorMessage"
       @save="saveCourse"

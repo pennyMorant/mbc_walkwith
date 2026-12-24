@@ -11,6 +11,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 import CourseEnrollmentsPanel from "./CourseEnrollmentsPanel.vue";
 import CourseLessonsPanel, { type LessonForm } from "./CourseLessonsPanel.vue";
 
@@ -29,7 +30,7 @@ defineProps<{
   lessons: CourseLesson[];
   enrollments: CourseEnrollment[];
   canManage: boolean;
-  canCreateLesson: boolean;
+  lessonErrors: FormErrors<"title">;
   lessonsPending: boolean;
   enrollmentsPending: boolean;
   lessonPending: boolean;
@@ -102,7 +103,7 @@ const { t } = useI18n();
         v-model:lesson-form="lessonForm"
         :lessons="lessons"
         :can-manage="canManage"
-        :can-create-lesson="canCreateLesson"
+        :lesson-errors="lessonErrors"
         :lessons-pending="lessonsPending"
         :lesson-pending="lessonPending"
         :lesson-status-pending="lessonStatusPending"

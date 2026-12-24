@@ -23,6 +23,7 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useFormCheck } from "@/core/ui/use_form_check";
 import {
   buildCourseLessonPayload,
   clampLessonCount,
@@ -74,10 +75,12 @@ export function useCoursePageController() {
     resetEnrollmentFilters
   } = useCourseWorkspaceQueries(selectedCourseId, queryClient, t);
   const canManage = computed(() => authStore.can("courses:manage"));
-  const canSave = computed(() => form.title.trim().length > 0);
-  const canCreateLesson = computed(() =>
-    Boolean(canManage.value && selectedCourse.value && lessonForm.title.trim())
-  );
+  const courseCheck = useFormCheck(() => ({
+    title: form.title.trim() ? null : t("form.required")
+  }));
+  const lessonCheck = useFormCheck(() => ({
+    title: lessonForm.title.trim() ? null : t("form.required")
+  }));
   const courseMutationErrorMessage = mutationFeedback.messageFor("course");
   const lessonMutationErrorMessage = mutationFeedback.messageFor(
     "lesson-create",
@@ -223,6 +226,7 @@ export function useCoursePageController() {
       }
     }
     selectedCourse.value = course;
+    courseCheck.reset();
     Object.assign(form, {
       title: course.title,
       description: course.description,
@@ -240,6 +244,7 @@ export function useCoursePageController() {
     resetWorkspaceInputs();
     mutationFeedback.reset();
     selectedCourse.value = null;
+    courseCheck.reset();
     Object.assign(form, emptyCourseForm());
     drawer.value = true;
   }
@@ -260,6 +265,7 @@ export function useCoursePageController() {
 
   function resetLessonForm(position = 0) {
     Object.assign(lessonForm, emptyLessonForm(position));
+    lessonCheck.reset();
   }
 
   function resetWorkspaceInputs() {
@@ -289,7 +295,11 @@ export function useCoursePageController() {
   }
 
   function saveCourse() {
-    if (!canManage.value || !canSave.value || saveMutation.isPending.value) {
+    if (
+      !canManage.value ||
+      saveMutation.isPending.value ||
+      !courseCheck.check()
+    ) {
       return;
     }
     saveMutation.mutate(
@@ -298,7 +308,12 @@ export function useCoursePageController() {
   }
 
   function createLesson() {
-    if (!canCreateLesson.value || lessonMutation.isPending.value) {
+    if (
+      !canManage.value ||
+      !selectedCourse.value ||
+      lessonMutation.isPending.value ||
+      !lessonCheck.check()
+    ) {
       return;
     }
     const course = requireSelected(
@@ -357,9 +372,8 @@ export function useCoursePageController() {
 
   return {
     advanceProgress,
-    canCreateLesson,
     canManage,
-    canSave,
+    courseErrors: courseCheck.errors,
     courseFilterState,
     courseStatusOptions,
     courseMutationErrorMessage,
@@ -380,6 +394,7 @@ export function useCoursePageController() {
     enrollmentsRefreshErrorMessage,
     filters,
     form,
+    lessonErrors: lessonCheck.errors,
     lessonForm,
     lessonMutationErrorMessage,
     lessonMutation,

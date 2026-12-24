@@ -5,6 +5,7 @@ import { auditMessages } from "./audit_messages";
 import { careMessages } from "./care_messages";
 import { commonLabelMessages } from "./common_label_messages";
 import { filterMessages } from "./filter_messages";
+import { formMessages } from "./form_messages";
 import { givingMessages } from "./giving_messages";
 import { bibleContentMessages } from "./bible_content_messages";
 import { dashboardMessages } from "./dashboard_messages";
@@ -3933,6 +3934,7 @@ for (const locale of Object.keys(apiErrorMessages) as AppLocale[]) {
     messages[locale],
     apiErrorMessages[locale],
     filterMessages[locale],
+    formMessages[locale],
     givingMessages[locale]
   );
 }

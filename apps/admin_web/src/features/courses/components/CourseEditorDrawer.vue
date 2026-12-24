@@ -10,6 +10,7 @@ import { courseStatusOptions } from "@/core/api/courses";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 import { codeLabelItems } from "@/core/i18n/code_labels";
 import { courseLabelItems } from "../course_presenters";
 
@@ -20,7 +21,7 @@ const { t } = useI18n();
 defineProps<{
   course: Course | null;
   canManage: boolean;
-  canSave: boolean;
+  errors: FormErrors<"title">;
   saving: boolean;
   errorMessage: string;
 }>();
@@ -59,6 +60,7 @@ const statusOptions: CourseStatus[] = courseStatusOptions;
           <v-text-field
             v-model="form.title"
             :label="t('Title')"
+            :error-messages="errors.title"
             :disabled="!canManage"
             variant="outlined"
             density="comfortable"
@@ -141,7 +143,7 @@ const statusOptions: CourseStatus[] = courseStatusOptions;
         <v-btn
           v-if="canManage"
           color="primary"
-          :disabled="!canSave || saving"
+          :disabled="saving"
           :loading="saving"
           @click="$emit('save')"
         >
