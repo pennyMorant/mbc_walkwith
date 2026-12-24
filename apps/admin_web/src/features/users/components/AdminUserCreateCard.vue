@@ -3,6 +3,7 @@ import type { AdminRole } from "@mbc/api-contracts";
 import { computed, ref, watch } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
+import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 
 import { adminRoleSelectItems } from "../admin_user_presenters";
 import {
@@ -40,15 +41,10 @@ watch(
 </script>
 
 <template>
-  <v-card class="pa-5">
-    <div class="text-subtitle-1 font-weight-bold">
-      {{ t("users.createTitle") }}
-    </div>
-    <div class="text-body-2 text-medium-emphasis mt-1">
-      {{ t("users.createHelp") }}
-    </div>
+  <v-card class="pa-4 pa-sm-5">
+    <AdminPanelHeader :title="t('users.createTitle')" :subtitle="t('users.createHelp')" />
 
-    <v-form class="mt-5" @submit.prevent="emit('create')">
+    <v-form class="mt-4" @submit.prevent="emit('create')">
       <v-text-field
         v-model="form.email"
         :label="t('Email')"

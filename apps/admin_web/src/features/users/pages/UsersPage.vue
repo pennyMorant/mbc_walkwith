@@ -3,8 +3,7 @@ import type {
   AdminCreateUserRequest,
   AdminResetPasswordRequest,
   AdminUpdateUserRequest,
-  AdminUser,
-  AdminUserStatus
+  AdminUser
 } from "@mbc/api-contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref, watch } from "vue";
@@ -21,6 +20,7 @@ import { getAdminSession } from "@/core/api/auth";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
+import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 
@@ -271,10 +271,6 @@ function showSuccess(message: string) {
   successVisible.value = true;
 }
 
-function statusColor(status: AdminUserStatus) {
-  return status === "active" ? "success" : "error";
-}
-
 watch(drawer, (open) => {
   if (!open) {
     editorContextVersion += 1;
@@ -299,8 +295,8 @@ watch(drawer, (open) => {
       </template>
     </AdminPageHeader>
 
-    <v-row class="mt-6" dense>
-      <v-col cols="12" lg="4">
+    <div class="users-page__layout mt-4">
+      <div>
         <AdminUserCreateCard
           v-if="canManage"
           :form="createForm"
@@ -313,33 +309,28 @@ watch(drawer, (open) => {
         <v-alert v-else type="info" variant="tonal">
           {{ t("users.readOnly") }}
         </v-alert>
-      </v-col>
+      </div>
 
-      <v-col cols="12" lg="8">
-        <v-card>
-          <div class="pa-5 d-flex align-center justify-space-between ga-3">
-            <div>
-              <div class="text-subtitle-1 font-weight-bold">
-                {{ t("users.listTitle") }}
-              </div>
-              <div class="text-body-2 text-medium-emphasis">
-                {{ t("users.listHelp") }}
-              </div>
-            </div>
+      <v-card class="users-page__list">
+        <AdminPanelHeader
+          class="px-4 pt-5 pb-4"
+          :title="t('users.listTitle')"
+          :subtitle="t('users.listHelp')"
+        >
+          <template #actions>
             <AdminShownCount :count="users.length" />
-          </div>
-          <v-divider />
-          <AdminUserResults
-            :users="users"
-            :pending="usersQuery.isPending.value"
-            :error-message="listErrorMessage"
-            :status-color="statusColor"
-            @open="openUser"
-            @retry="usersQuery.refetch()"
-          />
-        </v-card>
-      </v-col>
-    </v-row>
+          </template>
+        </AdminPanelHeader>
+        <v-divider />
+        <AdminUserResults
+          :users="users"
+          :pending="usersQuery.isPending.value"
+          :error-message="listErrorMessage"
+          @open="openUser"
+          @retry="usersQuery.refetch()"
+        />
+      </v-card>
+    </div>
 
     <AdminUserEditorDrawer
       v-model="drawer"
@@ -363,3 +354,23 @@ watch(drawer, (open) => {
     </v-snackbar>
   </div>
 </template>
+
+<style scoped>
+/* The create form beside the list on wide screens, above it on narrow ones. */
+.users-page__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--mbc-space-2xl) var(--mbc-space-xl);
+}
+
+@media (min-width: 1280px) {
+  .users-page__layout {
+    grid-template-columns: minmax(320px, 1fr) minmax(0, 2fr);
+  }
+}
+
+.users-page__list {
+  min-width: 0;
+}
+</style>

@@ -1,19 +1,23 @@
 <script setup lang="ts">
-import type { AdminUser, AdminUserStatus } from "@mbc/api-contracts";
+import type { AdminUser } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 
-import { adminRoleLabel, adminUserStatusLabel } from "../admin_user_presenters";
+import {
+  adminRoleLabel,
+  adminUserStatusLabel,
+  adminUserStatusTone
+} from "../admin_user_presenters";
 
 defineProps<{
   users: AdminUser[];
   pending: boolean;
   errorMessage: string;
-  statusColor: (status: AdminUserStatus) => string;
 }>();
 defineEmits<{ open: [user: AdminUser]; retry: [] }>();
 
@@ -36,7 +40,6 @@ const { t } = useI18n();
       <thead>
         <tr>
           <th>{{ t("Name") }}</th>
-          <th>{{ t("Email") }}</th>
           <th>{{ t("Role") }}</th>
           <th>{{ t("Status") }}</th>
         </tr>
@@ -47,13 +50,16 @@ const { t } = useI18n();
           :key="user.id"
           @activate="$emit('open', user)"
         >
-          <td class="font-weight-bold">{{ user.name }}</td>
-          <td>{{ user.email }}</td>
+          <td>
+            <div class="font-weight-medium">{{ user.name }}</div>
+            <div class="text-caption text-medium-emphasis">{{ user.email }}</div>
+          </td>
           <td>{{ adminRoleLabel(t, user.role) }}</td>
           <td>
-            <v-chip size="small" :color="statusColor(user.status)">
-              {{ adminUserStatusLabel(t, user.status) }}
-            </v-chip>
+            <AdminStatusBadge
+              :label="adminUserStatusLabel(t, user.status)"
+              :tone="adminUserStatusTone(user.status)"
+            />
           </td>
         </AdminTableActionRow>
       </tbody>
@@ -71,9 +77,10 @@ const { t } = useI18n();
         <span>{{ user.email }}</span>
         <span>{{ adminRoleLabel(t, user.role) }}</span>
         <template #trailing>
-          <v-chip size="small" :color="statusColor(user.status)">
-            {{ adminUserStatusLabel(t, user.status) }}
-          </v-chip>
+          <AdminStatusBadge
+            :label="adminUserStatusLabel(t, user.status)"
+            :tone="adminUserStatusTone(user.status)"
+          />
         </template>
       </AdminMobileRecord>
     </div>

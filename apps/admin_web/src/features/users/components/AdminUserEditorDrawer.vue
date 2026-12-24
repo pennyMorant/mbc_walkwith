@@ -6,6 +6,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
+import AdminSection from "@/core/ui/AdminSection.vue";
 
 import { adminRoleSelectItems, adminUserStatusItems } from "../admin_user_presenters";
 import {
@@ -67,126 +68,137 @@ function confirmPasswordReset() {
 
 <template>
   <AdminResponsiveDrawer v-model="drawerProxy" :desktop-width="480">
-    <div v-if="user" class="pa-5">
-      <AdminDrawerHeader
-        :title="user.name"
-        :subtitle="user.email"
-        :close-label="t('common.close')"
-        :close-disabled="busy"
-        @close="drawerProxy = false"
-      >
-        <template v-if="user.id === currentUserId" #meta>
-          <v-chip size="small" color="primary" variant="tonal">
-            {{ t("users.currentAccount") }}
-          </v-chip>
-        </template>
-      </AdminDrawerHeader>
-
-      <v-alert v-if="!canManage" type="info" variant="tonal" class="mt-5">
-        {{ t("users.readOnly") }}
-      </v-alert>
-
-      <v-form class="mt-6" @submit.prevent="emit('save')">
-        <v-text-field
-          v-model="form.name"
-          :label="t('Name')"
-          density="comfortable"
-          variant="outlined"
-          :disabled="editorDisabled"
-        />
-        <v-select
-          v-model="form.role"
-          :label="t('Role')"
-          :items="adminRoleSelectItems(t, roles)"
-          density="comfortable"
-          variant="outlined"
-          :disabled="editorDisabled"
-        />
-        <v-select
-          v-model="form.status"
-          :label="t('Status')"
-          :items="adminUserStatusItems(t)"
-          density="comfortable"
-          variant="outlined"
-          :disabled="editorDisabled"
-        />
-        <v-alert
-          v-if="updateErrorMessage"
-          type="error"
-          variant="tonal"
-          class="mb-4"
+    <div v-if="user" class="admin-user-drawer d-flex flex-column pa-6">
+      <div class="flex-grow-1">
+        <AdminDrawerHeader
+          :title="user.name"
+          :subtitle="user.email"
+          :close-label="t('common.close')"
+          :close-disabled="busy"
+          @close="drawerProxy = false"
         >
-          {{ updateErrorMessage }}
+          <template v-if="user.id === currentUserId" #meta>
+            <v-chip size="small" color="primary" variant="tonal">
+              {{ t("users.currentAccount") }}
+            </v-chip>
+          </template>
+        </AdminDrawerHeader>
+
+        <v-alert v-if="!canManage" type="info" variant="tonal" class="mt-6">
+          {{ t("users.readOnly") }}
         </v-alert>
+
+        <v-form id="admin-user-editor-form" class="mt-6" @submit.prevent="emit('save')">
+          <v-text-field
+            v-model="form.name"
+            :label="t('Name')"
+            density="comfortable"
+            variant="outlined"
+            :disabled="editorDisabled"
+          />
+          <v-row dense>
+            <v-col cols="12" sm="6">
+              <v-select
+                v-model="form.role"
+                :label="t('Role')"
+                :items="adminRoleSelectItems(t, roles)"
+                density="comfortable"
+                variant="outlined"
+                :disabled="editorDisabled"
+              />
+            </v-col>
+            <v-col cols="12" sm="6">
+              <v-select
+                v-model="form.status"
+                :label="t('Status')"
+                :items="adminUserStatusItems(t)"
+                density="comfortable"
+                variant="outlined"
+                :disabled="editorDisabled"
+              />
+            </v-col>
+          </v-row>
+          <v-alert
+            v-if="updateErrorMessage"
+            type="error"
+            variant="tonal"
+            class="mb-4"
+          >
+            {{ updateErrorMessage }}
+          </v-alert>
+        </v-form>
+
+        <AdminSection
+          v-if="canManage"
+          class="mt-2"
+          :title="t('users.passwordResetTitle')"
+          :description="t('users.passwordResetHelp')"
+          :level="3"
+        >
+          <v-text-field
+            v-model="form.password"
+            :label="t('New password')"
+            :type="passwordVisible ? 'text' : 'password'"
+            autocomplete="new-password"
+            density="comfortable"
+            variant="outlined"
+            :hint="t('auth.passwordMinimum')"
+            persistent-hint
+            :disabled="busy"
+          />
+          <v-text-field
+            v-model="form.confirmPassword"
+            :label="t('users.confirmPassword')"
+            :type="passwordVisible ? 'text' : 'password'"
+            autocomplete="new-password"
+            density="comfortable"
+            variant="outlined"
+            :error-messages="passwordMismatch ? [t('auth.passwordMismatch')] : []"
+            :disabled="busy"
+          />
+          <v-checkbox
+            v-model="passwordVisible"
+            :label="t('auth.showPassword')"
+            density="compact"
+            hide-details
+            class="mt-n2 mb-4"
+            :disabled="busy"
+          />
+          <v-alert
+            v-if="resetErrorMessage"
+            type="error"
+            variant="tonal"
+            class="mb-4"
+          >
+            {{ resetErrorMessage }}
+          </v-alert>
+          <v-btn
+            color="warning"
+            variant="tonal"
+            :disabled="!canResetPassword || busy"
+            :loading="resetPending"
+            @click="requestPasswordReset"
+          >
+            {{ t("users.passwordResetAction") }}
+          </v-btn>
+        </AdminSection>
+      </div>
+
+      <div class="admin-drawer-footer d-flex justify-end ga-2 mt-6 mx-n6 mb-n6 px-6 pb-6">
+        <v-btn variant="text" :disabled="busy" @click="drawerProxy = false">
+          {{ t("common.cancel") }}
+        </v-btn>
         <v-btn
           v-if="canManage"
           type="submit"
+          form="admin-user-editor-form"
           color="primary"
-          block
           :loading="updatePending"
           :disabled="!canUpdate || busy"
         >
           {{ t("users.saveAction") }}
         </v-btn>
-      </v-form>
-
-      <template v-if="canManage">
-        <v-divider class="my-6" />
-        <div class="text-subtitle-2 font-weight-bold">
-          {{ t("users.passwordResetTitle") }}
-        </div>
-        <div class="text-body-2 text-medium-emphasis mt-1">
-          {{ t("users.passwordResetHelp") }}
-        </div>
-        <v-text-field
-          v-model="form.password"
-          :label="t('New password')"
-          :type="passwordVisible ? 'text' : 'password'"
-          autocomplete="new-password"
-          density="comfortable"
-          variant="outlined"
-          class="mt-4"
-          :hint="t('auth.passwordMinimum')"
-          persistent-hint
-          :disabled="busy"
-        />
-        <v-text-field
-          v-model="form.confirmPassword"
-          :label="t('users.confirmPassword')"
-          :type="passwordVisible ? 'text' : 'password'"
-          autocomplete="new-password"
-          density="comfortable"
-          variant="outlined"
-          :error-messages="passwordMismatch ? [t('auth.passwordMismatch')] : []"
-          :disabled="busy"
-        />
-        <v-checkbox
-          v-model="passwordVisible"
-          :label="t('auth.showPassword')"
-          density="compact"
-          hide-details
-          class="mt-n2 mb-4"
-          :disabled="busy"
-        />
-        <v-alert
-          v-if="resetErrorMessage"
-          type="error"
-          variant="tonal"
-          class="mb-4"
-        >
-          {{ resetErrorMessage }}
-        </v-alert>
-        <v-btn
-          color="warning"
-          variant="tonal"
-          block
-          :disabled="!canResetPassword || busy"
-          :loading="resetPending"
-          @click="requestPasswordReset"
-        >
-          {{ t("users.passwordResetAction") }}
-        </v-btn>
-      </template>
+      </div>
     </div>
   </AdminResponsiveDrawer>
 
@@ -204,7 +216,8 @@ function confirmPasswordReset() {
 </template>
 
 <style scoped>
-.min-width-0 {
-  min-width: 0;
+/* The footer rests at the drawer's foot even when the form is short. */
+.admin-user-drawer {
+  min-height: 100%;
 }
 </style>
