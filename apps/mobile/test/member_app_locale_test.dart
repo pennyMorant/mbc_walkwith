@@ -62,6 +62,37 @@ void main() {
       expect(contentLocaleFor(const Locale('zh', 'SG')), 'zh-Hans');
     });
 
+    test('reads a Chinese device language without a script by its region', () {
+      Locale shown(Locale device) => appLocaleFor([device]);
+      const traditional = Locale.fromSubtags(
+        languageCode: 'zh',
+        scriptCode: 'Hant',
+      );
+      const simplified = Locale.fromSubtags(
+        languageCode: 'zh',
+        scriptCode: 'Hans',
+      );
+
+      expect(shown(const Locale('zh', 'TW')), traditional);
+      expect(shown(const Locale('zh', 'HK')), traditional);
+      expect(shown(const Locale('zh', 'MO')), traditional);
+      expect(shown(const Locale('zh', 'CN')), simplified);
+      expect(shown(const Locale('zh')), simplified);
+      expect(contentLocaleFor(shown(const Locale('zh', 'TW'))), 'zh-Hant');
+      expect(
+        contentLocaleFor(
+          shown(
+            const Locale.fromSubtags(
+              languageCode: 'zh',
+              scriptCode: 'Hans',
+              countryCode: 'HK',
+            ),
+          ),
+        ),
+        'zh-Hans',
+      );
+    });
+
     test('is a content locale on every request, never a device tag', () async {
       final dio = Dio(BaseOptions(baseUrl: normalConfig.apiBaseUrl));
       final client = ApiClient(config: normalConfig, dio: dio);

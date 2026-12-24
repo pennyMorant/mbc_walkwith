@@ -6,17 +6,33 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 
 /// The language the App shows: the device's languages resolved against the
-/// App's translations the way `MaterialApp` resolves them, since the App has
-/// no language setting of its own.
+/// App's translations. `MaterialApp` resolves its locale with it too, since
+/// the App has no language setting of its own.
 ///
 /// It is not the device's first language: a device listing Japanese, then
-/// Spanish shows the App in Spanish.
+/// Spanish shows the App in Spanish. A Chinese device language without a
+/// script, as some devices report Taiwan's (`zh_TW`), takes the script of its
+/// region first: plain resolution would match it to `zh`, Simplified.
 Locale appLocaleFor(List<Locale> deviceLocales) {
-  return basicLocaleListResolution(
-    deviceLocales,
-    AppLocalizations.supportedLocales,
+  return basicLocaleListResolution([
+    for (final locale in deviceLocales) _withChineseScript(locale),
+  ], AppLocalizations.supportedLocales);
+}
+
+Locale _withChineseScript(Locale locale) {
+  if (locale.languageCode != 'zh' || locale.scriptCode != null) {
+    return locale;
+  }
+  return Locale.fromSubtags(
+    languageCode: 'zh',
+    scriptCode: _traditionalChineseRegions.contains(locale.countryCode)
+        ? 'Hant'
+        : 'Hans',
+    countryCode: locale.countryCode,
   );
 }
+
+const _traditionalChineseRegions = {'TW', 'HK', 'MO'};
 
 /// The content locale (`en`, `es`, `zh-Hans`, `zh-Hant`: the contract's
 /// `supportedLocales`) the backend localizes content, pushes and AI answers
@@ -34,11 +50,9 @@ String contentLocaleFor(Locale locale) {
   if (script != null) {
     return script == 'Hant' ? 'zh-Hant' : 'zh-Hans';
   }
-  final countryCode = locale.countryCode;
-  if (countryCode == 'TW' || countryCode == 'HK' || countryCode == 'MO') {
-    return 'zh-Hant';
-  }
-  return 'zh-Hans';
+  return _traditionalChineseRegions.contains(locale.countryCode)
+      ? 'zh-Hant'
+      : 'zh-Hans';
 }
 
 /// The content locale of the language the App shows now. Requests

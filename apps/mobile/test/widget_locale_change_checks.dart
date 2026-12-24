@@ -48,6 +48,21 @@ void registerLocaleChangeWidgetChecks() {
     expect(tester.state(find.byType(SermonPlayerPanel)), same(panel));
   });
 
+  testWidgets('a Taiwan device without a script shows Traditional Chinese', (
+    tester,
+  ) async {
+    final harness = await _testApp();
+    addTearDown(harness.close);
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    tester.platformDispatcher.localesTestValue = const [Locale('zh', 'TW')];
+    await tester.runAsync(harness.seedBible);
+    await tester.pumpWidget(harness.widget);
+    await _pumpUntilFound(tester, find.byType(StudyTab));
+
+    final study = tester.element(find.byType(StudyTab));
+    expect(Localizations.localeOf(study).scriptCode, 'Hant');
+  });
+
   test('only a change of content locale counts', () {
     final container = ProviderContainer.test();
     final notifier = container.read(appContentLocaleProvider.notifier);

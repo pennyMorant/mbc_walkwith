@@ -127,6 +127,9 @@ class _WalkWithAppState extends ConsumerState<WalkWithApp>
           debugShowCheckedModeBanner: false,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          // The same language content is requested in.
+          localeListResolutionCallback: (deviceLocales, _) =>
+              appLocaleFor(deviceLocales ?? const []),
           theme: AppTheme.build(lightDynamic, Brightness.light),
           darkTheme: AppTheme.build(darkDynamic, Brightness.dark),
           themeMode: themeMode,

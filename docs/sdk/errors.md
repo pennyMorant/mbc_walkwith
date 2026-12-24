@@ -17,9 +17,9 @@ Rules:
 - Every request sends `Accept-Language` with the content locale (`en`, `es`,
   `zh-Hans`, `zh-Hant`) of the language the App shows
   (`appContentLocaleProvider`, `core/localization/app_content_locale.dart`,
-  read when the request is sent), not the device's first language tag. Push
-  registration sends the same value. The backend reads any BCP 47 tag,
-  script and region included (`content_locale.ts`).
+  read when sent), not the device's first tag; Chinese without a script
+  takes one from its region (`zh_TW` is Traditional), on screens too. Push
+  registration sends the same value; the backend reads any BCP 47 tag.
 - Content the backend localizes (sermon lists, details and recommendations,
   Life post lists, details and bulletins, discussion guides) follows the
   App's language while the App runs. `WalkWithApp.didChangeLocales` updates
