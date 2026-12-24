@@ -356,7 +356,7 @@ export async function buildApp(
   );
   const careRepository = db
     ? new PostgresCareRepository(db)
-    : new InMemoryCareRepository();
+    : new InMemoryCareRepository(auditRepository);
   const careService = new CareService(careRepository, adminAuthService);
   const newcomerRepository = db
     ? new PostgresNewcomerRepository(db)

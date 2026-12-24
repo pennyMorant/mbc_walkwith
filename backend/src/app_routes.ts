@@ -192,8 +192,7 @@ export async function registerAppRoutes(
   await registerCareRoutes(
     app,
     dependencies.careService,
-    dependencies.memberAuthService,
-    dependencies.auditService
+    dependencies.memberAuthService
   );
   await registerNewcomerRoutes(
     app,

@@ -1,14 +1,12 @@
 import {
   careRequestCreateRequestSchema,
-  memberCareRequestListQuerySchema,
-  type CareRequestSummary
+  memberCareRequestListQuerySchema
 } from "@mbc/api-contracts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../shared/http/api-response.js";
 import { parseRequest } from "../../shared/http/request_validation.js";
-import type { AuditService } from "../audit/audit.service.js";
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
 import { requireMember } from "../members/auth/member-auth.middleware.js";
 import type { CareService } from "./care.service.js";
@@ -16,8 +14,7 @@ import type { CareService } from "./care.service.js";
 export async function registerCareRoutes(
   app: FastifyInstance,
   service: CareService,
-  memberAuthService: MemberAuthService,
-  auditService: AuditService
+  memberAuthService: MemberAuthService
 ) {
   const memberPreHandler = requireMember(memberAuthService);
 
@@ -51,15 +48,8 @@ export async function registerCareRoutes(
     { preHandler: memberPreHandler },
     async (request) => {
       const body = parseRequest(careRequestCreateRequestSchema, request.body);
-      const careRequest = await service.createForMember(request.member!, body);
-      await auditService.record({
-        actorUserId: request.member!.id,
-        action: "care.request.submit",
-        resourceType: "care_request",
-        resourceId: careRequest.id,
-        afterJson: careRequestAuditSnapshot(careRequest)
-      });
-      return ok(careRequest);
+      // The service audits the request in its transaction.
+      return ok(await service.createForMember(request.member!, body));
     }
   );
 }
@@ -67,13 +57,3 @@ export async function registerCareRoutes(
 const careParamsSchema = z.object({
   careRequestId: z.string()
 });
-
-function careRequestAuditSnapshot(request: CareRequestSummary) {
-  return {
-    id: request.id,
-    userId: request.userId,
-    status: request.status,
-    privacyLevel: request.privacyLevel,
-    hasBody: request.body.trim().length > 0
-  };
-}

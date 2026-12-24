@@ -10,6 +10,11 @@ import type {
 } from "@mbc/api-contracts";
 
 import {
+  careFollowUpAudits,
+  careRequestSubmitAudit,
+  careRequestUpdateAudit
+} from "./care_audit.js";
+import {
   careAssigneeInvalid,
   carePrivacyDenied,
   careRequestNotFound,
@@ -47,16 +52,20 @@ export class CareService {
     return this.repository.listForUser(userId, query);
   }
 
+  /** A member's care request, audited in its transaction. */
   async createForMember(
     user: { id: string; displayName: string; email: string },
     input: CareRequestCreateRequest
   ) {
-    return this.repository.create({
-      ...input,
-      userId: user.id,
-      memberDisplayName: user.displayName,
-      memberEmail: user.email
-    });
+    return this.repository.create(
+      {
+        ...input,
+        userId: user.id,
+        memberDisplayName: user.displayName,
+        memberEmail: user.email
+      },
+      careRequestSubmitAudit
+    );
   }
 
   async getForMember(id: string, userId: string) {
@@ -70,6 +79,7 @@ export class CareService {
     return toSummary(request);
   }
 
+  /** An admin's update of a care request, audited in its transaction. */
   async updateForAdmin(
     id: string,
     input: CareRequestUpdateRequest,
@@ -87,13 +97,14 @@ export class CareService {
     const request = await this.repository.update(
       id,
       normalizedInput,
-      existing.version
+      existing.version,
+      (change) => careRequestUpdateAudit(actor.id, change)
     );
     if (!request) {
       return this.throwWriteConflict(id, actor);
     }
     assertAdminCanAccessCareRequest(actor, request);
-    return { before: existing, after: request };
+    return request;
   }
 
   async listFollowUpsForAdmin(
@@ -105,6 +116,10 @@ export class CareService {
     return this.repository.listFollowUps(careRequestId);
   }
 
+  /**
+   * An admin's follow-up, audited in its transaction with the request's
+   * status change when a completed follow-up advances it.
+   */
   async createFollowUpForAdmin(
     careRequestId: string,
     actor: CareAdminActor,
@@ -129,13 +144,13 @@ export class CareService {
             expectedStatus: request.status,
             nextStatus: "in_progress"
           }
-        : undefined
+        : undefined,
+      (attempt) => careFollowUpAudits(actor.id, attempt)
     );
     if (!followUp) {
       return this.throwWriteConflict(careRequestId, actor);
     }
-    const current = await this.requireRequest(careRequestId);
-    return { followUp, before: request, after: current };
+    return followUp;
   }
 
   private async requireRequest(careRequestId: string) {

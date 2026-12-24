@@ -9,10 +9,15 @@ import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
 import { careFollowUps, careRequests } from "../../shared/db/schema.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
+  CareFollowUpAuditBuilder,
   CareFollowUpCreateInput,
   CareRepository,
   CareRequestCreateInput,
+  CareRequestRecord,
+  CareRequestUpdateAttempt,
   CareRequestUpdateInput,
   CareRequestStatusTransition
 } from "./care.repository.js";
@@ -46,69 +51,91 @@ export class PostgresCareRepository implements CareRepository {
     return row ? this.adminFromRow(row) : null;
   }
 
-  async create(input: CareRequestCreateInput): Promise<CareRequestSummary> {
-    const [row] = await this.db
-      .insert(careRequests)
-      .values({
-        userId: input.userId,
-        memberDisplayName: input.memberDisplayName,
-        memberEmail: input.memberEmail,
-        title: input.title.trim(),
-        body: input.body.trim(),
-        privacyLevel: input.privacyLevel,
-        updatedAt: new Date()
-      })
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create care request.");
-    }
-    return summaryFromRow(row);
+  async create(
+    input: CareRequestCreateInput,
+    audit: AuditLogBuilder<CareRequestSummary>
+  ): Promise<CareRequestSummary> {
+    return this.db.transaction(async (transaction) => {
+      const [row] = await transaction
+        .insert(careRequests)
+        .values({
+          userId: input.userId,
+          memberDisplayName: input.memberDisplayName,
+          memberEmail: input.memberEmail,
+          title: input.title.trim(),
+          body: input.body.trim(),
+          privacyLevel: input.privacyLevel,
+          updatedAt: new Date()
+        })
+        .returning();
+      if (!row) {
+        throw new Error("Failed to create care request.");
+      }
+      const request = summaryFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(request));
+      return request;
+    });
   }
 
   async update(
     id: string,
     input: CareRequestUpdateInput,
-    expectedVersion: number
+    expectedVersion: number,
+    audit: AuditLogBuilder<CareRequestUpdateAttempt>
   ): Promise<CareRequestAdmin | null> {
-    const existing = await this.getById(id);
-    if (!existing) {
-      return null;
-    }
-    const [row] = await this.db
-      .update(careRequests)
-      .set({
-        status: input.status ?? existing.status,
-        privacyLevel: input.privacyLevel ?? existing.privacyLevel,
-        assigneeAdminUserId:
-          input.assigneeAdminUserId === undefined
-            ? existing.assigneeAdminUserId
-            : input.assigneeAdminUserId,
-        assigneeName:
-          input.assigneeName === undefined
-            ? existing.assigneeName
-            : input.assigneeName.trim(),
-        nextFollowUpAt:
-          input.nextFollowUpAt === undefined
-            ? existing.nextFollowUpAt
-              ? new Date(existing.nextFollowUpAt)
-              : null
-            : input.nextFollowUpAt
-              ? new Date(input.nextFollowUpAt)
-              : null,
-        internalNote:
-          input.internalNote === undefined
-            ? existing.internalNote
-            : input.internalNote.trim(),
-        version: sql`${careRequests.version} + 1`,
-        updatedAt: new Date()
-      })
-      .where(
-        and(
-          eq(careRequests.id, id),
-          eq(careRequests.version, expectedVersion)
+    const row = await this.db.transaction(async (transaction) => {
+      const [existing] = await transaction
+        .select()
+        .from(careRequests)
+        .where(
+          and(
+            eq(careRequests.id, id),
+            eq(careRequests.version, expectedVersion)
+          )
         )
-      )
-      .returning();
+        .for("update");
+      if (!existing) {
+        return null;
+      }
+      const [updated] = await transaction
+        .update(careRequests)
+        .set({
+          status: input.status ?? existing.status,
+          privacyLevel: input.privacyLevel ?? existing.privacyLevel,
+          assigneeAdminUserId:
+            input.assigneeAdminUserId === undefined
+              ? existing.assigneeAdminUserId
+              : input.assigneeAdminUserId,
+          assigneeName:
+            input.assigneeName === undefined
+              ? existing.assigneeName
+              : input.assigneeName.trim(),
+          nextFollowUpAt:
+            input.nextFollowUpAt === undefined
+              ? existing.nextFollowUpAt
+              : input.nextFollowUpAt
+                ? new Date(input.nextFollowUpAt)
+                : null,
+          internalNote:
+            input.internalNote === undefined
+              ? existing.internalNote
+              : input.internalNote.trim(),
+          version: sql`${careRequests.version} + 1`,
+          updatedAt: new Date()
+        })
+        .where(eq(careRequests.id, id))
+        .returning();
+      if (!updated) {
+        return null;
+      }
+      await new PostgresAuditRepository(transaction).record(
+        audit({
+          before: recordFromRow(existing),
+          after: recordFromRow(updated)
+        })
+      );
+      return updated;
+    });
     return row ? this.adminFromRow(row) : null;
   }
 
@@ -124,14 +151,15 @@ export class PostgresCareRepository implements CareRepository {
   async createFollowUp(
     input: CareFollowUpCreateInput,
     expectedRequestVersion: number,
-    transition?: CareRequestStatusTransition
+    transition: CareRequestStatusTransition | undefined,
+    audit: CareFollowUpAuditBuilder
   ): Promise<CareFollowUp | null> {
     const now = new Date();
     const completedAt =
       input.status === "completed" ? new Date(input.completedAt ?? now) : null;
-    const row = await this.db.transaction(async (transaction) => {
+    return this.db.transaction(async (transaction) => {
       const [request] = await transaction
-        .select({ id: careRequests.id })
+        .select()
         .from(careRequests)
         .where(
           and(
@@ -155,27 +183,35 @@ export class PostgresCareRepository implements CareRepository {
           completedAt
         })
         .returning();
-      if (created && transition) {
-        await transaction
-          .update(careRequests)
-          .set({
-            status: transition.nextStatus,
-            version: sql`${careRequests.version} + 1`,
-            updatedAt: now
-          })
-          .where(
-            and(
-              eq(careRequests.id, input.careRequestId),
-              eq(careRequests.status, transition.expectedStatus)
-            )
-          );
+      if (!created) {
+        throw new Error("Failed to create care follow-up.");
       }
-      return created;
+      const [advanced] = transition
+        ? await transaction
+            .update(careRequests)
+            .set({
+              status: transition.nextStatus,
+              version: sql`${careRequests.version} + 1`,
+              updatedAt: now
+            })
+            .where(
+              and(
+                eq(careRequests.id, input.careRequestId),
+                eq(careRequests.status, transition.expectedStatus)
+              )
+            )
+            .returning()
+        : [];
+      const followUp = followUpFromRow(created);
+      await new PostgresAuditRepository(transaction).recordAll(
+        audit({
+          followUp,
+          before: recordFromRow(request),
+          after: recordFromRow(advanced ?? request)
+        })
+      );
+      return followUp;
     });
-    if (!row) {
-      return null;
-    }
-    return followUpFromRow(row);
   }
 
   private async selectRequests(query: CareRequestListQuery) {
@@ -203,9 +239,7 @@ export class PostgresCareRepository implements CareRepository {
     row: typeof careRequests.$inferSelect
   ): Promise<CareRequestAdmin> {
     return {
-      ...summaryFromRow(row),
-      assigneeAdminUserId: row.assigneeAdminUserId,
-      internalNote: row.internalNote,
+      ...recordFromRow(row),
       followUps: await this.listFollowUps(row.id)
     };
   }
@@ -215,11 +249,14 @@ type CareRequestRow = typeof careRequests.$inferSelect;
 type CareFollowUpRow = typeof careFollowUps.$inferSelect;
 
 function adminListItemFromRow(row: CareRequestRow): CareRequestAdmin {
+  return { ...recordFromRow(row), followUps: [] };
+}
+
+function recordFromRow(row: CareRequestRow): CareRequestRecord {
   return {
     ...summaryFromRow(row),
     assigneeAdminUserId: row.assigneeAdminUserId,
-    internalNote: row.internalNote,
-    followUps: []
+    internalNote: row.internalNote
   };
 }
 

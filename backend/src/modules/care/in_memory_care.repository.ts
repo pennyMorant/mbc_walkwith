@@ -8,9 +8,19 @@ import type {
 import { randomUUID } from "node:crypto";
 
 import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
+import type {
+  CareFollowUpAuditBuilder,
   CareFollowUpCreateInput,
   CareRepository,
   CareRequestCreateInput,
+  CareRequestUpdateAttempt,
   CareRequestUpdateInput,
   CareRequestStatusTransition
 } from "./care.repository.js";
@@ -18,6 +28,8 @@ import type {
 export class InMemoryCareRepository implements CareRepository {
   private requests = new Map<string, CareRequestAdmin>();
   private followUps = new Map<string, CareFollowUp>();
+
+  constructor(private readonly audit: AuditLogWriter) {}
 
   async list(query: CareRequestListQuery): Promise<CareRequestAdmin[]> {
     return this.filtered(query)
@@ -43,10 +55,79 @@ export class InMemoryCareRepository implements CareRepository {
     return request ? this.withFollowUps(request) : null;
   }
 
-  async create(input: CareRequestCreateInput): Promise<CareRequestSummary> {
+  async create(
+    input: CareRequestCreateInput,
+    audit: AuditLogBuilder<CareRequestSummary>
+  ): Promise<CareRequestSummary> {
+    const id = randomUUID();
+    return this.auditedChange(id, async (writer) => {
+      const request = this.insert(id, input);
+      await writer.record(audit(request));
+      return request;
+    });
+  }
+
+  async update(
+    id: string,
+    input: CareRequestUpdateInput,
+    expectedVersion: number,
+    audit: AuditLogBuilder<CareRequestUpdateAttempt>
+  ): Promise<CareRequestAdmin | null> {
+    return this.auditedChange(id, async (writer) => {
+      const before = this.requests.get(id);
+      const after = this.replace(id, input, expectedVersion);
+      if (!before || !after) {
+        return null;
+      }
+      await writer.record(audit({ before, after }));
+      return this.withFollowUps(after);
+    });
+  }
+
+  async createFollowUp(
+    input: CareFollowUpCreateInput,
+    expectedRequestVersion: number,
+    transition: CareRequestStatusTransition | undefined,
+    audit: CareFollowUpAuditBuilder
+  ): Promise<CareFollowUp | null> {
+    return this.auditedChange(input.careRequestId, async (writer) => {
+      const before = this.requests.get(input.careRequestId);
+      const followUp = this.insertFollowUp(
+        input,
+        expectedRequestVersion,
+        transition
+      );
+      const after = this.requests.get(input.careRequestId);
+      if (!before || !after || !followUp) {
+        return null;
+      }
+      await writer.recordAll(audit({ followUp, before, after }));
+      return followUp;
+    });
+  }
+
+  // Like the Postgres transaction: the change's audit rows are written only
+  // once it succeeded, and a failed audit write undoes the change.
+  private auditedChange<T>(
+    careRequestId: string,
+    change: (writer: AuditLogWriter) => Promise<T>
+  ): Promise<T> {
+    const rollbacks = [
+      rememberEntries(this.requests, (_, id) => id === careRequestId),
+      rememberEntries(
+        this.followUps,
+        (followUp) => followUp.careRequestId === careRequestId
+      )
+    ];
+    return withDeferredAudit(this.audit, change, () =>
+      rollbacks.forEach((rollback) => rollback())
+    );
+  }
+
+  private insert(id: string, input: CareRequestCreateInput) {
     const now = new Date().toISOString();
     const request: CareRequestAdmin = {
-      id: randomUUID(),
+      id,
       userId: input.userId,
       memberDisplayName: input.memberDisplayName,
       memberEmail: input.memberEmail,
@@ -67,11 +148,11 @@ export class InMemoryCareRepository implements CareRepository {
     return toSummary(request);
   }
 
-  async update(
+  private replace(
     id: string,
     input: CareRequestUpdateInput,
     expectedVersion: number
-  ): Promise<CareRequestAdmin | null> {
+  ): CareRequestAdmin | null {
     const existing = this.requests.get(id);
     if (!existing || existing.version !== expectedVersion) {
       return null;
@@ -100,7 +181,7 @@ export class InMemoryCareRepository implements CareRepository {
       updatedAt: new Date().toISOString()
     };
     this.requests.set(id, updated);
-    return this.withFollowUps(updated);
+    return updated;
   }
 
   async listFollowUps(careRequestId: string): Promise<CareFollowUp[]> {
@@ -109,11 +190,11 @@ export class InMemoryCareRepository implements CareRepository {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
-  async createFollowUp(
+  private insertFollowUp(
     input: CareFollowUpCreateInput,
     expectedRequestVersion: number,
-    transition?: CareRequestStatusTransition
-  ): Promise<CareFollowUp | null> {
+    transition: CareRequestStatusTransition | undefined
+  ): CareFollowUp | null {
     const request = this.requests.get(input.careRequestId);
     if (!request || request.version !== expectedRequestVersion) {
       return null;

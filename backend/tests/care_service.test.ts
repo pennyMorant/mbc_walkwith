@@ -4,17 +4,26 @@ import type {
 } from "@mbc/api-contracts";
 import { describe, expect, it } from "vitest";
 
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
+import {
+  careFollowUpAudits,
+  careRequestSubmitAudit,
+  careRequestUpdateAudit
+} from "../src/modules/care/care_audit.js";
 import { InMemoryCareRepository } from "../src/modules/care/in_memory_care.repository.js";
 import type { CareRepository } from "../src/modules/care/care.repository.js";
 import { CareService } from "../src/modules/care/care.service.js";
 
 describe("care service concurrency", () => {
   it("rejects stale request and follow-up writes by version", async () => {
-    const repository = new InMemoryCareRepository();
+    const audit = new InMemoryAuditRepository();
+    const repository = new InMemoryCareRepository(audit);
     const created = await createCareRequest(repository);
 
     expect(
-      await repository.update(created.id, { status: "assigned" }, 0)
+      await repository.update(created.id, { status: "assigned" }, 0, (change) =>
+        careRequestUpdateAudit(ownerActor.id, change)
+      )
     ).toBeNull();
     expect((await repository.getById(created.id))?.status).toBe("submitted");
 
@@ -28,14 +37,19 @@ describe("care service concurrency", () => {
           status: "completed"
         },
         0,
-        { expectedStatus: "submitted", nextStatus: "in_progress" }
+        { expectedStatus: "submitted", nextStatus: "in_progress" },
+        (attempt) => careFollowUpAudits(ownerActor.id, attempt)
       )
     ).toBeNull();
     expect(await repository.listFollowUps(created.id)).toEqual([]);
+    // A stale write is no change, so it writes no audit row.
+    expect(audit.logs.map((log) => log.action)).toEqual([
+      "care.request.submit"
+    ]);
   });
 
   it("returns canonical conflict evidence after a concurrent update", async () => {
-    const base = new InMemoryCareRepository();
+    const base = new InMemoryCareRepository(new InMemoryAuditRepository());
     const created = await createCareRequest(base);
     const repository = repositoryWithConcurrentUpdate(base, {
       status: "assigned"
@@ -57,7 +71,7 @@ describe("care service concurrency", () => {
   });
 
   it("rechecks privacy before exposing conflict evidence", async () => {
-    const base = new InMemoryCareRepository();
+    const base = new InMemoryCareRepository(new InMemoryAuditRepository());
     const created = await createCareRequest(base);
     const repository = repositoryWithConcurrentUpdate(base, {
       privacyLevel: "admin_restricted"
@@ -75,14 +89,17 @@ describe("care service concurrency", () => {
 });
 
 async function createCareRequest(repository: InMemoryCareRepository) {
-  return repository.create({
-    userId: "member-care",
-    memberDisplayName: "Care Member",
-    memberEmail: "care-member@example.com",
-    title: "Care request",
-    body: "Please ask a pastor to follow up.",
-    privacyLevel: "pastoral_only"
-  });
+  return repository.create(
+    {
+      userId: "member-care",
+      memberDisplayName: "Care Member",
+      memberEmail: "care-member@example.com",
+      title: "Care request",
+      body: "Please ask a pastor to follow up.",
+      privacyLevel: "pastoral_only"
+    },
+    careRequestSubmitAudit
+  );
 }
 
 function repositoryWithConcurrentUpdate(
@@ -96,8 +113,8 @@ function repositoryWithConcurrentUpdate(
     create: base.create.bind(base),
     listFollowUps: base.listFollowUps.bind(base),
     createFollowUp: base.createFollowUp.bind(base),
-    update: async (id, _input, expectedVersion) => {
-      await base.update(id, concurrentUpdate, expectedVersion);
+    update: async (id, _input, expectedVersion, audit) => {
+      await base.update(id, concurrentUpdate, expectedVersion, audit);
       return null;
     }
   };
