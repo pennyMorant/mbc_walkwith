@@ -104,26 +104,6 @@ void main() {
     expect(received.item.isRead, isTrue);
   });
 
-  test('drops the retired device-wide inbox without showing it', () async {
-    SharedPreferences.setMockInitialValues({
-      'push_notification_inbox_items_v1': [
-        '{"id":"old-push","type":"church_update","title":"Old","body":"Old '
-            'body","receivedAt":"2026-07-14T12:00:00.000Z","data":{}}',
-      ],
-    });
-    final preferences = await SharedPreferences.getInstance();
-    final repository = PushNotificationInboxRepository(
-      preferences: preferences,
-    );
-    addTearDown(repository.dispose);
-
-    expect(
-      preferences.getStringList('push_notification_inbox_items_v1'),
-      isNull,
-    );
-    expect(repository.listItems(accountKey: 'guest'), isEmpty);
-  });
-
   test('marks and clears only the given account', () async {
     SharedPreferences.setMockInitialValues({});
     final repository = PushNotificationInboxRepository(

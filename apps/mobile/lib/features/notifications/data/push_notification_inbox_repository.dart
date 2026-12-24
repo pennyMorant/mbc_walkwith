@@ -57,13 +57,9 @@ final class PushInboxUpdated extends PushInboxChange {
 /// one account never reads another's pushes.
 class PushNotificationInboxRepository {
   PushNotificationInboxRepository({required SharedPreferences preferences})
-    : _preferences = preferences {
-    // Items under the retired key carry no account, so no one may read them.
-    unawaited(preferences.remove(_retiredItemsKey));
-  }
+    : _preferences = preferences;
 
   static const _itemsKey = 'push_notification_inbox_items_v2';
-  static const _retiredItemsKey = 'push_notification_inbox_items_v1';
   static const _registrationOwnerKey = 'push_notification_registration_owner';
   static const _maxItemsPerAccount = 50;
 
