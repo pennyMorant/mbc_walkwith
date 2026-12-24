@@ -144,6 +144,7 @@ function escapeHtml(value: string) {
         :title="t('Check-in QR')"
         :subtitle="post.title"
         :close-label="t('common.close')"
+        icon="mdi-qrcode-scan"
         @close="emit('close')"
       />
       <v-card-text>

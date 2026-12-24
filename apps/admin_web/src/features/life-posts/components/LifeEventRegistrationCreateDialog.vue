@@ -44,6 +44,7 @@ const canSave = computed(() => {
       <AdminDialogHeader
         :title="t('Add registration')"
         :close-label="t('common.close')"
+        icon="mdi-account-plus-outline"
         :close-disabled="loading"
         @close="emit('close')"
       />

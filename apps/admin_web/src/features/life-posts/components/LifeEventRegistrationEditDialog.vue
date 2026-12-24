@@ -41,6 +41,7 @@ const canSave = computed(
         :title="t('Edit registration')"
         :subtitle="dialog.attendeeName"
         :close-label="t('common.close')"
+        icon="mdi-account-edit-outline"
         :close-disabled="loading"
         @close="emit('close')"
       />
