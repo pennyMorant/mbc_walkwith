@@ -17,11 +17,9 @@ class ServingAvailabilitySheet extends ConsumerStatefulWidget {
   const ServingAvailabilitySheet({super.key});
 
   static Future<bool> show(BuildContext context) async {
-    return await showModalBottomSheet<bool>(
+    return await showAppBottomSheet<bool>(
           context: context,
-          isScrollControlled: true,
           useSafeArea: true,
-          showDragHandle: true,
           builder: (context) => const ServingAvailabilitySheet(),
         ) ??
         false;

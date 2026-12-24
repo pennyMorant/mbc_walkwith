@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../domain/sermon_discovery_facets.dart';
 
@@ -20,11 +21,9 @@ Future<SermonFilterSelection?> showSermonFilterSheet(
   required SermonDiscoveryFacets facets,
   required SermonFilterSelection initialSelection,
 }) {
-  return showModalBottomSheet<SermonFilterSelection>(
+  return showAppBottomSheet<SermonFilterSelection>(
     context: context,
-    isScrollControlled: true,
     useSafeArea: true,
-    showDragHandle: true,
     builder: (context) =>
         _SermonFilterSheet(facets: facets, initialSelection: initialSelection),
   );
@@ -117,76 +116,81 @@ class _SermonFilterSheetState extends State<_SermonFilterSheet> {
     final l10n = AppLocalizations.of(context)!;
     final maxHeight = MediaQuery.sizeOf(context).height * 0.85;
 
+    // The sheet reaches the bottom of the screen: the actions keep clear of
+    // the home indicator.
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l10n.sermonFilterTitle,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 16),
-            Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _FilterGroup(
-                      title: l10n.sermonFilterSpeakerLabel,
-                      values: widget.facets.speakers,
-                      selectedValue: _speaker,
-                      onSelected: (value) => setState(() => _speaker = value),
-                    ),
-                    _FilterGroup(
-                      title: l10n.sermonFilterSeriesLabel,
-                      values: widget.facets.series,
-                      selectedValue: _series,
-                      onSelected: (value) => setState(() => _series = value),
-                    ),
-                    _FilterGroup(
-                      title: l10n.sermonFilterTopicLabel,
-                      values: widget.facets.topics,
-                      selectedValue: _topic,
-                      onSelected: (value) => setState(() => _topic = value),
-                    ),
-                  ],
-                ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.sermonFilterTitle,
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: AppButton(
-                    label: l10n.sermonFilterClearAction,
-                    onPressed: () => setState(() {
-                      _speaker = null;
-                      _series = null;
-                      _topic = null;
-                    }),
+              const SizedBox(height: 16),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _FilterGroup(
+                        title: l10n.sermonFilterSpeakerLabel,
+                        values: widget.facets.speakers,
+                        selectedValue: _speaker,
+                        onSelected: (value) => setState(() => _speaker = value),
+                      ),
+                      _FilterGroup(
+                        title: l10n.sermonFilterSeriesLabel,
+                        values: widget.facets.series,
+                        selectedValue: _series,
+                        onSelected: (value) => setState(() => _series = value),
+                      ),
+                      _FilterGroup(
+                        title: l10n.sermonFilterTopicLabel,
+                        values: widget.facets.topics,
+                        selectedValue: _topic,
+                        onSelected: (value) => setState(() => _topic = value),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: AppButton(
-                    label: l10n.periodApplyAction,
-                    variant: AppButtonVariant.filled,
-                    onPressed: () => Navigator.of(context).pop(
-                      SermonFilterSelection(
-                        speaker: _speaker,
-                        series: _series,
-                        topic: _topic,
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: AppButton(
+                      label: l10n.sermonFilterClearAction,
+                      onPressed: () => setState(() {
+                        _speaker = null;
+                        _series = null;
+                        _topic = null;
+                      }),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: AppButton(
+                      label: l10n.periodApplyAction,
+                      variant: AppButtonVariant.filled,
+                      onPressed: () => Navigator.of(context).pop(
+                        SermonFilterSelection(
+                          speaker: _speaker,
+                          series: _series,
+                          topic: _topic,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

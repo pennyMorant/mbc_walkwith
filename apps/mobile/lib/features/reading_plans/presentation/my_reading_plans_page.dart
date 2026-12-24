@@ -9,6 +9,7 @@ import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/session_retry.dart';
+import '../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
@@ -229,9 +230,8 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
       createdAt: assignment.createdAt,
       updatedAt: assignment.updatedAt,
     );
-    await showModalBottomSheet<void>(
+    await showAppBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
       showDragHandle: false,
       builder: (sheetContext) => ReadingPlanDetailSheet(
         plan: plan,
@@ -245,9 +245,8 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
   }
 
   Future<void> _openHistory(ReadingPlanAssignment assignment) async {
-    await showModalBottomSheet<void>(
+    await showAppBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
       showDragHandle: false,
       builder: (sheetContext) => ReadingPlanHistorySheet(
         assignmentId: assignment.id,

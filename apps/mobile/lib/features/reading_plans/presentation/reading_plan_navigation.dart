@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../domain/reading_plan.dart';
 import 'reading_plan_reader_route.dart';
 import 'widgets/reading_plan_catalog_sheet.dart';
 import 'widgets/reading_plan_detail_sheet.dart';
 
 Future<void> showReadingPlanCatalog(BuildContext context) async {
-  await showModalBottomSheet<void>(
+  await showAppBottomSheet<void>(
     context: context,
-    isScrollControlled: true,
     showDragHandle: false,
     builder: (sheetContext) => ReadingPlanCatalogSheet(
       onOpenPlan: (plan) {
@@ -20,9 +20,8 @@ Future<void> showReadingPlanCatalog(BuildContext context) async {
 }
 
 Future<void> _showReadingPlan(BuildContext context, ReadingPlan plan) async {
-  await showModalBottomSheet<void>(
+  await showAppBottomSheet<void>(
     context: context,
-    isScrollControlled: true,
     showDragHandle: false,
     builder: (sheetContext) => ReadingPlanDetailSheet(
       plan: plan,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../application/player/sermon_player_session.dart';
 import '../../application/player/sermon_sleep_timer.dart';
 
@@ -11,9 +12,8 @@ Future<void> showSermonSleepTimerSheet(
 ) async {
   final l10n = AppLocalizations.of(context)!;
   final current = session.sleepTimerState;
-  await showModalBottomSheet<void>(
+  await showAppBottomSheet<void>(
     context: context,
-    showDragHandle: true,
     builder: (sheetContext) {
       return SafeArea(
         child: Column(

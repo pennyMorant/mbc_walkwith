@@ -42,9 +42,8 @@ class BibleReaderSheetActions {
   final Future<void> Function(String verseId) scrollToTargetVerse;
 
   void showReaderSettings() {
-    showModalBottomSheet<void>(
+    showAppBottomSheet<void>(
       context: context,
-      showDragHandle: true,
       builder: (context) {
         return ReaderSettingsSheet(
           readerScale: readerScale,
@@ -55,9 +54,8 @@ class BibleReaderSheetActions {
   }
 
   void showVersePicker(List<BibleVerse> verses) {
-    showModalBottomSheet<void>(
+    showAppBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
       showDragHandle: false,
       builder: (context) {
         return VersePickerSheet(
@@ -91,27 +89,24 @@ class BibleReaderSheetActions {
   }
 
   void showPerson(BiblePerson person) {
-    showModalBottomSheet<void>(
+    showAppBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
       showDragHandle: false,
       builder: (context) => BiblePersonSheet(person: person),
     );
   }
 
   void showPlace(BiblePlace place) {
-    showModalBottomSheet<void>(
+    showAppBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
       showDragHandle: false,
       builder: (context) => BiblePlaceSheet(place: place),
     );
   }
 
   void showChapterPeople(List<BiblePerson> people) {
-    showModalBottomSheet<void>(
+    showAppBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
       showDragHandle: false,
       builder: (sheetContext) {
         return ChapterPeopleSheet(
@@ -130,9 +125,8 @@ class BibleReaderSheetActions {
   }
 
   void showChapterPlaces(List<BiblePlace> places) {
-    showModalBottomSheet<void>(
+    showAppBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
       showDragHandle: false,
       builder: (sheetContext) {
         return ChapterPlacesSheet(
@@ -151,9 +145,8 @@ class BibleReaderSheetActions {
   }
 
   void showLexicon(BibleVerse verse) {
-    showModalBottomSheet<void>(
+    showAppBottomSheet<void>(
       context: context,
-      showDragHandle: true,
       builder: (context) => LexiconBottomSheet(verse: verse),
     );
   }
@@ -172,9 +165,8 @@ class BibleReaderSheetActions {
         );
     final actions = ref.read(studyAnnotationActionsProvider);
 
-    showModalBottomSheet<void>(
+    showAppBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
       showDragHandle: false,
       builder: (sheetContext) {
         return VerseAnnotationSheet(

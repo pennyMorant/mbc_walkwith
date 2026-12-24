@@ -14,6 +14,7 @@ import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
+import 'package:mbc_walkwith/core/identity/current_identity.dart';
 import 'package:mbc_walkwith/core/identity/local_account_key.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/localization/app_content_locale.dart';
@@ -100,6 +101,7 @@ part 'widget_route_checks.dart';
 part 'widget_notification_open_checks.dart';
 part 'widget_locale_change_checks.dart';
 part 'widget_reader_tts_checks.dart';
+part 'widget_sheet_checks.dart';
 
 void main() {
   registerLifeWidgetChecks();
@@ -112,6 +114,7 @@ void main() {
   registerNotificationOpenWidgetChecks();
   registerLocaleChangeWidgetChecks();
   registerReaderTtsWidgetChecks();
+  registerSheetWidgetChecks();
 
   testWidgets('shows the core tabs in default locale', (tester) async {
     final harness = await _testApp();

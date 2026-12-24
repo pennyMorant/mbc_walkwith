@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/utils/session_retry.dart';
+import '../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../shared/widgets/content_load_error_view.dart';
 import '../application/life_post_providers.dart';
 import 'life_post_detail_page.dart';
@@ -12,14 +13,15 @@ class LifePostDetailSheet extends ConsumerWidget {
   const LifePostDetailSheet({super.key, required this.postId});
 
   static Future<void> show(BuildContext context, {required String postId}) {
-    final mediaQuery = MediaQuery.of(context);
-    return showModalBottomSheet<void>(
+    return showAppBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
       useSafeArea: true,
-      showDragHandle: true,
+      // The keyboard as it is now: the registration note opens it with the
+      // sheet already showing.
       builder: (context) => Padding(
-        padding: EdgeInsets.only(bottom: mediaQuery.viewInsets.bottom),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
         child: LifePostDetailSheet(postId: postId),
       ),
     );
@@ -59,10 +61,12 @@ class LifePostDetailSheet extends ConsumerWidget {
                     ),
                   );
                 }
+                // The sheet reaches the bottom of the screen: the end of
+                // the post scrolls clear of the home indicator.
                 return LifePostDetailContent(
                   post: post,
                   scrollController: scrollController,
-                  bottomPadding: 24,
+                  bottomPadding: 24 + MediaQuery.paddingOf(context).bottom,
                 );
               },
             ),

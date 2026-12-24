@@ -7,6 +7,7 @@ import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/session_retry.dart';
+import '../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../bible/application/bible_text_providers.dart';
@@ -249,12 +250,8 @@ class _StudyTabState extends ConsumerState<StudyTab> {
     required bool useEnglishNames,
     int? currentChapter,
   }) {
-    showModalBottomSheet<void>(
+    showAppBottomSheet<void>(
       context: context,
-      // Over the navigation bar, as the picker is a step towards the
-      // reader, which hides the bar too.
-      useRootNavigator: true,
-      isScrollControlled: true,
       showDragHandle: false,
       backgroundColor: Theme.of(context).colorScheme.surface,
       builder: (context) {

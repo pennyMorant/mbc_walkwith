@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/app_routes.dart';
 import '../../../core/providers/shown_content.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/player/sermon_player_session_provider.dart';
@@ -82,9 +83,8 @@ class _SermonDetailPageState extends ConsumerState<SermonDetailPage> {
   void _showSpeedSheet(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final currentSpeed = ref.read(sermonPlayerSessionProvider).speed;
-    showModalBottomSheet<void>(
+    showAppBottomSheet<void>(
       context: context,
-      showDragHandle: true,
       builder: (context) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
