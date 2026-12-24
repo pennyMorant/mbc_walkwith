@@ -3,8 +3,12 @@ import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import 'md3_expressive.dart';
 
-class LifeEmptyTabCard extends StatelessWidget {
-  const LifeEmptyTabCard({
+/// A padded card for a section's state instead of its content: empty, failed
+/// to load (with a retry [action]), turned off, or waiting for the member to
+/// sign in. Without [action] it is an [Md3ExpressiveEmptyCard]; with one, a
+/// bordered row with the action at its end.
+class AppStateCard extends StatelessWidget {
+  const AppStateCard({
     super.key,
     required this.body,
     this.title,

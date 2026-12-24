@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
-import '../../../../shared/widgets/life_empty_tab_card.dart';
+import '../../../../shared/widgets/app_state_card.dart';
 import '../../application/care_requests_provider.dart';
 import '../../domain/care_request.dart';
 import 'care_request_card.dart';
@@ -30,7 +30,7 @@ class CareRequestSection extends ConsumerWidget {
     }
 
     if (requests.isEmpty && requestsAsync.hasError) {
-      return LifeEmptyTabCard(
+      return AppStateCard(
         title: l10n.careTitle,
         body: l10n.lifeSectionLoadError,
         action: TextButton.icon(

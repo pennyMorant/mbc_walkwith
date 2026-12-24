@@ -9,7 +9,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/action_error_message.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
-import '../../../../shared/widgets/life_empty_tab_card.dart';
+import '../../../../shared/widgets/app_state_card.dart';
 import '../../application/course_actions.dart';
 import '../../application/course_providers.dart';
 import '../../domain/course_learning.dart';
@@ -46,7 +46,7 @@ class _CourseLearningSectionState extends ConsumerState<CourseLearningSection> {
       );
     }
     if (widget.coursesAsync.hasError) {
-      return LifeEmptyTabCard(
+      return AppStateCard(
         title: l10n.coursesTitle,
         body: l10n.lifeSectionLoadError,
         action: TextButton.icon(
@@ -59,7 +59,7 @@ class _CourseLearningSectionState extends ConsumerState<CourseLearningSection> {
 
     final courses = widget.coursesAsync.value ?? const <CourseLearning>[];
     if (courses.isEmpty) {
-      return LifeEmptyTabCard(
+      return AppStateCard(
         title: l10n.coursesTitle,
         body: l10n.coursesEmptyBody,
       );

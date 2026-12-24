@@ -5,7 +5,7 @@ import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
-import '../../../../shared/widgets/life_empty_tab_card.dart';
+import '../../../../shared/widgets/app_state_card.dart';
 import '../../application/prayer_request_providers.dart';
 import '../../domain/prayer_request.dart';
 import 'prayer_request_card.dart';
@@ -53,7 +53,7 @@ class PrayerRequestSection extends ConsumerWidget {
     }
 
     if (dedupedRequests.isEmpty && hasPartialError) {
-      return LifeEmptyTabCard(
+      return AppStateCard(
         title: l10n.prayerTitle,
         body: l10n.lifeSectionLoadError,
         action: TextButton.icon(

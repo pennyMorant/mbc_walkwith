@@ -7,8 +7,6 @@ import '../../domain/life_post.dart';
 import '../life_post_detail_presentation.dart';
 import 'life_post_card.dart';
 
-export '../../../../shared/widgets/life_empty_tab_card.dart';
-
 class LifeTabScrollView extends StatelessWidget {
   const LifeTabScrollView({
     super.key,

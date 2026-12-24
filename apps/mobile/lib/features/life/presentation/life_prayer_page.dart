@@ -13,6 +13,7 @@ import '../../../shared/utils/date_period.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
+import '../../../shared/widgets/app_state_card.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../care/application/care_requests_provider.dart';
 import '../../care/domain/care_request.dart';
@@ -25,7 +26,6 @@ import '../../prayer/presentation/widgets/prayer_request_sheet.dart';
 import '../application/life_post_providers.dart';
 import '../domain/life_post_classification.dart';
 import '../domain/life_post_list_request.dart';
-import 'widgets/life_dashboard_support_widgets.dart';
 import 'widgets/life_post_feed_sliver.dart';
 import 'widgets/life_subpage_filter_bar.dart';
 
@@ -196,7 +196,7 @@ class _LifePrayerPageState extends ConsumerState<LifePrayerPage> {
               )
             else if (!prayerEnabled)
               SliverToBoxAdapter(
-                child: LifeEmptyTabCard(body: l10n.lifeTabPrayerDisabled),
+                child: AppStateCard(body: l10n.lifeTabPrayerDisabled),
               )
             else if (activeSegment == _LifePrayerSegment.mine)
               SliverToBoxAdapter(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
+import '../../../../shared/widgets/app_state_card.dart';
 import '../../domain/life_post.dart';
 import 'life_dashboard_support_widgets.dart';
 
@@ -43,7 +44,7 @@ class LifePostFeedSliver extends StatelessWidget {
         ),
       ),
       error: (error, stackTrace) => SliverToBoxAdapter(
-        child: LifeEmptyTabCard(
+        child: AppStateCard(
           body: l10n.lifeSectionLoadError,
           icon: Icons.cloud_off_outlined,
           compact: true,
@@ -61,7 +62,7 @@ class LifePostFeedSliver extends StatelessWidget {
         if (posts.isEmpty) {
           return showEmpty
               ? SliverToBoxAdapter(
-                  child: LifeEmptyTabCard(
+                  child: AppStateCard(
                     body: emptyBody,
                     compact: compactEmpty,
                     actionLabel: emptyActionLabel,

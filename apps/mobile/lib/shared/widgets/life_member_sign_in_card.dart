@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
-import 'life_empty_tab_card.dart';
+import 'app_state_card.dart';
 
 /// Asks a guest to sign in for a member-only list. The caller decides where
 /// signing in happens: [onSignIn] runs when the guest taps the button.
@@ -13,7 +13,7 @@ class LifeMemberSignInCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return LifeEmptyTabCard(
+    return AppStateCard(
       title: l10n.memberOptionalSignInTitle,
       body: l10n.lifeTabMemberSignInBody,
       icon: Icons.person_outline_rounded,

@@ -9,7 +9,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/action_error_message.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
-import '../../../../shared/widgets/life_empty_tab_card.dart';
+import '../../../../shared/widgets/app_state_card.dart';
 import '../../application/group_actions.dart';
 import '../../application/group_providers.dart';
 import '../../domain/ministry_group.dart';
@@ -46,7 +46,7 @@ class _MinistryGroupSectionState extends ConsumerState<MinistryGroupSection> {
       );
     }
     if (widget.groupsAsync.hasError) {
-      return LifeEmptyTabCard(
+      return AppStateCard(
         title: l10n.groupsTitle,
         body: l10n.lifeSectionLoadError,
         action: TextButton.icon(
@@ -59,7 +59,7 @@ class _MinistryGroupSectionState extends ConsumerState<MinistryGroupSection> {
 
     final groups = widget.groupsAsync.value ?? const <MinistryGroup>[];
     if (groups.isEmpty) {
-      return LifeEmptyTabCard(
+      return AppStateCard(
         title: l10n.groupsTitle,
         body: l10n.groupsEmptyBody,
       );

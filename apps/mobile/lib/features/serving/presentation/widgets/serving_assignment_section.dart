@@ -6,7 +6,7 @@ import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
-import '../../../../shared/widgets/life_empty_tab_card.dart';
+import '../../../../shared/widgets/app_state_card.dart';
 import '../../application/serving_actions.dart';
 import '../../application/serving_providers.dart';
 import '../../domain/serving_assignment.dart';
@@ -43,7 +43,7 @@ class _ServingAssignmentSectionState
       );
     }
     if (widget.assignmentsAsync.hasError) {
-      return LifeEmptyTabCard(
+      return AppStateCard(
         title: l10n.servingTitle,
         body: l10n.lifeSectionLoadError,
         action: TextButton.icon(
@@ -58,7 +58,7 @@ class _ServingAssignmentSectionState
     final assignments =
         widget.assignmentsAsync.value ?? const <ServingAssignment>[];
     if (assignments.isEmpty) {
-      return LifeEmptyTabCard(
+      return AppStateCard(
         title: l10n.servingTitle,
         body: l10n.servingEmptyBody,
       );
