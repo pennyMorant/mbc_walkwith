@@ -1,11 +1,9 @@
-import type { LifePost } from "@mbc/api-contracts";
 import { describe, expect, it } from "vitest";
 
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemoryLifePostRepository } from "../src/modules/life/in-memory-life-post.repository.js";
 import { LifeEventAttendanceService } from "../src/modules/life/life_event_attendance.service.js";
 import { LifeEventRegistrationService } from "../src/modules/life/life_event_registration.service.js";
-import { toPublicLifePost } from "../src/modules/life/life_post_read_projection.js";
 
 describe("event registration integrity", () => {
   it("excludes absent and cancelled registrations from active participation", async () => {
@@ -208,16 +206,8 @@ async function buildFixture() {
     registrationMaxPartySize: 20,
     status: "published"
   });
-  const presentPostForMember = async (post: LifePost) =>
-    toPublicLifePost(post);
-  const registrationService = new LifeEventRegistrationService(
-    repository,
-    presentPostForMember
-  );
-  const attendanceService = new LifeEventAttendanceService(
-    repository,
-    presentPostForMember
-  );
+  const registrationService = new LifeEventRegistrationService(repository);
+  const attendanceService = new LifeEventAttendanceService(repository);
   return {
     repository,
     registrationService,

@@ -14,6 +14,10 @@
 - 翻译协调服务不拥有原文。每条记录只保存该 Feature 内容的语言投影、源版本、来源、模型、token 使用量和生成时间。
 - 原通用 `content_localizations` 表已移除，不保留开发期兼容路径。
 - App、公开 API 和会友 API 只读取与当前原文 revision 一致的翻译；旧 revision 的翻译不会投影。
+- Life 帖子由 `LifePostService` 在去掉 revision 之前，用它读到的那一份帖子的 revision 投影翻译
+  （`toLocalizedPublicLifePost`）：列表、详情、周报，以及会友已读、报名、修改、取消和签到
+  （含扫码）的答复都是这样。路由只传入请求的 content locale，不再为找 revision 另读一次帖子，
+  所以答复提交后紧接着的管理员修改不会把新 revision 的翻译套在旧内容上。
 
 ## Write And Read Chain
 

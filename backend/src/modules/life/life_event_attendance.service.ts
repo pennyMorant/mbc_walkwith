@@ -1,8 +1,7 @@
 import type {
   EventCheckInCodeCreateRequest,
   EventRegistration,
-  LifePost,
-  PublicLifePost
+  LifePost
 } from "@mbc/api-contracts";
 
 import {
@@ -38,23 +37,18 @@ import {
  * The answer shows the post as the check-in left it: its registration summary
  * is built inside the lock from the registration the check-in committed, so
  * an admin change committed right after it cannot make the answer deny the
- * check-in. A member already checked in gets that state from any code of the
- * event, even one rotated or expired since.
+ * check-in. The post keeps the revision it was read at; LifePostService
+ * presents it for the member in the request's locale. A member already
+ * checked in gets that state from any code of the event, even one rotated or
+ * expired since.
  */
 export class LifeEventAttendanceService {
-  constructor(
-    private readonly repository: EventRegistrationRepository,
-    // The member's view of a post whose registration summary is built.
-    private readonly presentPostForMember: (
-      post: LifePost,
-      userId: string
-    ) => Promise<PublicLifePost>
-  ) {}
+  constructor(private readonly repository: EventRegistrationRepository) {}
 
   async checkInForMember(
     lifePostId: string,
     userId: string
-  ): Promise<PublicLifePost> {
+  ): Promise<LifePost> {
     const checkedIn = await this.repository.withEventRegistrationLock(
       lifePostId,
       async (store, audit) => {
@@ -96,7 +90,7 @@ export class LifeEventAttendanceService {
         return checkedInAnswer(store, post, registration);
       }
     );
-    return this.presentPostForMember(checkedIn.post, userId);
+    return checkedIn.post;
   }
 
   async createOrRotateCheckInCode(
@@ -147,7 +141,7 @@ export class LifeEventAttendanceService {
     if (!discoveredCode) {
       throw eventCheckInCodeInvalid();
     }
-    const checkedIn = await this.repository.withEventRegistrationLock(
+    return this.repository.withEventRegistrationLock(
       discoveredCode.lifePostId,
       async (store, audit) => {
         const checkInCode = await store.getCheckInCodeByValue(normalizedCode);
@@ -197,10 +191,6 @@ export class LifeEventAttendanceService {
         return checkedInAnswer(store, post, registration);
       }
     );
-    return {
-      post: await this.presentPostForMember(checkedIn.post, userId),
-      registration: checkedIn.registration
-    };
   }
 }
 

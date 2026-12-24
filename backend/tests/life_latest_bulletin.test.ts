@@ -8,6 +8,8 @@ import {
 import { describe, expect, it } from "vitest";
 
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
+import { ContentLocalizationService } from "../src/modules/content-localization/content-localization.service.js";
+import { InMemoryContentLocalizationRepository } from "../src/modules/content-localization/in-memory-content-localization.repository.js";
 import { InMemoryLifePostRepository } from "../src/modules/life/in-memory-life-post.repository.js";
 import {
   LifePostService,
@@ -71,14 +73,19 @@ describe("latest life bulletin selection", () => {
 
   it("queries bulletin types directly instead of truncating mixed content", async () => {
     const repository = new BulletinProbeRepository(new InMemoryAuditRepository());
-    const service = new LifePostService(repository, {
-      findPublicByIds: async () => new Map()
-    } as MediaService);
+    const service = new LifePostService(
+      repository,
+      { findPublicByIds: async () => new Map() } as MediaService,
+      new ContentLocalizationService(new InMemoryContentLocalizationRepository())
+    );
 
-    const selected = await service.latestBulletinPublic({
-      from: "2026-10-18T00:00:00.000Z",
-      to: "2026-10-25T00:00:00.000Z"
-    });
+    const selected = await service.latestBulletinPublic(
+      {
+        from: "2026-10-18T00:00:00.000Z",
+        to: "2026-10-25T00:00:00.000Z"
+      },
+      "en"
+    );
 
     expect(selected?.id).toBe("weekly-bulletin");
     expect(repository.queries.map((query) => query.type).sort()).toEqual([

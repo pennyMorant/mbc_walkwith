@@ -5,8 +5,7 @@ import type {
   EventRegistrationRequest,
   EventRegistrationStatus,
   EventRegistrationUpdateRequest,
-  LifePost,
-  PublicLifePost
+  LifePost
 } from "@mbc/api-contracts";
 
 import {
@@ -41,19 +40,13 @@ import type { EventRegistrationRepository } from "./event_registration.repositor
  * The answer to a member intent is the post as the intent left it: its
  * registration summary is built inside the lock from the registration the
  * intent committed (none after a cancel), from the post the intent was
- * checked against. A change committed right after it, such as an admin
- * hiding the post, shows on the next read; it cannot turn the answer into
- * "nothing" after the member's change committed.
+ * checked against, with that post's revision (LifePostService presents it
+ * for the member in the request's locale). A change committed right after
+ * it, such as an admin hiding the post, shows on the next read; it cannot
+ * turn the answer into "nothing" after the member's change committed.
  */
 export class LifeEventRegistrationService {
-  constructor(
-    private readonly repository: EventRegistrationRepository,
-    // The member's view of a post whose registration summary is built.
-    private readonly presentPostForMember: (
-      post: LifePost,
-      userId: string
-    ) => Promise<PublicLifePost>
-  ) {}
+  constructor(private readonly repository: EventRegistrationRepository) {}
 
   async listRegistrations(
     lifePostId: string,
@@ -75,8 +68,8 @@ export class LifeEventRegistrationService {
       email: string;
     },
     input: EventRegistrationRequest
-  ): Promise<PublicLifePost> {
-    const registered = await this.repository.withEventRegistrationLock(
+  ): Promise<LifePost> {
+    return this.repository.withEventRegistrationLock(
       lifePostId,
       async (store, audit) => {
         const post = await store.getById(lifePostId);
@@ -151,7 +144,6 @@ export class LifeEventRegistrationService {
         return withEventRegistrationSummary(store, post, registration);
       }
     );
-    return this.presentPostForMember(registered, user.id);
   }
 
   async createRegistrationForAdmin(
@@ -214,8 +206,8 @@ export class LifeEventRegistrationService {
   async cancelEventRegistration(
     lifePostId: string,
     userId: string
-  ): Promise<PublicLifePost> {
-    const cancelled = await this.repository.withEventRegistrationLock(
+  ): Promise<LifePost> {
+    return this.repository.withEventRegistrationLock(
       lifePostId,
       async (store, audit) => {
         const post = await store.getById(lifePostId);
@@ -256,15 +248,14 @@ export class LifeEventRegistrationService {
         return withEventRegistrationSummary(store, post, null);
       }
     );
-    return this.presentPostForMember(cancelled, userId);
   }
 
   async updateEventRegistrationForMember(
     lifePostId: string,
     userId: string,
     input: EventRegistrationMemberUpdateRequest
-  ): Promise<PublicLifePost> {
-    const updated = await this.repository.withEventRegistrationLock(
+  ): Promise<LifePost> {
+    return this.repository.withEventRegistrationLock(
       lifePostId,
       async (store, audit) => {
         const post = await store.getById(lifePostId);
@@ -341,7 +332,6 @@ export class LifeEventRegistrationService {
         return withEventRegistrationSummary(store, post, registration);
       }
     );
-    return this.presentPostForMember(updated, userId);
   }
 
   async updateRegistrationStatus(

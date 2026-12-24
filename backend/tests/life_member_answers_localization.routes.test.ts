@@ -4,8 +4,10 @@ import {
   lifePostSchema,
   publicLifePostSchema
 } from "@mbc/api-contracts";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { InMemoryEventRegistrationRepository } from "../src/modules/life/in_memory_event_registration.repository.js";
+import { LifePostService } from "../src/modules/life/life-post.service.js";
 import { expectResponseData } from "./contract_assertions.js";
 import { buildTestApp, login, loginMember } from "./route_test_harness.js";
 
@@ -14,9 +16,15 @@ type TestApp = Awaited<ReturnType<typeof buildTestApp>>["app"];
 /**
  * The App keeps the post a member's action answers with in place of the one
  * it shows, so every member answer comes in the request's content locale,
- * as the post's read does: never the source text after a tap.
+ * as the post's read does: never the source text after a tap. The service
+ * translates each post with the revision it read; no route reads the post
+ * again (`LifePostService.getById`, the admin view) to find its revision.
  */
 describe("member Life answers", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("come in the request's content locale", async () => {
     const harness = await buildTestApp();
     const { app } = harness;
@@ -26,15 +34,16 @@ describe("member Life answers", () => {
         email: "localized-answers-member@example.com",
         displayName: "Localized Answers Member"
       });
-      const postId = await publishTranslatedEvent(app, accessToken);
+      const { postId } = await publishTranslatedEvent(app, accessToken);
       const headers = {
         authorization: `Bearer ${member.accessToken}`,
         "accept-language": "es-MX"
       };
+      const adminReads = vi.spyOn(LifePostService.prototype, "getById");
       const answers: Array<[string, unknown]> = [];
       const send = async (
         name: string,
-        method: "POST" | "PATCH",
+        method: "GET" | "POST" | "PATCH",
         url: string,
         payload?: object
       ) => {
@@ -43,6 +52,8 @@ describe("member Life answers", () => {
         answers.push([name, response.json().data]);
       };
 
+      await send("detail", "GET", `/v1/member/life/posts/${postId}`);
+      await send("public detail", "GET", `/v1/life/posts/${postId}`);
       await send("read", "POST", `/v1/member/life/posts/${postId}/read`);
       await send("register", "POST", `/v1/member/life/posts/${postId}/register`, {
         partySize: 1
@@ -93,6 +104,75 @@ describe("member Life answers", () => {
         "QR check-in"
       );
       expect(scan.post.title).toBe("Comida de la iglesia");
+      const list = await app.inject({
+        method: "GET",
+        url: "/v1/member/life/posts",
+        headers
+      });
+      expect(
+        publicLifePostSchema
+          .array()
+          .parse(list.json().data)
+          .find((post) => post.id === postId)?.title
+      ).toBe("Comida de la iglesia");
+      expect(adminReads).not.toHaveBeenCalled();
+    } finally {
+      await harness.close();
+    }
+  });
+
+  // The answer shows the post the intent was checked against. An admin edit
+  // committed right after it is a newer revision, which has no translation
+  // yet: the answer keeps the translation of the revision it shows.
+  it("are translated with the revision the answer was built from", async () => {
+    const harness = await buildTestApp();
+    const { app } = harness;
+    try {
+      const { accessToken } = await login(app);
+      const member = await loginMember(app, {
+        email: "answer-revision-member@example.com",
+        displayName: "Answer Revision Member"
+      });
+      const { postId, revision } = await publishTranslatedEvent(
+        app,
+        accessToken
+      );
+      const lock =
+        InMemoryEventRegistrationRepository.prototype.withEventRegistrationLock;
+      vi.spyOn(
+        InMemoryEventRegistrationRepository.prototype,
+        "withEventRegistrationLock"
+      ).mockImplementationOnce(async function (
+        this: InMemoryEventRegistrationRepository,
+        ...args: Parameters<typeof lock>
+      ) {
+        const committed = await lock.apply(this, args);
+        const edited = await app.inject({
+          method: "PATCH",
+          url: `/v1/admin/life-posts/${postId}`,
+          headers: {
+            authorization: `Bearer ${accessToken}`,
+            "x-life-post-revision": String(revision)
+          },
+          payload: { title: "Church Lunch on the Lawn" }
+        });
+        expect(edited.statusCode).toBe(200);
+        return committed;
+      } as typeof lock);
+
+      const answer = await app.inject({
+        method: "POST",
+        url: `/v1/member/life/posts/${postId}/register`,
+        headers: {
+          authorization: `Bearer ${member.accessToken}`,
+          "accept-language": "es-MX"
+        },
+        payload: { partySize: 1 }
+      });
+      expect(
+        expectResponseData(answer, publicLifePostSchema, "register answer")
+          .title
+      ).toBe("Comida de la iglesia");
     } finally {
       await harness.close();
     }
@@ -144,5 +224,5 @@ async function publishTranslatedEvent(app: TestApp, accessToken: string) {
     }
   });
   expect(translated.statusCode).toBe(200);
-  return created.id;
+  return { postId: created.id, revision: published.revision };
 }

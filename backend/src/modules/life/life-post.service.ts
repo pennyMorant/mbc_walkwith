@@ -1,4 +1,5 @@
 import type {
+  ContentLocale,
   EventCheckInCodeCreateRequest,
   EventRegistrationAdminCreateRequest,
   EventRegistrationListQuery,
@@ -24,14 +25,21 @@ import { LifeEventAttendanceService } from "./life_event_attendance.service.js";
 import { LifeEventRegistrationService } from "./life_event_registration.service.js";
 import type { LifePostMutationContext } from "./life_post_mutation_policy.js";
 import {
-  toPublicLifePost,
+  toLocalizedPublicLifePost,
   withLifePostReadState,
   withLifePostReadStates
 } from "./life_post_read_projection.js";
 import { LifePostWriteService } from "./life_post_write.service.js";
 import type { LifePostRepository } from "./life-post.repository.js";
+import type { ContentLocalizationService } from "../content-localization/content-localization.service.js";
 import type { MediaService } from "../media/media.service.js";
 
+/**
+ * Member and public reads and member answers come in the request's content
+ * locale: each post is translated with the revision it was read at, before
+ * the revision is stripped, so a translation of another revision never lands
+ * on it and no route reads the post again to find its revision.
+ */
 export class LifePostService {
   private readonly eventAttendanceService: LifeEventAttendanceService;
   private readonly eventRegistrationService: LifeEventRegistrationService;
@@ -39,17 +47,14 @@ export class LifePostService {
 
   constructor(
     private readonly repository: LifePostRepository,
-    private readonly mediaService: MediaService
+    private readonly mediaService: MediaService,
+    private readonly localizations: ContentLocalizationService
   ) {
     this.writeService = new LifePostWriteService(repository, mediaService);
     this.eventRegistrationService = new LifeEventRegistrationService(
-      repository,
-      (post, userId) => this.presentForMember(post, userId)
+      repository
     );
-    this.eventAttendanceService = new LifeEventAttendanceService(
-      repository,
-      (post, userId) => this.presentForMember(post, userId)
-    );
+    this.eventAttendanceService = new LifeEventAttendanceService(repository);
   }
 
   async list(query: LifePostListQuery) {
@@ -66,11 +71,8 @@ export class LifePostService {
     return this.repository.listRecentlyUpdatedSummaries(limit);
   }
 
-  async listPublic(query: LifePostListQuery) {
-    const posts = await this.withRegistrationSummaries(
-      this.repository.list(query)
-    );
-    return (await this.withMedia(posts)).map(toPublicLifePost);
+  async listPublic(query: LifePostListQuery, locale: ContentLocale) {
+    return this.forReaders(await this.list(query), locale);
   }
 
   countPosts() {
@@ -85,7 +87,59 @@ export class LifePostService {
     return this.repository.summarizeEventParticipation();
   }
 
-  async listForMember(query: LifePostListQuery, userId?: string) {
+  async listForMember(
+    query: LifePostListQuery,
+    userId: string | undefined,
+    locale: ContentLocale
+  ) {
+    return withLifePostReadStates(
+      this.repository,
+      await this.forReaders(await this.listMemberPosts(query, userId), locale),
+      userId
+    );
+  }
+
+  async latestBulletinPublic(
+    query: LifeLatestBulletinQuery,
+    locale: ContentLocale
+  ) {
+    const posts = await Promise.all(
+      bulletinTypes.map((type) =>
+        this.list({
+          ...query,
+          type,
+          limit: 100,
+          offset: 0,
+          visibility: "public",
+          status: "published"
+        })
+      )
+    );
+    const latest = selectLatestBulletin(posts.flat());
+    return latest ? this.forReader(latest, locale) : null;
+  }
+
+  async latestBulletinForMember(
+    query: LifeLatestBulletinQuery,
+    userId: string,
+    locale: ContentLocale
+  ) {
+    const posts = await Promise.all(
+      bulletinTypes.map((type) =>
+        this.listMemberPosts({ ...query, type, limit: 100, offset: 0 }, userId)
+      )
+    );
+    const latest = selectLatestBulletin(posts.flat());
+    return latest
+      ? withLifePostReadState(
+          this.repository,
+          await this.forReader(latest, locale),
+          userId
+        )
+      : null;
+  }
+
+  private async listMemberPosts(query: LifePostListQuery, userId?: string) {
     const [publicPosts, memberPosts] = await Promise.all([
       this.repository.list({
         ...query,
@@ -111,42 +165,7 @@ export class LifePostService {
       ),
       userId
     );
-    return withLifePostReadStates(
-      this.repository,
-      (await this.withMedia(posts)).map(toPublicLifePost),
-      userId
-    );
-  }
-
-  async latestBulletinPublic(query: LifeLatestBulletinQuery) {
-    const posts = await Promise.all(
-      bulletinTypes.map((type) =>
-        this.listPublic({
-          ...query,
-          type,
-          limit: 100,
-          offset: 0,
-          visibility: "public",
-          status: "published"
-        })
-      )
-    );
-    return selectLatestBulletin(posts.flat());
-  }
-
-  async latestBulletinForMember(
-    query: LifeLatestBulletinQuery,
-    userId: string
-  ) {
-    const posts = await Promise.all(
-      bulletinTypes.map((type) =>
-        this.listForMember(
-          { ...query, type, limit: 100, offset: 0 },
-          userId
-        )
-      )
-    );
-    return selectLatestBulletin(posts.flat());
+    return this.withMedia(posts);
   }
 
   async getById(id: string) {
@@ -156,7 +175,7 @@ export class LifePostService {
       : null;
   }
 
-  async getByIdForMember(id: string) {
+  async getByIdForMember(id: string, locale: ContentLocale) {
     const post = await this.repository.getById(id);
     if (
       !post ||
@@ -165,12 +184,17 @@ export class LifePostService {
     ) {
       return null;
     }
-    return toPublicLifePost(
-      await this.withMediaPost(await this.withRegistrationSummary(post))
+    return this.forReader(
+      await this.withMediaPost(await this.withRegistrationSummary(post)),
+      locale
     );
   }
 
-  async getByIdForMemberWithRegistration(id: string, userId: string) {
+  async getByIdForMemberWithRegistration(
+    id: string,
+    userId: string,
+    locale: ContentLocale
+  ) {
     const post = await this.repository.getById(id);
     if (
       !post ||
@@ -181,7 +205,8 @@ export class LifePostService {
     }
     return this.presentForMember(
       await this.withRegistrationSummary(post, userId),
-      userId
+      userId,
+      locale
     );
   }
 
@@ -227,7 +252,7 @@ export class LifePostService {
     return post ? this.withMediaPost(post) : null;
   }
 
-  async markReadForMember(id: string, userId: string) {
+  async markReadForMember(id: string, userId: string, locale: ContentLocale) {
     const post = await this.repository.getById(id);
     if (
       !post ||
@@ -237,7 +262,7 @@ export class LifePostService {
       return null;
     }
     await this.repository.markRead(id, userId);
-    return this.getByIdForMemberWithRegistration(id, userId);
+    return this.getByIdForMemberWithRegistration(id, userId, locale);
   }
 
   delete(id: string, context: LifePostMutationContext) {
@@ -248,19 +273,24 @@ export class LifePostService {
     return this.eventRegistrationService.listRegistrations(lifePostId, query);
   }
 
-  registerForEvent(
+  async registerForEvent(
     lifePostId: string,
     user: {
       id: string;
       displayName: string;
       email: string;
     },
-    input: EventRegistrationRequest
+    input: EventRegistrationRequest,
+    locale: ContentLocale
   ) {
-    return this.eventRegistrationService.registerForEvent(
-      lifePostId,
-      user,
-      input
+    return this.presentForMember(
+      await this.eventRegistrationService.registerForEvent(
+        lifePostId,
+        user,
+        input
+      ),
+      user.id,
+      locale
     );
   }
 
@@ -276,27 +306,48 @@ export class LifePostService {
     );
   }
 
-  cancelEventRegistration(lifePostId: string, userId: string) {
-    return this.eventRegistrationService.cancelEventRegistration(
-      lifePostId,
-      userId
-    );
-  }
-
-  updateEventRegistrationForMember(
+  async cancelEventRegistration(
     lifePostId: string,
     userId: string,
-    input: EventRegistrationMemberUpdateRequest
+    locale: ContentLocale
   ) {
-    return this.eventRegistrationService.updateEventRegistrationForMember(
-      lifePostId,
+    return this.presentForMember(
+      await this.eventRegistrationService.cancelEventRegistration(
+        lifePostId,
+        userId
+      ),
       userId,
-      input
+      locale
     );
   }
 
-  checkInEventRegistrationForMember(lifePostId: string, userId: string) {
-    return this.eventAttendanceService.checkInForMember(lifePostId, userId);
+  async updateEventRegistrationForMember(
+    lifePostId: string,
+    userId: string,
+    input: EventRegistrationMemberUpdateRequest,
+    locale: ContentLocale
+  ) {
+    return this.presentForMember(
+      await this.eventRegistrationService.updateEventRegistrationForMember(
+        lifePostId,
+        userId,
+        input
+      ),
+      userId,
+      locale
+    );
+  }
+
+  async checkInEventRegistrationForMember(
+    lifePostId: string,
+    userId: string,
+    locale: ContentLocale
+  ) {
+    return this.presentForMember(
+      await this.eventAttendanceService.checkInForMember(lifePostId, userId),
+      userId,
+      locale
+    );
   }
 
   createOrRotateEventCheckInCode(
@@ -311,8 +362,17 @@ export class LifePostService {
     );
   }
 
-  checkInEventRegistrationWithCode(rawCode: string, userId: string) {
-    return this.eventAttendanceService.checkInWithCode(rawCode, userId);
+  async checkInEventRegistrationWithCode(
+    rawCode: string,
+    userId: string,
+    locale: ContentLocale
+  ) {
+    const { post, registration } =
+      await this.eventAttendanceService.checkInWithCode(rawCode, userId);
+    return {
+      post: await this.presentForMember(post, userId, locale),
+      registration
+    };
   }
 
   updateRegistrationStatus(
@@ -366,12 +426,24 @@ export class LifePostService {
   }
 
   // The member's view of a post whose registration summary is built.
-  private async presentForMember(post: LifePost, userId: string) {
+  private async presentForMember(
+    post: LifePost,
+    userId: string,
+    locale: ContentLocale
+  ) {
     return withLifePostReadState(
       this.repository,
-      toPublicLifePost(await this.withMediaPost(post)),
+      await this.forReader(await this.withMediaPost(post), locale),
       userId
     );
+  }
+
+  private forReaders(posts: LifePost[], locale: ContentLocale) {
+    return Promise.all(posts.map((post) => this.forReader(post, locale)));
+  }
+
+  private forReader(post: LifePost, locale: ContentLocale) {
+    return toLocalizedPublicLifePost(this.localizations, post, locale);
   }
 
   private async withMedia<T extends LifePost>(posts: T[]): Promise<T[]> {

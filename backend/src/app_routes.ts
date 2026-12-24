@@ -137,8 +137,7 @@ export async function registerAppRoutes(
   await registerLifeRoutes(
     app,
     dependencies.lifePostService,
-    dependencies.memberAuthService,
-    dependencies.contentLocalizationService
+    dependencies.memberAuthService
   );
   await registerBibleKnowledgeRoutes(app, dependencies.bibleKnowledgeService);
   await registerBibleVerseNoteRoutes(

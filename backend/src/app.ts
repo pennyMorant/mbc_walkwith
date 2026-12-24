@@ -258,7 +258,14 @@ export async function buildApp(
   const lifePostRepository = db
     ? new PostgresLifePostRepository(db)
     : new InMemoryLifePostRepository(auditRepository);
-  const lifePostService = new LifePostService(lifePostRepository, mediaService);
+  const contentLocalizationService = new ContentLocalizationService(
+    db ? new PostgresContentLocalizationRepository(db) : new InMemoryContentLocalizationRepository()
+  );
+  const lifePostService = new LifePostService(
+    lifePostRepository,
+    mediaService,
+    contentLocalizationService
+  );
   const prayerRepository = db
     ? new PostgresPrayerRepository(db)
     : new InMemoryPrayerRepository();
@@ -278,9 +285,6 @@ export async function buildApp(
     aiService
   );
   await aiManagementService.initialize();
-  const contentLocalizationService = new ContentLocalizationService(
-    db ? new PostgresContentLocalizationRepository(db) : new InMemoryContentLocalizationRepository()
-  );
   const contentTranslationService = new ContentTranslationService(
     contentLocalizationService,
     db

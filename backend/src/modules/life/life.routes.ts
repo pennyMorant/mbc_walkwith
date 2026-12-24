@@ -15,13 +15,17 @@ import { requireMember } from "../members/auth/member-auth.middleware.js";
 import { lifePostNotFound } from "./life-post-errors.js";
 import type { LifePostService } from "./life-post.service.js";
 import { contentLocaleFromHeader } from "../content-localization/content_locale.js";
-import type { ContentLocalizationService } from "../content-localization/content-localization.service.js";
 
+/**
+ * Reads and member answers come in the request's content locale; the
+ * service translates each post with the revision it read (LifePostService).
+ * A member action answers with the post as it left it, which the App shows
+ * in place of the one it read.
+ */
 export async function registerLifeRoutes(
   app: FastifyInstance,
   service: LifePostService,
-  memberAuthService: MemberAuthService,
-  contentLocalizationService: ContentLocalizationService
+  memberAuthService: MemberAuthService
 ) {
   // Member registration intents audit themselves inside the registration
   // lock (LifeEventRegistrationService, LifeEventAttendanceService), so a
@@ -30,36 +34,29 @@ export async function registerLifeRoutes(
 
   app.get("/v1/life/posts", async (request) => {
     const query = parseRequest(lifePostListQuerySchema, request.query);
-    const posts = await service.listPublic({
-      ...query,
-      visibility: "public",
-      status: "published"
-    });
-    return ok(await localizePosts(posts, contentLocaleFromHeader(request.headers["accept-language"]), service, contentLocalizationService));
+    return ok(
+      await service.listPublic(
+        { ...query, visibility: "public", status: "published" },
+        requestLocale(request)
+      )
+    );
   });
 
   app.get("/v1/life/bulletin/latest", async (request) => {
     const query = parseRequest(lifeLatestBulletinQuerySchema, request.query);
-    const post = await service.latestBulletinPublic(query);
-    return ok(
-      post
-        ? await localizePost(
-            post,
-            contentLocaleFromHeader(request.headers["accept-language"]),
-            service,
-            contentLocalizationService
-          )
-        : null
-    );
+    return ok(await service.latestBulletinPublic(query, requestLocale(request)));
   });
 
-  app.get("/v1/life/posts/:postId", async (request, reply) => {
+  app.get("/v1/life/posts/:postId", async (request) => {
     const params = parseRequest(postParamsSchema, request.params);
-    const post = await service.getByIdForMember(params.postId);
+    const post = await service.getByIdForMember(
+      params.postId,
+      requestLocale(request)
+    );
     if (!post || post.visibility !== "public" || post.status !== "published") {
       throw lifePostNotFound(params.postId);
     }
-    return ok(await localizePost(post, contentLocaleFromHeader(request.headers["accept-language"]), service, contentLocalizationService));
+    return ok(post);
   });
 
   app.get(
@@ -67,7 +64,13 @@ export async function registerLifeRoutes(
     { preHandler: memberPreHandler },
     async (request) => {
       const query = parseRequest(lifePostListQuerySchema, request.query);
-      return ok(await localizePosts(await service.listForMember(query, request.member!.id), contentLocaleFromHeader(request.headers["accept-language"]), service, contentLocalizationService));
+      return ok(
+        await service.listForMember(
+          query,
+          request.member!.id,
+          requestLocale(request)
+        )
+      );
     }
   );
 
@@ -76,19 +79,12 @@ export async function registerLifeRoutes(
     { preHandler: memberPreHandler },
     async (request) => {
       const query = parseRequest(lifeLatestBulletinQuerySchema, request.query);
-      const post = await service.latestBulletinForMember(
-        query,
-        request.member!.id
-      );
       return ok(
-        post
-          ? await localizePost(
-              post,
-              contentLocaleFromHeader(request.headers["accept-language"]),
-              service,
-              contentLocalizationService
-            )
-          : null
+        await service.latestBulletinForMember(
+          query,
+          request.member!.id,
+          requestLocale(request)
+        )
       );
     }
   );
@@ -96,16 +92,17 @@ export async function registerLifeRoutes(
   app.get(
     "/v1/member/life/posts/:postId",
     { preHandler: memberPreHandler },
-    async (request, reply) => {
+    async (request) => {
       const params = parseRequest(postParamsSchema, request.params);
       const post = await service.getByIdForMemberWithRegistration(
         params.postId,
-        request.member!.id
+        request.member!.id,
+        requestLocale(request)
       );
       if (!post) {
         throw lifePostNotFound(params.postId);
       }
-      return ok(await localizePost(post, contentLocaleFromHeader(request.headers["accept-language"]), service, contentLocalizationService));
+      return ok(post);
     }
   );
 
@@ -116,12 +113,13 @@ export async function registerLifeRoutes(
       const params = parseRequest(postParamsSchema, request.params);
       const post = await service.markReadForMember(
         params.postId,
-        request.member!.id
+        request.member!.id,
+        requestLocale(request)
       );
       if (!post) {
         throw lifePostNotFound(params.postId);
       }
-      return ok(await localizeAnswer(request, post));
+      return ok(post);
     }
   );
 
@@ -136,9 +134,11 @@ export async function registerLifeRoutes(
       );
       // The post as this intent left it (see LifeEventRegistrationService).
       return ok(
-        await localizeAnswer(
-          request,
-          await service.registerForEvent(params.postId, request.member!, body)
+        await service.registerForEvent(
+          params.postId,
+          request.member!,
+          body,
+          requestLocale(request)
         )
       );
     }
@@ -152,12 +152,10 @@ export async function registerLifeRoutes(
       // Nothing active to cancel (a repeated cancel) is not an error: the
       // answer is the current state.
       return ok(
-        await localizeAnswer(
-          request,
-          await service.cancelEventRegistration(
-            params.postId,
-            request.member!.id
-          )
+        await service.cancelEventRegistration(
+          params.postId,
+          request.member!.id,
+          requestLocale(request)
         )
       );
     }
@@ -173,13 +171,11 @@ export async function registerLifeRoutes(
         request.body ?? {}
       );
       return ok(
-        await localizeAnswer(
-          request,
-          await service.updateEventRegistrationForMember(
-            params.postId,
-            request.member!.id,
-            body
-          )
+        await service.updateEventRegistrationForMember(
+          params.postId,
+          request.member!.id,
+          body,
+          requestLocale(request)
         )
       );
     }
@@ -193,12 +189,13 @@ export async function registerLifeRoutes(
         eventCheckInCodeCheckInRequestSchema,
         request.body ?? {}
       );
-      const { post, registration } =
+      return ok(
         await service.checkInEventRegistrationWithCode(
           body.code,
-          request.member!.id
-        );
-      return ok({ post: await localizeAnswer(request, post), registration });
+          request.member!.id,
+          requestLocale(request)
+        )
+      );
     }
   );
 
@@ -209,41 +206,20 @@ export async function registerLifeRoutes(
       const params = parseRequest(postParamsSchema, request.params);
       // The post as this check-in left it (see LifeEventAttendanceService).
       return ok(
-        await localizeAnswer(
-          request,
-          await service.checkInEventRegistrationForMember(
-            params.postId,
-            request.member!.id
-          )
+        await service.checkInEventRegistrationForMember(
+          params.postId,
+          request.member!.id,
+          requestLocale(request)
         )
       );
     }
   );
-
-  // A member action answers with the post as it left it, which the App shows
-  // in place of the one it read: in the request's content locale, as reads.
-  function localizeAnswer<T extends { id: string }>(
-    request: FastifyRequest,
-    post: T
-  ) {
-    return localizePost(
-      post,
-      contentLocaleFromHeader(request.headers["accept-language"]),
-      service,
-      contentLocalizationService
-    );
-  }
 }
 
 const postParamsSchema = z.object({
   postId: z.string()
 });
 
-async function localizePosts<T extends { id: string }>(posts: T[], locale: import("@mbc/api-contracts").ContentLocale, service: LifePostService, localizations: ContentLocalizationService) {
-  return Promise.all(posts.map((post) => localizePost(post, locale, service, localizations)));
-}
-
-async function localizePost<T extends { id: string }>(post: T, locale: import("@mbc/api-contracts").ContentLocale, service: LifePostService, localizations: ContentLocalizationService) {
-  const source = await service.getById(post.id);
-  return source ? localizations.project("life_post", post.id, locale, source.revision, post, ["title", "body", "meta", "ctaLabel"]) : post;
+function requestLocale(request: FastifyRequest) {
+  return contentLocaleFromHeader(request.headers["accept-language"]);
 }
