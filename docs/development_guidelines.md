@@ -730,7 +730,7 @@ Rules:
 
 ## 4. Routing
 
-Use `go_router` for all app navigation. The current mobile shell uses four primary tabs: Study, Sermons, Life, and Mine.
+Use `go_router` for all app navigation. The current mobile shell uses four primary tabs: Study, Sermons, Life, and Mine. Study is the code and route name; its tab is labelled like its page title: "Bible" (English), "Biblia" (Spanish), 读经/讀經 (Chinese).
 
 The `go_router` version is the one in `apps/mobile/pubspec.yaml`.
 

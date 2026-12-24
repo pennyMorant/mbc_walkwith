@@ -65,6 +65,20 @@ App reader 可以：
 
 Reader UI 不直接拥有 TTS engine。它只调用 TTS controller/service。
 
+阅读页的朗读入口和控制：
+
+- 没有朗读进行时，阅读页不显示朗读面板；顶部栏有“朗读圣经”按钮（图标加
+  tooltip），从当前可见的第一节开始朗读。章节没有经文或是只供参考的译本时不显示。
+- 朗读进行中（`BibleTtsState.isUnderway`：loading、speaking、paused，或停在
+  interrupted/error 等会友继续或关闭的状态），顶部栏的朗读按钮隐藏，阅读页底部
+  停靠一条控制条：在章节下方、系统底部安全区之上，不遮住最后一节和章节导航。
+  控制条显示正在读的经节或错误，以及语速、上一节、播放/暂停、下一节、停止。
+- 停止或读完本章后控制条收起，朗读按钮回来。控制条滑入滑出；系统开启减弱动态
+  效果时直接出现和消失。
+- 语速从 0.75x、1x、1.25x、1.5x 中选（`bibleTtsSpeedChoices`，以
+  `bibleTtsDefaultRate` 为 1x），仍由 reader settings 保存。
+- 本章人物和地名移到顶部栏末尾的菜单，顶部栏最多四个操作，章节标题不被挤掉。
+
 ## Admin Web Surface Boundary
 
 普通 Bible TTS 没有管理 Web 操作。
@@ -179,6 +193,7 @@ reader selects chapter or verse
 - lifecycle owner 唯一。
 - 只存在一个共享 media session，没有第二套 Android media service。
 - 错误有恢复动作。
+- 阅读页空闲时没有朗读面板，只在朗读进行中显示底部控制条，且不遮住最后一节。
 
 ## Related Docs
 

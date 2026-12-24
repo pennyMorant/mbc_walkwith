@@ -34,7 +34,13 @@ daily reminder) are in [Reading Plans SDK](reading_plans.md).
 - App support directory for installed packs: `apps/mobile/lib/core/storage/application_directories.dart` (resolved in `main.dart`, passed in by override)
   (registry and read-only connections), with `content_pack_installer.dart`
   (install, checks, old-version cleanup) beside it
-- Reader UI: `apps/mobile/lib/features/bible/presentation/bible_reader_page.dart`
+- Reader UI: `apps/mobile/lib/features/bible/presentation/bible_reader_page.dart`;
+  reading aloud in the reader: the app bar's Read aloud action
+  (`bible_reader_app_bar.dart`), the docked controls
+  (`widgets/bible_reader_tts_dock.dart`, `widgets/bible_tts_bar.dart`,
+  `widgets/bible_tts_speed_button.dart`) and the session calls they make
+  (`bible_reader_tts_actions.dart`); the speed choices are in
+  `domain/bible_tts_rate.dart`
 - Search UI: `apps/mobile/lib/features/bible/presentation/bible_search_page.dart`
 - Screens import `application/` and `domain/`, not `data/`. The exceptions,
   listed in `tools/scripts/mobile_presentation_data_reads.mjs`: the AI study sheet (a
@@ -81,6 +87,19 @@ daily reminder) are in [Reading Plans SDK](reading_plans.md).
   does not have fails with `ContentPackException` instead of opening another
   translation.
 - TTS reads local Bible text; it is not audio Bible playback.
+- The reader shows reading aloud only while it is under way for the
+  reader's passage (`BibleTtsState.isUnderway`: loading, speaking, paused,
+  or stopped at an interruption or error the member resumes or
+  dismisses). Otherwise there is no panel: the app bar's Read aloud
+  action starts it from the first verse in view. While it is under way,
+  a bar docked at the bottom of the reader, below the chapter and above
+  the system inset, shows the verse or error with speed, previous verse,
+  play or pause, next verse and stop; stopping or reading to the end of
+  the chapter puts it away. It slides in and out, at once with reduced
+  motion. The speed menu offers 0.75x, 1x, 1.25x and 1.5x of the default
+  rate (`bibleTtsSpeedChoices`); the chosen rate is saved by the reader
+  settings repository as before. The chapter's people and places are in
+  the app bar's menu, so the bar holds at most four actions.
 - The TTS voice follows the language of the pack being read
   (`BibleTranslation.localeCode`, mapped to a system voice by
   `BibleTtsEngineSetup.speechLanguageFor`), never the App's language.

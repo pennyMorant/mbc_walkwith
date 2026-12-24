@@ -55,6 +55,10 @@ App TTS platform service。
   不能复用平台可能已经终止的会话。
 - TTS 系统媒体元数据随当前经节更新；支持播放、暂停、停止、上一节和下一节。
 - 讲道或 TTS 取得媒体 owner 时必须停止前一个 owner，避免同时播放和系统按钮错投。
+- 阅读页只在朗读进行中（`BibleTtsState.isUnderway`）显示控制；空闲时只有顶部栏的
+  “朗读圣经”入口。语速只从 0.75x–1.5x 的固定档位选择，速率范围仍由
+  `bibleTtsMinRate`/`bibleTtsMaxRate` 限制。见
+  [../features/bible_tts.md](../features/bible_tts.md)。
 
 ## Errors
 
