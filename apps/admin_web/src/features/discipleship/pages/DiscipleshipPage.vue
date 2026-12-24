@@ -24,18 +24,17 @@ const {
   assignmentSourceTypeItems,
   assignmentStatusItems,
   assignJourney,
-  canAddStage,
-  canAddTask,
-  canCreateAssignment,
+  assignmentErrors,
   canManage,
   canPickMember,
   canPickNewcomer,
   assigneeOptions,
-  canSaveJourney,
   filters,
   hasSelectedJourney,
+  journeyActive,
   journeyForm,
   journeyCommandError,
+  journeyErrors,
   journeyFilterStatusItems,
   journeyStatusItems,
   journeys,
@@ -58,13 +57,16 @@ const {
   savingTask,
   selectedJourney,
   selectJourney,
+  stageErrors,
   stageForm,
   stages,
   structurePending,
+  structureReady,
   structureCommandError,
   structureErrorMessage,
   structureRefreshErrorMessage,
   t,
+  taskErrors,
   taskForm,
   taskReferenceTypeItems,
   taskStatusItems,
@@ -126,26 +128,27 @@ const {
         <div class="pa-4">
           <DiscipleshipJourneyEditor
             v-if="activePanel === 'journey'"
-            :can-add-stage="canAddStage"
-            :can-add-task="canAddTask"
             :can-manage="canManage"
-            :can-save-journey="canSaveJourney"
             :journey-command-error="journeyCommandError"
+            :journey-errors="journeyErrors"
             :journey-form="journeyForm"
             :journey-status-items="journeyStatusItems"
             :last-created-stage-id="lastCreatedStageId"
             :saving-journey="savingJourney"
             :saving-stage="savingStage"
             :saving-task="savingTask"
+            :stage-errors="stageErrors"
             :stage-form="stageForm"
             :stages="stages"
             :structure-command-error="structureCommandError"
             :structure-error-message="structureErrorMessage"
+            :task-errors="taskErrors"
             :task-form="taskForm"
             :structure-refresh-error-message="structureRefreshErrorMessage"
             :task-reference-type-items="taskReferenceTypeItems"
             :tasks="tasks"
             :structure-pending="structurePending"
+            :structure-ready="structureReady"
             @add-stage="addStage"
             @add-task="addTask"
             @retry-structure="refreshStructure"
@@ -159,14 +162,15 @@ const {
             :assignments="assignments"
             :assignment-source-type-items="assignmentSourceTypeItems"
             :assignment-status-items="assignmentStatusItems"
-            :can-create-assignment="canCreateAssignment"
             :can-manage="canManage"
             :can-pick-member="canPickMember"
             :can-pick-newcomer="canPickNewcomer"
             :assignee-options="assigneeOptions"
             :command-error-message="assignmentCommandError"
             :error-message="assignmentsErrorMessage"
+            :errors="assignmentErrors"
             :has-selected-journey="hasSelectedJourney"
+            :journey-active="journeyActive"
             :pending="assignmentsPending"
             :progress-error-message="progressCommandError"
             :progress-error-assignment-id="progressCommandErrorAssignmentId"

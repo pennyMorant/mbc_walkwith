@@ -9,6 +9,7 @@ import { computed } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminSection from "@/core/ui/AdminSection.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 import DiscipleshipJourneyFields from "./DiscipleshipJourneyFields.vue";
 import DiscipleshipRecoveryAlerts from "./DiscipleshipRecoveryAlerts.vue";
 import DiscipleshipStagesTable from "./DiscipleshipStagesTable.vue";
@@ -31,23 +32,25 @@ type TaskForm = {
 };
 
 const props = defineProps<{
-  canAddStage: boolean;
-  canAddTask: boolean;
   canManage: boolean;
-  canSaveJourney: boolean;
   journeyCommandError: string;
+  journeyErrors: FormErrors<"title">;
   journeyForm: DiscipleshipJourneyCreateRequest;
   journeyStatusItems: unknown[];
   lastCreatedStageId: string;
   savingJourney: boolean;
   savingStage: boolean;
   savingTask: boolean;
+  stageErrors: FormErrors<"title">;
   stageForm: StageForm;
   stages: DiscipleshipStage[];
   structureCommandError: string;
   structureErrorMessage: string;
   structurePending: boolean;
+  /** A journey is chosen and its stages and tasks loaded: Add can run. */
+  structureReady: boolean;
   structureRefreshErrorMessage: string;
+  taskErrors: FormErrors<"title" | "referenceId">;
   taskForm: TaskForm;
   taskReferenceTypeItems: unknown[];
   tasks: DiscipleshipTask[];
@@ -77,7 +80,7 @@ const stageOptions = computed(() => [
       <DiscipleshipRecoveryAlerts :error-message="journeyCommandError" />
       <DiscipleshipJourneyFields
         :can-manage="canManage"
-        :can-save="canSaveJourney"
+        :errors="journeyErrors"
         :form="journeyForm"
         :saving="savingJourney"
         :status-items="journeyStatusItems"
@@ -120,6 +123,7 @@ const stageOptions = computed(() => [
               v-model="stageForm.title"
               :disabled="!canManage || savingStage || Boolean(structureErrorMessage)"
               :label="t('Stage title')"
+              :error-messages="stageErrors.title"
               density="compact"
               variant="outlined"
               hide-details="auto"
@@ -153,7 +157,7 @@ const stageOptions = computed(() => [
           <v-btn
             v-if="canManage"
             color="primary"
-            :disabled="!canAddStage || savingStage"
+            :disabled="!structureReady || savingStage || savingTask"
             :loading="savingStage"
             @click="$emit('addStage')"
           >
@@ -183,6 +187,7 @@ const stageOptions = computed(() => [
               v-model="taskForm.title"
               :disabled="!canManage || savingTask || Boolean(structureErrorMessage)"
               :label="t('Task title')"
+              :error-messages="taskErrors.title"
               density="compact"
               variant="outlined"
               hide-details="auto"
@@ -227,6 +232,7 @@ const stageOptions = computed(() => [
               v-model="taskForm.referenceId"
               :disabled="!canManage || savingTask || Boolean(structureErrorMessage)"
               :label="t('Reference ID')"
+              :error-messages="taskErrors.referenceId"
               density="compact"
               variant="outlined"
               hide-details="auto"
@@ -258,7 +264,7 @@ const stageOptions = computed(() => [
           <v-btn
             v-if="canManage"
             color="primary"
-            :disabled="!canAddTask || savingTask"
+            :disabled="!structureReady || savingTask || savingStage"
             :loading="savingTask"
             @click="$emit('addTask')"
           >

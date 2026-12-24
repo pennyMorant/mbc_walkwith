@@ -1,11 +1,16 @@
 import { describe, expect, it } from "bun:test";
+import { reactive } from "vue";
 
+import { useDiscipleshipFormChecks } from "../src/features/discipleship/composables/use_discipleship_form_checks";
 import {
   buildDiscipleshipAssignmentPayload,
   buildDiscipleshipProgressPayload,
   createDiscipleshipAssignmentFilterForm,
   createDiscipleshipAssignmentForm,
   createDiscipleshipJourneyFilterForm,
+  createDiscipleshipJourneyForm,
+  createDiscipleshipStageForm,
+  createDiscipleshipTaskForm,
   discipleshipCommandTargetsJourney,
   normalizeDiscipleshipPosition,
   resetDiscipleshipAssignmentForm,
@@ -69,5 +74,34 @@ describe("discipleship workspace models", () => {
       false
     );
     expect(discipleshipCommandTargetsJourney(null, null)).toBe(true);
+  });
+
+  it("names what each form is missing when it is pressed", () => {
+    const forms = {
+      journey: reactive(createDiscipleshipJourneyForm()),
+      stage: reactive(createDiscipleshipStageForm()),
+      task: reactive(createDiscipleshipTaskForm()),
+      assignment: reactive(createDiscipleshipAssignmentForm("journey_1"))
+    };
+    const checks = useDiscipleshipFormChecks(forms, (key) => key);
+
+    expect(checks.task.check()).toBe(false);
+    expect(checks.task.errors.value).toEqual({
+      title: ["form.required"],
+      referenceId: []
+    });
+    forms.task.title = "Read Romans";
+    forms.task.referenceType = "course";
+    expect(checks.task.errors.value.referenceId).toEqual(["form.required"]);
+
+    forms.assignment.sourceType = "newcomer";
+    expect(checks.assignment.check()).toBe(false);
+    expect(checks.assignment.errors.value).toEqual({
+      userId: ["form.choose"],
+      sourceId: ["form.choose"]
+    });
+    forms.assignment.userId = "member_1";
+    forms.assignment.sourceType = "member";
+    expect(checks.assignment.check()).toBe(true);
   });
 });

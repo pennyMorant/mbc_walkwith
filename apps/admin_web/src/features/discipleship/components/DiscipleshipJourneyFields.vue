@@ -2,10 +2,11 @@
 import type { DiscipleshipJourneyCreateRequest } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import type { FormErrors } from "@/core/ui/use_form_check";
 
 defineProps<{
   canManage: boolean;
-  canSave: boolean;
+  errors: FormErrors<"title">;
   form: DiscipleshipJourneyCreateRequest;
   saving: boolean;
   statusItems: unknown[];
@@ -22,6 +23,7 @@ const { t } = useI18n();
         v-model="form.title"
         :disabled="!canManage || saving"
         :label="t('Title')"
+        :error-messages="errors.title"
         density="compact"
         variant="outlined"
         hide-details="auto"
@@ -54,7 +56,7 @@ const { t } = useI18n();
     <v-btn
       v-if="canManage"
       color="primary"
-      :disabled="!canSave || saving"
+      :disabled="saving"
       :loading="saving"
       @click="$emit('save')"
     >

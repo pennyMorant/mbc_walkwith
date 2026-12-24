@@ -18,6 +18,7 @@ import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminMemberPicker from "@/core/ui/AdminMemberPicker.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
+import type { FormErrors } from "@/core/ui/use_form_check";
 import DiscipleshipAssignmentResults from "./DiscipleshipAssignmentResults.vue";
 import DiscipleshipProgressDrawer from "./DiscipleshipProgressDrawer.vue";
 import DiscipleshipRecoveryAlerts from "./DiscipleshipRecoveryAlerts.vue";
@@ -34,7 +35,6 @@ const props = defineProps<{
   assignments: DiscipleshipAssignment[];
   assignmentSourceTypeItems: unknown[];
   assignmentStatusItems: unknown[];
-  canCreateAssignment: boolean;
   canManage: boolean;
   /** `users:read`: members are picked by name; without it they cannot be picked. */
   canPickMember: boolean;
@@ -44,7 +44,10 @@ const props = defineProps<{
   assigneeOptions: AdminNameOption[] | null;
   commandErrorMessage: string;
   errorMessage: string;
+  errors: FormErrors<"userId" | "sourceId">;
   hasSelectedJourney: boolean;
+  /** Only an active journey takes new assignments. */
+  journeyActive: boolean;
   pending: boolean;
   progressErrorMessage: string;
   progressErrorAssignmentId: string;
@@ -206,6 +209,7 @@ function openProgress(assignment: DiscipleshipAssignment) {
             :enabled="canPickNewcomer"
             :disabled="!canManage || !hasSelectedJourney || saving"
             :label="t('discipleship.assignNewcomer')"
+            :error-messages="errors.sourceId"
             explain-when-hidden
           />
         </v-col>
@@ -221,6 +225,7 @@ function openProgress(assignment: DiscipleshipAssignment) {
                   : 'discipleship.assignMember'
               )
             "
+            :error-messages="errors.userId"
             explain-when-hidden
           />
         </v-col>
@@ -252,7 +257,7 @@ function openProgress(assignment: DiscipleshipAssignment) {
             v-if="canManage"
             block
             color="primary"
-            :disabled="!canCreateAssignment || saving"
+            :disabled="!journeyActive || saving"
             :loading="saving"
             @click="$emit('assign')"
           >

@@ -48,6 +48,7 @@ import {
   discipleshipJourneyFilterStatusItems,
   discipleshipLabelItems
 } from "../discipleship_presenters";
+import { useDiscipleshipFormChecks } from "./use_discipleship_form_checks";
 import { useDiscipleshipQueries } from "./use_discipleship_queries";
 
 type JourneySaveIntent =
@@ -98,6 +99,10 @@ export function useDiscipleshipPageController() {
   const taskForm = reactive(createDiscipleshipTaskForm());
   const assignmentForm = reactive(createDiscipleshipAssignmentForm());
   const queries = useDiscipleshipQueries(selectedJourney);
+  const checks = useDiscipleshipFormChecks(
+    { journey: journeyForm, stage: stageForm, task: taskForm, assignment: assignmentForm },
+    t
+  );
 
   const canManage = computed(() => authStore.can("discipleship:manage"));
   const canPickMember = computed(() => authStore.can("users:read"));
@@ -116,40 +121,12 @@ export function useDiscipleshipPageController() {
     () => updateTaskProgressMutation.isPending.value
   );
   const hasSelectedJourney = computed(() => Boolean(selectedJourney.value));
-  const taskReferenceReady = computed(
-    () => taskForm.referenceType === "manual_review" || taskForm.referenceId.trim().length > 0
+  // Stages and tasks are added to a chosen journey whose structure loaded.
+  const structureReady = computed(
+    () => hasSelectedJourney.value && !queries.structureInitialError.value
   );
-  const canSaveJourney = computed(
-    () => canManage.value && !savingJourney.value && journeyForm.title.trim().length > 0
-  );
-  const canAddStage = computed(
-    () =>
-      canManage.value &&
-      !savingStage.value &&
-      !savingTask.value &&
-      Boolean(selectedJourney.value) &&
-      !queries.structureInitialError.value &&
-      stageForm.title.trim().length > 0
-  );
-  const canAddTask = computed(
-    () =>
-      canManage.value &&
-      !savingTask.value &&
-      !savingStage.value &&
-      Boolean(selectedJourney.value) &&
-      !queries.structureInitialError.value &&
-      taskForm.title.trim().length > 0 &&
-      taskReferenceReady.value
-  );
-  const canCreateAssignment = computed(
-    () =>
-      canManage.value &&
-      !savingAssignment.value &&
-      selectedJourney.value?.status === "active" &&
-      assignmentForm.userId.trim().length > 0 &&
-      (assignmentForm.sourceType === "member" ||
-        Boolean(assignmentForm.sourceId?.trim()))
-  );
+  // Only an active journey takes new assignments.
+  const journeyActive = computed(() => selectedJourney.value?.status === "active");
 
   const listErrorMessage = queryErrorMessage(queries.journeysInitialError, "common.error");
   const listRefreshErrorMessage = queryErrorMessage(
@@ -193,6 +170,7 @@ export function useDiscipleshipPageController() {
         stageForm.title = "";
         stageForm.description = "";
         stageForm.position += 1;
+        checks.stage.reset();
       }
       await invalidateJourneyQuery("discipleship-stages", intent.journeyId);
     },
@@ -209,6 +187,7 @@ export function useDiscipleshipPageController() {
         taskForm.description = "";
         taskForm.referenceId = "";
         taskForm.position += 1;
+        checks.task.reset();
       }
       await Promise.all([
         invalidateJourneyQuery("discipleship-tasks", intent.journeyId),
@@ -224,7 +203,7 @@ export function useDiscipleshipPageController() {
     onSuccess: async (_assignment, intent) => {
       toast.success(t("action.saved"));
       if (commandTargetsSelection(intent.journeyId)) {
-        resetDiscipleshipAssignmentForm(assignmentForm, intent.journeyId);
+        resetAssignmentForm(intent.journeyId);
       }
       await invalidateJourneyQuery(
         "discipleship-assignments",
@@ -287,6 +266,7 @@ export function useDiscipleshipPageController() {
     clearCommandErrors();
     const journeyChanged = selectedJourney.value?.id !== journey.id;
     selectedJourney.value = journey;
+    checks.journey.reset();
     Object.assign(journeyForm, {
       title: journey.title,
       description: journey.description,
@@ -294,7 +274,7 @@ export function useDiscipleshipPageController() {
     });
     if (journeyChanged) {
       resetJourneyWorkForms();
-      resetDiscipleshipAssignmentForm(assignmentForm, journey.id);
+      resetAssignmentForm(journey.id);
     } else {
       assignmentForm.journeyId = journey.id;
     }
@@ -305,12 +285,13 @@ export function useDiscipleshipPageController() {
     selectedJourney.value = null;
     activePanel.value = "journey";
     resetJourneyWorkForms();
+    checks.journey.reset();
     Object.assign(journeyForm, createDiscipleshipJourneyForm());
-    resetDiscipleshipAssignmentForm(assignmentForm, "");
+    resetAssignmentForm("");
   }
 
   function saveJourney() {
-    if (!canSaveJourney.value) return;
+    if (!canManage.value || savingJourney.value || !checks.journey.check()) return;
     journeyCommandError.value = "";
     const journey = selectedJourney.value;
     saveJourneyMutation.mutate(journey
@@ -323,7 +304,8 @@ export function useDiscipleshipPageController() {
   }
 
   function addStage() {
-    if (!canAddStage.value || !selectedJourney.value) return;
+    if (!canManage.value || savingStage.value || savingTask.value) return;
+    if (!structureReady.value || !selectedJourney.value || !checks.stage.check()) return;
     structureCommandError.value = "";
     createStageMutation.mutate({
       journeyId: selectedJourney.value.id,
@@ -332,7 +314,8 @@ export function useDiscipleshipPageController() {
   }
 
   function addTask() {
-    if (!canAddTask.value || !selectedJourney.value) return;
+    if (!canManage.value || savingTask.value || savingStage.value) return;
+    if (!structureReady.value || !selectedJourney.value || !checks.task.check()) return;
     structureCommandError.value = "";
     createTaskMutation.mutate({
       journeyId: selectedJourney.value.id,
@@ -341,7 +324,8 @@ export function useDiscipleshipPageController() {
   }
 
   function assignJourney() {
-    if (!canCreateAssignment.value || !selectedJourney.value) return;
+    if (!canManage.value || savingAssignment.value || !journeyActive.value) return;
+    if (!selectedJourney.value || !checks.assignment.check()) return;
     assignmentCommandError.value = "";
     createAssignmentMutation.mutate({
       journeyId: selectedJourney.value.id,
@@ -380,6 +364,13 @@ export function useDiscipleshipPageController() {
   function resetJourneyWorkForms() {
     lastCreatedStageId.value = "";
     resetDiscipleshipWorkForms(stageForm, taskForm);
+    checks.stage.reset();
+    checks.task.reset();
+  }
+
+  function resetAssignmentForm(journeyId: string) {
+    resetDiscipleshipAssignmentForm(assignmentForm, journeyId);
+    checks.assignment.reset();
   }
 
   function clearCommandErrors() {
@@ -410,17 +401,16 @@ export function useDiscipleshipPageController() {
       discipleshipLabelItems(t, "assignmentStatus", discipleshipAssignmentStatusOptions, t("common.all"))
     ),
     assignJourney,
-    canAddStage,
-    canAddTask,
-    canCreateAssignment,
+    assignmentErrors: checks.assignment.errors,
     canManage,
     canPickMember,
     canPickNewcomer,
     assigneeOptions,
-    canSaveJourney,
     filters: queries.filters,
     hasSelectedJourney,
+    journeyActive,
     journeyCommandError,
+    journeyErrors: checks.journey.errors,
     journeyForm,
     journeys: queries.journeys,
     journeysFetching: queries.journeysQuery.isFetching,
@@ -446,13 +436,16 @@ export function useDiscipleshipPageController() {
     savingTask,
     selectedJourney,
     selectJourney,
+    stageErrors: checks.stage.errors,
     stageForm,
     stages: queries.stages,
     structureCommandError,
     structureErrorMessage,
     structurePending: queries.structurePending,
     structureRefreshErrorMessage,
+    structureReady,
     t,
+    taskErrors: checks.task.errors,
     taskForm,
     taskReferenceTypeItems: computed(() =>
       discipleshipLabelItems(t, "reference", discipleshipTaskReferenceTypeOptions)
