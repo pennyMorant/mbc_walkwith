@@ -540,9 +540,12 @@ export const auditLogs = pgTable(
     resourceId: text("resource_id").notNull(),
     beforeJson: jsonb("before_json"),
     afterJson: jsonb("after_json"),
-    createdAt: timestamp("created_at", { withTimezone: true })
+    // Whole milliseconds, as the API serialises them and the list cursor
+    // carries them, and the time each row is written: rows written in one
+    // transaction do not share its start time.
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 })
       .notNull()
-      .defaultNow()
+      .default(sql`clock_timestamp()`)
   },
   (table) => ({
     actorIdx: index("idx_audit_logs_actor").on(table.actorUserId),
