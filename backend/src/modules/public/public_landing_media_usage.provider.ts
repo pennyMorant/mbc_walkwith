@@ -5,7 +5,7 @@ import type { SettingsRepository } from "../settings/settings.repository.js";
 import {
   publicLandingSettingCategory,
   publicLandingSettingKeyParts
-} from "./public_landing_defaults.js";
+} from "./public_landing_setting_keys.js";
 import { publicLandingSettingSchemaById } from "./public_landing_setting_schemas.js";
 import { publicLandingMediaReferences } from "./public_landing_media_references.js";
 

@@ -27,11 +27,13 @@ import type { SettingsService } from "../settings/settings.service.js";
 import type { MediaService } from "../media/media.service.js";
 import {
   publicLandingDefaultContent,
-  publicLandingDefaultContentByLocale,
+  publicLandingDefaultContentByLocale
+} from "./public_landing_defaults.js";
+import {
   publicLandingDefaultLocale,
   publicLandingSettingCategory,
   publicLandingSettingKey
-} from "./public_landing_defaults.js";
+} from "./public_landing_setting_keys.js";
 
 const actionListSchema = z.array(publicLandingActionSchema);
 

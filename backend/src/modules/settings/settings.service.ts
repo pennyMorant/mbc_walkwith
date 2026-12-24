@@ -6,7 +6,7 @@ import type {
 
 import { parsePublicLandingSettingValue } from "../public/public_landing_setting_schemas.js";
 import { publicLandingMediaReferences } from "../public/public_landing_media_references.js";
-import { publicLandingSettingKeyParts } from "../public/public_landing_defaults.js";
+import { publicLandingSettingKeyParts } from "../public/public_landing_setting_keys.js";
 import type { MediaReferenceValidator } from "../media/media_reference.validator.js";
 import { isFeatureSwitchSettingKey } from "./feature_switches.js";
 import { settingValueInvalid } from "./settings-errors.js";

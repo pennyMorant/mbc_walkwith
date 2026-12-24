@@ -5,7 +5,7 @@ import type {
   PublicLandingServiceSetting
 } from "@mbc/api-contracts";
 
-import type { PublicLandingSettingId } from "./public_landing_defaults.js";
+import type { PublicLandingSettingId } from "./public_landing_setting_keys.js";
 
 export type PublicLandingMediaReference = {
   mediaId: string;

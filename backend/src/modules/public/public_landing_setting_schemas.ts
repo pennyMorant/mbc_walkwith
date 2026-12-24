@@ -18,7 +18,7 @@ import { settingValueInvalid } from "../settings/settings-errors.js";
 import {
   publicLandingSettingKeyParts,
   type PublicLandingSettingId
-} from "./public_landing_defaults.js";
+} from "./public_landing_setting_keys.js";
 
 const actionListSchema = z.array(publicLandingActionSchema);
 
