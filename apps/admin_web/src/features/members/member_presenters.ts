@@ -7,6 +7,7 @@ import {
 } from "@mbc/api-contracts";
 
 import { codeLabel, codeLabelItems, type Translate } from "@/core/i18n/code_labels";
+import type { AdminStatusTone } from "@/core/ui/AdminStatusBadge.vue";
 
 export const memberStatuses = memberStatusSchema.options;
 export const memberRoles = memberRoleSchema.options;
@@ -70,9 +71,9 @@ export function memberGroupItems(
   return items;
 }
 
-export function memberStatusColor(status: MemberStatus) {
+export function memberStatusTone(status: MemberStatus): AdminStatusTone {
   if (status === "active") return "success";
-  if (status === "inactive") return "secondary";
+  if (status === "inactive") return "neutral";
   if (status === "pending") return "warning";
-  return "error";
+  return "danger";
 }

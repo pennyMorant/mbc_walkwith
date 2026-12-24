@@ -6,14 +6,15 @@ import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 
 import {
   memberGroupLabel,
   memberLanguageLabel,
   memberRolesLabel,
-  memberStatusColor,
-  memberStatusLabel
+  memberStatusLabel,
+  memberStatusTone
 } from "../member_presenters";
 
 defineProps<{
@@ -66,13 +67,14 @@ const { t } = useI18n();
               @activate="$emit('open', member)"
             >
               <td class="member-results__name">
-                <div class="font-weight-bold">{{ member.displayName }}</div>
+                <div class="font-weight-medium">{{ member.displayName }}</div>
                 <div class="text-caption text-medium-emphasis">{{ member.email }}</div>
               </td>
               <td>
-                <v-chip size="small" :color="memberStatusColor(member.status)">
-                  {{ memberStatusLabel(t, member.status) }}
-                </v-chip>
+                <AdminStatusBadge
+                  :label="memberStatusLabel(t, member.status)"
+                  :tone="memberStatusTone(member.status)"
+                />
               </td>
               <td>{{ memberRolesLabel(t, member.roles) }}</td>
               <td v-if="showGroup">
@@ -99,9 +101,10 @@ const { t } = useI18n();
               </template>
             </span>
             <template #trailing>
-              <v-chip size="small" :color="memberStatusColor(member.status)">
-                {{ memberStatusLabel(t, member.status) }}
-              </v-chip>
+              <AdminStatusBadge
+                :label="memberStatusLabel(t, member.status)"
+                :tone="memberStatusTone(member.status)"
+              />
             </template>
           </AdminMobileRecord>
         </div>

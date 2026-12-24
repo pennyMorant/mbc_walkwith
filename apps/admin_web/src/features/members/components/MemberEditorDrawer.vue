@@ -73,7 +73,7 @@ function handleDrawerUpdate(open: boolean) {
 
 <template>
   <AdminResponsiveDrawer :model-value="drawer" :desktop-width="500" @update:model-value="handleDrawerUpdate">
-    <div class="pa-5">
+    <div class="pa-6">
       <AdminDrawerHeader
         :title="title"
         :close-label="t('common.close')"
@@ -84,19 +84,19 @@ function handleDrawerUpdate(open: boolean) {
         v-if="detailLoading"
         indeterminate
         color="primary"
-        class="mt-5"
+        class="mt-6"
       />
       <AdminRetryAlert
         v-else-if="detailErrorMessage"
         :message="detailErrorMessage"
         :retry-label="t('common.refresh')"
-        class="mt-5"
+        class="mt-6"
         @retry="emit('retry')"
       />
 
       <v-form
         v-else-if="creating || member"
-        class="mt-5"
+        class="mt-6"
         @submit.prevent="emit('save')"
       >
         <MemberProfileFields
@@ -110,13 +110,17 @@ function handleDrawerUpdate(open: boolean) {
           v-if="commandErrorMessage"
           type="error"
           variant="tonal"
-          class="mb-4"
+          class="mt-6"
         >
           {{ commandErrorMessage }}
         </v-alert>
 
-        <div v-if="canManage" class="d-flex justify-end">
+        <div class="admin-drawer-footer d-flex justify-end ga-2 mt-6 mx-n6 mb-n6 px-6 pb-6">
+          <v-btn variant="text" @click="handleDrawerUpdate(false)">
+            {{ t("common.cancel") }}
+          </v-btn>
           <v-btn
+            v-if="canManage"
             type="submit"
             color="primary"
             :disabled="!canSave || saving"
@@ -139,3 +143,4 @@ function handleDrawerUpdate(open: boolean) {
     @cancel="dirtyGuard.cancelDiscard"
   />
 </template>
+
