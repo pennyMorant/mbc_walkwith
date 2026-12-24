@@ -77,4 +77,25 @@ void main() {
     expect(find.text('reader jud 1'), findsOneWidget);
     expect(find.byType(BottomSheet), findsNothing);
   });
+
+  testWidgets('the chapter picker covers the navigation bar and keeps clear '
+      'of the home indicator', (tester) async {
+    await pumpStudyTab(tester, locale: const Locale('zh'), bottomInset: 34);
+
+    await tester.ensureVisible(find.text('罗马书'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('罗马书'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(NavigationBar).hitTestable(), findsNothing);
+    final chapters = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.byType(Scrollable),
+    );
+    expect(tester.getRect(chapters.last).bottom, lessThanOrEqualTo(892 - 34));
+    expect(
+      tester.getSize(find.byType(BottomSheet)).height,
+      lessThanOrEqualTo(892 * 0.8),
+    );
+  });
 }

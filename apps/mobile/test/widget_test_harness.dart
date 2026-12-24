@@ -171,7 +171,7 @@ Future<void> _openBookChapterSheet(
 }
 
 Future<void> _tapChapterButton(WidgetTester tester, String label) async {
-  final button = find.widgetWithText(AppButton, label);
+  final button = find.widgetWithText(ChapterNumberCell, label);
   await tester.scrollUntilVisible(
     button,
     80,

@@ -72,6 +72,7 @@ import 'package:mbc_walkwith/features/study/presentation/study_tab.dart';
 import 'package:mbc_walkwith/features/bible/presentation/widgets/bible_tts_bar.dart';
 import 'package:mbc_walkwith/features/bible/presentation/widgets/bible_verse_list.dart';
 import 'package:mbc_walkwith/features/bible/presentation/widgets/chapter_nav_bar.dart';
+import 'package:mbc_walkwith/features/bible/presentation/widgets/chapter_number_cell.dart';
 import 'package:mbc_walkwith/features/bible/presentation/widgets/reader_settings_sheet.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/shared/utils/date_period.dart';
@@ -276,12 +277,15 @@ void main() {
     final sheet = tester.widget<BottomSheet>(find.byType(BottomSheet));
     final sheetContext = tester.element(find.byType(BottomSheet));
     final colorScheme = Theme.of(sheetContext).colorScheme;
-    final firstChapterButton = tester.widget<AppButton>(
-      find.widgetWithText(AppButton, '1'),
+    final firstChapterFill = tester.widget<Material>(
+      find.descendant(
+        of: find.widgetWithText(ChapterNumberCell, '1'),
+        matching: find.byType(Material),
+      ),
     );
     expect(sheet.backgroundColor, colorScheme.surface);
-    expect(firstChapterButton.backgroundColor, colorScheme.tintedCardColor);
-    expect(firstChapterButton.backgroundColor, isNot(sheet.backgroundColor));
+    expect(firstChapterFill.color, colorScheme.tintedCardColor);
+    expect(firstChapterFill.color, isNot(sheet.backgroundColor));
 
     await _tapChapterButton(tester, '8');
     await _pumpUntilFound(tester, find.textContaining('如今，那些在基督耶稣里的就不定罪了'));

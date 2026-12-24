@@ -34,7 +34,6 @@ class ChapterGridHeader extends StatelessWidget {
         );
         final chapterCount = AppChip(
           label: l10n.bibleChapterCountLabel(bookChapterCount),
-          selected: true,
         );
 
         if (stackHeader) {

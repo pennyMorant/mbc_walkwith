@@ -250,6 +250,9 @@ class _StudyTabState extends ConsumerState<StudyTab> {
   }) {
     showModalBottomSheet<void>(
       context: context,
+      // Over the navigation bar, as the picker is a step towards the
+      // reader, which hides the bar too.
+      useRootNavigator: true,
       isScrollControlled: true,
       showDragHandle: false,
       backgroundColor: Theme.of(context).colorScheme.surface,

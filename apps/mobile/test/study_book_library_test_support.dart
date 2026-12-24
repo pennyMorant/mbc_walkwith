@@ -25,18 +25,23 @@ import 'member_session_test_support.dart';
 import 'widget_test_fakes_study.dart';
 
 /// The Study tab in a shell with a navigation bar, as the App shows it, on
-/// a phone [width] wide. The member reads Romans 8. A reader route shows
+/// a phone [width] wide with a home indicator [bottomInset] high. The member reads Romans 8. A reader route shows
 /// `reader <bookId> <chapter>`.
 Future<void> pumpStudyTab(
   WidgetTester tester, {
   required Locale locale,
   double width = 411,
   double textScale = 1,
+  double bottomInset = 0,
 }) async {
   tester.view.physicalSize = Size(width, 892);
   tester.view.devicePixelRatio = 1;
+  tester.view.padding = FakeViewPadding(bottom: bottomInset);
+  tester.view.viewPadding = FakeViewPadding(bottom: bottomInset);
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(tester.view.resetPadding);
+  addTearDown(tester.view.resetViewPadding);
   SharedPreferences.setMockInitialValues({});
   final preferences = await SharedPreferences.getInstance();
   final router = GoRouter(

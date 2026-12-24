@@ -4,8 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_book.dart';
 import 'package:mbc_walkwith/features/bible/presentation/widgets/bible_book_section.dart';
 import 'package:mbc_walkwith/features/bible/presentation/widgets/chapter_grid_sheet.dart';
+import 'package:mbc_walkwith/features/bible/presentation/widgets/chapter_number_cell.dart';
+import 'package:mbc_walkwith/features/bible/presentation/widgets/chapter_number_grid.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
-import 'package:mbc_walkwith/shared/widgets/app_button.dart';
 import 'package:mbc_walkwith/shared/widgets/app_chip.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
@@ -38,21 +39,35 @@ void main() {
         greaterThan(tester.getBottomLeft(title).dy),
       );
       expect(
-        tester.widget<AppButton>(find.widgetWithText(AppButton, '3')).selected,
+        tester
+            .widget<ChapterNumberCell>(
+              find.widgetWithText(ChapterNumberCell, '3'),
+            )
+            .current,
         isTrue,
       );
-      // Confirm legacy bottom Read button and divider are removed (only chapter buttons remain).
+      // Only the chapter buttons: no Read button or divider.
       expect(
-        find.byType(FilledButton),
+        find.byType(ChapterNumberCell),
         findsNWidgets(_songOfSolomon.chapterCount),
       );
+      expect(find.byType(FilledButton), findsNothing);
       expect(find.byType(Divider), findsNothing);
-      // Confirm book intro card renders below the chapter grid.
+      // The book introduction follows the chapters in the same scroll view.
       final introIcon = find.byIcon(Icons.menu_book_outlined);
       expect(introIcon, findsOneWidget);
       expect(
+        find.descendant(
+          of: find.byType(ChapterNumberGrid),
+          matching: introIcon,
+        ),
+        findsOneWidget,
+      );
+      expect(
         tester.getTopLeft(introIcon).dy,
-        greaterThanOrEqualTo(tester.getBottomLeft(find.byType(GridView)).dy),
+        greaterThanOrEqualTo(
+          tester.getBottomLeft(find.widgetWithText(ChapterNumberCell, '8')).dy,
+        ),
       );
       expect(tester.takeException(), isNull);
     },

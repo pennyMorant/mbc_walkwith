@@ -31,6 +31,10 @@ class _ChapterGridSheetState extends ConsumerState<ChapterGridSheet> {
   static const int _rangeChunkSize = 50;
   late int _rangeStart;
 
+  /// Whether the grid still shows the range it opened on, where it brings
+  /// the chapter being read into view; another range starts at the top.
+  bool _onInitialRange = true;
+
   @override
   void initState() {
     super.initState();
@@ -43,6 +47,7 @@ class _ChapterGridSheetState extends ConsumerState<ChapterGridSheet> {
     if (oldWidget.book.id != widget.book.id ||
         oldWidget.currentChapter != widget.currentChapter) {
       _rangeStart = _initialRangeStart();
+      _onInitialRange = true;
     }
   }
 
@@ -117,26 +122,30 @@ class _ChapterGridSheetState extends ConsumerState<ChapterGridSheet> {
                 rangeChunkSize: _rangeChunkSize,
                 selectedStart: _rangeStart,
                 onRangeSelected: (start) {
-                  setState(() => _rangeStart = start);
+                  setState(() {
+                    _rangeStart = start;
+                    _onInitialRange = false;
+                  });
                 },
               ),
             ],
             const SizedBox(height: 16),
             Flexible(
               child: ChapterNumberGrid(
+                // A new range is a new grid, scrolled to its top.
+                key: ValueKey(startChapter),
                 bookName: bookName,
                 startChapter: startChapter,
                 visibleCount: visibleCount,
                 isShortBook: isShortBook,
-                textScale: textScale,
                 currentChapter: widget.currentChapter,
+                initialChapter: _onInitialRange ? widget.currentChapter : null,
                 onChapterSelected: widget.onChapterSelected,
+                footer: bookIntro != null && bookIntro.isNotEmpty
+                    ? BibleBookIntroCard(intro: bookIntro)
+                    : null,
               ),
             ),
-            if (bookIntro != null && bookIntro.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              BibleBookIntroCard(intro: bookIntro),
-            ],
           ],
         ),
       ),
