@@ -6,7 +6,7 @@ import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
 import '../../../../shared/widgets/app_loading_state.dart';
-import '../../data/bible_notes_repository.dart';
+import '../../application/bible_note_providers.dart';
 import '../../domain/bible_note.dart';
 import '../../domain/bible_verse.dart';
 import 'verse_church_note_editor.dart';

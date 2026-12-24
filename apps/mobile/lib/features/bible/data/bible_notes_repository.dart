@@ -1,33 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
-import '../../../core/identity/current_identity.dart';
 import '../domain/bible_note.dart';
 import 'dto/bible_verse_note_dto.dart';
 
 final bibleNotesRepositoryProvider = Provider<BibleNotesRepository>((ref) {
   return ApiBibleNotesRepository(apiClient: ref.watch(apiClientProvider));
 });
-
-/// Who is reading or writing church notes. It changes only when the member
-/// signs in or out, so the verse lists load once per identity.
-final bibleNotesIdentityProvider = FutureProvider<BibleNotesIdentity>((
-  ref,
-) async {
-  final identity = await ref.watch(currentIdentityProvider.future);
-  return BibleNotesIdentity(
-    externalUserId: identity.externalUserId,
-    accessToken: identity.accessToken,
-  );
-});
-
-final bibleVerseNotesProvider = FutureProvider.autoDispose
-    .family<List<BibleVerseNote>, String>((ref, verseId) async {
-      final identity = await ref.watch(bibleNotesIdentityProvider.future);
-      return ref
-          .watch(bibleNotesRepositoryProvider)
-          .listByVerse(verseId, identity: identity);
-    });
 
 class BibleNotesIdentity {
   const BibleNotesIdentity({required this.externalUserId, this.accessToken});

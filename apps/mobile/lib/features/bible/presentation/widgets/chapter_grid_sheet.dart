@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/bible_book_intro_repository.dart';
+import '../../application/bible_knowledge_providers.dart';
 import '../../domain/bible_book.dart';
 import '../bible_book_display.dart';
 import 'bible_book_intro_card.dart';

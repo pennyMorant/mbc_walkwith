@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/bible/application/bible_note_actions.dart';
+import 'package:mbc_walkwith/features/bible/application/bible_note_providers.dart';
 import 'package:mbc_walkwith/features/bible/data/bible_notes_repository.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_note.dart';
 

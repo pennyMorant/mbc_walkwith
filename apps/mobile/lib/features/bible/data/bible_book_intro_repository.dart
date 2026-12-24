@@ -14,17 +14,6 @@ final bibleBookIntroRepositoryProvider = Provider<BibleBookIntroRepository>((
   );
 });
 
-typedef BibleBookIntroRequest = ({String bookId, Locale locale});
-
-/// A book's short introduction in the reader's language, or null when there
-/// is none. Introductions ship with the App, so each answer is kept.
-final bibleBookIntroProvider =
-    FutureProvider.family<String?, BibleBookIntroRequest>((ref, request) {
-      return ref
-          .watch(bibleBookIntroRepositoryProvider)
-          .loadIntro(request.bookId, request.locale);
-    });
-
 /// The book introductions bundled in `assets/bible_knowledge/`.
 class BibleBookIntroRepository {
   BibleBookIntroRepository({

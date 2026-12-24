@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/bible_notes_repository.dart';
 import '../domain/bible_note.dart';
+import 'bible_note_providers.dart';
 
 final bibleNoteActionsProvider = Provider<BibleNoteActions>(
   (ref) => BibleNoteActions(ref),

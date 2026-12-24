@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/features/bible/application/bible_note_providers.dart';
 import 'package:mbc_walkwith/features/bible/data/bible_notes_repository.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_note.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_verse.dart';

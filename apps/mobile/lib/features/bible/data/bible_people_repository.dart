@@ -22,16 +22,6 @@ final biblePeopleRepositoryProvider = Provider<BiblePeopleRepository>((ref) {
   );
 });
 
-/// Kept alive: public reference data, one entry per Bible translation, that
-/// every reader chapter matches against. Dropping it would fetch it from the
-/// API again on each visit to the reader.
-final biblePeopleProvider = FutureProvider.family<List<BiblePerson>, String>((
-  ref,
-  translationId,
-) {
-  return ref.watch(biblePeopleRepositoryProvider).getPeople(translationId);
-});
-
 abstract class BiblePeopleRepository {
   Future<List<BiblePerson>> getPeople(String translationId);
 }
