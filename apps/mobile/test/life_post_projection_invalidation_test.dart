@@ -78,9 +78,9 @@ void main() {
     expect(repository.listCalls, listCallsBeforeResult + 1);
   });
 
-  /// How many times the open post detail loads again after [change] fails
-  /// with [error].
-  Future<int> detailReloadsAfter(
+  /// How many times the open post detail and an open list load again after
+  /// [change] fails with [error].
+  Future<({int detail, int lists})> reloadsAfter(
     Object error,
     Future<LifePost> Function(LifePostActions actions) change,
   ) async {
@@ -93,15 +93,22 @@ void main() {
     );
     addTearDown(container.dispose);
     container.listen(lifePostByIdProvider(_post.id), (_, _) {});
+    container.listen(lifePostListProvider(_listRequest), (_, _) {});
     await container.read(lifePostByIdProvider(_post.id).future);
+    await container.read(lifePostListProvider(_listRequest).future);
     final detailCallsBefore = repository.detailCalls;
+    final listCallsBefore = repository.listCalls;
 
     await expectLater(
       change(container.read(lifePostActionsProvider)),
       throwsA(same(error)),
     );
     await container.read(lifePostByIdProvider(_post.id).future);
-    return repository.detailCalls - detailCallsBefore;
+    await container.read(lifePostListProvider(_listRequest).future);
+    return (
+      detail: repository.detailCalls - detailCallsBefore,
+      lists: repository.listCalls - listCallsBefore,
+    );
   }
 
   test('a party size over a maximum changed since loading refreshes the '
@@ -116,16 +123,17 @@ void main() {
       nextAction: 'review_request',
     );
     expect(
-      await detailReloadsAfter(
+      await reloadsAfter(
         partySizeInvalid,
         (actions) => actions.updateEventRegistration(_post.id, partySize: 3),
       ),
-      1,
+      (detail: 1, lists: 1),
     );
   });
 
   // The request may have reached the backend and changed the registration;
-  // the member sees whether it did before sending it again.
+  // the member sees whether it did before sending it again. A list of the
+  // member's own state would fail offline, so lists wait for an answer.
   for (final (name, change)
       in <(String, Future<LifePost> Function(LifePostActions))>[
         (
@@ -138,7 +146,7 @@ void main() {
         ),
         ('cancelling', (actions) => actions.cancelEventRegistration(_post.id)),
       ]) {
-    test('$name that got no answer refreshes the post', () async {
+    test('$name that got no answer refreshes only the post', () async {
       final noAnswer = apiErrorFromDioException(
         DioException.connectionError(
           requestOptions: RequestOptions(path: '/v1/member/life/posts'),
@@ -146,7 +154,7 @@ void main() {
         ),
       );
       expect(noAnswer.code, ApiError.networkRequestFailedCode);
-      expect(await detailReloadsAfter(noAnswer, change), 1);
+      expect(await reloadsAfter(noAnswer, change), (detail: 1, lists: 0));
     });
   }
 
@@ -159,11 +167,11 @@ void main() {
       nextAction: 'review_request',
     );
     expect(
-      await detailReloadsAfter(
+      await reloadsAfter(
         requestInvalid,
         (actions) => actions.registerForEvent(_post.id, partySize: 2),
       ),
-      0,
+      (detail: 0, lists: 0),
     );
   });
 }
@@ -323,6 +331,8 @@ class _ProjectionRepository extends LifeRepository {
     MemberSession session,
   ) => throw UnimplementedError();
 }
+
+const _listRequest = LifePostListRequest(memberStateRequired: true);
 
 const _post = LifePost(
   id: 'weekly-bulletin',

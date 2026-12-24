@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client_support.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
@@ -87,6 +88,47 @@ void main() {
       findsNothing,
     );
     expect(find.text('Retry'), findsOneWidget);
+  });
+
+  testWidgets('a registration change that got no answer leaves my '
+      'registrations as they were', (tester) async {
+    Future<void> settle() async {
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    // Tall enough for the whole detail in the half-height sheet.
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final remote = _Remote(posts: [_registeredEvent]);
+    await tester.pumpWidget(
+      lifeTestApp(
+        overrides: [
+          memberSessionOverride(lifeTestMember),
+          lifeRepositoryProvider.overrideWithValue(repository(remote)),
+        ],
+        home: const MyEventRegistrationsPage(),
+      ),
+    );
+    await settle();
+    await tester.tap(find.text('Church picnic'));
+    await settle();
+
+    // The connection drops before the member cancels in the detail sheet.
+    remote.offline = true;
+    await tester.tap(find.text('Cancel registration'));
+    await settle();
+    expect(remote.cancels, 1);
+    // The detail shows the member's last copy: still registered.
+    expect(find.text('You are registered'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await settle();
+
+    expect(find.text('Church picnic'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
   });
 
   test('the bulletin fails offline when none is cached', () async {
@@ -244,13 +286,14 @@ const _bulletin = LifePostDto(
   isRead: true,
 );
 
-/// The backend: answers with [posts], or with no answer at all when
+/// The backend: answers reads with [posts], or with no answer at all when
 /// [offline].
 class _Remote extends LifeRemoteDataSource {
   _Remote({this.posts = const [], this.offline = false});
 
   final List<LifePostDto> posts;
-  final bool offline;
+  bool offline;
+  int cancels = 0;
 
   Never _noAnswer() => throw apiErrorFromDioException(
     DioException.connectionError(
@@ -275,7 +318,9 @@ class _Remote extends LifeRemoteDataSource {
   Future<LifePostDto?> fetchLifePostById(
     String postId, {
     String? accessToken,
-  }) async => _noAnswer();
+  }) async => offline
+      ? _noAnswer()
+      : posts.where((post) => post.id == postId).firstOrNull;
 
   @override
   Future<LifePostDto> markLifePostRead(String postId, String accessToken) =>
@@ -301,7 +346,10 @@ class _Remote extends LifeRemoteDataSource {
   Future<LifePostDto> cancelEventRegistration(
     String postId,
     String accessToken,
-  ) => throw UnimplementedError();
+  ) async {
+    cancels += 1;
+    return offline ? _noAnswer() : throw UnimplementedError();
+  }
 
   @override
   Future<LifePostDto> checkInEventRegistration(
