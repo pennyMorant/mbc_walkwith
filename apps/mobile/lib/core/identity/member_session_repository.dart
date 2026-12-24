@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_client.dart';
 import '../api/api_error.dart';
+import '../diagnostics/app_error_reporter.dart';
+import '../diagnostics/unexpected_error_reporting.dart';
 import '../storage/session_store.dart';
 import 'member_debug_session.dart';
 import 'member_profile_field.dart';
@@ -24,6 +26,7 @@ final memberSessionRepositoryProvider = Provider<MemberSessionRepository>((
     apiClient: ref.watch(apiClientProvider),
     sessionStore: ref.watch(sessionStoreProvider),
     pendingSignOut: ref.watch(pendingSignOutProvider),
+    errorReporter: ref.watch(appErrorReporterProvider),
   );
 });
 
@@ -32,10 +35,12 @@ class MemberSessionRepository {
     required this.apiClient,
     required this.sessionStore,
     this.pendingSignOut,
+    required this.errorReporter,
   }) : _storage = MemberSessionStorage(sessionStore, pendingSignOut);
 
   final ApiClient apiClient;
   final SessionStore sessionStore;
+  final AppErrorReporter errorReporter;
 
   /// Remembers a sign-out whose stored session could not be deleted.
   final PendingSignOut? pendingSignOut;
@@ -190,7 +195,8 @@ class MemberSessionRepository {
   ///
   /// Returns null and clears this device when the backend ended the session,
   /// and [cached] when the backend could not be reached; without [cached], the
-  /// [ApiError] is rethrown, since there is no session to keep. A canonical
+  /// [ApiError] is rethrown, since there is no session to keep. A failed
+  /// clear is remembered ([PendingSignOut]) and reported here. A canonical
   /// profile equal to [cached]'s returns [cached] itself, so callers can skip
   /// an update that changes nothing.
   Future<MemberSession?> verifySession(
@@ -212,7 +218,17 @@ class MemberSessionRepository {
       return MemberSession(accessToken: accessToken, member: freshProfile);
     } on ApiError catch (error) {
       if (isTerminalMemberSessionError(error)) {
-        await _storage.clearIfStored(accessToken);
+        try {
+          await _storage.clearIfStored(accessToken);
+        } catch (clearError, stack) {
+          // The backend ended the session, so this device is a guest: no
+          // restore brings the member back while the sign-out is pending.
+          errorReporter.reportUnlessExpected(
+            clearError,
+            stack,
+            context: 'clearing a rejected member session',
+          );
+        }
         return null;
       }
       if (cached == null) {

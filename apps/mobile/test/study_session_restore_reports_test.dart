@@ -54,6 +54,7 @@ void main() {
         studyRepositoryProvider.overrideWithValue(_UnusedStudyRepository()),
         memberSessionRepositoryProvider.overrideWithValue(
           MemberSessionRepository(
+            errorReporter: reporter,
             apiClient: apiClient,
             sessionStore: sessionStore,
           ),

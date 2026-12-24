@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -214,6 +216,50 @@ void main() {
       expect(container.read(memberSessionProvider).value, isNull);
       expect(reporter.recentReports, hasLength(1));
     });
+
+    test('rejected when restored without a profile is a guest, stays '
+        'pending and is reported once', () async {
+      // The backend no longer accepts token-a.
+      final backend = _FakeMemberBackend();
+      final store = _MemorySessionStore()
+        ..accessToken = 'token-a'
+        ..clearFails = true;
+      final reporter = LocalAppErrorReporter(logToConsole: false);
+      final container = _container(backend, store, reporter: reporter);
+
+      expect(await container.read(memberSessionProvider.future), isNull);
+      await _settle();
+
+      expect(container.read(memberSessionProvider).hasError, isFalse);
+      expect(PendingSignOut(() => _preferences).isPending, isTrue);
+      expect(store.accessToken, 'token-a');
+      expect(reporter.recentReports.map((report) => report.context), [
+        'clearing a rejected member session',
+      ]);
+    });
+
+    test('rejected when checked after a restore from the cache signs out, '
+        'stays pending and is reported once', () async {
+      final backend = _FakeMemberBackend();
+      final store = _MemorySessionStore()
+        ..accessToken = 'token-a'
+        ..memberProfileJson = jsonEncode(_memberJson)
+        ..clearFails = true;
+      final reporter = LocalAppErrorReporter(logToConsole: false);
+      final container = _container(backend, store, reporter: reporter);
+
+      final restored = await container.read(memberSessionProvider.future);
+      expect(restored?.accessToken, 'token-a');
+      // The session check answers 401: it clears the session, and so does
+      // the owner of rejected tokens.
+      await _settle();
+
+      expect(container.read(memberSessionProvider).value, isNull);
+      expect(PendingSignOut(() => _preferences).isPending, isTrue);
+      expect(reporter.recentReports.map((report) => report.context), [
+        'clearing a rejected member session',
+      ]);
+    });
   });
 
   test('password reset signs this device out', () async {
@@ -277,7 +323,7 @@ ProviderContainer _container(
 }
 
 Future<void> _settle() async {
-  for (var i = 0; i < 5; i += 1) {
+  for (var i = 0; i < 10; i += 1) {
     await Future<void>.delayed(Duration.zero);
   }
 }

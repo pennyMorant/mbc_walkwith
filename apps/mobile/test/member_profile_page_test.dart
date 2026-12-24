@@ -102,7 +102,11 @@ void main() {
     final apiClient = ApiClient(config: normalConfig, dio: backend.dio);
     final l10n = await _pumpProfilePage(
       tester,
-      MemberSessionRepository(apiClient: apiClient, sessionStore: store),
+      MemberSessionRepository(
+        apiClient: apiClient,
+        sessionStore: store,
+        errorReporter: reporter,
+      ),
       reporter,
       restoreWith: apiClient,
     );
@@ -336,6 +340,7 @@ class _FailingSignOutCoordinator extends MemberSignOutCoordinator {
 class _CanonicalProfileRepository extends MemberSessionRepository {
   _CanonicalProfileRepository()
     : super(
+        errorReporter: LocalAppErrorReporter(logToConsole: false),
         apiClient: ApiClient(config: _config),
         sessionStore: _MemorySessionStore(),
       );

@@ -261,6 +261,7 @@ class _FederatedAuth implements MemberFederatedAuthService {
 class _AuthRepository extends MemberSessionRepository {
   _AuthRepository()
     : super(
+        errorReporter: LocalAppErrorReporter(logToConsole: false),
         apiClient: ApiClient(config: _config),
         sessionStore: _Store(),
       );

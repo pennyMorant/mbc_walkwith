@@ -22,6 +22,7 @@ void main() {
       category: 'external_dependency_failed',
     );
     final repository = MemberSessionRepository(
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       apiClient: ApiClient(config: normalConfig, dio: dio.instance),
       sessionStore: sessionStore,
     );
@@ -47,6 +48,7 @@ void main() {
           appErrorReporterProvider.overrideWithValue(reporter),
           memberSessionRepositoryProvider.overrideWithValue(
             MemberSessionRepository(
+              errorReporter: reporter,
               apiClient: apiClient,
               sessionStore: sessionStore,
             ),
@@ -97,6 +99,7 @@ void main() {
           apiClientProvider.overrideWithValue(apiClient),
           memberSessionRepositoryProvider.overrideWithValue(
             MemberSessionRepository(
+              errorReporter: LocalAppErrorReporter(logToConsole: false),
               apiClient: apiClient,
               sessionStore: sessionStore,
             ),
@@ -124,6 +127,7 @@ void main() {
     test('does not store its verified session again', () async {
       final sessionStore = FakeSessionStore();
       final repository = MemberSessionRepository(
+        errorReporter: LocalAppErrorReporter(logToConsole: false),
         apiClient: ApiClient(
           config: normalConfig,
           // A changed profile, which verification would otherwise save.
@@ -148,6 +152,7 @@ void main() {
     test('does not store its updated profile again', () async {
       final sessionStore = FakeSessionStore();
       final repository = MemberSessionRepository(
+        errorReporter: LocalAppErrorReporter(logToConsole: false),
         apiClient: ApiClient(
           config: normalConfig,
           dio: MemberSessionDio.success().instance,
@@ -168,6 +173,7 @@ void main() {
         ..accessToken = 'new-token'
         ..memberProfileJson = jsonEncode(memberJson);
       final repository = MemberSessionRepository(
+        errorReporter: LocalAppErrorReporter(logToConsole: false),
         apiClient: ApiClient(
           config: normalConfig,
           dio: MemberSessionDio.error(

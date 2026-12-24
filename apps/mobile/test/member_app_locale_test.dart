@@ -259,6 +259,7 @@ ProviderContainer _container(
       memberContentLocaleProvider.overrideWithValue(() => locale),
       memberSessionRepositoryProvider.overrideWithValue(
         MemberSessionRepository(
+          errorReporter: reporter ?? LocalAppErrorReporter(logToConsole: false),
           apiClient: apiClient,
           sessionStore: sessionStore,
         ),

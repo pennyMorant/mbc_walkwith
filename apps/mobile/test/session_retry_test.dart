@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/current_member.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/session_store.dart';
@@ -108,6 +109,7 @@ Widget _app(_FlakyRestoreRepository repository) {
 class _FlakyRestoreRepository extends MemberSessionRepository {
   _FlakyRestoreRepository()
     : super(
+        errorReporter: LocalAppErrorReporter(logToConsole: false),
         apiClient: ApiClient(
           config: const AppConfig(
             apiBaseUrl: 'http://localhost:3020/v1',

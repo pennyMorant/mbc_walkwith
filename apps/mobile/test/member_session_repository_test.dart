@@ -13,6 +13,7 @@ void main() {
   test('restores debug member session when debug bypass is enabled', () async {
     final sessionStore = FakeSessionStore();
     final repository = MemberSessionRepository(
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       apiClient: ApiClient(config: debugConfig),
       sessionStore: sessionStore,
     );
@@ -30,6 +31,7 @@ void main() {
     () async {
       final sessionStore = FakeSessionStore();
       final repository = MemberSessionRepository(
+        errorReporter: LocalAppErrorReporter(logToConsole: false),
         apiClient: ApiClient(config: normalConfig),
         sessionStore: sessionStore,
       );
@@ -43,6 +45,7 @@ void main() {
   test('persists access token through the session store boundary', () async {
     final sessionStore = FakeSessionStore();
     final repository = MemberSessionRepository(
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       apiClient: ApiClient(config: normalConfig),
       sessionStore: sessionStore,
     );
@@ -70,6 +73,7 @@ void main() {
       ..accessToken = 'member-token'
       ..memberProfileJson = jsonEncode(memberJson);
     final repository = MemberSessionRepository(
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       apiClient: ApiClient(config: normalConfig),
       sessionStore: sessionStore,
     );
@@ -86,6 +90,7 @@ void main() {
       ..memberProfileJson = jsonEncode(memberJson);
     final dio = MemberSessionDio.success();
     final repository = MemberSessionRepository(
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       apiClient: ApiClient(config: normalConfig, dio: dio.instance),
       sessionStore: sessionStore,
     );
@@ -109,6 +114,7 @@ void main() {
         category: 'authentication_required',
       );
       final repository = MemberSessionRepository(
+        errorReporter: LocalAppErrorReporter(logToConsole: false),
         apiClient: ApiClient(config: normalConfig, dio: dio.instance),
         sessionStore: sessionStore,
       );
@@ -134,6 +140,7 @@ void main() {
       category: 'external_dependency_failed',
     );
     final repository = MemberSessionRepository(
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       apiClient: ApiClient(config: normalConfig, dio: dio.instance),
       sessionStore: sessionStore,
     );
@@ -152,6 +159,7 @@ void main() {
     final sessionStore = FakeSessionStore()..accessToken = 'member-token';
     final dio = MemberSessionDio.success();
     final repository = MemberSessionRepository(
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       apiClient: ApiClient(config: normalConfig, dio: dio.instance),
       sessionStore: sessionStore,
     );
@@ -263,6 +271,7 @@ void main() {
   test('a session check without a member is a FormatException', () async {
     final sessionStore = FakeSessionStore()..accessToken = 'member-token';
     final repository = MemberSessionRepository(
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       apiClient: ApiClient(
         config: normalConfig,
         dio: MemberSessionDio.answer(
@@ -286,6 +295,7 @@ void main() {
       final sessionStore = FakeSessionStore()..accessToken = 'member-token';
       final dio = MemberSessionDio.success();
       final repository = MemberSessionRepository(
+        errorReporter: LocalAppErrorReporter(logToConsole: false),
         apiClient: ApiClient(config: normalConfig, dio: dio.instance),
         sessionStore: sessionStore,
       );
@@ -301,6 +311,7 @@ void main() {
     final sessionStore = FakeSessionStore();
     final dio = MemberSessionDio.firebaseSession();
     final repository = MemberSessionRepository(
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       apiClient: ApiClient(config: normalConfig, dio: dio.instance),
       sessionStore: sessionStore,
     );

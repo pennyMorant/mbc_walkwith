@@ -208,6 +208,7 @@ MemberSession cachedSession(String accessToken) {
         appErrorReporterProvider.overrideWithValue(reporter),
       memberSessionRepositoryProvider.overrideWithValue(
         MemberSessionRepository(
+          errorReporter: reporter ?? LocalAppErrorReporter(logToConsole: false),
           apiClient: apiClient,
           sessionStore: sessionStore,
         ),

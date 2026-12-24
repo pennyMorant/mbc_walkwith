@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_app_locale.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 
@@ -11,6 +12,7 @@ void main() {
   test('a profile save sends only the changed fields', () async {
     final dio = MemberSessionDio.success();
     final repository = MemberSessionRepository(
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
       apiClient: ApiClient(config: normalConfig, dio: dio.instance),
       sessionStore: FakeSessionStore()
         ..accessToken = 'member-token'
@@ -44,6 +46,7 @@ void main() {
         'FormatException', () async {
       final sessionStore = FakeSessionStore()..accessToken = 'member-token';
       final repository = MemberSessionRepository(
+        errorReporter: LocalAppErrorReporter(logToConsole: false),
         apiClient: ApiClient(
           config: normalConfig,
           dio: MemberSessionDio.answer(statusCode: 200, body: body).instance,

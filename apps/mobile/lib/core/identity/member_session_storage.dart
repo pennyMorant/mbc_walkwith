@@ -44,23 +44,31 @@ class MemberSessionStorage {
 
   /// Deletes the stored session. When secure storage fails, the sign-out is
   /// remembered ([PendingSignOut]) so no restore brings the member back, and
-  /// the error is rethrown for the caller to report.
-  Future<void> clear() => _inTurn(() async {
+  /// the error is rethrown for the caller to report. A delete that fails
+  /// while a sign-out is already pending is not thrown again: the failure
+  /// that left it pending was reported, and every start deletes it again.
+  Future<void> clear() => _inTurn(_clear);
+
+  /// Clears the stored session while it still holds [accessToken], as
+  /// [clear] does.
+  Future<void> clearIfStored(String accessToken) => _inTurn(() async {
+    if (await _store.readAccessToken() == accessToken) {
+      await _clear();
+    }
+  });
+
+  Future<void> _clear() async {
     try {
       await _store.clearSession();
     } catch (_) {
+      if (_pendingSignOut?.isPending ?? false) {
+        return;
+      }
       await _pendingSignOut?.remember();
       rethrow;
     }
     await _pendingSignOut?.forget();
-  });
-
-  /// Clears the stored session while it still holds [accessToken].
-  Future<void> clearIfStored(String accessToken) => _inTurn(() async {
-    if (await _store.readAccessToken() == accessToken) {
-      await _store.clearSession();
-    }
-  });
+  }
 
   /// Drops a cached profile that has no token or no longer decodes.
   Future<void> clearProfile() => _inTurn(_store.clearMemberProfileJson);
