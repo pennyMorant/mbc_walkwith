@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
+import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/platform/local_notifications.dart';
@@ -278,6 +279,46 @@ void main() {
     expect(_ids(_state(container).items), ['remote-2']);
   });
 
+  test('a tap on a banner marks its item read in the member\'s read-only '
+      'fallback', () async {
+    final plugin = FakeLocalNotificationsPlugin();
+    final container = await _container(
+      session: () => _memberSession,
+      remote: _CountingPushNotificationRepository(failing: true),
+      overrides: [
+        localNotificationsProvider.overrideWithValue(
+          LocalNotifications(plugin: plugin),
+        ),
+      ],
+    );
+    final inbox = container.read(pushNotificationInboxRepositoryProvider);
+    await inbox.saveRegistrationOwner('member:member-1');
+    final kept = await inbox.recordRemoteMessage(
+      _push('members-only-push', to: 'member:member-1'),
+    );
+    // The first backend sync fails, so the member's kept push shows.
+    container.listen(notificationInboxProvider, (_, _) {});
+    await _waitFor(
+      () => _state(container).readOnly && !_state(container).isSyncing,
+    );
+    expect(_ids(_state(container).items), ['members-only-push']);
+    expect(_state(container).unreadCount, 1);
+    await container.read(notificationOpenerProvider).start((_) {});
+
+    plugin.tap(
+      PushBannerPayload(
+        kept: (accountKey: kept!.accountKey, itemId: kept.item.id),
+      ).encode(),
+    );
+    await _waitFor(() => _state(container).unreadCount == 0);
+
+    final state = _state(container);
+    expect(state.items.single.isRead, isTrue);
+    expect(state.readOnly, isTrue);
+    expect(state.isRemote, isFalse);
+    expect(state.lastError, isA<ApiError>());
+  });
+
   test('shows no account until the member session resolves', () async {
     final session = Completer<MemberSession?>();
     final container = await _container(session: () => session.future);
@@ -366,11 +407,14 @@ RemoteMessage _push(String id, {required String to}) {
 
 /// Answers the n-th inbox read with `remote-<n>` and an unread count of n.
 class _CountingPushNotificationRepository extends PushNotificationRepository {
-  _CountingPushNotificationRepository({this.hold = false})
+  _CountingPushNotificationRepository({this.hold = false, this.failing = false})
     : super(apiClient: ApiClient(config: _testAppConfig));
 
   /// Keeps each read open until [releaseNext].
   final bool hold;
+
+  /// Fails each read as the backend being offline does.
+  final bool failing;
   final List<Completer<MemberNotificationInboxResult>> held = [];
   int listCalls = 0;
 
@@ -380,6 +424,9 @@ class _CountingPushNotificationRepository extends PushNotificationRepository {
     int limit = 50,
   }) {
     listCalls += 1;
+    if (failing) {
+      return Future.error(const ApiError(message: 'The backend is offline.'));
+    }
     final result = MemberNotificationInboxResult(
       items: [
         PushNotificationInboxItem(

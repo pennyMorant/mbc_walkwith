@@ -89,7 +89,11 @@ void main() {
         PushNotificationInboxRepository inbox,
       })
     >
-    startOpener({String? launchPayload, int failingInitializations = 0}) async {
+    startOpener({
+      String? launchPayload,
+      int failingInitializations = 0,
+      bool markReadFails = false,
+    }) async {
       final plugin = FakeLocalNotificationsPlugin(
         launchPayload: launchPayload,
         failingInitializations: failingInitializations,
@@ -97,9 +101,10 @@ void main() {
       final notifications = LocalNotifications(plugin: plugin);
       final reporter = LocalAppErrorReporter(logToConsole: false);
       SharedPreferences.setMockInitialValues({});
-      final inbox = PushNotificationInboxRepository(
-        preferences: await SharedPreferences.getInstance(),
-      );
+      final preferences = await SharedPreferences.getInstance();
+      final inbox = markReadFails
+          ? _MarkReadFailingInbox(preferences: preferences)
+          : PushNotificationInboxRepository(preferences: preferences);
       final opener = NotificationOpener(
         notifications: notifications,
         inbox: inbox,
@@ -261,6 +266,28 @@ void main() {
       });
     });
 
+    test('a banner whose item cannot be marked read is reported once and '
+        'still opens its screen', () async {
+      final (:opener, :plugin, :reporter, inbox: _) = await startOpener(
+        markReadFails: true,
+      );
+      final routes = <String>[];
+      await opener.start(routes.add);
+
+      plugin.tap(
+        const PushBannerPayload(
+          route: '/sermons/sermon-1',
+          kept: (accountKey: 'guest', itemId: 'banner-push'),
+        ).encode(),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(routes, ['/sermons/sermon-1']);
+      expect(reporter.recentReports.map((report) => report.context), [
+        'marking a tapped notification read',
+      ]);
+    });
+
     test(
       'a damaged banner payload opens nothing and is reported once',
       () async {
@@ -297,4 +324,14 @@ void main() {
       expect(routes, ['/life']);
     });
   });
+}
+
+/// Local storage that fails to write the read mark.
+class _MarkReadFailingInbox extends PushNotificationInboxRepository {
+  _MarkReadFailingInbox({required super.preferences});
+
+  @override
+  Future<void> markRead(String itemId, {required String accountKey}) async {
+    throw StateError('The device storage could not be written.');
+  }
 }
