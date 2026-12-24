@@ -69,7 +69,19 @@ R2 object key；开发和自动化测试可以使用本地 driver，但生产启
 
 ## Errors
 
-- `object_not_found`
+- `object_not_found`: 404 `not_found`, only when the object is not there: an
+  S3 `NoSuchKey`, `NotFound` or other HTTP 404 (not `NoSuchBucket`, a
+  configuration fault), or a local `ENOENT`. Features read it as their own
+  missing-media error (sermon audio: `media_missing`; media: a missing asset).
+- `object_read_failed`: 503 `external_dependency_failed` (retryable,
+  `nextAction: retry`) when the store cannot answer a read: a denied
+  credential (403), throttling, a provider 5xx, a network failure, an answer
+  without a body, or any local filesystem error other than `ENOENT`. It never
+  means the object is gone, so clients keep their cached copy and retry.
+  `evidence` carries `storageDriver` (`s3`, `local`) and `providerStatus`;
+  the provider's error text goes to the error log only (`details`), and the
+  storage path is never in the answer. Shared by the sermon audio and media
+  drivers (`backend/src/modules/media/object_storage_read_errors.ts`).
 - `object_upload_failed`: 503 `external_dependency_failed` (retryable) when the
   disk or object store fails to write an accepted file; 400 `validation_error`
   when the file itself is rejected (unsupported type, empty)

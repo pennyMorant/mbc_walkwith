@@ -346,6 +346,7 @@ statement_not_ready
 checkout_session_failed
 sermon_not_found
 media_missing
+object_read_failed
 notification_provider_unavailable
 internal_error
 ```

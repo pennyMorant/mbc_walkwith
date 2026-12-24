@@ -244,6 +244,10 @@ Sermon progress service 负责：
 底层 capability 错误必须在 feature 边界被解释：
 
 - object storage 的 `object_not_found` 对 App / Admin surface 表达为 `media_missing`。
+  只有对象确实不存在（S3 404、本地 `ENOENT`）才是 `object_not_found`；
+  存储读不出（凭据被拒、限流、provider 5xx、网络失败、其他磁盘错误）是
+  `object_read_failed`，音频接口原样返回 503 `external_dependency_failed`，
+  可重试，App 不能据此认定音频已删除。
 - object storage 的 `object_upload_failed` 对讲道上传链路表达为 `upload_failed`，
   并保留其状态：文件本身被拒（类型不支持、空文件）是 400 `validation_error`，
   不重试；磁盘或对象存储写入失败是 503 `external_dependency_failed`，可重试。

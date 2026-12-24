@@ -214,6 +214,7 @@ webhook_signature_invalid
 sermon_not_found
 media_missing
 object_upload_failed
+object_read_failed
 notification_provider_unavailable
 job_cancel_invalid_state
 internal_error
