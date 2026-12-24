@@ -1009,7 +1009,15 @@
       }
     }
   },
-  "newcomerRequestInvalidError": "有些资料无法提交，请检查后再试。",
+  "formRequestInvalidError": "有些资料无法提交，请检查后再试。",
+  "textTooLongError": "请把文字缩短到 {max} 个字符以内。表情符号和部分符号会占用不止一个字符。",
+  "@textTooLongError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "newcomerSubmittedMessage": "谢谢，我们已经收到你的资料。",
   "mineDiscipleshipTitle": "我的门徒成长路径",
   "mineDiscipleshipBody": "查看教会同工为你安排的下一步成长操练。",

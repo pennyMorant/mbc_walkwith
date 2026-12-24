@@ -6,6 +6,7 @@ import 'package:mbc_walkwith/core/identity/current_member.dart';
 import 'package:mbc_walkwith/features/life/presentation/event_check_in_error_message.dart';
 import 'package:mbc_walkwith/features/life/presentation/event_registration_error_message.dart';
 import 'package:mbc_walkwith/l10n/app_localizations_en.dart';
+import 'package:mbc_walkwith/shared/domain/request_text_limit.dart';
 import 'package:mbc_walkwith/shared/utils/ai_error_messages.dart';
 
 /// Event registration and check-in copy for the failures the backend and
@@ -55,10 +56,22 @@ void main() {
       }
     });
 
-    test('another backend failure shows the backend message', () {
+    test('a request the schema refused or a note too long to send has '
+        'screen copy, never developer text', () {
       expect(
         eventRegistrationErrorMessage(l10n, _requestInvalid),
-        'Request validation failed.',
+        l10n.formRequestInvalidError,
+      );
+      expect(
+        eventRegistrationErrorMessage(l10n, const RequestTextTooLong(500)),
+        l10n.textTooLongError(500),
+      );
+    });
+
+    test('another backend failure shows the backend message', () {
+      expect(
+        eventRegistrationErrorMessage(l10n, _codeExpired),
+        'Event check-in QR code has expired.',
       );
     });
 

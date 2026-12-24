@@ -1009,7 +1009,15 @@
       }
     }
   },
-  "newcomerRequestInvalidError": "Some details could not be accepted. Check the form and try again.",
+  "formRequestInvalidError": "Some details could not be accepted. Check the form and try again.",
+  "textTooLongError": "Please shorten this text to {max} characters or fewer. Emoji and some symbols count as more than one character.",
+  "@textTooLongError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "newcomerSubmittedMessage": "Thank you. We received your information.",
   "mineDiscipleshipTitle": "My discipleship journey",
   "mineDiscipleshipBody": "Follow the next steps assigned by the church team.",

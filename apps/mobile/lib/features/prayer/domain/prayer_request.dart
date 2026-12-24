@@ -1,3 +1,13 @@
+import '../../../shared/domain/request_text_limit.dart';
+
+export '../../../shared/domain/request_text_limit.dart';
+
+/// `title`, `body` and `submitterName` in `prayerRequestCreateRequestSchema`
+/// (`packages/api_contracts`).
+const prayerRequestTitleLimit = RequestTextLimit(200);
+const prayerRequestBodyLimit = RequestTextLimit(5000);
+const prayerSubmitterNameLimit = RequestTextLimit(120);
+
 /// `prayerVisibilitySchema` in `packages/api_contracts`.
 enum PrayerVisibility { private, public, group, members }
 

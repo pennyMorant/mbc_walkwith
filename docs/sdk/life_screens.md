@@ -49,8 +49,18 @@ show the outcome of actions. Repository, DTO and cache rules stay in the
   `evidence.reason`: `before_window` and `after_window` say check-in has not
   opened or has closed. No answer (`network_request_failed`), an answer
   without the backend's error body (`unexpected_response`) or a `retryable`
-  failure asks to try again; any other backend failure shows
-  `ApiError.userMessage`, and a failure in the App shows generic copy.
+  failure asks to try again; `validation_failed` shows the form's own copy
+  (`formRequestInvalidError`), never the backend's developer text; any other
+  backend failure shows `ApiError.userMessage`, and a failure in the App
+  shows generic copy.
+- Form text the request schema caps (`z.string().trim().max(n)`) is checked
+  before sending with `RequestTextLimit` (`lib/shared/domain/`), which counts
+  the trimmed text in UTF-16 code units as zod does. A text field's
+  `maxLength` counts characters, so emoji text can fit the field and still be
+  too long: the action throws `RequestTextTooLong` with nothing sent, and the
+  screen asks to shorten it (`textTooLongError`) without reporting it. This
+  covers the event registration note, the serving availability note, the
+  care title and body, and the prayer title, body and guest name.
 - Life actions (event registration and check-in, group applications, course
   enrollment, serving responses and availability, care, prayer and newcomer
   forms) keep their user-facing message for any failure and report unexpected

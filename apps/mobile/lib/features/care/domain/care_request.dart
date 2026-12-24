@@ -1,3 +1,12 @@
+import '../../../shared/domain/request_text_limit.dart';
+
+export '../../../shared/domain/request_text_limit.dart';
+
+/// `title` and `body` in `careRequestCreateRequestSchema`
+/// (`packages/api_contracts`).
+const careRequestTitleLimit = RequestTextLimit(180);
+const careRequestBodyLimit = RequestTextLimit(3000);
+
 /// `careRequestStatusSchema` in `packages/api_contracts`.
 enum CareRequestStatus { submitted, assigned, inProgress, resolved, archived }
 

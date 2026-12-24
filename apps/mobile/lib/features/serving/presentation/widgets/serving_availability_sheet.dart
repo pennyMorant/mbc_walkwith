@@ -117,7 +117,7 @@ class _ServingAvailabilitySheetState
             prefixIcon: const Icon(Icons.notes_outlined),
             maxLines: 3,
             minLines: 2,
-            maxLength: 500,
+            maxLength: ServingAvailabilityDraft.noteLimit.max,
             enabled: !_isSubmitting,
           ),
           if (_error != null) ...[
@@ -190,6 +190,13 @@ class _ServingAvailabilitySheetState
       if (mounted) {
         Navigator.of(context).pop(true);
       }
+    } on RequestTextTooLong catch (tooLong) {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+          _error = l10n.textTooLongError(tooLong.max);
+        });
+      }
     } catch (error, stack) {
       errorReporter.reportUnlessExpected(
         error,
@@ -204,6 +211,7 @@ class _ServingAvailabilitySheetState
             error,
             fallback: l10n.lifeActionError,
             signInRequired: l10n.servingSignInRequired,
+            requestInvalid: l10n.formRequestInvalidError,
           );
         });
       }

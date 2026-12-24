@@ -4,6 +4,7 @@ import '../../../core/api/api_error.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../data/life_repository.dart';
+import '../domain/event_registration_note.dart';
 import '../domain/life_post.dart';
 
 final lifePostActionsProvider = Provider<LifePostActions>(
@@ -22,7 +23,9 @@ final lifePostActionsProvider = Provider<LifePostActions>(
 /// the post's, which an admin may have lowered since the post loaded. So
 /// does a `retryable` failure (no answer, a gateway or server failure): the
 /// request may have taken effect, and the member sees whether it did before
-/// sending it again.
+/// sending it again. A note longer than the backend accepts
+/// ([eventRegistrationNoteLimit]) throws [RequestTextTooLong] and sends
+/// nothing.
 class LifePostActions {
   const LifePostActions(this._ref);
 
@@ -40,7 +43,8 @@ class LifePostActions {
     String postId, {
     required int partySize,
     String? note,
-  }) {
+  }) async {
+    eventRegistrationNoteLimit.check(note);
     return _changeRegistration(
       postId,
       (session) => _repository.registerForEvent(
@@ -56,7 +60,8 @@ class LifePostActions {
     String postId, {
     required int partySize,
     String? note,
-  }) {
+  }) async {
+    eventRegistrationNoteLimit.check(note);
     return _changeRegistration(
       postId,
       (session) => _repository.updateEventRegistration(

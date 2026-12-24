@@ -11,7 +11,9 @@ final servingActionsProvider = Provider<ServingActions>(
 /// Member responses to serving assignments and availability.
 ///
 /// Each action resolves the signed-in member when it runs (after session
-/// restore; [MemberSignInRequired] for a guest, with nothing sent).
+/// restore; [MemberSignInRequired] for a guest, with nothing sent). An
+/// availability note longer than the backend accepts throws
+/// [RequestTextTooLong] and sends nothing.
 class ServingActions {
   const ServingActions(this._ref);
 
@@ -38,6 +40,7 @@ class ServingActions {
   }
 
   Future<void> addAvailability(ServingAvailabilityDraft draft) async {
+    ServingAvailabilityDraft.noteLimit.check(draft.note);
     final session = await requireCurrentMember(_ref);
     await _repository.createAvailability(draft, session);
     _ref.invalidate(servingAvailabilityProvider);

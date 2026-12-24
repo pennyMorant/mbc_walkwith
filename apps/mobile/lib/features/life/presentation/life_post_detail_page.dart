@@ -15,6 +15,7 @@ import '../../../shared/widgets/life_error_view.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/life_post_actions.dart';
 import '../data/life_repository.dart';
+import '../domain/event_registration_note.dart';
 import '../domain/life_post.dart';
 import 'event_registration_error_message.dart';
 import 'life_post_action.dart';
@@ -305,7 +306,14 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(successMessage)));
     } catch (error, stack) {
-      errorReporter.reportUnlessExpected(error, stack, context: reportContext);
+      // A note too long to send is the member's to shorten, not a failure.
+      if (error is! RequestTextTooLong) {
+        errorReporter.reportUnlessExpected(
+          error,
+          stack,
+          context: reportContext,
+        );
+      }
       if (!mounted) {
         return;
       }

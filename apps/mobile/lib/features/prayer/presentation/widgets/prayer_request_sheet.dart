@@ -80,6 +80,7 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
           AppFilledTextField(
             controller: _titleController,
             enabled: !_isSubmitting,
+            maxLength: prayerRequestTitleLimit.max,
             textInputAction: TextInputAction.next,
             hintText: l10n.prayerTitleLabel,
           ),
@@ -87,6 +88,7 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
           AppFilledTextField(
             controller: _bodyController,
             enabled: !_isSubmitting,
+            maxLength: prayerRequestBodyLimit.max,
             minLines: 4,
             maxLines: 7,
             textInputAction: TextInputAction.newline,
@@ -97,6 +99,7 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
             AppFilledTextField(
               controller: _nameController,
               enabled: !_isSubmitting,
+              maxLength: prayerSubmitterNameLimit.max,
               textInputAction: TextInputAction.done,
               hintText: l10n.prayerNameLabel,
             ),
@@ -185,6 +188,10 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
           SnackBar(content: Text(l10n.prayerSubmittedMessage)),
         );
       }
+    } on RequestTextTooLong catch (tooLong) {
+      if (mounted) {
+        setState(() => _error = l10n.textTooLongError(tooLong.max));
+      }
     } catch (error, stack) {
       errorReporter.reportUnlessExpected(
         error,
@@ -196,6 +203,7 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
           _error = lifeActionErrorMessage(
             error,
             fallback: l10n.lifeActionError,
+            requestInvalid: l10n.formRequestInvalidError,
           );
         });
       }

@@ -2244,8 +2244,13 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get newcomerRequestInvalidError =>
+  String get formRequestInvalidError =>
       'No pudimos aceptar algunos datos. Revisa el formulario e inténtalo de nuevo.';
+
+  @override
+  String textTooLongError(int max) {
+    return 'Acorta el texto a $max caracteres como máximo. Los emojis y algunos símbolos cuentan como más de un carácter.';
+  }
 
   @override
   String get newcomerSubmittedMessage => 'Gracias. Recibimos tu información.';

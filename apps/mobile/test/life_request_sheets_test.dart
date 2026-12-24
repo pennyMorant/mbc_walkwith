@@ -16,6 +16,7 @@ import 'package:mbc_walkwith/features/serving/data/serving_repository.dart';
 import 'package:mbc_walkwith/features/serving/domain/serving_availability.dart';
 import 'package:mbc_walkwith/features/serving/presentation/widgets/serving_availability_sheet.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
+import 'package:mbc_walkwith/l10n/app_localizations_en.dart';
 import 'package:mbc_walkwith/shared/widgets/app_button.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
@@ -231,6 +232,82 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // zod counts UTF-16 code units: each 🙏 is two, so these texts fit the
+  // fields' character counters and the backend would still refuse them.
+  testWidgets('a prayer title too long to send sends nothing and says so', (
+    tester,
+  ) async {
+    final repository = _PendingPrayerRepository();
+    await tester.pumpWidget(
+      _testApp(
+        overrides: [
+          prayerRepositoryProvider.overrideWithValue(repository),
+          memberSessionOverride(null),
+        ],
+        child: const PrayerRequestSheet(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), '🙏' * 101);
+    await tester.enterText(fields.at(1), 'Please pray for this request.');
+    await tester.tap(find.text('Submit'));
+    await tester.pumpAndSettle();
+
+    expect(repository.submitCount, 0);
+    expect(find.text(_l10n.textTooLongError(200)), findsOneWidget);
+  });
+
+  testWidgets('a care request too long to send sends nothing and says so', (
+    tester,
+  ) async {
+    final repository = _PendingCareRepository();
+    await tester.pumpWidget(
+      _testApp(
+        overrides: [
+          careRepositoryProvider.overrideWithValue(repository),
+          memberSessionOverride(_memberSession),
+        ],
+        child: const CareRequestSheet(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'Care title');
+    await tester.enterText(fields.at(1), '🙏' * 1501);
+    await tester.tap(find.text('Request care'));
+    await tester.pumpAndSettle();
+
+    expect(repository.submitCount, 0);
+    expect(find.text(_l10n.textTooLongError(3000)), findsOneWidget);
+  });
+
+  testWidgets('an availability note too long to send sends nothing and says '
+      'so', (tester) async {
+    final repository = _PendingServingRepository();
+    await tester.pumpWidget(
+      _testApp(
+        overrides: [
+          servingRepositoryProvider.overrideWithValue(repository),
+          memberSessionOverride(_memberSession),
+        ],
+        child: const ServingAvailabilitySheet(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), '🙏' * 251);
+    final save = find.text('Save availability');
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    expect(repository.createCount, 0);
+    expect(find.text(_l10n.textTooLongError(500)), findsOneWidget);
+  });
+
   testWidgets('care form fits Spanish large text with the keyboard open', (
     tester,
   ) async {
@@ -279,6 +356,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 }
+
+final _l10n = AppLocalizationsEn();
 
 Widget _testApp({
   required Widget child,

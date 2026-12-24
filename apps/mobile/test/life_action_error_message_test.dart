@@ -24,6 +24,32 @@ void main() {
     );
   });
 
+  test('a request the schema refused shows the form\'s copy when it has '
+      'one', () {
+    const requestInvalid = ApiError(
+      message: 'Request validation failed.',
+      statusCode: 400,
+      code: 'validation_failed',
+      category: 'validation_error',
+    );
+    expect(
+      lifeActionErrorMessage(
+        requestInvalid,
+        fallback: 'Try again.',
+        requestInvalid: 'Check the form.',
+      ),
+      'Check the form.',
+    );
+    expect(
+      lifeActionErrorMessage(
+        const ApiError(message: 'The group is full.', code: 'group_full'),
+        fallback: 'Try again.',
+        requestInvalid: 'Check the form.',
+      ),
+      'The group is full.',
+    );
+  });
+
   test('asks a signed-out person to sign in when the action says so', () {
     expect(
       lifeActionErrorMessage(

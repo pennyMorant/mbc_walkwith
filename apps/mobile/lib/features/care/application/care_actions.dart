@@ -13,12 +13,16 @@ class CareActions {
   final Ref _ref;
 
   /// Sends the request as the member signed in when it is submitted, after
-  /// session restore. Throws [MemberSignInRequired] for a guest.
+  /// session restore. Throws [MemberSignInRequired] for a guest and
+  /// [RequestTextTooLong] for a title or body longer than the backend
+  /// accepts, sending nothing.
   Future<void> submit({
     required String title,
     required String body,
     required CarePrivacyLevel privacyLevel,
   }) async {
+    careRequestTitleLimit.check(title);
+    careRequestBodyLimit.check(body);
     final session = await requireCurrentMember(_ref);
     await _ref
         .read(careRepositoryProvider)

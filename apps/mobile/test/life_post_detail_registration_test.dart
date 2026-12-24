@@ -9,6 +9,7 @@ import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_post_detail_page.dart';
+import 'package:mbc_walkwith/l10n/app_localizations_en.dart';
 
 import 'life_test_fakes.dart';
 import 'member_session_test_support.dart';
@@ -195,6 +196,25 @@ void main() {
     await tapAction(tester, 'Register');
 
     expect(repository.sent, [(partySize: 1, note: '')]);
+    expect(reporter.recentReports, isEmpty);
+  });
+
+  testWidgets('a note too long for the backend sends nothing and says so', (
+    tester,
+  ) async {
+    final repository = _RegistrationRepository(_event());
+    await pumpDetail(tester, repository);
+
+    // 260 characters fit the field's counter, but zod counts each 🙏 as two
+    // UTF-16 code units: 520, more than the 500 the backend accepts.
+    await tester.enterText(find.byType(TextField), '🙏' * 260);
+    await tapAction(tester, 'Register');
+
+    expect(repository.sent, isEmpty);
+    expect(
+      find.text(AppLocalizationsEn().textTooLongError(500)),
+      findsOneWidget,
+    );
     expect(reporter.recentReports, isEmpty);
   });
 

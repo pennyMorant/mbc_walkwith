@@ -3946,11 +3946,17 @@ abstract class AppLocalizations {
   /// **'内容请不超过 {max} 个字符。'**
   String newcomerInterestTooLongError(int max);
 
-  /// No description provided for @newcomerRequestInvalidError.
+  /// No description provided for @formRequestInvalidError.
   ///
   /// In zh, this message translates to:
   /// **'有些资料无法提交，请检查后再试。'**
-  String get newcomerRequestInvalidError;
+  String get formRequestInvalidError;
+
+  /// No description provided for @textTooLongError.
+  ///
+  /// In zh, this message translates to:
+  /// **'请把文字缩短到 {max} 个字符以内。表情符号和部分符号会占用不止一个字符。'**
+  String textTooLongError(int max);
 
   /// No description provided for @newcomerSubmittedMessage.
   ///

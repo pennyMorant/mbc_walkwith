@@ -17,14 +17,20 @@ class PrayerActions {
 
   /// Sends the request as whoever uses the App when it is submitted. It
   /// waits for session restore, so a member is never sent as a guest;
-  /// [submitterName] is used only for a guest.
+  /// [submitterName] is used only for a guest. Text longer than the backend
+  /// accepts throws [RequestTextTooLong] and sends nothing.
   Future<void> submit({
     required String title,
     required String body,
     required PrayerVisibility visibility,
     String? submitterName,
   }) async {
+    prayerRequestTitleLimit.check(title);
+    prayerRequestBodyLimit.check(body);
     final session = await _ref.read(currentMemberProvider.future);
+    if (session == null) {
+      prayerSubmitterNameLimit.check(submitterName);
+    }
     await _ref
         .read(prayerRepositoryProvider)
         .submitRequest(

@@ -4,6 +4,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/app_formatters.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
 import '../../../../shared/widgets/app_chip.dart';
+import '../../domain/event_registration_note.dart';
 import '../../domain/life_post.dart';
 import 'event_registration_action_buttons.dart';
 import 'event_registration_pending_action.dart';
@@ -206,7 +207,7 @@ class EventRegistrationCard extends StatelessWidget {
                 AppFilledTextField(
                   controller: noteController,
                   maxLines: 2,
-                  maxLength: 500,
+                  maxLength: eventRegistrationNoteLimit.max,
                   enabled: !isSubmitting,
                   hintText: l10n.eventRegistrationNoteHint,
                   prefixIcon: const Icon(Icons.notes_outlined),

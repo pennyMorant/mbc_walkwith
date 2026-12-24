@@ -1,3 +1,7 @@
+import '../../../shared/domain/request_text_limit.dart';
+
+export '../../../shared/domain/request_text_limit.dart';
+
 /// `servingAvailabilityStatusSchema` in `packages/api_contracts`.
 enum ServingAvailabilityStatus { available, unavailable, preferred }
 
@@ -24,6 +28,10 @@ class ServingAvailabilityDraft {
     required this.status,
     this.note = '',
   });
+
+  /// `note` in `servingAvailabilityUpsertRequestSchema`
+  /// (`packages/api_contracts`).
+  static const noteLimit = RequestTextLimit(500);
 
   final DateTime startsAt;
   final DateTime endsAt;

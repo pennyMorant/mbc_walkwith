@@ -30,7 +30,12 @@ This document covers prayer request submission and prayer request feeds.
 - Member shared group feeds use the backend member profile group. The mobile App
   must not decide or expand group visibility by passing `groupId`.
 - UI should not expose private or unapproved requests unless backend returned them for that member.
-- Submission errors should be shown clearly.
+- Submission errors should be shown clearly. The prayer and care actions
+  check the title, body and a guest's name against the contract maxima
+  (prayer 200, 5000 and 120; care 180 and 3000) with `RequestTextLimit`
+  before sending, counting as zod does (`life_screens.md`); text too long
+  sends nothing and the sheet asks to shorten it. A `validation_failed`
+  answer shows the sheet's own copy, not the backend's developer text.
 - Prayer response envelopes and DTOs are strict. Missing identifiers, unknown
   status/visibility, invalid timestamps, or inconsistent group scope must fail
   visibly; the repository must not turn malformed sensitive data into an empty

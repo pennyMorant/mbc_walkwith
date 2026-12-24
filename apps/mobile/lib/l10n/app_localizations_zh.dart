@@ -2042,7 +2042,12 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get newcomerRequestInvalidError => '有些资料无法提交，请检查后再试。';
+  String get formRequestInvalidError => '有些资料无法提交，请检查后再试。';
+
+  @override
+  String textTooLongError(int max) {
+    return '请把文字缩短到 $max 个字符以内。表情符号和部分符号会占用不止一个字符。';
+  }
 
   @override
   String get newcomerSubmittedMessage => '谢谢，我们已经收到你的资料。';
@@ -4277,7 +4282,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get newcomerRequestInvalidError => '有些资料无法提交，请检查后再试。';
+  String get formRequestInvalidError => '有些资料无法提交，请检查后再试。';
+
+  @override
+  String textTooLongError(int max) {
+    return '请把文字缩短到 $max 个字符以内。表情符号和部分符号会占用不止一个字符。';
+  }
 
   @override
   String get newcomerSubmittedMessage => '谢谢，我们已经收到你的资料。';
@@ -6512,7 +6522,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get newcomerRequestInvalidError => '有些資料無法提交，請檢查後再試。';
+  String get formRequestInvalidError => '有些資料無法提交，請檢查後再試。';
+
+  @override
+  String textTooLongError(int max) {
+    return '請把文字縮短到 $max 個字元以內。表情符號和部分符號會佔用不止一個字元。';
+  }
 
   @override
   String get newcomerSubmittedMessage => '謝謝，我們已經收到你的資料。';

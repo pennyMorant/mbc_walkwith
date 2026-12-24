@@ -179,7 +179,11 @@ This document covers event attendance, group ministry, course learning, and serv
 - Assignment and availability conflict responses are canonical backend errors;
   clients surface the error and refresh instead of reproducing overlap rules.
 - Availability mutation timestamps are serialized as UTC ISO values; check-in
-  mutation sends only `checked_in` and a trimmed optional note.
+  mutation sends only `checked_in` and a trimmed optional note. The
+  availability note is checked against the contract's 500 before sending
+  (`ServingAvailabilityDraft.noteLimit`, counting as zod does, see
+  `life_screens.md`); a longer one sends nothing and the sheet asks to
+  shorten it, and a `validation_failed` answer shows the sheet's own copy.
 - App display converts canonical UTC timestamps to the device timezone. The
   availability editor uses local system date/time pickers and the repository
   performs the UTC serialization at the transport boundary.

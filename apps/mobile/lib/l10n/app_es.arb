@@ -1009,7 +1009,15 @@
       }
     }
   },
-  "newcomerRequestInvalidError": "No pudimos aceptar algunos datos. Revisa el formulario e inténtalo de nuevo.",
+  "formRequestInvalidError": "No pudimos aceptar algunos datos. Revisa el formulario e inténtalo de nuevo.",
+  "textTooLongError": "Acorta el texto a {max} caracteres como máximo. Los emojis y algunos símbolos cuentan como más de un carácter.",
+  "@textTooLongError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "newcomerSubmittedMessage": "Gracias. Recibimos tu información.",
   "mineDiscipleshipTitle": "Mi camino de discipulado",
   "mineDiscipleshipBody": "Sigue los próximos pasos asignados por el equipo de la iglesia.",

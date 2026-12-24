@@ -1009,7 +1009,15 @@
       }
     }
   },
-  "newcomerRequestInvalidError": "有些資料無法提交，請檢查後再試。",
+  "formRequestInvalidError": "有些資料無法提交，請檢查後再試。",
+  "textTooLongError": "請把文字縮短到 {max} 個字元以內。表情符號和部分符號會佔用不止一個字元。",
+  "@textTooLongError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "newcomerSubmittedMessage": "謝謝，我們已經收到你的資料。",
   "mineDiscipleshipTitle": "我的門徒成長路徑",
   "mineDiscipleshipBody": "查看教會同工為你安排的下一步成長操練。",

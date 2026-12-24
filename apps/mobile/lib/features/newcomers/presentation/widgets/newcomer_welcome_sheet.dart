@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/api/api_error.dart';
 import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../core/identity/current_member.dart';
@@ -206,12 +205,10 @@ String _formProblemMessage(
   NewcomerFormProblem.contactMissing => l10n.newcomerContactValidationError,
 };
 
-/// The backend's `validation_failed` is the request schema refusing a form
-/// the App's check let through; its message is developer text, so the
-/// member sees the sheet's own copy.
 String _submitErrorMessage(AppLocalizations l10n, Object error) {
-  if (error is ApiError && error.code == 'validation_failed') {
-    return l10n.newcomerRequestInvalidError;
-  }
-  return lifeActionErrorMessage(error, fallback: l10n.lifeActionError);
+  return lifeActionErrorMessage(
+    error,
+    fallback: l10n.lifeActionError,
+    requestInvalid: l10n.formRequestInvalidError,
+  );
 }

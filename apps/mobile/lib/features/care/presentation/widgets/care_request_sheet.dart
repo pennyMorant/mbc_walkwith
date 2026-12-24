@@ -74,6 +74,7 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
           AppFilledTextField(
             controller: _titleController,
             enabled: isMember && !_isSubmitting,
+            maxLength: careRequestTitleLimit.max,
             textInputAction: TextInputAction.next,
             hintText: l10n.careTitleLabel,
           ),
@@ -81,6 +82,7 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
           AppFilledTextField(
             controller: _bodyController,
             enabled: isMember && !_isSubmitting,
+            maxLength: careRequestBodyLimit.max,
             minLines: 4,
             maxLines: 7,
             textInputAction: TextInputAction.newline,
@@ -169,6 +171,10 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
           SnackBar(content: Text(l10n.careSubmittedMessage)),
         );
       }
+    } on RequestTextTooLong catch (tooLong) {
+      if (mounted) {
+        setState(() => _error = l10n.textTooLongError(tooLong.max));
+      }
     } catch (error, stack) {
       errorReporter.reportUnlessExpected(
         error,
@@ -177,9 +183,12 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
       );
       if (mounted) {
         setState(
-          () => _error = error is MemberSignInRequired
-              ? l10n.careSignInRequired
-              : lifeActionErrorMessage(error, fallback: l10n.lifeActionError),
+          () => _error = lifeActionErrorMessage(
+            error,
+            fallback: l10n.lifeActionError,
+            signInRequired: l10n.careSignInRequired,
+            requestInvalid: l10n.formRequestInvalidError,
+          ),
         );
       }
     } finally {
