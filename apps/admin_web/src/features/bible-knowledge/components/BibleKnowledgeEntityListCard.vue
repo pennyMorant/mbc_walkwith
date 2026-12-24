@@ -4,15 +4,19 @@ import type { BibleKnowledgeEntity } from "@mbc/api-contracts";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import AdminShownCount from "@/core/ui/AdminShownCount.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 import {
   bibleKnowledgeLabel,
-  bibleKnowledgeLabelItems
+  bibleKnowledgeLabelItems,
+  bibleKnowledgeStatusTone
 } from "../bible_knowledge_presenters";
 import type { BibleKnowledgeFilterForm } from "../bible_knowledge_workspace_models";
 
@@ -35,53 +39,44 @@ const { localeOptions, t } = useI18n();
 
 <template>
   <v-card class="mt-6">
-    <AdminFilterBar class="pa-5" :state="filterState">
+    <AdminFilterBar class="pa-4" :state="filterState">
       <template #search>
         <v-text-field
           v-model="filters.query"
-          :label="t('Search')"
+          :placeholder="t('Search')"
+          :aria-label="t('Search')"
           prepend-inner-icon="mdi-magnify"
           density="compact"
           variant="outlined"
           hide-details
         />
       </template>
-      <v-select
+      <AdminFilterSelect
         v-model="filters.type"
-        class="admin-filter-control"
         :label="t('Type')"
         :items="bibleKnowledgeLabelItems(t, 'type', ['', 'person', 'place'])"
-        density="compact"
-        variant="outlined"
-        hide-details
       />
-      <v-select
+      <AdminFilterSelect
         v-model="filters.status"
-        class="admin-filter-control"
         :label="t('Status')"
         :items="bibleKnowledgeLabelItems(t, 'status', ['', 'draft', 'processing', 'needs_review', 'published', 'archived', 'failed'])"
-        density="compact"
-        variant="outlined"
-        hide-details
       />
-      <v-select
+      <!-- Translation and locale scope the list; only a change from the default reads as set. -->
+      <AdminFilterSelect
         v-model="filters.translationId"
-        class="admin-filter-control"
         :label="t('Translation')"
         :items="bibleKnowledgeLabelItems(t, 'translation', ['web', 'cuvs', 'cuvt'])"
-        density="compact"
-        variant="outlined"
-        hide-details
+        :set="filters.translationId !== 'web'"
       />
-      <v-select
+      <AdminFilterSelect
         v-model="filters.locale"
-        class="admin-filter-control"
         :label="t('Locale')"
         :items="localeOptions"
-        density="compact"
-        variant="outlined"
-        hide-details
+        :set="filters.locale !== 'en'"
       />
+      <template #meta>
+        <AdminShownCount :count="entities.length" />
+      </template>
     </AdminFilterBar>
     <v-divider />
 
@@ -107,50 +102,67 @@ const { localeOptions, t } = useI18n();
       />
       <AdminResponsiveTable>
         <template #desktop>
-      <v-table hover>
-        <thead>
-          <tr>
-            <th>{{ t("Name") }}</th>
-            <th>{{ t("Type") }}</th>
-            <th>{{ t("Category") }}</th>
-            <th>{{ t("Status") }}</th>
-            <th>{{ t("Aliases") }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <AdminTableActionRow
-            v-for="entity in entities"
-            :key="`${entity.translationId}:${entity.locale}:${entity.id}`"
-            @activate="$emit('openEntity', entity)"
-          >
-            <td class="font-weight-bold">{{ entity.name }}</td>
-            <td>{{ bibleKnowledgeLabel(t, "type", entity.type) }}</td>
-            <td>{{ entity.category }}</td>
-            <td>
-              <v-chip size="small">{{ bibleKnowledgeLabel(t, "status", entity.status) }}</v-chip>
-            </td>
-            <td>{{ entity.aliases.length }}</td>
-          </AdminTableActionRow>
-        </tbody>
-      </v-table>
+          <v-table hover>
+            <thead>
+              <tr>
+                <th>{{ t("Name") }}</th>
+                <th>{{ t("Type") }}</th>
+                <th>{{ t("Category") }}</th>
+                <th>{{ t("Status") }}</th>
+                <th class="text-end">{{ t("Aliases") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <AdminTableActionRow
+                v-for="entity in entities"
+                :key="`${entity.translationId}:${entity.locale}:${entity.id}`"
+                @activate="$emit('openEntity', entity)"
+              >
+                <td class="font-weight-medium">{{ entity.name }}</td>
+                <td class="text-no-wrap">{{ bibleKnowledgeLabel(t, "type", entity.type) }}</td>
+                <td>
+                  <span v-if="entity.category">{{ entity.category }}</span>
+                  <span v-else class="knowledge-list__empty">—</span>
+                </td>
+                <td>
+                  <AdminStatusBadge
+                    :label="bibleKnowledgeLabel(t, 'status', entity.status)"
+                    :tone="bibleKnowledgeStatusTone(entity.status)"
+                  />
+                </td>
+                <td class="admin-num">{{ entity.aliases.length }}</td>
+              </AdminTableActionRow>
+            </tbody>
+          </v-table>
         </template>
         <template #mobile>
-      <div>
-        <AdminMobileRecord
-          v-for="entity in entities"
-          :key="`${entity.translationId}:${entity.locale}:${entity.id}`"
-          @activate="$emit('openEntity', entity)"
-        >
-          <strong>{{ entity.name }}</strong>
-          <span>{{ bibleKnowledgeLabel(t, "type", entity.type) }} · {{ entity.category }}</span>
-          <span>{{ t("Aliases") }}: {{ entity.aliases.length }}</span>
-          <template #trailing>
-            <v-chip size="small">{{ bibleKnowledgeLabel(t, "status", entity.status) }}</v-chip>
-          </template>
-        </AdminMobileRecord>
-      </div>
+          <div>
+            <AdminMobileRecord
+              v-for="entity in entities"
+              :key="`${entity.translationId}:${entity.locale}:${entity.id}`"
+              @activate="$emit('openEntity', entity)"
+            >
+              <strong>{{ entity.name }}</strong>
+              <span>{{ bibleKnowledgeLabel(t, "type", entity.type) }} · {{ entity.category }}</span>
+              <span>{{ t("Aliases") }}: {{ entity.aliases.length }}</span>
+              <template #trailing>
+                <div>
+                  <AdminStatusBadge
+                    :label="bibleKnowledgeLabel(t, 'status', entity.status)"
+                    :tone="bibleKnowledgeStatusTone(entity.status)"
+                  />
+                </div>
+              </template>
+            </AdminMobileRecord>
+          </div>
         </template>
       </AdminResponsiveTable>
     </AdminDataState>
   </v-card>
 </template>
+
+<style scoped>
+.knowledge-list__empty {
+  color: var(--mbc-text-3);
+}
+</style>

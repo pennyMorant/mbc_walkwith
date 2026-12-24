@@ -67,7 +67,7 @@ const {
     />
 
     <AdminResponsiveDrawer v-model="drawer" :desktop-width="560">
-      <div class="pa-5">
+      <div class="pa-5 pb-0">
         <AdminDrawerHeader
           :title="selectedEntity ? selectedEntity.name : t('New entity')"
           :close-label="t('common.close')"

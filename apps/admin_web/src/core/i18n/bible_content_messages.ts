@@ -9,6 +9,8 @@ import type { AppLocale } from "./i18n";
 export const bibleContentMessages: Record<AppLocale, Record<string, string>> = {
   en: {
     "bibleKnowledgeLabel.type.person": "Person",
+    "bibleKnowledgePage.group.details": "Details",
+    "bibleKnowledgePage.group.matching": "Names and verse links",
     "bibleKnowledgeLabel.type.place": "Place",
     "bibleKnowledgeLabel.status.draft": "Draft",
     "bibleKnowledgeLabel.status.processing": "Processing",
@@ -31,6 +33,8 @@ export const bibleContentMessages: Record<AppLocale, Record<string, string>> = {
   },
   es: {
     "bibleKnowledgeLabel.type.person": "Persona",
+    "bibleKnowledgePage.group.details": "Detalles",
+    "bibleKnowledgePage.group.matching": "Nombres y vínculos a versículos",
     "bibleKnowledgeLabel.type.place": "Lugar",
     "bibleKnowledgeLabel.status.draft": "Borrador",
     "bibleKnowledgeLabel.status.processing": "En proceso",
@@ -53,6 +57,8 @@ export const bibleContentMessages: Record<AppLocale, Record<string, string>> = {
   },
   "zh-Hans": {
     "bibleKnowledgeLabel.type.person": "人物",
+    "bibleKnowledgePage.group.details": "基本信息",
+    "bibleKnowledgePage.group.matching": "别名与经文关联",
     "bibleKnowledgeLabel.type.place": "地点",
     "bibleKnowledgeLabel.status.draft": "草稿",
     "bibleKnowledgeLabel.status.processing": "处理中",
@@ -75,6 +81,8 @@ export const bibleContentMessages: Record<AppLocale, Record<string, string>> = {
   },
   "zh-Hant": {
     "bibleKnowledgeLabel.type.person": "人物",
+    "bibleKnowledgePage.group.details": "基本資訊",
+    "bibleKnowledgePage.group.matching": "別名與經文關聯",
     "bibleKnowledgeLabel.type.place": "地點",
     "bibleKnowledgeLabel.status.draft": "草稿",
     "bibleKnowledgeLabel.status.processing": "處理中",

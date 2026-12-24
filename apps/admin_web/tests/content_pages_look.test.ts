@@ -25,7 +25,8 @@ describe("content pages look", () => {
       "life-posts/components/LifePostDetailsFields.vue",
       "life-posts/components/LifeEventRegistrationSettings.vue",
       "life-posts/components/LifePostPublishChecklist.vue",
-      "life-posts/components/LifePostNotificationPanel.vue"
+      "life-posts/components/LifePostNotificationPanel.vue",
+      "bible-knowledge/components/BibleKnowledgeEntityEditor.vue"
     ]) {
       const source = await read(path);
       expect({ path, section: source.includes("<AdminSection") }).toEqual({
@@ -54,7 +55,11 @@ describe("content pages look", () => {
       ["life-posts/components/LifePostLibraryCard.vue", "lifePostStatusTone("],
       ["life-posts/components/LifePostPreviewCard.vue", "lifePostStatusTone("],
       ["life-posts/components/LifePostPublishChecklist.vue", "lifePostReadinessTone("],
-      ["life-posts/components/LifeEventRegistrationList.vue", "eventRegistrationStatusTone("]
+      ["life-posts/components/LifeEventRegistrationList.vue", "eventRegistrationStatusTone("],
+      [
+        "bible-knowledge/components/BibleKnowledgeEntityListCard.vue",
+        "bibleKnowledgeStatusTone("
+      ]
     ] as const) {
       const source = await read(path);
       expect({ path, badge: source.includes(badgeImport) }).toEqual({ path, badge: true });
@@ -86,6 +91,13 @@ describe("content pages look", () => {
     const lifeFilters = await read("life-posts/components/LifePostLibraryFilters.vue");
     expect(lifeFilters.match(/<AdminFilterSelect/g)?.length).toBe(2);
     expect(lifeFilters).toContain(':placeholder="t(\'Search\')"');
+
+    const knowledge = await read("bible-knowledge/components/BibleKnowledgeEntityListCard.vue");
+    expect(knowledge.match(/<AdminFilterSelect/g)?.length).toBe(4);
+    expect(knowledge).not.toContain("<v-select");
+    // Translation and locale always hold a value; only a change reads as set.
+    expect(knowledge).toContain(`:set="filters.translationId !== 'web'"`);
+    expect(knowledge).toContain(`:set="filters.locale !== 'en'"`);
   });
 
   test("the guide list is one card: its filter bar, a hairline, then the rows", async () => {

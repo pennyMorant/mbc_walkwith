@@ -2,6 +2,7 @@
 import type { BibleKnowledgeEntity } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import AdminSection from "@/core/ui/AdminSection.vue";
 
 import { bibleKnowledgeLabelItems } from "../bible_knowledge_presenters";
 import type { BibleKnowledgeEditorForm } from "../bible_knowledge_workspace_models";
@@ -27,36 +28,38 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <v-form class="mt-5" @submit.prevent="$emit('save')">
-    <v-text-field v-model="form.id" :label="t('ID')" density="comfortable" variant="outlined" :readonly="!!selectedEntity" />
-    <v-row dense>
-      <v-col cols="12" md="6">
-        <v-select v-model="form.type" :label="t('Type')" :items="bibleKnowledgeLabelItems(t, 'type', ['person', 'place'])" density="comfortable" variant="outlined" />
-      </v-col>
-      <v-col cols="12" md="6">
-        <v-select v-model="form.status" :label="t('Status')" :items="bibleKnowledgeLabelItems(t, 'status', ['draft', 'processing', 'needs_review', 'published', 'archived', 'failed'])" density="comfortable" variant="outlined" />
-      </v-col>
-    </v-row>
-    <v-text-field v-model="form.name" :label="t('Name')" density="comfortable" variant="outlined" />
-    <v-text-field v-model="form.category" :label="t('Category')" density="comfortable" variant="outlined" />
-    <v-textarea v-model="form.summary" :label="t('Summary')" rows="3" density="comfortable" variant="outlined" />
-    <v-textarea v-model="form.description" :label="t('Description')" rows="5" density="comfortable" variant="outlined" />
+  <v-form class="knowledge-editor mt-5" @submit.prevent="$emit('save')">
+    <AdminSection :level="3" :title="t('bibleKnowledgePage.group.details')">
+      <v-text-field v-model="form.id" :label="t('ID')" density="comfortable" variant="outlined" :readonly="!!selectedEntity" />
+      <v-row dense>
+        <v-col cols="12" md="6">
+          <v-select v-model="form.type" :label="t('Type')" :items="bibleKnowledgeLabelItems(t, 'type', ['person', 'place'])" density="comfortable" variant="outlined" />
+        </v-col>
+        <v-col cols="12" md="6">
+          <v-select v-model="form.status" :label="t('Status')" :items="bibleKnowledgeLabelItems(t, 'status', ['draft', 'processing', 'needs_review', 'published', 'archived', 'failed'])" density="comfortable" variant="outlined" />
+        </v-col>
+        <v-col cols="12" md="6">
+          <v-text-field v-model="form.name" :label="t('Name')" density="comfortable" variant="outlined" />
+        </v-col>
+        <v-col cols="12" md="6">
+          <v-text-field v-model="form.category" :label="t('Category')" density="comfortable" variant="outlined" />
+        </v-col>
+      </v-row>
+      <v-textarea v-model="form.summary" :label="t('Summary')" rows="3" density="comfortable" variant="outlined" />
+      <v-textarea v-model="form.description" :label="t('Description')" rows="5" density="comfortable" variant="outlined" />
+    </AdminSection>
 
-    <div class="d-flex align-center justify-space-between mb-3">
-      <div>
-        <div class="text-subtitle-2 font-weight-bold">{{ t("Sections") }}</div>
-        <div class="text-caption text-medium-emphasis">{{ t("bible.sectionsSubtitle") }}</div>
-      </div>
-      <v-btn size="small" variant="tonal" color="primary" @click="$emit('addSection')">{{ t("Add") }}</v-btn>
-    </div>
-    <v-card v-for="(section, index) in form.sections" :key="index" class="mb-3" variant="outlined">
-      <div class="pa-4">
+    <AdminSection :level="3" :title="t('Sections')" :description="t('bible.sectionsSubtitle')">
+      <template #actions>
+        <v-btn size="small" variant="outlined" prepend-icon="mdi-plus" @click="$emit('addSection')">{{ t("Add") }}</v-btn>
+      </template>
+      <div v-for="(section, index) in form.sections" :key="index" class="knowledge-editor__section">
         <div class="d-flex justify-space-between align-center mb-3">
-          <div class="text-body-2 font-weight-bold">{{ t("Section") }} {{ index + 1 }}</div>
+          <div class="knowledge-editor__section-title">{{ t("Section") }} {{ index + 1 }}</div>
           <div class="d-flex ga-1">
-            <v-btn icon="mdi-arrow-up" size="x-small" variant="text" :disabled="index === 0" :aria-label="t('Move section up')" @click="$emit('moveSection', index, -1)" />
-            <v-btn icon="mdi-arrow-down" size="x-small" variant="text" :disabled="index === form.sections.length - 1" :aria-label="t('Move section down')" @click="$emit('moveSection', index, 1)" />
-            <v-btn icon="mdi-delete-outline" size="x-small" variant="text" color="error" :aria-label="t('Remove section')" @click="$emit('removeSection', index)" />
+            <v-btn class="knowledge-editor__icon" icon="mdi-arrow-up" size="small" variant="text" :disabled="index === 0" :aria-label="t('Move section up')" :title="t('Move section up')" @click="$emit('moveSection', index, -1)" />
+            <v-btn class="knowledge-editor__icon" icon="mdi-arrow-down" size="small" variant="text" :disabled="index === form.sections.length - 1" :aria-label="t('Move section down')" :title="t('Move section down')" @click="$emit('moveSection', index, 1)" />
+            <v-btn class="knowledge-editor__icon" icon="mdi-delete-outline" size="small" variant="text" :aria-label="t('Remove section')" :title="t('Remove section')" @click="$emit('removeSection', index)" />
           </div>
         </div>
         <v-row dense>
@@ -69,13 +72,16 @@ const { t } = useI18n();
         </v-row>
         <v-textarea v-model="section.body" :label="t('Body')" rows="4" density="compact" variant="outlined" hide-details />
       </div>
-    </v-card>
+    </AdminSection>
 
-    <v-textarea v-model="form.aliasesText" :label="t('Aliases')" rows="4" density="comfortable" variant="outlined" />
-    <v-textarea v-model="form.verseAliasesText" :label="t('Verse aliases JSON')" rows="5" density="comfortable" variant="outlined" />
+    <AdminSection :level="3" :title="t('bibleKnowledgePage.group.matching')">
+      <v-textarea v-model="form.aliasesText" :label="t('Aliases')" rows="4" density="comfortable" variant="outlined" />
+      <v-textarea v-model="form.verseAliasesText" :label="t('Verse aliases JSON')" rows="5" density="comfortable" variant="outlined" />
+    </AdminSection>
+
     <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4">{{ errorMessage }}</v-alert>
-    <div class="d-flex justify-space-between ga-3">
-      <v-btn v-if="selectedEntity" color="error" variant="tonal" :disabled="!canManage || saving || deleting" :loading="deleting" @click="$emit('delete')">
+    <div class="admin-drawer-footer knowledge-editor__footer">
+      <v-btn v-if="selectedEntity" color="error" variant="text" :disabled="!canManage || saving || deleting" :loading="deleting" @click="$emit('delete')">
         {{ t("Delete") }}
       </v-btn>
       <div v-else />
@@ -85,3 +91,31 @@ const { t } = useI18n();
     </div>
   </v-form>
 </template>
+
+<style scoped>
+.knowledge-editor__section {
+  margin-bottom: var(--mbc-space-md);
+  padding: var(--mbc-space-lg);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
+}
+
+.knowledge-editor__section-title {
+  font-size: var(--mbc-size-table);
+  font-weight: 500;
+}
+
+.knowledge-editor__icon {
+  color: var(--mbc-text-2);
+}
+
+/* The footer runs edge to edge across the drawer's 20px padding. */
+.knowledge-editor__footer {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mbc-space-sm);
+  margin-inline: calc(-1 * (var(--mbc-space-lg) + var(--mbc-space-xs)));
+  padding: var(--mbc-space-md) calc(var(--mbc-space-lg) + var(--mbc-space-xs))
+    calc(var(--mbc-space-lg) + var(--mbc-space-xs));
+}
+</style>
