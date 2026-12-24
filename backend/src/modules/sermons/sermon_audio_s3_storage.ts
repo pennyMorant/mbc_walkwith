@@ -9,6 +9,10 @@ import { Readable } from "node:stream";
 
 import type { AppConfig } from "../../config/env.js";
 import {
+  isMissingS3Object,
+  objectReadFailed
+} from "../media/object_storage_read_errors.js";
+import {
   objectDeleteFailed,
   objectNotFound,
   parseRange,
@@ -24,24 +28,26 @@ export class S3SermonAudioStorageDriver implements SermonAudioStorageDriver {
   private readonly client: S3Client;
   private readonly bucket: string;
 
-  constructor(config: AppConfig) {
+  constructor(config: AppConfig, client?: S3Client) {
     if (!config.s3Bucket) {
       throw new Error("S3_BUCKET is required when MEDIA_STORAGE_DRIVER=s3.");
     }
     this.bucket = config.s3Bucket;
-    this.client = new S3Client({
-      region: config.s3Region,
-      ...(config.s3Endpoint ? { endpoint: config.s3Endpoint } : {}),
-      forcePathStyle: config.s3ForcePathStyle,
-      ...(config.s3AccessKeyId && config.s3SecretAccessKey
-        ? {
-            credentials: {
-              accessKeyId: config.s3AccessKeyId,
-              secretAccessKey: config.s3SecretAccessKey
+    this.client =
+      client ??
+      new S3Client({
+        region: config.s3Region,
+        ...(config.s3Endpoint ? { endpoint: config.s3Endpoint } : {}),
+        forcePathStyle: config.s3ForcePathStyle,
+        ...(config.s3AccessKeyId && config.s3SecretAccessKey
+          ? {
+              credentials: {
+                accessKeyId: config.s3AccessKeyId,
+                secretAccessKey: config.s3SecretAccessKey
+              }
             }
-          }
-        : {})
-    });
+          : {})
+      });
   }
 
   async saveAudio(input: SaveAudioInput): Promise<StoredSermonAudio> {
@@ -100,10 +106,7 @@ export class S3SermonAudioStorageDriver implements SermonAudioStorageDriver {
         })
       )
       .catch((error: unknown) => {
-        throw objectNotFound("Audio object was not found.", {
-          storagePath: input.storagePath,
-          error: error instanceof Error ? error.message : String(error)
-        });
+        throw audioReadError(input.storagePath, error);
       });
     const sizeBytes = head.ContentLength ?? 0;
     const range = parseRange(input.rangeHeader, sizeBytes);
@@ -116,15 +119,12 @@ export class S3SermonAudioStorageDriver implements SermonAudioStorageDriver {
         })
       )
       .catch((error: unknown) => {
-        throw objectNotFound("Audio object was not found.", {
-          storagePath: input.storagePath,
-          error: error instanceof Error ? error.message : String(error)
-        });
+        throw audioReadError(input.storagePath, error);
       });
     if (!response.Body) {
-      throw objectNotFound("Audio object body is empty.", {
-        storagePath: input.storagePath
-      });
+      // The object answered without its bytes: the store failed, the
+      // object is not missing.
+      throw objectReadFailed("s3", new Error("GetObject returned no body."));
     }
     return {
       stream: response.Body instanceof Readable
@@ -137,6 +137,13 @@ export class S3SermonAudioStorageDriver implements SermonAudioStorageDriver {
       partial: range.partial
     };
   }
+}
+
+// Only a missing object is "not found"; any other S3 failure is retryable.
+function audioReadError(storagePath: string, error: unknown) {
+  return isMissingS3Object(error)
+    ? objectNotFound("Audio object was not found.", { storagePath })
+    : objectReadFailed("s3", error);
 }
 
 function s3Location(

@@ -394,10 +394,9 @@ export class SermonService {
         rangeHeader
       });
     } catch (error) {
-      if (
-        (error as NodeJS.ErrnoException).code === "ENOENT" ||
-        (isAppError(error) && error.code === "object_not_found")
-      ) {
+      // Only a missing object is `media_missing`; a store that cannot
+      // answer (`object_read_failed`, 503) stays retryable.
+      if (isAppError(error) && error.code === "object_not_found") {
         return null;
       }
       throw error;

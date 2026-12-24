@@ -8,6 +8,10 @@ import {
   localMediaUploadDir,
   resolveLocalStoredPath
 } from "../media/local_media_path.js";
+import {
+  isMissingLocalFile,
+  objectReadFailed
+} from "../media/object_storage_read_errors.js";
 import { S3SermonAudioStorageDriver } from "./sermon_audio_s3_storage.js";
 import {
   objectDeleteFailed,
@@ -151,12 +155,12 @@ class LocalSermonAudioStorageDriver implements SermonAudioStorageDriver {
       });
     }
     const fileStat = await stat(filePath).catch((error: unknown) => {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      if (isMissingLocalFile(error)) {
         throw objectNotFound("Audio object was not found.", {
           storagePath: input.storagePath
         });
       }
-      throw error;
+      throw objectReadFailed("local", error);
     });
     const sizeBytes = fileStat.size;
     const range = parseRange(input.rangeHeader, sizeBytes);

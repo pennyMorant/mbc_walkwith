@@ -15,6 +15,11 @@ import type { MediaAssetKind } from "@mbc/api-contracts";
 import type { AppConfig } from "../../config/env.js";
 import { localMediaUploadDir } from "./local_media_path.js";
 import { mediaObjectUploadFailed } from "./media.errors.js";
+import {
+  isMissingLocalFile,
+  isMissingS3Object,
+  objectReadFailed
+} from "./object_storage_read_errors.js";
 
 export type StoreMediaObjectInput = {
   id: string;
@@ -161,21 +166,21 @@ class LocalMediaStorageDriver implements MediaStorageDriver {
       const file = await stat(path);
       return { stream: createReadStream(path), sizeBytes: file.size };
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      if (isMissingLocalFile(error)) {
         return null;
       }
-      throw error;
+      throw objectReadFailed("local", error);
     }
   }
 }
 
-class R2MediaStorageDriver implements MediaStorageDriver {
+export class R2MediaStorageDriver implements MediaStorageDriver {
   private readonly client: S3Client;
   private readonly publicBucket: string;
   private readonly privateBucket: string;
   private readonly publicBaseUrl: string;
 
-  constructor(config: AppConfig) {
+  constructor(config: AppConfig, client?: S3Client) {
     if (
       !config.s3Endpoint ||
       !config.s3Bucket ||
@@ -192,15 +197,17 @@ class R2MediaStorageDriver implements MediaStorageDriver {
     this.publicBucket = config.s3Bucket;
     this.privateBucket = config.s3PrivateBucket;
     this.publicBaseUrl = config.mediaPublicBaseUrl.replace(/\/$/, "");
-    this.client = new S3Client({
-      endpoint: config.s3Endpoint,
-      region: config.s3Region,
-      forcePathStyle: config.s3ForcePathStyle,
-      credentials: {
-        accessKeyId: config.s3AccessKeyId,
-        secretAccessKey: config.s3SecretAccessKey
-      }
-    });
+    this.client =
+      client ??
+      new S3Client({
+        endpoint: config.s3Endpoint,
+        region: config.s3Region,
+        forcePathStyle: config.s3ForcePathStyle,
+        credentials: {
+          accessKeyId: config.s3AccessKeyId,
+          secretAccessKey: config.s3SecretAccessKey
+        }
+      });
   }
 
   async put(input: StoreMediaObjectInput): Promise<StoredMediaObject> {
@@ -236,28 +243,28 @@ class R2MediaStorageDriver implements MediaStorageDriver {
     if (!location) {
       return null;
     }
-    try {
-      const response = await this.client.send(
-        new GetObjectCommand({ Bucket: location.bucket, Key: location.key })
-      );
-      if (!response.Body) {
-        return null;
-      }
-      return {
-        stream:
-          response.Body instanceof Readable
-            ? response.Body
-            : Readable.from(response.Body as AsyncIterable<Uint8Array>),
-        sizeBytes: response.ContentLength ?? 0
-      };
-    } catch (error) {
-      const status = (error as { $metadata?: { httpStatusCode?: number } })
-        .$metadata?.httpStatusCode;
-      if (status === 404) {
-        return null;
-      }
-      throw error;
+    const response = await this.client
+      .send(new GetObjectCommand({ Bucket: location.bucket, Key: location.key }))
+      .catch((error: unknown) => {
+        if (isMissingS3Object(error)) {
+          return null;
+        }
+        throw objectReadFailed("s3", error);
+      });
+    if (!response) {
+      return null;
     }
+    if (!response.Body) {
+      // The object answered without its bytes: the store failed.
+      throw objectReadFailed("s3", new Error("GetObject returned no body."));
+    }
+    return {
+      stream:
+        response.Body instanceof Readable
+          ? response.Body
+          : Readable.from(response.Body as AsyncIterable<Uint8Array>),
+      sizeBytes: response.ContentLength ?? 0
+    };
   }
 
   planRelocation(
