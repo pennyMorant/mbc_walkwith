@@ -7,6 +7,7 @@ import { computed } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 import type { NotificationDeliveryFilterForm } from "../notification_delivery_workspace_models";
@@ -15,7 +16,8 @@ const props = defineProps<{
   filters: NotificationDeliveryFilterForm;
   statuses: Array<NotificationDeliveryStatus | "">;
   types: Array<NotificationType | "">;
-  loadedCount: number;
+  shownCount: number;
+  hasMore: boolean;
   filterState: AdminFilterBarState;
 }>();
 
@@ -50,9 +52,7 @@ const typeItems = computed(() =>
         hide-details
       />
       <template #meta>
-        <v-chip color="primary" variant="tonal">
-          {{ t("notifications.loaded") }} {{ loadedCount }}
-        </v-chip>
+        <AdminShownCount :count="shownCount" :more="hasMore" />
       </template>
     </AdminFilterBar>
   </v-card>

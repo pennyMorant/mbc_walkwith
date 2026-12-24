@@ -88,8 +88,9 @@ describe("Bible notes query state", () => {
     expect(controller).toContain("initialErrorMessage");
     expect(controller).toContain("commandErrorMessage");
     expect(page).toContain(':error-message="commandErrorMessage"');
-    expect(controller).toContain("const hasLoadedNotes = computed");
-    expect(page).toContain('v-if="hasLoadedNotes"');
+    // The API returns no totals, so the page counts only the rows it shows.
+    expect(controller).not.toContain("summaryMetrics");
+    expect(page).toContain(':shown-count="notes.length"');
   });
 
   test("keeps moderation presentation outside transport ownership", () => {

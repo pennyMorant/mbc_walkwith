@@ -124,12 +124,6 @@ export function useLifePostsPageController() {
     showToast
   });
   
-  const publicPostCount = computed(
-    () => posts.value.filter((post) => post.status === "published").length
-  );
-  const privatePostCount = computed(
-    () => posts.value.filter((post) => post.status !== "published").length
-  );
   const previewPost = computed(() =>
     buildLifePostPreview(form, selectedPost.value, t)
   );
@@ -317,8 +311,6 @@ export function useLifePostsPageController() {
     posts,
     registrations,
     canSave,
-    publicPostCount,
-    privatePostCount,
     previewPost,
     imagePreviewUrl,
     uploadImageMutation,

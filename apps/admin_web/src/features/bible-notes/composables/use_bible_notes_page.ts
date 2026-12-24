@@ -74,34 +74,6 @@ export function useBibleNotesPage() {
       moderationMutation.isPending.value &&
       activeCommandType.value === "restore"
   );
-  const hasLoadedNotes = computed(
-    () => query.notesQuery.data.value !== undefined
-  );
-  const summaryMetrics = computed(() => [
-    {
-      id: "loaded",
-      label: t("Loaded notes"),
-      value: query.notes.value.length,
-      icon: "mdi-note-text-outline",
-      tone: "primary" as const
-    },
-    {
-      id: "published",
-      label: t("Published"),
-      value: query.notes.value.filter((note) => note.status === "published")
-        .length,
-      icon: "mdi-eye-outline",
-      tone: "success" as const
-    },
-    {
-      id: "hidden",
-      label: t("Hidden"),
-      value: query.notes.value.filter((note) => note.status === "hidden")
-        .length,
-      icon: "mdi-eye-off-outline",
-      tone: "warning" as const
-    }
-  ]);
 
   function queryErrorMessage(
     error: { value: unknown },
@@ -172,7 +144,6 @@ export function useBibleNotesPage() {
     drawer,
     filters: query.filters,
     form,
-    hasLoadedNotes,
     hideSelectedNote,
     hiding,
     initialErrorMessage,
@@ -183,7 +154,6 @@ export function useBibleNotesPage() {
     restoreSelectedNote,
     restoring,
     selectedNote,
-    summaryMetrics,
     t
   };
 }

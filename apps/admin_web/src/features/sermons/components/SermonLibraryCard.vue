@@ -8,6 +8,7 @@ import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 import { sermonStatusColor } from "../sermon_pipeline";
 
@@ -47,7 +48,7 @@ const { optionItems, t } = useI18n();
         :subtitle="t('sermons.librarySubtitle')"
       >
         <template #actions>
-          <v-chip>{{ sermons.length }}</v-chip>
+          <AdminShownCount :count="sermons.length" :more="hasMore" />
         </template>
       </AdminPanelHeader>
       <AdminFilterBar class="mt-4" :state="filterState">

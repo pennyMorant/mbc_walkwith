@@ -4,6 +4,7 @@ import type { AdminPrayerRequest } from "@mbc/api-contracts";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
@@ -82,6 +83,9 @@ const { locale, optionItems, t } = useI18n();
         variant="outlined"
         hide-details
       />
+      <template #meta>
+        <AdminShownCount :count="requests.length" />
+      </template>
     </AdminFilterBar>
 
     <v-divider />

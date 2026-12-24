@@ -9,6 +9,7 @@ import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
@@ -46,7 +47,7 @@ const { locale, optionItems, t } = useI18n();
         :subtitle="t('jobs.filterSubtitle')"
       >
         <template #actions>
-          <v-chip>{{ jobs.length }}</v-chip>
+          <AdminShownCount :count="jobs.length" :more="Boolean(nextCursor)" />
         </template>
       </AdminPanelHeader>
       <AdminFilterBar class="mt-4" :state="filterState">

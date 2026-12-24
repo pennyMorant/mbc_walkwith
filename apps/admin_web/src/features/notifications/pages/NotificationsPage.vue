@@ -142,20 +142,6 @@ const initialQueryError = computed(() =>
 const backgroundQueryError = computed(() =>
   deliveries.value.length > 0 ? queryErrorMessage.value : ""
 );
-const statusSummary = computed(() => {
-  const counts: Record<NotificationDeliveryStatus, number> = {
-    queued: 0,
-    sent: 0,
-    failed: 0,
-    retrying: 0,
-    cancelled: 0
-  };
-  for (const delivery of deliveries.value) {
-    counts[delivery.status] += 1;
-  }
-  return counts;
-});
-
 function openTask(task: NotificationDeliveryTask) {
   if (anyCommandPending.value) {
     return;
@@ -285,36 +271,13 @@ watch(drawer, (open) => {
       @retry="refreshList"
     />
 
-    <v-row class="mt-6" dense>
-      <v-col
-        v-for="status in ['sent', 'retrying', 'failed', 'queued'] as NotificationDeliveryStatus[]"
-        :key="status"
-        cols="6"
-        md="3"
-      >
-        <v-card class="pa-4">
-          <div class="d-flex align-center justify-space-between">
-            <div class="text-caption text-medium-emphasis">
-              {{ t(status) }}
-            </div>
-            <v-chip size="x-small" :color="statusColor(status)" />
-          </div>
-          <div class="text-h5 font-weight-bold mt-2">
-            {{ statusSummary[status] }}
-          </div>
-          <div class="text-caption text-medium-emphasis mt-1">
-            {{ t("notifications.loadedResults") }}
-          </div>
-        </v-card>
-      </v-col>
-    </v-row>
-
     <NotificationDeliveryFiltersCard
       class="mt-6"
       :filters="filters"
       :statuses="notificationDeliveryStatuses"
       :types="notificationDeliveryTypes"
-      :loaded-count="deliveries.length"
+      :shown-count="deliveries.length"
+      :has-more="deliveriesQuery.hasNextPage.value"
       :filter-state="filterState"
     />
 

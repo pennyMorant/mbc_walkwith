@@ -5,9 +5,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import AdminCopyButton from "@/core/ui/AdminCopyButton.vue";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
-import AdminDistributionBar from "@/core/ui/AdminDistributionBar.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
-import AdminMetricGrid from "@/core/ui/AdminMetricGrid.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
@@ -28,11 +26,9 @@ import {
 const { optionItems, t } = useI18n();
 const {
   addFollowUp,
-  assignedCount,
   canCreateFollowUp,
   canManage,
   canSave,
-  discipleshipCount,
   drawer,
   filterState,
   filters,
@@ -43,7 +39,6 @@ const {
   followUpsQuery,
   followUpsRefreshErrorMessage,
   form,
-  newCount,
   newcomers,
   newcomersQuery,
   listErrorMessage,
@@ -86,16 +81,6 @@ function handleDrawerUpdate(open: boolean) {
   }
   drawer.value = true;
 }
-const summaryMetrics = computed(() => [
-  { id: "new", label: t("New newcomer profiles"), value: newCount.value, icon: "mdi-account-star-outline", tone: "primary" as const },
-  { id: "follow_up", label: t("Active follow-up"), value: assignedCount.value, icon: "mdi-account-clock-outline", tone: "warning" as const },
-  { id: "discipleship", label: t("In discipleship"), value: discipleshipCount.value, icon: "mdi-school-outline", tone: "success" as const }
-]);
-const pipelineSegments = computed(() => [
-  { id: "new", label: t("New newcomer profiles"), count: newCount.value, tone: "primary" as const },
-  { id: "follow_up", label: t("Active follow-up"), count: assignedCount.value, tone: "warning" as const },
-  { id: "discipleship", label: t("In discipleship"), count: discipleshipCount.value, tone: "success" as const }
-]);
 </script>
 
 <template>
@@ -110,15 +95,13 @@ const pipelineSegments = computed(() => [
       </template>
     </AdminPageHeader>
 
-    <AdminMetricGrid :items="summaryMetrics" />
-    <AdminDistributionBar :segments="pipelineSegments" />
-
     <NewcomerFiltersCard
       v-model:query="filters.query"
       v-model:status="filters.status"
       class="mt-6"
       :filter-state="filterState"
       :status-items="optionItems(newcomerFilterStatusOptions)"
+      :shown-count="newcomers.length"
     />
 
     <v-card class="mt-4" variant="outlined">

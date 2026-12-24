@@ -15,6 +15,7 @@ import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
+import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import SermonAudioCleanupResults from "./SermonAudioCleanupResults.vue";
 
 const cleanupQueryKey = ["admin-sermon-audio-cleanups"];
@@ -88,7 +89,7 @@ async function retryTask(task: SermonAudioCleanupTask) {
               hide-details
               class="status-filter"
             />
-            <v-chip variant="tonal">{{ tasks.length }}</v-chip>
+            <AdminShownCount :count="tasks.length" />
             <v-tooltip :text="t('common.refresh')">
               <template #activator="{ props }">
                 <v-btn

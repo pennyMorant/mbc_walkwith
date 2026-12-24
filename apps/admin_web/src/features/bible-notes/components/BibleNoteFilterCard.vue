@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from "@/core/i18n/i18n";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 import type { BibleNoteFilterForm } from "../bible_note_workspace_models";
 
 const filters = defineModel<BibleNoteFilterForm>({ required: true });
-defineProps<{ filterState: AdminFilterBarState }>();
+defineProps<{ filterState: AdminFilterBarState; shownCount: number }>();
 
 const { optionItems, t } = useI18n();
 </script>
@@ -49,5 +50,8 @@ const { optionItems, t } = useI18n();
       variant="outlined"
       hide-details
     />
+    <template #meta>
+      <AdminShownCount :count="shownCount" />
+    </template>
   </AdminFilterBar>
 </template>

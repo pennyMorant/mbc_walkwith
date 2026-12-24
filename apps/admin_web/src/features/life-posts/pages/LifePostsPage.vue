@@ -118,8 +118,6 @@ const {
   posts,
   registrations,
   canSave,
-  publicPostCount,
-  privatePostCount,
   previewPost,
   imagePreviewUrl,
   uploadImageMutation,
@@ -201,8 +199,6 @@ const deepLink = useAdminResourceDeepLink(getLifePost, openPost);
       :pending="postsQuery.isPending.value"
       :error="postsError"
       :refresh-error="postsRefreshError"
-      :public-post-count="publicPostCount"
-      :private-post-count="privatePostCount"
       :status-color="statusColor"
       :visibility-color="visibilityColor"
       :format-schedule="formatSchedule"

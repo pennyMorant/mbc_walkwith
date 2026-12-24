@@ -10,6 +10,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
+import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 
@@ -24,8 +25,6 @@ defineProps<{
   pending: boolean;
   error: unknown;
   refreshError: unknown;
-  publicPostCount: number;
-  privatePostCount: number;
   statusColor: (status: LifePostStatus) => string;
   visibilityColor: (visibility: LifePostVisibility) => string;
   formatSchedule: (post: LifePost) => string;
@@ -59,14 +58,7 @@ function sortLabel(weight: number) {
         :subtitle="t('life.queueSubtitle')"
       >
         <template #actions>
-          <div class="d-flex flex-wrap ga-2">
-            <v-chip color="success" variant="tonal">
-              {{ t("published") }} {{ publicPostCount }}
-            </v-chip>
-            <v-chip color="secondary" variant="tonal">
-              {{ t("Not published") }} {{ privatePostCount }}
-            </v-chip>
-          </div>
+          <AdminShownCount :count="posts.length" />
         </template>
       </AdminPanelHeader>
       <LifePostLibraryFilters :filters="filters" :filter-state="filterState" />

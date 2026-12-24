@@ -3,11 +3,13 @@ import type { NewcomerStatus } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 defineProps<{
   filterState: AdminFilterBarState;
   statusItems: Array<{ title: string; value: string }>;
+  shownCount: number;
 }>();
 
 const query = defineModel<string>("query", { required: true });
@@ -39,6 +41,9 @@ const { t } = useI18n();
         variant="outlined"
         hide-details
       />
+      <template #meta>
+        <AdminShownCount :count="shownCount" />
+      </template>
     </AdminFilterBar>
   </v-card>
 </template>

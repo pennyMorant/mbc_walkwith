@@ -22,6 +22,7 @@ import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
+import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 
 import {
   adminRoleItems,
@@ -325,7 +326,7 @@ watch(drawer, (open) => {
                 {{ t("users.listHelp") }}
               </div>
             </div>
-            <v-chip>{{ users.length }}</v-chip>
+            <AdminShownCount :count="users.length" />
           </div>
           <v-divider />
           <AdminUserResults

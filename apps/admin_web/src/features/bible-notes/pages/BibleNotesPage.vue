@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import AdminMetricGrid from "@/core/ui/AdminMetricGrid.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
@@ -17,7 +16,6 @@ const {
   drawer,
   filters,
   form,
-  hasLoadedNotes,
   hideSelectedNote,
   hiding,
   initialErrorMessage,
@@ -28,7 +26,6 @@ const {
   restoreSelectedNote,
   restoring,
   selectedNote,
-  summaryMetrics,
   t
 } = useBibleNotesPage();
 </script>
@@ -45,12 +42,11 @@ const {
       </template>
     </AdminPageHeader>
 
-    <AdminMetricGrid v-if="hasLoadedNotes" :items="summaryMetrics" />
-
     <v-card class="mt-6">
       <BibleNoteFilterCard
         v-model="filters"
         :filter-state="filterState"
+        :shown-count="notes.length"
       />
       <v-divider />
       <BibleNoteResults

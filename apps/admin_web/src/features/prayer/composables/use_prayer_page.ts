@@ -66,13 +66,6 @@ export function usePrayerPage() {
       Boolean(selectedRequest.value) &&
       (form.visibility !== "group" || form.groupId.trim().length > 0)
   );
-  const pendingCount = computed(
-    () => requests.value.filter((request) => request.status === "pending").length
-  );
-  const privateCount = computed(
-    () =>
-      requests.value.filter((request) => request.visibility === "private").length
-  );
   const commandPending = computed(
     () =>
       updateMutation.isPending.value ||
@@ -264,8 +257,6 @@ export function usePrayerPage() {
     mutationErrorMessage,
     openRequest,
     optionItems,
-    pendingCount,
-    privateCount,
     requests,
     requestsQuery,
     refreshList,

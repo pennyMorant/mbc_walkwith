@@ -26,8 +26,8 @@ import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
-import AdminMetricGrid from "@/core/ui/AdminMetricGrid.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 
@@ -149,36 +149,6 @@ const requests = computed(() => requestsQuery.data.value ?? []);
 const assignees = computed(() => assigneesQuery.data.value ?? []);
 const followUps = computed(() => followUpsQuery.data.value ?? []);
 const canManage = computed(() => authStore.can("care:manage"));
-const submittedCount = computed(
-  () => requests.value.filter((request) => request.status === "submitted").length
-);
-const scheduledCount = computed(
-  () =>
-    requests.value.filter((request) => Boolean(request.nextFollowUpAt)).length
-);
-const summaryMetrics = computed(() => [
-  {
-    id: "requests",
-    label: t("Care requests"),
-    value: requests.value.length,
-    icon: "mdi-hand-heart-outline",
-    tone: "primary" as const
-  },
-  {
-    id: "submitted",
-    label: t("New submissions"),
-    value: submittedCount.value,
-    icon: "mdi-inbox-arrow-down-outline",
-    tone: "warning" as const
-  },
-  {
-    id: "scheduled",
-    label: t("Scheduled follow-ups"),
-    value: scheduledCount.value,
-    icon: "mdi-calendar-clock-outline",
-    tone: "info" as const
-  }
-]);
 const drawer = computed({
   get: () => Boolean(selectedRequest.value),
   set: (value: boolean) => {
@@ -300,8 +270,6 @@ function addCareFollowUp() {
       </template>
     </AdminPageHeader>
 
-    <AdminMetricGrid :items="summaryMetrics" />
-
     <v-card class="mt-6" variant="outlined">
       <AdminFilterBar class="pa-5" :state="filterState">
         <template #search>
@@ -332,6 +300,9 @@ function addCareFollowUp() {
           variant="outlined"
           hide-details
         />
+        <template #meta>
+          <AdminShownCount :count="requests.length" />
+        </template>
       </AdminFilterBar>
       <v-divider />
       <CareRequestResults

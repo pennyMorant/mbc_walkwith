@@ -285,6 +285,8 @@ describe("filter bar copy", () => {
       "filters.allGroups",
       "filters.clear",
       "filters.noMatches",
+      "filters.shown",
+      "filters.shownMore",
       "filters.toggle"
     ]);
     for (const locale of ["es", "zh-Hans", "zh-Hant"] as const) {

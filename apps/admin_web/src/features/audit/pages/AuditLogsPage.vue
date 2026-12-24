@@ -70,7 +70,8 @@ function openLog(log: AuditLog) {
     <AuditLogFiltersCard
       class="mt-6"
       :filters="filters"
-      :loaded-count="logs.length"
+      :shown-count="logs.length"
+      :has-more="logsQuery.hasNextPage.value"
       :filter-state="filterState"
     />
 

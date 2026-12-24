@@ -7,6 +7,7 @@ import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 
 const status = defineModel<MediaCleanupStatus | "">("status", {
   required: true
@@ -54,7 +55,7 @@ function statusColor(value: MediaCleanupStatus) {
             hide-details
             class="status-filter"
           />
-          <v-chip variant="tonal">{{ tasks.length }}</v-chip>
+          <AdminShownCount :count="tasks.length" />
           <v-btn
             icon="mdi-refresh"
             size="small"

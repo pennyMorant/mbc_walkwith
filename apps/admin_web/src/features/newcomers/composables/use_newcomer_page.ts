@@ -159,20 +159,6 @@ export function useNewcomerPage() {
 
   const followUps = computed(() => followUpsQuery.data.value ?? []);
   const canManage = computed(() => authStore.can("newcomers:manage"));
-  const newCount = computed(
-    () => newcomers.value.filter((item) => item.status === "new").length
-  );
-  const assignedCount = computed(
-    () =>
-      newcomers.value.filter((item) =>
-        ["assigned", "contacted", "visited"].includes(item.status)
-      ).length
-  );
-  const discipleshipCount = computed(
-    () =>
-      newcomers.value.filter((item) => item.status === "in_discipleship")
-        .length
-  );
   const drawer = computed({
     get: () => Boolean(selectedNewcomer.value),
     set: (value: boolean) => {
@@ -279,11 +265,9 @@ export function useNewcomerPage() {
 
   return {
     addFollowUp,
-    assignedCount,
     canCreateFollowUp,
     canManage,
     canSave,
-    discipleshipCount,
     drawer,
     filterState,
     filters,
@@ -294,7 +278,6 @@ export function useNewcomerPage() {
     followUpsQuery,
     followUpsRefreshErrorMessage,
     form,
-    newCount,
     newcomers,
     newcomersQuery,
     listErrorMessage,

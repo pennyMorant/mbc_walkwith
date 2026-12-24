@@ -16,10 +16,7 @@ describe("admin metric grid", () => {
 
   test("is reused by feature-owned summary projections", async () => {
     const paths = [
-      "../src/features/bible-notes/pages/BibleNotesPage.vue",
-      "../src/features/care/pages/CarePage.vue",
-      "../src/features/newcomers/pages/NewcomersPage.vue",
-      "../src/features/prayer/components/PrayerSummaryCards.vue",
+      "../src/features/ai/pages/AiManagementPage.vue",
       "../src/features/giving/components/GivingSummaryCards.vue"
     ];
     const sources = await Promise.all(

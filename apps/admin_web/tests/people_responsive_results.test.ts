@@ -61,9 +61,7 @@ describe("people workspace responsive results", () => {
 
   test("localizes sensitive care workflow copy beyond the English fallback", () => {
     expect(messages).toContain("Las notas de cuidado son confidenciales");
-    expect(messages).toContain("Seguimientos programados");
     expect(messages).toContain("關懷記錄屬於敏感資訊");
-    expect(messages).toContain("已安排跟進");
   });
 
   test("localizes member profile validation and refresh recovery in every locale", () => {

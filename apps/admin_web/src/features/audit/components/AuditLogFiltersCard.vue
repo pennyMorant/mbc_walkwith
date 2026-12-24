@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { useI18n } from "@/core/i18n/i18n";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 import type { AuditLogFilterForm } from "../audit_log_workspace_models";
 
 defineProps<{
   filters: AuditLogFilterForm;
-  loadedCount: number;
+  shownCount: number;
+  hasMore: boolean;
   filterState: AdminFilterBarState;
 }>();
 
@@ -50,9 +52,7 @@ const { t } = useI18n();
         hide-details
       />
       <template #meta>
-        <v-chip color="primary" variant="tonal">
-          {{ t("audit.loaded") }} {{ loadedCount }}
-        </v-chip>
+        <AdminShownCount :count="shownCount" :more="hasMore" />
       </template>
     </AdminFilterBar>
   </v-card>

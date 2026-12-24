@@ -4,7 +4,6 @@ import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 
 import PrayerModerationDrawer from "../components/PrayerModerationDrawer.vue";
 import PrayerRequestsTable from "../components/PrayerRequestsTable.vue";
-import PrayerSummaryCards from "../components/PrayerSummaryCards.vue";
 import { usePrayerPage } from "../composables/use_prayer_page";
 
 const {
@@ -29,8 +28,6 @@ const {
   listRefreshErrorMessage,
   mutationErrorMessage,
   openRequest,
-  pendingCount,
-  privateCount,
   requests,
   requestsQuery,
   refreshList,
@@ -55,11 +52,6 @@ const {
       </template>
     </AdminPageHeader>
 
-    <PrayerSummaryCards
-      :loaded="requests.length"
-      :pending="pendingCount"
-      :private-count="privateCount"
-    />
     <PrayerRequestsTable
       v-model:filters="filters"
       :requests="requests"
