@@ -9,7 +9,8 @@ import type {
  * The manual draft form. `clientRequestId` names one submission: it stays
  * while the admin retries a failed or unanswered create, so the backend
  * returns the draft a lost answer already created, and a new one comes
- * once a draft is created or the form is reset (and with every page visit).
+ * once a draft is created, the form is reset or the backend refuses the id
+ * as already used for another draft (and with every page visit).
  */
 export type ManualSermonFormValues = {
   clientRequestId: string;

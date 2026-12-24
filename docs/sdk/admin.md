@@ -68,6 +68,13 @@ This document covers admin Web API helper structure and admin-facing SDK rules.
   (`common.error`). A contract schema failure (`ZodError`) shows the
   unexpected-response copy; errors the pages throw themselves keep their
   localized text.
+- `idempotency_conflict` (a create form's `clientRequestId` already created a
+  record with other details) shows the localized `apiError.alreadySubmitted`
+  instead of the backend's text. The form calls `renewRefusedSubmission`
+  (`core/api/submission_id.ts`) in `onError`: it keeps what was typed, takes
+  a new id, and the page reloads its list, so the admin can check the earlier
+  record and submit again. Every other failure keeps the id, because the
+  request may still have created the record.
 - A command sent from an open dialog shows its error inside that dialog:
   `AdminDialogActions` takes `error-message` and shows it above the buttons,
   and `useDialogCommandError` (`core/ui`) records which dialog sent the

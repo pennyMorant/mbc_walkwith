@@ -113,7 +113,8 @@ Statement service 负责：
   查找：同一 id 同一请求返回第一次生成的证明，不写入、不审计，答复丢失后的重试不会多出
   一份证明；同一 id 换年份或捐赠人返回 `409 idempotency_conflict`
   （`evidence.statementId`），不改动任何数据。Admin Web 生成表单在重试时保留同一个 id，
-  生成成功或重新打开页面后换新 id；收到要求刷新的冲突时重新加载证明列表。
+  生成成功或重新打开页面后换新 id；收到 `idempotency_conflict` 时保留所填内容、换新 id，
+  并按上一次提交的年份重新加载证明列表，管理员核对后可以再次生成。
 
 ## Side Effects
 

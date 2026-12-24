@@ -54,7 +54,7 @@ App Life 在会友登录后提供提交关怀请求和查看自己的请求状�
 - `planned` 跟进必须提供 `plannedAt`；非 `completed` 跟进不得提供 `completedAt`。
 - 完成跟进推动请求进入 `in_progress` 的决定属于 care service；repository 只原子执行 service 给出的写入意图。
 - 请求提交、后台更新和跟进创建的审计行由 care service 构建（`care_audit.ts`），repository 在改动的同一事务中写入；完成跟进推动请求状态时，跟进行和状态变更行一起写入，要么都写入要么都不写。审计写入失败时改动回滚，请求返回可重试的 500。
-- 后台跟进创建要求请求体带 `clientRequestId`（一次表单提交一个 UUID）。跟进行保存这个 id（按关怀请求唯一）和规范化跟进（去空格的正文、状态、计划和完成时间）的哈希。repository 持有关怀请求行锁后先按 id 查找，再检查请求版本：同一 id 同一跟进返回第一次添加的跟进，不写入、不审计、不再推动状态，所以第一次已推动请求版本时重试仍然成功；同一 id 不同跟进返回 `409 idempotency_conflict`（`evidence.careRequestId`、`evidence.followUpId`），不改动任何数据。管理员仍须有权查看该请求。Admin Web 跟进表单在重试时保留同一个 id，表单重置（添加成功、打开其他请求或关闭面板）后换新 id；收到要求刷新的冲突时重新加载请求和跟进。
+- 后台跟进创建要求请求体带 `clientRequestId`（一次表单提交一个 UUID）。跟进行保存这个 id（按关怀请求唯一）和规范化跟进（去空格的正文、状态、计划和完成时间）的哈希。repository 持有关怀请求行锁后先按 id 查找，再检查请求版本：同一 id 同一跟进返回第一次添加的跟进，不写入、不审计、不再推动状态，所以第一次已推动请求版本时重试仍然成功；同一 id 不同跟进返回 `409 idempotency_conflict`（`evidence.careRequestId`、`evidence.followUpId`），不改动任何数据。管理员仍须有权查看该请求。Admin Web 跟进表单在重试时保留同一个 id，表单重置（添加成功、打开其他请求或关闭面板）后换新 id；收到要求刷新的冲突时重新加载请求和跟进，其中 `idempotency_conflict` 还会保留所填内容并换新 id，可以再次提交。
 - 会友提交要求请求体带 `clientRequestId`（一次表单提交一个 UUID）：后端把它和标题、正文、隐私等级的哈希存在请求行上，按会友唯一（`uq_care_requests_client_request`，`user_id` 与 `client_request_id` 的唯一索引）。创建事务内先取这个 id 的 advisory lock，再按会友和 id 查找：同一会友以同一 id 和内容重发得到这条请求现在的会友摘要，不建第二条、不再审计；两个同时到达的相同请求只建一条。同一 id 内容不同返回 `409 idempotency_conflict`（`nextAction: refresh`，`evidence.careRequestId` 为会友自己的请求），不改动任何记录。
 
 后台关怀读取不是单纯的页面权限：

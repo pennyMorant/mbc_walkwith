@@ -39,7 +39,8 @@ Admin capabilities:
   replaced once a draft is created (`finishManualSermonCreate`, even when the
   admin kept editing) or the form is reset: the backend returns the draft a
   lost answer already created and refuses the same id with another draft
-  (`idempotency_conflict`, `nextAction: refresh`), which reloads the library.
+  (`idempotency_conflict`, `nextAction: refresh`), which reloads the library
+  and gives the form a new id ([Admin SDK](admin.md#errors)).
   Audio upload sends the sermon revision and takes no id.
 - Create, edit, publish, archive, assign by an existing target id, and moderate
   sermon discussion guides. A target selector and feature-specific AI draft

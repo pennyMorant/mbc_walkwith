@@ -64,7 +64,7 @@ id 加锁并查找，再做邮箱检查：同一 id 同一请求返回第一次�
 不审计，答复丢失后的重试不会多建一个会员；同一 id 不同请求返回 `409
 idempotency_conflict`（`evidence.memberId`），不改动任何数据。Admin Web 会员表单在重试
 时保留同一个 id，创建成功、重置或打开其他会员后换新 id；收到要求刷新的冲突时重新加载会员
-列表。
+列表，其中 `idempotency_conflict` 还会保留所填内容并换新 id，可以再次提交。
 
 验证码注册的 HMAC 比较、失败次数检查/递增、challenge 锁定、账号与 password credential
 创建以及 challenge 消费必须由 `MemberAuthRepository.completeRegistration` 在同一事务中完成。

@@ -31,7 +31,8 @@ This document covers member profile, notification preference linkage, and pastor
   create and is replaced when the form is reset or a member is loaded into it
   (after success): the backend returns the member a lost answer already
   created and refuses the same id with other details (`idempotency_conflict`,
-  `nextAction: refresh`), which reloads the member list.
+  `nextAction: refresh`), which reloads the member list and gives the open
+  form a new id ([Admin SDK](admin.md#errors)).
 - Notification recipient eligibility uses a dedicated member repository query
   rather than reusing the admin member list payload.
 - Mobile `CareRepository` uses `GET /v1/me/care-requests` and `POST /v1/me/care-requests` with `MemberSession`. The submission carries the sheet's `SubmissionId` as `clientRequestId` ([Prayer SDK](prayer.md)).
@@ -54,7 +55,8 @@ This document covers member profile, notification preference linkage, and pastor
   closed): the backend returns the follow-up a lost answer already added and
   refuses the same id with another follow-up on that request
   (`idempotency_conflict`, `nextAction: refresh`), which reloads the requests
-  and follow-ups.
+  and follow-ups and gives the open form a new id
+  ([Admin SDK](admin.md#errors)).
 - Admin care list returns an empty `followUps` collection; follow-up text is fetched only from the audited subresource endpoint.
 - Care assignee selection uses the minimal `/v1/admin/care-assignees` directory and never relies on free-text names.
 - Care assignee IDs use Admin UUIDs. Planned follow-ups require `plannedAt`, and only completed follow-ups may send `completedAt`.

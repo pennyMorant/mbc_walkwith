@@ -29,7 +29,9 @@ Admin capabilities:
   backend returns the registration a lost answer already created instead of
   adding a second one, and refuses the same id with other details
   (`idempotency_conflict`, `nextAction: refresh`). A create refused with
-  `nextAction: refresh` reloads the registration list behind the form.
+  `nextAction: refresh` reloads the registration list behind the form, and an
+  `idempotency_conflict` also gives the open form a new id
+  ([Admin SDK](admin.md#errors)).
 - Generate, rotate, and print onsite event check-in QR codes.
 - Update registration status, party size, and note.
 - Mark checked-in or absent through backend routes, never by mutating tables.

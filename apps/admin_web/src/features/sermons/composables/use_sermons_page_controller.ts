@@ -7,6 +7,7 @@ import {
   createLocalSermonDraft,
   updateAdminSermon
 } from "@/core/api/sermons";
+import { renewRefusedSubmission } from "@/core/api/submission_id";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import type { SermonPipelineAction } from "../sermon_pipeline";
@@ -136,8 +137,14 @@ export function useSermonsPageController() {
       refreshList();
     },
     // The form keeps its submission id, so creating again cannot add a
-    // second draft; a refusal asking for a refresh reloads the library.
-    onError: (error) => {
+    // second draft; a refusal asking for a refresh reloads the library, and
+    // when this id already created another draft the form gets a new one.
+    onError: (error, intent) => {
+      renewRefusedSubmission(
+        manualSermonForm,
+        intent.draft.clientRequestId,
+        error
+      );
       if (isApiRequestError(error) && error.nextAction === "refresh") {
         refreshList();
       }

@@ -16,6 +16,7 @@ import {
   updateEventRegistration,
   updateEventRegistrationStatus
 } from "@/core/api/life_posts";
+import { renewRefusedSubmission } from "@/core/api/submission_id";
 import { downloadTextFile } from "@/core/files/download_text_file";
 import { useDialogCommandError } from "@/core/ui/use_dialog_command_error";
 import {
@@ -92,9 +93,14 @@ export function useLifeEventRegistrationCommands(input: Input) {
     },
     // The form keeps its submission id, so sending it again cannot add a
     // second registration. A refusal that says the list is out of date (the
-    // event is full, or this submission already added a registration)
-    // reloads it behind the form.
+    // event is full, or this id already added another registration) reloads
+    // it behind the form; in the second case the form gets a new id.
     onError: async (error, intent) => {
+      renewRefusedSubmission(
+        input.registrationCreateDialog,
+        intent.payload.clientRequestId,
+        error
+      );
       captureCommandError("create")(error, intent);
       if (isApiRequestError(error) && error.nextAction === "refresh") {
         await input.refreshRegistrationData(intent.postId);

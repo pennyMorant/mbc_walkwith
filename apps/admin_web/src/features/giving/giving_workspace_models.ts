@@ -96,7 +96,8 @@ export function sameGivingFilters(
  * The statement generator's form. `clientRequestId` names one submission:
  * it stays while the admin retries a failed or unanswered generate, so the
  * backend returns the statement a lost answer already generated, and a new
- * one comes once a statement is generated (and with every page visit).
+ * one comes once a statement is generated, when the backend refuses the id
+ * as already used for another year or donor, and with every page visit.
  */
 export type GivingStatementGenerateForm = {
   clientRequestId: string;

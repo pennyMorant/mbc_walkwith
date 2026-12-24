@@ -80,13 +80,17 @@ export class ApiRequestError extends Error {
    * The backend's own message, when it wrote one for this failure: not for
    * a 5xx (always the masked `Internal server error.`) or the shared HTTP
    * layer's generic codes (`genericApiErrorCodes`), whose text is for
-   * developers.
+   * developers, or a submission conflict, whose text does not know that the
+   * form can be submitted again.
    */
   get backendMessage(): string | null {
     if (this.kind !== "backend" || this.statusCode >= 500) {
       return null;
     }
-    if (this.code && genericCodes.has(this.code)) {
+    if (
+      this.isSubmissionConflict ||
+      (this.code && genericCodes.has(this.code))
+    ) {
       return null;
     }
     const message = this.apiError.message?.trim();
@@ -113,6 +117,14 @@ export class ApiRequestError extends Error {
 
   get isStateConflict() {
     return this.category === "state_conflict" || this.statusCode === 409;
+  }
+
+  /**
+   * The form's `clientRequestId` already created a record with other details
+   * (`renewRefusedSubmission` in `submission_id.ts`).
+   */
+  get isSubmissionConflict() {
+    return this.code === "idempotency_conflict";
   }
 
   get isRateLimited() {
@@ -161,6 +173,9 @@ export function apiErrorMessageKey(
 ): ApiErrorMessageKey | null {
   if (error.isNetworkFailure) {
     return "apiError.network";
+  }
+  if (error.isSubmissionConflict) {
+    return "apiError.alreadySubmitted";
   }
   const { category, statusCode } = error;
   if (category === "authentication_required" || statusCode === 401) {

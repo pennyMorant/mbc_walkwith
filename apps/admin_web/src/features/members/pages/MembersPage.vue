@@ -5,6 +5,7 @@ import { computed, reactive, ref, watch } from "vue";
 
 import { formatApiErrorMessage, isApiRequestError } from "@/core/api/api_errors";
 import { createMember, getMember, updateMember } from "@/core/api/members";
+import { renewRefusedSubmission } from "@/core/api/submission_id";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
@@ -93,9 +94,13 @@ const saveMutation = useMutation({
     await queryClient.invalidateQueries({ queryKey: ["members"] });
   },
   // A create keeps its submission id, so saving again cannot add a second
-  // member. A refusal that says the list is out of date (this submission
-  // already added a member) reloads it behind the drawer.
+  // member. A refusal that says the list is out of date reloads it behind
+  // the drawer; when this id already added another member, the form keeps
+  // what was typed under a new id.
   onError: async (error, intent) => {
+    if (intent.memberId === null) {
+      renewRefusedSubmission(form, intent.payload.clientRequestId, error);
+    }
     captureCommandError(error, intent.contextVersion);
     if (isApiRequestError(error) && error.nextAction === "refresh") {
       await queryClient.invalidateQueries({ queryKey: ["members"] });

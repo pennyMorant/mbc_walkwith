@@ -14,6 +14,7 @@ import {
   updateGivingFund
 } from "@/core/api/giving";
 import { isApiRequestError } from "@/core/api/api_errors";
+import { renewRefusedSubmission } from "@/core/api/submission_id";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { downloadTextFile } from "@/core/files/download_text_file";
 import { useI18n } from "@/core/i18n/i18n";
@@ -57,7 +58,17 @@ export function useGivingCommands(options: GivingCommandOptions) {
   const fundForm = reactive(createGivingFundForm());
   const fundCheck = useFormCheck(() => givingFundFormProblems(fundForm, t));
 
+  // The year of the last generate sent, which a lost answer may have saved.
+  let lastSentYear: number | null = null;
   const generateStatementMutation = useMutation({
+    onMutate: () => {
+      const context = {
+        clientRequestId: statementForm.clientRequestId,
+        earlierYear: lastSentYear
+      };
+      lastSentYear = statementForm.year;
+      return context;
+    },
     mutationFn: () => {
       requireCanExport();
       // Not canGenerateStatement: that is false while this very call runs.
@@ -76,9 +87,16 @@ export function useGivingCommands(options: GivingCommandOptions) {
       toast.success(t("action.saved"));
     },
     // The form keeps its submission id, so generating again cannot add a
-    // second statement. A refusal that says the list is out of date (this
-    // submission already generated a statement) reloads it.
-    onError: async (error) => {
+    // second statement. When that id already generated a statement for
+    // another year or donor, the list shows it and the form gets a new id.
+    onError: async (error, _variables, context) => {
+      if (
+        context &&
+        renewRefusedSubmission(statementForm, context.clientRequestId, error) &&
+        context.earlierYear !== null
+      ) {
+        options.statementFilters.year = context.earlierYear;
+      }
       if (isApiRequestError(error) && error.nextAction === "refresh") {
         await options.reloadStatements();
       }

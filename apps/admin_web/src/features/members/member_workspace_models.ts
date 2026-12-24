@@ -18,7 +18,8 @@ export type MemberFilterDraft = {
  * it stays while the admin retries a failed or unanswered save, so the
  * backend returns the member a lost answer already created, and a new one
  * comes whenever the form is reset (a new member) or loaded with a member
- * (opening one, or the create that succeeded).
+ * (opening one, or the create that succeeded), or the backend refuses the
+ * id as already used for another member.
  */
 export type MemberEditorForm = {
   clientRequestId: string;

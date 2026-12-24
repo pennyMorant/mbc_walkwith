@@ -11,6 +11,7 @@ import {
   formatApiErrorMessage,
   isApiRequestError
 } from "@/core/api/api_errors";
+import { renewRefusedSubmission } from "@/core/api/submission_id";
 import { requireSelected } from "@/core/actions/action_guard";
 import {
   createCareFollowUp,
@@ -134,9 +135,11 @@ const followUpMutation = useMutation({
     await queryClient.invalidateQueries({ queryKey: ["care-follow-ups"] });
   },
   // The form keeps its submission id, so adding again cannot add a second
-  // follow-up. A refusal that says the page is out of date (this submission
-  // already added one) reloads the request and its follow-ups.
-  onError: async (error, _variables, context) => {
+  // follow-up. A refusal that says the page is out of date reloads the
+  // request and its follow-ups; when this id already added another
+  // follow-up, the form keeps its text under a new id.
+  onError: async (error, intent, context) => {
+    renewRefusedSubmission(followUpForm, intent.payload.clientRequestId, error);
     if (isCurrentCareContext(context)) {
       followUpErrorMessage.value = formatApiErrorMessage(error, t);
     }

@@ -26,7 +26,8 @@ export type CareRequestEditorForm = {
  * `clientRequestId` names one follow-up submission: it stays while the admin
  * retries a failed or unanswered add, so the backend returns the follow-up
  * a lost answer already added, and a new one comes when the form is reset
- * (after a follow-up is added, or another request is opened or closed).
+ * (after a follow-up is added, or another request is opened or closed) or
+ * the backend refuses the id as already used for another follow-up.
  */
 export type CareFollowUpEditorForm = {
   clientRequestId: string;

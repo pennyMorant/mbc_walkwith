@@ -33,7 +33,8 @@ export type RegistrationEditDialog = {
  * The offline registration form. `clientRequestId` names one submission: it
  * stays while the admin retries a failed or unanswered submission, so the
  * backend returns the registration a lost answer already created, and a new
- * one comes with every reset (after success, or when the form opens again).
+ * one comes with every reset (after success, or when the form opens again)
+ * and when the backend refuses the id as already used for another one.
  */
 export type RegistrationCreateDialog = {
   show: boolean;

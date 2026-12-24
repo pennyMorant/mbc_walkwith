@@ -108,7 +108,8 @@ This document covers giving, funds, transaction history, annual statements, PDF 
   page is opened again: the backend returns the statement a lost answer
   already generated and refuses the same id for another year or donor
   (`idempotency_conflict`, `nextAction: refresh`), which reloads the statement
-  list.
+  list for the year sent before and gives the form a new id
+  ([Admin SDK](admin.md#errors)).
 - The admin statement download audit records the statement's member `userId`
   and `hasDonorEmail`, never the donor's name or email.
 - Mobile checkout must load active funds through `GET /member/giving/funds` and
