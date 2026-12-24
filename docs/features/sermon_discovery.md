@@ -66,7 +66,8 @@ App 可以：
 
 - 默认显示最近 4 篇讲道；在月份面板中选择月份浏览该月讲道，并能通过面板
   顶部的“最近讲道”、已选月份旁的清除按钮或空月份的“返回最近讲道”回到最近。
-- 在最近模式下于四篇讲道下方提供“查看更早的讲道”，打开月份面板。
+- 月份只从顶栏的日期按钮（带下拉箭头）进入，列表底部不再放第二个入口；最近模式下
+  焦点卡已展示的那篇讲道不在下方卡片里重复。
 - 提交关键词和精确 facet 筛选 intent。
 - 展示筛选数量、空态、失败态和分页结果。
 - 从本地圣经上下文请求经文推荐，并从讲道引用返回本地 Bible reader。
@@ -183,7 +184,7 @@ Admin edits series/topics
 - App remote 测试覆盖 query 参数、严格 envelope 和 facet DTO。
 - App repository 测试覆盖 transport fallback、malformed contract、缓存 topics 和月份 reconciliation 边界。
 - App widget 测试覆盖筛选选择、清除、应用、空态和小屏布局，以及最近模式的
-  默认请求（无日期范围、limit 4）、选择月份、回到最近和“查看更早的讲道”。
+  默认请求（无日期范围、limit 4）、选择月份、回到最近，以及焦点卡那篇不在列表里重复。
 - Admin typecheck 覆盖 typed facets、topic 编辑和筛选调用。
 
 ## Related Docs

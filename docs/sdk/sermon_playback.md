@@ -144,7 +144,8 @@ session is the [audio playback capability](../capabilities/audio_playback.md).
 ## App List Playback
 
 - In the recent list (see [Sermons SDK](sermons.md)) a focus card above the
-  four cards shows one sermon, chosen by `pickSermonFocus`:
+  other recent cards shows one sermon, chosen by `pickSermonFocus`; the
+  cards leave that sermon out (`SermonFocus.othersIn`):
   1. the sermon in the player session, while it plays or is paused, with
      live progress and Pause or Resume;
   2. else the account's recently played sermon while its saved position is

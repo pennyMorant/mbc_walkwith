@@ -155,18 +155,19 @@ Audio playback, playback progress and offline audio are in
   - Recent (the default: no search, filter or chosen month): no date range
     and `limit: SermonListRequest.recentLimit` (4), so the newest four by
     `sermonDate`, the backend's and the cache's order. `isRecent` names this
-    request; the tab shows the focus card and "See earlier sermons" only for
-    it. A recent page is upserted into the cache but, having no date range,
-    never reconciles a cached month.
+    request; the tab shows the focus card only for it, and the cards under
+    it leave out the focus card's sermon (`SermonFocus.othersIn`). A recent
+    page is upserted into the cache but, having no date range, never
+    reconciles a cached month.
   - A chosen month: that month's `from`/`to` with the default limit.
   - Search or a filter: no date range, whatever month was chosen.
   The date button reads Recent until a month is chosen. The month sheet's
   leading "Recent sermons" option (`showPeriodSelectorSheet`'s optional
   `leadingOption`; Life passes none) and the clear button beside a chosen
-  month return to Recent. "See earlier sermons" under the four cards opens
-  the month sheet. A chosen month without sermons says so and offers "Back
-  to recent sermons"; an empty recent list names no month and offers no
-  month action. Both stay pull-to-refresh.
+  month return to Recent. The date button (with its drop-down arrow) is the
+  only way to the month sheet. A chosen month without sermons says so and
+  offers "Back to recent sermons"; an empty recent list names no month and
+  offers no month action. Both stay pull-to-refresh.
 - Discovery reads canonical sermon data directly. There is no current search
   index, reindex operation, or index-specific SDK error. Public status filtering
   remains backend-owned, while SDKs distinguish transport fallback from malformed

@@ -172,20 +172,19 @@ Explanation sheet rules:
 Sermons tab structure:
 
 ```text
-Large app bar, with the period button (Recent, or the chosen month)
+Large app bar, with the period button (Recent ▾, or the chosen month)
 Focus card                       focal card, Recent mode only
-The 4 most recent sermons
-See earlier sermons              opens the month picker
+The other recent sermons         the 4 most recent, less the focus card's
 ```
 
 Sermons tab rules:
 
 - The tab opens on the 4 most recent sermons, newest first (about a month of Sundays), so it is never empty because a month has just begun.
-- The period button reads "Recent". Choosing a month shows that month's sermons; the month picker's first option, and a clear action on the chosen month, return to Recent in one step. Search and filters ignore the period.
+- The period button reads "Recent", with a drop-down arrow so it reads as a choice; it is the one way to a month, always in the app bar, and the list has no second entry under its cards. Choosing a month shows that month's sermons; the month picker's first option, and a clear action on the chosen month, return to Recent in one step. Search and filters ignore the period.
 - A chosen month with no sermons says so and offers Back to recent sermons. With no sermons at all, the empty state names no month.
 - The focus card shows, in order: the sermon playing, or paused after the member played it (Pause / Resume); else the recently played sermon while its progress is unfinished (Continue listening); else the newest sermon (Play, or Play again while the App remembers it was finished). Opening a detail page alone does not move a sermon into the card. A sermon without audio shows "Audio not uploaded yet" and Read notes instead. Its eyebrow and button label stay on one line, so the main button keeps one place and size in every state; it is disabled while its sermon loads or has failed. Tapping the card body opens the sermon. It is hidden when a month, a search or a filter is active.
 - Playing from the focus card uses the same player session as the detail page (an application action, not the widget); it never starts on its own. A load error shows on the card with Retry, not in a SnackBar.
-- The list always shows the 4 sermons, the focus card's sermon included; a card marks the sermon in the player (Playing / Paused) and saved progress (Listened 15 min, next to its bar). List cards are not tinted: the focus card is the screen's one accent fill.
+- The cards under the focus card are the 4 most recent sermons less the focus card's sermon, so no sermon shows twice: three when the card features the newest, all four when it features an older one being continued. A month or a search lists every sermon, and there a card marks the sermon in the player (Playing / Paused). Any card shows saved progress (Listened 15 min, next to its bar). List cards are not tinted: the focus card is the screen's one accent fill.
 - Sermon card metadata takes two lines (date and duration; then the speaker) and is never cut off.
 
 Sermon detail structure:
