@@ -114,9 +114,6 @@ function save() {
           />
           <v-icon v-else icon="mdi-image-lock-outline" size="48" />
         </div>
-        <v-alert v-if="error" type="error" variant="tonal">
-          {{ error }}
-        </v-alert>
         <v-select
           v-model="form.consentStatus"
           :items="optionItems(consentStatuses)"
@@ -228,6 +225,7 @@ function save() {
         </v-list>
       </v-card-text>
       <AdminDialogActions
+        :error-message="error"
         :cancel-label="t('Cancel')"
         :confirm-label="t('Save')"
         :loading="saving"

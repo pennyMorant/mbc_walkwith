@@ -37,6 +37,9 @@ export type CheckInCodeDialog = {
   code: EventCheckInCode | null;
 };
 
+/** The registration dialogs that send commands and show their errors. */
+export type RegistrationDialog = "create" | "edit" | "checkInCode";
+
 export type RegistrationCreateIntent = {
   postId: string;
   payload: {

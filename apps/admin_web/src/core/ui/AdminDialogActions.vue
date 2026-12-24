@@ -18,13 +18,17 @@ const props = withDefaults(
     loading?: boolean;
     cancelDisabled?: boolean;
     confirmDisabled?: boolean;
+    // The failed command's message, shown above the buttons that sent it
+    // instead of on the page behind the dialog's scrim.
+    errorMessage?: string;
   }>(),
   {
     confirmColor: "primary",
     confirmVariant: "flat",
     loading: false,
     cancelDisabled: false,
-    confirmDisabled: false
+    confirmDisabled: false,
+    errorMessage: ""
   }
 );
 
@@ -46,6 +50,16 @@ const confirmButtonDisabled = computed(
 
 <template>
   <v-card-actions class="admin-dialog-actions">
+    <v-alert
+      v-if="errorMessage"
+      class="admin-dialog-actions__error"
+      type="error"
+      variant="tonal"
+      density="compact"
+      role="alert"
+    >
+      {{ errorMessage }}
+    </v-alert>
     <div v-if="$slots.leading" class="admin-dialog-actions__leading">
       <slot name="leading" />
     </div>
@@ -77,6 +91,10 @@ const confirmButtonDisabled = computed(
   align-items: center;
   gap: 12px;
   padding: 10px 24px 24px;
+}
+
+.admin-dialog-actions__error {
+  grid-column: 1 / -1;
 }
 
 .admin-dialog-actions__leading,

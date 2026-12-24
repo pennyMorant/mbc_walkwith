@@ -17,6 +17,7 @@ const props = defineProps<{
   dialog: RegistrationEditDialog;
   maxPartySize: number;
   loading: boolean;
+  errorMessage: string;
 }>();
 
 const emit = defineEmits<{
@@ -69,6 +70,7 @@ const canSave = computed(
         :cancel-label="t('Cancel')"
         :confirm-label="t('Save')"
         :loading="loading"
+        :error-message="errorMessage"
         :confirm-disabled="!canSave"
         @cancel="emit('close')"
         @confirm="emit('save')"

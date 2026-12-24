@@ -190,6 +190,7 @@ export function useLifeEventRegistrations(
     registrationInitialErrorMessage,
     registrationRefreshErrorMessage,
     registrationCommandErrorMessage: commands.commandErrorMessage,
+    registrationDialogErrorMessages: commands.dialogErrorMessages,
     registrationEditDialog,
     registrationCreateDialog,
     checkInCodeDialog,

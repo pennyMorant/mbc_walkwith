@@ -95,6 +95,7 @@ const {
   registrationInitialErrorMessage,
   registrationRefreshErrorMessage,
   registrationCommandErrorMessage,
+  registrationDialogErrorMessages,
   registrationEditDialog,
   registrationCreateDialog,
   checkInCodeDialog,
@@ -245,6 +246,7 @@ const deepLink = useAdminResourceDeepLink(getLifePost, openPost);
           :initial-error-message="registrationInitialErrorMessage"
           :refresh-error-message="registrationRefreshErrorMessage"
           :command-error-message="registrationCommandErrorMessage"
+          :dialog-error-messages="registrationDialogErrorMessages"
           :edit-dialog="registrationEditDialog"
           :create-dialog="registrationCreateDialog"
           :check-in-code-dialog="checkInCodeDialog"

@@ -14,6 +14,7 @@ const props = defineProps<{
   code: EventCheckInCode | null;
   post: LifePost;
   loading: boolean;
+  errorMessage: string;
 }>();
 
 const emit = defineEmits<{
@@ -170,6 +171,7 @@ function escapeHtml(value: string) {
         :cancel-label="t('Close')"
         :confirm-label="t('Print')"
         :confirm-disabled="!code || !qrDataUrl"
+        :error-message="errorMessage"
         @cancel="emit('close')"
         @confirm="printCode"
       >

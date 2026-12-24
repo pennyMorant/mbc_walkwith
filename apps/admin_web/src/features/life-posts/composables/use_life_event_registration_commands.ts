@@ -3,7 +3,7 @@ import type {
   LifePost
 } from "@mbc/api-contracts";
 import { useMutation } from "@tanstack/vue-query";
-import { computed, ref, type Ref } from "vue";
+import { computed, type Ref } from "vue";
 
 import {
   formatApiErrorMessage,
@@ -17,6 +17,7 @@ import {
   updateEventRegistrationStatus
 } from "@/core/api/life_posts";
 import { downloadTextFile } from "@/core/files/download_text_file";
+import { useDialogCommandError } from "@/core/ui/use_dialog_command_error";
 import {
   buildRegistrationCreateIntent,
   buildRegistrationUpdateIntent,
@@ -24,6 +25,7 @@ import {
   resetRegistrationCreateForm,
   type CheckInCodeDialog,
   type RegistrationCreateDialog,
+  type RegistrationDialog,
   type RegistrationEditDialog
 } from "../life_event_registration_workspace";
 
@@ -46,7 +48,13 @@ type CommandContext = {
 };
 
 export function useLifeEventRegistrationCommands(input: Input) {
-  const commandErrorMessage = ref("");
+  // A command sent from an open dialog fails inside it; the card shows the
+  // rest (export, status changes, the first check-in code).
+  const commandErrors = useDialogCommandError<RegistrationDialog>({
+    create: () => input.registrationCreateDialog.show,
+    edit: () => input.registrationEditDialog.show,
+    checkInCode: () => input.checkInCodeDialog.show
+  });
 
   const exportMutation = useMutation({
     onMutate: clearCommandError,
@@ -62,7 +70,7 @@ export function useLifeEventRegistrationCommands(input: Input) {
         input.showToast(input.t("Event registrations exported."));
       }
     },
-    onError: captureCommandError
+    onError: captureCommandError(null)
   });
 
   const createMutation = useMutation({
@@ -84,7 +92,7 @@ export function useLifeEventRegistrationCommands(input: Input) {
     // event is full, or this submission already added a registration)
     // reloads it behind the form.
     onError: async (error, intent) => {
-      captureCommandError(error, intent);
+      captureCommandError("create")(error, intent);
       if (isApiRequestError(error) && error.nextAction === "refresh") {
         await input.refreshRegistrationData(intent.postId);
       }
@@ -102,7 +110,9 @@ export function useLifeEventRegistrationCommands(input: Input) {
         input.showToast(input.t("Check-in QR is ready."));
       }
     },
-    onError: captureCommandError
+    // A rotation is sent from the open QR dialog; the first code from the card.
+    onError: (error, intent) =>
+      captureCommandError(intent.rotate ? "checkInCode" : null)(error, intent)
   });
 
   const updateStatusMutation = useMutation({
@@ -122,7 +132,7 @@ export function useLifeEventRegistrationCommands(input: Input) {
       }
       await input.refreshRegistrationData(intent.postId);
     },
-    onError: captureCommandError
+    onError: captureCommandError(null)
   });
 
   const updateMutation = useMutation({
@@ -142,7 +152,7 @@ export function useLifeEventRegistrationCommands(input: Input) {
       }
       await input.refreshRegistrationData(intent.postId);
     },
-    onError: captureCommandError
+    onError: captureCommandError("edit")
   });
 
   const commandPending = computed(() =>
@@ -199,7 +209,7 @@ export function useLifeEventRegistrationCommands(input: Input) {
   }
 
   function reset() {
-    commandErrorMessage.value = "";
+    commandErrors.clear();
     exportMutation.reset();
     createMutation.reset();
     checkInCodeMutation.reset();
@@ -224,17 +234,20 @@ export function useLifeEventRegistrationCommands(input: Input) {
   }
 
   function clearCommandError(intent: CommandContext) {
-    if (isCurrentIntent(intent)) commandErrorMessage.value = "";
+    if (isCurrentIntent(intent)) commandErrors.clear();
   }
 
-  function captureCommandError(error: unknown, intent: CommandContext) {
-    if (isCurrentIntent(intent)) {
-      commandErrorMessage.value = formatApiErrorMessage(error, input.t);
-    }
+  function captureCommandError(dialog: RegistrationDialog | null) {
+    return (error: unknown, intent: CommandContext) => {
+      if (isCurrentIntent(intent)) {
+        commandErrors.capture(dialog, formatApiErrorMessage(error, input.t));
+      }
+    };
   }
 
   return {
-    commandErrorMessage,
+    commandErrorMessage: commandErrors.pageMessage,
+    dialogErrorMessages: commandErrors.dialogMessages,
     commandPending,
     exportPending: computed(() => exportMutation.isPending.value),
     createPending: computed(() => createMutation.isPending.value),

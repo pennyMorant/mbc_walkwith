@@ -147,21 +147,13 @@ function resetForm() {
             class="mt-n2"
             :disabled="changePasswordMutation.isPending.value"
           />
-
-          <v-alert
-            v-if="changePasswordMutation.error.value"
-            type="error"
-            variant="tonal"
-            class="mt-4"
-          >
-            {{
-              formatApiErrorMessage(changePasswordMutation.error.value, t)
-            }}
-          </v-alert>
         </v-form>
       </v-card-text>
 
       <AdminDialogActions
+        :error-message="
+          formatApiErrorMessage(changePasswordMutation.error.value, t)
+        "
         :cancel-label="t('common.cancel')"
         :confirm-label="t('common.save')"
         :loading="changePasswordMutation.isPending.value"

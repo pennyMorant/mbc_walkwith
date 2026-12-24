@@ -11,6 +11,7 @@ import { eventRegistrationCountLabel } from "../life_event_registration_presente
 import type {
   CheckInCodeDialog,
   RegistrationCreateDialog,
+  RegistrationDialog,
   RegistrationEditDialog,
   RegistrationFilters
 } from "../life_event_registration_workspace";
@@ -31,6 +32,7 @@ defineProps<{
   initialErrorMessage: string;
   refreshErrorMessage: string;
   commandErrorMessage: string;
+  dialogErrorMessages: Record<RegistrationDialog, string>;
   editDialog: RegistrationEditDialog;
   createDialog: RegistrationCreateDialog;
   checkInCodeDialog: CheckInCodeDialog;
@@ -201,6 +203,7 @@ const { optionItems, t } = useI18n();
       :dialog="editDialog"
       :max-party-size="post.registrationMaxPartySize"
       :loading="updateLoading"
+      :error-message="dialogErrorMessages.edit"
       @close="emit('closeEdit')"
       @save="emit('saveEdit')"
     />
@@ -208,6 +211,7 @@ const { optionItems, t } = useI18n();
       :dialog="createDialog"
       :max-party-size="post.registrationMaxPartySize"
       :loading="createLoading"
+      :error-message="dialogErrorMessages.create"
       @close="emit('closeCreate')"
       @save="emit('saveCreate')"
     />
@@ -216,6 +220,7 @@ const { optionItems, t } = useI18n();
       :code="checkInCodeDialog.code"
       :post="post"
       :loading="checkInCodeLoading"
+      :error-message="dialogErrorMessages.checkInCode"
       @close="emit('closeCheckInCode')"
       @rotate="emit('rotateCheckInCode')"
     />
