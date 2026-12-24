@@ -105,7 +105,10 @@ Backend routes, shared contract modules, SDK docs, and client entry files are
 tracked in code by:
 
 ```text
-packages/api_contracts/src/route-registry.ts
+packages/api_contracts/src/route-registry.ts          (types; joins the area files)
+packages/api_contracts/src/route_registry_platform.ts  (health, settings, public site, media, sign-in, admin, notifications, AI, translation)
+packages/api_contracts/src/route_registry_content.ts   (Bible, reading plans, sermons, prayer)
+packages/api_contracts/src/route_registry_community.ts (newcomers, discipleship, Life, giving, groups, courses, serving, care, members)
 ```
 
 Run the local static coverage check after adding, deleting, or moving an API
@@ -2827,8 +2830,8 @@ Current implementation rules:
 
 1. Backend routes live under `backend/src/modules/**`.
 2. Shared request/response schemas live under `packages/api_contracts/src`.
-3. The route/contract/client/doc matrix lives in
-   `packages/api_contracts/src/route-registry.ts`.
+3. The route/contract/client/doc matrix lives in the area files
+   `packages/api_contracts/src/route_registry_*.ts`, joined by `route-registry.ts`.
 4. Add or remove a route only with the matching shared schema, SDK doc, and
    nearest client/repository update.
 5. Run `bun run check:contracts` after route changes.

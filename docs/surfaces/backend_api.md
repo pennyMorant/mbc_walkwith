@@ -41,7 +41,10 @@ route / webhook / callback
 入口登记在：
 
 ```text
-packages/api_contracts/src/route-registry.ts
+packages/api_contracts/src/route-registry.ts（类型，合并下面三个分区文件）
+packages/api_contracts/src/route_registry_platform.ts
+packages/api_contracts/src/route_registry_content.ts
+packages/api_contracts/src/route_registry_community.ts
 ```
 
 新增、删除或移动 route 后必须运行：

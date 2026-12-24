@@ -108,7 +108,8 @@ When changing SDK behavior:
 3. Update admin Web API helpers if the admin console uses the endpoint.
 4. Update the matching `docs/sdk/*.md` file.
 5. Update `docs/api.md` when public endpoint behavior changes.
-6. Update `packages/api_contracts/src/route-registry.ts` when routes or client
+6. Update the route registry area file
+   (`packages/api_contracts/src/route_registry_*.ts`) when routes or client
    entry files change.
 7. Run `bun run check:contracts` for route coverage.
 8. Run `bun run check:sdk-boundaries` when changing UI/surface code that may

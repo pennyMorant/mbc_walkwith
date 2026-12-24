@@ -44,7 +44,7 @@ Then read the matching feature doc:
 3. DTO parsing should be explicit.
 4. Admin Web pages should use `apps/admin_web/src/core/api/*`.
 5. Shared payload changes should update `packages/api_contracts`.
-6. Backend route changes must update `packages/api_contracts/src/route-registry.ts`.
+6. Backend route changes must update the route registry: the area file `packages/api_contracts/src/route_registry_{platform,content,community}.ts` that holds the feature (`route-registry.ts` joins them).
 7. SDK behavior changes must update the matching `docs/sdk/*.md`.
 8. SDK layers should not invent business truth that belongs to backend services.
 9. Error mapping should preserve meaningful backend errors and avoid false success states.
