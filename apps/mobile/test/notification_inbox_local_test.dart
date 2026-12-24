@@ -71,18 +71,21 @@ void main() {
     },
   );
 
-  test('a member push that arrives after sign-out is not kept', () async {
+  test('a member push that arrives after sign-out is dropped from the '
+      'device', () async {
     final container = await _container(session: () => null);
     final inbox = container.read(pushNotificationInboxRepositoryProvider);
     container.listen(notificationInboxProvider, (_, _) {});
     await _waitFor(() => !_state(container).isSyncing);
 
     // The session ended without a revoke, so the device is still registered
-    // to the member until it registers as a guest.
+    // to the member until it registers as a guest: the repository keeps the
+    // push under its owner, and the guest inbox drops it.
     await inbox.saveRegistrationOwner('member:member-1');
-    await inbox.recordRemoteMessage(
+    final kept = await inbox.recordRemoteMessage(
       _push('members-only-push', to: 'member:member-1'),
     );
+    expect(kept?.accountKey, 'member:member-1');
     await _waitFor(
       () => inbox.listItems(accountKey: 'member:member-1').isEmpty,
     );
