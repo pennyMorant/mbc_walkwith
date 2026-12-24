@@ -41,17 +41,24 @@ String contentLocaleFor(Locale locale) {
   return 'zh-Hans';
 }
 
-/// The content locale of the language the App shows now. Requests, push
-/// registration and the member's saved language all use it, so content
-/// arrives in the language of the screens around it.
+/// The content locale of the language the App shows now. Requests
+/// ([appContentLocaleProvider], which starts from it), push registration and
+/// the member's saved language all use it, so content arrives in the
+/// language of the screens around it.
 String currentAppContentLocale() {
   return contentLocaleFor(appLocaleFor(ui.PlatformDispatcher.instance.locales));
 }
 
-/// The content locale of the language the App shows, for providers of
-/// content the backend localizes (sermons, Life posts, discussion guides):
-/// they watch it, so content loads again in the new language when the
-/// device language changes while the App runs, as Android keeps it running.
+/// The content locale requests are sent in: the language the App shows,
+/// followed while the App runs (Android keeps it running when the device
+/// language changes; `WalkWithApp.didChangeLocales` updates it).
+///
+/// Code that sends requests or caches their answers reads it when it sends
+/// ([AppContentLocaleRef.contentLocaleReader]); providers of content the
+/// backend localizes refresh on a change
+/// ([AppContentLocaleRef.refreshOnContentLocaleChange]). Neither watches it:
+/// a watch makes every dependent provider *reload*, which drops the screens
+/// showing that content to their loading view.
 final appContentLocaleProvider = NotifierProvider<AppContentLocale, String>(
   AppContentLocale.new,
 );
@@ -60,12 +67,33 @@ class AppContentLocale extends Notifier<String> {
   @override
   String build() => currentAppContentLocale();
 
-  /// Follows the device's new [deviceLocales]; content providers reload
-  /// only when the content locale they resolve to changed.
+  /// Follows the device's new [deviceLocales]; content refreshes only when
+  /// the content locale they resolve to changed.
   void followDeviceLocales(List<Locale> deviceLocales) {
     final next = contentLocaleFor(appLocaleFor(deviceLocales));
     if (next != state) {
       state = next;
     }
+  }
+}
+
+extension AppContentLocaleRef on Ref {
+  /// Reads [appContentLocaleProvider] at the moment it is called, without
+  /// rebuilding this provider when it changes. It keeps answering after this
+  /// provider is disposed (a request still in flight), with the last locale
+  /// it saw.
+  String Function() contentLocaleReader() {
+    var locale = read(appContentLocaleProvider);
+    listen<String>(appContentLocaleProvider, (_, next) => locale = next);
+    return () => locale;
+  }
+
+  /// For a provider of content the backend localizes (sermons, Life posts,
+  /// discussion guides): loads it again in the new content locale as a
+  /// refresh. Screens keep showing the current content, and their own state
+  /// (a typed note, an action under way), until the new language arrives;
+  /// `memberValue` keeps the member's value.
+  void refreshOnContentLocaleChange() {
+    listen<String>(appContentLocaleProvider, (_, _) => invalidateSelf());
   }
 }

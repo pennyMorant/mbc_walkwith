@@ -1,5 +1,3 @@
-import '../../../core/localization/app_content_locale.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
@@ -7,6 +5,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/identity/current_member.dart';
+import '../../../core/localization/app_content_locale.dart';
 import '../domain/life_post.dart';
 import '../domain/life_post_list_request.dart';
 import 'cached_life_repository.dart';
@@ -32,17 +31,20 @@ final lifeLocalDataSourceProvider = Provider<LifeLocalDataSource>((ref) {
 });
 
 final lifeRepositoryProvider = Provider<LifeRepository>((ref) {
-  // Life posts come in the App's language: a new one loads them again.
-  ref.watch(appContentLocaleProvider);
   return CachedLifeRepository(
     remoteDataSource: ref.watch(lifeRemoteDataSourceProvider),
     localDataSource: ref.watch(lifeLocalDataSourceProvider),
     errorReporter: ref.watch(appErrorReporterProvider),
+    contentLocale: ref.contentLocaleReader(),
   );
 });
 
+// Life posts come in the App's language: each provider below refreshes in a
+// new one (see refreshOnContentLocaleChange).
+
 final lifePostListProvider = FutureProvider.autoDispose
     .family<List<LifePost>, LifePostListRequest>((ref, request) async {
+      ref.refreshOnContentLocaleChange();
       final repository = ref.watch(lifeRepositoryProvider);
       final session = await ref.watch(currentMemberProvider.future);
       return repository.getLifePosts(session: session, request: request);
@@ -50,6 +52,7 @@ final lifePostListProvider = FutureProvider.autoDispose
 
 final latestLifeBulletinProvider = FutureProvider.autoDispose
     .family<LifePost?, LifePostListRequest>((ref, request) async {
+      ref.refreshOnContentLocaleChange();
       final repository = ref.watch(lifeRepositoryProvider);
       final session = await ref.watch(currentMemberProvider.future);
       return repository.getLatestBulletin(session: session, request: request);
@@ -57,6 +60,7 @@ final latestLifeBulletinProvider = FutureProvider.autoDispose
 
 final lifePostByIdProvider = FutureProvider.autoDispose
     .family<LifePost?, String>((ref, postId) async {
+      ref.refreshOnContentLocaleChange();
       final repository = ref.watch(lifeRepositoryProvider);
       final session = await ref.watch(currentMemberProvider.future);
       return repository.getLifePostById(postId, session: session);

@@ -1,11 +1,10 @@
-import '../../../core/localization/app_content_locale.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_error.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/identity/member_session_repository.dart';
+import '../../../core/localization/app_content_locale.dart';
 import '../domain/sermon_discussion_guide.dart';
 import 'dto/sermon_discussion_guide_dto.dart';
 import 'dto/sermon_discussion_json_reader.dart';
@@ -13,8 +12,6 @@ import 'dto/sermon_discussion_wire.dart';
 
 final sermonDiscussionGuideRepositoryProvider =
     Provider<SermonDiscussionGuideRepository>((ref) {
-      // Guides come in the App's language: a new one loads them again.
-      ref.watch(appContentLocaleProvider);
       final config = ref.watch(appConfigProvider);
       if (config.useMockRemoteData) {
         return MockSermonDiscussionGuideRepository();
@@ -24,8 +21,10 @@ final sermonDiscussionGuideRepositoryProvider =
       );
     });
 
+/// Guides come in the App's language and refresh in a new one.
 final sermonDiscussionGuideProvider = FutureProvider.autoDispose
     .family<SermonDiscussionGuide?, String>((ref, sermonId) {
+      ref.refreshOnContentLocaleChange();
       return ref
           .watch(sermonDiscussionGuideRepositoryProvider)
           .getGuideForSermon(sermonId);

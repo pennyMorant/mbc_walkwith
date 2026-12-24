@@ -16,14 +16,18 @@ Rules:
 - Every request sends `x-request-id`.
 - Every request sends `Accept-Language` with the content locale (`en`, `es`,
   `zh-Hans`, `zh-Hant`) of the language the App shows
-  (`core/localization/app_content_locale.dart`), not the device's first
-  language tag. Push registration sends the same value. The backend reads any
-  BCP 47 tag, script and region included (`content_locale.ts`).
-- Content the backend localizes (sermons, Life posts, discussion guides)
-  follows the App's language while the App runs: their repository providers
-  watch `appContentLocaleProvider`, which `WalkWithApp.didChangeLocales`
-  updates, so a device language change (Android keeps the App running)
-  loads that content again in the new language.
+  (`appContentLocaleProvider`, `core/localization/app_content_locale.dart`,
+  read when the request is sent), not the device's first language tag. Push
+  registration sends the same value. The backend reads any BCP 47 tag,
+  script and region included (`content_locale.ts`).
+- Content the backend localizes (sermon lists, details and recommendations,
+  Life post lists, details and bulletins, discussion guides) follows the
+  App's language while the App runs. `WalkWithApp.didChangeLocales` updates
+  `appContentLocaleProvider` (Android keeps the App running); those providers
+  call `ref.refreshOnContentLocaleChange()` and load again as a refresh, not
+  a reload (no loading view): screens keep their content and state until the
+  new language arrives. An answer to a request sent in the previous locale
+  is not written to the sermon or Life cache.
 - JSON object responses are expected for normal API calls. A success that is
   not a JSON object breaks the contract and throws `FormatException`, which is
   reported and not retried.

@@ -8,7 +8,11 @@ import '../localization/app_content_locale.dart';
 import 'api_client_support.dart';
 
 final apiClientProvider = Provider<ApiClient>((ref) {
-  final client = ApiClient(config: ref.watch(appConfigProvider));
+  final client = ApiClient(
+    config: ref.watch(appConfigProvider),
+    // The locale content is cached and refreshed in, read at each request.
+    acceptLanguageProvider: ref.contentLocaleReader(),
+  );
   ref.onDispose(client.dispose);
   return client;
 });
@@ -243,5 +247,6 @@ class ApiClient {
 }
 
 /// The content locale of the language the App shows, not the device's
-/// first language: the backend localizes content in it.
+/// first language: the backend localizes content in it. `apiClientProvider`
+/// reads `appContentLocaleProvider` instead, which follows it.
 String defaultAcceptLanguageProvider() => currentAppContentLocale();

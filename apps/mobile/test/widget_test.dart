@@ -37,7 +37,6 @@ import 'package:mbc_walkwith/features/life/presentation/widgets/life_post_card.d
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_post_image.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_sunday_hero_card.dart';
 import 'package:mbc_walkwith/features/prayer/data/prayer_repository.dart';
-import 'package:mbc_walkwith/features/sermons/data/sermon_discussion_guide_repository.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon_discovery_facets.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon_list_request.dart';

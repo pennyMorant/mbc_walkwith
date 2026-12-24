@@ -1,4 +1,5 @@
 import '../../../core/api/api_error.dart';
+import '../../../core/localization/app_content_locale.dart';
 import '../domain/sermon.dart';
 import '../domain/sermon_discovery_facets.dart';
 import '../domain/sermon_list_request.dart';
@@ -10,10 +11,17 @@ class CachedSermonsRepository implements SermonsRepository {
   const CachedSermonsRepository({
     required this.remoteDataSource,
     required this.localDataSource,
+    this.contentLocale = currentAppContentLocale,
   });
 
   final SermonsRemoteDataSource remoteDataSource;
   final SermonsLocalDataSource localDataSource;
+
+  /// The content locale requests are sent in now. The cache holds one copy
+  /// of each sermon, in the locale requests use: an answer to a request sent
+  /// in another locale (the device language changed while it was in flight)
+  /// is not cached, or a later open would show the old language.
+  final String Function() contentLocale;
 
   @override
   Future<List<Sermon>> getSermons({
@@ -124,8 +132,9 @@ class CachedSermonsRepository implements SermonsRepository {
   }
 
   Future<List<Sermon>> _fetchAndCacheSermons(SermonListRequest request) async {
+    final sentIn = contentLocale();
     final sermonDtos = await remoteDataSource.fetchSermons(request: request);
-    if (request.canRefreshCache) {
+    if (request.canRefreshCache && contentLocale() == sentIn) {
       final canReconcileRange =
           request.from != null &&
           request.to != null &&
@@ -140,9 +149,12 @@ class CachedSermonsRepository implements SermonsRepository {
   }
 
   Future<Sermon?> _fetchAndCacheSermonById(String sermonId) async {
+    final sentIn = contentLocale();
     final sermonDto = await remoteDataSource.fetchSermonById(sermonId);
     if (sermonDto != null) {
-      await localDataSource.cacheSermons([sermonDto]);
+      if (contentLocale() == sentIn) {
+        await localDataSource.cacheSermons([sermonDto]);
+      }
       return sermonDto.toDomain();
     }
     await localDataSource.deleteSermon(sermonId);

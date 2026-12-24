@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
+import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_app_locale.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
@@ -85,6 +87,41 @@ void main() {
       // zh-Hans-CN that it once read as English. Tests cannot set the
       // device's languages, so the mapping itself is checked above.
       expect(sent.single, isIn(['en', 'es', 'zh-Hans', 'zh-Hant']));
+    });
+
+    test('follows a language change for the next request', () async {
+      // The App's own client, so its Dio reaches a real local server.
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(server.close);
+      final sent = <String?>[];
+      server.listen((request) {
+        sent.add(request.headers.value('accept-language'));
+        request.response
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode({'data': <String, Object?>{}}))
+          ..close();
+      });
+      final container = ProviderContainer.test(
+        overrides: [
+          appConfigProvider.overrideWithValue(
+            AppConfig(
+              apiBaseUrl: 'http://127.0.0.1:${server.port}/v1',
+              useMockRemoteData: false,
+            ),
+          ),
+        ],
+      );
+      final client = container.read(apiClientProvider);
+      final locales = container.read(appContentLocaleProvider.notifier);
+
+      locales.followDeviceLocales(const [Locale('es')]);
+      await client.getJsonMap('/settings');
+      locales.followDeviceLocales(const [
+        Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+      ]);
+      await client.getJsonMap('/settings');
+
+      expect(sent, ['es', 'zh-Hant']);
     });
   });
 

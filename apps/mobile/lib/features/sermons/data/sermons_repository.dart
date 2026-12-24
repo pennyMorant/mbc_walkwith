@@ -1,10 +1,9 @@
-import '../../../core/localization/app_content_locale.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/localization/app_content_locale.dart';
 import '../domain/sermon.dart';
 import '../domain/sermon_discovery_facets.dart';
 import '../domain/sermon_list_request.dart';
@@ -34,22 +33,27 @@ final sermonsLocalDataSourceProvider = Provider<SermonsLocalDataSource>((ref) {
 });
 
 final sermonsRepositoryProvider = Provider<SermonsRepository>((ref) {
-  // Sermons come in the App's language: a new one loads them again.
-  ref.watch(appContentLocaleProvider);
   return CachedSermonsRepository(
     remoteDataSource: ref.watch(sermonsRemoteDataSourceProvider),
     localDataSource: ref.watch(sermonsLocalDataSourceProvider),
+    contentLocale: ref.contentLocaleReader(),
   );
 });
 
+// Sermons come in the App's language: the list, detail and recommendation
+// providers refresh in a new one (see refreshOnContentLocaleChange). The
+// discovery facets are not localized.
+
 final sermonsProvider = StreamProvider.autoDispose
     .family<List<Sermon>, SermonListRequest>((ref, request) {
+      ref.refreshOnContentLocaleChange();
       return ref
           .watch(sermonsRepositoryProvider)
           .watchSermons(request: request);
     });
 
 final recentSermonsProvider = StreamProvider.autoDispose<List<Sermon>>((ref) {
+  ref.refreshOnContentLocaleChange();
   return ref.watch(sermonsRepositoryProvider).watchSermons();
 });
 
@@ -62,11 +66,13 @@ final sermonByIdProvider = StreamProvider.autoDispose.family<Sermon?, String>((
   ref,
   sermonId,
 ) {
+  ref.refreshOnContentLocaleChange();
   return ref.watch(sermonsRepositoryProvider).watchSermonById(sermonId);
 });
 
 final recommendedSermonsProvider = FutureProvider.autoDispose
     .family<List<Sermon>, SermonRecommendationRequest>((ref, request) {
+      ref.refreshOnContentLocaleChange();
       return ref
           .watch(sermonsRepositoryProvider)
           .getRecommendedSermons(

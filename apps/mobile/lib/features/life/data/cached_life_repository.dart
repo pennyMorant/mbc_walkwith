@@ -2,6 +2,7 @@ import '../../../core/api/api_error.dart';
 import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/member_session_repository.dart';
+import '../../../core/localization/app_content_locale.dart';
 import '../domain/life_post.dart';
 import '../domain/life_post_list_request.dart';
 import 'dto/life_post_dto.dart';
@@ -16,12 +17,18 @@ class CachedLifeRepository extends LifeRepository {
     required this.remoteDataSource,
     required this.localDataSource,
     required AppErrorReporter errorReporter,
-  }) : _errorReporter = errorReporter;
+    String Function() contentLocale = currentAppContentLocale,
+  }) : _errorReporter = errorReporter,
+       _contentLocale = contentLocale;
 
   final LifeRemoteDataSource remoteDataSource;
   final LifeLocalDataSource localDataSource;
   final AppErrorReporter _errorReporter;
   final _memberPosts = LifeMemberPostCache();
+
+  /// The content locale requests are sent in now. A read answered after it
+  /// changed is not cached: a later open or offline would show the old one.
+  final String Function() _contentLocale;
 
   @override
   Future<List<LifePost>> getLifePosts({
@@ -29,21 +36,24 @@ class CachedLifeRepository extends LifeRepository {
     LifePostListRequest request = const LifePostListRequest(),
   }) async {
     final sentAt = _memberPosts.markRequest();
+    final sentIn = _contentLocale();
     try {
       final postDtos = await remoteDataSource.fetchLifePosts(
         accessToken: session?.accessToken,
         request: request,
       );
-      _memberPosts.rememberAll(session, postDtos, sentAt: sentAt);
-      await _writeCacheBestEffort(() async {
-        if (request.canReplaceCache) {
-          await localDataSource.replaceLifePosts(postDtos);
-        } else {
-          for (final post in postDtos) {
-            await localDataSource.upsertLifePost(post);
+      if (_contentLocale() == sentIn) {
+        _memberPosts.rememberAll(session, postDtos, sentAt: sentAt);
+        await _writeCacheBestEffort(() async {
+          if (request.canReplaceCache) {
+            await localDataSource.replaceLifePosts(postDtos);
+          } else {
+            for (final post in postDtos) {
+              await localDataSource.upsertLifePost(post);
+            }
           }
-        }
-      });
+        });
+      }
       return postDtos.map((post) => post.toDomain()).toList();
     } on FormatException {
       rethrow;
@@ -72,6 +82,7 @@ class CachedLifeRepository extends LifeRepository {
     MemberSession? session,
   }) async {
     final sentAt = _memberPosts.markRequest();
+    final sentIn = _contentLocale();
     try {
       final postDto = await remoteDataSource.fetchLifePostById(
         postId,
@@ -82,8 +93,7 @@ class CachedLifeRepository extends LifeRepository {
         await localDataSource.deleteLifePost(postId);
         return null;
       }
-      _memberPosts.remember(session, postDto, sentAt: sentAt);
-      await _cacheContentBestEffort(postDto);
+      await _keepRead(session, postDto, sentAt: sentAt, sentIn: sentIn);
       return postDto.toDomain();
     } on FormatException {
       rethrow;
@@ -134,14 +144,14 @@ class CachedLifeRepository extends LifeRepository {
     required LifePostListRequest request,
   }) async {
     final sentAt = _memberPosts.markRequest();
+    final sentIn = _contentLocale();
     try {
       final postDto = await remoteDataSource.fetchLatestBulletin(
         accessToken: session?.accessToken,
         request: request,
       );
       if (postDto == null) return null;
-      _memberPosts.remember(session, postDto, sentAt: sentAt);
-      await _cacheContentBestEffort(postDto);
+      await _keepRead(session, postDto, sentAt: sentAt, sentIn: sentIn);
       return postDto.toDomain();
     } on FormatException {
       rethrow;
@@ -251,6 +261,18 @@ class CachedLifeRepository extends LifeRepository {
     _memberPosts.rememberRegistration(session, postDto);
     await _cacheContentBestEffort(postDto);
     return postDto.toDomain();
+  }
+
+  /// Caches a post read in [sentIn], unless the content locale changed.
+  Future<void> _keepRead(
+    MemberSession? session,
+    LifePostDto post, {
+    required int sentAt,
+    required String sentIn,
+  }) async {
+    if (_contentLocale() != sentIn) return;
+    _memberPosts.remember(session, post, sentAt: sentAt);
+    await _cacheContentBestEffort(post);
   }
 
   Future<void> _cacheContentBestEffort(LifePostDto post) {
