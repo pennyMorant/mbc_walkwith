@@ -71,7 +71,17 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      # The Postgres integration tests skip without TEST_DATABASE_URL. They get
+      # a database of their own, so DATABASE_URL stays empty for the
+      # migration check below.
+      - name: Create the integration test database
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec "$POSTGRES_CONTAINER" createdb -U postgres mbc_walkwith_test
+
       - name: Verify repository
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/mbc_walkwith_test
         run: bun run check
 
       - name: Verify migrations on an empty PostgreSQL database
