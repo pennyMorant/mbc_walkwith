@@ -6,9 +6,14 @@ import type {
   JobType,
   UpdateJobStatusRequest
 } from "@mbc/api-contracts";
-import { and, desc, eq, lt } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
+import {
+  decodeListCursor,
+  nextListCursor
+} from "../../shared/pagination/list_cursor.js";
 import { jobs } from "../../shared/db/schema/jobs.js";
 import type { JobListResult, JobRepository } from "./job.repository.js";
 
@@ -21,22 +26,27 @@ export class PostgresJobRepository implements JobRepository {
       query.type ? eq(jobs.type, query.type) : undefined,
       query.resourceType ? eq(jobs.resourceType, query.resourceType) : undefined,
       query.resourceId ? eq(jobs.resourceId, query.resourceId) : undefined,
-      query.cursor ? lt(jobs.createdAt, new Date(query.cursor)) : undefined
+      afterListCursor(
+        jobs.createdAt,
+        jobs.id,
+        query.cursor ? decodeListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
 
+    // Newest first, then the larger id; the cursor names the page's last job.
     const rows = await this.db
       .select()
       .from(jobs)
       .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(desc(jobs.createdAt))
+      .orderBy(desc(jobs.createdAt), desc(jobs.id))
       .limit(query.limit + 1);
 
     return {
       jobs: rows.slice(0, query.limit).map(jobFromRow),
-      nextCursor:
-        rows.length > query.limit
-          ? rows[query.limit]?.createdAt.toISOString() ?? null
-          : null
+      nextCursor: nextListCursor(rows, query.limit, (row) => ({
+        at: row.createdAt,
+        id: row.id
+      }))
     };
   }
 

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { listCursorSchema } from "./list_cursor.js";
+
 export const jobStatusSchema = z.enum([
   "queued",
   "running",
@@ -65,9 +67,14 @@ export const jobSchema = z.object({
   updatedAt: z.string()
 });
 
+/**
+ * A job list page, newest job first and, within one creation time, the
+ * larger id first. `cursor` is the `nextCursor` of the page before, which
+ * names that page's last job (`listCursorSchema`).
+ */
 export const jobListQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(100).default(50),
-  cursor: z.string().optional(),
+  cursor: listCursorSchema.optional(),
   type: jobTypeSchema.optional(),
   status: jobStatusSchema.optional(),
   resourceType: z.string().optional(),

@@ -5,6 +5,7 @@ import type {
   UpdateJobStatusRequest
 } from "@mbc/api-contracts";
 
+import { pageAfterListCursor } from "../../shared/pagination/list_cursor.js";
 import type { JobListResult, JobRepository } from "./job.repository.js";
 
 export class InMemoryJobRepository implements JobRepository {
@@ -16,36 +17,29 @@ export class InMemoryJobRepository implements JobRepository {
     }
   }
 
+  // Newest first, then the larger id, as the Postgres list.
   async list(query: JobListQuery): Promise<JobListResult> {
-    const rows = [...this.jobs.values()]
-      .filter((job) => {
-        if (query.cursor && job.createdAt >= query.cursor) {
-          return false;
-        }
-        if (query.status && job.status !== query.status) {
-          return false;
-        }
-        if (query.type && job.type !== query.type) {
-          return false;
-        }
-        if (query.resourceType && job.resourceType !== query.resourceType) {
-          return false;
-        }
-        if (query.resourceId && job.resourceId !== query.resourceId) {
-          return false;
-        }
-        return true;
-      })
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    const pageRows = rows.slice(0, query.limit + 1);
-
-    return {
-      jobs: pageRows.slice(0, query.limit),
-      nextCursor:
-        pageRows.length > query.limit
-          ? pageRows[query.limit]?.createdAt ?? null
-          : null
-    };
+    const rows = [...this.jobs.values()].filter((job) => {
+      if (query.status && job.status !== query.status) {
+        return false;
+      }
+      if (query.type && job.type !== query.type) {
+        return false;
+      }
+      if (query.resourceType && job.resourceType !== query.resourceType) {
+        return false;
+      }
+      if (query.resourceId && job.resourceId !== query.resourceId) {
+        return false;
+      }
+      return true;
+    });
+    const page = pageAfterListCursor(
+      rows,
+      (job) => ({ at: job.createdAt, id: job.id }),
+      query
+    );
+    return { jobs: page.items, nextCursor: page.nextCursor };
   }
 
   async getById(id: string): Promise<Job | null> {
