@@ -36,7 +36,7 @@ describe("dashboard query state", () => {
   });
 
   test("keeps the last dashboard snapshot visible when a refresh fails", () => {
-    expect(page).toContain('<template v-if="dashboardQuery.data.value">');
+    expect(page).toContain('v-if="dashboardQuery.data.value"');
     expect(page).toContain("DashboardSnapshotNotice");
     expect(page).toContain(':refresh-error-message="refreshErrorMessage"');
     expect(snapshotNotice).toContain("dashboard.lastSuccessful");
@@ -52,5 +52,19 @@ describe("dashboard query state", () => {
   test("localizes stale snapshot evidence in every supported locale", () => {
     expect(i18n.match(/"dashboard\.lastSuccessful":/g)).toHaveLength(4);
     expect(i18n.match(/"dashboard\.lastAttempted":/g)).toHaveLength(4);
+  });
+
+  test("puts today's work first and gives the totals what it leaves out", () => {
+    const queue = page.indexOf("<DashboardActionQueue");
+    const totals = page.indexOf("<DashboardMetricGrid");
+    expect(queue).toBeGreaterThan(-1);
+    expect(totals).toBeGreaterThan(queue);
+    expect(page).toContain('<DashboardMetricGrid :metrics="totals" />');
+    expect(page).toContain("dashboardTotals(dashboard.metrics, dashboard.actionItems)");
+    // No fixed top margins that leave a gap when the snapshot notice is empty.
+    expect(page).not.toMatch(/class="mt-[78]"/);
+    expect(snapshotNotice).toContain(
+      'v-if="refreshErrorMessage || snapshot.status === \'stale\'"'
+    );
   });
 });

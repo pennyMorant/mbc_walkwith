@@ -20,7 +20,11 @@ function timestamp(value: string) {
 </script>
 
 <template>
-  <div class="d-flex flex-column ga-3">
+  <!-- Nothing to say renders nothing, so the page keeps no empty gap. -->
+  <div
+    v-if="refreshErrorMessage || snapshot.status === 'stale'"
+    class="d-flex flex-column ga-3"
+  >
     <v-alert v-if="refreshErrorMessage" type="warning" variant="tonal">
       <div class="d-flex flex-wrap align-center justify-space-between ga-3">
         <span>{{ refreshErrorMessage }}</span>

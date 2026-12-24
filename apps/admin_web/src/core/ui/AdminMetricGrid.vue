@@ -5,6 +5,8 @@ type AdminMetricItem = {
   label: string;
   tone?: "error" | "info" | "primary" | "secondary" | "success" | "warning";
   value: number | string;
+  /** A route the card opens, when the number has a page behind it. */
+  to?: string | undefined;
 };
 
 defineProps<{ items: AdminMetricItem[] }>();
@@ -16,6 +18,7 @@ defineProps<{ items: AdminMetricItem[] }>();
       v-for="item in items"
       :key="item.id"
       class="admin-metric-card"
+      :to="item.to"
     >
       <div class="admin-metric-card__copy">
         <div class="admin-metric-card__label">{{ item.label }}</div>
@@ -65,4 +68,14 @@ defineProps<{ items: AdminMetricItem[] }>();
 .admin-metric-card__icon--warning { color: rgb(var(--v-theme-warning)); background: color-mix(in srgb, rgb(var(--v-theme-warning)) 14%, transparent); }
 .admin-metric-card__icon--success { color: rgb(var(--v-theme-success)); background: color-mix(in srgb, rgb(var(--v-theme-success)) 12%, transparent); }
 .admin-metric-card__icon--error { color: rgb(var(--v-theme-error)); background: color-mix(in srgb, rgb(var(--v-theme-error)) 12%, transparent); }
+
+/* Phones: two compact columns, so a row of totals reads at a glance instead
+ * of a stack of full-width cards. */
+@media (max-width: 599px) {
+  .admin-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .admin-metric-card { padding: 14px; }
+  .admin-metric-card__label { font-size: 12px; }
+  .admin-metric-card__value { margin-top: 4px; font-size: 20px; }
+  .admin-metric-card__icon { display: none; }
+}
 </style>

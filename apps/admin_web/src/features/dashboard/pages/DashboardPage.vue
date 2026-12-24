@@ -16,6 +16,7 @@ import DashboardQuickActions, { type DashboardQuickAction } from "../components/
 import DashboardRecentContent from "../components/DashboardRecentContent.vue";
 import DashboardSnapshotNotice from "../components/DashboardSnapshotNotice.vue";
 import DashboardSystemHealth from "../components/DashboardSystemHealth.vue";
+import { dashboardTotals } from "../dashboard_presenters";
 
 const router = useRouter();
 const authStore = useAdminAuthStore();
@@ -39,6 +40,11 @@ const refreshErrorMessage = computed(() =>
     ? formatApiErrorMessage(dashboardQuery.error.value, t)
     : ""
 );
+// Today's work comes first; the totals leave out what it already lists.
+const totals = computed(() => {
+  const dashboard = dashboardQuery.data.value;
+  return dashboard ? dashboardTotals(dashboard.metrics, dashboard.actionItems) : [];
+});
 async function open(path: string) { await router.push(path); }
 </script>
 
@@ -51,7 +57,7 @@ async function open(path: string) { await router.push(path); }
       @create="open('/life-posts')"
     />
 
-    <div class="mt-7">
+    <div class="dashboard-page__body">
       <AdminDataState
         :pending="dashboardQuery.isPending.value && !dashboardQuery.data.value"
         :error-message="initialErrorMessage"
@@ -60,7 +66,7 @@ async function open(path: string) { await router.push(path); }
         :retry-label="t('common.refresh')"
         @retry="dashboardQuery.refetch()"
       >
-        <template v-if="dashboardQuery.data.value">
+        <div v-if="dashboardQuery.data.value" class="dashboard-page__sections">
           <DashboardSnapshotNotice
             :snapshot="dashboardQuery.data.value.snapshot"
             :refresh-error-message="refreshErrorMessage"
@@ -68,9 +74,9 @@ async function open(path: string) { await router.push(path); }
             @retry="dashboardQuery.refetch()"
           />
 
-          <DashboardActionQueue class="mt-8" :items="dashboardQuery.data.value.actionItems" @open="open" />
-          <DashboardMetricGrid class="mt-7" :metrics="dashboardQuery.data.value.metrics" />
-          <v-row class="mt-3" dense>
+          <DashboardActionQueue :items="dashboardQuery.data.value.actionItems" @open="open" />
+          <DashboardMetricGrid :metrics="totals" />
+          <v-row dense>
             <v-col cols="12" lg="8">
               <DashboardRecentContent :items="dashboardQuery.data.value.recentContent" @open="open" />
             </v-col>
@@ -81,7 +87,7 @@ async function open(path: string) { await router.push(path); }
               </div>
             </v-col>
           </v-row>
-        </template>
+        </div>
       </AdminDataState>
     </div>
   </div>
@@ -89,4 +95,10 @@ async function open(path: string) { await router.push(path); }
 
 <style scoped>
 .dashboard-page { max-width: 1540px; margin: 0 auto; }
+.dashboard-page__body { margin-top: 24px; }
+.dashboard-page__sections { display: flex; flex-direction: column; gap: 24px; }
+@media (max-width: 599px) {
+  .dashboard-page__body { margin-top: 16px; }
+  .dashboard-page__sections { gap: 16px; }
+}
 </style>
