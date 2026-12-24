@@ -2,7 +2,8 @@ import type { LifePost } from "@mbc/api-contracts";
 
 /**
  * How the in-memory Life post list orders posts and which posts touch a
- * date range, as the Postgres list query does.
+ * date range, as the Postgres list query does. The member list merges its
+ * public and members-only lists in the same order.
  */
 export function compareLifePosts(a: LifePost, b: LifePost) {
   if (a.sort !== b.sort) {

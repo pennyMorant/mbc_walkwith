@@ -74,7 +74,12 @@ class PostgresEventRegistrationStore implements EventRegistrationStore {
         .select()
         .from(eventRegistrations)
         .where(where)
-        .orderBy(desc(eventRegistrations.createdAt))
+        // The id after the time, so no two rows tie and each offset page
+        // is a slice of one order.
+        .orderBy(
+          desc(eventRegistrations.createdAt),
+          desc(eventRegistrations.id)
+        )
         .limit(query.limit)
         .offset(query.offset),
       this.db

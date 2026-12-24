@@ -191,10 +191,10 @@ export class LifePostService {
     ]);
     const posts = await this.withRegistrationSummaries(
       Promise.resolve(
-        dedupeAndSortLifePosts([...publicPosts, ...memberPosts]).slice(
-          query.offset,
-          query.offset + query.limit
-        )
+        dedupeAndSortLifePosts(
+          [...publicPosts, ...memberPosts],
+          query.sort
+        ).slice(query.offset, query.offset + query.limit)
       ),
       userId
     );

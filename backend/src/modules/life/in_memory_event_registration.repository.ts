@@ -89,7 +89,12 @@ export class InMemoryEventRegistrationRepository implements EventRegistrationRep
         }
         return true;
       })
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      // Newest first, then the larger id, as the Postgres list.
+      .sort((a, b) =>
+        a.createdAt === b.createdAt
+          ? descending(a.id, b.id)
+          : descending(a.createdAt, b.createdAt)
+      );
     return {
       items: registrations.slice(query.offset, query.offset + query.limit),
       total: registrations.length
@@ -391,4 +396,9 @@ function isActiveRegistration(registration: EventRegistration) {
   return (
     registration.status === "confirmed" || registration.status === "checked_in"
   );
+}
+
+// Code-unit order, as Postgres compares uuids and times.
+function descending(a: string, b: string) {
+  return a < b ? 1 : a > b ? -1 : 0;
 }

@@ -1,42 +1,33 @@
 import type {
   EventRegistration,
   EventRegistrationUpdateRequest,
-  LifePost
+  LifePost,
+  LifePostSort
 } from "@mbc/api-contracts";
 
 import type { EventRegistrationStore } from "./event_registration.repository.js";
+import {
+  compareLifePosts,
+  compareLifePostsByStartAsc
+} from "./in_memory_life_post_ordering.js";
 
-export function dedupeAndSortLifePosts(posts: LifePost[]) {
+/**
+ * [posts] once each in the list order of [sort], the repository list's
+ * order, which ends with the id so no two posts tie: the member list merges
+ * the public and members-only lists this way and then takes its page, so
+ * each page is a slice of the same order.
+ */
+export function dedupeAndSortLifePosts(
+  posts: LifePost[],
+  sort: LifePostSort | undefined
+) {
   const byId = new Map<string, LifePost>();
   for (const post of posts) {
     byId.set(post.id, post);
   }
-  return [...byId.values()].sort((a, b) => {
-    if (a.sort !== b.sort) {
-      return b.sort - a.sort;
-    }
-    const startComparison = compareNullableIsoDesc(a.startsAt, b.startsAt);
-    if (startComparison !== 0) {
-      return startComparison;
-    }
-    return b.updatedAt.localeCompare(a.updatedAt);
-  });
-}
-
-function compareNullableIsoDesc(
-  a: string | null | undefined,
-  b: string | null | undefined
-) {
-  if (!a && !b) {
-    return 0;
-  }
-  if (!a) {
-    return 1;
-  }
-  if (!b) {
-    return -1;
-  }
-  return b.localeCompare(a);
+  return [...byId.values()].sort(
+    sort === "starts_at_asc" ? compareLifePostsByStartAsc : compareLifePosts
+  );
 }
 
 /**
