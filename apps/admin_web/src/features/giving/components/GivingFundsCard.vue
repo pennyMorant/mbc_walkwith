@@ -3,18 +3,20 @@ import type { GivingFund } from "@mbc/api-contracts";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { useI18n } from "@/core/i18n/i18n";
-import AdminFilterActions from "@/core/ui/AdminFilterActions.vue";
-import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
+import { givingGiftCount } from "../giving_presenters";
 import type { GivingFundFilterForm } from "../giving_workspace_models";
 import GivingRefreshError from "./GivingRefreshError.vue";
 
 defineProps<{
   filters: GivingFundFilterForm;
+  filterState: AdminFilterBarState;
   funds: GivingFund[];
   canManage: boolean;
   isPending: boolean;
-  isFetching: boolean;
   error: unknown;
   refreshError: unknown;
   dollars: (amountCents: number | undefined) => string;
@@ -22,8 +24,6 @@ defineProps<{
 }>();
 
 defineEmits<{
-  apply: [];
-  clear: [];
   create: [];
   open: [fund: GivingFund];
   retry: [];
@@ -33,116 +33,111 @@ const { optionItems, t } = useI18n();
 </script>
 
 <template>
-  <v-card class="pa-5">
-    <div class="d-flex align-center justify-space-between ga-3">
-      <div>
-        <div class="text-subtitle-1 font-weight-bold">
-          {{ t("Giving funds") }}
-        </div>
-        <div class="text-body-2 text-medium-emphasis">
-          {{ t("Active purposes and restricted funds.") }}
-        </div>
-      </div>
-      <v-chip size="small" variant="tonal">
-        {{ canManage ? t("Manageable") : t("Read only") }}
-      </v-chip>
-      <v-btn
-        v-if="canManage"
-        color="primary"
-        size="small"
-        variant="tonal"
-        @click="$emit('create')"
-      >
-        {{ t("New fund") }}
-      </v-btn>
-    </div>
+  <v-card class="pa-5 giving-funds">
+    <AdminPanelHeader
+      :title="t('givingPage.funds.title')"
+      :subtitle="t('givingPage.funds.subtitle')"
+    >
+      <template #actions>
+        <v-btn
+          v-if="canManage"
+          color="primary"
+          variant="tonal"
+          prepend-icon="mdi-plus"
+          @click="$emit('create')"
+        >
+          {{ t("givingPage.funds.new") }}
+        </v-btn>
+        <v-chip v-else size="small" variant="tonal">
+          {{ t("givingPage.funds.readOnly") }}
+        </v-chip>
+      </template>
+    </AdminPanelHeader>
 
-    <AdminFilterToolbar class="mt-4" @apply="$emit('apply')">
+    <AdminFilterBar class="mt-4" :state="filterState">
+      <template #search>
+        <v-text-field
+          v-model="filters.query"
+          :label="t('Search')"
+          prepend-inner-icon="mdi-magnify"
+          density="compact"
+          variant="outlined"
+          hide-details
+        />
+      </template>
       <v-select
         v-model="filters.status"
         class="admin-filter-control"
-        :label="t('Status')"
+        :label="t('givingPage.transactions.status')"
         :items="optionItems(['', 'draft', 'active', 'paused', 'archived'])"
         density="compact"
         variant="outlined"
         hide-details
       />
-      <v-text-field
-        v-model="filters.query"
-        class="admin-filter-control"
-        :label="t('Search')"
-        density="compact"
-        variant="outlined"
-        hide-details
-      />
-      <template #actions>
-        <AdminFilterActions
-          :apply-label="t('giving.applyFilters')"
-          :clear-label="t('giving.clearFilters')"
-          :loading="isFetching"
-          @clear="$emit('clear')"
-        />
-      </template>
-    </AdminFilterToolbar>
+    </AdminFilterBar>
 
     <v-progress-linear v-if="isPending" class="mt-4" indeterminate />
     <v-alert v-else-if="error" type="error" variant="tonal" class="mt-4">
       {{ formatApiErrorMessage(error, t) }}
     </v-alert>
     <template v-else>
-      <GivingRefreshError
-        :error="refreshError"
-        @retry="$emit('retry')"
-      />
-      <v-alert
+      <GivingRefreshError :error="refreshError" @retry="$emit('retry')" />
+      <div
         v-if="funds.length === 0"
-        type="info"
-        variant="tonal"
-        class="mt-4"
+        class="text-body-2 text-medium-emphasis mt-4"
       >
-        {{ t("No giving funds match the current filters.") }}
-      </v-alert>
-      <v-list v-else density="compact" class="mt-3">
-      <v-list-item
-        v-for="fund in funds"
-        :key="fund.id"
-        class="px-0"
-        @click="$emit('open', fund)"
-      >
-        <template #title>
-          <div class="d-flex align-center ga-2">
-            <span class="font-weight-bold">{{ fund.name }}</span>
-            <v-chip size="x-small" variant="tonal">
-              {{ t(fund.status) }}
-            </v-chip>
-          </div>
-        </template>
-        <template #subtitle>
-          <div>{{ fund.description || fund.code }}</div>
-          <div v-if="fundProgress(fund) !== null" class="mt-2">
-            <v-progress-linear
-              :model-value="fundProgress(fund) ?? 0"
-              color="primary"
-              height="5"
-              rounded
-            />
-            <div class="text-caption text-medium-emphasis mt-1">
-              {{ dollars(fund.totalAmountCents) }} / {{ dollars(fund.targetAmountCents ?? 0) }}
+        {{ t("givingPage.funds.empty") }}
+      </div>
+      <v-list v-else density="compact" class="mt-3 py-0">
+        <v-list-item
+          v-for="fund in funds"
+          :key="fund.id"
+          class="giving-funds__item px-0"
+          @click="$emit('open', fund)"
+        >
+          <template #title>
+            <div class="d-flex align-center flex-wrap ga-2">
+              <span class="font-weight-bold">{{ fund.name }}</span>
+              <v-chip size="x-small" variant="tonal">
+                {{ t(fund.status) }}
+              </v-chip>
             </div>
-          </div>
-        </template>
-        <template #append>
-          <div class="text-right">
-            <div class="font-weight-bold">
-              {{ dollars(fund.totalAmountCents) }}
+          </template>
+          <template #subtitle>
+            <div class="giving-funds__description">
+              {{ fund.description || fund.code }}
             </div>
-            <div class="text-caption text-medium-emphasis">
-              {{ fund.transactionCount }} {{ t("Transactions") }}
+            <div v-if="fundProgress(fund) !== null" class="mt-2">
+              <v-progress-linear
+                :model-value="fundProgress(fund) ?? 0"
+                color="primary"
+                height="5"
+                rounded
+              />
+              <div class="text-caption text-medium-emphasis admin-tabular mt-1">
+                {{ dollars(fund.totalAmountCents) }} / {{ dollars(fund.targetAmountCents ?? 0) }}
+              </div>
             </div>
-          </div>
-        </template>
-      </v-list-item>
+          </template>
+          <template #append>
+            <div class="text-right ps-3">
+              <div class="font-weight-bold admin-tabular text-no-wrap">
+                {{ dollars(fund.totalAmountCents) }}
+              </div>
+              <div class="text-caption text-medium-emphasis admin-tabular text-no-wrap">
+                {{ givingGiftCount(t, fund.transactionCount) }}
+              </div>
+            </div>
+          </template>
+        </v-list-item>
       </v-list>
     </template>
   </v-card>
 </template>
+
+<style scoped>
+.giving-funds__description {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+</style>

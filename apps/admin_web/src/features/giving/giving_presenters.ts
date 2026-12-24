@@ -29,6 +29,79 @@ export function formatGivingDateTime(
   }).format(date);
 }
 
+/** The giving codes the page names: statuses, the provider and categories. */
+export type GivingLabelGroup =
+  | "transactionStatus"
+  | "reconciliationStatus"
+  | "disputeStatus"
+  | "statementStatus"
+  | "eventStatus"
+  | "provider"
+  | "category";
+
+/**
+ * The name for a code the giving API returns. Categories are free text, so a
+ * category without a name yet shows as the backend sent it.
+ */
+export function givingLabel(
+  t: (key: string) => string,
+  group: GivingLabelGroup,
+  value: string
+) {
+  const key = `givingLabel.${group}.${value}`;
+  const label = t(key);
+  return label === key ? value : label;
+}
+
+/** "1 gift" or "3 gifts" in the admin's language. */
+export function givingGiftCount(t: (key: string) => string, count: number) {
+  return count === 1
+    ? t("givingPage.giftCount.one")
+    : t("givingPage.giftCount.other").replace("{count}", String(count));
+}
+
+/** Status select items with "all" first, named for this page. */
+export function givingStatusItems(
+  t: (key: string) => string,
+  group: GivingLabelGroup,
+  values: readonly string[]
+) {
+  return [
+    { title: t("common.all"), value: "" },
+    ...values.map((value) => ({ title: givingLabel(t, group, value), value }))
+  ];
+}
+
+/**
+ * Years a giving filter offers, newest first: this year back to 2000, the
+ * earliest year the giving API accepts.
+ */
+export function givingYearItems(currentYear: number) {
+  const years: Array<{ title: string; value: number }> = [];
+  for (let year = currentYear; year >= 2000; year -= 1) {
+    years.push({ title: String(year), value: year });
+  }
+  return years;
+}
+
+/**
+ * What the totals count. The backend totals succeeded gifts that match the
+ * transaction filters, so the caption names the year and says when those
+ * filters narrow the totals.
+ */
+export function givingSummaryCaption(
+  t: (key: string) => string,
+  applied: { year: number; status: string; fundId: string; category: string; query: string },
+  summaryYear: number | undefined
+) {
+  const narrowed = Boolean(
+    applied.status || applied.fundId || applied.category || applied.query
+  );
+  return t(
+    narrowed ? "givingPage.totals.captionFiltered" : "givingPage.totals.caption"
+  ).replace("{year}", String(summaryYear ?? applied.year));
+}
+
 export function givingFundFilterItems(funds: GivingFund[], allTitle: string) {
   return [
     { title: allTitle, value: "" },

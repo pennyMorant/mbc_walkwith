@@ -14,7 +14,6 @@ import {
   givingStatementGeneratePayload,
   parseTargetAmountCents,
   renewGivingStatementGenerateRequest,
-  resetGivingFilters,
   resetGivingFundForm
 } from "../src/features/giving/giving_workspace_models";
 
@@ -64,18 +63,6 @@ describe("giving workspace models", () => {
       query: "donor@example.com"
     });
     expect(form.category).toBe("  missions  ");
-  });
-
-  test("resets finance filters without replacing reactive identity", () => {
-    const form = createGivingReconciliationFilters(2026);
-    const identity = form;
-    form.status = "needs_review";
-    form.fundId = "fund-1";
-
-    resetGivingFilters(form, createGivingReconciliationFilters(2026));
-
-    expect(form).toBe(identity);
-    expect(form).toEqual(createGivingReconciliationFilters(2026));
   });
 
   test("validates stable fund codes through the shared contract", () => {

@@ -1,5 +1,5 @@
 import { useQuery, type QueryClient } from "@tanstack/vue-query";
-import { reactive, ref, type Ref } from "vue";
+import { reactive } from "vue";
 
 import {
   getGivingReconciliation,
@@ -8,6 +8,7 @@ import {
   listGivingTransactions,
   listPaymentProviderEvents
 } from "@/core/api/giving";
+import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
   createGivingFundFilters,
@@ -16,7 +17,6 @@ import {
   createGivingStatementFilters,
   createGivingTransactionFilters,
   givingFilterSnapshot,
-  resetGivingFilters,
   sameGivingFilters
 } from "../giving_workspace_models";
 
@@ -34,15 +34,49 @@ export function useGivingQueries(
     createGivingReconciliationFilters(currentYear)
   );
 
-  const appliedTransactionFilters = ref(givingFilterSnapshot(filters));
-  const appliedStatementFilters = ref(givingFilterSnapshot(statementFilters));
-  const appliedProviderEventFilters = ref(
-    givingFilterSnapshot(providerEventFilters)
-  );
-  const appliedFundFilters = ref(givingFilterSnapshot(fundFilters));
-  const appliedReconciliationFilters = ref(
-    givingFilterSnapshot(reconciliationFilters)
-  );
+  // Each card's filters apply as they change: selects at once, typed
+  // fields once typing pauses. The queries key on the applied snapshots.
+  const transactionFilterState = useAdminFilters({
+    form: filters,
+    defaults: () => createGivingTransactionFilters(currentYear),
+    snapshot: givingFilterSnapshot,
+    same: sameGivingFilters,
+    searchKeys: ["query"],
+    textKeys: ["category"]
+  });
+  const statementFilterState = useAdminFilters({
+    form: statementFilters,
+    defaults: () => createGivingStatementFilters(currentYear),
+    snapshot: givingFilterSnapshot,
+    same: sameGivingFilters,
+    searchKeys: ["query"]
+  });
+  const providerEventFilterState = useAdminFilters({
+    form: providerEventFilters,
+    defaults: createGivingProviderEventFilters,
+    snapshot: givingFilterSnapshot,
+    same: sameGivingFilters,
+    searchKeys: ["query"]
+  });
+  const fundFilterState = useAdminFilters({
+    form: fundFilters,
+    defaults: createGivingFundFilters,
+    snapshot: givingFilterSnapshot,
+    same: sameGivingFilters,
+    searchKeys: ["query"]
+  });
+  const reconciliationFilterState = useAdminFilters({
+    form: reconciliationFilters,
+    defaults: () => createGivingReconciliationFilters(currentYear),
+    snapshot: givingFilterSnapshot,
+    same: sameGivingFilters
+  });
+
+  const appliedTransactionFilters = transactionFilterState.applied;
+  const appliedStatementFilters = statementFilterState.applied;
+  const appliedProviderEventFilters = providerEventFilterState.applied;
+  const appliedFundFilters = fundFilterState.applied;
+  const appliedReconciliationFilters = reconciliationFilterState.applied;
 
   const transactionsQuery = useQuery({
     queryKey: ["giving-transactions", appliedTransactionFilters],
@@ -88,72 +122,16 @@ export function useGivingQueries(
       )
   });
 
-  const applyTransactionFilters = () =>
-    applyFilters(
-      appliedTransactionFilters,
-      givingFilterSnapshot(filters),
-      refreshTransactions
-    );
-  const applyStatementFilters = () =>
-    applyFilters(
-      appliedStatementFilters,
-      givingFilterSnapshot(statementFilters),
-      refreshStatements
-    );
-  const applyProviderEventFilters = () =>
-    applyFilters(
-      appliedProviderEventFilters,
-      givingFilterSnapshot(providerEventFilters),
-      refreshProviderEvents
-    );
-  const applyFundFilters = () =>
-    applyFilters(
-      appliedFundFilters,
-      givingFilterSnapshot(fundFilters),
-      refreshFunds
-    );
-  const applyReconciliationFilters = () =>
-    applyFilters(
-      appliedReconciliationFilters,
-      givingFilterSnapshot(reconciliationFilters),
-      refreshReconciliation
-    );
-
-  function clearTransactionFilters() {
-    resetGivingFilters(filters, createGivingTransactionFilters(currentYear));
-    return applyTransactionFilters();
-  }
-  function clearStatementFilters() {
-    resetGivingFilters(
-      statementFilters,
-      createGivingStatementFilters(currentYear)
-    );
-    return applyStatementFilters();
-  }
-  function clearProviderEventFilters() {
-    resetGivingFilters(
-      providerEventFilters,
-      createGivingProviderEventFilters()
-    );
-    return applyProviderEventFilters();
-  }
-  function clearFundFilters() {
-    resetGivingFilters(fundFilters, createGivingFundFilters());
-    return applyFundFilters();
-  }
-  function clearReconciliationFilters() {
-    resetGivingFilters(
-      reconciliationFilters,
-      createGivingReconciliationFilters(currentYear)
-    );
-    return applyReconciliationFilters();
-  }
-
   function refreshTransactions() {
     return invalidate("giving-transactions", appliedTransactionFilters.value);
   }
   function refreshStatements() {
     return invalidate("giving-statements", appliedStatementFilters.value);
+  }
+  /** Show the statements as the form now reads and load them again. */
+  function reloadStatements() {
+    statementFilterState.flush();
+    return refreshStatements();
   }
   function refreshProviderEvents() {
     return invalidate(
@@ -200,6 +178,11 @@ export function useGivingQueries(
     providerEventFilters,
     fundFilters,
     reconciliationFilters,
+    transactionFilterState,
+    statementFilterState,
+    providerEventFilterState,
+    fundFilterState,
+    reconciliationFilterState,
     appliedTransactionFilters,
     transactionsQuery,
     statementsQuery,
@@ -207,33 +190,13 @@ export function useGivingQueries(
     fundsQuery,
     fundDirectoryQuery,
     reconciliationQuery,
-    applyTransactionFilters,
-    applyStatementFilters,
-    applyProviderEventFilters,
-    applyFundFilters,
-    applyReconciliationFilters,
-    clearTransactionFilters,
-    clearStatementFilters,
-    clearProviderEventFilters,
-    clearFundFilters,
-    clearReconciliationFilters,
     refreshTransactions,
     refreshStatements,
+    reloadStatements,
     refreshProviderEvents,
     refreshFunds,
     refreshReconciliation,
     refreshFundDirectory,
     refreshAll
   };
-}
-
-function applyFilters<T extends Record<string, unknown>>(
-  applied: Ref<T>,
-  snapshot: T,
-  refresh: () => Promise<unknown>
-) {
-  if (sameGivingFilters(applied.value, snapshot)) {
-    return refresh();
-  }
-  applied.value = snapshot;
 }

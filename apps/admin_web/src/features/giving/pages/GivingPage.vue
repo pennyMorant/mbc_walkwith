@@ -19,21 +19,11 @@ import GivingTransactionsCard from "../components/GivingTransactionsCard.vue";
 import { useGivingPageController } from "../composables/use_giving_page_controller";
 
 const {
-  applyFundFilters,
-  applyProviderEventFilters,
-  applyReconciliationFilters,
-  applyStatementFilters,
-  applyTransactionFilters,
   canExport,
   canDownloadStatement,
   canGenerateStatement,
   canManageFunds,
   canSaveFund,
-  clearFundFilters,
-  clearProviderEventFilters,
-  clearReconciliationFilters,
-  clearStatementFilters,
-  clearTransactionFilters,
   dateTime,
   dollars,
   downloadStatement,
@@ -49,6 +39,7 @@ const {
   fundCodeValid,
   fundDirectoryError,
   fundFilterItems,
+  fundFilterState,
   fundFilters,
   fundForm,
   fundName,
@@ -56,7 +47,6 @@ const {
   fundSaveError,
   funds,
   fundsError,
-  fundsFetching,
   fundsPending,
   fundsRefreshError,
   generateStatement,
@@ -66,17 +56,18 @@ const {
   isGeneratingStatement,
   isRefreshing,
   isSavingFund,
+  label,
   newFund,
   providerEventDrawer,
+  providerEventFilterState,
   providerEventFilters,
   providerEvents,
   providerEventsError,
-  providerEventsFetching,
   providerEventsPending,
   providerEventsRefreshError,
   reconciliation,
   reconciliationError,
-  reconciliationFetching,
+  reconciliationFilterState,
   reconciliationFilters,
   reconciliationPending,
   reconciliationRefreshError,
@@ -90,32 +81,34 @@ const {
   selectedProviderEvent,
   selectedFund,
   selectedTransaction,
+  statementFilterState,
   statementFilters,
   statementForm,
   statements,
   statementsError,
-  statementsFetching,
   statementsPending,
   statementsRefreshError,
   summary,
+  summaryCaption,
   t,
   transactionDrawer,
+  transactionFilterState,
   transactions,
   transactionsError,
-  transactionsFetching,
   transactionsRefreshError,
   transactionsPending,
   openFund,
   openProviderEvent,
   openTransaction,
   refreshAll,
-  statusColor
+  statusColor,
+  yearItems
 } = useGivingPageController();
 </script>
 
 <template>
   <div>
-    <AdminPageHeader :title="t('nav.giving')" :subtitle="t('giving.pageSubtitle')">
+    <AdminPageHeader :title="t('nav.giving')" :subtitle="t('givingPage.subtitle')">
       <template #actions>
         <AdminRefreshButton
           :label="t('common.refresh')"
@@ -135,7 +128,8 @@ const {
       </template>
     </AdminPageHeader>
 
-    <GivingSummaryCards :summary="summary" :dollars="dollars" />
+    <!-- Totals, reconciliation, transactions, then funds and statements. -->
+    <GivingSummaryCards :summary="summary" :caption="summaryCaption" :dollars="dollars" />
 
     <AdminRetryAlert
       :message="fundDirectoryError
@@ -150,96 +144,35 @@ const {
 
     <GivingReconciliationCard
       :filters="reconciliationFilters"
+      :filter-state="reconciliationFilterState"
       :fund-items="fundFilterItems"
+      :year-items="yearItems"
       :reconciliation="reconciliation"
       :is-pending="reconciliationPending"
-      :is-fetching="reconciliationFetching"
       :error="reconciliationError"
       :refresh-error="reconciliationRefreshError"
       :dollars="dollars"
-      @apply="applyReconciliationFilters"
-      @clear="clearReconciliationFilters"
       @retry="refreshReconciliation"
     />
 
-    <v-row class="mt-6" dense>
-      <v-col cols="12" lg="8">
-        <GivingTransactionsCard
-          :filters="filters"
-          :fund-items="fundFilterItems"
-          :transactions="transactions"
-          :is-pending="transactionsPending"
-          :is-fetching="transactionsFetching"
-          :error="transactionsError"
-          :refresh-error="transactionsRefreshError"
-          :dollars="dollars"
-          :date-time="dateTime"
-          :fund-name="fundName"
-          :status-color="statusColor"
-          @apply="applyTransactionFilters"
-          @clear="clearTransactionFilters"
-          @open="openTransaction"
-          @retry="refreshTransactions"
-        />
-      </v-col>
-
-      <v-col cols="12" lg="4">
-        <GivingFundsCard
-          :filters="fundFilters"
-          :funds="funds"
-          :can-manage="canManageFunds"
-          :is-pending="fundsPending"
-          :is-fetching="fundsFetching"
-          :error="fundsError"
-          :refresh-error="fundsRefreshError"
-          :dollars="dollars"
-          :fund-progress="fundProgress"
-          @apply="applyFundFilters"
-          @clear="clearFundFilters"
-          @create="newFund"
-          @open="openFund"
-          @retry="refreshFunds"
-        />
-
-        <GivingCategoryReportCard :summary="summary" :dollars="dollars" />
-
-        <GivingStatementGeneratorCard
-          :can-export="canExport"
-          :can-generate="canGenerateStatement"
-          :error="generateStatementError"
-          :form="statementForm"
-          :generate="generateStatement"
-          :is-generating="isGeneratingStatement"
-        />
-      </v-col>
-    </v-row>
-
-    <GivingStatementsCard
-      :filters="statementFilters"
-      :statements="statements"
-      :can-download-statement="canDownloadStatement"
-      :download-statement="downloadStatement"
-      :downloading-statement-id="downloadingStatementId"
-      :is-downloading-statement="isDownloadingStatement"
-      :is-pending="statementsPending"
-      :is-fetching="statementsFetching"
-      :error="statementsError"
-      :refresh-error="statementsRefreshError"
-      :dollars="dollars"
-      :status-color="statusColor"
-      @apply="applyStatementFilters"
-      @clear="clearStatementFilters"
-      @retry="refreshStatements"
-    />
-
-    <v-alert
-      v-if="downloadStatementError"
+    <GivingTransactionsCard
       class="mt-6"
-      type="error"
-      variant="tonal"
-    >
-      {{ formatApiErrorMessage(downloadStatementError, t) }}
-    </v-alert>
+      :filters="filters"
+      :filter-state="transactionFilterState"
+      :fund-items="fundFilterItems"
+      :year-items="yearItems"
+      :transactions="transactions"
+      :is-pending="transactionsPending"
+      :error="transactionsError"
+      :refresh-error="transactionsRefreshError"
+      :dollars="dollars"
+      :date-time="dateTime"
+      :fund-name="fundName"
+      :label="label"
+      :status-color="statusColor"
+      @open="openTransaction"
+      @retry="refreshTransactions"
+    />
 
     <v-alert
       v-if="exportTransactionsError"
@@ -267,17 +200,85 @@ const {
       />
     </v-card>
 
+    <v-row class="mt-3">
+      <v-col cols="12" md="7">
+        <GivingFundsCard
+          class="h-100"
+          :filters="fundFilters"
+          :filter-state="fundFilterState"
+          :funds="funds"
+          :can-manage="canManageFunds"
+          :is-pending="fundsPending"
+          :error="fundsError"
+          :refresh-error="fundsRefreshError"
+          :dollars="dollars"
+          :fund-progress="fundProgress"
+          @create="newFund"
+          @open="openFund"
+          @retry="refreshFunds"
+        />
+      </v-col>
+      <v-col cols="12" md="5">
+        <GivingCategoryReportCard
+          class="h-100"
+          :summary="summary"
+          :dollars="dollars"
+          :label="label"
+        />
+      </v-col>
+    </v-row>
+
+    <v-row class="mt-1">
+      <v-col cols="12" md="8">
+        <GivingStatementsCard
+          :filters="statementFilters"
+          :filter-state="statementFilterState"
+          :year-items="yearItems"
+          :statements="statements"
+          :can-download-statement="canDownloadStatement"
+          :download-statement="downloadStatement"
+          :downloading-statement-id="downloadingStatementId"
+          :is-downloading-statement="isDownloadingStatement"
+          :is-pending="statementsPending"
+          :error="statementsError"
+          :refresh-error="statementsRefreshError"
+          :dollars="dollars"
+          :label="label"
+          :status-color="statusColor"
+          @retry="refreshStatements"
+        />
+      </v-col>
+      <v-col cols="12" md="4">
+        <GivingStatementGeneratorCard
+          :can-export="canExport"
+          :can-generate="canGenerateStatement"
+          :error="generateStatementError"
+          :form="statementForm"
+          :generate="generateStatement"
+          :is-generating="isGeneratingStatement"
+        />
+      </v-col>
+    </v-row>
+
+    <v-alert
+      v-if="downloadStatementError"
+      class="mt-6"
+      type="error"
+      variant="tonal"
+    >
+      {{ formatApiErrorMessage(downloadStatementError, t) }}
+    </v-alert>
+
     <GivingProviderEventsCard
       :filters="providerEventFilters"
+      :filter-state="providerEventFilterState"
       :events="providerEvents"
       :date-time="dateTime"
       :is-pending="providerEventsPending"
-      :is-fetching="providerEventsFetching"
       :error="providerEventsError"
       :refresh-error="providerEventsRefreshError"
+      :label="label"
       :event-status-color="eventStatusColor"
-      @apply="applyProviderEventFilters"
-      @clear="clearProviderEventFilters"
       @open="openProviderEvent"
       @retry="refreshProviderEvents"
     />
@@ -288,6 +289,7 @@ const {
       :date-time="dateTime"
       :dollars="dollars"
       :fund-name="fundName"
+      :label="label"
       :status-color="statusColor"
     />
 
@@ -295,6 +297,7 @@ const {
       v-model="providerEventDrawer"
       :event="selectedProviderEvent"
       :date-time="dateTime"
+      :label="label"
       :event-status-color="eventStatusColor"
     />
 

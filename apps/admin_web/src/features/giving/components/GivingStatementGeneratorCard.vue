@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { useI18n } from "@/core/i18n/i18n";
+import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 
 defineProps<{
   canExport: boolean;
@@ -20,10 +21,8 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <v-card class="pa-5 mt-4">
-    <div class="text-subtitle-1 font-weight-bold">
-      {{ t("Generate statement") }}
-    </div>
+  <v-card class="pa-5 h-100">
+    <AdminPanelHeader :title="t('Generate statement')" />
     <v-form class="mt-4" @submit.prevent="generate">
       <v-text-field
         v-model.number="form.year"

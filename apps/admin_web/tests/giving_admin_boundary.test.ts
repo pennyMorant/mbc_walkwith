@@ -24,7 +24,7 @@ describe("admin giving boundary", () => {
     }
   });
 
-  test("keeps finance filters explicit and export aligned to applied data", async () => {
+  test("applies finance filters as they change and exports the applied data", async () => {
     const [controller, commands, queries, page, ...cards] = await Promise.all([
       Bun.file(
         new URL(
@@ -60,11 +60,13 @@ describe("admin giving boundary", () => {
       )
     ]);
 
-    expect(queries).toContain("appliedTransactionFilters");
-    expect(queries).toContain("sameGivingFilters");
+    expect(queries).toContain("const appliedTransactionFilters = transactionFilterState.applied");
+    expect(queries).toContain("same: sameGivingFilters");
+    expect(queries.match(/useAdminFilters\(\{/g)).toHaveLength(5);
     expect(controller).toContain("useGivingCommands");
     expect(commands).toContain("...options.appliedTransactionFilters.value");
-    expect(page).toContain('@apply="applyTransactionFilters"');
+    expect(page).toContain(':filter-state="transactionFilterState"');
+    expect(page).toContain(':filter-state="reconciliationFilterState"');
     expect(page).toContain('@retry="refreshTransactions"');
     expect(page).toContain('@retry="refreshFundDirectory"');
     expect(page).toContain("AdminRetryAlert");
@@ -75,6 +77,8 @@ describe("admin giving boundary", () => {
     );
     expect(page).toContain('v-if="downloadStatementError"');
     for (const card of cards) {
+      expect(card).toContain("<AdminFilterBar");
+      expect(card).not.toContain('type="number"');
       expect(card).not.toContain("refetch:");
       expect(card).not.toContain("@update:model-value=\"refetch\"");
       expect(card).not.toContain("@keyup.enter=\"refetch\"");
@@ -85,14 +89,9 @@ describe("admin giving boundary", () => {
 });
 
 const requiredKeys = [
-  "All funds",
   "Fund",
   "Fund code must use lowercase letters, numbers, hyphens, or underscores.",
-  "No giving funds match the current filters.",
-  "No giving transactions match the current filters.",
   "No payment provider events match the current filters.",
-  "giving.applyFilters",
-  "giving.clearFilters",
   "giving.fundDirectoryFailed",
   "giving.noStatements",
   "giving.refreshFailed"

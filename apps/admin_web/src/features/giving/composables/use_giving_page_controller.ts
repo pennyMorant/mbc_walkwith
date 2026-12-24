@@ -14,7 +14,11 @@ import {
   formatGivingDateTime,
   givingFundFilterItems as buildGivingFundFilterItems,
   givingFundName as resolveGivingFundName,
-  givingFundProgress
+  givingFundProgress,
+  givingLabel,
+  givingSummaryCaption,
+  givingYearItems,
+  type GivingLabelGroup
 } from "../giving_presenters";
 import { useGivingCommands } from "./use_giving_commands";
 import { useGivingQueries } from "./use_giving_queries";
@@ -42,18 +46,14 @@ export function useGivingPageController() {
     fundsQuery,
     fundDirectoryQuery,
     reconciliationQuery,
-    applyTransactionFilters,
-    applyStatementFilters,
-    applyProviderEventFilters,
-    applyFundFilters,
-    applyReconciliationFilters,
-    clearTransactionFilters,
-    clearStatementFilters,
-    clearProviderEventFilters,
-    clearFundFilters,
-    clearReconciliationFilters,
+    transactionFilterState,
+    statementFilterState,
+    providerEventFilterState,
+    fundFilterState,
+    reconciliationFilterState,
     refreshTransactions,
     refreshStatements,
+    reloadStatements,
     refreshProviderEvents,
     refreshFunds,
     refreshReconciliation,
@@ -63,7 +63,7 @@ export function useGivingPageController() {
 
   const commands = useGivingCommands({
     appliedTransactionFilters,
-    applyStatementFilters,
+    reloadStatements,
     currentYear,
     queryClient,
     statementFilters
@@ -79,7 +79,11 @@ export function useGivingPageController() {
   );
   const fundDirectoryError = computed(() => fundDirectoryQuery.error.value);
   const fundFilterItems = computed(() =>
-    buildGivingFundFilterItems(fundDirectory.value, t("All funds"))
+    buildGivingFundFilterItems(fundDirectory.value, t("givingPage.allFunds"))
+  );
+  const yearItems = givingYearItems(currentYear);
+  const summaryCaption = computed(() =>
+    givingSummaryCaption(t, appliedTransactionFilters.value, summary.value?.year)
   );
   const reconciliation = computed(() => reconciliationQuery.data.value);
   const isRefreshing = computed(
@@ -99,17 +103,6 @@ export function useGivingPageController() {
   const fundsPending = computed(() => fundsQuery.isPending.value);
   const reconciliationPending = computed(
     () => reconciliationQuery.isPending.value
-  );
-  const transactionsFetching = computed(
-    () => transactionsQuery.isFetching.value
-  );
-  const statementsFetching = computed(() => statementsQuery.isFetching.value);
-  const fundsFetching = computed(() => fundsQuery.isFetching.value);
-  const providerEventsFetching = computed(
-    () => providerEventsQuery.isFetching.value
-  );
-  const reconciliationFetching = computed(
-    () => reconciliationQuery.isFetching.value
   );
   const transactionsError = initialError(
     transactionsQuery.error,
@@ -158,6 +151,10 @@ export function useGivingPageController() {
       summary.value?.currency ?? reconciliation.value?.currency ?? "USD",
       locale.value
     );
+  }
+
+  function label(group: GivingLabelGroup, value: string) {
+    return givingLabel(t, group, value);
   }
 
   function dateTime(value: string | null | undefined) {
@@ -212,43 +209,34 @@ export function useGivingPageController() {
 
   return {
     ...commands,
-    applyFundFilters,
-    applyProviderEventFilters,
-    applyReconciliationFilters,
-    applyStatementFilters,
-    applyTransactionFilters,
-    clearFundFilters,
-    clearProviderEventFilters,
-    clearReconciliationFilters,
-    clearStatementFilters,
-    clearTransactionFilters,
     dateTime,
     dollars,
     eventStatusColor,
     filters,
     fundFilterItems,
     fundDirectoryError,
+    fundFilterState,
     fundFilters,
     fundName,
     fundProgress: givingFundProgress,
     funds,
     fundsError,
-    fundsFetching,
     fundsPending,
     fundsRefreshError,
     isRefreshing,
+    label,
     openProviderEvent,
     openTransaction,
     providerEventDrawer,
+    providerEventFilterState,
     providerEventFilters,
     providerEvents,
     providerEventsError,
-    providerEventsFetching,
     providerEventsPending,
     providerEventsRefreshError,
     reconciliation,
     reconciliationError,
-    reconciliationFetching,
+    reconciliationFilterState,
     reconciliationFilters,
     reconciliationPending,
     reconciliationRefreshError,
@@ -261,21 +249,23 @@ export function useGivingPageController() {
     refreshTransactions,
     selectedProviderEvent,
     selectedTransaction,
+    statementFilterState,
     statementFilters,
     statements,
     statementsError,
-    statementsFetching,
     statementsPending,
     statementsRefreshError,
     statusColor,
     summary,
+    summaryCaption,
     t,
     transactionDrawer,
+    transactionFilterState,
     transactions,
     transactionsError,
-    transactionsFetching,
     transactionsRefreshError,
-    transactionsPending
+    transactionsPending,
+    yearItems
   };
 }
 

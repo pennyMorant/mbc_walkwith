@@ -37,7 +37,7 @@ interface GivingCommandOptions {
   appliedTransactionFilters: Readonly<
     Ref<Readonly<GivingTransactionFilterForm>>
   >;
-  applyStatementFilters: () => void | Promise<unknown>;
+  reloadStatements: () => Promise<unknown>;
   currentYear: number;
   queryClient: QueryClient;
   statementFilters: GivingStatementFilterForm;
@@ -70,7 +70,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
     onSuccess: async (statement) => {
       renewGivingStatementGenerateRequest(statementForm);
       options.statementFilters.year = statement.taxYear;
-      await options.applyStatementFilters();
+      await options.reloadStatements();
       toast.success(t("action.saved"));
     },
     // The form keeps its submission id, so generating again cannot add a
@@ -78,7 +78,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
     // submission already generated a statement) reloads it.
     onError: async (error) => {
       if (isApiRequestError(error) && error.nextAction === "refresh") {
-        await options.applyStatementFilters();
+        await options.reloadStatements();
       }
     }
   });

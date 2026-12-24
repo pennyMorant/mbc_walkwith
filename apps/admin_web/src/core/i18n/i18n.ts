@@ -2,6 +2,7 @@ import { computed, ref, watchEffect } from "vue";
 
 import { apiErrorMessages } from "./api_error_messages";
 import { filterMessages } from "./filter_messages";
+import { givingMessages } from "./giving_messages";
 import { settingsMessages } from "./settings_messages";
 
 export type AppLocale = "en" | "es" | "zh-Hans" | "zh-Hant";
@@ -306,7 +307,6 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "After": "更新后",
     "Aliases": "别名",
     "Amount": "金额",
-    "Annual statements": "年度奉献证明",
     "App locale": "App 语言",
     "Attempts": "尝试次数",
     "Audio": "音频",
@@ -315,7 +315,6 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "Before": "更新前",
     "Body": "正文",
     "Category": "分类",
-    "Category report": "分类报表",
     "Create admin user": "创建后台用户",
     "Create job": "创建任务",
     "Created": "创建时间",
@@ -326,7 +325,6 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "Donor": "奉献者",
     "Donor email": "奉献者邮箱",
     "Donor name": "奉献者姓名",
-    "Donors": "奉献人数",
     "Duration": "时长",
     "Edit form with validation and audit trail": "带校验和审计记录的编辑表单",
     "Email": "邮箱",
@@ -394,7 +392,6 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "Start seconds": "开始秒数",
     "Status": "状态",
     "Submitter": "提交者",
-    "Succeeded total": "成功总额",
     "Summary": "摘要",
     "Tax year": "税务年度",
     "Temporary password": "临时密码",
@@ -547,9 +544,6 @@ Object.assign(messages.en, {
   "Dispute": "Dispute",
   "Disputed": "Disputed",
   "Fees": "Fees",
-  "Fees, net deposits, refunds, disputes, and payout readiness.":
-    "Fees, net deposits, refunds, disputes, and payout readiness.",
-  "Gross": "Gross",
   "Image URL": "Image URL",
   "Checkout session ID": "Checkout session ID",
   "Giving transaction": "Giving transaction",
@@ -575,9 +569,7 @@ Object.assign(messages.en, {
   "Publish checklist": "Publish checklist",
   "Pending": "Pending",
   "Payment provider event": "Payment provider event",
-  "Payment provider events": "Payment provider events",
   "Payout ID": "Payout ID",
-  "Payouts": "Payouts",
   "Processed": "Processed",
   "Provider": "Provider",
   "Provider event ID": "Provider event ID",
@@ -586,16 +578,12 @@ Object.assign(messages.en, {
   "Reconciliation": "Reconciliation",
   "Refunded": "Refunded",
   "Net": "Net",
-  "Needs review": "Needs review",
-  "Unreconciled": "Unreconciled",
   "Published life posts must be public or members visible.":
     "Published life posts must be public or members visible.",
   "Review required fields before sending content to the app.":
     "Review required fields before sending content to the app.",
   "Schedule": "Schedule",
   "Starts at": "Starts at",
-  "Stripe webhook delivery and processing history.":
-    "Stripe webhook delivery and processing history.",
   "This cannot be undone.": "This cannot be undone.",
   "Title is required.": "Title is required.",
   "Upload image": "Upload image",
@@ -794,9 +782,6 @@ Object.assign(messages["zh-Hans"], {
   "Dispute": "争议",
   "Disputed": "争议金额",
   "Fees": "手续费",
-  "Fees, net deposits, refunds, disputes, and payout readiness.":
-    "手续费、净入账、退款、争议和 payout 对账状态。",
-  "Gross": "总额",
   "Image URL": "图片 URL",
   "Checkout session ID": "Stripe Checkout 会话 ID",
   "Giving transaction": "奉献交易",
@@ -821,9 +806,7 @@ Object.assign(messages["zh-Hans"], {
   "Publish checklist": "发布检查清单",
   "Pending": "待处理",
   "Payment provider event": "支付平台事件",
-  "Payment provider events": "支付平台事件",
   "Payout ID": "Payout ID",
-  "Payouts": "入账批次",
   "Processed": "处理时间",
   "Provider": "支付平台",
   "Provider event ID": "支付平台事件 ID",
@@ -832,16 +815,12 @@ Object.assign(messages["zh-Hans"], {
   "Reconciliation": "对账",
   "Refunded": "退款",
   "Net": "净额",
-  "Needs review": "需复核",
-  "Unreconciled": "未对账",
   "Published life posts must be public or members visible.":
     "已发布内容必须设置为公开或会友可见。",
   "Review required fields before sending content to the app.":
     "发布到 App 前，请确认必要字段完整。",
   "Schedule": "日程",
   "Starts at": "开始时间",
-  "Stripe webhook delivery and processing history.":
-    "Stripe webhook 推送与处理记录。",
   "This cannot be undone.": "此操作无法撤销。",
   "Title is required.": "需要填写标题。",
   "Upload image": "上传图片",
@@ -893,8 +872,6 @@ Object.assign(messages["zh-Hans"], {
   "prayer.pageSubtitle": "审核敏感祷告请求并控制教会可见范围。",
   "prayer.sensitiveNotice":
     "祷告内容较敏感。只有适合在牧者/后台审核之外分享的请求才应执行公开相关操作。",
-  "giving.pageSubtitle": "查看奉献交易、财务报表和年度证明。",
-  "giving.statementsSubtitle": "已生成的证明记录和私密 PDF 对象键。",
   "sermons.noImportPermission": "你的角色可以审核讲道，但不能导入新草稿。",
   "sermons.pipelineNext": "下一步",
   "sermons.pipelineComplete": "全部步骤已完成",
@@ -1023,7 +1000,6 @@ Object.assign(messages["zh-Hans"], {
   "No speaker": "未填写讲员",
   "No title": "未填写标题",
   "No transcript source": "暂无转录来源",
-  "Not generated": "未生成",
   "Notifications": "通知",
   "Online": "在线",
   "Publish": "发布",
@@ -3984,51 +3960,33 @@ Object.assign(messages["zh-Hant"], {
 });
 
 Object.assign(messages.en, {
-  "All funds": "All funds",
   "Fund": "Fund",
   "Fund code must use lowercase letters, numbers, hyphens, or underscores.":
     "Fund code must use lowercase letters, numbers, hyphens, or underscores.",
-  "No giving funds match the current filters.":
-    "No giving funds match the current filters.",
-  "No giving transactions match the current filters.":
-    "No giving transactions match the current filters.",
   "No payment provider events match the current filters.":
     "No payment provider events match the current filters."
 });
 
 Object.assign(messages["zh-Hans"], {
-  "All funds": "全部基金",
   "Fund": "奉献基金",
   "Fund code must use lowercase letters, numbers, hyphens, or underscores.":
     "基金代码只能使用小写字母、数字、连字符或下划线。",
-  "No giving funds match the current filters.": "当前筛选下没有奉献基金。",
-  "No giving transactions match the current filters.":
-    "当前筛选下没有奉献交易。",
   "No payment provider events match the current filters.":
     "当前筛选下没有支付服务事件。"
 });
 
 Object.assign(messages.es, {
-  "All funds": "Todos los fondos",
   "Fund": "Fondo",
   "Fund code must use lowercase letters, numbers, hyphens, or underscores.":
     "El código del fondo solo puede usar letras minúsculas, números, guiones o guiones bajos.",
-  "No giving funds match the current filters.":
-    "Ningún fondo de ofrendas coincide con los filtros actuales.",
-  "No giving transactions match the current filters.":
-    "Ninguna transacción de ofrenda coincide con los filtros actuales.",
   "No payment provider events match the current filters.":
     "Ningún evento del proveedor de pagos coincide con los filtros actuales."
 });
 
 Object.assign(messages["zh-Hant"], {
-  "All funds": "全部基金",
   "Fund": "奉獻基金",
   "Fund code must use lowercase letters, numbers, hyphens, or underscores.":
     "基金代碼只能使用小寫字母、數字、連字符或底線。",
-  "No giving funds match the current filters.": "目前篩選下沒有奉獻基金。",
-  "No giving transactions match the current filters.":
-    "目前篩選下沒有奉獻交易。",
   "No payment provider events match the current filters.":
     "目前篩選下沒有支付服務事件。"
 });
@@ -4055,7 +4013,12 @@ Object.assign(messages["zh-Hant"], {
 });
 
 for (const locale of Object.keys(apiErrorMessages) as AppLocale[]) {
-  Object.assign(messages[locale], apiErrorMessages[locale], filterMessages[locale]);
+  Object.assign(
+    messages[locale],
+    apiErrorMessages[locale],
+    filterMessages[locale],
+    givingMessages[locale]
+  );
 }
 
 for (const locale of Object.keys(settingsMessages) as AppLocale[]) {
@@ -4985,29 +4948,21 @@ Object.assign(messages["zh-Hant"], {
 });
 
 Object.assign(messages.en, {
-  "giving.applyFilters": "Apply filters",
-  "giving.clearFilters": "Clear filters",
   "giving.fundDirectoryFailed": "The complete giving fund directory could not be loaded.",
   "giving.noStatements": "No annual statements match the current filters.",
   "giving.refreshFailed": "The latest finance data could not be loaded."
 });
 Object.assign(messages.es, {
-  "giving.applyFilters": "Aplicar filtros",
-  "giving.clearFilters": "Borrar filtros",
   "giving.fundDirectoryFailed": "No se pudo cargar el directorio completo de fondos de donación.",
   "giving.noStatements": "Ningún estado anual coincide con los filtros actuales.",
   "giving.refreshFailed": "No se pudieron cargar los datos financieros más recientes."
 });
 Object.assign(messages["zh-Hans"], {
-  "giving.applyFilters": "应用筛选",
-  "giving.clearFilters": "清除筛选",
   "giving.fundDirectoryFailed": "无法加载完整的奉献基金目录。",
   "giving.noStatements": "当前筛选下没有年度证明。",
   "giving.refreshFailed": "无法加载最新财务数据。"
 });
 Object.assign(messages["zh-Hant"], {
-  "giving.applyFilters": "套用篩選",
-  "giving.clearFilters": "清除篩選",
   "giving.fundDirectoryFailed": "無法載入完整的奉獻基金目錄。",
   "giving.noStatements": "目前篩選下沒有年度證明。",
   "giving.refreshFailed": "無法載入最新財務資料。"

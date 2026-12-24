@@ -3,75 +3,73 @@ import type {
   GivingStatementView,
   GivingStatementStatus
 } from "@mbc/api-contracts";
+import { computed } from "vue";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { useI18n } from "@/core/i18n/i18n";
-import AdminFilterActions from "@/core/ui/AdminFilterActions.vue";
-import AdminFilterToolbar from "@/core/ui/AdminFilterToolbar.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
+import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 import type { GivingStatementFilterForm } from "../giving_workspace_models";
+import { givingStatusItems, type GivingLabelGroup } from "../giving_presenters";
 import GivingRefreshError from "./GivingRefreshError.vue";
 
 defineProps<{
   filters: GivingStatementFilterForm;
+  filterState: AdminFilterBarState;
+  yearItems: Array<{ title: string; value: number }>;
   statements: GivingStatementView[];
   canDownloadStatement: (statement: GivingStatementView) => boolean;
   downloadStatement: (statement: GivingStatementView) => void;
   downloadingStatementId: string | null;
   isPending: boolean;
-  isFetching: boolean;
   isDownloadingStatement: boolean;
   error: unknown;
   refreshError: unknown;
   dollars: (amountCents: number | undefined) => string;
+  label: (group: GivingLabelGroup, value: string) => string;
   statusColor: (status: GivingStatementStatus) => string;
 }>();
 
-defineEmits<{ apply: []; clear: []; retry: [] }>();
+defineEmits<{ retry: [] }>();
 
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
+const statusItems = computed(() =>
+  givingStatusItems(t, "statementStatus", ["pending", "ready", "sent", "failed"])
+);
 </script>
 
 <template>
-  <v-card class="mt-6">
-    <AdminFilterToolbar class="pa-5" @apply="$emit('apply')">
-      <template #heading>
-        <div class="text-subtitle-1 font-weight-bold">
-          {{ t("Annual statements") }}
-        </div>
-        <div class="text-body-2 text-medium-emphasis">
-          {{ t("giving.statementsSubtitle") }}
-        </div>
-      </template>
-      <v-text-field
-        v-model.number="filters.year"
-        class="admin-filter-control"
-        :label="t('Year')"
-        type="number"
-        density="compact"
-        variant="outlined"
-        hide-details
+  <v-card class="h-100">
+    <div class="pa-5">
+      <AdminPanelHeader
+        :title="t('givingPage.statements.title')"
+        :subtitle="t('givingPage.statements.subtitle')"
       />
-      <v-select
-        v-model="filters.status"
-        class="admin-filter-control"
-        :label="t('Status')"
-        :items="optionItems(['', 'pending', 'ready', 'sent', 'failed'])"
-        density="compact"
-        variant="outlined"
-        hide-details
-      />
-      <template #actions>
-        <AdminFilterActions
-          :apply-label="t('giving.applyFilters')"
-          :clear-label="t('giving.clearFilters')"
-          :loading="isFetching"
-          @clear="$emit('clear')"
+      <AdminFilterBar class="mt-4" :state="filterState">
+        <v-select
+          v-model="filters.year"
+          class="admin-filter-control"
+          :label="t('givingPage.year')"
+          :items="yearItems"
+          density="compact"
+          variant="outlined"
+          hide-details
         />
-      </template>
-    </AdminFilterToolbar>
+        <v-select
+          v-model="filters.status"
+          class="admin-filter-control"
+          :label="t('givingPage.transactions.status')"
+          :items="statusItems"
+          density="compact"
+          variant="outlined"
+          hide-details
+        />
+      </AdminFilterBar>
+    </div>
     <v-divider />
     <v-progress-linear v-if="isPending" indeterminate color="primary" />
     <v-alert v-else-if="error" type="error" variant="tonal" class="ma-4">
@@ -84,11 +82,11 @@ const { optionItems, t } = useI18n();
           <v-table hover>
             <thead>
               <tr>
-                <th>{{ t("Donor") }}</th>
-                <th>{{ t("Year") }}</th>
-                <th>{{ t("Total") }}</th>
-                <th>{{ t("Status") }}</th>
-                <th>{{ t("Document") }}</th>
+                <th>{{ t("givingPage.statements.donor") }}</th>
+                <th>{{ t("givingPage.year") }}</th>
+                <th class="text-right">{{ t("givingPage.statements.total") }}</th>
+                <th>{{ t("givingPage.transactions.status") }}</th>
+                <th>{{ t("givingPage.statements.document") }}</th>
                 <th>{{ t("Actions") }}</th>
               </tr>
             </thead>
@@ -101,14 +99,14 @@ const { optionItems, t } = useI18n();
               <tr v-for="statement in statements" :key="statement.id">
                 <td>{{ statement.donorName || statement.userId || t("All donors") }}</td>
                 <td>{{ statement.taxYear }}</td>
-                <td>{{ dollars(statement.totalAmountCents) }}</td>
+                <td class="admin-num text-no-wrap">{{ dollars(statement.totalAmountCents) }}</td>
                 <td>
-                  <v-chip size="small" :color="statusColor(statement.status)">
-                    {{ t(statement.status) }}
+                  <v-chip size="small" variant="tonal" :color="statusColor(statement.status)">
+                    {{ label("statementStatus", statement.status) }}
                   </v-chip>
                 </td>
                 <td>
-                  {{ statement.downloadAvailable ? t("Ready") : t("Not generated") }}
+                  {{ statement.downloadAvailable ? t("givingPage.statements.pdfReady") : t("givingPage.statements.pdfMissing") }}
                 </td>
                 <td>
                   <v-btn
@@ -118,7 +116,7 @@ const { optionItems, t } = useI18n();
                     :loading="isDownloadingStatement && downloadingStatementId === statement.id"
                     @click="downloadStatement(statement)"
                   >
-                    {{ t("Download") }}
+                    {{ t("givingPage.statements.download") }}
                   </v-btn>
                 </td>
               </tr>
@@ -140,12 +138,12 @@ const { optionItems, t } = useI18n();
               <strong>{{ statement.donorName || statement.userId || t("All donors") }}</strong>
               <span>{{ statement.taxYear }} · {{ dollars(statement.totalAmountCents) }}</span>
               <template #trailing>
-                <v-chip size="small" :color="statusColor(statement.status)">
-                  {{ t(statement.status) }}
+                <v-chip size="small" variant="tonal" :color="statusColor(statement.status)">
+                  {{ label("statementStatus", statement.status) }}
                 </v-chip>
               </template>
               <template #meta>
-                <span>{{ statement.downloadAvailable ? t("Ready") : t("Not generated") }}</span>
+                <span>{{ statement.downloadAvailable ? t("givingPage.statements.pdfReady") : t("givingPage.statements.pdfMissing") }}</span>
               </template>
               <template #actions>
                 <v-btn
@@ -156,7 +154,7 @@ const { optionItems, t } = useI18n();
                   :loading="isDownloadingStatement && downloadingStatementId === statement.id"
                   @click="downloadStatement(statement)"
                 >
-                  {{ t("Download") }}
+                  {{ t("givingPage.statements.download") }}
                 </v-btn>
               </template>
             </AdminMobileDataRow>

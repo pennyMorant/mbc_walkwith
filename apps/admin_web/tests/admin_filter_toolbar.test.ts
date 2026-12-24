@@ -5,16 +5,9 @@ const toolbar = await Bun.file(
 ).text();
 
 // List pages use AdminFilterBar (see admin_filter_bar.test.ts). The toolbar
-// stays for forms that still apply on submit.
+// stays for the Settings form, which still applies on submit.
 const consumers = await Promise.all(
-  [
-    "giving/components/GivingFundsCard.vue",
-    "giving/components/GivingProviderEventsCard.vue",
-    "giving/components/GivingReconciliationCard.vue",
-    "giving/components/GivingStatementsCard.vue",
-    "giving/components/GivingTransactionsCard.vue",
-    "settings/components/SettingsFiltersCard.vue"
-  ].map((path) =>
+  ["settings/components/SettingsFiltersCard.vue"].map((path) =>
     Bun.file(new URL(`../src/features/${path}`, import.meta.url)).text()
   )
 );
@@ -41,8 +34,8 @@ describe("admin filter toolbar", () => {
     }
   });
 
-  test("keeps filter actions in Core instead of feature-local copies", async () => {
-    const givingActions = await Promise.all(
+  test("keeps giving on the shared filter bar instead of feature-local copies", async () => {
+    const givingCards = await Promise.all(
       [
         "GivingFundsCard.vue",
         "GivingProviderEventsCard.vue",
@@ -62,8 +55,9 @@ describe("admin filter toolbar", () => {
       )
     );
 
-    for (const source of givingActions) {
-      expect(source).toContain("AdminFilterActions");
+    for (const source of givingCards) {
+      expect(source).toContain("AdminFilterBar");
+      expect(source).not.toContain("AdminFilterActions");
       expect(source).not.toContain("GivingFilterActions");
     }
     expect(await removedCopy.exists()).toBe(false);

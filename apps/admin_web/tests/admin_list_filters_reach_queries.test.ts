@@ -78,6 +78,7 @@ type ListCase = {
 };
 
 const lists: ListCase[] = [
+  ...givingLists(),
   {
     name: "sermons",
     path: "/admin/sermons",
@@ -311,3 +312,53 @@ const lists: ListCase[] = [
     typed: ["resourceId", "sermon-1"]
   }
 ];
+
+// The giving page holds one filter bar per card; each reaches its own request.
+function givingLists(): ListCase[] {
+  const giving = async () => {
+    const { useGivingQueries } = await import(
+      "../src/features/giving/composables/use_giving_queries"
+    );
+    return mount((client) => useGivingQueries(client, 2026));
+  };
+  return [
+    {
+      name: "giving transactions",
+      path: "/admin/giving/transactions",
+      mount: async () => {
+        const query = await giving();
+        return { form: query.filters, state: query.transactionFilterState };
+      },
+      select: ["status", "refunded"],
+      typed: ["category", "missions"]
+    },
+    {
+      name: "giving reconciliation",
+      path: "/admin/giving/reconciliation",
+      mount: async () => {
+        const query = await giving();
+        return { form: query.reconciliationFilters, state: query.reconciliationFilterState };
+      },
+      select: ["status", "needs_review"]
+    },
+    {
+      name: "giving statements",
+      path: "/admin/giving/statements",
+      mount: async () => {
+        const query = await giving();
+        return { form: query.statementFilters, state: query.statementFilterState };
+      },
+      select: ["status", "ready"]
+    },
+    {
+      name: "giving provider events",
+      path: "/admin/giving/provider-events",
+      mount: async () => {
+        const query = await giving();
+        return { form: query.providerEventFilters, state: query.providerEventFilterState };
+      },
+      select: ["status", "failed"],
+      typed: ["query", "evt_1"]
+    }
+  ];
+}

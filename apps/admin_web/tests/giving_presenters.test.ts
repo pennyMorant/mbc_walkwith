@@ -1,11 +1,25 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  givingDisputeStatusSchema,
+  givingReconciliationStatusSchema,
+  givingStatementStatusSchema,
+  givingTransactionStatusSchema,
+  paymentProviderEventStatusSchema
+} from "@mbc/api-contracts";
+
+import { givingMessages } from "../src/core/i18n/giving_messages";
+import {
   formatGivingCurrency,
   formatGivingDateTime,
   givingFundFilterItems,
   givingFundName,
-  givingFundProgress
+  givingFundProgress,
+  givingGiftCount,
+  givingLabel,
+  givingStatusItems,
+  givingSummaryCaption,
+  givingYearItems
 } from "../src/features/giving/giving_presenters";
 
 const fund = {
@@ -48,4 +62,72 @@ describe("giving presenters", () => {
       givingFundProgress({ ...fund, targetAmountCents: null })
     ).toBeNull();
   });
+
+  test("names giving codes in the admin's language", () => {
+    const zh = translator("zh-Hans");
+    expect(givingLabel(zh, "transactionStatus", "succeeded")).toBe("成功");
+    expect(givingLabel(zh, "provider", "stripe")).toBe("Stripe");
+    expect(givingLabel(zh, "category", "missions")).toBe("宣教");
+    // A category the church typed itself shows as entered.
+    expect(givingLabel(zh, "category", "youth_camp")).toBe("youth_camp");
+    expect(
+      givingStatusItems(translator("en"), "statementStatus", ["ready", "sent"])
+    ).toEqual([
+      { title: "All", value: "" },
+      { title: "Ready", value: "ready" },
+      { title: "Sent", value: "sent" }
+    ]);
+  });
+
+  test("offers years from this year back to the earliest the API accepts", () => {
+    const years = givingYearItems(2026);
+    expect(years[0]).toEqual({ title: "2026", value: 2026 });
+    expect(years.at(-1)).toEqual({ title: "2000", value: 2000 });
+    expect(years).toHaveLength(27);
+  });
+
+  test("counts gifts in a natural phrase", () => {
+    expect(givingGiftCount(translator("en"), 1)).toBe("1 gift");
+    expect(givingGiftCount(translator("en"), 3)).toBe("3 gifts");
+    expect(givingGiftCount(translator("es"), 0)).toBe("0 donaciones");
+    expect(givingGiftCount(translator("zh-Hans"), 2)).toBe("2 笔");
+  });
+
+  test("says what the totals count", () => {
+    const en = translator("en");
+    const applied = { year: 2026, status: "", fundId: "", category: "", query: "" };
+    expect(givingSummaryCaption(en, applied, 2026)).toBe("Succeeded gifts in 2026");
+    expect(givingSummaryCaption(en, { ...applied, fundId: "fund-1" }, 2025)).toBe(
+      "Succeeded gifts in 2025 that match the transaction filters"
+    );
+  });
+
+  test("has a name for every giving code in every admin locale", () => {
+    const codes = {
+      transactionStatus: givingTransactionStatusSchema.options,
+      reconciliationStatus: givingReconciliationStatusSchema.options,
+      disputeStatus: givingDisputeStatusSchema.options,
+      statementStatus: givingStatementStatusSchema.options,
+      eventStatus: paymentProviderEventStatusSchema.options
+    };
+    const english = Object.keys(givingMessages.en).sort();
+    for (const [locale, messages] of Object.entries(givingMessages)) {
+      expect(Object.keys(messages).sort()).toEqual(english);
+      for (const value of Object.values(messages)) expect(value.trim()).not.toBe("");
+      for (const [group, values] of Object.entries(codes)) {
+        for (const value of values) {
+          expect(messages).toHaveProperty([`givingLabel.${group}.${value}`]);
+        }
+      }
+      if (locale !== "en") {
+        expect(messages["givingLabel.transactionStatus.succeeded"]).not.toBe("Succeeded");
+      }
+    }
+  });
 });
+
+function translator(locale: keyof typeof givingMessages) {
+  const messages: Record<string, string> = givingMessages[locale];
+  return (key: string) =>
+    key === "common.all" ? "All" : (messages[key] ?? key);
+}

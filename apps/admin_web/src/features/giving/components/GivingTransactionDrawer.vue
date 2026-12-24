@@ -9,11 +9,14 @@ import AdminCopyButton from "@/core/ui/AdminCopyButton.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 
+import type { GivingLabelGroup } from "../giving_presenters";
+
 defineProps<{
   transaction: GivingTransaction | null;
   dollars: (amountCents: number | undefined) => string;
   dateTime: (value: string | null | undefined) => string;
   fundName: (fundId: string | null) => string;
+  label: (group: GivingLabelGroup, value: string) => string;
   statusColor: (status: GivingTransactionStatus) => string;
 }>();
 
@@ -33,7 +36,7 @@ const { t } = useI18n();
         <template #meta>
           <AdminCopyButton :value="transaction.id" :label="t('action.copy')" />
           <v-chip size="small" variant="tonal" :color="statusColor(transaction.status)">
-            {{ t(transaction.status) }}
+            {{ label("transactionStatus", transaction.status) }}
           </v-chip>
         </template>
       </AdminDrawerHeader>
@@ -80,7 +83,7 @@ const { t } = useI18n();
         />
         <v-list-item
           :title="t('Category')"
-          :subtitle="t(transaction.category)"
+          :subtitle="label('category', transaction.category)"
         />
         <v-list-item :title="t('Fees')" :subtitle="dollars(transaction.feeCents)" />
         <v-list-item :title="t('Net')" :subtitle="dollars(transaction.netAmountCents)" />
@@ -90,7 +93,7 @@ const { t } = useI18n();
         />
         <v-list-item
           :title="t('Reconciliation')"
-          :subtitle="t(transaction.reconciliationStatus)"
+          :subtitle="label('reconciliationStatus', transaction.reconciliationStatus)"
         />
         <v-list-item
           :title="t('Payout ID')"
@@ -108,15 +111,15 @@ const { t } = useI18n();
           :title="t('Dispute')"
           :subtitle="
             transaction.disputeId
-              ? `${transaction.disputeId} · ${t(transaction.disputeStatus)}`
-              : t(transaction.disputeStatus)
+              ? `${transaction.disputeId} · ${label('disputeStatus', transaction.disputeStatus)}`
+              : label('disputeStatus', transaction.disputeStatus)
           "
         />
         <v-list-item
           :title="t('Disputed')"
           :subtitle="dollars(transaction.disputedAmountCents)"
         />
-        <v-list-item :title="t('Provider')" :subtitle="transaction.provider" />
+        <v-list-item :title="t('Provider')" :subtitle="label('provider', transaction.provider)" />
         <v-list-item
           :title="t('Provider transaction ID')"
           :subtitle="transaction.providerTransactionId || t('common.notSet')"

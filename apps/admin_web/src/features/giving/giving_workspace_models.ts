@@ -92,10 +92,6 @@ export function sameGivingFilters(
   );
 }
 
-export function resetGivingFilters<T extends object>(form: T, defaults: T) {
-  Object.assign(form, defaults);
-}
-
 /**
  * The statement generator's form. `clientRequestId` names one submission:
  * it stays while the admin retries a failed or unanswered generate, so the

@@ -93,7 +93,7 @@ const clearVisible = computed(() => props.state.hasActiveFilters.value);
 .admin-filter-bar__search {
   min-width: 200px;
   max-width: 420px;
-  flex: 1 1 260px;
+  flex: 1 1 220px;
 }
 
 /* Desktop: the selects wrap as siblings of the search field. */
@@ -101,11 +101,13 @@ const clearVisible = computed(() => props.state.hasActiveFilters.value);
   display: contents;
 }
 
+/* Controls share the row and grow a little; a search and four selects fit
+ * one row of a 1280 px screen with the navigation open. */
 .admin-filter-bar__controls > :deep(*),
 .admin-filter-bar__controls :deep(.admin-filter-control) {
-  min-width: 168px;
-  max-width: 280px;
-  flex: 0 1 200px;
+  min-width: 150px;
+  max-width: 240px;
+  flex: 1 1 160px;
 }
 
 .admin-filter-bar__end {
