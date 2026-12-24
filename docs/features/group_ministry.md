@@ -90,6 +90,14 @@ v2 后台可查看小组活跃度、出席和材料分配；关怀提醒和小�
 后端负责成员关系、申请流转、可见性、容量、权限和审计。提交和审批在
 repository transaction 内锁定小组后完成判断；并发审批不能超过容量。
 
+申请、撤回、审核和成员状态变更的审计行由 `GroupService` 构建
+（`group_audit.ts`），repository 在同一事务内写入，路由不再审计这些改动：审计写入
+失败时改动回滚，请求返回可重试的 500，重试做出改动并记录真实动作
+（`submit`、`withdraw`、`review`、`membership.update`），而不是发现改动已在、只记录
+`*_duplicate`。真正的重复 intent 不改动，照常在事务内记录 `*_duplicate` 审计。
+审核批准和成员状态变更提交后再同步 member profile 投影；投影同步失败时请求返回 500，
+重试会再同步一次，并记录一次 `*_duplicate`。
+
 v2 后端还负责小组长权限、出席状态、小组内材料分配引用、关怀提醒 intent、通知 dedupe 和导出权限。
 非手工材料引用必须先由对应 feature repository 确认存在；出席请求只提交
 `memberUserId`，显示姓名由后端从 canonical member profile 派生。

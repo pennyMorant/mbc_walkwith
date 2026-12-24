@@ -2,15 +2,13 @@ import {
   groupApplicationRequestSchema,
   groupApplicationWithdrawalRequestSchema,
   groupMaterialAssignmentListQuerySchema,
-  ministryGroupListQuerySchema,
-  type GroupApplication
+  ministryGroupListQuerySchema
 } from "@mbc/api-contracts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../shared/http/api-response.js";
 import { parseRequest } from "../../shared/http/request_validation.js";
-import type { AuditService } from "../audit/audit.service.js";
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
 import {
   optionalMember,
@@ -18,11 +16,14 @@ import {
 } from "../members/auth/member-auth.middleware.js";
 import type { GroupService } from "./group.service.js";
 
+/**
+ * Application intents are audited by GroupService in the change's
+ * transaction, not here.
+ */
 export async function registerGroupRoutes(
   app: FastifyInstance,
   service: GroupService,
-  memberAuthService: MemberAuthService,
-  auditService: AuditService
+  memberAuthService: MemberAuthService
 ) {
   const optionalMemberPreHandler = optionalMember(memberAuthService);
   const memberPreHandler = requireMember(memberAuthService);
@@ -91,17 +92,7 @@ export async function registerGroupRoutes(
         request.member!,
         body
       );
-      const application = attempt.application;
-      await auditService.record({
-        actorUserId: request.member!.id,
-        action: attempt.created
-          ? "group.application.submit"
-          : "group.application.duplicate",
-        resourceType: "group_application",
-        resourceId: application.id,
-        afterJson: applicationAuditSnapshot(application)
-      });
-      return ok(application);
+      return ok(attempt.application);
     }
   );
 
@@ -120,15 +111,6 @@ export async function registerGroupRoutes(
         request.member!.id,
         body
       );
-      await auditService.record({
-        actorUserId: request.member!.id,
-        action: attempt.changed
-          ? "group.application.withdraw"
-          : "group.application.withdraw_duplicate",
-        resourceType: "group_application",
-        resourceId: attempt.application.id,
-        afterJson: applicationAuditSnapshot(attempt.application)
-      });
       return ok(attempt.application);
     }
   );
@@ -141,13 +123,3 @@ const groupParamsSchema = z.object({
 const applicationParamsSchema = groupParamsSchema.extend({
   applicationId: z.string()
 });
-
-function applicationAuditSnapshot(application: GroupApplication) {
-  return {
-    id: application.id,
-    groupId: application.groupId,
-    userId: application.userId,
-    status: application.status,
-    hasNote: application.note.trim().length > 0
-  };
-}

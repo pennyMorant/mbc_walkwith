@@ -11,6 +11,8 @@ import {
   ministryGroups,
   users
 } from "../../shared/db/schema.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
   GroupMembershipTransitionAttempt,
   GroupMembershipTransitionDecision
@@ -49,9 +51,10 @@ export class PostgresGroupMembershipStore {
     groupId: string,
     userId: string,
     input: GroupMembershipUpdateRequest,
-    decide: GroupMembershipTransitionDecision
+    decide: GroupMembershipTransitionDecision,
+    audit: AuditLogBuilder<GroupMembershipTransitionAttempt>
   ): Promise<GroupMembershipTransitionAttempt | null> {
-    const result = await this.db.transaction(async (transaction) => {
+    return this.db.transaction(async (transaction) => {
       const [group] = await transaction
         .select({ status: ministryGroups.status, capacity: ministryGroups.capacity })
         .from(ministryGroups)
@@ -86,44 +89,35 @@ export class PostgresGroupMembershipStore {
         currentStatus: membership.status,
         nextStatus: input.status
       });
-      if (membership.status === input.status) {
-        return {
-          row: membership,
-          previousStatus: membership.status,
-          changed: false
-        };
+      const changed = membership.status !== input.status;
+      const [row] = changed
+        ? await transaction
+            .update(groupMemberships)
+            .set({ status: input.status, updatedAt: new Date() })
+            .where(
+              and(
+                eq(groupMemberships.groupId, groupId),
+                eq(groupMemberships.userId, userId)
+              )
+            )
+            .returning()
+        : [membership];
+      if (!row) {
+        return null;
       }
-      const [updated] = await transaction
-        .update(groupMemberships)
-        .set({ status: input.status, updatedAt: new Date() })
-        .where(
-          and(
-            eq(groupMemberships.groupId, groupId),
-            eq(groupMemberships.userId, userId)
-          )
-        )
-        .returning();
-      return updated
-        ? {
-            row: updated,
-            previousStatus: membership.status,
-            changed: true
-          }
-        : null;
+      const [user] = await transaction
+        .select()
+        .from(users)
+        .where(sql`${users.id}::text = ${row.userId}`)
+        .limit(1);
+      const attempt: GroupMembershipTransitionAttempt = {
+        membership: projection(row, user ?? null),
+        previousStatus: membership.status,
+        changed
+      };
+      await new PostgresAuditRepository(transaction).record(audit(attempt));
+      return attempt;
     });
-    if (!result) {
-      return null;
-    }
-    const [user] = await this.db
-      .select()
-      .from(users)
-      .where(sql`${users.id}::text = ${result.row.userId}`)
-      .limit(1);
-    return {
-      membership: projection(result.row, user ?? null),
-      previousStatus: result.previousStatus,
-      changed: result.changed
-    };
   }
 }
 

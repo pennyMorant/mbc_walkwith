@@ -178,8 +178,7 @@ export async function registerAppRoutes(
   await registerGroupRoutes(
     app,
     dependencies.groupService,
-    dependencies.memberAuthService,
-    dependencies.auditService
+    dependencies.memberAuthService
   );
   await registerCourseRoutes(
     app,

@@ -19,6 +19,14 @@ import type {
 import { randomUUID } from "node:crypto";
 
 import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
+import type {
   GroupApplicationAttempt,
   GroupApplicationCreateInput,
   GroupApplicationSubmissionDecision,
@@ -38,6 +46,7 @@ import {
 } from "./in_memory_group_seed.js";
 import { membershipKey } from "./in_memory_group_keys.js";
 import { InMemoryGroupActivityStore } from "./in_memory_group_activity_store.js";
+import { InMemoryGroupApplicationStore } from "./in_memory_group_application_store.js";
 import { InMemoryGroupMembershipStore } from "./in_memory_group_membership_store.js";
 
 export class InMemoryGroupRepository implements GroupRepository {
@@ -59,6 +68,13 @@ export class InMemoryGroupRepository implements GroupRepository {
     this.applications,
     this.memberships
   );
+  private readonly applicationStore = new InMemoryGroupApplicationStore(
+    this.groups,
+    this.applications,
+    this.memberships
+  );
+
+  constructor(private readonly audit: AuditLogWriter) {}
 
   async list(query: MinistryGroupListQuery): Promise<MinistryGroup[]> {
     return this.filteredGroups(query).slice(0, query.limit);
@@ -179,138 +195,34 @@ export class InMemoryGroupRepository implements GroupRepository {
     groupId: string,
     query: GroupApplicationListQuery
   ): Promise<GroupApplication[]> {
-    const normalizedQuery = query.query?.trim().toLowerCase();
-    return [...this.applications.values()]
-      .filter((application) => {
-        if (application.groupId !== groupId) {
-          return false;
-        }
-        if (query.status && application.status !== query.status) {
-          return false;
-        }
-        if (normalizedQuery) {
-          return [
-            application.memberDisplayName,
-            application.memberEmail,
-            application.note
-          ]
-            .join(" ")
-            .toLowerCase()
-            .includes(normalizedQuery);
-        }
-        return true;
-      })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, query.limit);
+    return this.applicationStore.list(groupId, query);
   }
 
   async getApplicationById(
     groupId: string,
     applicationId: string
   ): Promise<GroupApplication | null> {
-    const application = this.applications.get(applicationId);
-    return application?.groupId === groupId ? application : null;
+    return this.applicationStore.getById(groupId, applicationId);
   }
 
   async submitApplication(
     input: GroupApplicationCreateInput,
-    decide: GroupApplicationSubmissionDecision
+    decide: GroupApplicationSubmissionDecision,
+    audit: AuditLogBuilder<GroupApplicationAttempt>
   ): Promise<GroupApplicationAttempt | null> {
-    const group = this.groups.get(input.groupId);
-    if (!group) {
-      return null;
-    }
-    const existing = [...this.applications.values()]
-      .filter(
-        (application) =>
-          application.groupId === input.groupId &&
-          application.userId === input.userId &&
-          application.status === "submitted"
-      )
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-    if (existing) {
-      return { application: existing, created: false };
-    }
-    decide({
-      groupStatus: group.status,
-      visibility: group.visibility,
-      capacity: group.capacity,
-      activeMemberCount: this.activeMemberCount(input.groupId),
-      membershipStatus:
-        this.memberships.get(membershipKey(input.groupId, input.userId))
-          ?.status ?? null
-    });
-    const now = new Date().toISOString();
-    const application: GroupApplication = {
-      id: randomUUID(),
-      groupId: input.groupId,
-      userId: input.userId,
-      memberDisplayName: input.memberDisplayName,
-      memberEmail: input.memberEmail,
-      status: "submitted",
-      note: input.note ?? "",
-      createdAt: now,
-      updatedAt: now
-    };
-    this.applications.set(application.id, application);
-    return { application, created: true };
+    return this.auditedChange(input.groupId, audit, () =>
+      this.applicationStore.submit(input, decide)
+    );
   }
 
   async transitionApplication(
     input: GroupApplicationTransitionInput,
-    decide: GroupApplicationTransitionDecision
+    decide: GroupApplicationTransitionDecision,
+    audit: AuditLogBuilder<GroupApplicationTransitionAttempt>
   ): Promise<GroupApplicationTransitionAttempt | null> {
-    const group = this.groups.get(input.groupId);
-    const application = await this.getApplicationById(
-      input.groupId,
-      input.applicationId
+    return this.auditedChange(input.groupId, audit, () =>
+      this.applicationStore.transition(input, decide)
     );
-    if (
-      !group ||
-      !application ||
-      (input.expectedUserId && application.userId !== input.expectedUserId)
-    ) {
-      return null;
-    }
-    decide({
-      groupStatus: group.status,
-      capacity: group.capacity,
-      activeMemberCount: this.activeMemberCount(input.groupId),
-      currentStatus: application.status,
-      nextStatus: input.status
-    });
-    if (application.status === input.status) {
-      return { application, changed: false };
-    }
-    const updated: GroupApplication = {
-      ...application,
-      status: input.status,
-      updatedAt: new Date().toISOString()
-    };
-    this.applications.set(input.applicationId, updated);
-    if (input.status === "approved") {
-      const now = new Date().toISOString();
-      const existingMembership = this.memberships.get(
-        membershipKey(input.groupId, application.userId)
-      );
-      const membership: InMemoryGroupMembership = {
-        groupId: input.groupId,
-        userId: application.userId,
-        status: "active",
-        createdAt: existingMembership?.createdAt ?? now,
-        updatedAt: now
-      };
-      this.memberships.set(
-        membershipKey(input.groupId, application.userId),
-        membership
-      );
-      this.groups.set(input.groupId, {
-        ...group,
-        memberCount: this.activeMemberCount(input.groupId),
-        updatedAt: new Date().toISOString()
-      });
-    }
-    return { application: updated, changed: true };
   }
 
   async getMembershipStatus(
@@ -335,9 +247,37 @@ export class InMemoryGroupRepository implements GroupRepository {
     groupId: string,
     userId: string,
     input: GroupMembershipUpdateRequest,
-    decide: GroupMembershipTransitionDecision
+    decide: GroupMembershipTransitionDecision,
+    audit: AuditLogBuilder<GroupMembershipTransitionAttempt>
   ): Promise<GroupMembershipTransitionAttempt | null> {
-    return this.membershipStore.transition(groupId, userId, input, decide);
+    return this.auditedChange(groupId, audit, () =>
+      this.membershipStore.transition(groupId, userId, input, decide)
+    );
+  }
+
+  // Like the Postgres transaction: the change's audit row is written only
+  // once it succeeded, and a failed change or audit undoes the change.
+  private auditedChange<T>(
+    groupId: string,
+    audit: AuditLogBuilder<T>,
+    change: () => T | null
+  ): Promise<T | null> {
+    const rollbacks = [
+      rememberEntries(this.groups, (_, id) => id === groupId),
+      rememberEntries(this.applications, (item) => item.groupId === groupId),
+      rememberEntries(this.memberships, (item) => item.groupId === groupId)
+    ];
+    return withDeferredAudit(
+      this.audit,
+      async (writer) => {
+        const attempt = change();
+        if (attempt) {
+          await writer.record(audit(attempt));
+        }
+        return attempt;
+      },
+      () => rollbacks.forEach((rollback) => rollback())
+    );
   }
 
   private activeMemberCount(groupId: string): number {

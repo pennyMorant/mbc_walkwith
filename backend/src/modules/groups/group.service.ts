@@ -17,6 +17,7 @@ import type {
   MinistryGroupStatus
 } from "@mbc/api-contracts";
 
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import type { MemberRepository } from "../members/member.repository.js";
 import {
   groupApplicationDuplicate,
@@ -33,9 +34,24 @@ import {
   groupNotOpen,
   groupStatusTransitionInvalid
 } from "./group-errors.js";
-import type { GroupRepository } from "./group.repository.js";
+import type {
+  GroupApplicationTransitionAttempt,
+  GroupApplicationTransitionInput,
+  GroupRepository
+} from "./group.repository.js";
+import {
+  groupApplicationAudit,
+  groupMembershipAudit
+} from "./group_audit.js";
 import type { GroupMaterialDirectory } from "./group_material_directory.js";
 
+/**
+ * Application intents and membership changes are audited in the change's
+ * transaction: the service builds the audit row and the repository writes it
+ * there, so a failed audit leaves no change and the retry audits the change
+ * it makes, instead of finding it done and auditing a duplicate. A real
+ * duplicate (the same intent again) is audited as one.
+ */
 export class GroupService {
   constructor(
     private readonly repository: GroupRepository,
@@ -146,7 +162,13 @@ export class GroupService {
         ) {
           throw groupCapacityFull(groupId, context.capacity);
         }
-      }
+      },
+      ({ application, created }) =>
+        groupApplicationAudit(
+          created ? "group.application.submit" : "group.application.duplicate",
+          user.id,
+          application
+        )
     );
     if (!attempt) {
       throw groupNotFound(groupId);
@@ -157,13 +179,20 @@ export class GroupService {
   async reviewApplication(
     groupId: string,
     applicationId: string,
-    input: GroupApplicationReviewRequest
+    input: GroupApplicationReviewRequest,
+    actorAdminUserId: string | null
   ) {
-    const attempt = await this.transitionApplication({
-      groupId,
-      applicationId,
-      status: input.status
-    });
+    const attempt = await this.transitionApplication(
+      { groupId, applicationId, status: input.status },
+      ({ application, changed }) =>
+        groupApplicationAudit(
+          changed
+            ? "group.application.review"
+            : "group.application.review_duplicate",
+          actorAdminUserId,
+          application
+        )
+    );
     if (attempt.application.status === "approved") {
       await this.syncMemberGroupProjection(
         groupId,
@@ -180,20 +209,23 @@ export class GroupService {
     userId: string,
     input: GroupApplicationWithdrawalRequest
   ) {
-    return this.transitionApplication({
-      groupId,
-      applicationId,
-      status: input.status,
-      expectedUserId: userId
-    });
+    return this.transitionApplication(
+      { groupId, applicationId, status: input.status, expectedUserId: userId },
+      ({ application, changed }) =>
+        groupApplicationAudit(
+          changed
+            ? "group.application.withdraw"
+            : "group.application.withdraw_duplicate",
+          userId,
+          application
+        )
+    );
   }
 
-  private async transitionApplication(input: {
-    groupId: string;
-    applicationId: string;
-    status: "approved" | "declined" | "withdrawn";
-    expectedUserId?: string;
-  }) {
+  private async transitionApplication(
+    input: GroupApplicationTransitionInput,
+    audit: AuditLogBuilder<GroupApplicationTransitionAttempt>
+  ) {
     const attempt = await this.repository.transitionApplication(
       input,
       (context) => {
@@ -219,7 +251,8 @@ export class GroupService {
             throw groupCapacityFull(input.groupId, context.capacity);
           }
         }
-      }
+      },
+      audit
     );
     if (!attempt) {
       throw groupApplicationNotFound(input.groupId, input.applicationId);
@@ -258,7 +291,8 @@ export class GroupService {
   async updateMembership(
     groupId: string,
     userId: string,
-    input: GroupMembershipUpdateRequest
+    input: GroupMembershipUpdateRequest,
+    actorAdminUserId: string | null
   ) {
     await this.requireGroup(groupId);
     const attempt = await this.repository.transitionMembership(
@@ -279,7 +313,8 @@ export class GroupService {
             throw groupCapacityFull(groupId, context.capacity);
           }
         }
-      }
+      },
+      (attempt) => groupMembershipAudit(actorAdminUserId, attempt)
     );
     if (!attempt) {
       throw groupMembershipNotFound(groupId, userId);

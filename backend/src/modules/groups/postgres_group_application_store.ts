@@ -11,6 +11,8 @@ import {
   groupMemberships,
   ministryGroups
 } from "../../shared/db/schema.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
   GroupApplicationAttempt,
   GroupApplicationCreateInput,
@@ -71,9 +73,14 @@ export class PostgresGroupApplicationStore {
 
   async submit(
     input: GroupApplicationCreateInput,
-    decide: GroupApplicationSubmissionDecision
+    decide: GroupApplicationSubmissionDecision,
+    audit: AuditLogBuilder<GroupApplicationAttempt>
   ): Promise<GroupApplicationAttempt | null> {
     return this.db.transaction(async (transaction) => {
+      const audited = async (attempt: GroupApplicationAttempt) => {
+        await new PostgresAuditRepository(transaction).record(audit(attempt));
+        return attempt;
+      };
       const [group] = await transaction
         .select({
           status: ministryGroups.status,
@@ -100,7 +107,10 @@ export class PostgresGroupApplicationStore {
         .orderBy(desc(groupApplications.updatedAt))
         .limit(1);
       if (existing) {
-        return { application: applicationFromRow(existing), created: false };
+        return audited({
+          application: applicationFromRow(existing),
+          created: false
+        });
       }
       const [membership] = await transaction
         .select({ status: groupMemberships.status })
@@ -133,15 +143,20 @@ export class PostgresGroupApplicationStore {
       if (!row) {
         throw new Error("Failed to create group application.");
       }
-      return { application: applicationFromRow(row), created: true };
+      return audited({ application: applicationFromRow(row), created: true });
     });
   }
 
   async transition(
     input: GroupApplicationTransitionInput,
-    decide: GroupApplicationTransitionDecision
+    decide: GroupApplicationTransitionDecision,
+    audit: AuditLogBuilder<GroupApplicationTransitionAttempt>
   ): Promise<GroupApplicationTransitionAttempt | null> {
     return this.db.transaction(async (transaction) => {
+      const audited = async (attempt: GroupApplicationTransitionAttempt) => {
+        await new PostgresAuditRepository(transaction).record(audit(attempt));
+        return attempt;
+      };
       const [group] = await transaction
         .select({ status: ministryGroups.status, capacity: ministryGroups.capacity })
         .from(ministryGroups)
@@ -176,7 +191,10 @@ export class PostgresGroupApplicationStore {
         nextStatus: input.status
       });
       if (application.status === input.status) {
-        return { application: applicationFromRow(application), changed: false };
+        return audited({
+          application: applicationFromRow(application),
+          changed: false
+        });
       }
       const [row] = await transaction
         .update(groupApplications)
@@ -200,7 +218,7 @@ export class PostgresGroupApplicationStore {
             set: { status: "active", updatedAt: new Date() }
           });
       }
-      return { application: applicationFromRow(row), changed: true };
+      return audited({ application: applicationFromRow(row), changed: true });
     });
   }
 

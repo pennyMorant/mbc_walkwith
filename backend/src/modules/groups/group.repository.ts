@@ -20,6 +20,13 @@ import type {
   MinistryGroupUpsertRequest
 } from "@mbc/api-contracts";
 
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+
+/**
+ * submitApplication, transitionApplication and transitionMembership record
+ * the row audit builds from their result in the change's transaction: the
+ * change and its audit commit or roll back together.
+ */
 export interface GroupRepository {
   list(query: MinistryGroupListQuery): Promise<MinistryGroup[]>;
   listForPublic(query: MinistryGroupListQuery): Promise<MinistryGroup[]>;
@@ -47,11 +54,13 @@ export interface GroupRepository {
   ): Promise<GroupApplication | null>;
   submitApplication(
     input: GroupApplicationCreateInput,
-    decide: GroupApplicationSubmissionDecision
+    decide: GroupApplicationSubmissionDecision,
+    audit: AuditLogBuilder<GroupApplicationAttempt>
   ): Promise<GroupApplicationAttempt | null>;
   transitionApplication(
     input: GroupApplicationTransitionInput,
-    decide: GroupApplicationTransitionDecision
+    decide: GroupApplicationTransitionDecision,
+    audit: AuditLogBuilder<GroupApplicationTransitionAttempt>
   ): Promise<GroupApplicationTransitionAttempt | null>;
   getMembershipStatus(
     groupId: string,
@@ -66,7 +75,8 @@ export interface GroupRepository {
     groupId: string,
     userId: string,
     input: GroupMembershipUpdateRequest,
-    decide: GroupMembershipTransitionDecision
+    decide: GroupMembershipTransitionDecision,
+    audit: AuditLogBuilder<GroupMembershipTransitionAttempt>
   ): Promise<GroupMembershipTransitionAttempt | null>;
   listMaterialAssignments(
     groupId: string,

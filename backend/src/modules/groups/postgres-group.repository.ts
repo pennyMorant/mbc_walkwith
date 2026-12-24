@@ -19,6 +19,7 @@ import type {
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import {
   groupApplications,
   groupMemberships,
@@ -240,16 +241,18 @@ export class PostgresGroupRepository implements GroupRepository {
 
   async submitApplication(
     input: GroupApplicationCreateInput,
-    decide: GroupApplicationSubmissionDecision
+    decide: GroupApplicationSubmissionDecision,
+    audit: AuditLogBuilder<GroupApplicationAttempt>
   ): Promise<GroupApplicationAttempt | null> {
-    return this.applicationStore.submit(input, decide);
+    return this.applicationStore.submit(input, decide, audit);
   }
 
   async transitionApplication(
     input: GroupApplicationTransitionInput,
-    decide: GroupApplicationTransitionDecision
+    decide: GroupApplicationTransitionDecision,
+    audit: AuditLogBuilder<GroupApplicationTransitionAttempt>
   ): Promise<GroupApplicationTransitionAttempt | null> {
-    return this.applicationStore.transition(input, decide);
+    return this.applicationStore.transition(input, decide, audit);
   }
 
   async getMembershipStatus(
@@ -274,9 +277,16 @@ export class PostgresGroupRepository implements GroupRepository {
     groupId: string,
     userId: string,
     input: GroupMembershipUpdateRequest,
-    decide: GroupMembershipTransitionDecision
+    decide: GroupMembershipTransitionDecision,
+    audit: AuditLogBuilder<GroupMembershipTransitionAttempt>
   ): Promise<GroupMembershipTransitionAttempt | null> {
-    return this.membershipStore.transition(groupId, userId, input, decide);
+    return this.membershipStore.transition(
+      groupId,
+      userId,
+      input,
+      decide,
+      audit
+    );
   }
 
   async listMaterialAssignments(

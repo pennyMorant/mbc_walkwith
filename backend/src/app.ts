@@ -338,7 +338,7 @@ export async function buildApp(
   );
   const groupRepository = db
     ? new PostgresGroupRepository(db)
-    : new InMemoryGroupRepository();
+    : new InMemoryGroupRepository(auditRepository);
   const courseRepository = db
     ? new PostgresCourseRepository(db)
     : new InMemoryCourseRepository();

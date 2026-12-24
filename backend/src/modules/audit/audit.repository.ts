@@ -25,3 +25,9 @@ export interface AuditRepository {
  * rows with the change they describe.
  */
 export type AuditLogWriter = Pick<AuditRepository, "record">;
+
+/**
+ * Builds the audit row for the result of a change. The repository records it
+ * in the change's transaction, so the row commits or rolls back with it.
+ */
+export type AuditLogBuilder<T> = (result: T) => AuditLogInput;

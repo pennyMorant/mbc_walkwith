@@ -12,10 +12,8 @@ import {
   ministryGroupUpdateRequestSchema,
   ministryGroupUpsertRequestSchema,
   type AdminPermission,
-  type GroupApplication,
   type GroupAttendanceRecord,
   type GroupMaterialAssignment,
-  type GroupMembership,
   type MinistryGroup
 } from "@mbc/api-contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -107,22 +105,14 @@ export async function registerAdminGroupRoutes(
         groupApplicationReviewRequestSchema,
         request.body ?? {}
       );
+      // Audited by the service in the review's transaction.
       const attempt = await service.reviewApplication(
         params.groupId,
         params.applicationId,
-        body
+        body,
+        request.adminUser?.id ?? null
       );
-      const application = attempt.application;
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: attempt.changed
-          ? "group.application.review"
-          : "group.application.review_duplicate",
-        resourceType: "group_application",
-        resourceId: application.id,
-        afterJson: applicationAuditSnapshot(application)
-      });
-      return ok(application);
+      return ok(attempt.application);
     }
   );
 
@@ -147,24 +137,13 @@ export async function registerAdminGroupRoutes(
         groupMembershipUpdateRequestSchema,
         request.body
       );
+      // Audited by the service in the membership change's transaction.
       const attempt = await service.updateMembership(
         params.groupId,
         params.userId,
-        body
+        body,
+        request.adminUser?.id ?? null
       );
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: attempt.changed
-          ? "group.membership.update"
-          : "group.membership.update_duplicate",
-        resourceType: "group_membership",
-        resourceId: `${params.groupId}:${params.userId}`,
-        beforeJson: membershipAuditSnapshot(
-          attempt.membership,
-          attempt.previousStatus
-        ),
-        afterJson: membershipAuditSnapshot(attempt.membership)
-      });
       return ok(attempt.membership);
     }
   );
@@ -290,27 +269,6 @@ function groupAuditSnapshot(group: MinistryGroup) {
     visibility: group.visibility,
     capacity: group.capacity,
     memberCount: group.memberCount
-  };
-}
-
-function applicationAuditSnapshot(application: GroupApplication) {
-  return {
-    id: application.id,
-    groupId: application.groupId,
-    userId: application.userId,
-    status: application.status,
-    hasNote: application.note.trim().length > 0
-  };
-}
-
-function membershipAuditSnapshot(
-  membership: GroupMembership,
-  status = membership.status
-) {
-  return {
-    groupId: membership.groupId,
-    userId: membership.userId,
-    status
   };
 }
 
