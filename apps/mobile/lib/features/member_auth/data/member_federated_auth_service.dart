@@ -4,14 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../core/firebase/firebase_app_initializer.dart';
+import '../domain/member_federated_sign_in.dart';
 
 final memberFederatedAuthServiceProvider = Provider<MemberFederatedAuthService>(
   (ref) => FirebaseMemberFederatedAuthService(
     firebaseInitializer: ref.watch(firebaseAppInitializerProvider),
   ),
 );
-
-enum MemberFederatedProvider { google, apple }
 
 abstract class MemberFederatedAuthService {
   bool get isAvailable;
@@ -144,24 +143,4 @@ class FirebaseMemberFederatedAuthService implements MemberFederatedAuthService {
       } catch (_) {}
     }
   }
-}
-
-class MemberFederatedAuthException implements Exception {
-  const MemberFederatedAuthException(this.code, {this.cause});
-
-  final String code;
-  final Object? cause;
-
-  /// Names the code and the provider SDK's error for an error report.
-  @override
-  String toString() {
-    final cause = this.cause;
-    return cause == null
-        ? 'MemberFederatedAuthException($code)'
-        : 'MemberFederatedAuthException($code): $cause';
-  }
-}
-
-class MemberFederatedAuthCanceled extends MemberFederatedAuthException {
-  const MemberFederatedAuthCanceled() : super('canceled');
 }

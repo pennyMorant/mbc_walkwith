@@ -11,6 +11,7 @@ import 'package:mbc_walkwith/core/settings/app_settings.dart';
 import 'package:mbc_walkwith/core/settings/app_settings_repository.dart';
 import 'package:mbc_walkwith/core/storage/session_store.dart';
 import 'package:mbc_walkwith/features/member_auth/data/member_federated_auth_service.dart';
+import 'package:mbc_walkwith/features/member_auth/domain/member_federated_sign_in.dart';
 import 'package:mbc_walkwith/features/member_auth/presentation/member_email_verification_page.dart';
 import 'package:mbc_walkwith/features/member_auth/presentation/member_login_email_page.dart';
 import 'package:mbc_walkwith/features/member_auth/presentation/member_login_password_page.dart';

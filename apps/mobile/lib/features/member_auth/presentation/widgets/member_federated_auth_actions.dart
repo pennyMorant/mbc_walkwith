@@ -8,6 +8,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../application/member_federated_auth_coordinator.dart';
 import '../../data/member_federated_auth_service.dart';
+import '../../domain/member_federated_sign_in.dart';
 import '../member_auth_error_message.dart';
 import 'member_auth_inline_error.dart';
 
