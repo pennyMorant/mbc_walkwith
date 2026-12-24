@@ -92,8 +92,7 @@ const { locale, t } = useI18n();
           </v-list-item>
         </v-list>
         <div class="text-caption text-medium-emphasis mt-2">
-          {{ t("dashboard.lastUpdated") }}
-          {{ formatAdminDateTime(status.updatedAt, locale) }}.
+          {{ t("jobs.checkedAt").replace("{time}", formatAdminDateTime(status.updatedAt, locale)) }}
         </div>
       </template>
     </AdminDataState>

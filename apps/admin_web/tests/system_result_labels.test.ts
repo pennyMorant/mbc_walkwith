@@ -6,6 +6,9 @@ import { renderComponent } from "./support/render_vue";
 const { default: NotificationDeliveryResults } = await import(
   "../src/features/notifications/components/NotificationDeliveryResults.vue"
 );
+const { default: JobPipelineReadinessCard } = await import(
+  "../src/features/jobs/components/JobPipelineReadinessCard.vue"
+);
 const { useI18n } = await import("../src/core/i18n/i18n");
 const { jobResourceLabel, jobStatusLabel, jobTypeLabel } = await import(
   "../src/features/jobs/job_presenters"
@@ -72,6 +75,35 @@ describe("notification and job words", () => {
     expect(jobStatusLabel(t, "succeeded")).toBe("Hecho");
     expect(jobResourceLabel(t, { resourceType: "sermon" })).toBe("Sermón");
     expect(notificationPreferenceLabel(t, "weeklyBulletin")).toBe("Boletín semanal");
+    useI18n().setLocale("en");
+  });
+
+  test("says when the job checks ran, in every admin language", async () => {
+    const render = () =>
+      renderComponent(JobPipelineReadinessCard, {
+        props: {
+          status: {
+            ready: true,
+            updatedAt: "2026-05-10T18:00:00.000Z",
+            checks: [{ id: "store", label: "Data store", status: "ready", detail: "Ready" }]
+          },
+          pending: false,
+          fetching: false,
+          errorMessage: "",
+          statusColor: () => "success"
+        }
+      });
+    for (const [locale, words] of [
+      ["en", "Checked "],
+      ["es", "Comprobado: "],
+      ["zh-Hans", "检查时间："],
+      ["zh-Hant", "檢查時間："]
+    ] as const) {
+      useI18n().setLocale(locale);
+      const html = await render();
+      expect(html).toContain(words);
+      expect(html).not.toContain("dashboard.lastUpdated");
+    }
     useI18n().setLocale("en");
   });
 });

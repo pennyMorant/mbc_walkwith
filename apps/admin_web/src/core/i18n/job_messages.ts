@@ -9,6 +9,7 @@ import type { AppLocale } from "./i18n";
 export const jobMessages: Record<AppLocale, Record<string, string>> = {
   en: {
     "jobs.sermonFilter": "Sermon",
+    "jobs.checkedAt": "Checked {time}",
     "jobs.allSermons": "All sermons",
     "jobLabel.type.transcript_import": "Transcript import",
     "jobLabel.type.outline_generation": "Outline drafting",
@@ -26,6 +27,7 @@ export const jobMessages: Record<AppLocale, Record<string, string>> = {
   },
   es: {
     "jobs.sermonFilter": "Sermón",
+    "jobs.checkedAt": "Comprobado: {time}",
     "jobs.allSermons": "Todos los sermones",
     "jobLabel.type.transcript_import": "Importación de transcripción",
     "jobLabel.type.outline_generation": "Borrador del bosquejo",
@@ -43,6 +45,7 @@ export const jobMessages: Record<AppLocale, Record<string, string>> = {
   },
   "zh-Hans": {
     "jobs.sermonFilter": "讲道",
+    "jobs.checkedAt": "检查时间：{time}",
     "jobs.allSermons": "全部讲道",
     "jobLabel.type.transcript_import": "导入文稿",
     "jobLabel.type.outline_generation": "生成大纲草稿",
@@ -60,6 +63,7 @@ export const jobMessages: Record<AppLocale, Record<string, string>> = {
   },
   "zh-Hant": {
     "jobs.sermonFilter": "講道",
+    "jobs.checkedAt": "檢查時間：{time}",
     "jobs.allSermons": "全部講道",
     "jobLabel.type.transcript_import": "匯入文稿",
     "jobLabel.type.outline_generation": "產生大綱草稿",
