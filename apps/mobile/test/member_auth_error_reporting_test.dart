@@ -131,6 +131,24 @@ void main() {
     });
   }
 
+  testWidgets('the Google and Apple buttons show only when this build can '
+      'sign in with them', (tester) async {
+    for (final available in [false, true]) {
+      final l10n = await _pump(
+        tester,
+        MemberFederatedAuthActions(onSignedIn: () {}),
+        _AuthRepository(),
+        LocalAppErrorReporter(logToConsole: false),
+        federated: _FederatedAuth(available: available),
+      );
+      final buttons = available ? findsOneWidget : findsNothing;
+      expect(find.text(l10n.memberContinueWithGoogle), buttons);
+      expect(find.text(l10n.memberContinueWithApple), buttons);
+      // A fresh scope for the next build.
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
   testWidgets('federated sign-in reports provider failures but not a cancel '
       'or a backend answer', (tester) async {
     final reporter = LocalAppErrorReporter(logToConsole: false);

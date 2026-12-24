@@ -4,6 +4,12 @@ import '../../../core/identity/member_session_repository.dart';
 import '../data/member_federated_auth_service.dart';
 import '../domain/member_federated_sign_in.dart';
 
+/// Whether this build can sign in with Google or Apple: the sign-in pages
+/// show the buttons only then. It does not change while the App runs.
+final memberFederatedAuthAvailableProvider = Provider<bool>(
+  (ref) => ref.watch(memberFederatedAuthServiceProvider).isAvailable,
+);
+
 final memberFederatedAuthCoordinatorProvider =
     Provider<MemberFederatedAuthCoordinator>(
       (ref) => MemberFederatedAuthCoordinator(ref),

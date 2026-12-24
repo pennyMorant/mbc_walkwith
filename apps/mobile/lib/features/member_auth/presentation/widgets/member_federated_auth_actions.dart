@@ -7,7 +7,6 @@ import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../application/member_federated_auth_coordinator.dart';
-import '../../data/member_federated_auth_service.dart';
 import '../../domain/member_federated_sign_in.dart';
 import '../member_auth_error_message.dart';
 import 'member_auth_inline_error.dart';
@@ -29,8 +28,7 @@ class _MemberFederatedAuthActionsState
 
   @override
   Widget build(BuildContext context) {
-    final federatedAuth = ref.watch(memberFederatedAuthServiceProvider);
-    if (!federatedAuth.isAvailable) {
+    if (!ref.watch(memberFederatedAuthAvailableProvider)) {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context)!;
