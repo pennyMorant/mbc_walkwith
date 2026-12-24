@@ -13,6 +13,7 @@ class ReadingPlanSessionBanner extends StatelessWidget {
     this.isCompleting = false,
     this.onNextReference,
     this.onCompleteDay,
+    this.onRetry,
   });
 
   final String title;
@@ -23,13 +24,21 @@ class ReadingPlanSessionBanner extends StatelessWidget {
   final VoidCallback? onNextReference;
   final VoidCallback? onCompleteDay;
 
+  /// Loads the plans again after they failed to load; while set, the banner
+  /// says so and offers it in place of the day's check-in.
+  final VoidCallback? onRetry;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final currentSession = session;
-    final subtitle = currentSession != null && currentSession.hasReferences
+    final showsRetry =
+        onNextReference == null && !isCompleted && onRetry != null;
+    final subtitle = showsRetry
+        ? l10n.readingPlanLoadErrorTitle
+        : currentSession != null && currentSession.hasReferences
         ? l10n.readingPlanSessionProgressLabel(
             currentSession.dayNumber,
             currentSession.safeIndex + 1,
@@ -124,6 +133,15 @@ class ReadingPlanSessionBanner extends StatelessWidget {
                       ),
                     ),
                   ],
+                )
+              else if (showsRetry)
+                FilledButton.tonal(
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  onPressed: onRetry,
+                  child: Text(l10n.retryAction),
                 )
               else if (onCompleteDay != null)
                 FilledButton(

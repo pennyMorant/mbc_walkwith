@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/session_retry.dart';
 import '../../application/reading_plan_progress.dart';
+import '../../data/reading_plan_repository.dart';
 import '../../domain/reading_plan_session.dart';
 import '../reading_plan_day_checkin.dart';
 import 'reading_plan_session_banner.dart';
@@ -59,12 +61,19 @@ class _ReadingPlanDayBannerState extends ConsumerState<ReadingPlanDayBanner> {
       session: session,
       isCompleted: state == ReadingPlanDayState.completed,
       isCompleting: _completing || state == ReadingPlanDayState.unknown,
+      onRetry: state == ReadingPlanDayState.failed ? _retry : null,
       onBackToPlan: widget.onBackToPlan,
       onNextReference: session?.hasNextReference == true
           ? widget.onNextReference
           : null,
       onCompleteDay: day != null && takesCheckin ? () => _complete(day) : null,
     );
+  }
+
+  /// Loads the plans again, as the plan detail sheet's retry does.
+  void _retry() {
+    retryAfterSessionError(ref, activeReadingPlanAssignmentsProvider);
+    ref.invalidate(readingPlanHistoryProvider);
   }
 
   /// The banner then follows the day's state, which the queue or the

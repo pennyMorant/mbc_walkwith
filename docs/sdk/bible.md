@@ -266,7 +266,12 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   reader route carries no completion: its `ReadingPlanDayBanner` (owned by
   reading_plans) reads `readingPlanDayStateProvider` (open assignments, then
   history once the last day completed the plan) and takes no check-in while
-  the plans load or the plan is paused or ended. The plan detail sheet finds
+  the plans load or the plan is paused or ended. When the list it needs
+  failed to load, also a reload that kept an older list (the history kept
+  from before the last day lacks the plan it completed), the day is
+  `failed`: the banner says the plans failed to load and offers the detail
+  sheet's retry (the session again if its restore failed, then both lists);
+  a load Riverpod retries still shows loading. The plan detail sheet finds
   its assignment the same way (`readingPlanDetailAssignmentProvider`), so
   after the last day it shows the plan completed instead of offering Start.
 - Starting a plan or changing its status refreshes the assignment lists when

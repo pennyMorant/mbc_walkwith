@@ -87,9 +87,13 @@ final readingPlanProgressProvider = Provider.autoDispose
 
 /// A reading plan day as the Bible reader shows it.
 enum ReadingPlanDayState {
-  /// The assignments are still loading or reloading: neither completed nor
-  /// open for a check-in yet.
+  /// The assignments are still loading or reloading, also a reload Riverpod
+  /// retries after a failure: neither completed nor open for a check-in yet.
   unknown,
+
+  /// The assignments the day needs failed to load, also when an older list
+  /// was kept: the reader offers a retry instead of a check-in.
+  failed,
 
   /// It can be checked in.
   open,
@@ -109,14 +113,14 @@ final readingPlanDayStateProvider = Provider.autoDispose
         return ReadingPlanDayState.completed;
       }
       final active = ref.watch(activeReadingPlanAssignmentsProvider);
-      if (active.isLoading || !active.hasValue) {
-        return ReadingPlanDayState.unknown;
+      if (_unsettled(active) case final state?) {
+        return state;
       }
       var assignment = _withId(active.requireValue, day.assignmentId);
       if (assignment == null) {
         final history = ref.watch(readingPlanHistoryProvider);
-        if (history.isLoading || !history.hasValue) {
-          return ReadingPlanDayState.unknown;
+        if (_unsettled(history) case final state?) {
+          return state;
         }
         assignment = _withId(history.requireValue.items, day.assignmentId);
       }
@@ -164,6 +168,22 @@ final readingPlanDetailAssignmentProvider = Provider.autoDispose
           .watch(readingPlanHistoryProvider)
           .whenData((page) => _withId(page.items, shownId));
     });
+
+/// [ReadingPlanDayState.unknown] while [list] loads, also while Riverpod
+/// retries it (loading that holds the last error);
+/// [ReadingPlanDayState.failed] once it failed, even with an older list
+/// kept: after the last day is checked in, the history kept from before
+/// lacks the plan just completed, and the day would show closed. Null once
+/// it loaded.
+ReadingPlanDayState? _unsettled(AsyncValue<Object?> list) {
+  if (list.isLoading) {
+    return ReadingPlanDayState.unknown;
+  }
+  if (list.hasError) {
+    return ReadingPlanDayState.failed;
+  }
+  return null;
+}
 
 ReadingPlanAssignment? _withId(
   List<ReadingPlanAssignment> assignments,
