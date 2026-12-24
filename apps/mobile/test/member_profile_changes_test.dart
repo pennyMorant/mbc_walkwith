@@ -44,13 +44,19 @@ void main() {
   });
 
   test('the joined date is a real ISO calendar date or empty', () {
-    for (final date in ['', '2024-02-29']) {
+    for (final date in ['', '2024-02-29', '2000-02-29']) {
       expect(
         checkMemberProfileChanges({MemberProfileField.joinedChurchAt: date}),
         {MemberProfileField.joinedChurchAt: date},
       );
     }
-    for (final date in ['2025-02-29', '2025-13-01', '06/20/2025']) {
+    for (final date in [
+      '2025-02-29',
+      // 1900 is not a leap year; zod's `.date()` refuses it too.
+      '1900-02-29',
+      '2025-13-01',
+      '06/20/2025',
+    ]) {
       expect(
         () => checkMemberProfileChanges({
           MemberProfileField.joinedChurchAt: date,
@@ -59,6 +65,15 @@ void main() {
         reason: date,
       );
     }
+  });
+
+  test('the joined date is sent trimmed, and a blank one clears it', () {
+    Map<String, Object?> request(String date) => memberProfileChangesRequest(
+      checkMemberProfileChanges({MemberProfileField.joinedChurchAt: date}),
+    );
+
+    expect(request(' 2024-02-29 '), {'joinedChurchAt': '2024-02-29'});
+    expect(request('   '), {'joinedChurchAt': null});
   });
 
   test('a text longer than its field takes is refused, after the name and '
