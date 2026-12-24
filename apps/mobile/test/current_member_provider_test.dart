@@ -6,6 +6,7 @@ import 'package:mbc_walkwith/core/identity/current_identity.dart';
 import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dart';
 import 'package:mbc_walkwith/core/identity/member_scoped_value.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/features/care/application/care_requests_provider.dart';
 import 'package:mbc_walkwith/features/care/data/care_repository.dart';
 import 'package:mbc_walkwith/features/care/domain/care_request.dart';
 import 'package:mbc_walkwith/features/courses/application/course_providers.dart';

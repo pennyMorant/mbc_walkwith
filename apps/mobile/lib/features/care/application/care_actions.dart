@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/identity/current_member.dart';
 import '../data/care_repository.dart';
 import '../domain/care_request.dart';
+import 'care_requests_provider.dart';
 
 final careActionsProvider = Provider<CareActions>((ref) => CareActions(ref));
 

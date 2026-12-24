@@ -14,7 +14,7 @@ import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
-import '../../care/data/care_repository.dart';
+import '../../care/application/care_requests_provider.dart';
 import '../../care/domain/care_request.dart';
 import '../../care/presentation/widgets/care_request_section.dart';
 import '../../care/presentation/widgets/care_request_sheet.dart';

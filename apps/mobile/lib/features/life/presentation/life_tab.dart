@@ -15,7 +15,7 @@ import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_chip.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/period_picker_button.dart';
-import '../../care/data/care_repository.dart';
+import '../../care/application/care_requests_provider.dart';
 import '../../courses/application/course_providers.dart';
 import '../../groups/application/group_providers.dart';
 import '../../prayer/application/prayer_request_providers.dart';

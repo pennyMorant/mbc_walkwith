@@ -5,7 +5,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../../../shared/widgets/life_empty_tab_card.dart';
-import '../../data/care_repository.dart';
+import '../../application/care_requests_provider.dart';
 import '../../domain/care_request.dart';
 import 'care_request_card.dart';
 

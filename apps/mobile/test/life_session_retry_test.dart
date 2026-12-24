@@ -10,6 +10,7 @@ import 'package:mbc_walkwith/core/identity/member_scoped_value.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/settings/app_settings.dart';
 import 'package:mbc_walkwith/core/settings/app_settings_repository.dart';
+import 'package:mbc_walkwith/features/care/application/care_requests_provider.dart';
 import 'package:mbc_walkwith/features/care/data/care_repository.dart';
 import 'package:mbc_walkwith/features/care/presentation/widgets/care_request_section.dart';
 import 'package:mbc_walkwith/features/courses/data/course_repository.dart';
