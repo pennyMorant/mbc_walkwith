@@ -120,11 +120,13 @@ void main() {
     await tester.pumpWidget(harness.widget);
     await _pumpUntilFound(tester, find.text('Bible'));
 
-    expect(find.text('Study'), findsOneWidget);
-    expect(find.text('Sermons'), findsOneWidget);
-    expect(find.text('Life'), findsOneWidget);
-    expect(find.text('Mine'), findsOneWidget);
-    expect(find.text('Bible'), findsWidgets);
+    // The first tab is labelled like the page it opens.
+    expect(_tabLabel('Bible'), findsOneWidget);
+    expect(find.text('Study'), findsNothing);
+    expect(_tabLabel('Sermons'), findsOneWidget);
+    expect(_tabLabel('Life'), findsOneWidget);
+    expect(_tabLabel('Mine'), findsOneWidget);
+    expect(find.text('Bible'), findsNWidgets(2));
   });
 
   testWidgets('navigates to sermons and life tabs', (tester) async {
@@ -212,12 +214,13 @@ void main() {
     await tester.runAsync(harness.seedBible);
 
     await tester.pumpWidget(harness.widget);
-    await _pumpUntilFound(tester, find.text('Estudio'));
+    await _pumpUntilFound(tester, _tabLabel('Biblia'));
 
-    expect(find.text('Estudio'), findsOneWidget);
-    expect(find.text('Sermones'), findsOneWidget);
-    expect(find.text('Vida'), findsOneWidget);
-    expect(find.text('Mi perfil'), findsOneWidget);
+    expect(find.text('Estudio'), findsNothing);
+    expect(find.text('Biblia'), findsNWidgets(2));
+    expect(_tabLabel('Sermones'), findsOneWidget);
+    expect(_tabLabel('Vida'), findsOneWidget);
+    expect(_tabLabel('Mi perfil'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

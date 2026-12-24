@@ -13,7 +13,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get appTitle => 'MBCG';
 
   @override
-  String get tabStudy => 'Estudio';
+  String get tabStudy => 'Biblia';
 
   @override
   String get tabSermons => 'Sermones';

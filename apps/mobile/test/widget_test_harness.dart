@@ -123,6 +123,14 @@ Future<void> _pumpUntilFound(
   );
 }
 
+/// [label] in the App's tab bar.
+Finder _tabLabel(String label) {
+  return find.descendant(
+    of: find.byType(NavigationBar),
+    matching: find.text(label),
+  );
+}
+
 Future<void> _scrollUntilFound(
   WidgetTester tester,
   Finder finder, {

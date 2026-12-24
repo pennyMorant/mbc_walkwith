@@ -21,7 +21,7 @@ void registerNotificationOpenWidgetChecks() {
     addTearDown(harness.close);
     await tester.runAsync(harness.seedBible);
     await tester.pumpWidget(harness.widget);
-    await _pumpUntilFound(tester, find.text('Study'));
+    await _pumpUntilFound(tester, _tabLabel('Bible'));
     return plugin;
   }
 
