@@ -12,6 +12,7 @@ import {
   MemberEmailConflictRepositoryError,
   type MemberRepository
 } from "./member.repository.js";
+import { nextMemberUpdatedAt } from "./member_updated_at.js";
 
 export class InMemoryMemberRepository implements MemberRepository {
   private members = new Map<string, MemberProfile>(
@@ -160,7 +161,7 @@ export class InMemoryMemberRepository implements MemberRepository {
       notificationSettings: input.notificationSettings
         ? normalizeNotifications(input.notificationSettings)
         : existing.notificationSettings,
-      updatedAt: new Date().toISOString()
+      updatedAt: nextMemberUpdatedAt(new Date(existing.updatedAt)).toISOString()
     };
     this.members.set(id, updated);
     return updated;

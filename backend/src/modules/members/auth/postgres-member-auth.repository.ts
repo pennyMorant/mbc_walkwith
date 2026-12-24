@@ -10,6 +10,7 @@ import {
   users
 } from "../../../shared/db/schema.js";
 import type { MemberRepository } from "../member.repository.js";
+import { nextMemberUpdatedAt } from "../member_updated_at.js";
 import { isPostgresMemberEmailConflict } from "../postgres_member_errors.js";
 import type {
   CreateMemberLoginCodeInput,
@@ -276,16 +277,21 @@ export class PostgresMemberAuthRepository implements MemberAuthRepository {
         return { status: "challenge_invalid" };
       }
       const [user] = await transaction
-        .select({ id: users.id })
+        .select({ id: users.id, updatedAt: users.updatedAt })
         .from(users)
         .where(eq(users.email, code.email))
-        .limit(1);
+        .limit(1)
+        .for("update");
       if (!user) {
         return { status: "challenge_invalid" };
       }
       await transaction
         .update(users)
-        .set({ passwordHash: input.passwordHash, passwordUpdatedAt: input.completedAt, updatedAt: input.completedAt })
+        .set({
+          passwordHash: input.passwordHash,
+          passwordUpdatedAt: input.completedAt,
+          updatedAt: nextMemberUpdatedAt(user.updatedAt, input.completedAt)
+        })
         .where(eq(users.id, user.id));
       await transaction
         .update(memberSessions)

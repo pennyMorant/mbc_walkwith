@@ -100,6 +100,77 @@ describeIfDatabase("member profile Postgres integrity", () => {
       await db.delete(users).where(eq(users.email, email));
     }
   });
+
+  it("moves updatedAt forward on every one of concurrent updates", async () => {
+    const db = createDbFromConnectionString(testDatabaseUrl!);
+    const repository = new PostgresMemberRepository(db);
+    const email = `update-order-${randomUUID()}@example.com`;
+    const created = await repository.create(
+      memberInput(email, "Postgres Update Order")
+    );
+
+    try {
+      let previous = created.updatedAt;
+      for (let run = 0; run < 20; run += 1) {
+        const displayName = `Postgres Update Order ${run}`;
+        const appLocale = run % 2 === 0 ? "es" : "zh-Hans";
+        const answers = await Promise.all([
+          repository.update(created.id, { displayName }),
+          repository.update(created.id, { appLocale })
+        ]);
+        const [earlier, later] = answers
+          .map((answer) => answer!)
+          .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
+        expect(earlier!.updatedAt > previous, `run ${run}`).toBe(true);
+        expect(later!.updatedAt > earlier!.updatedAt, `run ${run}`).toBe(true);
+        expect(later).toMatchObject({ displayName, appLocale });
+        previous = later!.updatedAt;
+      }
+    } finally {
+      await db.delete(users).where(eq(users.email, email));
+    }
+  });
+
+  it("moves updatedAt forward when a password reset completes", async () => {
+    const db = createDbFromConnectionString(testDatabaseUrl!);
+    const members = new PostgresMemberRepository(db);
+    const repository = new PostgresMemberAuthRepository(db, members);
+    const email = `reset-order-${randomUUID()}@example.com`;
+    const created = await members.create(
+      memberInput(email, "Postgres Reset Order")
+    );
+    // An update that committed with a time after the reset's own.
+    const updated = await members.update(created.id, {
+      displayName: "Renamed before the reset"
+    });
+    const challengeId = randomUUID();
+    await repository.createLoginCode({
+      id: challengeId,
+      email,
+      purpose: "password_reset",
+      codeHash: "reset-code-hash",
+      expiresAt: new Date(Date.now() + 60_000)
+    });
+
+    try {
+      await expect(
+        repository.completePasswordReset({
+          challengeId,
+          completedAt: new Date(Date.parse(updated!.updatedAt) - 60_000),
+          codeHash: "reset-code-hash",
+          passwordHash: "new-password-hash",
+          maxFailedAttempts: 5
+        })
+      ).resolves.toEqual({ status: "completed" });
+      const reset = await members.getById(created.id);
+      expect(reset!.updatedAt > updated!.updatedAt).toBe(true);
+    } finally {
+      await db
+        .delete(memberLoginCodes)
+        .where(eq(memberLoginCodes.id, challengeId));
+      await db.delete(users).where(eq(users.email, email));
+    }
+  });
 });
 
 function memberInput(email: string, displayName: string) {

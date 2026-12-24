@@ -17,6 +17,7 @@ import {
   MemberEmailConflictRepositoryError,
   type MemberRepository
 } from "./member.repository.js";
+import { nextMemberUpdatedAt } from "./member_updated_at.js";
 import { isPostgresMemberEmailConflict } from "./postgres_member_errors.js";
 
 export class PostgresMemberRepository implements MemberRepository {
@@ -155,17 +156,28 @@ export class PostgresMemberRepository implements MemberRepository {
   ): Promise<MemberProfile | null> {
     try {
       return await this.db.transaction(async (transaction) => {
+        // Every update of a member, its profile included, first locks the
+        // member's users row. The member is read after the lock, in a new
+        // statement: one that waited for the lock would still see the
+        // profile as it was before the update that held it.
+        const [locked] = await transaction
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.id, id))
+          .for("update");
+        if (!locked) {
+          return null;
+        }
         const [lockedRow] = await transaction
           .select()
           .from(users)
           .leftJoin(memberProfiles, eq(memberProfiles.userId, users.id))
-          .where(eq(users.id, id))
-          .for("update");
+          .where(eq(users.id, id));
         if (!lockedRow) {
           return null;
         }
         const existing = memberFromJoinedRow(lockedRow);
-        const now = new Date();
+        const updatedAt = nextMemberUpdatedAt(lockedRow.users.updatedAt);
         const [userRow] = await transaction
           .update(users)
           .set({
@@ -178,7 +190,7 @@ export class PostgresMemberRepository implements MemberRepository {
               ? input.roles.join(",")
               : existing.roles.join(","),
             status: input.status ?? existing.status,
-            updatedAt: now
+            updatedAt
           })
           .where(eq(users.id, id))
           .returning();
