@@ -162,6 +162,17 @@ void main() {
       );
     });
 
+    test('an answer the App cannot read says the check-in is not '
+        'confirmed', () {
+      expect(
+        eventCheckInErrorMessage(
+          l10n,
+          const FormatException('Event check-in response must be an object.'),
+        ),
+        l10n.eventCheckInUnconfirmed,
+      );
+    });
+
     test('an App failure shows generic copy, never its text', () {
       final message = eventCheckInErrorMessage(
         l10n,

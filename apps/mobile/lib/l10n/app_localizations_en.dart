@@ -1748,6 +1748,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Check-in could not be completed. Please try again or ask a leader.';
 
   @override
+  String get eventCheckInUnconfirmed =>
+      'Your check-in could not be confirmed. Open the event to see whether you are checked in.';
+
+  @override
   String get eventCheckInNotOpenYet =>
       'Check-in has not opened yet. Please scan again closer to the start time.';
 

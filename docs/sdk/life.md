@@ -115,7 +115,9 @@ Rules:
   `registrationSummary.myRegistrationStatus` is `checked_in` and, for the QR
   scan, the returned `registration` is that post's and `checked_in`. Any other
   200 answer is a `FormatException` (a contract defect, reported), never a
-  success screen.
+  success screen; like any write answer the App cannot read, it may have been
+  committed, so open post details reload and the scan says the check-in could
+  not be confirmed and to open the event (`eventCheckInUnconfirmed`).
 - Checked-in registrations cannot be edited by members.
 - Capacity and deadline enforcement belongs on the backend. A registration
   change or check-in it refuses with `nextAction: refresh` reloads the post's

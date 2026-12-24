@@ -741,6 +741,7 @@
   "eventRequestRetry": "暫時無法完成，請檢查網路連線後重試。",
   "eventRegistrationFailed": "報名操作未能完成，請重試。",
   "eventCheckInFailed": "簽到未能完成，請重試或聯絡同工。",
+  "eventCheckInUnconfirmed": "未能確認你的簽到。請打開活動查看你是否已簽到。",
   "eventCheckInNotOpenYet": "簽到尚未開始，請在活動開始前不久再掃描。",
   "eventCheckInWindowClosed": "這個活動的簽到已結束，請聯絡同工。",
   "eventCheckInNotAllowed": "這個報名目前無法簽到，請聯絡同工。",

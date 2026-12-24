@@ -741,6 +741,7 @@
   "eventRequestRetry": "暂时无法完成，请检查网络连接后重试。",
   "eventRegistrationFailed": "报名操作未能完成，请重试。",
   "eventCheckInFailed": "签到未能完成，请重试或联系同工。",
+  "eventCheckInUnconfirmed": "未能确认你的签到。请打开活动查看你是否已签到。",
   "eventCheckInNotOpenYet": "签到尚未开始，请在活动开始前不久再扫描。",
   "eventCheckInWindowClosed": "这个活动的签到已结束，请联系同工。",
   "eventCheckInNotAllowed": "这个报名目前无法签到，请联系同工。",

@@ -24,9 +24,11 @@ final lifePostActionsProvider = Provider<LifePostActions>(
 /// `retryable` failure (no answer, a gateway or server failure) may still
 /// have taken effect, so the post's detail reloads and the member sees
 /// whether it did before sending it again; offline it shows the member's
-/// last copy. Lists stay as they are until the next answer: one of the
-/// member's own state (my registrations) has no offline copy and would turn
-/// into an error. A note longer than the backend accepts
+/// last copy. So does an answer the App cannot read ([FormatException], a
+/// contract defect that is still thrown and reported): the backend may have
+/// committed the change. Lists stay as they are until the next answer: one
+/// of the member's own state (my registrations) has no offline copy and
+/// would turn into an error. A note longer than the backend accepts
 /// ([eventRegistrationNoteLimit]) throws [RequestTextTooLong] and sends
 /// nothing.
 class LifePostActions {
@@ -118,6 +120,9 @@ class LifePostActions {
       if (refused || error.retryable == true) {
         _reloadDetails(postId);
       }
+      rethrow;
+    } on FormatException {
+      _reloadDetails(postId);
       rethrow;
     }
   }

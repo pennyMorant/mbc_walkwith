@@ -158,6 +158,25 @@ void main() {
     });
   }
 
+  // The backend committed the change, but its answer could not be read: the
+  // member sees whether it took effect instead of a plain failure. The scan
+  // does not say which event it was for, so every open detail reloads.
+  for (final (name, change)
+      in <(String, Future<LifePost> Function(LifePostActions))>[
+        (
+          'a registration',
+          (actions) => actions.registerForEvent(_post.id, partySize: 2),
+        ),
+        ('a QR check-in', (actions) => actions.checkInWithCode('CODE-1')),
+      ]) {
+    test('$name whose answer the App cannot read reloads the post', () async {
+      const unreadable = FormatException(
+        'Event check-in response must show the member checked in.',
+      );
+      expect(await reloadsAfter(unreadable, change), (detail: 1, lists: 0));
+    });
+  }
+
   test('a refusal that changed nothing does not reload the post', () async {
     const requestInvalid = ApiError(
       message: 'Request validation failed.',
@@ -254,7 +273,8 @@ class _ProjectionRepository extends LifeRepository {
   int registerCalls = 0;
   Completer<LifePost>? pendingRegistration;
 
-  /// When set, registering, changing and cancelling fail with it.
+  /// When set, registering, changing, cancelling and QR check-in fail with
+  /// it.
   Object? changeError;
 
   @override
@@ -329,7 +349,7 @@ class _ProjectionRepository extends LifeRepository {
   Future<LifePost> checkInEventRegistrationWithCode(
     String code,
     MemberSession session,
-  ) => throw UnimplementedError();
+  ) async => throw changeError ?? UnimplementedError();
 }
 
 const _listRequest = LifePostListRequest(memberStateRequired: true);

@@ -741,6 +741,7 @@
   "eventRequestRetry": "No se pudo completar en este momento. Revisa tu conexión e inténtalo de nuevo.",
   "eventRegistrationFailed": "No se pudo completar la inscripción. Inténtalo de nuevo.",
   "eventCheckInFailed": "No se pudo registrar tu asistencia. Inténtalo de nuevo o consulta a un líder.",
+  "eventCheckInUnconfirmed": "No se pudo confirmar tu asistencia. Abre el evento para ver si quedó registrada.",
   "eventCheckInNotOpenYet": "El registro de asistencia aún no está abierto. Escanea de nuevo cerca de la hora de inicio.",
   "eventCheckInWindowClosed": "El registro de asistencia de este evento ya cerró. Consulta a un líder.",
   "eventCheckInNotAllowed": "No se puede registrar la asistencia de esta inscripción. Consulta a un líder.",

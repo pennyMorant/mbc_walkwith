@@ -109,7 +109,9 @@ void main() {
       tester,
       overrides: [
         memberSessionOverride(lifeTestMember),
-        lifeRepositoryProvider.overrideWithValue(FakeLifeRepository()),
+        lifeRepositoryProvider.overrideWithValue(
+          FakeLifeRepository(writeError: StateError('scan state broke')),
+        ),
       ],
     );
     await tester.pumpAndSettle();
@@ -121,6 +123,35 @@ void main() {
     expect(
       [for (final report in reporter.recentReports) report.context],
       ['checking in to an event with a code'],
+    );
+  });
+
+  testWidgets('a check-in whose answer the App cannot read sends the member '
+      'to the event, not to scan again, and is reported once', (tester) async {
+    // The default fake write error: a response that fails to parse.
+    await pumpScanPage(
+      tester,
+      overrides: [
+        memberSessionOverride(lifeTestMember),
+        lifeRepositoryProvider.overrideWithValue(FakeLifeRepository()),
+      ],
+    );
+    await tester.pumpAndSettle();
+
+    scanner.scan('CHECK-IN-CODE');
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Your check-in could not be confirmed. Open the event to see '
+        'whether you are checked in.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(_checkInFailed), findsNothing);
+    expect(
+      [for (final report in reporter.recentReports) report.errorType],
+      ['FormatException'],
     );
   });
 

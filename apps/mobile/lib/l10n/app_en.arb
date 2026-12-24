@@ -741,6 +741,7 @@
   "eventRequestRetry": "This could not be completed right now. Check your connection and try again.",
   "eventRegistrationFailed": "Your registration could not be completed. Please try again.",
   "eventCheckInFailed": "Check-in could not be completed. Please try again or ask a leader.",
+  "eventCheckInUnconfirmed": "Your check-in could not be confirmed. Open the event to see whether you are checked in.",
   "eventCheckInNotOpenYet": "Check-in has not opened yet. Please scan again closer to the start time.",
   "eventCheckInWindowClosed": "Check-in for this event has closed. Please ask a leader.",
   "eventCheckInNotAllowed": "This registration cannot be checked in. Please ask a leader.",

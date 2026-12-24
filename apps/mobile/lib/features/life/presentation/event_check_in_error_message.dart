@@ -12,6 +12,12 @@ String eventCheckInErrorMessage(AppLocalizations l10n, Object error) {
   if (error is MemberSignInRequired) {
     return l10n.eventCheckInScanSignInRequired;
   }
+  // The backend answered, but not in a way the App can read: the check-in
+  // may have been recorded, so the member looks at the event (reloaded by
+  // `LifePostActions`) instead of scanning again.
+  if (error is FormatException) {
+    return l10n.eventCheckInUnconfirmed;
+  }
   if (error is! ApiError) {
     return l10n.eventCheckInFailed;
   }

@@ -1586,6 +1586,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get eventCheckInFailed => '签到未能完成，请重试或联系同工。';
 
   @override
+  String get eventCheckInUnconfirmed => '未能确认你的签到。请打开活动查看你是否已签到。';
+
+  @override
   String get eventCheckInNotOpenYet => '签到尚未开始，请在活动开始前不久再扫描。';
 
   @override
@@ -3826,6 +3829,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get eventCheckInFailed => '签到未能完成，请重试或联系同工。';
 
   @override
+  String get eventCheckInUnconfirmed => '未能确认你的签到。请打开活动查看你是否已签到。';
+
+  @override
   String get eventCheckInNotOpenYet => '签到尚未开始，请在活动开始前不久再扫描。';
 
   @override
@@ -6064,6 +6070,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get eventCheckInFailed => '簽到未能完成，請重試或聯絡同工。';
+
+  @override
+  String get eventCheckInUnconfirmed => '未能確認你的簽到。請打開活動查看你是否已簽到。';
 
   @override
   String get eventCheckInNotOpenYet => '簽到尚未開始，請在活動開始前不久再掃描。';

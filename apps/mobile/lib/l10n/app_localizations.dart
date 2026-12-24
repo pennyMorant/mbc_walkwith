@@ -3118,6 +3118,12 @@ abstract class AppLocalizations {
   /// **'签到未能完成，请重试或联系同工。'**
   String get eventCheckInFailed;
 
+  /// No description provided for @eventCheckInUnconfirmed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能确认你的签到。请打开活动查看你是否已签到。'**
+  String get eventCheckInUnconfirmed;
+
   /// No description provided for @eventCheckInNotOpenYet.
   ///
   /// In zh, this message translates to:

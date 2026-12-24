@@ -1755,6 +1755,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo registrar tu asistencia. Inténtalo de nuevo o consulta a un líder.';
 
   @override
+  String get eventCheckInUnconfirmed =>
+      'No se pudo confirmar tu asistencia. Abre el evento para ver si quedó registrada.';
+
+  @override
   String get eventCheckInNotOpenYet =>
       'El registro de asistencia aún no está abierto. Escanea de nuevo cerca de la hora de inicio.';
 
