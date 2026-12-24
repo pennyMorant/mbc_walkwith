@@ -55,6 +55,7 @@ bun run check:sdk-boundaries
 - [AI SDK](sdk/ai.md)
 - [Growth SDK](sdk/growth.md)
 - [Errors and Transport](sdk/errors.md)
+- [Stable Error Codes](sdk/error_codes.md)
 - [Mobile Contract Enums SDK](sdk/contract_enums.md)
 - [Public Web SDK](sdk/public_web.md)
 - [Media SDK](sdk/media.md)
