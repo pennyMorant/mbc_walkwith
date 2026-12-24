@@ -141,15 +141,38 @@ Surface rule:
   (trimming, defaults), option lists and the query; a filter that names a
   group or sermon uses the shared name pickers (`core/query/use_admin_name_options.ts`),
   shown only when the account can read that list. There is no Apply button.
+- A field or filter that names a person is a picker, never a typed id.
+  `core/ui/AdminMemberPicker.vue` searches members by name or email once
+  typing pauses (`usePersonNameOptions`), holds the member id the request
+  sends, and names a saved id with one lookup (`usePersonName`); with
+  `source="newcomers"` it picks newcomers. It is offered only with
+  `users:read` (members) or `newcomers:read` (newcomers); without it the
+  page hides the picker or, with `explain-when-hidden`, says the access is
+  needed. Admin accounts (an assignee) come from `useAdminAccountNameOptions`
+  under `users:read`. Lists that hold people only by id name them with
+  `usePersonNames` (one cached lookup per person) and otherwise show the kind
+  of person and a short id ("Member 1516f3de"). It is used by discipleship
+  assignments and their filter, reading plan assignments (an App installation
+  without sign-in keeps its typed installation ID), the newcomer's linked
+  member, the annual statement generator and the audit "Done by" filter.
   Settings is on the same bar; the old filter toolbar and its Apply and Clear
   actions are gone. Editors still save explicitly.
 - A list or drawer names the codes the API returns (statuses, types,
   visibility, sources) through its feature's presenter and message file
   (`sermonLabel.*`, `lifeLabel.*`, `bibleKnowledgeLabel.*`, `bibleNoteLabel.*`,
-  `mediaLabel.*`, `givingLabel.*`); the newer ones share the lookup in
-  `core/i18n/code_labels.ts`. A code without a name shows as written. Pages
-  move off passing a code straight to `t()` as they are reworked, since a
-  bare code key may have no word in some locales.
+  `mediaLabel.*`, `givingLabel.*`, `memberLabel.*`, `adminUserLabel.*`,
+  `groupLabel.*`, `prayerLabel.*`, `careLabel.*`, `newcomerLabel.*`,
+  `notificationLabel.*`, `jobLabel.*`, `discipleshipLabel.*`,
+  `readingPlanLabel.*`, `servingLabel.*`, `courseLabel.*`, `visibilityLabel.*`,
+  `resourceLabel.*`, `auditLabel.*`); they share the lookup in
+  `core/i18n/code_labels.ts`. A code without a name shows as written, except
+  record types and audit actions the backend may add, which read as a
+  sentence-case phrase (`codeLabelOrPhrase`). Each feature keeps its own
+  prefix, so "pending" reads 待审核 for a prayer and 待到岗 for a serving
+  check-in. Members show their group by name and their App language by
+  language name (简体中文, English). People, system and ministry pages no
+  longer pass a code to `t()`; `tests/admin_code_label_usage.test.ts` keeps
+  them off it.
 - A page has one create action, its header's filled "New ..." button, which
   opens the create form in a drawer (`AdminResponsiveDrawer`); a create form is
   not a panel resident on the page. `?create=1`
@@ -186,7 +209,11 @@ Surface rule:
   (succeeded gifts in the year, and whether the transaction filters narrow
   them), the backend totals, reconciliation, transactions, funds beside the
   category report, statements beside the generator, then payment provider
-  events. Each card has its own filter bar; years are year selects. Statuses,
+  events, described as "payment provider notifications" rather than webhooks.
+  Each card has its own filter bar; years are year selects. The gift, fund
+  and provider notification drawers and the statement generator use their
+  own `givingDrawer.*` and `givingStatement.*` copy in all four languages;
+  the generator picks its member by name and, left empty, covers every donor. Statuses,
   the provider and the built-in categories show localized names
   (`givingLabel.*` in `core/i18n/giving_messages.ts`); a category a church
   typed itself shows as entered. At 1280 with the navigation open the page has
@@ -242,15 +269,32 @@ Surface rule:
   for roles and account status. Resetting the current account password ends the
   current browser session, while changing its role reloads permissions from the
   backend before the shell continues.
-- Notification delivery filters (status, and the notification type chosen by
+- Notification deliveries lead with their title and name their type
+  (`notifications.type.*`), status, audience and member setting
+  (`notificationLabel.*`). Notification delivery filters (status, and the notification type chosen by
   name) apply when chosen and use the backend cursor through an infinite query. The page owns
   retry/cancel commands, command context, permission checks, and recovery feedback;
   filter and detail components only render state and emit intents. Background
   refresh failures preserve already loaded delivery records.
-- Audit log filters are typed fields that apply once typing pauses, and consume
-  the backend `createdAt + id` cursor through an infinite query. The results and
-  detail drawer are presentation-only; background refresh failures preserve
-  already loaded audit records and the page never reconstructs audit history.
+- Audit entries read as what was done, to which kind of record, by whom: the
+  action by its verb (`auditLabel.verb.<last part>`, "Updated", "Viewed the
+  list") or a whole-code name where the middle part matters, the record type
+  by name (`resourceLabel.*`), and the actor by admin account name when the
+  account has `users:read` (in the drawer a member actor is named by one
+  lookup). Audit entries carry only the actor's id, so others see "Account
+  1516f3de" and the drawer says only the id was recorded. The record id stays
+  in the drawer. Filters: action and record type are pickers (the action is
+  sent as `.<verb>`, which the API matches as part of the code; the type
+  exactly), the record id is typed and applies once typing pauses, and "Done
+  by" is the member picker with admin accounts listed first. The list consumes
+  the backend `createdAt + id` cursor through an infinite query. The results
+  and detail drawer are presentation-only; background refresh failures
+  preserve already loaded audit records and the page never reconstructs audit
+  history.
+- Jobs name their kind, status, failure state and the record they work on
+  (`jobLabel.*`, `resourceLabel.*`); the record id stays in the job drawer.
+  The queue filters by status, kind and a sermon picked by title (every job
+  kind works on a sermon), shown with `sermons:read`.
 - System result projections use the shared Admin data-state presentation for
   loading, error, retry, and empty feedback. The shared component owns no query,
   permission, or transport state; each page connects retry to its own query.

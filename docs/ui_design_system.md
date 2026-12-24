@@ -464,8 +464,10 @@ phone. It should read like a calm worksheet, not a dashboard of decorations.
 - **One filter bar.** Every list filters the same way through one shared
   component: search and typed fields apply once typing pauses, selects apply
   when chosen, there is no Apply button, and one "Clear filters" action
-  appears only while a filter is set. A filter that names a group, fund or
-  member is a picker of names, not an id field. Years are year selects. On a
+  appears only while a filter is set. A filter or form field that names a
+  group, fund, sermon or person is a picker of names, not an id field; an
+  account that cannot read that list sees no picker, or a line saying the
+  access is needed. Years are year selects. On a
   phone the search stays and the other filters fold behind one Filters button.
 - **Numbers say what they count.** A count is a backend total, captioned
   when it depends on filters ("Succeeded gifts in 2026"). A list says only how

@@ -88,15 +88,27 @@ This document covers admin Web API helper structure and admin-facing SDK rules.
 - Analytics: `apps/admin_web/src/core/api/dashboard.ts`
 - Notifications: `apps/admin_web/src/core/api/notifications.ts`
 - Members: `apps/admin_web/src/core/api/members.ts`
+  - Person pickers (`core/query/use_admin_name_options.ts`) search
+    `listMembers({ query, limit: 20 })` and `listNewcomers` once typing pauses,
+    name a saved id with `getMember` / `getNewcomer`, and share one cache key
+    per person (`["admin-name-options", source, "by-id", id]`). They run only
+    with `users:read` or `newcomers:read`.
 - Users and roles: `apps/admin_web/src/core/api/admin_users.ts`
+  - `useAdminAccountNameOptions` reads `listAdminUsers()` under `users:read`
+    to name assignees and audit actors.
 - Jobs: `apps/admin_web/src/core/api/jobs.ts`
   - The job queue pages with the backend's `nextCursor` (creation time and
-    id) through an infinite query and passes it back unchanged.
+    id) through an infinite query and passes it back unchanged. Its record
+    filter is a sermon picked by title and sends `resourceType=sermon` with
+    the sermon id.
 - Audit logs: `apps/admin_web/src/core/api/audit_logs.ts`
   - The helper returns the typed audit page (`items` plus `nextCursor`) and
     accepts the backend-issued composite cursor. Callers query with the applied
-    filter snapshot (typed filters apply once typing pauses), not the live form,
-    and must not synthesize older records.
+    filter snapshot (pickers apply when chosen, the record id once typing
+    pauses), not the live form, and must not synthesize older records. The
+    action filter sends `.<verb>`, which the backend matches as part of the
+    action code; entries carry only `actorUserId`, which the page names from
+    the admin accounts list when it can.
 - Every list cursor is opaque (`docs/api_standards.md` §11): helpers forward
   `nextCursor` as the next request's `cursor` and never parse or build one.
 - Settings: `apps/admin_web/src/core/api/settings.ts`

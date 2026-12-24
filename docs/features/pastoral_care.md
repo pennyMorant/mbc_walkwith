@@ -43,6 +43,7 @@ App Life 在会友登录后提供提交关怀请求和查看自己的请求状�
 
 后台 Care 页面提供关怀队列、状态筛选、分配负责人、隐私等级、下一步、内部备注和跟进记录创建。页面只调用 admin API helper，不直接判断最终隐私权限。
 负责人选择读取 `/v1/admin/care-assignees` 的最小目录，只包含具备 `care:manage` 的活跃管理员 ID 和姓名，不复用完整管理员用户列表。
+状态、隐私等级和跟进结果按 `careLabel.*` 显示本功能自己的词（`submitted` 读作“新请求”）。
 关怀队列不内嵌 follow-up 正文；打开记录后通过独立、隐私校验且有访问审计的 follow-up API 加载。
 
 ## Backend Service Boundary
