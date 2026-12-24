@@ -246,7 +246,7 @@ class ApiClient {
   }
 }
 
-/// The content locale of the language the App shows, not the device's
-/// first language: the backend localizes content in it. `apiClientProvider`
-/// reads `appContentLocaleProvider` instead, which follows it.
+/// The content locale of the language the App shows, for a client a test
+/// builds directly. `apiClientProvider`, the App's only client, reads
+/// `appContentLocaleProvider` instead.
 String defaultAcceptLanguageProvider() => currentAppContentLocale();

@@ -10,12 +10,6 @@ import 'member_debug_session.dart';
 import 'member_session_repository.dart';
 import 'member_session_response_parser.dart';
 
-/// The content locale the signed-in member's `appLocale` should hold: the
-/// language the App shows. Tests override it.
-final memberContentLocaleProvider = Provider<String Function()>(
-  (ref) => currentAppContentLocale,
-);
-
 /// Keeps the signed-in member's `appLocale` on the backend in the language
 /// the App shows. The backend writes a member's notification inbox in it
 /// when no device of theirs is registered for push, and every member starts
@@ -24,7 +18,7 @@ final memberContentLocaleProvider = Provider<String Function()>(
 /// It saves when a member's session settles and when the App's language
 /// changes (`WalkWithApp`); `WalkWithApp` listens to it so it stays active.
 final memberAppLocaleSyncProvider = Provider<MemberAppLocaleSync>((ref) {
-  final sync = MemberAppLocaleSync(ref);
+  final sync = MemberAppLocaleSync(ref, ref.contentLocaleReader());
   ref.listen<AsyncValue<MemberSession?>>(memberSessionProvider, (_, next) {
     if (next.hasValue && !next.isLoading) {
       unawaited(sync.save());
@@ -34,9 +28,13 @@ final memberAppLocaleSyncProvider = Provider<MemberAppLocaleSync>((ref) {
 });
 
 class MemberAppLocaleSync {
-  MemberAppLocaleSync(this._ref);
+  MemberAppLocaleSync(this._ref, this._contentLocale);
 
   final Ref _ref;
+
+  /// The App's content locale (`appContentLocaleProvider`), which requests
+  /// and push registration are sent in too.
+  final String Function() _contentLocale;
 
   /// The session token and locale saved or being saved: each is saved once,
   /// so a backend that answers with another locale is not asked again on
@@ -47,7 +45,7 @@ class MemberAppLocaleSync {
   Future<void> save() async {
     final reporter = _ref.read(appErrorReporterProvider);
     final session = _ref.read(memberSessionProvider).value;
-    final locale = _ref.read(memberContentLocaleProvider)();
+    final locale = _contentLocale();
     if (session == null ||
         session.member.appLocale == locale ||
         _saved == (session.accessToken, locale) ||

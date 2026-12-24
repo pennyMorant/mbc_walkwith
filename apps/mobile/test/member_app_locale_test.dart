@@ -178,6 +178,25 @@ void main() {
       },
     );
 
+    test('follows a change of the App content locale', () async {
+      final backend = _ProfileBackend();
+      final container = _container(backend, locale: 'en');
+      final sync = container.read(memberAppLocaleSyncProvider);
+      container.listen(memberAppLocaleSyncProvider, (_, _) {});
+      await container.read(memberSessionProvider.future);
+      await _settle();
+      expect(backend.patches, isEmpty);
+
+      container.read(appContentLocaleProvider.notifier).followDeviceLocales(
+        const [Locale('es')],
+      );
+      await sync.save();
+
+      expect(backend.patches, [
+        {'appLocale': 'es'},
+      ]);
+    });
+
     test('is not asked again when the backend keeps another locale', () async {
       final backend = _ProfileBackend()..ignoresLocale = true;
       final container = _container(backend, locale: 'es');
@@ -256,7 +275,7 @@ ProviderContainer _container(
       apiClientProvider.overrideWithValue(apiClient),
       if (reporter != null)
         appErrorReporterProvider.overrideWithValue(reporter),
-      memberContentLocaleProvider.overrideWithValue(() => locale),
+      appContentLocaleProvider.overrideWithBuild((_, _) => locale),
       memberSessionRepositoryProvider.overrideWithValue(
         MemberSessionRepository(
           errorReporter: reporter ?? LocalAppErrorReporter(logToConsole: false),

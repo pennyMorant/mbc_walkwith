@@ -1,6 +1,5 @@
 import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_session_repository.dart';
-import '../../../core/localization/app_content_locale.dart';
 import '../data/push_notification_inbox_repository.dart';
 import '../data/push_notification_platform_service.dart';
 import '../data/push_notification_repository.dart';
@@ -17,13 +16,19 @@ class PushDeviceRegistrar {
     required PushNotificationRepository backend,
     required PushNotificationInboxRepository inbox,
     required PushNotificationPlatformService platform,
+    required String Function() contentLocale,
   }) : _backend = backend,
        _inbox = inbox,
-       _platform = platform;
+       _platform = platform,
+       _contentLocale = contentLocale;
 
   final PushNotificationRepository _backend;
   final PushNotificationInboxRepository _inbox;
   final PushNotificationPlatformService _platform;
+
+  /// The App's content locale (`appContentLocaleProvider`), read when a
+  /// payload is built: pushes arrive in the language requests are sent in.
+  final String Function() _contentLocale;
 
   /// What this device sends with [permissionStatus], for [pushTokenOverride]
   /// (a refreshed FCM token) or the platform's current token. Null when the
@@ -42,7 +47,7 @@ class PushDeviceRegistrar {
       provider: PushDeviceProvider.fcm,
       pushToken: pushToken,
       permissionStatus: permissionStatus,
-      locale: currentAppContentLocale(),
+      locale: _contentLocale(),
     );
   }
 

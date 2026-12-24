@@ -15,11 +15,11 @@ Rules:
 - `ApiClient` owns Dio configuration.
 - Every request sends `x-request-id`.
 - Every request sends `Accept-Language` with the content locale (`en`, `es`,
-  `zh-Hans`, `zh-Hant`) of the language the App shows
-  (`appContentLocaleProvider`, `core/localization/app_content_locale.dart`,
-  read when sent), not the device's first tag; Chinese without a script
-  takes one from its region (`zh_TW` is Traditional), on screens too. Push
-  registration sends the same value; the backend reads any BCP 47 tag.
+  `zh-Hans`, `zh-Hant`) of the language the App shows (read when sent from
+  `appContentLocaleProvider`, `core/localization/app_content_locale.dart`,
+  as push registration and the member's saved `appLocale` are), not the
+  device's first tag; Chinese without a script takes one from its region
+  (`zh_TW` is Traditional), on screens too. The backend reads any BCP 47 tag.
 - Content the backend localizes (sermon lists, details and recommendations,
   Life post lists, details and bulletins, discussion guides) follows the
   App's language while the App runs (Android keeps it running):

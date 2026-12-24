@@ -36,7 +36,7 @@ registration and the reading plan reminder follow it (see
 `docs/sdk/notifications.md`).
 
 Each device registration also includes the content locale of the language the
-App shows (`en`, `es`, `zh-Hans` or `zh-Hant`: `currentAppContentLocale` in
+App shows (`en`, `es`, `zh-Hans` or `zh-Hant`: `appContentLocaleProvider` in
 `apps/mobile/lib/core/localization/app_content_locale.dart`), not the raw
 device locale. The App sends it again at start, after system-language changes,
 sign-in, sign-out, FCM token refresh, and resume. The backend groups each

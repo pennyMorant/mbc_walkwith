@@ -105,7 +105,7 @@ This document covers system notification permission, device token registration, 
   wires. `PushPermissionStatus.allowsNotifications` (authorized or provisional)
   decides whether the App registers.
 - The registration's locale is the App's content locale (the language it
-  shows, `currentAppContentLocale`: `en`, `es`, `zh-Hans`, `zh-Hant`), re-synced
+  shows, `appContentLocaleProvider`: `en`, `es`, `zh-Hans`, `zh-Hant`), re-synced
   on App start, system locale changes, sign-in, sign-out, FCM token refresh,
   and resume. Sign-in, sign-out, and session
   expiry re-sync because `PushNotificationsController` listens to

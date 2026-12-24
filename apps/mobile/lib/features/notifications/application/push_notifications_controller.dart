@@ -7,6 +7,7 @@ import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_session_repository.dart';
+import '../../../core/localization/app_content_locale.dart';
 import '../data/push_notification_inbox_repository.dart';
 import '../data/push_notification_platform_service.dart';
 import '../data/push_notification_repository.dart';
@@ -41,6 +42,9 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
   /// Read in [build], so no failure after an await reads `ref`.
   late AppErrorReporter _reporter;
 
+  /// The content locale registrations are sent in, from [build].
+  late String Function() _contentLocale;
+
   PushNotificationInboxRepository get _inboxRepository =>
       ref.read(pushNotificationInboxRepositoryProvider);
 
@@ -48,11 +52,13 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
     backend: ref.read(pushNotificationRepositoryProvider),
     inbox: _inboxRepository,
     platform: _platform.service,
+    contentLocale: _contentLocale,
   );
 
   @override
   PushNotificationsState build() {
     _reporter = ref.read(appErrorReporterProvider);
+    _contentLocale = ref.contentLocaleReader();
     // Sign-in, account switch, sign-out, and server-side expiry all change the
     // session here, so the device registration follows the session owner
     // instead of each auth screen re-syncing it.

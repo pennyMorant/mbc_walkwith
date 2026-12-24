@@ -55,10 +55,13 @@ String contentLocaleFor(Locale locale) {
       : 'zh-Hans';
 }
 
-/// The content locale of the language the App shows now. Requests
-/// ([appContentLocaleProvider], which starts from it), push registration and
-/// the member's saved language all use it, so content arrives in the
-/// language of the screens around it.
+/// The content locale of the language the device asks for now: where
+/// [appContentLocaleProvider] starts. Everything the App sends in a language
+/// (requests, push registration, the member's saved `appLocale`) reads the
+/// provider, so an override or a language change reaches all of them. The
+/// defaults built from it (`ApiClient`, `CachedSermonsRepository`,
+/// `CachedLifeRepository`) serve tests that build those directly; the App's
+/// providers always pass `contentLocaleReader()`.
 String currentAppContentLocale() {
   return contentLocaleFor(appLocaleFor(ui.PlatformDispatcher.instance.locales));
 }
