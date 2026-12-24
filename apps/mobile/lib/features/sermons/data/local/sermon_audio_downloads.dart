@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 
 import '../../../../core/diagnostics/app_error_reporter.dart';
+import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import 'sermon_audio_cache_models.dart';
 import 'sermon_audio_cache_store.dart';
 import 'sermon_audio_transfer.dart';
@@ -200,8 +201,15 @@ class SermonAudioDownloads {
       _onChanged(sermonId);
       rethrow;
     } catch (error, stack) {
-      // Not the network: the device storage or the App failed.
-      _errorReporter.report(error, stack, context: 'downloading sermon audio');
+      // Not the network: the device storage or the App failed. Reported as
+      // unexpected, so the actions, which report every download failure that
+      // reaches them, do not report the rethrown error again; one that ends
+      // cancelled reaches them as a cancel.
+      _errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'downloading sermon audio',
+      );
       await _store.deleteIfExists(partFile);
       if (cancelToken.isCancelled) _endCancelled(sermonId, audioUrl);
       _states[sermonId] = SermonAudioDownloadState.failed(error.toString());

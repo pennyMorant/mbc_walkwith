@@ -26,6 +26,13 @@ enum SermonOfflineDownloadResult {
 /// Downloading, cancelling and removing offline sermon audio, for the player
 /// panel and the Mine settings page. Screens show the outcome; this decides
 /// what counts as a failure and reports the ones that are not the network.
+///
+/// Every download failure that reaches it, except the network and a cancel,
+/// is reported once. Failures before the transfer (a sermon without an
+/// audio URL, a check of the file on the device) reach only this. The cache
+/// reports what fails in device storage itself, also under a Dio error or
+/// behind a cancel, which this cannot see, and through
+/// `reportUnlessExpected` when it rethrows the error, so this skips it.
 class SermonOfflineAudioActions {
   SermonOfflineAudioActions({
     required SermonAudioCacheManager cache,
@@ -36,16 +43,23 @@ class SermonOfflineAudioActions {
   final SermonAudioCacheManager _cache;
   final AppErrorReporter _errorReporter;
 
-  /// Saves [sermon]'s audio on the device. The cache manager has already
-  /// reported a failure that was not the network.
+  /// Saves [sermon]'s audio on the device.
   Future<SermonOfflineDownloadResult> download(Sermon sermon) async {
     try {
       await _cache.download(sermon);
       return SermonOfflineDownloadResult.downloaded;
-    } catch (error) {
-      return isSermonAudioDownloadCancelled(error)
-          ? SermonOfflineDownloadResult.cancelled
-          : SermonOfflineDownloadResult.failed;
+    } catch (error, stack) {
+      if (isSermonAudioDownloadCancelled(error)) {
+        return SermonOfflineDownloadResult.cancelled;
+      }
+      if (!isSermonAudioTransferFailure(error)) {
+        _errorReporter.reportUnlessExpected(
+          error,
+          stack,
+          context: 'downloading sermon audio',
+        );
+      }
+      return SermonOfflineDownloadResult.failed;
     }
   }
 

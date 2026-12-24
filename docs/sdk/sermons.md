@@ -46,10 +46,10 @@ This document covers sermon listing, details, audio playback, transcripts, progr
   `apps/mobile/lib/features/sermons/application/sermon_offline_audio_actions.dart`.
   The player panel and the Mine settings page call only these; screens watch
   the download state and cache stats providers but never write to the cache
-  manager. Cancelling (`isSermonAudioDownloadCancelled`) is not a failure. The
-  cache reports what fails in device storage (also a full disk Dio wraps in a
-  `DioException`, or an index save after a file went missing: the sermon
-  streams), the actions a failed removal or clear-all, and the screen says so.
+  manager. A cancel (`isSermonAudioDownloadCancelled`) is no failure. The
+  cache reports device storage (also a full disk Dio wraps, an index save
+  after a file went missing: the sermon streams), the actions the rest but
+  the network, once (no audio URL, a failed removal or clear-all); screens say so.
 - Playback session (application layer):
   `apps/mobile/lib/features/sermons/application/player/sermon_player_session.dart`,
   with the sleep timer, progress coordinator, scheduler, shared state
