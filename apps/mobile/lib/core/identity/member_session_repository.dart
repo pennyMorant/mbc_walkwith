@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -130,6 +131,8 @@ class MemberSessionRepository {
   /// A token without a readable profile has nothing to show yet, so it is
   /// verified before this returns; when the backend cannot be reached, the
   /// [ApiError] fails restore rather than running as a guest for that token.
+  /// After a sign-out this device could not finish ([PendingSignOut]) it is
+  /// a guest, without waiting for the backend.
   /// Throws [StoredSessionUnreadable] when secure storage cannot be read.
   Future<({MemberSession? session, bool verified})> restoreSession() async {
     final debugSession = debugMemberSession(apiClient.config);
@@ -156,8 +159,15 @@ class MemberSessionRepository {
     }
     if (pendingSignOut?.isPending ?? false) {
       // The member signed out, but the session could not be deleted then.
-      await _revoke(accessToken);
-      await _clearSession();
+      // The stored token is disowned, so this is a guest at once: the
+      // backend revokes it again in the background, and a session that still
+      // cannot be deleted stays pending for the next start.
+      unawaited(_revoke(accessToken));
+      try {
+        await _clearSession();
+      } catch (_) {
+        // The sign-out that left it was reported; every start retries it.
+      }
       return (session: null, verified: true);
     }
 

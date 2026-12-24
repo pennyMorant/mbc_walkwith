@@ -6,6 +6,7 @@ import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/core/identity/pending_sign_out.dart';
 import 'package:mbc_walkwith/core/storage/session_store.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -143,6 +144,7 @@ void main() {
         expect(await nextStart.read(memberSessionProvider.future), isNull);
         expect(store.accessToken, isNull);
         expect(store.memberProfileJson, isNull);
+        await _settle();
         expect(backend.revoked, ['token-a']);
 
         // A later sign-in is restored as usual.
@@ -156,6 +158,40 @@ void main() {
         );
       },
     );
+
+    test('makes the next start a guest without waiting for the '
+        'backend', () async {
+      final backend = _FakeMemberBackend()..logoutHangs = true;
+      final store = _MemorySessionStore()..accessToken = 'token-a';
+      await PendingSignOut(() => _preferences).remember();
+      final container = _container(backend, store);
+
+      final session = await container
+          .read(memberSessionProvider.future)
+          .timeout(const Duration(seconds: 1));
+
+      expect(session, isNull);
+      expect(store.accessToken, isNull);
+      expect(PendingSignOut(() => _preferences).isPending, isFalse);
+      // The token is revoked again in the background.
+      await _settle();
+      expect(backend.paths, ['/member/auth/logout']);
+    });
+
+    test('makes the next start a guest when it fails again, and stays '
+        'pending', () async {
+      final backend = _FakeMemberBackend();
+      final store = _MemorySessionStore()
+        ..accessToken = 'token-a'
+        ..clearFails = true;
+      await PendingSignOut(() => _preferences).remember();
+      final container = _container(backend, store);
+
+      expect(await container.read(memberSessionProvider.future), isNull);
+      expect(container.read(memberSessionProvider).hasError, isFalse);
+      expect(PendingSignOut(() => _preferences).isPending, isTrue);
+      expect(store.accessToken, 'token-a');
+    });
 
     test('still ends a rejected session, without an uncaught error', () async {
       final backend = _FakeMemberBackend();
@@ -257,6 +293,9 @@ class _FakeMemberBackend {
       InterceptorsWrapper(
         onRequest: (options, handler) {
           paths.add(options.path);
+          if (logoutHangs && options.path == '/member/auth/logout') {
+            return;
+          }
           if (offline) {
             handler.reject(
               DioException.connectionError(
@@ -299,6 +338,9 @@ class _FakeMemberBackend {
 
   /// No request gets an answer.
   bool offline = false;
+
+  /// A sign-out request never gets an answer, as on a weak network.
+  bool logoutHangs = false;
 
   Map<String, Object?> _responseFor(RequestOptions options) {
     switch (options.path) {
