@@ -339,8 +339,8 @@ open, and then with `useRootNavigator: true`. Do not call `showBottomSheet`:
 a persistent sheet has no barrier and sits in a Scaffold that ends at the
 bar. `bun run check:mobile-sheets` fails on either. Dialogs (`showDialog`)
 open on the root navigator by default. A notification that opens a tab
-closes the sheets and dialogs open over the shell
-(`app/app_location_opening.dart`).
+closes everything open over the shell, a sheet left under a pushed page or
+over that same tab included (`app/app_location_opening.dart`).
 
 Admin Web responsive result lists use `AdminMobileRecord` for the small-screen
 interactive row, truncation, trailing status area, and navigation affordance.

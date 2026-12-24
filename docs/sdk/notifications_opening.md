@@ -56,8 +56,9 @@ screen in the mobile App. Permission, delivery and Admin rules stay in the
   each return to the App, which retries a failed start (reported as
   `starting local notifications`); the launch notification opens once, and
   a push opened before the start waits for it. A tab is gone to (`go`),
-  never pushed a second time, which by design closes the screens pushed
-  over the tabs (a half-filled form, the Bible reader); any other screen is
+  never pushed a second time, after everything open over the tabs closed, by
+  design: pushed screens (a half-filled form, the Bible reader) and sheets,
+  also over the tab already shown; any other screen is
   pushed over the current one, so back returns to it.
 - A tap on a member's push, from the system tray or on its banner, also
   marks the backend inbox item it names (`inboxItemId`,
