@@ -266,11 +266,13 @@ export class LifePostService {
 
   createRegistrationForAdmin(
     lifePostId: string,
-    input: EventRegistrationAdminCreateRequest
+    input: EventRegistrationAdminCreateRequest,
+    actorAdminUserId: string | null
   ) {
     return this.eventRegistrationService.createRegistrationForAdmin(
       lifePostId,
-      input
+      input,
+      actorAdminUserId
     );
   }
 

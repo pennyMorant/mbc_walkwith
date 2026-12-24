@@ -232,8 +232,9 @@ function createAdminRegistration(
   attendeeName: string,
   partySize: number
 ) {
-  return service.createRegistrationForAdmin(postId, {
-    attendeeName,
-    partySize
-  });
+  return service.createRegistrationForAdmin(
+    postId,
+    { attendeeName, partySize },
+    null
+  );
 }

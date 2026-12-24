@@ -18,7 +18,11 @@ import {
   registrationAlreadyExists,
   registrationNotFound
 } from "./event_registration_errors.js";
-import { memberRegistrationAudit } from "./event_registration_audit.js";
+import {
+  adminRegistrationCreateAudit,
+  adminRegistrationUpdateAudit,
+  memberRegistrationAudit
+} from "./event_registration_audit.js";
 import { eventRegistrationsToCsv } from "./event_registration_csv.js";
 import {
   eventRegistrationAttendancePatch,
@@ -27,11 +31,11 @@ import {
 import type { EventRegistrationRepository } from "./event_registration.repository.js";
 
 /**
- * Member intents write their audit row inside the registration lock, so the
- * change and its audit commit or roll back together: a retry after a failed
- * audit finds nothing done, makes the change again and audits it. A repeated
- * intent that changes nothing (a retry after a lost answer, a second tap)
- * writes no audit.
+ * Member intents and admin changes write their audit row inside the
+ * registration lock, so the change and its audit commit or roll back
+ * together: a retry after a failed audit finds nothing done, makes the change
+ * again and audits it. A repeated member intent that changes nothing (a retry
+ * after a lost answer, a second tap) writes no audit.
  *
  * The answer to a member intent is the post as the intent left it: its
  * registration summary is built inside the lock from the registration the
@@ -151,11 +155,12 @@ export class LifeEventRegistrationService {
 
   async createRegistrationForAdmin(
     lifePostId: string,
-    input: EventRegistrationAdminCreateRequest
+    input: EventRegistrationAdminCreateRequest,
+    actorAdminUserId: string | null
   ) {
     return this.repository.withEventRegistrationLock(
       lifePostId,
-      async (store) => {
+      async (store, audit) => {
         const post = await store.getById(lifePostId);
         if (!post) {
           throw eventNotFound(lifePostId);
@@ -184,7 +189,7 @@ export class LifeEventRegistrationService {
             requestedPartySize: input.partySize
           });
         }
-        return store.createRegistration({
+        const registration = await store.createRegistration({
           lifePostId,
           userId: null,
           attendeeName: input.attendeeName.trim(),
@@ -192,6 +197,10 @@ export class LifeEventRegistrationService {
           partySize: input.partySize,
           note: input.note?.trim() ?? ""
         });
+        await audit.record(
+          adminRegistrationCreateAudit(actorAdminUserId, registration)
+        );
+        return registration;
       }
     );
   }
@@ -342,7 +351,7 @@ export class LifeEventRegistrationService {
   ) {
     return this.repository.withEventRegistrationLock(
       lifePostId,
-      async (store) => {
+      async (store, audit) => {
         const post = await store.getById(lifePostId);
         if (!post) {
           throw eventNotFound(lifePostId);
@@ -395,6 +404,9 @@ export class LifeEventRegistrationService {
         if (!registration) {
           throw registrationNotFound(lifePostId, registrationId);
         }
+        await audit.record(
+          adminRegistrationUpdateAudit(actorAdminUserId ?? null, registration)
+        );
         return registration;
       }
     );

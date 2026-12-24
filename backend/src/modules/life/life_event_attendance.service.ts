@@ -12,7 +12,10 @@ import {
   eventNotOpen,
   registrationNotFound
 } from "./event_registration_errors.js";
-import { memberRegistrationAudit } from "./event_registration_audit.js";
+import {
+  checkInCodeAudit,
+  memberRegistrationAudit
+} from "./event_registration_audit.js";
 import type {
   EventRegistrationRepository,
   EventRegistrationStore
@@ -29,11 +32,14 @@ import {
 /**
  * A member check-in writes its audit row inside the registration lock, so the
  * check-in and its audit commit together; checking in again changes nothing
- * and writes none. The answer shows the post as the check-in left it: its
- * registration summary is built inside the lock from the registration the
- * check-in committed, so an admin change committed right after it cannot make
- * the answer deny the check-in. A member already checked in gets that state
- * from any code of the event, even one rotated or expired since.
+ * and writes none. An admin's check-in code request is audited the same way,
+ * so a rotation and its audit commit or roll back together.
+ *
+ * The answer shows the post as the check-in left it: its registration summary
+ * is built inside the lock from the registration the check-in committed, so
+ * an admin change committed right after it cannot make the answer deny the
+ * check-in. A member already checked in gets that state from any code of the
+ * event, even one rotated or expired since.
  */
 export class LifeEventAttendanceService {
   constructor(
@@ -100,7 +106,7 @@ export class LifeEventAttendanceService {
   ) {
     return this.repository.withEventRegistrationLock(
       lifePostId,
-      async (store) => {
+      async (store, audit) => {
         const post = await store.getById(lifePostId);
         if (!post) {
           throw eventNotFound(lifePostId);
@@ -111,22 +117,25 @@ export class LifeEventAttendanceService {
             lifePostId
           );
         }
-        if (!input.rotate) {
-          const existing = await store.getActiveCheckInCode(lifePostId);
-          if (existing) {
-            return existing;
-          }
-        }
+        const existing = input.rotate
+          ? null
+          : await store.getActiveCheckInCode(lifePostId);
         if (input.rotate) {
           await store.disableActiveCheckInCodes(lifePostId);
         }
-        return store.createCheckInCode({
-          lifePostId,
-          qrPayload: generateEventCheckInQrPayload(),
-          shortCode: generateEventCheckInShortCode(),
-          expiresAt: input.expiresAt ?? defaultCheckInCodeExpiresAt(post),
-          createdByAdminUserId: actorAdminUserId ?? null
-        });
+        const code =
+          existing ??
+          (await store.createCheckInCode({
+            lifePostId,
+            qrPayload: generateEventCheckInQrPayload(),
+            shortCode: generateEventCheckInShortCode(),
+            expiresAt: input.expiresAt ?? defaultCheckInCodeExpiresAt(post),
+            createdByAdminUserId: actorAdminUserId ?? null
+          }));
+        await audit.record(
+          checkInCodeAudit(actorAdminUserId ?? null, code, input.rotate)
+        );
+        return code;
       }
     );
   }

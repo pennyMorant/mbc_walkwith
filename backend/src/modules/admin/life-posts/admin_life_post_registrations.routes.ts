@@ -21,6 +21,11 @@ type AdminPreHandler = (
 
 type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 
+/**
+ * Registration changes (check-in code, offline registration, admin update)
+ * are audited by the services inside the registration lock, with the change.
+ * The routes audit only the reads they answer: the list and the export.
+ */
 export async function registerAdminLifePostRegistrationRoutes(
   app: FastifyInstance,
   service: LifePostService,
@@ -41,17 +46,6 @@ export async function registerAdminLifePostRegistrationRoutes(
         body,
         request.adminUser?.id ?? null
       );
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "life_post.check_in_code.create_or_rotate",
-        resourceType: "life_post",
-        resourceId: params.postId,
-        afterJson: {
-          codeId: code.id,
-          expiresAt: code.expiresAt,
-          rotated: body.rotate
-        }
-      });
       return ok(code);
     }
   );
@@ -99,19 +93,9 @@ export async function registerAdminLifePostRegistrationRoutes(
       );
       const registration = await service.createRegistrationForAdmin(
         params.postId,
-        body
+        body,
+        request.adminUser?.id ?? null
       );
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "life_post.registration.create",
-        resourceType: "event_registration",
-        resourceId: registration.id,
-        afterJson: {
-          lifePostId: params.postId,
-          attendeeName: registration.attendeeName,
-          partySize: registration.partySize
-        }
-      });
       return ok(registration);
     }
   );
@@ -131,19 +115,6 @@ export async function registerAdminLifePostRegistrationRoutes(
         body,
         request.adminUser?.id ?? null
       );
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "life_post.registration.update",
-        resourceType: "event_registration",
-        resourceId: params.registrationId,
-        afterJson: {
-          lifePostId: params.postId,
-          status: registration.status,
-          partySize: registration.partySize,
-          checkedInAt: registration.checkedInAt,
-          checkInMethod: registration.checkInMethod
-        }
-      });
       return ok(registration);
     }
   );

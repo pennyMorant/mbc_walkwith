@@ -132,14 +132,25 @@ export async function registrationRows(
   ).items;
 }
 
-export async function auditRows(
+// The audit rows of a member registration action, such as member_cancel.
+export function auditRows(app: TestApp, accessToken: string, action: string) {
+  return actionAuditRows(
+    app,
+    accessToken,
+    `life_post.registration.${action}`,
+    "event_registration"
+  );
+}
+
+export async function actionAuditRows(
   app: TestApp,
   accessToken: string,
-  action: string
+  action: string,
+  resourceType: string
 ) {
   const response = await app.inject({
     method: "GET",
-    url: `/v1/admin/audit-logs?action=life_post.registration.${action}&resourceType=event_registration&limit=20`,
+    url: `/v1/admin/audit-logs?action=${action}&resourceType=${resourceType}&limit=20`,
     headers: { authorization: `Bearer ${accessToken}` }
   });
   return expectResponseData(
