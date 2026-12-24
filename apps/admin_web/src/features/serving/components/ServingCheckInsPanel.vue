@@ -15,6 +15,7 @@ import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 import ServingFeedbackAlerts from "./ServingFeedbackAlerts.vue";
 import {
   formatServingDateTime,
@@ -42,7 +43,7 @@ const props = defineProps<{
   commandErrorMessage: string;
   loading: boolean;
   canManage: boolean;
-  canSave: boolean;
+  errors: FormErrors<"assignmentId" | "note">;
   needsReason: boolean;
   savePending: boolean;
 }>();
@@ -89,6 +90,7 @@ function assignmentById(assignmentId: string) {
             v-model="form.assignmentId"
             :items="assignmentItems"
             :label="t('Assignment')"
+            :error-messages="errors.assignmentId"
             variant="outlined"
             hide-details="auto"
             density="compact"
@@ -110,6 +112,7 @@ function assignmentById(assignmentId: string) {
             :label="needsReason ? t('Correction reason') : t('Note')"
             :hint="needsReason ? t('A correction reason is required.') : ''"
             :persistent-hint="needsReason"
+            :error-messages="errors.note"
             variant="outlined"
             hide-details="auto"
             density="compact"
@@ -119,7 +122,7 @@ function assignmentById(assignmentId: string) {
           <v-btn
             color="primary"
             prepend-icon="mdi-account-check-outline"
-            :disabled="!canSave || savePending"
+            :disabled="savePending"
             :loading="savePending"
             @click="emit('save')"
           >

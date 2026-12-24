@@ -9,6 +9,7 @@ import { computed } from "vue";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 import ServingFeedbackAlerts from "./ServingFeedbackAlerts.vue";
 import type {
   ServingRoleForm,
@@ -26,8 +27,8 @@ const props = defineProps<{
   commandErrorMessage: string;
   loading: boolean;
   canManage: boolean;
-  canCreateTeam: boolean;
-  canCreateRole: boolean;
+  teamErrors: FormErrors<"name">;
+  roleErrors: FormErrors<"teamId" | "name">;
   createTeamPending: boolean;
   createRolePending: boolean;
   updatePending: boolean;
@@ -82,6 +83,7 @@ function updateRoleStatus(role: ServingRole, status: ServingStatus | null) {
           <v-text-field
             v-model="teamForm.name"
             :label="t('Team name')"
+            :error-messages="teamErrors.name"
             variant="outlined"
             density="compact"
             hide-details="auto"
@@ -97,7 +99,7 @@ function updateRoleStatus(role: ServingRole, status: ServingStatus | null) {
           <div class="d-flex justify-end">
             <v-btn
               variant="outlined"
-              :disabled="!canCreateTeam || createTeamPending"
+              :disabled="createTeamPending"
               :loading="createTeamPending"
               @click="emit('createTeam')"
             >
@@ -135,6 +137,7 @@ function updateRoleStatus(role: ServingRole, status: ServingStatus | null) {
             v-model="roleForm.teamId"
             :items="teamItems"
             :label="t('Team')"
+            :error-messages="roleErrors.teamId"
             variant="outlined"
             density="compact"
             hide-details="auto"
@@ -142,6 +145,7 @@ function updateRoleStatus(role: ServingRole, status: ServingStatus | null) {
           <v-text-field
             v-model="roleForm.name"
             :label="t('Role name')"
+            :error-messages="roleErrors.name"
             variant="outlined"
             density="compact"
             hide-details="auto"
@@ -157,7 +161,7 @@ function updateRoleStatus(role: ServingRole, status: ServingStatus | null) {
           <div class="d-flex justify-end">
             <v-btn
               variant="outlined"
-              :disabled="!canCreateRole || createRolePending"
+              :disabled="createRolePending"
               :loading="createRolePending"
               @click="emit('createRole')"
             >

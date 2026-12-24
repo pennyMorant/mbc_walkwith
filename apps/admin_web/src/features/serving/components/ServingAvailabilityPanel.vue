@@ -14,6 +14,7 @@ import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 import ServingFeedbackAlerts from "./ServingFeedbackAlerts.vue";
 import {
   formatServingDateTime,
@@ -41,7 +42,7 @@ const props = defineProps<{
   commandErrorMessage: string;
   loading: boolean;
   canManage: boolean;
-  canCreate: boolean;
+  errors: FormErrors<"userId" | "startsAt" | "endsAt">;
   createPending: boolean;
 }>();
 const emit = defineEmits<{ create: []; retry: [] }>();
@@ -84,6 +85,7 @@ const filterMemberItems = computed(() =>
             v-model="form.userId"
             :items="memberItems"
             :label="t('Member')"
+            :error-messages="errors.userId"
             variant="outlined"
             hide-details="auto"
             density="compact"
@@ -93,6 +95,7 @@ const filterMemberItems = computed(() =>
           <v-text-field
             v-model="form.startsAt"
             :label="t('Starts at')"
+            :error-messages="errors.startsAt"
             type="datetime-local"
             variant="outlined"
             hide-details="auto"
@@ -103,6 +106,7 @@ const filterMemberItems = computed(() =>
           <v-text-field
             v-model="form.endsAt"
             :label="t('Ends at')"
+            :error-messages="errors.endsAt"
             type="datetime-local"
             variant="outlined"
             hide-details="auto"
@@ -132,7 +136,7 @@ const filterMemberItems = computed(() =>
           <v-btn
             block
             color="primary"
-            :disabled="!canCreate || createPending"
+            :disabled="createPending"
             :loading="createPending"
             @click="emit('create')"
           >

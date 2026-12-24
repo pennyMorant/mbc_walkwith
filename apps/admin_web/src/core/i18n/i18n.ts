@@ -3776,6 +3776,8 @@ Object.assign(messages.es, {
   "Create role": "Crear función",
   "Create team": "Crear equipo",
   "Description": "Descripción",
+  "End time must be after start time.":
+    "La hora de fin debe ser posterior a la de inicio.",
   "Ends at": "Finaliza",
   "Location": "Lugar",
   "Manage teams, roles, assignments, availability, and arrival status.":
@@ -3847,6 +3849,7 @@ Object.assign(messages["zh-Hant"], {
   "Create role": "建立崗位",
   "Create team": "建立團隊",
   "Description": "描述",
+  "End time must be after start time.": "結束時間必須晚於開始時間。",
   "Ends at": "結束時間",
   "Location": "地點",
   "Manage teams, roles, assignments, availability, and arrival status.":

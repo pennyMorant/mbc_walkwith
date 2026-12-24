@@ -18,6 +18,7 @@ const {
   checkInFilterState,
   assignmentDirectory,
   assignmentDirectoryQuery,
+  assignmentErrors,
   assignmentFilters,
   assignmentForm,
   assignments,
@@ -27,17 +28,14 @@ const {
   assignmentsRefreshErrorMessage,
   availability,
   availabilityCommandErrorMessage,
+  availabilityErrors,
   availabilityErrorMessage,
   availabilityFilters,
   availabilityForm,
   availabilityQuery,
   availabilityRefreshErrorMessage,
-  canCreateAssignment,
-  canCreateAvailability,
-  canCreateRole,
-  canCreateTeam,
   canManage,
-  canSaveCheckIn,
+  checkInErrors,
   checkInFilters,
   checkInForm,
   checkInNeedsReason,
@@ -62,6 +60,7 @@ const {
   refreshAvailability,
   refreshCheckIns,
   refreshSetup,
+  roleErrors,
   roleForm,
   roles,
   rolesQuery,
@@ -72,6 +71,7 @@ const {
   setupErrorMessage,
   setupRefreshErrorMessage,
   t,
+  teamErrors,
   teamForm,
   teams,
   teamsQuery,
@@ -108,8 +108,8 @@ const {
           :command-error-message="setupCommandErrorMessage"
           :loading="teamsQuery.isPending.value || rolesQuery.isPending.value"
           :can-manage="canManage"
-          :can-create-team="canCreateTeam"
-          :can-create-role="canCreateRole"
+          :team-errors="teamErrors"
+          :role-errors="roleErrors"
           :create-team-pending="createTeamMutation.isPending.value"
           :create-role-pending="createRoleMutation.isPending.value"
           :update-pending="
@@ -141,7 +141,7 @@ const {
             rolesQuery.isPending.value
           "
           :can-manage="canManage"
-          :can-create="canCreateAssignment"
+          :errors="assignmentErrors"
           :create-pending="createAssignmentMutation.isPending.value"
           :update-pending="updateAssignmentMutation.isPending.value"
           @create="createAssignment"
@@ -173,7 +173,7 @@ const {
               availabilityQuery.isPending.value || membersQuery.isPending.value
             "
             :can-manage="canManage"
-            :can-create="canCreateAvailability"
+            :errors="availabilityErrors"
             :create-pending="createAvailabilityMutation.isPending.value"
             @create="createAvailability"
             :filter-state="availabilityFilterState"
@@ -197,7 +197,7 @@ const {
               membersQuery.isPending.value
             "
             :can-manage="canManage"
-            :can-save="canSaveCheckIn"
+            :errors="checkInErrors"
             :needs-reason="checkInNeedsReason"
             :save-pending="updateCheckInMutation.isPending.value"
             @save="saveCheckIn"

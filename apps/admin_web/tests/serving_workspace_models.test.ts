@@ -10,9 +10,9 @@ import {
   createRoleForm,
   createTeamForm,
   dateTimeInputToIso,
-  hasValidDateRange,
   rolePayload,
   sameServingPayload,
+  servingTimeRangeProblems,
   teamPayload
 } from "../src/features/serving/serving_workspace_models";
 
@@ -43,20 +43,37 @@ describe("serving workspace models", () => {
     });
   });
 
-  test("rejects invalid and reversed time ranges", () => {
+  test("names the field of an invalid or reversed time range", () => {
     expect(dateTimeInputToIso("not-a-date")).toBeNull();
     expect(
-      hasValidDateRange(
+      servingTimeRangeProblems(
         "2026-07-19T10:00:00.000Z",
         "2026-07-19T09:00:00.000Z"
       )
-    ).toBeFalse();
+    ).toEqual({ startsAt: null, endsAt: "order" });
     expect(
-      hasValidDateRange(
+      servingTimeRangeProblems(
+        "2026-07-19T09:00:00.000Z",
+        "2026-07-19T09:00:00.000Z"
+      )
+    ).toEqual({ startsAt: null, endsAt: "order" });
+    expect(
+      servingTimeRangeProblems(
         "2026-07-19T09:00:00.000Z",
         "2026-07-19T10:00:00.000Z"
       )
-    ).toBeTrue();
+    ).toEqual({ startsAt: null, endsAt: null });
+    expect(servingTimeRangeProblems("", "")).toEqual({
+      startsAt: "missing",
+      endsAt: null
+    });
+    expect(servingTimeRangeProblems("not-a-date", "")).toEqual({
+      startsAt: "invalid",
+      endsAt: null
+    });
+    expect(
+      servingTimeRangeProblems("2026-07-19T09:00:00.000Z", "not-a-date")
+    ).toEqual({ startsAt: null, endsAt: "invalid" });
   });
 
   test("builds canonical availability intent", () => {

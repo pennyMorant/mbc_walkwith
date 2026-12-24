@@ -15,6 +15,7 @@ import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 import ServingAssignmentResults from "./ServingAssignmentResults.vue";
 import ServingFeedbackAlerts from "./ServingFeedbackAlerts.vue";
 import { servingMemberLabel } from "../serving_presenters";
@@ -36,7 +37,9 @@ const props = defineProps<{
   commandErrorMessage: string;
   loading: boolean;
   canManage: boolean;
-  canCreate: boolean;
+  errors: FormErrors<
+    "teamId" | "roleId" | "userId" | "title" | "startsAt" | "endsAt"
+  >;
   createPending: boolean;
   updatePending: boolean;
 }>();
@@ -92,6 +95,7 @@ const memberItems = computed(() =>
               v-model="form.teamId"
               :items="teamItems"
               :label="t('Team')"
+              :error-messages="errors.teamId"
               variant="outlined"
               hide-details="auto"
               density="compact"
@@ -102,6 +106,7 @@ const memberItems = computed(() =>
               v-model="form.roleId"
               :items="roleItems"
               :label="t('Role')"
+              :error-messages="errors.roleId"
               variant="outlined"
               hide-details="auto"
               density="compact"
@@ -112,6 +117,7 @@ const memberItems = computed(() =>
               v-model="form.userId"
               :items="memberItems"
               :label="t('Member')"
+              :error-messages="errors.userId"
               variant="outlined"
               hide-details="auto"
               density="compact"
@@ -121,6 +127,7 @@ const memberItems = computed(() =>
             <v-text-field
               v-model="form.title"
               :label="t('Assignment title')"
+              :error-messages="errors.title"
               variant="outlined"
               hide-details="auto"
               density="compact"
@@ -139,6 +146,7 @@ const memberItems = computed(() =>
             <v-text-field
               v-model="form.startsAt"
               :label="t('Starts at')"
+              :error-messages="errors.startsAt"
               type="datetime-local"
               variant="outlined"
               hide-details="auto"
@@ -149,6 +157,7 @@ const memberItems = computed(() =>
             <v-text-field
               v-model="form.endsAt"
               :label="t('Ends at')"
+              :error-messages="errors.endsAt"
               type="datetime-local"
               variant="outlined"
               hide-details="auto"
@@ -170,7 +179,7 @@ const memberItems = computed(() =>
           <v-btn
             color="primary"
             prepend-icon="mdi-calendar-plus"
-            :disabled="!canCreate || createPending"
+            :disabled="createPending"
             :loading="createPending"
             @click="emit('create')"
           >

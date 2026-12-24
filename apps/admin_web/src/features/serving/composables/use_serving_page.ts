@@ -47,7 +47,7 @@ export function useServingPage() {
   const authStore = useAdminAuthStore();
   const { t } = useI18n();
   const toast = useAdminToast();
-  const workspace = useServingWorkspaceState();
+  const workspace = useServingWorkspaceState(t);
   const canManage = computed(() => authStore.can("serving:manage"));
   const successMessage = ref("");
   const mutationFeedback = useServingMutationFeedback(successMessage, t);
@@ -93,6 +93,7 @@ export function useServingPage() {
       if (mutationFeedback.isCurrent(context)) {
         if (sameServingPayload(teamPayload(workspace.teamForm), input)) {
           Object.assign(workspace.teamForm, createTeamForm());
+          workspace.teamCheck.reset();
         }
         if (!workspace.roleForm.teamId) {
           workspace.roleForm.teamId = team.id;
@@ -132,6 +133,7 @@ export function useServingPage() {
           Object.assign(workspace.roleForm, createRoleForm(), {
             teamId: role.teamId
           });
+          workspace.roleCheck.reset();
         }
         if (!workspace.assignmentForm.teamId && !workspace.assignmentForm.roleId) {
           workspace.assignmentForm.teamId = role.teamId;
@@ -173,6 +175,7 @@ export function useServingPage() {
           teamId: input.teamId,
           userId: input.userId
         });
+        workspace.assignmentCheck.reset();
       }
       mutationFeedback.succeed(context, t("Assignment created."));
       await invalidate("serving-assignments");
@@ -212,6 +215,7 @@ export function useServingPage() {
         Object.assign(workspace.availabilityForm, createAvailabilityForm(), {
           userId: input.userId
         });
+        workspace.availabilityCheck.reset();
       }
       mutationFeedback.succeed(context, t("Availability saved."));
       await invalidate("serving-availability");
@@ -234,6 +238,7 @@ export function useServingPage() {
         sameServingPayload(checkInPayload(workspace.checkInForm), input)
       ) {
         workspace.checkInForm.note = "";
+        workspace.checkInCheck.reset();
       }
       mutationFeedback.succeed(context, t("Arrival status saved."));
       await invalidate("serving-check-ins");
@@ -301,6 +306,15 @@ export function useServingPage() {
   function mutateWhen(allowed: boolean, action: () => void) {
     if (canManage.value && allowed) action();
   }
+  // A form is checked last, after the permission and pending guards, so a
+  // press on an unready form marks what is missing instead of saving.
+  function submitChecked(
+    pending: boolean,
+    form: { check: () => boolean },
+    action: () => void
+  ) {
+    if (canManage.value && !pending && form.check()) action();
+  }
   function updateTeamStatus(team: ServingTeam, status: ServingStatus) {
     mutateWhen(!updateTeamMutation.isPending.value, () =>
       updateTeamMutation.mutate({ teamId: team.id, status })
@@ -362,35 +376,46 @@ export function useServingPage() {
 
   return {
     ...workspace,
+    assignmentErrors: workspace.assignmentCheck.errors,
     assignmentsCommandErrorMessage,
     assignmentsErrorMessage,
     assignmentsRefreshErrorMessage,
     availabilityCommandErrorMessage,
+    availabilityErrors: workspace.availabilityCheck.errors,
     availabilityErrorMessage,
     availabilityRefreshErrorMessage,
     canManage,
+    checkInErrors: workspace.checkInCheck.errors,
     checkInsCommandErrorMessage,
     checkInsErrorMessage,
     checkInsRefreshErrorMessage,
     createAssignment: () =>
-      mutateWhen(workspace.canCreateAssignment.value, () => {
-        const payload = assignmentPayload(workspace.assignmentForm);
-        if (payload) createAssignmentMutation.mutate(payload);
-      }),
+      submitChecked(
+        createAssignmentMutation.isPending.value,
+        workspace.assignmentCheck,
+        () => {
+          const payload = assignmentPayload(workspace.assignmentForm);
+          if (payload) createAssignmentMutation.mutate(payload);
+        }
+      ),
     createAssignmentMutation,
     createAvailability: () =>
-      mutateWhen(workspace.canCreateAvailability.value, () => {
-        const payload = availabilityPayload(workspace.availabilityForm);
-        if (payload) createAvailabilityMutation.mutate(payload);
-      }),
+      submitChecked(
+        createAvailabilityMutation.isPending.value,
+        workspace.availabilityCheck,
+        () => {
+          const payload = availabilityPayload(workspace.availabilityForm);
+          if (payload) createAvailabilityMutation.mutate(payload);
+        }
+      ),
     createAvailabilityMutation,
     createRole: () =>
-      mutateWhen(workspace.canCreateRole.value, () =>
+      submitChecked(createRoleMutation.isPending.value, workspace.roleCheck, () =>
         createRoleMutation.mutate(rolePayload(workspace.roleForm))
       ),
     createRoleMutation,
     createTeam: () =>
-      mutateWhen(workspace.canCreateTeam.value, () =>
+      submitChecked(createTeamMutation.isPending.value, workspace.teamCheck, () =>
         createTeamMutation.mutate(teamPayload(workspace.teamForm))
       ),
     createTeamMutation,
@@ -399,9 +424,12 @@ export function useServingPage() {
     refreshAvailability,
     refreshCheckIns,
     refreshSetup,
+    roleErrors: workspace.roleCheck.errors,
     saveCheckIn: () =>
-      mutateWhen(workspace.canSaveCheckIn.value, () =>
-        updateCheckInMutation.mutate(checkInPayload(workspace.checkInForm))
+      submitChecked(
+        updateCheckInMutation.isPending.value,
+        workspace.checkInCheck,
+        () => updateCheckInMutation.mutate(checkInPayload(workspace.checkInForm))
       ),
     successMessage,
     successVisible,
@@ -409,6 +437,7 @@ export function useServingPage() {
     setupErrorMessage,
     setupRefreshErrorMessage,
     t,
+    teamErrors: workspace.teamCheck.errors,
     updateAssignmentMutation,
     updateAssignmentStatus,
     updateCheckInMutation,

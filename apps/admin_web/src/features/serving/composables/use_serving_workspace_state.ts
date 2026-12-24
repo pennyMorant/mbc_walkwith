@@ -13,6 +13,7 @@ import {
   type ServingCheckInFilters
 } from "@/core/api/serving";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
+import { useFormCheck } from "@/core/ui/use_form_check";
 import { servingCheckInRequiresReason } from "../serving_presenters";
 import {
   createAssignmentForm,
@@ -20,10 +21,11 @@ import {
   createCheckInForm,
   createRoleForm,
   createTeamForm,
-  hasValidDateRange
+  servingTimeRangeProblems,
+  type ServingTimeRangeProblems
 } from "../serving_workspace_models";
 
-export function useServingWorkspaceState() {
+export function useServingWorkspaceState(t: (key: string) => string) {
   const teamForm = reactive(createTeamForm());
   const roleForm = reactive(createRoleForm());
   const assignmentForm = reactive(createAssignmentForm());
@@ -149,42 +151,65 @@ export function useServingWorkspaceState() {
     )
   );
 
-  const canCreateTeam = computed(() => teamForm.name.trim().length > 0);
-  const canCreateRole = computed(() =>
-    Boolean(roleForm.teamId && roleForm.name.trim())
-  );
-  const canCreateAssignment = computed(() =>
-    Boolean(
-      assignmentForm.teamId &&
-        assignmentForm.roleId &&
-        selectedAssignmentRole.value?.teamId === assignmentForm.teamId &&
-        assignmentForm.userId &&
-        assignmentForm.title.trim() &&
-        hasValidDateRange(assignmentForm.startsAt, assignmentForm.endsAt)
-    )
-  );
-  const canCreateAvailability = computed(() =>
-    Boolean(
-      availabilityForm.userId &&
-        availabilityForm.endsAt &&
-        hasValidDateRange(
-          availabilityForm.startsAt,
-          availabilityForm.endsAt
-        )
-    )
-  );
+  function timeMessage(
+    problem:
+      | ServingTimeRangeProblems["startsAt"]
+      | ServingTimeRangeProblems["endsAt"]
+  ) {
+    if (problem === "order") return t("End time must be after start time.");
+    if (problem === "invalid") return t("A valid date and time is required.");
+    return problem ? t("form.choose") : null;
+  }
+  const teamCheck = useFormCheck(() => ({
+    name: teamForm.name.trim() ? null : t("form.required")
+  }));
+  const roleCheck = useFormCheck(() => ({
+    teamId: roleForm.teamId ? null : t("form.choose"),
+    name: roleForm.name.trim() ? null : t("form.required")
+  }));
+  const assignmentCheck = useFormCheck(() => {
+    const time = servingTimeRangeProblems(
+      assignmentForm.startsAt,
+      assignmentForm.endsAt
+    );
+    const roleFitsTeam =
+      !assignmentForm.teamId ||
+      selectedAssignmentRole.value?.teamId === assignmentForm.teamId;
+    return {
+      teamId: assignmentForm.teamId ? null : t("form.choose"),
+      roleId: assignmentForm.roleId && roleFitsTeam ? null : t("form.choose"),
+      userId: assignmentForm.userId ? null : t("form.choose"),
+      title: assignmentForm.title.trim() ? null : t("form.required"),
+      startsAt: timeMessage(time.startsAt),
+      endsAt: timeMessage(time.endsAt)
+    };
+  });
+  const availabilityCheck = useFormCheck(() => {
+    const time = servingTimeRangeProblems(
+      availabilityForm.startsAt,
+      availabilityForm.endsAt
+    );
+    return {
+      userId: availabilityForm.userId ? null : t("form.choose"),
+      startsAt: timeMessage(time.startsAt),
+      endsAt: availabilityForm.endsAt
+        ? timeMessage(time.endsAt)
+        : t("form.choose")
+    };
+  });
   const checkInNeedsReason = computed(() =>
     servingCheckInRequiresReason(
       selectedCheckIn.value,
       checkInForm.status
     )
   );
-  const canSaveCheckIn = computed(() =>
-    Boolean(
-      checkInForm.assignmentId &&
-        (!checkInNeedsReason.value || checkInForm.note.trim())
-    )
-  );
+  const checkInCheck = useFormCheck(() => ({
+    assignmentId: checkInForm.assignmentId ? null : t("form.choose"),
+    note:
+      !checkInNeedsReason.value || checkInForm.note.trim()
+        ? null
+        : t("form.required")
+  }));
 
   watch(
     () => assignmentForm.teamId,
@@ -202,6 +227,7 @@ export function useServingWorkspaceState() {
     () => {
       checkInForm.status = selectedCheckIn.value?.status ?? "checked_in";
       checkInForm.note = "";
+      checkInCheck.reset();
     }
   );
 
@@ -210,6 +236,7 @@ export function useServingWorkspaceState() {
     assignmentFilterState,
     availabilityFilterState,
     checkInFilterState,
+    assignmentCheck,
     assignmentDirectory,
     assignmentDirectoryQuery,
     assignmentFilters,
@@ -219,12 +246,9 @@ export function useServingWorkspaceState() {
     availability,
     availabilityFilters,
     availabilityForm,
+    availabilityCheck,
     availabilityQuery,
-    canCreateAssignment,
-    canCreateAvailability,
-    canCreateRole,
-    canCreateTeam,
-    canSaveCheckIn,
+    checkInCheck,
     checkInDirectoryQuery,
     checkInFilters,
     checkInForm,
@@ -233,9 +257,11 @@ export function useServingWorkspaceState() {
     checkInsQuery,
     members,
     membersQuery,
+    roleCheck,
     roleForm,
     roles,
     rolesQuery,
+    teamCheck,
     teamForm,
     teams,
     teamsQuery

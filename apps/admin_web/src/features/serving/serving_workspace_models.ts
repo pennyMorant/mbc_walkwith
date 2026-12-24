@@ -117,13 +117,34 @@ export function dateTimeInputToIso(value: string): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
-export function hasValidDateRange(startsAt: string, endsAt: string): boolean {
+export type ServingTimeRangeProblems = {
+  startsAt: "missing" | "invalid" | null;
+  endsAt: "invalid" | "order" | null;
+};
+
+/**
+ * What is wrong with a time range, by field: a start that is empty or
+ * unreadable, an end that is unreadable or not after the start. An empty end
+ * is fine here; a form that needs one says so itself.
+ */
+export function servingTimeRangeProblems(
+  startsAt: string,
+  endsAt: string
+): ServingTimeRangeProblems {
   const start = dateTimeInputToIso(startsAt);
   const end = endsAt ? dateTimeInputToIso(endsAt) : null;
-  if (!start || (endsAt && !end)) {
-    return false;
+  let endProblem: ServingTimeRangeProblems["endsAt"] = null;
+  if (endsAt && !end) {
+    endProblem = "invalid";
+  } else if (
+    start &&
+    end &&
+    new Date(end).getTime() <= new Date(start).getTime()
+  ) {
+    endProblem = "order";
   }
-  return !end || new Date(end).getTime() > new Date(start).getTime();
+  const startProblem = !startsAt ? "missing" : start ? null : "invalid";
+  return { startsAt: startProblem, endsAt: endProblem };
 }
 
 export function assignmentPayload(
