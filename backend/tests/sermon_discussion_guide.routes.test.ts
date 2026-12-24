@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   ministryGroupSchema,
   publicSermonDiscussionGuideSchema,
@@ -386,6 +387,7 @@ describe("sermon discussion guide routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         title: "Draft Sermon With Discussion Material",
         speaker: "Pastor Test",
         sermonDate: "2026-06-14"

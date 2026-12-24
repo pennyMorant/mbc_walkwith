@@ -37,6 +37,7 @@ export function useSermonEditorForms(input: UseSermonEditorFormsInput) {
   });
 
   const manualSermonForm = reactive({
+    clientRequestId: crypto.randomUUID(),
     sourceLocale: "zh-Hans" as ContentLocale,
     title: "",
     speaker: "",
@@ -159,8 +160,10 @@ export function useSermonEditorForms(input: UseSermonEditorFormsInput) {
     }));
   }
 
+  // A reset form is a new submission.
   function resetManualSermonForm() {
     resetManualManuscriptImport();
+    manualSermonForm.clientRequestId = crypto.randomUUID();
     manualSermonForm.title = "";
     manualSermonForm.sourceLocale = "zh-Hans";
     manualSermonForm.speaker = "";

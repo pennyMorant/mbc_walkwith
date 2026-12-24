@@ -12,17 +12,20 @@ import type {
 } from "../src/modules/sermons/sermon.repository.js";
 import { SermonService } from "../src/modules/sermons/sermon.service.js";
 import { SermonAudioCleanupService } from "../src/modules/sermons/sermon_audio_cleanup.service.js";
-import { testSermonAudit } from "./sermon_test_audit.js";
+import {
+  createTestDraft,
+  testSermonAudit
+} from "./sermon_test_audit.js";
 
 describe("SermonService", () => {
   it("revalidates the canonical sermon after a concurrent publish change", async () => {
     const repository = new StaleOnceSermonRepository(auditLog);
-    const sermon = await repository.createDraft({
+    const sermon = await createTestDraft(repository, {
       title: "Concurrent Publish",
       sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
-    }, testSermonAudit);
+    });
     await repository.attachAudio(sermon.id, {
       storagePath: "local:/tmp/concurrent-publish.mp3",
       url: `/v1/sermons/${sermon.id}/audio`,
@@ -80,12 +83,12 @@ describe("SermonService", () => {
       auditLog,
       cleanupRepository
     );
-    const sermon = await repository.createDraft({
+    const sermon = await createTestDraft(repository, {
       title: "Concurrent Audio",
       sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
-    }, testSermonAudit);
+    });
     repository.changeBeforeNextGuardedAttach = true;
     const deletedPaths: string[] = [];
     const storage = new SermonAudioStorageService({
@@ -136,12 +139,12 @@ describe("SermonService", () => {
       auditLog,
       cleanupRepository
     );
-    const sermon = await repository.createDraft({
+    const sermon = await createTestDraft(repository, {
       title: "Candidate persistence",
       sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
-    }, testSermonAudit);
+    });
     const deletedPaths: string[] = [];
     const storage = new SermonAudioStorageService({
       saveAudio: async (input) => ({
@@ -180,12 +183,12 @@ describe("SermonService", () => {
 
   it("keeps a failing store a retryable upload_failed and a bad file a 400", async () => {
     const repository = new InMemorySermonRepository(auditLog);
-    const sermon = await repository.createDraft({
+    const sermon = await createTestDraft(repository, {
       title: "Store outage",
       sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
-    }, testSermonAudit);
+    });
     const storage = new SermonAudioStorageService({
       saveAudio: () => Promise.reject(new Error("ECONNRESET")),
       deleteAudio: () => Promise.resolve(),
@@ -225,12 +228,12 @@ describe("SermonService", () => {
 
   it("rechecks published-content permission after a concurrent publish", async () => {
     const repository = new PublishBeforeUpdateSermonRepository(auditLog);
-    const sermon = await repository.createDraft({
+    const sermon = await createTestDraft(repository, {
       title: "Permission Race",
       sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
-    }, testSermonAudit);
+    });
     repository.publishBeforeNextGuardedUpdate = true;
     const service = new SermonService(
       repository,
@@ -253,12 +256,12 @@ describe("SermonService", () => {
 
   it("does not overwrite a concurrent admin edit", async () => {
     const repository = new ConcurrentEditSermonRepository(auditLog);
-    const sermon = await repository.createDraft({
+    const sermon = await createTestDraft(repository, {
       title: "Concurrent Edit",
       sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
-    }, testSermonAudit);
+    });
     repository.editBeforeNextGuardedUpdate = true;
     const service = new SermonService(
       repository,
@@ -314,12 +317,12 @@ describe("SermonService", () => {
       auditLog
     );
     const service = new SermonService(repository, storage, cleanupService);
-    const sermon = await repository.createDraft({
+    const sermon = await createTestDraft(repository, {
       title: "Replace audio",
       sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
-    }, testSermonAudit);
+    });
 
     const first = await service.attachAudio(
       sermon.id,
@@ -383,12 +386,12 @@ describe("SermonService", () => {
       auditLog
     );
     const service = new SermonService(repository, storage, cleanupService);
-    const sermon = await repository.createDraft({
+    const sermon = await createTestDraft(repository, {
       title: "Remove audio",
       sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
-    }, testSermonAudit);
+    });
 
     const first = await service.attachAudio(
       sermon.id,
@@ -448,12 +451,12 @@ describe("SermonService", () => {
       auditLog
     );
     const service = new SermonService(repository, storage, cleanupService);
-    const sermon = await repository.createDraft({
+    const sermon = await createTestDraft(repository, {
       title: "Cleanup persistence",
       sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
-    }, testSermonAudit);
+    });
 
     const first = await service.attachAudio(
       sermon.id,

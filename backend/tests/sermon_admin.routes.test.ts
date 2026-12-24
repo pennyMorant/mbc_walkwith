@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   adminLoginResponseSchema,
   sermonDiscoveryFacetsSchema,
@@ -24,6 +25,7 @@ describe("sermon admin routes", () => {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         title: "Sunday Sermon",
         speaker: "Pastor",
         sermonDate: "2026-05-10"
@@ -53,6 +55,7 @@ describe("sermon admin routes", () => {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         title: "Invalid Date Sermon",
         speaker: "Pastor",
         sermonDate: "2026-02-30"
@@ -414,6 +417,7 @@ describe("sermon admin routes", () => {
       url: "/v1/admin/sermons/local-drafts",
       headers: { authorization: `Bearer ${accessToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         title: "Local Processed Sermon",
         speaker: "Pastor Local",
         sermonDate: "2026-05-24",
@@ -754,6 +758,7 @@ async function createLocalSermon(
       authorization: `Bearer ${accessToken}`
     },
     payload: {
+      clientRequestId: randomUUID(),
       speaker: "Pastor",
       sermonDate: "2026-05-10",
       ...payload

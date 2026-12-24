@@ -26,6 +26,22 @@ describe("sermon editor file imports", () => {
     expect(forms.manualManuscriptImportPending.value).toBeFalse();
   });
 
+  test("starts a new draft submission when the manual form is reset", () => {
+    const forms = createForms();
+    const first = forms.manualSermonForm.clientRequestId;
+    forms.manualSermonForm.title = "Synthetic draft";
+
+    forms.resetManualSermonForm();
+
+    expect(forms.manualSermonForm.clientRequestId).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+    );
+    expect(forms.manualSermonForm.clientRequestId).not.toBe(first);
+    expect(createForms().manualSermonForm.clientRequestId).not.toBe(
+      forms.manualSermonForm.clientRequestId
+    );
+  });
+
   test("reset invalidates an in-flight manual manuscript read", async () => {
     const forms = createForms();
     const content = deferred<string>();

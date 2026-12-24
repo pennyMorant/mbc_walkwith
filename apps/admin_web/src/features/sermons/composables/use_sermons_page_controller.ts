@@ -2,6 +2,7 @@ import type { Sermon } from "@mbc/api-contracts";
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
+import { isApiRequestError } from "@/core/api/api_errors";
 import {
   createLocalSermonDraft,
   updateAdminSermon
@@ -10,9 +11,9 @@ import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { sermonStatusColor, type SermonPipelineAction } from "../sermon_pipeline";
 import {
+  finishManualSermonCreate,
   isManualSermonCreateViewCurrent,
   manualSermonCreateIntent,
-  sameManualSermonCreateIntent,
   sameSermonUpdateIntent,
   sermonCommandIntent,
   sermonUpdateIntent,
@@ -114,9 +115,7 @@ export function useSermonsPageController() {
       return createLocalSermonDraft(intent.draft);
     },
     onSuccess: async (sermon, intent) => {
-      if (sameManualSermonCreateIntent(manualSermonForm, intent)) {
-        resetManualSermonFields();
-      }
+      finishManualSermonCreate(manualSermonForm, intent, resetManualSermonFields);
       if (
         isManualSermonCreateViewCurrent(
           selectedSermon.value,
@@ -130,6 +129,13 @@ export function useSermonsPageController() {
           : "metadata";
       }
       refreshList();
+    },
+    // The form keeps its submission id, so creating again cannot add a
+    // second draft; a refusal asking for a refresh reloads the library.
+    onError: (error) => {
+      if (isApiRequestError(error) && error.nextAction === "refresh") {
+        refreshList();
+      }
     }
   });
 

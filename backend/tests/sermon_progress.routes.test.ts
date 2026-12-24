@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { sermonProgressSchema, sermonSchema } from "@mbc/api-contracts";
 import { describe, expect, it } from "vitest";
 
@@ -134,6 +135,7 @@ describe("sermon playback progress routes", () => {
       url: "/v1/admin/sermons/local-drafts",
       headers: { authorization: `Bearer ${accessToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         title: "Private Draft",
         speaker: "Pastor",
         sermonDate: "2026-07-12"

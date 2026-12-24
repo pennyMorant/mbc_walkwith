@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   adminLoginResponseSchema,
   auditLogListResponseSchema,
@@ -20,6 +21,7 @@ describe("sermon audio cleanup routes", () => {
       url: "/v1/admin/sermons/local-drafts",
       headers: { authorization: `Bearer ${accessToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         title: "Cleanup route sermon",
         speaker: "Pastor",
         sermonDate: "2026-07-12"

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   adminNotificationDeliveryListResponseSchema,
   auditLogListResponseSchema,
@@ -45,6 +46,8 @@ type AuditedChange = {
 };
 
 const title = "Audit atomicity sermon";
+// The draft change's one admin submission; each change runs in its own app.
+const draftRequestId = randomUUID();
 const none = { sermons: [], cleanups: [], deliveries: 0 };
 
 /**
@@ -67,7 +70,13 @@ const auditedChanges: AuditedChange[] = [
         method: "POST",
         url: "/v1/admin/sermons/local-drafts",
         headers: authorization(adminToken),
-        payload: { title, speaker: "Pastor", sermonDate: "2026-07-12" }
+        // One submission: the retry after the failed audit sends it again.
+        payload: {
+          clientRequestId: draftRequestId,
+          title,
+          speaker: "Pastor",
+          sermonDate: "2026-07-12"
+        }
       }),
     before: none,
     after: { ...none, sermons: ["draft r0 audio:missing"] }
@@ -310,7 +319,12 @@ async function createDraft(context: ChangeContext) {
       method: "POST",
       url: "/v1/admin/sermons/local-drafts",
       headers: authorization(context.adminToken),
-      payload: { title, speaker: "Pastor", sermonDate: "2026-07-12" }
+      payload: {
+        clientRequestId: randomUUID(),
+        title,
+        speaker: "Pastor",
+        sermonDate: "2026-07-12"
+      }
     }),
     sermonSchema,
     "audited sermon draft"

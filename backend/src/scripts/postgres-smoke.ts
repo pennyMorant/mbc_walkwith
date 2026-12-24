@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 
 import { buildApp } from "../app.js";
@@ -59,6 +60,7 @@ try {
     url: "/v1/admin/sermons/local-drafts",
     headers: { authorization: `Bearer ${accessToken}` },
     payload: {
+      clientRequestId: randomUUID(),
       title: `Postgres Smoke ${new Date().toISOString()}`,
       speaker: "Smoke Pastor",
       sermonDate: "2026-05-10",

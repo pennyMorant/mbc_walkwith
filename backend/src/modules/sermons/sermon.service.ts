@@ -11,9 +11,14 @@ import type {
 import { publicSermonSchema } from "@mbc/api-contracts";
 
 import { isAppError } from "../../shared/http/app-error.js";
+import {
+  clientRequest,
+  settleClientRequest
+} from "../../shared/idempotency/client_request.js";
 import type { AuditLogInput } from "../audit/audit.repository.js";
 import {
   publishedSermonAssetLocked,
+  sermonDraftRequestConflict,
   sermonStateChanged,
   uploadFailedInStorage
 } from "./sermon-errors.js";
@@ -100,12 +105,37 @@ export class SermonService {
     return sermon?.status === "published" ? toPublicSermon(sermon) : null;
   }
 
-  createDraft(
+  /**
+   * An admin's new draft. Its clientRequestId makes it idempotent: the
+   * same draft again (a retry after a lost answer, a second click) returns
+   * the sermon the first one created, as it is now, without writing or
+   * auditing; the same id with another draft is refused with
+   * idempotency_conflict.
+   */
+  async createDraft(
     input: CreateLocalSermonDraftRequest,
     actorUserId: string | null
   ) {
-    return this.repository.createDraft(input, (sermon) =>
-      sermonDraftAudit(actorUserId, sermon)
+    const { clientRequestId, ...draft } = input;
+    const submission = clientRequest(clientRequestId, {
+      sourceLocale: draft.sourceLocale,
+      title: draft.title,
+      speaker: draft.speaker,
+      sermonDate: draft.sermonDate,
+      series: draft.series ?? null,
+      topics: draft.topics ?? [],
+      primaryReference: draft.primaryReference ?? null,
+      summary: draft.summary ?? null,
+      transcript: draft.transcript ?? null,
+      reviewMarkdown: draft.reviewMarkdown ?? null
+    });
+    const result = await this.repository.createDraft(
+      draft,
+      submission,
+      (sermon) => sermonDraftAudit(actorUserId, sermon)
+    );
+    return settleClientRequest(result, submission, (earlier) =>
+      sermonDraftRequestConflict(earlier.id)
     );
   }
 

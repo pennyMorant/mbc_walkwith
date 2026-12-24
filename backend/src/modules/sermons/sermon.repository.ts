@@ -9,7 +9,17 @@ import type {
   UpdateSermonRequest
 } from "@mbc/api-contracts";
 
+import type {
+  ClientRequest,
+  ClientRequestResult
+} from "../../shared/idempotency/client_request.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
+
+/** A new draft's details, without the submission that asks for it. */
+export type SermonDraftInput = Omit<
+  CreateLocalSermonDraftRequest,
+  "clientRequestId"
+>;
 
 export type SermonListResult = {
   sermons: Sermon[];
@@ -54,10 +64,17 @@ export interface SermonRepository {
   // Each change records the row audit builds from its result in the
   // change's transaction: the change and its audit commit or roll back
   // together.
+  /**
+   * Creates the draft unless the admin submission clientRequest names
+   * already created one: then, under a lock on the submission id, it
+   * returns that sermon as it is now with the submission's hash, writing
+   * nothing.
+   */
   createDraft(
-    input: CreateLocalSermonDraftRequest,
+    input: SermonDraftInput,
+    clientRequest: ClientRequest,
     audit: AuditLogBuilder<Sermon>
-  ): Promise<Sermon>;
+  ): Promise<ClientRequestResult<Sermon>>;
   update(
     id: string,
     input: UpdateSermonRequest,

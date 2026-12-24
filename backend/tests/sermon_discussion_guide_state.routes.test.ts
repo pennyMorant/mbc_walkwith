@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   auditLogListResponseSchema,
   sermonDiscussionGuideSchema
@@ -235,6 +236,7 @@ describe("sermon discussion guide state routes", () => {
       url: "/v1/admin/sermons/local-drafts",
       headers,
       payload: {
+        clientRequestId: randomUUID(),
         title: "Draft sermon",
         speaker: "Pastor Test",
         sermonDate: "2026-06-21"

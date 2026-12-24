@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemorySermonRepository } from "../src/modules/sermons/in-memory-sermon.repository.js";
-import { testSermonAudit } from "./sermon_test_audit.js";
+import {
+  createTestDraft,
+  testSermonAudit
+} from "./sermon_test_audit.js";
 
 describe("InMemorySermonRepository", () => {
   it("creates local sermon drafts", async () => {
     const repository = sermonRepository();
-    const sermon = await repository.createDraft({
+    const sermon = await createTestDraft(repository, {
       title: "Local Draft Sermon",
       sourceLocale: "en",
       speaker: "Pastor",
@@ -21,7 +24,7 @@ describe("InMemorySermonRepository", () => {
         updatedAt: null
       },
       reviewMarkdown: "# Initial review"
-    }, testSermonAudit);
+    });
 
     expect(sermon.status).toBe("draft");
     expect(sermon.title).toBe("Local Draft Sermon");
@@ -66,12 +69,12 @@ describe("InMemorySermonRepository", () => {
 
   it("searches sermon transcript and structured Scripture text", async () => {
     const repository = sermonRepository();
-    const sermon = await repository.createDraft({
+    const sermon = await createTestDraft(repository, {
       title: "Discovery Coverage",
       sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
-    }, testSermonAudit);
+    });
     await repository.update(sermon.id, {
       status: "published",
       transcript: {
@@ -106,14 +109,14 @@ describe("InMemorySermonRepository", () => {
 
   it("filters sermons by topic and exposes published discovery facets", async () => {
     const repository = sermonRepository();
-    const draft = await repository.createDraft({
+    const draft = await createTestDraft(repository, {
       title: "Private Topic Draft",
       sourceLocale: "en",
       speaker: "Draft Speaker",
       sermonDate: "2026-07-12",
       series: "Draft Series",
       topics: ["Private Topic"]
-    }, testSermonAudit);
+    });
 
     const result = await repository.list({
       limit: 20,
@@ -164,12 +167,12 @@ describe("InMemorySermonRepository", () => {
 
   it("updates structured sermon resources", async () => {
     const repository = sermonRepository();
-    const sermon = await repository.createDraft({
+    const sermon = await createTestDraft(repository, {
       title: "Structured Sermon",
       sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-05-10"
-    }, testSermonAudit);
+    });
 
     const updated = await repository.update(sermon.id, {
       outline: [
@@ -240,12 +243,12 @@ describe("InMemorySermonRepository", () => {
 
   it("increments revisions and rejects stale aggregate writes", async () => {
     const repository = sermonRepository();
-    const sermon = await repository.createDraft({
+    const sermon = await createTestDraft(repository, {
       title: "Stable Revision",
       sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
-    }, testSermonAudit);
+    });
     const updated = await repository.update(sermon.id, {
       references: [
         {

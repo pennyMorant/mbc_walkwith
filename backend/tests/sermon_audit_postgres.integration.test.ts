@@ -27,6 +27,8 @@ type Fixture = {
   cleanupService: SermonAudioCleanupService;
   storage: FakeStorage;
   title: string;
+  // The admin submission that creates the draft; a retry sends it again.
+  draftRequestId: string;
   // The sermon the change is made to, when it exists beforehand.
   sermon: Sermon | null;
   cleanupTaskId: string | null;
@@ -67,6 +69,7 @@ const reviewedContent = {
 async function createDraft(fixture: Fixture) {
   fixture.sermon = await fixture.service.createDraft(
     {
+      clientRequestId: fixture.draftRequestId,
       title: fixture.title,
       sourceLocale: "en",
       speaker: "Pastor",
@@ -308,6 +311,7 @@ describeIfDatabase("sermon audits in Postgres", () => {
         cleanupService,
         storage: fake,
         title: `Audit atomicity ${randomUUID()}`,
+        draftRequestId: randomUUID(),
         sermon: null,
         cleanupTaskId: null
       };

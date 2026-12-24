@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -42,6 +44,11 @@ export const sermons = pgTable(
     processingMetadata: jsonb("processing_metadata"),
     status: text("status", { enum: contentStatuses }).notNull().default("draft"),
     publishedAt: timestamp("published_at", { withTimezone: true }),
+    // The admin form submission that created the draft: its id and the hash
+    // of the draft it asked for, so a retry returns this sermon and the
+    // same id with another draft is refused.
+    clientRequestId: uuid("client_request_id"),
+    clientRequestHash: text("client_request_hash"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -50,6 +57,13 @@ export const sermons = pgTable(
       .defaultNow()
   },
   (table) => ({
+    clientRequestIdx: uniqueIndex("uq_sermons_client_request").on(
+      table.clientRequestId
+    ),
+    clientRequestCheck: check(
+      "sermons_client_request_check",
+      sql`(${table.clientRequestId} is null) = (${table.clientRequestHash} is null)`
+    ),
     sermonDateIdx: index("idx_sermons_sermon_date").on(table.sermonDate),
     speakerIdx: index("idx_sermons_speaker").on(table.speaker),
     seriesIdx: index("idx_sermons_series").on(table.series),

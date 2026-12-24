@@ -1,12 +1,14 @@
 import type {
-  CreateLocalSermonDraftRequest,
   Sermon,
   SermonListQuery,
   SermonRecommendationQuery,
   UpdateSermonRequest
 } from "@mbc/api-contracts";
-import { randomUUID } from "node:crypto";
-
+import type {
+  ClientRequest,
+  ClientRequestResult
+} from "../../shared/idempotency/client_request.js";
+import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -18,12 +20,14 @@ import {
 import type {
   SermonAudioInput,
   SermonAudioRecord,
+  SermonDraftInput,
   SermonListResult,
   SermonRepository,
   SermonSummary,
   SermonUpdateOptions
 } from "./sermon.repository.js";
 import { InMemorySermonAudioCleanupRepository } from "./in_memory_sermon_audio_cleanup.repository.js";
+import { newInMemorySermonDraft } from "./in_memory_sermon_draft.js";
 import { emptyAudio, seedSermons } from "./in_memory_sermon_seed.js";
 import { recommendationScore } from "./sermon_recommendation_ranker.js";
 
@@ -49,6 +53,8 @@ export class InMemorySermonRepository implements SermonRepository {
     seedSermons.map((sermon) => [sermon.id, sermon])
   );
   private audioRecords = new Map<string, SermonAudioRecord>();
+  // The unique index on sermons.client_request_id.
+  private draftRequests = new InMemoryClientRequests();
 
   constructor(
     private readonly audit: AuditLogWriter,
@@ -141,43 +147,28 @@ export class InMemorySermonRepository implements SermonRepository {
     return this.sermons.get(id) ?? null;
   }
 
+  // The lookup and the insert run with no await between them, so copies
+  // of one submission in flight at once create one draft.
   async createDraft(
-    input: CreateLocalSermonDraftRequest,
+    input: SermonDraftInput,
+    clientRequest: ClientRequest,
     audit: AuditLogBuilder<Sermon>
-  ): Promise<Sermon> {
-    const now = new Date().toISOString();
-    const id = `sermon_${randomUUID()}`;
-    const sermon: Sermon = {
-      id,
-      revision: 0,
-      sourceLocale: input.sourceLocale,
-      title: input.title,
-      speaker: input.speaker,
-      sermonDate: input.sermonDate,
-      series: input.series ?? null,
-      topics: input.topics ?? [],
-      primaryReference: input.primaryReference ?? null,
-      summary: input.summary ?? null,
-      durationSeconds: 0,
-      thumbnailUrl: null,
-      audio: emptyAudio(),
-      status: "draft",
-      publishedAt: null,
-      outline: [],
-      references: [],
-      transcript: input.transcript
-        ? { ...input.transcript, updatedAt: now }
-        : null,
-      reviewMarkdown: input.reviewMarkdown ?? null,
-      processingMetadata: null,
-      createdAt: now,
-      updatedAt: now
-    };
-    await this.audited(id, audit, async () => {
-      this.sermons.set(id, sermon);
+  ): Promise<ClientRequestResult<Sermon>> {
+    const earlier = this.draftRequests.earlier(
+      "",
+      clientRequest.id,
+      this.sermons
+    );
+    if (earlier) {
+      return earlier;
+    }
+    const sermon = newInMemorySermonDraft(input);
+    await this.audited(sermon.id, audit, async () => {
+      this.sermons.set(sermon.id, sermon);
+      this.draftRequests.remember("", clientRequest, sermon.id);
       return sermon;
     });
-    return sermon;
+    return { status: "created", value: sermon };
   }
 
   async recommendations(query: SermonRecommendationQuery): Promise<Sermon[]> {
@@ -266,7 +257,8 @@ export class InMemorySermonRepository implements SermonRepository {
     const rollbacks = [
       rememberEntries(this.sermons, (_, id) => id === sermonId),
       rememberEntries(this.audioRecords, (_, id) => id === sermonId),
-      this.audioCleanupRepository?.rememberTasks(sermonId)
+      this.audioCleanupRepository?.rememberTasks(sermonId),
+      this.draftRequests.snapshot()
     ];
     return withDeferredAudit(
       this.audit,

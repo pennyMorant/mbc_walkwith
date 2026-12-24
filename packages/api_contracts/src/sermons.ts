@@ -128,7 +128,13 @@ export const updateSermonRequestSchema = z.object({
   processingMetadata: sermonProcessingMetadataSchema.nullable().optional()
 });
 
+/**
+ * An admin's new sermon draft. `clientRequestId` names the form
+ * submission: the same id again with the same draft returns the draft it
+ * created, and with another draft is refused (`idempotency_conflict`).
+ */
 export const createLocalSermonDraftRequestSchema = z.object({
+  clientRequestId: z.string().uuid(),
   sourceLocale: contentLocaleSchema.default("zh-Hans"),
   title: z.string().min(1),
   speaker: z.string().min(1),

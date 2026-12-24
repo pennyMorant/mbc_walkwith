@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,6 +26,7 @@ describe("sermon media routes", () => {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         title: "Church Recorded Sermon",
         speaker: "Pastor Audio",
         sermonDate: "2026-06-07",
@@ -524,6 +526,7 @@ async function createLocalSermon(
       authorization: `Bearer ${accessToken}`
     },
     payload: {
+      clientRequestId: randomUUID(),
       speaker: "Pastor",
       sermonDate: "2026-05-10",
       ...payload

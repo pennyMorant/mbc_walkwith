@@ -1,5 +1,4 @@
 import type {
-  CreateLocalSermonDraftRequest,
   Sermon,
   SermonListQuery,
   SermonRecommendationQuery,
@@ -9,6 +8,10 @@ import type {
 import { asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import type {
+  ClientRequest,
+  ClientRequestResult
+} from "../../shared/idempotency/client_request.js";
 import {
   sermonOutlines,
   sermonReferences,
@@ -22,11 +25,13 @@ import type {
   SermonAudioInput,
   SermonAudioRecord,
   SermonListResult,
+  SermonDraftInput,
   SermonRepository,
   SermonSummary,
   SermonUpdateOptions
 } from "./sermon.repository.js";
 import { replaceSermonChildren } from "./postgres_sermon_aggregate.js";
+import { lockSermonDraftRequest } from "./postgres_sermon_draft_requests.js";
 import {
   discardSermonAudioCleanupCandidate,
   scheduleSermonAudioCleanup
@@ -83,10 +88,22 @@ export class PostgresSermonRepository implements SermonRepository {
   }
 
   async createDraft(
-    input: CreateLocalSermonDraftRequest,
+    input: SermonDraftInput,
+    clientRequest: ClientRequest,
     audit: AuditLogBuilder<Sermon>
-  ): Promise<Sermon> {
+  ): Promise<ClientRequestResult<Sermon>> {
     return this.db.transaction(async (transaction) => {
+      const earlier = await lockSermonDraftRequest(
+        transaction,
+        clientRequest.id
+      );
+      if (earlier?.clientRequestHash) {
+        return {
+          status: "earlier" as const,
+          value: await this.loadChildren(earlier, transaction),
+          requestHash: earlier.clientRequestHash
+        };
+      }
       const now = new Date();
       const [row] = await transaction
         .insert(sermons)
@@ -103,6 +120,8 @@ export class PostgresSermonRepository implements SermonRepository {
           reviewMarkdown: input.reviewMarkdown ?? null,
           processingMetadata: null,
           status: "draft",
+          clientRequestId: clientRequest.id,
+          clientRequestHash: clientRequest.requestHash,
           createdAt: now,
           updatedAt: now
         })
@@ -112,7 +131,10 @@ export class PostgresSermonRepository implements SermonRepository {
       }
       await replaceSermonChildren(transaction, row.id, input, now);
       const sermon = await this.loadChildren(row, transaction);
-      return audited(transaction, audit, sermon);
+      return {
+        status: "created" as const,
+        value: await audited(transaction, audit, sermon)
+      };
     });
   }
 

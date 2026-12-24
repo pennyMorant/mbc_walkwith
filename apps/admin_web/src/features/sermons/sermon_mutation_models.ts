@@ -5,7 +5,14 @@ import type {
   UpdateSermonRequest
 } from "@mbc/api-contracts";
 
+/**
+ * The manual draft form. `clientRequestId` names one submission: it stays
+ * while the admin retries a failed or unanswered create, so the backend
+ * returns the draft a lost answer already created, and a new one comes
+ * once a draft is created or the form is reset (and with every page visit).
+ */
 export type ManualSermonFormValues = {
+  clientRequestId: string;
   sourceLocale: ContentLocale;
   title: string;
   speaker: string;
@@ -44,6 +51,7 @@ export function manualSermonCreateIntent(
   const reviewMarkdown = form.reviewMarkdown.trim();
   return {
     draft: {
+      clientRequestId: form.clientRequestId,
       sourceLocale: form.sourceLocale,
       title: form.title.trim(),
       speaker: form.speaker.trim(),
@@ -77,6 +85,23 @@ export function sameManualSermonCreateIntent(
     detailDrawerOpen: intent.detailDrawerOpen
   });
   return samePayload(current.draft, intent.draft);
+}
+
+/**
+ * After a draft is created: the form is cleared when it still holds what
+ * was sent, and either way its next create is a new submission.
+ */
+export function finishManualSermonCreate(
+  form: ManualSermonFormValues,
+  intent: ManualSermonCreateIntent,
+  resetForm: () => void
+) {
+  if (sameManualSermonCreateIntent(form, intent)) {
+    resetForm();
+  }
+  if (form.clientRequestId === intent.draft.clientRequestId) {
+    form.clientRequestId = crypto.randomUUID();
+  }
 }
 
 export function isManualSermonCreateViewCurrent(

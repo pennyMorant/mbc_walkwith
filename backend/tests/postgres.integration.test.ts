@@ -10,7 +10,10 @@ import { PostgresBibleVerseNoteRepository } from "../src/modules/bible-verse-not
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
 import { bibleVerseNotes } from "../src/shared/db/schema/bible_verse_notes.js";
 import { PostgresSermonRepository } from "../src/modules/sermons/postgres-sermon.repository.js";
-import { testSermonAudit } from "./sermon_test_audit.js";
+import {
+  createTestDraft,
+  testSermonAudit
+} from "./sermon_test_audit.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;
@@ -27,7 +30,7 @@ describeIfDatabase("Postgres integration", () => {
     const db = createDbFromConnectionString(testDatabaseUrl!);
     const repository = new PostgresSermonRepository(db);
 
-    const sermon = await repository.createDraft({
+    const sermon = await createTestDraft(repository, {
       title: `Integration Sermon ${randomUUID()}`,
       sourceLocale: "en",
       speaker: "Integration Pastor",
@@ -40,7 +43,7 @@ describeIfDatabase("Postgres integration", () => {
         updatedAt: null
       },
       reviewMarkdown: "# Initial integration review"
-    }, testSermonAudit);
+    });
 
     expect(sermon.transcript).toMatchObject({
       text: "Initial integration manuscript.",

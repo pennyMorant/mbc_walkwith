@@ -1,4 +1,5 @@
 import { type AppError, appError } from "../../shared/http/app-error.js";
+import { clientRequestConflict } from "../../shared/idempotency/client_request.js";
 
 export function sermonNotFound(sermonId: string) {
   return appError({
@@ -147,4 +148,16 @@ export function sermonAudioCleanupNotFound(cleanupTaskId: string) {
     evidence: { cleanupTaskId },
     nextAction: "refresh"
   });
+}
+
+/**
+ * An admin's new draft sent with the clientRequestId of an earlier one that
+ * asked for another draft. That request created sermonId, which this one
+ * does not change.
+ */
+export function sermonDraftRequestConflict(sermonId: string) {
+  return clientRequestConflict(
+    "This sermon form was already submitted with other details, and that draft was created. Refresh the sermons to see it before creating another.",
+    { sermonId }
+  );
 }

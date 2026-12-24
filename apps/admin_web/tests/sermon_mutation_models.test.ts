@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  finishManualSermonCreate,
   isManualSermonCreateViewCurrent,
   isCurrentSermonIntent,
   manualSermonCreateIntent,
@@ -13,6 +14,39 @@ import {
 } from "../src/features/sermons/sermon_mutation_models";
 
 describe("sermon mutation models", () => {
+  test("keeps one draft submission id through retries and makes a new one after a draft is created", () => {
+    const form = manualForm();
+    const view = { selectedSermonId: null, detailDrawerOpen: false };
+    const sent = manualSermonCreateIntent(form, view);
+    expect(sent.draft.clientRequestId).toBe(form.clientRequestId);
+
+    // Creating again after a failure or a lost answer sends the same id,
+    // even with an edited title: the backend then refuses instead of
+    // creating a second draft.
+    form.title = "Grace and Truth, part two";
+    const retried = manualSermonCreateIntent(form, view);
+    expect(retried.draft.clientRequestId).toBe(sent.draft.clientRequestId);
+
+    // Created while the admin kept editing: the edits stay, the next
+    // create is a new submission.
+    let resets = 0;
+    finishManualSermonCreate(form, sent, () => (resets += 1));
+    expect(resets).toBe(0);
+    expect(form.title).toBe("Grace and Truth, part two");
+    expect(form.clientRequestId).toMatch(uuid);
+    expect(form.clientRequestId).not.toBe(sent.draft.clientRequestId);
+
+    // Created as sent: the form is reset, which renews the id itself.
+    const unchanged = manualForm();
+    const created = manualSermonCreateIntent(unchanged, view);
+    finishManualSermonCreate(unchanged, created, () => {
+      resets += 1;
+      unchanged.clientRequestId = "reset-id";
+    });
+    expect(resets).toBe(1);
+    expect(unchanged.clientRequestId).toBe("reset-id");
+  });
+
   test("snapshots the complete manual draft before asynchronous creation", () => {
     const form = manualForm();
     const intent = manualSermonCreateIntent(form, {
@@ -86,8 +120,12 @@ describe("sermon mutation models", () => {
   });
 });
 
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 function manualForm(): ManualSermonFormValues {
   return {
+    clientRequestId: crypto.randomUUID(),
+    sourceLocale: "en",
     title: " Grace and Truth ",
     speaker: " Pastor Chen ",
     sermonDate: "2026-07-12",
