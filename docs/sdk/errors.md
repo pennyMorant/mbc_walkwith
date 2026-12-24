@@ -57,6 +57,9 @@ Rules:
   server error.`) and `ApiError.developerTextCodes`, exactly the contract's
   `genericApiErrorCodes` (`envelope.ts`: `validation_failed`, `route_not_found`
   and the error handler's codes by status; `check:mobile-error-codes`).
+  A screen with nothing more to say uses `backendMessageOr`
+  (`lib/shared/utils/backend_message.dart`); `actionErrorMessage` adds the
+  sign-in, request-schema and feature-switch copy actions need.
 - `AppConfig.resolve` owns the API base URL: debug builds fall back to
   `http://localhost:3020/v1`; release and profile builds require an https
   `API_BASE_URL` and throw `AppConfigException` at startup without one. They
@@ -160,10 +163,14 @@ Mobile maps backend failures to `ApiError`:
 - `recoverable` and `retryable` guide UI actions.
 - `evidence` carries diagnostic metadata such as request id.
 - `nextAction` suggests refresh, retry, sign in, permission review, or request correction.
+  A refusal whose `nextAction` is `refresh` (`ApiError.asksToRefresh`)
+  means what the App shows is out of date: the serving, Life registration
+  and reading plan actions reload it instead of offering a retry.
 - Shared helpers such as `isNotFound`, `isAuthenticationRequired`,
   `isPermissionDenied`, `isValidationFailure`, `isStateConflict`,
-  `isConfigurationMissing`, `isCapabilityFailure`, and `hasCode(...)`
-  centralize repository and feature branching.
+  `isConfigurationMissing`, `isCapabilityFailure`, `asksToRefresh` and
+  `hasCode(...)` centralize repository and feature branching; no feature
+  compares a `nextAction` string itself.
 
 Admin Web maps backend failures to `ApiRequestError` with the same structured fields.
 Shared helpers such as `isNotFound`, `isAuthenticationRequired`,
