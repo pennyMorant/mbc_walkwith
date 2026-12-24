@@ -6,22 +6,15 @@ import type {
   ReadingPlanAssignmentStatus,
   ReadingPlanCreateRequest,
   ReadingPlanDay,
-  ReadingPlanDayProgress,
   ReadingPlanDayProgressUpdateRequest,
   ReadingPlanDayUpsertRequest,
   ReadingPlanListQuery,
   ReadingPlanUpdateRequest
 } from "@mbc/api-contracts";
-import { scriptureReferenceSchema } from "@mbc/api-contracts";
-import { and, desc, eq, ilike, inArray, max, notInArray, or } from "drizzle-orm";
+import { and, desc, eq, ilike, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import {
-  readingPlanAssignments,
-  readingPlanDayProgress,
-  readingPlanDays,
-  readingPlans
-} from "../../shared/db/schema.js";
+import { readingPlanDays, readingPlans } from "../../shared/db/schema.js";
 import type {
   ReadingPlanAssignmentCreateInput,
   ReadingPlanAssignmentPage,
@@ -29,15 +22,17 @@ import type {
   ReadingPlanRepository,
   ReadingPlanViewer
 } from "./reading-plan.repository.js";
-import {
-  isReadingPlanProgressWritable,
-  resolveReadingPlanAssignmentStateAfterProgress
-} from "./reading_plan_status_rules.js";
+import { PostgresReadingPlanAssignmentStore } from "./postgres_reading_plan_assignment_store.js";
+import { dayFromRow, planFromRow } from "./postgres_reading_plan_mappers.js";
 
 export class PostgresReadingPlanRepository
   implements ReadingPlanRepository
 {
-  constructor(private readonly db: AppDb) {}
+  private readonly assignments: PostgresReadingPlanAssignmentStore;
+
+  constructor(private readonly db: AppDb) {
+    this.assignments = new PostgresReadingPlanAssignmentStore(db);
+  }
 
   async listPlans(query: ReadingPlanListQuery): Promise<ReadingPlan[]> {
     const filters = [
@@ -167,28 +162,10 @@ export class PostgresReadingPlanRepository
     return dayFromRow(row);
   }
 
-  async listAssignments(
+  listAssignments(
     query: ReadingPlanAssignmentListQuery
   ): Promise<ReadingPlanAssignment[]> {
-    const filters = [
-      query.planId
-        ? eq(readingPlanAssignments.planId, query.planId)
-        : undefined,
-      query.userType
-        ? eq(readingPlanAssignments.userType, query.userType)
-        : undefined,
-      query.userId ? eq(readingPlanAssignments.userId, query.userId) : undefined,
-      query.status
-        ? eq(readingPlanAssignments.status, query.status)
-        : undefined
-    ].filter((filter) => filter !== undefined);
-    const rows = await this.db
-      .select()
-      .from(readingPlanAssignments)
-      .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(desc(readingPlanAssignments.updatedAt))
-      .limit(query.limit);
-    return Promise.all(rows.map((row) => this.assignmentFromRow(row)));
+    return this.assignments.listAssignments(query);
   }
 
   listAssignmentsForViewer(
@@ -199,343 +176,47 @@ export class PostgresReadingPlanRepository
       cursor: number;
     }
   ): Promise<ReadingPlanAssignmentPage> {
-    return this.listAssignmentPageForViewer(viewer, input);
+    return this.assignments.listAssignmentsForViewer(viewer, input);
   }
 
-  async getAssignmentById(
-    id: string
-  ): Promise<ReadingPlanAssignment | null> {
-    const [row] = await this.db
-      .select()
-      .from(readingPlanAssignments)
-      .where(eq(readingPlanAssignments.id, id))
-      .limit(1);
-    return row ? this.assignmentFromRow(row) : null;
+  getAssignmentById(id: string): Promise<ReadingPlanAssignment | null> {
+    return this.assignments.getAssignmentById(id);
   }
 
-  async hasAssignments(planId: string): Promise<boolean> {
-    const [row] = await this.db
-      .select({ id: readingPlanAssignments.id })
-      .from(readingPlanAssignments)
-      .where(eq(readingPlanAssignments.planId, planId))
-      .limit(1);
-    return row !== undefined;
+  hasAssignments(planId: string): Promise<boolean> {
+    return this.assignments.hasAssignments(planId);
   }
 
-  async createAssignment(
+  createAssignment(
     input: ReadingPlanAssignmentCreateInput
   ): Promise<ReadingPlanAssignment> {
-    const viewer = {
-      userType: input.userType,
-      userId: input.userId.trim()
-    };
-    const existing = await this.findOpenAssignmentForViewer(
-      input.planId,
-      viewer
-    );
-    if (existing) {
-      return existing;
-    }
-    const [attempt] = await this.db
-      .select({ value: max(readingPlanAssignments.attemptNumber) })
-      .from(readingPlanAssignments)
-      .where(
-        and(
-          eq(readingPlanAssignments.planId, input.planId),
-          eq(readingPlanAssignments.userType, input.userType),
-          eq(readingPlanAssignments.userId, input.userId.trim())
-        )
-      );
-    const [row] = await this.db
-      .insert(readingPlanAssignments)
-      .values({
-        planId: input.planId,
-        userType: input.userType,
-        userId: input.userId.trim(),
-        sourceType: input.sourceType,
-        sourceId: input.sourceId ?? null,
-        planTitle: input.planTitle,
-        planDurationDays: input.planDurationDays,
-        attemptNumber: (attempt?.value ?? 0) + 1,
-        updatedAt: new Date()
-      })
-      .onConflictDoNothing()
-      .returning();
-    if (!row) {
-      const concurrentAssignment = await this.findOpenAssignmentForViewer(
-        input.planId,
-        viewer
-      );
-      if (concurrentAssignment) {
-        return concurrentAssignment;
-      }
-      throw new Error("Failed to create reading plan assignment.");
-    }
-    return this.assignmentFromRow(row);
+    return this.assignments.createAssignment(input);
   }
 
-  async findOpenAssignmentForViewer(
+  findOpenAssignmentForViewer(
     planId: string,
     viewer: ReadingPlanViewer
   ): Promise<ReadingPlanAssignment | null> {
-    const [row] = await this.db
-      .select()
-      .from(readingPlanAssignments)
-      .where(
-        and(
-          eq(readingPlanAssignments.planId, planId),
-          eq(readingPlanAssignments.userType, viewer.userType),
-          eq(readingPlanAssignments.userId, viewer.userId),
-          inArray(readingPlanAssignments.status, [
-            "not_started",
-            "active",
-            "paused"
-          ])
-        )
-      )
-      .limit(1);
-    return row ? this.assignmentFromRow(row) : null;
+    return this.assignments.findOpenAssignmentForViewer(planId, viewer);
   }
 
-  async updateAssignmentStatus(
+  updateAssignmentStatus(
     assignmentId: string,
     expectedStatus: ReadingPlanAssignmentStatus,
     status: ReadingPlanAssignmentStatus
   ): Promise<ReadingPlanAssignment | null> {
-    const now = new Date();
-    const row = await this.db.transaction(async (transaction) => {
-      const [existing] = await transaction
-        .select()
-        .from(readingPlanAssignments)
-        .where(eq(readingPlanAssignments.id, assignmentId))
-        .for("update")
-        .limit(1);
-      if (!existing || existing.status !== expectedStatus) {
-        return null;
-      }
-      const [updated] = await transaction
-        .update(readingPlanAssignments)
-        .set({
-          status,
-          startedAt:
-            status === "active"
-              ? (existing.startedAt ?? now)
-              : existing.startedAt,
-          completedAt: null,
-          endedAt: status === "abandoned" ? now : null,
-          updatedAt: now
-        })
-        .where(eq(readingPlanAssignments.id, assignmentId))
-        .returning();
-      return updated ?? null;
-    });
-    return row ? this.assignmentFromRow(row) : null;
+    return this.assignments.updateAssignmentStatus(
+      assignmentId,
+      expectedStatus,
+      status
+    );
   }
 
-  async upsertDayProgress(
+  upsertDayProgress(
     assignmentId: string,
     dayId: string,
     input: ReadingPlanDayProgressUpdateRequest
   ): Promise<ReadingPlanDayProgressWriteResult> {
-    const now = new Date();
-    const completedAt = input.status === "completed" ? now : null;
-    return this.db.transaction(async (transaction) => {
-      const [assignment] = await transaction
-        .select()
-        .from(readingPlanAssignments)
-        .where(eq(readingPlanAssignments.id, assignmentId))
-        .for("update")
-        .limit(1);
-      if (!assignment) {
-        return { kind: "missing" };
-      }
-      const [plan] = await transaction
-        .select()
-        .from(readingPlans)
-        .where(eq(readingPlans.id, assignment.planId))
-        .for("update")
-        .limit(1);
-      if (
-        !plan ||
-        !isReadingPlanProgressWritable(plan.status, assignment.status)
-      ) {
-        return { kind: "closed" };
-      }
-      const [row] = await transaction
-        .insert(readingPlanDayProgress)
-        .values({
-          assignmentId,
-          dayId,
-          status: input.status,
-          note: input.note.trim(),
-          completedAt,
-          updatedAt: now
-        })
-        .onConflictDoUpdate({
-          target: [
-            readingPlanDayProgress.assignmentId,
-            readingPlanDayProgress.dayId
-          ],
-          set: {
-            status: input.status,
-            note: input.note.trim(),
-            completedAt,
-            updatedAt: now
-          }
-        })
-        .returning();
-      if (!row) {
-        throw new Error("Failed to update reading plan day progress.");
-      }
-      const progressRows = await transaction
-        .select({ status: readingPlanDayProgress.status })
-        .from(readingPlanDayProgress)
-        .where(eq(readingPlanDayProgress.assignmentId, assignmentId));
-      const state = resolveReadingPlanAssignmentStateAfterProgress({
-        current: {
-          status: assignment.status,
-          startedAt: assignment.startedAt?.toISOString() ?? null,
-          completedAt: assignment.completedAt?.toISOString() ?? null,
-          endedAt: assignment.endedAt?.toISOString() ?? null
-        },
-        durationDays: assignment.planDurationDays,
-        completedDayCount: progressRows.filter(
-          (item) => item.status === "completed"
-        ).length,
-        now: now.toISOString()
-      });
-      await transaction
-        .update(readingPlanAssignments)
-        .set({
-          status: state.status,
-          startedAt: state.startedAt ? new Date(state.startedAt) : null,
-          completedAt: state.completedAt ? new Date(state.completedAt) : null,
-          endedAt: state.endedAt ? new Date(state.endedAt) : null,
-          updatedAt: now
-        })
-        .where(eq(readingPlanAssignments.id, assignmentId));
-      return { kind: "updated", progress: progressFromRow(row) };
-    });
+    return this.assignments.upsertDayProgress(assignmentId, dayId, input);
   }
-
-  private async assignmentFromRow(
-    row: typeof readingPlanAssignments.$inferSelect
-  ): Promise<ReadingPlanAssignment> {
-    return {
-      id: row.id,
-      planId: row.planId,
-      planTitle: row.planTitle,
-      planDurationDays: row.planDurationDays,
-      attemptNumber: row.attemptNumber,
-      userType: row.userType,
-      userId: row.userId,
-      sourceType: row.sourceType,
-      sourceId: row.sourceId,
-      status: row.status,
-      startedAt: row.startedAt?.toISOString() ?? null,
-      completedAt: row.completedAt?.toISOString() ?? null,
-      endedAt: row.endedAt?.toISOString() ?? null,
-      progress: await this.progressForAssignment(row.id),
-      createdAt: row.createdAt.toISOString(),
-      updatedAt: row.updatedAt.toISOString()
-    };
-  }
-
-  private async listAssignmentPageForViewer(
-    viewer: ReadingPlanViewer,
-    input: {
-      scope: ReadingPlanAssignmentScope;
-      limit: number;
-      cursor: number;
-    }
-  ): Promise<ReadingPlanAssignmentPage> {
-    const openStatuses: ReadingPlanAssignmentStatus[] = [
-      "not_started",
-      "active",
-      "paused"
-    ];
-    const scopeFilter =
-      input.scope === "active"
-        ? inArray(readingPlanAssignments.status, openStatuses)
-        : input.scope === "history"
-          ? notInArray(readingPlanAssignments.status, openStatuses)
-          : undefined;
-    const rows = await this.db
-      .select()
-      .from(readingPlanAssignments)
-      .where(
-        and(
-          eq(readingPlanAssignments.userType, viewer.userType),
-          eq(readingPlanAssignments.userId, viewer.userId),
-          scopeFilter
-        )
-      )
-      .orderBy(
-        desc(readingPlanAssignments.endedAt),
-        desc(readingPlanAssignments.updatedAt)
-      )
-      .limit(input.limit + 1)
-      .offset(input.cursor);
-    const hasMore = rows.length > input.limit;
-    const pageRows = hasMore ? rows.slice(0, input.limit) : rows;
-    return {
-      items: await Promise.all(
-        pageRows.map((row) => this.assignmentFromRow(row))
-      ),
-      nextCursor: hasMore ? String(input.cursor + input.limit) : null
-    };
-  }
-
-  private async progressForAssignment(assignmentId: string) {
-    const rows = await this.db
-      .select()
-      .from(readingPlanDayProgress)
-      .where(eq(readingPlanDayProgress.assignmentId, assignmentId));
-    return rows.map(progressFromRow);
-  }
-}
-
-function planFromRow(row: typeof readingPlans.$inferSelect): ReadingPlan {
-  return {
-    id: row.id,
-    title: row.title,
-    description: row.description,
-    status: row.status,
-    visibility: row.visibility,
-    locale: row.locale,
-    durationDays: row.durationDays,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString()
-  };
-}
-
-function dayFromRow(row: typeof readingPlanDays.$inferSelect): ReadingPlanDay {
-  return {
-    id: row.id,
-    planId: row.planId,
-    dayNumber: row.dayNumber,
-    title: row.title,
-    description: row.description,
-    references: zodReferences(row.references),
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString()
-  };
-}
-
-function progressFromRow(
-  row: typeof readingPlanDayProgress.$inferSelect
-): ReadingPlanDayProgress {
-  return {
-    id: row.id,
-    assignmentId: row.assignmentId,
-    dayId: row.dayId,
-    status: row.status,
-    note: row.note,
-    completedAt: row.completedAt?.toISOString() ?? null,
-    updatedAt: row.updatedAt.toISOString()
-  };
-}
-
-function zodReferences(value: unknown) {
-  return scriptureReferenceSchema.array().parse(value ?? []);
 }
