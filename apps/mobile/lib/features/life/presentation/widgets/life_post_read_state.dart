@@ -30,13 +30,15 @@ class LifePostReadState {
     );
   }
 
+  /// The weekly bulletin is the Life screen's one focal card, so it has the
+  /// screen's one accent fill; text on it uses `onPrimaryContainer`.
   Color heroCardColor(ColorScheme colorScheme) {
     if (isRead) {
-      return colorScheme.secondaryContainer;
+      return colorScheme.primaryContainer;
     }
     return Color.alphaBlend(
       colorScheme.primary.withValues(alpha: 0.12),
-      colorScheme.secondaryContainer,
+      colorScheme.primaryContainer,
     );
   }
 

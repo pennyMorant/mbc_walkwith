@@ -72,7 +72,7 @@ void main() {
               ),
             )
             .color,
-        colorScheme.secondaryContainer,
+        colorScheme.primaryContainer,
       );
     });
   }

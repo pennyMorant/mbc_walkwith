@@ -85,7 +85,7 @@ class _PublishedSundayHeroCard extends StatelessWidget {
                   Text(
                     post.title,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: colorScheme.onSecondaryContainer,
+                      color: colorScheme.onPrimaryContainer,
                       fontWeight: readState.emphasisWeight,
                     ),
                   ),
@@ -95,7 +95,7 @@ class _PublishedSundayHeroCard extends StatelessWidget {
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: colorScheme.onSecondaryContainer,
+                      color: colorScheme.onPrimaryContainer,
                       height: 1.5,
                     ),
                   ),
@@ -138,14 +138,14 @@ class _SundayHeroFooter extends StatelessWidget {
         Icon(
           Icons.schedule_outlined,
           size: 18,
-          color: colorScheme.onSecondaryContainer,
+          color: colorScheme.onPrimaryContainer,
         ),
         const SizedBox(width: 8),
         Flexible(
           child: Text(
             scheduleLabel,
             style: theme.textTheme.labelLarge?.copyWith(
-              color: colorScheme.onSecondaryContainer,
+              color: colorScheme.onPrimaryContainer,
               fontWeight: FontWeight.w700,
             ),
           ),
