@@ -16,6 +16,7 @@ import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminSection from "@/core/ui/AdminSection.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 import { formatGroupDateTime, groupLabel, groupLabelItems } from "../group_presenters";
 import type { GroupMaterialForm } from "../group_workspace_models";
 import GroupPanelState from "./GroupPanelState.vue";
@@ -35,7 +36,7 @@ defineProps<{
   commandErrorMessage: string;
   mutationPending: boolean;
   canManage: boolean;
-  canCreate: boolean;
+  errors: FormErrors<"title" | "materialId" | "dueAt">;
 }>();
 
 const emit = defineEmits<{
@@ -168,6 +169,7 @@ function updateStatus(
           <v-text-field
             v-model="form.title"
             :label="t('Title')"
+            :error-messages="errors.title"
             :disabled="mutationPending"
             density="compact"
             variant="outlined"
@@ -189,6 +191,7 @@ function updateStatus(
           <v-text-field
             v-model="form.materialId"
             :label="t('Material ID')"
+            :error-messages="errors.materialId"
             :disabled="mutationPending"
             density="compact"
             variant="outlined"
@@ -210,6 +213,7 @@ function updateStatus(
           <v-text-field
             v-model="form.dueAt"
             :label="t('Due')"
+            :error-messages="errors.dueAt"
             :disabled="mutationPending"
             type="datetime-local"
             density="compact"
@@ -221,7 +225,7 @@ function updateStatus(
           <v-btn
             block
             color="primary"
-            :disabled="!canCreate || mutationPending"
+            :disabled="mutationPending"
             :loading="mutationPending"
             @click="emit('create')"
           >

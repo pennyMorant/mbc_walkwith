@@ -24,6 +24,7 @@ import { useAdminFilters } from "@/core/ui/use_admin_filters";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useFormCheck } from "@/core/ui/use_form_check";
 import {
   groupApplicationFilterSnapshot,
   groupEditorPayload,
@@ -142,7 +143,9 @@ export function useGroupMinistryPage() {
     }
   });
   const canManage = computed(() => authStore.can("groups:manage"));
-  const canSave = computed(() => form.name.trim().length > 0);
+  const groupCheck = useFormCheck(() => ({
+    name: form.name.trim() ? null : t("form.required")
+  }));
   const applications = computed(() => applicationsQuery.data.value ?? []);
   const memberships = computed(() => membershipsQuery.data.value ?? []);
   const filteredMemberships = computed(() => {
@@ -313,7 +316,11 @@ export function useGroupMinistryPage() {
   }
 
   function saveGroup() {
-    if (!canManage.value || !canSave.value || saveMutation.isPending.value) {
+    if (
+      !canManage.value ||
+      saveMutation.isPending.value ||
+      !groupCheck.check()
+    ) {
       return;
     }
     saveMutation.mutate({
@@ -354,6 +361,7 @@ export function useGroupMinistryPage() {
 
   function editGroup(group: MinistryGroup, preserveFeedback = false) {
     selectGroup(group, preserveFeedback);
+    groupCheck.reset();
     form.name = group.name;
     form.description = group.description;
     form.meetingTime = group.meetingTime;
@@ -369,6 +377,7 @@ export function useGroupMinistryPage() {
     activity.resetForGroupChange();
     mutationFeedback.reset();
     selectedGroup.value = null;
+    groupCheck.reset();
     form.name = "";
     form.description = "";
     form.meetingTime = "";
@@ -393,7 +402,7 @@ export function useGroupMinistryPage() {
     attendanceErrorMessage,
     attendanceRefreshErrorMessage,
     canManage,
-    canSave,
+    groupErrors: groupCheck.errors,
     groupFilterState,
     drawer,
     editorCommandErrorMessage,

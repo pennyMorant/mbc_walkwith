@@ -4,6 +4,7 @@ import { ministryGroupStatusSchema, type MinistryGroup } from "@mbc/api-contract
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 
 import { groupLabelItems, groupVisibilityItems } from "../group_presenters";
 import type { GroupEditorForm } from "../group_workspace_models";
@@ -14,7 +15,7 @@ defineProps<{
   selectedGroup: MinistryGroup | null;
   form: GroupEditorForm;
   canManage: boolean;
-  canSave: boolean;
+  errors: FormErrors<"name">;
   saveLoading: boolean;
   commandErrorMessage: string;
 }>();
@@ -51,6 +52,7 @@ const { t } = useI18n();
           <v-text-field
             v-model="form.name"
             :label="t('Name')"
+            :error-messages="errors.name"
             :disabled="!canManage"
             variant="outlined"
             density="comfortable"
@@ -135,7 +137,7 @@ const { t } = useI18n();
           type="submit"
           form="group-editor-form"
           color="primary"
-          :disabled="!canSave || saveLoading"
+          :disabled="saveLoading"
           :loading="saveLoading"
         >
           {{ t("Save") }}

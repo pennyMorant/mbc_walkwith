@@ -20,6 +20,7 @@ import {
   upsertGroupAttendance
 } from "@/core/api/group_activity";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
+import { useFormCheck } from "@/core/ui/use_form_check";
 import {
   currentGroupDateTimeInput,
   groupAttendanceFilterSnapshot,
@@ -131,6 +132,7 @@ export function useGroupActivityWorkspace(input: GroupActivityWorkspaceInput) {
         materialForm.materialId = "";
         materialForm.title = "";
         materialForm.dueAt = "";
+        materialCheck.reset();
       }
       input.feedback.succeed(context, input.t("Material assigned."));
       await queryClient.invalidateQueries({ queryKey: ["group-materials"] });
@@ -176,6 +178,7 @@ export function useGroupActivityWorkspace(input: GroupActivityWorkspaceInput) {
         sameGroupIntent(currentPayload, intent.payload)
       ) {
         attendanceForm.note = "";
+        attendanceCheck.reset();
       }
       input.feedback.succeed(context, input.t("Attendance saved."));
       await queryClient.invalidateQueries({ queryKey: ["group-attendance"] });
@@ -186,25 +189,29 @@ export function useGroupActivityWorkspace(input: GroupActivityWorkspaceInput) {
 
   const materials = computed(() => materialsQuery.data.value ?? []);
   const attendance = computed(() => attendanceQuery.data.value ?? []);
-  const canCreateMaterial = computed(
-    () =>
-      input.canManage.value &&
-      Boolean(input.selectedGroup.value) &&
-      materialForm.title.trim().length > 0 &&
-      materialForm.materialId.trim().length > 0 &&
-      materialCreatePayload(materialForm) != null
-  );
-  const canRecordAttendance = computed(
-    () =>
-      input.canManage.value &&
-      Boolean(input.selectedGroup.value) &&
-      input.memberships.value.some(
-        (membership) =>
-          membership.userId === attendanceForm.memberUserId &&
-          membership.status !== "inactive"
-      ) &&
-      isValidDateInput(attendanceForm.meetingDate)
-  );
+  const invalidDate = () => input.t("A valid date and time is required.");
+  const materialCheck = useFormCheck(() => ({
+    title: materialForm.title.trim() ? null : input.t("form.required"),
+    materialId: materialForm.materialId.trim() ? null : input.t("form.required"),
+    dueAt:
+      optionalDateTimeInputToIso(materialForm.dueAt) === undefined
+        ? invalidDate()
+        : null
+  }));
+  const attendanceCheck = useFormCheck(() => ({
+    meetingDate: !attendanceForm.meetingDate
+      ? input.t("form.choose")
+      : dateTimeInputToIso(attendanceForm.meetingDate)
+        ? null
+        : invalidDate(),
+    memberUserId: input.memberships.value.some(
+      (membership) =>
+        membership.userId === attendanceForm.memberUserId &&
+        membership.status !== "inactive"
+    )
+      ? null
+      : input.t("form.choose")
+  }));
   const materialMutationPending = computed(
     () =>
       materialCreateMutation.isPending.value ||
@@ -228,19 +235,16 @@ export function useGroupActivityWorkspace(input: GroupActivityWorkspaceInput) {
 
   function createMaterial() {
     const groupId = input.selectedGroup.value?.id;
-    const payload = materialCreatePayload(materialForm);
     if (
+      !input.canManage.value ||
       !groupId ||
-      !canCreateMaterial.value ||
-      !payload ||
-      materialMutationPending.value
+      materialMutationPending.value ||
+      !materialCheck.check()
     ) {
       return;
     }
-    materialCreateMutation.mutate({
-      groupId,
-      payload
-    });
+    const payload = materialCreatePayload(materialForm);
+    if (payload) materialCreateMutation.mutate({ groupId, payload });
   }
 
   function updateMaterialStatus(
@@ -260,40 +264,37 @@ export function useGroupActivityWorkspace(input: GroupActivityWorkspaceInput) {
 
   function recordAttendance() {
     const groupId = input.selectedGroup.value?.id;
-    const payload = attendancePayload(attendanceForm);
-    const membership = input.memberships.value.find(
-      (item) => item.userId === attendanceForm.memberUserId
-    );
     if (
+      !input.canManage.value ||
       !groupId ||
-      !payload ||
-      !canRecordAttendance.value ||
       attendanceMutation.isPending.value ||
-      !membership ||
-      membership.status === "inactive"
+      !attendanceCheck.check()
     ) {
       return;
     }
-    attendanceMutation.mutate({ groupId, payload });
+    const payload = attendancePayload(attendanceForm);
+    if (payload) attendanceMutation.mutate({ groupId, payload });
   }
 
   function resetForGroupChange() {
     resetGroupActivityForms(materialForm, attendanceForm);
+    materialCheck.reset();
+    attendanceCheck.reset();
   }
 
   return {
     attendanceFilterState,
     materialFilterState,
     attendance,
+    attendanceErrors: attendanceCheck.errors,
     attendanceFilters,
     attendanceForm,
     attendanceMutationPending,
     attendanceInitialError,
     attendanceQuery,
     attendanceRefreshError,
-    canCreateMaterial,
-    canRecordAttendance,
     createMaterial,
+    materialErrors: materialCheck.errors,
     materialFilters,
     materialForm,
     materialMutationPending,
@@ -351,8 +352,4 @@ function dateTimeInputToIso(value: string) {
 
 function optionalDateTimeInputToIso(value: string) {
   return value ? dateTimeInputToIso(value) ?? undefined : null;
-}
-
-function isValidDateInput(value: string) {
-  return value.length > 0 && !Number.isNaN(new Date(value).getTime());
 }

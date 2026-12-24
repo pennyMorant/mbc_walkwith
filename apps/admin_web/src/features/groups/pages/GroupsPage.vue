@@ -20,16 +20,15 @@ const {
   attendance,
   attendanceCommandErrorMessage,
   attendanceErrorMessage,
+  attendanceErrors,
   attendanceFilterState,
   attendanceFilters,
   attendanceForm,
   attendanceMutationPending,
   attendanceQuery,
   attendanceRefreshErrorMessage,
-  canCreateMaterial,
   canManage,
-  canRecordAttendance,
-  canSave,
+  groupErrors,
   groupFilterState,
   drawer,
   editorCommandErrorMessage,
@@ -41,6 +40,7 @@ const {
   groupsQuery,
   listErrorMessage,
   listRefreshErrorMessage,
+  materialErrors,
   materialFilterState,
   materialFilters,
   materialForm,
@@ -157,8 +157,8 @@ const {
           :material-mutation-pending="materialMutationPending"
           :attendance-mutation-pending="attendanceMutationPending"
           :can-manage="canManage"
-          :can-create-material="canCreateMaterial"
-          :can-record-attendance="canRecordAttendance"
+          :material-errors="materialErrors"
+          :attendance-errors="attendanceErrors"
           @retry-applications="applicationsQuery.refetch()"
           @refresh-memberships="membershipsQuery.refetch()"
           @retry-materials="materialsQuery.refetch()"
@@ -177,7 +177,7 @@ const {
       :selected-group="selectedGroup"
       :form="form"
       :can-manage="canManage"
-      :can-save="canSave"
+      :errors="groupErrors"
       :save-loading="savePending"
       :command-error-message="editorCommandErrorMessage"
       @save="saveGroup"

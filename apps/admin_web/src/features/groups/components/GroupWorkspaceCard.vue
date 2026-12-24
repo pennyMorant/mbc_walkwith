@@ -17,6 +17,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 import type {
   GroupAttendanceForm,
   GroupMaterialForm
@@ -89,8 +90,8 @@ defineProps<{
   materialMutationPending: boolean;
   attendanceMutationPending: boolean;
   canManage: boolean;
-  canCreateMaterial: boolean;
-  canRecordAttendance: boolean;
+  materialErrors: FormErrors<"title" | "materialId" | "dueAt">;
+  attendanceErrors: FormErrors<"meetingDate" | "memberUserId">;
 }>();
 
 const emit = defineEmits<{
@@ -203,7 +204,7 @@ function forwardMaterialUpdate(
             :command-error-message="materialsCommandErrorMessage"
             :mutation-pending="materialMutationPending"
             :can-manage="canManage"
-            :can-create="canCreateMaterial"
+            :errors="materialErrors"
             :filter-state="materialFilterState"
             @retry="emit('retryMaterials')"
             @create="emit('createMaterial')"
@@ -222,7 +223,7 @@ function forwardMaterialUpdate(
             :command-error-message="attendanceCommandErrorMessage"
             :mutation-pending="attendanceMutationPending"
             :can-manage="canManage"
-            :can-record="canRecordAttendance"
+            :errors="attendanceErrors"
             :filter-state="attendanceFilterState"
             @retry="emit('retryAttendance')"
             @record="emit('recordAttendance')"

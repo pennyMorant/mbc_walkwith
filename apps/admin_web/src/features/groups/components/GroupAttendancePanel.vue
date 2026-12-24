@@ -15,6 +15,7 @@ import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminSection from "@/core/ui/AdminSection.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 import {
   formatGroupDate,
   groupAttendanceStatusTone,
@@ -39,7 +40,7 @@ const props = defineProps<{
   commandErrorMessage: string;
   mutationPending: boolean;
   canManage: boolean;
-  canRecord: boolean;
+  errors: FormErrors<"meetingDate" | "memberUserId">;
 }>();
 
 const emit = defineEmits<{
@@ -144,6 +145,7 @@ const memberItems = computed(() =>
           <v-text-field
             v-model="form.meetingDate"
             :label="t('Meeting date')"
+            :error-messages="errors.meetingDate"
             :disabled="mutationPending"
             type="datetime-local"
             density="compact"
@@ -155,6 +157,7 @@ const memberItems = computed(() =>
           <v-select
             v-model="form.memberUserId"
             :label="t('Member')"
+            :error-messages="errors.memberUserId"
             :disabled="mutationPending"
             :items="memberItems"
             density="compact"
@@ -187,7 +190,7 @@ const memberItems = computed(() =>
           <v-btn
             block
             color="primary"
-            :disabled="!canRecord || mutationPending"
+            :disabled="mutationPending"
             :loading="mutationPending"
             @click="emit('record')"
           >
