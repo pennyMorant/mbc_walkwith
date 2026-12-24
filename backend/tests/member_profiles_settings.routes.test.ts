@@ -525,6 +525,9 @@ describe("member profile and settings routes", () => {
       "member direct registration"
     );
     expect(directRegistration.status).toBe("signed_in");
+    if (directRegistration.status !== "signed_in") {
+      throw new Error("member direct registration did not sign in");
+    }
     expect(directRegistration.session.member.email).toBe(
       "direct-register@example.com"
     );
@@ -938,6 +941,9 @@ describe("member profile and settings routes", () => {
       "member registration before self update"
     );
     expect(registration.status).toBe("pending_email_verification");
+    if (registration.status !== "pending_email_verification") {
+      throw new Error("member registration did not ask for email verification");
+    }
     const devCode = registration.codeRequest.devCode;
     expect(devCode).toEqual(expect.any(String));
     if (!devCode) {

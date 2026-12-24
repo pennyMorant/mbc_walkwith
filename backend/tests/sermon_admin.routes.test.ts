@@ -108,7 +108,7 @@ describe("sermon admin routes", () => {
       "public sermon recommendations"
     );
     expect(recommendations.items[0]?.id).toBe("sermon-romans-hope");
-    expect(recommendations.items[0]?.references[0]?.verseId).toBe("rom.8.28");
+    expect(recommendations.items[0]?.references?.[0]?.verseId).toBe("rom.8.28");
     expect(response.json().data.items[0]).not.toHaveProperty("reviewMarkdown");
     expect(response.json().data.items[0]).not.toHaveProperty(
       "processingMetadata"
@@ -289,7 +289,7 @@ describe("sermon admin routes", () => {
       "admin sermon publish"
     );
     expect(published.status).toBe("published");
-    expect(published.audio.status).toBe("ready");
+    expect(published.audio?.status).toBe("ready");
     await harness.close();
   });
 
@@ -509,7 +509,7 @@ describe("sermon admin routes", () => {
     );
     expect(packaged.durationSeconds).toBe(1991);
     expect(packaged.transcript?.text).toBe("Reviewed transcript body.");
-    expect(packaged.references[0]?.verseId).toBe("psa.23.1");
+    expect(packaged.references?.[0]?.verseId).toBe("psa.23.1");
 
     const uploadResponse = await app.inject({
       method: "POST",
@@ -528,7 +528,7 @@ describe("sermon admin routes", () => {
       sermonSchema,
       "admin local sermon audio upload"
     );
-    expect(uploaded.audio.status).toBe("ready");
+    expect(uploaded.audio?.status).toBe("ready");
 
     const publishResponse = await app.inject({
       method: "POST",
@@ -687,7 +687,7 @@ describe("sermon admin routes", () => {
       sermonSchema,
       "admin reviewed sermon audio upload"
     );
-    expect(uploaded.audio.status).toBe("ready");
+    expect(uploaded.audio?.status).toBe("ready");
 
     const patchResponse = await app.inject({
       method: "PATCH",
@@ -734,7 +734,7 @@ describe("sermon admin routes", () => {
     expect(patched.status).toBe("published");
     expect(patched.publishedAt).toEqual(expect.any(String));
     expect(patched.outline).toHaveLength(1);
-    expect(patched.references[0]?.verseId).toBe("rom.8.28");
+    expect(patched.references?.[0]?.verseId).toBe("rom.8.28");
     expect(patched.transcript?.text).toBe("Reviewed transcript body.");
     await harness.close();
   });

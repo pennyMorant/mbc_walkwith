@@ -2,6 +2,8 @@ import type { AdminRole } from "@mbc/api-contracts";
 import { describe, expect, it, vi } from "vitest";
 
 import { MinistryAnalyticsService } from "../src/modules/admin/dashboard/ministry_analytics.service.js";
+import type { LifePostSummary } from "../src/modules/life/life-post.repository.js";
+import type { SermonSummary } from "../src/modules/sermons/sermon.repository.js";
 
 describe("MinistryAnalyticsService", () => {
   it("builds exact owner metrics without list-limit truncation", async () => {
@@ -198,7 +200,7 @@ function fakeDependencies(options: {
 } = {}) {
   return {
     sermons: {
-      listRecentlyUpdatedSummaries: vi.fn(async () => [
+      listRecentlyUpdatedSummaries: vi.fn(async (): Promise<SermonSummary[]> => [
         {
           id: "sermon-1",
           title: "Hope",
@@ -218,7 +220,7 @@ function fakeDependencies(options: {
       })
     },
     lifePosts: {
-      listRecentlyUpdatedSummaries: vi.fn(async () => [
+      listRecentlyUpdatedSummaries: vi.fn(async (): Promise<LifePostSummary[]> => [
         {
           id: "life-1",
           title: "Church gathering",
@@ -285,7 +287,7 @@ function fakeDependencies(options: {
       }))
     },
     now: options.now ?? (() => new Date("2026-07-13T12:00:00.000Z")),
-    onBuildFailure: options.onBuildFailure
+    ...(options.onBuildFailure ? { onBuildFailure: options.onBuildFailure } : {})
   };
 }
 

@@ -135,7 +135,7 @@ describe("sermon audio cleanup routes", () => {
 async function uploadAudio(
   app: Awaited<ReturnType<typeof buildTestApp>>["app"],
   accessToken: string,
-  sermon: ReturnType<typeof sermonSchema.parse>,
+  sermon: { id: string; revision: number },
   fileName: string
 ) {
   const response = await app.inject({

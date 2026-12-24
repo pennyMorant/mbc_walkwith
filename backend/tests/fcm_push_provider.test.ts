@@ -15,6 +15,7 @@ import { InMemoryNotificationInboxRepository } from "../src/modules/notification
 import { InMemoryPushRepository } from "../src/modules/notifications/in-memory-push.repository.js";
 import { NotificationInboxService } from "../src/modules/notifications/notification-inbox.service.js";
 import { NotificationService } from "../src/modules/notifications/notification.service.js";
+import type { PushMessage } from "../src/modules/notifications/push.provider.js";
 
 describe("FCM push provider", () => {
   afterEach(() => {
@@ -124,7 +125,7 @@ describe("FCM push provider", () => {
 
     await expect(
       provider.sendToDevices([], {
-        type: "",
+        type: "" as PushMessage["type"],
         title: "",
         body: ""
       })
@@ -230,6 +231,7 @@ function device(installationId: string): MemberPushDevice {
 const sermonFixture: Sermon = {
   id: "sermon-1",
   revision: 0,
+  sourceLocale: "en",
   title: "Walking Through Romans 8",
   speaker: "Pastor Chen",
   sermonDate: "2026-05-22T18:00:00.000Z",
@@ -252,6 +254,8 @@ const sermonFixture: Sermon = {
   outline: [],
   references: [],
   transcript: null,
+  reviewMarkdown: null,
+  processingMetadata: null,
   createdAt: "2026-05-22T18:00:00.000Z",
   updatedAt: "2026-05-22T18:00:00.000Z"
 };

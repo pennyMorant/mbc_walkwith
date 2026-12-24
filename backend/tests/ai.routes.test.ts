@@ -317,7 +317,7 @@ describe("AI routes", () => {
   });
 
   it("uses the content translation policy for a shared provider", async () => {
-    const fetchMock = vi.fn(async () =>
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
       new Response(
         JSON.stringify({
           choices: [{ message: { content: JSON.stringify({ title: "Reunión dominical" }) } }],

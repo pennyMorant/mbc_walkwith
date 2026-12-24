@@ -104,8 +104,8 @@ describe("sermon media routes", () => {
       sermonSchema,
       "admin sermon media audio upload"
     );
-    expect(uploaded.audio.status).toBe("ready");
-    expect(uploaded.audio.fileName).toBe("church-recorded-sermon.mp3");
+    expect(uploaded.audio?.status).toBe("ready");
+    expect(uploaded.audio?.fileName).toBe("church-recorded-sermon.mp3");
 
     const publishResponse = await app.inject({
       method: "POST",
@@ -133,7 +133,7 @@ describe("sermon media routes", () => {
       publicSermonSchema,
       "public sermon media detail"
     );
-    expect(publicSermon.audio.status).toBe("ready");
+    expect(publicSermon.audio?.status).toBe("ready");
     expect(publicSermon.transcript?.text).toContain("Prepared manuscript");
     expect(publicResponse.json().data).not.toHaveProperty("reviewMarkdown");
     expect(publicResponse.json().data).not.toHaveProperty(
@@ -176,8 +176,8 @@ describe("sermon media routes", () => {
       sermonSchema,
       "admin sermon audio upload"
     );
-    expect(uploaded.audio.status).toBe("ready");
-    expect(uploaded.audio.fileName).toBe("romans-hope.mp3");
+    expect(uploaded.audio?.status).toBe("ready");
+    expect(uploaded.audio?.fileName).toBe("romans-hope.mp3");
 
     const streamResponse = await app.inject({
       method: "GET",
@@ -257,7 +257,7 @@ describe("sermon media routes", () => {
       sermonSchema,
       "admin sermon audio delete"
     );
-    expect(deletedAudio.audio.status).toBe("missing");
+    expect(deletedAudio.audio?.status).toBe("missing");
 
     const missingResponse = await app.inject({
       method: "GET",

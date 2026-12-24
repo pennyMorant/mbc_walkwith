@@ -1,7 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import {
   adminLoginResponseSchema,
   adminUserSchema,
@@ -20,8 +17,8 @@ import {
 import { describe, expect, it } from "vitest";
 
 import { buildApp } from "../src/app.js";
-import type { AppConfig } from "../src/config/env.js";
 import { expectResponseData } from "./contract_assertions.js";
+import { buildTestApp, testConfig } from "./route_test_harness.js";
 
 describe("care routes", () => {
   it("keeps member care requests private while admins manage follow-up", async () => {
@@ -455,9 +452,8 @@ describe("care routes", () => {
       auditLogListResponseSchema,
       "care request list audit"
     );
-    const searchedListAudit = requestListAudit.items.find(
-      (log: { afterJson: unknown }) =>
-        JSON.stringify(log.afterJson).includes('"hasQuery":true')
+    const searchedListAudit = requestListAudit.items.find((log) =>
+      JSON.stringify(log.afterJson).includes('"hasQuery":true')
     );
     expect(searchedListAudit?.afterJson).toMatchObject({
       hasQuery: true,
@@ -756,60 +752,3 @@ async function loginMember(
     memberId: session.member.id
   };
 }
-
-async function buildTestApp(configOverrides: Partial<AppConfig> = {}) {
-  const mediaUploadDir = await mkdtemp(join(tmpdir(), "mbc-care-media-"));
-  const app = await buildApp({
-    ...testConfig,
-    ...configOverrides,
-    mediaUploadDir
-  });
-
-  return {
-    app,
-    async close() {
-      await app.close();
-      await rm(mediaUploadDir, { recursive: true, force: true });
-    }
-  };
-}
-
-const testConfig: AppConfig = {
-  nodeEnv: "test",
-  host: "127.0.0.1",
-  port: 0,
-  publicApiBaseUrl: "http://localhost:3020/v1",
-  adminWebOrigin: "http://localhost:5173",
-  publicWebOrigin: "http://localhost:5174",
-  useMockData: true,
-  databaseUrl: undefined,
-  mediaStorageDriver: "local",
-  mediaUploadDir: "uploads-test",
-  s3Endpoint: undefined,
-  s3Region: "us-east-1",
-  s3Bucket: undefined,
-  s3PrivateBucket: undefined,
-  s3AccessKeyId: undefined,
-  s3SecretAccessKey: undefined,
-  s3ForcePathStyle: true,
-  authSecret: "test-secret-minimum-32-characters",
-  appUserAuthSecret: "test-member-secret-minimum-32-characters",
-  devAdminEmail: "admin@mbc.local",
-  devAdminPassword: "password123",
-  bootstrapDevAdmin: true,
-  fcmServiceAccountJson: undefined,
-  firebaseServiceAccountJson: undefined,
-  adminAuthRateLimitWindowMs: 900000,
-  adminAuthRateLimitPerIp: 20,
-  adminAuthRateLimitPerAccount: 10,
-  memberAuthRateLimitWindowMs: 60000,
-  memberAuthRateLimitPerWindow: 10,
-  anonymousWriteRateLimitWindowMs: 60000,
-  anonymousWriteRateLimitPerWindow: 20,
-  fcmHttpTimeoutMs: 10000,
-  stripeSecretKey: undefined,
-  stripeWebhookSecret: undefined,
-  stripeApiBaseUrl: "https://api.stripe.test",
-  givingCheckoutSuccessUrl: "mbcwalkwith://life/giving?checkout=success",
-  givingCheckoutCancelUrl: "mbcwalkwith://life/giving?checkout=cancel"
-};

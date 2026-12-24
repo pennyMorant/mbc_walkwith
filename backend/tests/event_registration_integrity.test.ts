@@ -195,7 +195,7 @@ async function buildFixture() {
     startsAt: null,
     endsAt: null,
     visibility: "members",
-    imageUrl: null,
+    sourceLocale: "zh-Hans",
     sort: 0,
     ctaLabel: null,
     ctaUrl: null,

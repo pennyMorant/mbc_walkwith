@@ -36,6 +36,7 @@ describe("annual statement export", () => {
         refundedAmountCents: 0,
         currency: "USD",
         category: "offering",
+        fundId: null,
         status: "succeeded",
         reconciliationStatus: "reconciled",
         payoutId: "po_123",

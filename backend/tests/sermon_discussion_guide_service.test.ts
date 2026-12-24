@@ -58,6 +58,7 @@ describe("SermonDiscussionGuideService", () => {
     await expect(
       service.createGuide({
         sermonId: "sermon-published",
+        sourceLocale: "en",
         title: "Missing group guide",
         summary: "",
         status: "review",
@@ -148,7 +149,9 @@ function missingAudienceDirectory(): SermonDiscussionAudienceDirectory {
 function reviewGuide(): SermonDiscussionGuide {
   return {
     id: "guide-review",
+    revision: 0,
     sermonId: "sermon-published",
+    sourceLocale: "en",
     title: "Reviewed guide",
     summary: "",
     status: "review",

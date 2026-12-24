@@ -75,7 +75,7 @@ describe("latest life bulletin selection", () => {
     const repository = new BulletinProbeRepository(new InMemoryAuditRepository());
     const service = new LifePostService(
       repository,
-      { findPublicByIds: async () => new Map() } as MediaService,
+      { findPublicByIds: async () => new Map() } as unknown as MediaService,
       new ContentLocalizationService(new InMemoryContentLocalizationRepository())
     );
 

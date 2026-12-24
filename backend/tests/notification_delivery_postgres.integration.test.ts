@@ -6,6 +6,7 @@ import { promisify } from "node:util";
 import { inArray } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import type { CreateNotificationDeliveryTaskInput } from "../src/modules/notifications/notification-delivery.repository.js";
 import { PostgresNotificationDeliveryRepository } from "../src/modules/notifications/postgres-notification-delivery.repository.js";
 import { PostgresPushRepository } from "../src/modules/notifications/postgres-push.repository.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
@@ -164,7 +165,7 @@ describeIfDatabase("notification delivery Postgres integrity", () => {
   });
 });
 
-function taskInput(dedupeKey: string) {
+function taskInput(dedupeKey: string): CreateNotificationDeliveryTaskInput {
   return {
     type: "sermon_published",
     channel: "push" as const,

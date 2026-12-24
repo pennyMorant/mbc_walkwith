@@ -227,21 +227,12 @@ describeIfDatabase("event registration admin audits in Postgres", () => {
     async ({ action, prepare, run, state, before, after }) => {
       const db = createDbFromConnectionString(testDatabaseUrl!);
       const repository = new PostgresLifePostRepository(db);
-      const presentPostForMember = async (): Promise<never> => {
-        throw new Error("admin changes do not answer with a member's post");
-      };
       const suffix = randomUUID();
       const post = await createEvent(repository, suffix);
       const fixture: AdminChangeFixture = {
         repository,
-        registrations: new LifeEventRegistrationService(
-          repository,
-          presentPostForMember
-        ),
-        attendance: new LifeEventAttendanceService(
-          repository,
-          presentPostForMember
-        ),
+        registrations: new LifeEventRegistrationService(repository),
+        attendance: new LifeEventAttendanceService(repository),
         postId: post.id,
         suffix
       };
@@ -272,7 +263,11 @@ describeIfDatabase("event registration admin audits in Postgres", () => {
         await expect(state(fixture, prepared)).resolves.toEqual(before);
         await expect(auditRows()).resolves.toEqual([]);
 
-        await run(fixture, prepared);
+        // An admin change answers with the registration or code it
+        // changed, never with the post and a member's registration summary.
+        const answer = await run(fixture, prepared);
+        expect(answer).toMatchObject({ lifePostId: post.id });
+        expect(answer).not.toHaveProperty("registrationSummary");
         await expect(state(fixture, prepared)).resolves.toEqual(after);
         await expect(auditRows()).resolves.toHaveLength(1);
       } finally {
@@ -309,7 +304,7 @@ function createEvent(repository: PostgresLifePostRepository, suffix: string) {
     startsAt: null,
     endsAt: null,
     visibility: "members",
-    imageUrl: null,
+    sourceLocale: "zh-Hans",
     sort: 0,
     ctaLabel: null,
     ctaUrl: null,

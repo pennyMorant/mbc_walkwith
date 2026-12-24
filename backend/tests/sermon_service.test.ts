@@ -16,6 +16,7 @@ describe("SermonService", () => {
     const repository = new StaleOnceSermonRepository();
     const sermon = await repository.createDraft({
       title: "Concurrent Publish",
+      sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
     });
@@ -73,6 +74,7 @@ describe("SermonService", () => {
     const repository = new StaleAttachSermonRepository(cleanupRepository);
     const sermon = await repository.createDraft({
       title: "Concurrent Audio",
+      sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
     });
@@ -124,6 +126,7 @@ describe("SermonService", () => {
     const repository = new InMemorySermonRepository(cleanupRepository);
     const sermon = await repository.createDraft({
       title: "Candidate persistence",
+      sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
     });
@@ -167,6 +170,7 @@ describe("SermonService", () => {
     const repository = new InMemorySermonRepository();
     const sermon = await repository.createDraft({
       title: "Store outage",
+      sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
     });
@@ -211,6 +215,7 @@ describe("SermonService", () => {
     const repository = new PublishBeforeUpdateSermonRepository();
     const sermon = await repository.createDraft({
       title: "Permission Race",
+      sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
     });
@@ -238,6 +243,7 @@ describe("SermonService", () => {
     const repository = new ConcurrentEditSermonRepository();
     const sermon = await repository.createDraft({
       title: "Concurrent Edit",
+      sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
     });
@@ -292,6 +298,7 @@ describe("SermonService", () => {
     const service = new SermonService(repository, storage, cleanupService);
     const sermon = await repository.createDraft({
       title: "Replace audio",
+      sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
     });
@@ -354,6 +361,7 @@ describe("SermonService", () => {
     const service = new SermonService(repository, storage, cleanupService);
     const sermon = await repository.createDraft({
       title: "Remove audio",
+      sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
     });
@@ -414,6 +422,7 @@ describe("SermonService", () => {
     const service = new SermonService(repository, storage, cleanupService);
     const sermon = await repository.createDraft({
       title: "Cleanup persistence",
+      sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
     });

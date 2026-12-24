@@ -153,7 +153,7 @@ describe("member notification routes", () => {
     );
     expect(beforeReadAll.unreadCount).toBe(1);
     expect(
-      beforeReadAll.items.map((item: { route: string | null }) => item.route)
+      beforeReadAll.items.map((item) => item.route)
     ).toContain(`/life/posts/${secondPostId}`);
 
     const readAllResponse = await app.inject({

@@ -47,7 +47,12 @@ describe("member Life answers", () => {
         url: string,
         payload?: object
       ) => {
-        const response = await app.inject({ method, url, headers, payload });
+        const response = await app.inject({
+          method,
+          url,
+          headers,
+          ...(payload ? { payload } : {})
+        });
         expect(response.statusCode, name).toBe(200);
         answers.push([name, response.json().data]);
       };

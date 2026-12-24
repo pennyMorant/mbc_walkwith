@@ -28,6 +28,7 @@ describeIfDatabase("Postgres integration", () => {
 
     const sermon = await repository.createDraft({
       title: `Integration Sermon ${randomUUID()}`,
+      sourceLocale: "en",
       speaker: "Integration Pastor",
       sermonDate: "2026-05-10",
       primaryReference: "Romans 8:28",

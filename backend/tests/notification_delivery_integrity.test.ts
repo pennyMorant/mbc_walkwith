@@ -10,6 +10,7 @@ import { MemberService } from "../src/modules/members/member.service.js";
 import { InMemoryNotificationDeliveryRepository } from "../src/modules/notifications/in-memory-notification-delivery.repository.js";
 import { InMemoryNotificationInboxRepository } from "../src/modules/notifications/in-memory-notification-inbox.repository.js";
 import { InMemoryPushRepository } from "../src/modules/notifications/in-memory-push.repository.js";
+import type { CreateNotificationDeliveryTaskInput } from "../src/modules/notifications/notification-delivery.repository.js";
 import { NotificationInboxService } from "../src/modules/notifications/notification-inbox.service.js";
 import { NotificationService } from "../src/modules/notifications/notification.service.js";
 import { isPostgresPushDeviceConflict } from "../src/modules/notifications/postgres_notification_errors.js";
@@ -316,7 +317,7 @@ function failureResult(devices: MemberPushDevice[]): PushSendResult {
   };
 }
 
-function taskInput(dedupeKey: string) {
+function taskInput(dedupeKey: string): CreateNotificationDeliveryTaskInput {
   return {
     type: "sermon_published",
     channel: "push" as const,
@@ -338,6 +339,7 @@ function sermon(id: string): Sermon {
   return {
     id,
     revision: 0,
+    sourceLocale: "en",
     title: "Walking Through Romans 8",
     speaker: "Pastor Chen",
     sermonDate: "2026-07-12T18:00:00.000Z",
@@ -360,6 +362,8 @@ function sermon(id: string): Sermon {
     outline: [],
     references: [],
     transcript: null,
+    reviewMarkdown: null,
+    processingMetadata: null,
     createdAt: "2026-07-12T18:00:00.000Z",
     updatedAt: "2026-07-12T18:00:00.000Z"
   };

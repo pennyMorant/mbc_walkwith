@@ -1,6 +1,9 @@
+import type { MemberListItem } from "@mbc/api-contracts";
 import { describe, expect, it, vi } from "vitest";
 
 import { AdminSearchService } from "../src/modules/admin/search/admin_search.service.js";
+import type { LifePostSummary } from "../src/modules/life/life-post.repository.js";
+import type { SermonSummary } from "../src/modules/sermons/sermon.repository.js";
 
 describe("AdminSearchService", () => {
   it("merges only resources allowed for the admin role", async () => {
@@ -32,20 +35,45 @@ describe("AdminSearchService", () => {
 });
 
 function fakeDependencies() {
+  const updatedAt = "2026-06-01T00:00:00.000Z";
   return {
     sermons: {
-      searchSummaries: vi.fn(async () => [
-        { id: "sermon-1", title: "Hope", speaker: "Pastor", status: "published" }
+      searchSummaries: vi.fn(async (): Promise<SermonSummary[]> => [
+        {
+          id: "sermon-1",
+          title: "Hope",
+          speaker: "Pastor",
+          status: "published",
+          sourceLocale: "en",
+          updatedAt
+        }
       ])
     },
     lifePosts: {
-      searchSummaries: vi.fn(async () => [
-        { id: "life-1", title: "Hope gathering", type: "event", status: "published" }
+      searchSummaries: vi.fn(async (): Promise<LifePostSummary[]> => [
+        {
+          id: "life-1",
+          title: "Hope gathering",
+          type: "event",
+          status: "published",
+          sourceLocale: "en",
+          updatedAt
+        }
       ])
     },
     members: {
-      list: vi.fn(async () => [
-        { id: "member-1", displayName: "Hope Lee", email: "hope@example.com" }
+      list: vi.fn(async (): Promise<MemberListItem[]> => [
+        {
+          id: "member-1",
+          displayName: "Hope Lee",
+          email: "hope@example.com",
+          status: "active",
+          roles: ["member"],
+          appLocale: "en",
+          fellowshipGroupId: null,
+          createdAt: updatedAt,
+          updatedAt
+        }
       ])
     }
   };

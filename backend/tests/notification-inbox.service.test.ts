@@ -56,7 +56,7 @@ describe("notification inbox service", () => {
     expect(duplicate.createdMessage).toBe(false);
     expect(duplicate.message.id).toBe(first.message.id);
     expect(duplicate.items).toHaveLength(1);
-    expect(duplicate.items[0].id).toBe(first.items[0].id);
+    expect(duplicate.items[0]?.id).toBe(first.items[0]?.id);
   });
 
   it("does not create inbox items for inactive members", async () => {
@@ -98,14 +98,14 @@ describe("notification inbox service", () => {
 
     const before = await service.listForMember("member-lee");
     expect(before.unreadCount).toBe(1);
-    expect(before.items[0].readAt).toBeNull();
+    expect(before.items[0]?.readAt).toBeNull();
 
     const read = await service.markRead("member-lee", item!.id);
-    const readAgain = await service.markRead("member-lee", item.id);
+    const readAgain = await service.markRead("member-lee", item!.id);
     expect(read?.readAt).toBeTruthy();
     expect(readAgain?.readAt).toBe(read?.readAt);
 
-    const archived = await service.archive("member-lee", item.id);
+    const archived = await service.archive("member-lee", item!.id);
     expect(archived?.archivedAt).toBeTruthy();
     const afterArchive = await service.listForMember("member-lee");
     expect(afterArchive.items).toHaveLength(0);

@@ -604,9 +604,8 @@ describe("prayer routes", () => {
       listAuditResponse,
       auditLogListResponseSchema,
       "prayer request list audit"
-    ).items.find(
-      (log: { afterJson: unknown }) =>
-        JSON.stringify(log.afterJson).includes('"hasQuery":true')
+    ).items.find((log) =>
+      JSON.stringify(log.afterJson).includes('"hasQuery":true')
     );
     expect(listAudit?.afterJson).toMatchObject({
       hasQuery: true,

@@ -158,6 +158,7 @@ describe("notification service", () => {
     );
 
     const result = await service.sendLifePostPublished(lifePostFixture, {
+      sourceLocale: lifePostFixture.sourceLocale,
       body: "Join this week's fellowship meal."
     });
 
@@ -226,6 +227,8 @@ describe("notification service", () => {
       locale: "es",
       sourceVersion: lifePostFixture.revision!,
       source: "admin",
+      provider: null,
+      model: null,
       fields: {
         title: "Cena de compañerismo del viernes",
         body: "Reúnase para cenar, orar y compartir testimonios después del trabajo.",
@@ -272,6 +275,8 @@ describe("notification service", () => {
       locale: "es",
       sourceVersion: lifePostFixture.revision!,
       source: "admin",
+      provider: null,
+      model: null,
       fields: {
         title: "Cena de compañerismo del viernes",
         body: "Reúnase para cenar, orar y compartir testimonios después del trabajo.",
@@ -323,6 +328,8 @@ describe("notification service", () => {
       locale: "es",
       sourceVersion: lifePostFixture.revision!,
       source: "admin",
+      provider: null,
+      model: null,
       fields: { title: "Título del artículo", body: "Texto del artículo", meta: "Viernes" }
     });
     const provider = new RecordingPushProvider();
@@ -749,6 +756,7 @@ class RecordingPushProvider implements PushProvider {
 const sermonFixture: Sermon = {
   id: "sermon-1",
   revision: 0,
+  sourceLocale: "en",
   title: "Walking Through Romans 8",
   speaker: "Pastor Chen",
   sermonDate: "2026-05-22T18:00:00.000Z",
@@ -771,6 +779,8 @@ const sermonFixture: Sermon = {
   outline: [],
   references: [],
   transcript: null,
+  reviewMarkdown: null,
+  processingMetadata: null,
   createdAt: "2026-05-22T18:00:00.000Z",
   updatedAt: "2026-05-22T18:00:00.000Z"
 };
@@ -778,6 +788,7 @@ const sermonFixture: Sermon = {
 const lifePostFixture: LifePost = {
   id: "life-post-1",
   revision: 3,
+  sourceLocale: "en",
   type: "fellowship",
   title: "Friday Fellowship Meal",
   body: "Gather for dinner, prayer, and testimony after work.",
@@ -786,6 +797,7 @@ const lifePostFixture: LifePost = {
   startsAt: "2026-06-12T19:00:00.000Z",
   endsAt: "2026-06-12T21:00:00.000Z",
   visibility: "public",
+  imageMediaId: null,
   imageUrl: null,
   sort: 0,
   ctaLabel: null,

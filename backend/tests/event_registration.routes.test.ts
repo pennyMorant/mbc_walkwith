@@ -495,7 +495,7 @@ describe("event registration routes", () => {
       remainingCount: 3
     });
     expect(
-      confirmedCancelled.registrationSummary.myRegistrationStatus
+      confirmedCancelled.registrationSummary?.myRegistrationStatus
     ).toBeNull();
 
     const qrRegisterResponse = await app.inject({

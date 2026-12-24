@@ -101,7 +101,7 @@ describe("reading plan routes", () => {
       readingPlanDaySchema,
       "reading plan day upsert"
     );
-    expect(day.references[0]).toMatchObject({
+    expect(day.references?.[0]).toMatchObject({
       bookId: "john",
       chapter: 1,
       startVerse: 1,
@@ -472,7 +472,7 @@ describe("reading plan routes", () => {
       readingPlanAssignmentListResponseSchema,
       "external reading plan assignment list"
     );
-    expect(externalAssignments.items[0]?.progress[0]).toMatchObject({
+    expect(externalAssignments.items[0]?.progress?.[0]).toMatchObject({
       dayId: day.id,
       status: "completed"
     });

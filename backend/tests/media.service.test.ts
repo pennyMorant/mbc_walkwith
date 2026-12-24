@@ -95,6 +95,9 @@ describe("MediaService", () => {
       },
       async update() {
         return null;
+      },
+      async relocate() {
+        return null;
       }
     };
     const service = new MediaService(

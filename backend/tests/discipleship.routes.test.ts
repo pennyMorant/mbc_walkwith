@@ -415,7 +415,7 @@ describe("discipleship journey routes", () => {
       discipleshipAssignmentListResponseSchema,
       "admin discipleship assignment list"
     );
-    expect(adminAssignments.items[0]?.progress[0]).toMatchObject({
+    expect(adminAssignments.items[0]?.progress?.[0]).toMatchObject({
       taskId: task.id,
       status: "completed",
       note: "Member completed the first reading conversation."
@@ -493,7 +493,7 @@ describe("discipleship journey routes", () => {
       taskTotalCount: 1,
       completedTaskCount: 0
     });
-    expect(reviewAssignments.items[0]?.progress[0]).toMatchObject({
+    expect(reviewAssignments.items[0]?.progress?.[0]).toMatchObject({
       taskId: task.id,
       status: "needs_review",
       completedAt: null

@@ -7,6 +7,7 @@ describe("InMemorySermonRepository", () => {
     const repository = new InMemorySermonRepository();
     const sermon = await repository.createDraft({
       title: "Local Draft Sermon",
+      sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-05-24",
       series: "Psalms",
@@ -65,6 +66,7 @@ describe("InMemorySermonRepository", () => {
     const repository = new InMemorySermonRepository();
     const sermon = await repository.createDraft({
       title: "Discovery Coverage",
+      sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
     });
@@ -104,6 +106,7 @@ describe("InMemorySermonRepository", () => {
     const repository = new InMemorySermonRepository();
     const draft = await repository.createDraft({
       title: "Private Topic Draft",
+      sourceLocale: "en",
       speaker: "Draft Speaker",
       sermonDate: "2026-07-12",
       series: "Draft Series",
@@ -161,6 +164,7 @@ describe("InMemorySermonRepository", () => {
     const repository = new InMemorySermonRepository();
     const sermon = await repository.createDraft({
       title: "Structured Sermon",
+      sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-05-10"
     });
@@ -232,6 +236,7 @@ describe("InMemorySermonRepository", () => {
     const repository = new InMemorySermonRepository();
     const sermon = await repository.createDraft({
       title: "Stable Revision",
+      sourceLocale: "en",
       speaker: "Pastor",
       sermonDate: "2026-07-12"
     });
