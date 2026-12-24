@@ -67,7 +67,9 @@ App 和管理 Web 只能读取 canonical state 或提交 intent。
 
 使用：
 
-- notification delivery：报名确认、活动提醒、取消通知。
+- notification delivery：目前不使用。报名确认、活动提醒和取消通知尚未实现（未来）：
+  推送类型（`packages/api_contracts/src/push.ts` 的 `notificationTypeSchema`）没有报名
+  相关类型，报名、修改、取消和签到都不发送通知。
 - audit log：管理员创建、修改、导出、签到调整。
 - object storage：未来活动附件或图片。
 
@@ -189,7 +191,6 @@ Event service 负责：
 ## Side Effects
 
 - Postgres 写入。
-- 通知发送。
 - 审计日志。
 - 名单导出文件。
 
@@ -233,7 +234,6 @@ Event service 负责：
 
 - 网络失败后 App 刷新活动详情。
 - 管理员调整后 App 下次读取 canonical state。
-- 通知失败不回滚报名状态，但必须可重试。
 - 管理员名单使用后端 `limit + offset` 分页并返回总数；CSV 导出不复用分页结果，
   必须读取该活动的全部报名记录。
 
@@ -265,7 +265,6 @@ tap register
 -> event service reads event and registration source of truth
 -> service applies capacity and duplicate rules
 -> repository writes registration and its member audit in one transaction
--> notification side effects run
 -> App refreshes event detail
 -> UI shows confirmed state or a structured capacity/registration error
 ```
