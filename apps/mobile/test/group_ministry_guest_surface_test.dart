@@ -29,7 +29,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Optional sign in'), findsOneWidget);
+    expect(find.text('Sign in to view'), findsOneWidget);
     expect(find.text('Public Fellowship'), findsOneWidget);
     final applyButton = tester.widget<FilledButton>(
       find.widgetWithText(FilledButton, 'Apply to join'),
