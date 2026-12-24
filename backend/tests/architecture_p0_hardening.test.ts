@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { GivingService } from "../src/modules/giving/giving.service.js";
 import { InMemoryGivingRepository } from "../src/modules/giving/in-memory-giving.repository.js";
 import { createStripeGivingProvider } from "../src/modules/giving/stripe-giving.provider.js";
@@ -196,7 +197,7 @@ describe("P0 underlying architecture hardening", () => {
 
   it("serializes concurrent Stripe webhook replays and rolls back on mid-transaction failure", async () => {
     const webhookSecret = "whsec_test_p0_hardening";
-    const repository = new InMemoryGivingRepository();
+    const repository = new InMemoryGivingRepository(new InMemoryAuditRepository());
     const provider = createStripeGivingProvider({
       ...testConfig,
       stripeSecretKey: "sk_test_p0_hardening",

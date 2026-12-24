@@ -1,0 +1,55 @@
+import type { GivingFund, GivingStatement } from "@mbc/api-contracts";
+
+import type { AuditLogInput } from "../audit/audit.repository.js";
+
+/**
+ * Audit rows for admin giving changes. The service records them through the
+ * writer bound to the change's transaction, so a change and its row commit
+ * or roll back together. Reads and exports are audited by their routes.
+ */
+export function givingFundCreateAudit(
+  actorUserId: string | null,
+  fund: GivingFund
+): AuditLogInput {
+  return {
+    actorUserId,
+    action: "giving.fund.create",
+    resourceType: "giving_fund",
+    resourceId: fund.id,
+    afterJson: fund
+  };
+}
+
+export function givingFundUpdateAudit(
+  actorUserId: string | null,
+  change: { before: GivingFund; fund: GivingFund }
+): AuditLogInput {
+  return {
+    actorUserId,
+    action: "giving.fund.update",
+    resourceType: "giving_fund",
+    resourceId: change.fund.id,
+    beforeJson: change.before,
+    afterJson: change.fund
+  };
+}
+
+/** Whether the statement has a donor email, never the email or the name. */
+export function givingStatementGenerateAudit(
+  actorUserId: string | null,
+  statement: GivingStatement
+): AuditLogInput {
+  return {
+    actorUserId,
+    action: "giving.statement.generate",
+    resourceType: "giving_statement",
+    resourceId: statement.id,
+    afterJson: {
+      taxYear: statement.taxYear,
+      totalAmountCents: statement.totalAmountCents,
+      status: statement.status,
+      userId: statement.userId,
+      hasDonorEmail: Boolean(statement.donorEmail)
+    }
+  };
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { GivingService } from "../src/modules/giving/giving.service.js";
 import { InMemoryGivingRepository } from "../src/modules/giving/in-memory-giving.repository.js";
 import type { GivingTransactionStatusUpdateInput } from "../src/modules/giving/giving.repository.js";
@@ -11,7 +12,7 @@ import { testConfig } from "./route_test_harness.js";
 
 describe("giving checkout recovery", () => {
   it("marks the pending transaction failed when Stripe session creation fails", async () => {
-    const repository = new InMemoryGivingRepository();
+    const repository = new InMemoryGivingRepository(new InMemoryAuditRepository());
     const service = new GivingService(repository, failingStripeProvider);
 
     await expect(
@@ -34,7 +35,9 @@ describe("giving checkout recovery", () => {
   });
 
   it("surfaces a repository error when failed checkout compensation is lost", async () => {
-    const repository = new MissingCompensationRepository();
+    const repository = new MissingCompensationRepository(
+      new InMemoryAuditRepository()
+    );
     const service = new GivingService(repository, failingStripeProvider);
 
     await expect(
@@ -52,7 +55,7 @@ describe("giving checkout recovery", () => {
   });
 
   it("recovers an unlinked Stripe session from signed event metadata", async () => {
-    const repository = new InMemoryGivingRepository();
+    const repository = new InMemoryGivingRepository(new InMemoryAuditRepository());
     const transaction = await repository.createTransaction({
       userId: "member-checkout-recovery",
       donorName: "Checkout Recovery",
@@ -121,7 +124,7 @@ describe("giving checkout recovery", () => {
   });
 
   it("reprocesses received events and rejects checkout amount mismatches", async () => {
-    const repository = new InMemoryGivingRepository();
+    const repository = new InMemoryGivingRepository(new InMemoryAuditRepository());
     const transaction = await repository.createTransaction({
       userId: "member-received-replay",
       donorName: "Received Replay",
@@ -187,7 +190,7 @@ describe("giving checkout recovery", () => {
   });
 
   it("does not let late checkout events reverse a refund", async () => {
-    const repository = new InMemoryGivingRepository();
+    const repository = new InMemoryGivingRepository(new InMemoryAuditRepository());
     const transaction = await repository.createTransaction({
       userId: "member-refund-order",
       donorName: "Refund Order",
@@ -285,7 +288,7 @@ describe("giving checkout recovery", () => {
   });
 
   it("lets a verified provider success recover a locally failed checkout", async () => {
-    const repository = new InMemoryGivingRepository();
+    const repository = new InMemoryGivingRepository(new InMemoryAuditRepository());
     const transaction = await repository.createTransaction({
       userId: "member-provider-recovery",
       donorName: "Provider Recovery",
@@ -316,7 +319,7 @@ describe("giving checkout recovery", () => {
   });
 
   it("keeps an early full refund retryable until the paid state exists", async () => {
-    const repository = new InMemoryGivingRepository();
+    const repository = new InMemoryGivingRepository(new InMemoryAuditRepository());
     const transaction = await repository.createTransaction({
       userId: "member-early-refund",
       donorName: "Early Refund",

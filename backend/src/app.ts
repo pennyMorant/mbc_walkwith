@@ -301,7 +301,7 @@ export async function buildApp(
     : new InMemoryReadingPlanRepository();
   const givingRepository = db
     ? new PostgresGivingRepository(db)
-    : new InMemoryGivingRepository();
+    : new InMemoryGivingRepository(auditRepository);
   const givingService = new GivingService(
     givingRepository,
     createStripeGivingProvider(config),

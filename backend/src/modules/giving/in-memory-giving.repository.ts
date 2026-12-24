@@ -15,6 +15,8 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import type { AuditLogWriter } from "../audit/audit.repository.js";
+import { withDeferredAudit } from "../audit/deferred_audit_writer.js";
 import type { GivingRepository } from "./giving.repository.js";
 import type {
   GivingTransactionCreateInput,
@@ -39,7 +41,8 @@ import {
   filterGivingReconciliationTransactions,
   filterGivingStatements,
   filterGivingTransactions,
-  givingFundWithStats
+  givingFundWithStats,
+  transactionMatchesStatement
 } from "./in_memory_giving_filters.js";
 import {
   seedFunds,
@@ -66,6 +69,8 @@ export class InMemoryGivingRepository implements GivingRepository {
   );
   private providerEvents = new InMemoryGivingProviderEvents();
   private transactionQueue = new SerializedTransactionQueue();
+
+  constructor(private readonly audit: AuditLogWriter) {}
 
   async listFunds(query: GivingFundListQuery): Promise<GivingFund[]> {
     const normalizedQuery = query.query?.trim().toLowerCase();
@@ -439,23 +444,29 @@ export class InMemoryGivingRepository implements GivingRepository {
     return this.providerEvents.list(query);
   }
 
-  runInTransaction<T>(fn: (repository: GivingRepository) => Promise<T>): Promise<T> {
-    return this.transactionQueue.run(async () => {
-      const fundsSnapshot = cloneMapRecords(this.funds);
-      const transactionsSnapshot = cloneMapRecords(this.transactions);
-      const statementsSnapshot = cloneMapRecords(this.statements);
-      const providerEventsSnapshot = this.providerEvents.snapshot();
-      try {
-        return await fn(this);
-      } catch (error) {
-        this.funds = fundsSnapshot;
-        this.transactions = transactionsSnapshot;
-        this.transactionStore = new InMemoryGivingTransactionStore(this.transactions);
-        this.statements = statementsSnapshot;
-        this.providerEvents.restore(providerEventsSnapshot);
-        throw error;
-      }
-    });
+  // Like the Postgres transaction: the audit rows fn records are written
+  // once it succeeded, and a failed change or audit write undoes the change.
+  runInTransaction<T>(
+    fn: (repository: GivingRepository, audit: AuditLogWriter) => Promise<T>
+  ): Promise<T> {
+    return this.transactionQueue.run(() =>
+      withDeferredAudit(this.audit, (audit) => fn(this, audit), this.snapshot())
+    );
+  }
+
+  /** Copies every record and returns what puts them back. */
+  private snapshot(): () => void {
+    const funds = cloneMapRecords(this.funds);
+    const transactions = cloneMapRecords(this.transactions);
+    const statements = cloneMapRecords(this.statements);
+    const providerEvents = this.providerEvents.snapshot();
+    return () => {
+      this.funds = funds;
+      this.transactions = transactions;
+      this.transactionStore = new InMemoryGivingTransactionStore(transactions);
+      this.statements = statements;
+      this.providerEvents.restore(providerEvents);
+    };
   }
 
   private filterStatements(
@@ -473,23 +484,4 @@ export class InMemoryGivingRepository implements GivingRepository {
   private withFundStats(fund: GivingFund): GivingFund {
     return givingFundWithStats(fund, this.transactions.values());
   }
-}
-
-function transactionMatchesStatement(
-  transaction: GivingTransaction,
-  query: GivingStatementTransactionQuery
-) {
-  if (
-    transaction.status !== "succeeded" ||
-    new Date(transaction.givenAt).getUTCFullYear() !== query.year
-  ) {
-    return false;
-  }
-  if (query.userId) {
-    return transaction.userId === query.userId;
-  }
-  if (query.donorEmail) {
-    return transaction.donorEmail === query.donorEmail;
-  }
-  return query.donorName === "All donors" || transaction.donorName === query.donorName;
 }

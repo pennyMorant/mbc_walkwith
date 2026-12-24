@@ -17,6 +17,7 @@ import type { GivingRepository } from "./giving.repository.js";
 import type { StripeGivingProvider } from "./stripe-giving.provider.js";
 import { csvCell } from "./annual-statement-export.js";
 import { AnnualStatementService } from "./annual_statement.service.js";
+import { givingFundCreateAudit, givingFundUpdateAudit } from "./giving_audit.js";
 import { applyStripeWebhookEvent } from "./stripe_giving_webhook_handler.js";
 
 export class GivingService {
@@ -38,30 +39,32 @@ export class GivingService {
     return this.repository.listActiveFunds();
   }
 
-  async createFund(input: GivingFundUpsertRequest) {
-    const result = await this.repository.createFund(input);
-    if (result.status === "code_conflict") {
-      throw givingFundCodeConflict(input.code);
-    }
-    return result.fund;
+  /** Creates the fund and its audit row in one transaction. */
+  createFund(actorUserId: string | null, input: GivingFundUpsertRequest) {
+    return this.repository.runInTransaction(async (repository, audit) => {
+      const result = await repository.createFund(input);
+      if (result.status === "code_conflict") {
+        throw givingFundCodeConflict(input.code);
+      }
+      await audit.record(givingFundCreateAudit(actorUserId, result.fund));
+      return result.fund;
+    });
   }
 
-  async updateFund(id: string, input: GivingFundUpdateRequest) {
-    const result = await this.repository.updateFund(id, input);
-    if (result.status === "not_found") {
-      throw appError({
-        code: "giving_fund_not_found",
-        category: "not_found",
-        sourceLayer: "feature",
-        statusCode: 404,
-        message: "Giving fund not found.",
-        recoverable: true,
-        retryable: false,
-        evidence: { fundId: id },
-        nextAction: "refresh"
-      });
-    }
-    return result;
+  /** Updates the fund and writes its audit row in one transaction. */
+  updateFund(
+    actorUserId: string | null,
+    id: string,
+    input: GivingFundUpdateRequest
+  ) {
+    return this.repository.runInTransaction(async (repository, audit) => {
+      const result = await repository.updateFund(id, input);
+      if (result.status === "not_found") {
+        throw givingFundNotFound(id);
+      }
+      await audit.record(givingFundUpdateAudit(actorUserId, result));
+      return result.fund;
+    });
   }
 
   async listTransactions(query: GivingTransactionListQuery) {
@@ -119,8 +122,12 @@ export class GivingService {
     return this.annualStatementService.exportForMember(userId, year);
   }
 
-  generateStatement(year: number, input: GivingStatementGenerateRequest) {
-    return this.annualStatementService.generate(year, input);
+  generateStatement(
+    actorUserId: string | null,
+    year: number,
+    input: GivingStatementGenerateRequest
+  ) {
+    return this.annualStatementService.generate(actorUserId, year, input);
   }
 
   listProviderEvents(query: PaymentProviderEventListQuery) {
@@ -257,17 +264,7 @@ export class GivingService {
   private async requireActiveFund(fundId: string) {
     const fund = await this.repository.getFundById(fundId);
     if (!fund) {
-      throw appError({
-        code: "giving_fund_not_found",
-        category: "not_found",
-        sourceLayer: "feature",
-        statusCode: 404,
-        message: "Giving fund not found.",
-        recoverable: true,
-        retryable: false,
-        evidence: { fundId },
-        nextAction: "refresh"
-      });
+      throw givingFundNotFound(fundId);
     }
     if (fund.status !== "active") {
       throw appError({
@@ -414,6 +411,20 @@ export type GivingServiceOptions = {
   checkoutSuccessUrl?: string;
   checkoutCancelUrl?: string;
 };
+
+function givingFundNotFound(fundId: string) {
+  return appError({
+    code: "giving_fund_not_found",
+    category: "not_found",
+    sourceLayer: "feature",
+    statusCode: 404,
+    message: "Giving fund not found.",
+    recoverable: true,
+    retryable: false,
+    evidence: { fundId },
+    nextAction: "refresh"
+  });
+}
 
 function givingFundCodeConflict(code: string) {
   return appError({

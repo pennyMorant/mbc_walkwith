@@ -27,6 +27,11 @@ import {
 type AdminPreHandler = (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
 type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 
+/**
+ * Admin giving routes. Fund and statement changes are audited by the service
+ * in their transaction; reads and exports are audited here before the answer,
+ * so a failed audit returns no data.
+ */
 export async function registerAdminGivingRoutes(
   app: FastifyInstance,
   service: GivingService,
@@ -58,15 +63,8 @@ export async function registerAdminGivingRoutes(
     { preHandler: permissionPreHandler("giving:manage") },
     async (request) => {
       const body = parseRequest(givingFundUpsertRequestSchema, request.body);
-      const fund = await service.createFund(body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "giving.fund.create",
-        resourceType: "giving_fund",
-        resourceId: fund.id,
-        afterJson: fund
-      });
-      return ok(fund);
+      // Audited in the fund's transaction.
+      return ok(await service.createFund(request.adminUser?.id ?? null, body));
     }
   );
 
@@ -76,16 +74,14 @@ export async function registerAdminGivingRoutes(
     async (request) => {
       const params = parseRequest(fundParamsSchema, request.params);
       const body = parseRequest(givingFundUpdateRequestSchema, request.body);
-      const result = await service.updateFund(params.fundId, body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "giving.fund.update",
-        resourceType: "giving_fund",
-        resourceId: result.fund.id,
-        beforeJson: result.before,
-        afterJson: result.fund
-      });
-      return ok(result.fund);
+      // Audited in the fund's transaction.
+      return ok(
+        await service.updateFund(
+          request.adminUser?.id ?? null,
+          params.fundId,
+          body
+        )
+      );
     }
   );
 
@@ -291,20 +287,12 @@ export async function registerAdminGivingRoutes(
     async (request) => {
       const params = parseRequest(yearParamsSchema, request.params);
       const body = parseRequest(givingStatementGenerateRequestSchema, request.body);
-      const statement = await service.generateStatement(params.year, body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "giving.statement.generate",
-        resourceType: "giving_statement",
-        resourceId: statement.id,
-        afterJson: {
-          taxYear: statement.taxYear,
-          totalAmountCents: statement.totalAmountCents,
-          status: statement.status,
-          userId: statement.userId,
-          hasDonorEmail: Boolean(statement.donorEmail)
-        }
-      });
+      // Audited in the statement's transaction.
+      const statement = await service.generateStatement(
+        request.adminUser?.id ?? null,
+        params.year,
+        body
+      );
       return ok(toGivingStatementView(statement));
     }
   );

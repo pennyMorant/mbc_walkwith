@@ -262,7 +262,7 @@ function wrapTransactions(
   wrapTx: (tx: GivingRepository) => GivingRepository
 ): GivingRepository {
   return overrideMethod(repository, "runInTransaction", (target, [fn]) =>
-    target.runInTransaction((tx) => fn(wrapTx(tx)))
+    target.runInTransaction((tx, audit) => fn(wrapTx(tx), audit))
   );
 }
 

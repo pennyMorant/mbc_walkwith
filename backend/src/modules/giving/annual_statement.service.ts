@@ -12,29 +12,42 @@ import type {
   GivingRepository,
   GivingStatementTransactionQuery
 } from "./giving.repository.js";
+import { givingStatementGenerateAudit } from "./giving_audit.js";
 import { statementNoConfirmedGiftsError } from "./giving_errors.js";
 
 export class AnnualStatementService {
   constructor(private readonly repository: GivingRepository) {}
 
-  async generate(year: number, input: GivingStatementGenerateRequest) {
+  /**
+   * Totals the year's confirmed gifts and saves the statement and its audit
+   * row in one transaction.
+   */
+  generate(
+    actorUserId: string | null,
+    year: number,
+    input: GivingStatementGenerateRequest
+  ) {
     const query = statementQuery(year, input);
-    const transactions =
-      await this.repository.listConfirmedTransactionsForStatement(query);
-    if (transactions.length === 0) {
-      throw statementNoConfirmedGiftsError(year, query);
-    }
-    const currency = singleCurrency(transactions.map((item) => item.currency));
-    return this.repository.createStatement({
-      ...query,
-      totalAmountCents: transactions.reduce(
-        (total, transaction) => total + transaction.amountCents,
-        0
-      ),
-      currency,
-      status: "ready",
-      pdfObjectKey: null,
-      generatedAt: new Date()
+    return this.repository.runInTransaction(async (repository, audit) => {
+      const transactions =
+        await repository.listConfirmedTransactionsForStatement(query);
+      if (transactions.length === 0) {
+        throw statementNoConfirmedGiftsError(year, query);
+      }
+      const currency = singleCurrency(transactions.map((item) => item.currency));
+      const statement = await repository.createStatement({
+        ...query,
+        totalAmountCents: transactions.reduce(
+          (total, transaction) => total + transaction.amountCents,
+          0
+        ),
+        currency,
+        status: "ready",
+        pdfObjectKey: null,
+        generatedAt: new Date()
+      });
+      await audit.record(givingStatementGenerateAudit(actorUserId, statement));
+      return statement;
     });
   }
 

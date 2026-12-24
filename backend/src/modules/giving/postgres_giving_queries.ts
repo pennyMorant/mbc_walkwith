@@ -15,6 +15,7 @@ import {
   paymentProviderEvents,
   givingTransactions
 } from "../../shared/db/schema.js";
+import type { GivingStatementTransactionQuery } from "./giving.repository.js";
 
 export function fundWhere(query: GivingFundListQuery) {
   const filters = [
@@ -89,6 +90,28 @@ export function reconciliationWhere(
     )
   ].filter((filter) => filter !== undefined);
   return and(...filters);
+}
+
+/**
+ * A statement's confirmed gifts in its year: by user id, else exact email,
+ * else exact donor name, or every donor for "All donors".
+ */
+export function statementTransactionWhere(
+  query: GivingStatementTransactionQuery
+) {
+  const identityFilter = query.userId
+    ? eq(givingTransactions.userId, query.userId)
+    : query.donorEmail
+      ? eq(givingTransactions.donorEmail, query.donorEmail)
+      : query.donorName === "All donors"
+        ? undefined
+        : eq(givingTransactions.donorName, query.donorName);
+  return and(
+    eq(givingTransactions.status, "succeeded"),
+    gte(givingTransactions.givenAt, new Date(`${query.year}-01-01T00:00:00.000Z`)),
+    lt(givingTransactions.givenAt, new Date(`${query.year + 1}-01-01T00:00:00.000Z`)),
+    identityFilter
+  );
 }
 
 export function statementWhere(

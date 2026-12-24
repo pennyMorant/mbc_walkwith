@@ -13,7 +13,7 @@ import type {
   PaymentProviderEvent,
   PaymentProviderEventListQuery
 } from "@mbc/api-contracts";
-import { and, asc, desc, eq, gte, lt } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 
 import type { AppDbOrTransaction } from "../../shared/db/client.js";
 import {
@@ -21,6 +21,8 @@ import {
   givingFunds,
   givingTransactions
 } from "../../shared/db/schema.js";
+import type { AuditLogWriter } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type { GivingRepository } from "./giving.repository.js";
 import type {
   GivingTransactionCreateInput,
@@ -47,6 +49,7 @@ import {
 import {
   fundWhere,
   reconciliationWhere,
+  statementTransactionWhere,
   statementWhere,
   transactionWhere
 } from "./postgres_giving_queries.js";
@@ -123,10 +126,12 @@ export class PostgresGivingRepository implements GivingRepository {
     id: string,
     input: GivingFundUpdateInput
   ): Promise<GivingFundUpdateResult> {
+    // Locked in a transaction, so before is the row this update replaces.
     const [beforeRow] = await this.db
       .select()
       .from(givingFunds)
       .where(eq(givingFunds.id, id))
+      .for("update")
       .limit(1);
     if (!beforeRow) {
       return { status: "not_found" };
@@ -286,30 +291,10 @@ export class PostgresGivingRepository implements GivingRepository {
   async listConfirmedTransactionsForStatement(
     query: GivingStatementTransactionQuery
   ): Promise<GivingTransaction[]> {
-    const identityFilter = query.userId
-      ? eq(givingTransactions.userId, query.userId)
-      : query.donorEmail
-        ? eq(givingTransactions.donorEmail, query.donorEmail)
-        : query.donorName === "All donors"
-          ? undefined
-          : eq(givingTransactions.donorName, query.donorName);
     const rows = await this.db
       .select()
       .from(givingTransactions)
-      .where(
-        and(
-          eq(givingTransactions.status, "succeeded"),
-          gte(
-            givingTransactions.givenAt,
-            new Date(`${query.year}-01-01T00:00:00.000Z`)
-          ),
-          lt(
-            givingTransactions.givenAt,
-            new Date(`${query.year + 1}-01-01T00:00:00.000Z`)
-          ),
-          identityFilter
-        )
-      )
+      .where(statementTransactionWhere(query))
       .orderBy(asc(givingTransactions.givenAt));
     return rows.map(transactionFromRow);
   }
@@ -488,7 +473,11 @@ export class PostgresGivingRepository implements GivingRepository {
     return this.providerEvents.list(query);
   }
 
-  runInTransaction<T>(fn: (repository: GivingRepository) => Promise<T>): Promise<T> {
-    return this.db.transaction((tx) => fn(new PostgresGivingRepository(tx)));
+  runInTransaction<T>(
+    fn: (repository: GivingRepository, audit: AuditLogWriter) => Promise<T>
+  ): Promise<T> {
+    return this.db.transaction((tx) =>
+      fn(new PostgresGivingRepository(tx), new PostgresAuditRepository(tx))
+    );
   }
 }

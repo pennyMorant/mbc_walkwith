@@ -19,6 +19,8 @@ import type {
   PaymentProviderEventListQuery
 } from "@mbc/api-contracts";
 
+import type { AuditLogWriter } from "../audit/audit.repository.js";
+
 export interface GivingRepository {
   listFunds(query: GivingFundListQuery): Promise<GivingFund[]>;
   listActiveFunds(): Promise<GivingFund[]>;
@@ -110,8 +112,13 @@ export interface GivingRepository {
   listProviderEvents(
     query: PaymentProviderEventListQuery
   ): Promise<PaymentProviderEvent[]>;
+  /**
+   * Runs fn in one transaction. audit writes rows in that transaction, so a
+   * change and its audit rows commit together; when fn or an audit write
+   * fails, the change and its rows roll back.
+   */
   runInTransaction<T>(
-    fn: (repository: GivingRepository) => Promise<T>
+    fn: (repository: GivingRepository, audit: AuditLogWriter) => Promise<T>
   ): Promise<T>;
 }
 

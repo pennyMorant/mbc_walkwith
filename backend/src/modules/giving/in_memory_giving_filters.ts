@@ -9,6 +9,7 @@ import type {
   MemberGivingTransactionListQuery
 } from "@mbc/api-contracts";
 
+import type { GivingStatementTransactionQuery } from "./giving.repository.js";
 import { yearFromIso } from "./giving_calculations.js";
 
 export function filterGivingStatements(
@@ -117,4 +118,24 @@ export function givingFundWithStats(
     ),
     transactionCount: fundTransactions.length
   };
+}
+
+/** The gift belongs to the statement's year and donor identity. */
+export function transactionMatchesStatement(
+  transaction: GivingTransaction,
+  query: GivingStatementTransactionQuery
+) {
+  if (
+    transaction.status !== "succeeded" ||
+    new Date(transaction.givenAt).getUTCFullYear() !== query.year
+  ) {
+    return false;
+  }
+  if (query.userId) {
+    return transaction.userId === query.userId;
+  }
+  if (query.donorEmail) {
+    return transaction.donorEmail === query.donorEmail;
+  }
+  return query.donorName === "All donors" || transaction.donorName === query.donorName;
 }

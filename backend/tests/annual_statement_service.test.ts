@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { AnnualStatementService } from "../src/modules/giving/annual_statement.service.js";
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemoryGivingRepository } from "../src/modules/giving/in-memory-giving.repository.js";
 
 describe("annual statement service", () => {
   it("uses every exact confirmed gift without the admin list limit", async () => {
-    const repository = new InMemoryGivingRepository();
+    const repository = new InMemoryGivingRepository(new InMemoryAuditRepository());
     const service = new AnnualStatementService(repository);
     const userId = "member-many-gifts";
     for (let index = 0; index < 205; index += 1) {
@@ -35,7 +36,7 @@ describe("annual statement service", () => {
       givenAt: new Date("2040-06-01T12:00:00.000Z")
     });
 
-    const statement = await service.generate(2040, {
+    const statement = await service.generate(null, 2040, {
       userId,
       donorName: "Many Gifts",
       donorEmail: "many-gifts@example.com"
@@ -53,7 +54,7 @@ describe("annual statement service", () => {
   });
 
   it("requires regeneration when confirmed gifts change", async () => {
-    const repository = new InMemoryGivingRepository();
+    const repository = new InMemoryGivingRepository(new InMemoryAuditRepository());
     const service = new AnnualStatementService(repository);
     const transaction = await repository.createTransaction({
       userId: "member-stale-statement",
@@ -67,7 +68,7 @@ describe("annual statement service", () => {
       status: "succeeded",
       givenAt: new Date("2041-06-01T12:00:00.000Z")
     });
-    const statement = await service.generate(2041, {
+    const statement = await service.generate(null, 2041, {
       userId: transaction.userId,
       donorName: transaction.donorName,
       donorEmail: transaction.donorEmail
@@ -85,7 +86,7 @@ describe("annual statement service", () => {
   });
 
   it("does not combine different currencies", async () => {
-    const repository = new InMemoryGivingRepository();
+    const repository = new InMemoryGivingRepository(new InMemoryAuditRepository());
     const service = new AnnualStatementService(repository);
     for (const [currency, providerTransactionId] of [
       ["USD", "pi_currency_usd"],
@@ -106,7 +107,7 @@ describe("annual statement service", () => {
     }
 
     await expect(
-      service.generate(2042, { userId: "member-multi-currency" })
+      service.generate(null, 2042, { userId: "member-multi-currency" })
     ).rejects.toMatchObject({
       code: "statement_currency_mismatch",
       nextAction: "review_giving_records"

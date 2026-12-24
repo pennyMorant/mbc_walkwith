@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { GivingService } from "../src/modules/giving/giving.service.js";
 import { InMemoryGivingRepository } from "../src/modules/giving/in-memory-giving.repository.js";
 import { createStripeGivingProvider } from "../src/modules/giving/stripe-giving.provider.js";
@@ -7,7 +8,7 @@ import { testConfig } from "./route_test_harness.js";
 
 describe("giving payout reconciliation", () => {
   it("links a reconciled payout by charge id and reopens review when it fails", async () => {
-    const repository = new InMemoryGivingRepository();
+    const repository = new InMemoryGivingRepository(new InMemoryAuditRepository());
     const transaction = await repository.createTransaction({
       userId: "member-payout",
       donorName: "Payout Member",

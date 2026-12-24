@@ -4,6 +4,7 @@ import {
 } from "@mbc/api-contracts";
 import { describe, expect, it } from "vitest";
 
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { GivingService } from "../src/modules/giving/giving.service.js";
 import { InMemoryGivingRepository } from "../src/modules/giving/in-memory-giving.repository.js";
 import type {
@@ -83,7 +84,7 @@ describe("member giving checkout donor", () => {
   it("sends the member's email to Stripe as the receipt address", async () => {
     const checkoutInputs: StripeCheckoutSessionInput[] = [];
     const service = new GivingService(
-      new InMemoryGivingRepository(),
+      new InMemoryGivingRepository(new InMemoryAuditRepository()),
       recordingStripeProvider(checkoutInputs)
     );
 
