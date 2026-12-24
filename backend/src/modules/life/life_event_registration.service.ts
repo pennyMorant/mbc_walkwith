@@ -21,6 +21,16 @@ import { eventRegistrationsToCsv } from "./event_registration_csv.js";
 import { eventRegistrationAttendancePatch } from "./event_registration_summary.js";
 import type { EventRegistrationRepository } from "./event_registration.repository.js";
 
+/**
+ * The answer to a member registration or check-in intent: the registration
+ * it leaves and whether the intent changed it. A repeated intent (a retry
+ * after a lost answer, a second tap) changes nothing, so nothing is audited.
+ */
+export type MemberRegistrationOutcome = {
+  registration: EventRegistration;
+  changed: boolean;
+};
+
 export class LifeEventRegistrationService {
   constructor(private readonly repository: EventRegistrationRepository) {}
 
@@ -44,7 +54,7 @@ export class LifeEventRegistrationService {
       email: string;
     },
     input: EventRegistrationRequest
-  ) {
+  ): Promise<MemberRegistrationOutcome> {
     return this.repository.withEventRegistrationLock(
       lifePostId,
       async (store) => {
@@ -70,7 +80,7 @@ export class LifeEventRegistrationService {
           if (existing.partySize !== partySize || existing.note !== note) {
             throw registrationAlreadyExists(lifePostId, existing.id);
           }
-          return existing;
+          return { registration: existing, changed: false };
         }
         if (!post.registrationEnabled) {
           throw eventNotOpen(
@@ -102,7 +112,7 @@ export class LifeEventRegistrationService {
             requestedPartySize: partySize
           });
         }
-        return store.createRegistration({
+        const registration = await store.createRegistration({
           lifePostId,
           userId: user.id,
           attendeeName: input.attendeeName?.trim() || user.displayName,
@@ -110,6 +120,7 @@ export class LifeEventRegistrationService {
           partySize,
           note
         });
+        return { registration, changed: true };
       }
     );
   }

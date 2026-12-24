@@ -1,5 +1,7 @@
 import {
   auditLogListResponseSchema,
+  eventCheckInCodeCheckInResponseSchema,
+  eventCheckInCodeSchema,
   lifePostSchema,
   publicLifePostSchema
 } from "@mbc/api-contracts";
@@ -165,23 +167,88 @@ describe("event registration idempotency routes", () => {
       });
     }
 
-    const auditResponse = await app.inject({
-      method: "GET",
-      url: "/v1/admin/audit-logs?action=life_post.registration.member_cancel&resourceType=event_registration&limit=20",
-      headers: { authorization: `Bearer ${accessToken}` }
+    expect(await auditRows(app, accessToken, "member_cancel")).toHaveLength(1);
+
+    await harness.close();
+  });
+
+  it("audits a repeated registration and check-in once", async () => {
+    const harness = await buildTestApp();
+    const { app } = harness;
+    const { accessToken } = await login(app);
+    const member = await loginMember(app, {
+      email: "repeat-audit-member@example.com",
+      displayName: "Repeat Audit Member"
     });
-    expect(auditResponse.statusCode).toBe(200);
-    expect(
-      expectResponseData(
-        auditResponse,
-        auditLogListResponseSchema,
-        "member cancel audit"
-      ).items
-    ).toHaveLength(1);
+    const published = await publishEvent(app, accessToken, {
+      title: "Repeat Audit Event",
+      registrationCapacity: 10,
+      registrationMaxPartySize: 2,
+      startsAt: new Date().toISOString()
+    });
+
+    for (const attempt of ["first registration", "repeated registration"]) {
+      const response = await register(app, published.id, member.accessToken, 1);
+      expect(response.statusCode, attempt).toBe(200);
+    }
+
+    const codeResponse = await app.inject({
+      method: "POST",
+      url: `/v1/admin/life-posts/${published.id}/check-in-code`,
+      headers: { authorization: `Bearer ${accessToken}` },
+      payload: { rotate: false }
+    });
+    const code = expectResponseData(
+      codeResponse,
+      eventCheckInCodeSchema,
+      "repeat audit check-in code"
+    );
+    for (const attempt of ["first scan", "repeated scan"]) {
+      const response = await app.inject({
+        method: "POST",
+        url: "/v1/member/life/check-in-code",
+        headers: { authorization: `Bearer ${member.accessToken}` },
+        payload: { code: code.qrPayload }
+      });
+      expect(
+        expectResponseData(
+          response,
+          eventCheckInCodeCheckInResponseSchema,
+          attempt
+        ).registration
+      ).toMatchObject({ status: "checked_in", checkInMethod: "onsite_qr" });
+    }
+    const selfCheckIn = await app.inject({
+      method: "POST",
+      url: `/v1/member/life/posts/${published.id}/registration/check-in`,
+      headers: { authorization: `Bearer ${member.accessToken}` }
+    });
+    expect(selfCheckIn.statusCode).toBe(200);
+
+    expect(await auditRows(app, accessToken, "member_register")).toHaveLength(
+      1
+    );
+    expect(await auditRows(app, accessToken, "qr_check_in")).toHaveLength(1);
+    expect(await auditRows(app, accessToken, "member_check_in")).toHaveLength(
+      0
+    );
 
     await harness.close();
   });
 });
+
+async function auditRows(app: TestApp, accessToken: string, action: string) {
+  const response = await app.inject({
+    method: "GET",
+    url: `/v1/admin/audit-logs?action=life_post.registration.${action}&resourceType=event_registration&limit=20`,
+    headers: { authorization: `Bearer ${accessToken}` }
+  });
+  return expectResponseData(
+    response,
+    auditLogListResponseSchema,
+    `${action} audit`
+  ).items;
+}
 
 async function publishEvent(
   app: TestApp,
@@ -191,6 +258,7 @@ async function publishEvent(
     registrationCapacity: number;
     registrationMaxPartySize: number;
     registrationDeadline?: string;
+    startsAt?: string;
   }
 ) {
   const createResponse = await app.inject({

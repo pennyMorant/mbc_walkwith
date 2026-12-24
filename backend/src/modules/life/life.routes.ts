@@ -134,18 +134,22 @@ export async function registerLifeRoutes(
         eventRegistrationRequestSchema,
         request.body ?? {}
       );
-      const registration = await service.registerForEvent(
+      const { registration, changed } = await service.registerForEvent(
         params.postId,
         request.member!,
         body
       );
-      await auditService.record({
-        actorUserId: request.member!.id,
-        action: "life_post.registration.member_register",
-        resourceType: "event_registration",
-        resourceId: registration.id,
-        afterJson: registrationAuditSnapshot(registration)
-      });
+      // Unchanged: the same registration again (a repeated intent); nothing
+      // to audit, and the answer is the current state.
+      if (changed) {
+        await auditService.record({
+          actorUserId: request.member!.id,
+          action: "life_post.registration.member_register",
+          resourceType: "event_registration",
+          resourceId: registration.id,
+          afterJson: registrationAuditSnapshot(registration)
+        });
+      }
       return ok(
         await service.getByIdForMemberWithRegistration(
           params.postId,
@@ -222,18 +226,22 @@ export async function registerLifeRoutes(
         eventCheckInCodeCheckInRequestSchema,
         request.body ?? {}
       );
-      const result = await service.checkInEventRegistrationWithCode(
-        body.code,
-        request.member!.id
-      );
-      await auditService.record({
-        actorUserId: request.member!.id,
-        action: "life_post.registration.qr_check_in",
-        resourceType: "event_registration",
-        resourceId: result.registration.id,
-        afterJson: registrationAuditSnapshot(result.registration)
-      });
-      return ok(result);
+      const { post, registration, changed } =
+        await service.checkInEventRegistrationWithCode(
+          body.code,
+          request.member!.id
+        );
+      // Unchanged: already checked in (a repeated scan); nothing to audit.
+      if (changed) {
+        await auditService.record({
+          actorUserId: request.member!.id,
+          action: "life_post.registration.qr_check_in",
+          resourceType: "event_registration",
+          resourceId: registration.id,
+          afterJson: registrationAuditSnapshot(registration)
+        });
+      }
+      return ok({ post, registration });
     }
   );
 
@@ -242,17 +250,21 @@ export async function registerLifeRoutes(
     { preHandler: memberPreHandler },
     async (request) => {
       const params = parseRequest(postParamsSchema, request.params);
-      const registration = await service.checkInEventRegistrationForMember(
-        params.postId,
-        request.member!.id
-      );
-      await auditService.record({
-        actorUserId: request.member!.id,
-        action: "life_post.registration.member_check_in",
-        resourceType: "event_registration",
-        resourceId: registration.id,
-        afterJson: registrationAuditSnapshot(registration)
-      });
+      const { registration, changed } =
+        await service.checkInEventRegistrationForMember(
+          params.postId,
+          request.member!.id
+        );
+      // Unchanged: already checked in (a repeated intent); nothing to audit.
+      if (changed) {
+        await auditService.record({
+          actorUserId: request.member!.id,
+          action: "life_post.registration.member_check_in",
+          resourceType: "event_registration",
+          resourceId: registration.id,
+          afterJson: registrationAuditSnapshot(registration)
+        });
+      }
       return ok(
         await service.getByIdForMemberWithRegistration(
           params.postId,

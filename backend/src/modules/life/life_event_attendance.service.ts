@@ -14,6 +14,7 @@ import {
   registrationNotFound
 } from "./event_registration_errors.js";
 import type { EventRegistrationRepository } from "./event_registration.repository.js";
+import type { MemberRegistrationOutcome } from "./life_event_registration.service.js";
 import {
   defaultCheckInCodeExpiresAt,
   generateEventCheckInQrPayload,
@@ -30,7 +31,10 @@ export class LifeEventAttendanceService {
     ) => Promise<PublicLifePost | null>
   ) {}
 
-  async checkInForMember(lifePostId: string, userId: string) {
+  async checkInForMember(
+    lifePostId: string,
+    userId: string
+  ): Promise<MemberRegistrationOutcome> {
     return this.repository.withEventRegistrationLock(
       lifePostId,
       async (store) => {
@@ -44,7 +48,7 @@ export class LifeEventAttendanceService {
           throw registrationNotFound(lifePostId);
         }
         if (existing.status === "checked_in") {
-          return existing;
+          return { registration: existing, changed: false };
         }
         if (existing.status !== "confirmed") {
           throw checkInNotAllowed(lifePostId, existing.id);
@@ -62,7 +66,7 @@ export class LifeEventAttendanceService {
         if (!registration) {
           throw registrationNotFound(lifePostId);
         }
-        return registration;
+        return { registration, changed: true };
       }
     );
   }
@@ -140,7 +144,8 @@ export class LifeEventAttendanceService {
         if (existing.status === "checked_in") {
           return {
             lifePostId: checkInCode.lifePostId,
-            registration: existing
+            registration: existing,
+            changed: false
           };
         }
         if (existing.status !== "confirmed") {
@@ -159,7 +164,11 @@ export class LifeEventAttendanceService {
         if (!registration) {
           throw registrationNotFound(checkInCode.lifePostId);
         }
-        return { lifePostId: checkInCode.lifePostId, registration };
+        return {
+          lifePostId: checkInCode.lifePostId,
+          registration,
+          changed: true
+        };
       }
     );
     const post = await this.getPostForMemberWithRegistration(
@@ -169,7 +178,11 @@ export class LifeEventAttendanceService {
     if (!post) {
       throw eventNotFound(result.lifePostId);
     }
-    return { post, registration: result.registration };
+    return {
+      post,
+      registration: result.registration,
+      changed: result.changed
+    };
   }
 }
 
