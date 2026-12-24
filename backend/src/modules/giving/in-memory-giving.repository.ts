@@ -324,8 +324,8 @@ export class InMemoryGivingRepository implements GivingRepository {
         transaction.providerCheckoutSessionId,
       providerTransactionId:
         input.providerTransactionId ?? transaction.providerTransactionId,
-      donorEmail: input.donorEmail ?? transaction.donorEmail,
-      donorName: input.donorName ?? transaction.donorName,
+      billingName: input.billingName ?? transaction.billingName,
+      billingEmail: input.billingEmail ?? transaction.billingEmail,
       ...financeUpdate(input),
       givenAt: input.givenAt?.toISOString() ?? transaction.givenAt
     };
@@ -368,8 +368,8 @@ export class InMemoryGivingRepository implements GivingRepository {
     const updated: GivingTransaction = {
       ...transaction,
       status: input.status,
-      donorEmail: input.donorEmail ?? transaction.donorEmail,
-      donorName: input.donorName ?? transaction.donorName,
+      billingName: input.billingName ?? transaction.billingName,
+      billingEmail: input.billingEmail ?? transaction.billingEmail,
       ...financeUpdate(input),
       givenAt: input.givenAt?.toISOString() ?? transaction.givenAt
     };

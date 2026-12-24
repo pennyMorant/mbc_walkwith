@@ -80,10 +80,12 @@ export class PostgresGivingTransactionStatusUpdates {
         ...(input.providerTransactionId !== undefined
           ? { providerTransactionId: input.providerTransactionId }
           : {}),
-        ...(input.donorEmail !== undefined
-          ? { donorEmail: input.donorEmail }
+        ...(input.billingName !== undefined
+          ? { billingName: input.billingName }
           : {}),
-        ...(input.donorName !== undefined ? { donorName: input.donorName } : {}),
+        ...(input.billingEmail !== undefined
+          ? { billingEmail: input.billingEmail }
+          : {}),
         ...(input.givenAt ? { givenAt: input.givenAt } : {}),
         ...financeUpdateSet(input),
         ...(input.metadata

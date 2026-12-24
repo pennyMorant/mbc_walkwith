@@ -29,8 +29,8 @@ export type StripeGivingWebhookEvent =
       paymentIntentId: string | null;
       amountCents: number;
       currency: string;
-      donorEmail: string | null;
-      donorName: string;
+      billingName: string | null;
+      billingEmail: string | null;
       category: string;
       paymentStatus: string | null;
       paidAt: Date;
@@ -46,8 +46,8 @@ export type StripeGivingWebhookEvent =
       paymentIntentId: string | null;
       amountCents: number;
       currency: string;
-      donorEmail: string | null;
-      donorName: string;
+      billingName: string | null;
+      billingEmail: string | null;
       category: string;
       paymentStatus: string | null;
       paidAt: Date;

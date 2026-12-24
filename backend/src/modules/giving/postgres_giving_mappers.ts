@@ -27,6 +27,8 @@ export function transactionFromRow(
     userId: row.userId,
     donorName: row.donorName,
     donorEmail: row.donorEmail,
+    billingName: row.billingName,
+    billingEmail: row.billingEmail,
     provider: row.provider,
     providerTransactionId: row.providerTransactionId,
     providerCheckoutSessionId: row.providerCheckoutSessionId,

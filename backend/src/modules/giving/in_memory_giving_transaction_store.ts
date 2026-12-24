@@ -18,6 +18,8 @@ export class InMemoryGivingTransactionStore {
       userId: input.userId,
       donorName: input.donorName,
       donorEmail: input.donorEmail,
+      billingName: null,
+      billingEmail: null,
       provider: input.provider,
       providerTransactionId: input.providerTransactionId ?? null,
       providerCheckoutSessionId: input.providerCheckoutSessionId ?? null,

@@ -158,13 +158,18 @@ export type GivingFundUpdateResult =
   | { status: "updated"; before: GivingFund; fund: GivingFund }
   | { status: "not_found" };
 
+/**
+ * A provider-driven status change. It has no donor fields: the donor of
+ * record is set when the transaction is created and never changes; the
+ * payer the provider reports goes to billingName/billingEmail.
+ */
 export type GivingTransactionStatusUpdateInput = {
   status: GivingTransactionStatus;
   providerCheckoutSessionId?: string | null;
   providerTransactionId?: string | null;
   givenAt?: Date;
-  donorEmail?: string | null;
-  donorName?: string;
+  billingName?: string;
+  billingEmail?: string;
   metadata?: Record<string, unknown>;
   feeCents?: number;
   netAmountCents?: number;

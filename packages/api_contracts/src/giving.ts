@@ -39,11 +39,20 @@ export const paymentProviderEventStatusSchema = z.enum([
   "failed"
 ]);
 
+/**
+ * A gift in the admin finance view. `donorName` and `donorEmail` are the
+ * donor of record, taken from the member when the checkout was created;
+ * Stripe never changes them. `billingName` and `billingEmail` are what
+ * Stripe Checkout collected from the payer (a spouse's card, say), kept for
+ * reconciliation only, and null until Stripe reports them.
+ */
 export const givingTransactionSchema = z.object({
   id: z.string(),
   userId: z.string().nullable().default(null),
   donorName: z.string().default(""),
   donorEmail: z.string().nullable().default(null),
+  billingName: z.string().nullable().default(null),
+  billingEmail: z.string().nullable().default(null),
   provider: z.string(),
   providerTransactionId: z.string().nullable().default(null),
   providerCheckoutSessionId: z.string().nullable().default(null),

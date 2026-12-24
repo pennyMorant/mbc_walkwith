@@ -81,6 +81,64 @@ describeIfDatabase("Stripe webhook Postgres transactions", () => {
     );
     expect(await providerEventStatus(repository, payload)).toBe("processed");
   });
+
+  it("keeps the donor of record when Stripe reports another payer or none", async () => {
+    const repository = new PostgresGivingRepository(
+      createDbFromConnectionString(testDatabaseUrl!)
+    );
+    const service = new GivingService(repository, stripeProvider());
+    const { transactionId, sessionId, suffix } = await pendingGift(
+      repository,
+      3000
+    );
+    const checkoutEvent = (
+      type: string,
+      paymentStatus: string,
+      customerDetails?: Record<string, unknown>
+    ) =>
+      signedEvent({
+        id: `evt_test_${type}_${suffix}`,
+        type,
+        data: {
+          object: {
+            id: sessionId,
+            payment_intent: `pi_test_${suffix}`,
+            payment_status: paymentStatus,
+            amount_total: 3000,
+            currency: "usd",
+            ...(customerDetails ? { customer_details: customerDetails } : {}),
+            metadata: { transactionId }
+          }
+        }
+      });
+
+    const completed = checkoutEvent("checkout.session.completed", "unpaid", {
+      name: "Spouse Card Holder",
+      email: "spouse-card@example.com"
+    });
+    await service.handleStripeWebhook(completed.payload, completed.signature);
+    expect(await repository.getTransactionById(transactionId)).toMatchObject({
+      status: "pending",
+      donorName: "Integration Donor",
+      donorEmail: "donor@example.com",
+      billingName: "Spouse Card Holder",
+      billingEmail: "spouse-card@example.com"
+    });
+
+    // No payer details at all: nothing is blanked.
+    const succeeded = checkoutEvent(
+      "checkout.session.async_payment_succeeded",
+      "paid"
+    );
+    await service.handleStripeWebhook(succeeded.payload, succeeded.signature);
+    expect(await repository.getTransactionById(transactionId)).toMatchObject({
+      status: "succeeded",
+      donorName: "Integration Donor",
+      donorEmail: "donor@example.com",
+      billingName: "Spouse Card Holder",
+      billingEmail: "spouse-card@example.com"
+    });
+  });
 });
 
 function isDuplicateWebhook(result: object) {
@@ -99,6 +157,30 @@ async function checkoutCompletedEvent(
   repository: GivingRepository,
   amountCents: number
 ) {
+  const { transactionId, sessionId, suffix } = await pendingGift(
+    repository,
+    amountCents
+  );
+  return {
+    transactionId,
+    ...signedEvent({
+      id: `evt_test_${suffix}`,
+      type: "checkout.session.completed",
+      data: {
+        object: {
+          id: sessionId,
+          payment_intent: `pi_test_${suffix}`,
+          payment_status: "paid",
+          amount_total: amountCents,
+          currency: "usd",
+          metadata: { transactionId }
+        }
+      }
+    })
+  };
+}
+
+async function pendingGift(repository: GivingRepository, amountCents: number) {
   const suffix = randomUUID();
   const sessionId = `cs_test_${suffix}`;
   const pending = await repository.createTransaction({
@@ -113,25 +195,12 @@ async function checkoutCompletedEvent(
     status: "pending",
     givenAt: new Date("2026-05-01T12:00:00.000Z")
   });
-  const raw = JSON.stringify({
-    id: `evt_test_${suffix}`,
-    type: "checkout.session.completed",
-    data: {
-      object: {
-        id: sessionId,
-        payment_intent: `pi_test_${suffix}`,
-        payment_status: "paid",
-        amount_total: amountCents,
-        currency: "usd",
-        metadata: { transactionId: pending.id }
-      }
-    }
-  });
-  return {
-    transactionId: pending.id,
-    payload: Buffer.from(raw),
-    signature: signStripePayload(raw)
-  };
+  return { transactionId: pending.id, sessionId, suffix };
+}
+
+function signedEvent(event: Record<string, unknown>) {
+  const raw = JSON.stringify(event);
+  return { payload: Buffer.from(raw), signature: signStripePayload(raw) };
 }
 
 async function providerEventStatus(

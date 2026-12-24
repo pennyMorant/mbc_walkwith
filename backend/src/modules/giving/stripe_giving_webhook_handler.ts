@@ -41,8 +41,7 @@ export async function applyStripeWebhookEvent(
           {
             status: "pending",
             providerTransactionId: event.paymentIntentId,
-            donorEmail: event.donorEmail,
-            donorName: event.donorName,
+            ...stripeBillingDetails(event),
             metadata: stripeEventMetadata(event.raw)
           }
         ),
@@ -220,8 +219,8 @@ async function markStripeCheckoutSucceeded(
     paymentIntentId: string | null;
     amountCents: number;
     paidAt: Date;
-    donorEmail: string | null;
-    donorName: string;
+    billingName: string | null;
+    billingEmail: string | null;
     raw: Record<string, unknown>;
   }
 ) {
@@ -233,8 +232,7 @@ async function markStripeCheckoutSucceeded(
         status: "succeeded",
         providerTransactionId: event.paymentIntentId,
         givenAt: event.paidAt,
-        donorEmail: event.donorEmail,
-        donorName: event.donorName,
+        ...stripeBillingDetails(event),
         metadata: stripeEventMetadata(event.raw)
       }
     ),
@@ -459,6 +457,21 @@ function throwUnmatchedStripeWebhook(
     },
     nextAction: "inspect_provider_event"
   });
+}
+
+/**
+ * The payer Stripe Checkout collected, for reconciliation. The donor of
+ * record was set when the checkout was created and is never taken from
+ * Stripe; an event without payer details keeps what an earlier one recorded.
+ */
+function stripeBillingDetails(event: {
+  billingName: string | null;
+  billingEmail: string | null;
+}) {
+  return {
+    ...(event.billingName ? { billingName: event.billingName } : {}),
+    ...(event.billingEmail ? { billingEmail: event.billingEmail } : {})
+  };
 }
 
 function stripeEventMetadata(raw: Record<string, unknown>) {

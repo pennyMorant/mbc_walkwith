@@ -13,6 +13,9 @@ export function normalizeStripeGivingEvent(
     type === "checkout.session.async_payment_failed"
   ) {
     const metadata = objectField(object, "metadata");
+    // The payer Stripe Checkout collected, who may not be the donor (a
+    // spouse's card): reconciliation detail only, never the donor of record.
+    const customer = objectField(object, "customer_details");
     return {
       type,
       id,
@@ -21,11 +24,8 @@ export function normalizeStripeGivingEvent(
       paymentIntentId: stringField(object, "payment_intent"),
       amountCents: numberField(object, "amount_total") ?? 0,
       currency: stringField(object, "currency")?.toUpperCase() ?? "USD",
-      donorEmail:
-        stringField(object, "customer_email") ??
-        stringField(objectField(object, "customer_details"), "email"),
-      donorName:
-        stringField(objectField(object, "customer_details"), "name") ?? "",
+      billingName: nonBlankString(customer, "name"),
+      billingEmail: nonBlankString(customer, "email"),
       category: stringField(metadata, "category") ?? "offering",
       paymentStatus: stringField(object, "payment_status"),
       paidAt: new Date((numberField(event, "created") ?? Date.now() / 1000) * 1000),
@@ -182,6 +182,11 @@ function objectField(input: Record<string, unknown>, key: string) {
 function stringField(input: Record<string, unknown>, key: string) {
   const value = input[key];
   return typeof value === "string" ? value : null;
+}
+
+function nonBlankString(input: Record<string, unknown>, key: string) {
+  const value = stringField(input, key)?.trim();
+  return value ? value : null;
 }
 
 function numberField(input: Record<string, unknown>, key: string) {

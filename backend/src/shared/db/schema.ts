@@ -1626,6 +1626,10 @@ export const givingTransactions = pgTable(
     userId: text("user_id"),
     donorName: text("donor_name").notNull().default(""),
     donorEmail: text("donor_email"),
+    // What Stripe Checkout collected from the payer, kept for finance
+    // reconciliation; the donor of record stays donor_name/donor_email.
+    billingName: text("billing_name"),
+    billingEmail: text("billing_email"),
     provider: text("provider").notNull(),
     providerTransactionId: text("provider_transaction_id"),
     providerCheckoutSessionId: text("provider_checkout_session_id"),

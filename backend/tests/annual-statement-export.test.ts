@@ -27,6 +27,9 @@ describe("annual statement export", () => {
         userId: "member-1",
         donorName: "MBC Member",
         donorEmail: "member@example.com",
+        // Paid with someone else's card: the statement names the donor.
+        billingName: "Spouse Card Holder",
+        billingEmail: "spouse-card@example.com",
         provider: "stripe",
         providerTransactionId: "pi_123",
         providerCheckoutSessionId: "cs_123",
@@ -53,6 +56,8 @@ describe("annual statement export", () => {
     expect(csv).toContain("statementId,statement-2025");
     expect(csv).toContain("totalAmountCents,12345");
     expect(csv).toContain("gift-1,2025-12-24T20:00:00.000Z,offering,12345");
+    expect(csv).toContain("donorName,MBC Member");
+    expect(csv).not.toContain("Spouse Card Holder");
 
     const pdf = Buffer.from(
       buildAnnualStatementPdfBase64(statement, [...transactions]),
@@ -61,5 +66,7 @@ describe("annual statement export", () => {
     expect(pdf).toContain("%PDF-1.4");
     expect(pdf).toContain("Annual Giving Statement");
     expect(pdf).toContain("Total gifts: 123.45");
+    expect(pdf).toContain("Donor: MBC Member");
+    expect(pdf).not.toContain("Spouse Card Holder");
   });
 });
