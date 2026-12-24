@@ -1,0 +1,202 @@
+import { InMemoryAdminAuthRepository } from "./modules/admin/auth/in-memory-admin-auth.repository.js";
+import { PostgresAdminAuthRepository } from "./modules/admin/auth/postgres-admin-auth.repository.js";
+import { InMemoryAuditRepository } from "./modules/audit/in-memory-audit.repository.js";
+import { PostgresAuditRepository } from "./modules/audit/postgres-audit.repository.js";
+import { InMemoryContentTranslationChunkRepository } from "./modules/content-localization/in_memory_content_translation_chunk.repository.js";
+import { InMemoryContentLocalizationRepository } from "./modules/content-localization/in-memory-content-localization.repository.js";
+import { PostgresContentTranslationChunkRepository } from "./modules/content-localization/postgres_content_translation_chunk.repository.js";
+import { PostgresContentLocalizationRepository } from "./modules/content-localization/postgres-content-localization.repository.js";
+import { InMemoryBibleKnowledgeRepository } from "./modules/bible-knowledge/in-memory-bible-knowledge.repository.js";
+import { PostgresBibleKnowledgeRepository } from "./modules/bible-knowledge/postgres-bible-knowledge.repository.js";
+import { InMemoryBibleVerseNoteRepository } from "./modules/bible-verse-notes/in-memory-bible-verse-note.repository.js";
+import { PostgresBibleVerseNoteRepository } from "./modules/bible-verse-notes/postgres-bible-verse-note.repository.js";
+import { InMemoryCareRepository } from "./modules/care/in_memory_care.repository.js";
+import { PostgresCareRepository } from "./modules/care/postgres_care.repository.js";
+import { InMemoryCourseRepository } from "./modules/courses/in-memory-course.repository.js";
+import { PostgresCourseRepository } from "./modules/courses/postgres-course.repository.js";
+import { InMemoryDiscipleshipRepository } from "./modules/discipleship/in-memory-discipleship.repository.js";
+import { PostgresDiscipleshipRepository } from "./modules/discipleship/postgres-discipleship.repository.js";
+import { InMemoryGivingRepository } from "./modules/giving/in-memory-giving.repository.js";
+import { PostgresGivingRepository } from "./modules/giving/postgres-giving.repository.js";
+import { InMemoryGroupRepository } from "./modules/groups/in-memory-group.repository.js";
+import { PostgresGroupRepository } from "./modules/groups/postgres-group.repository.js";
+import { InMemoryJobRepository } from "./modules/jobs/in-memory-job.repository.js";
+import { PostgresJobRepository } from "./modules/jobs/postgres-job.repository.js";
+import { InMemoryLifePostRepository } from "./modules/life/in-memory-life-post.repository.js";
+import { PostgresLifePostRepository } from "./modules/life/postgres-life-post.repository.js";
+import { InMemoryMemberRepository } from "./modules/members/in-memory-member.repository.js";
+import { PostgresMemberRepository } from "./modules/members/postgres-member.repository.js";
+import { InMemoryMediaRepository } from "./modules/media/in-memory-media.repository.js";
+import { PostgresMediaRepository } from "./modules/media/postgres-media.repository.js";
+import { InMemoryMediaCleanupRepository } from "./modules/media/in_memory_media_cleanup.repository.js";
+import { PostgresMediaCleanupRepository } from "./modules/media/postgres_media_cleanup.repository.js";
+import { InMemoryMemberAuthRepository } from "./modules/members/auth/in-memory-member-auth.repository.js";
+import { PostgresMemberAuthRepository } from "./modules/members/auth/postgres-member-auth.repository.js";
+import { InMemoryNewcomerRepository } from "./modules/newcomers/in-memory-newcomer.repository.js";
+import { PostgresNewcomerRepository } from "./modules/newcomers/postgres-newcomer.repository.js";
+import { InMemoryPushRepository } from "./modules/notifications/in-memory-push.repository.js";
+import { InMemoryNotificationDeliveryRepository } from "./modules/notifications/in-memory-notification-delivery.repository.js";
+import { InMemoryNotificationInboxRepository } from "./modules/notifications/in-memory-notification-inbox.repository.js";
+import { PostgresNotificationDeliveryRepository } from "./modules/notifications/postgres-notification-delivery.repository.js";
+import { PostgresNotificationInboxRepository } from "./modules/notifications/postgres-notification-inbox.repository.js";
+import { PostgresPushRepository } from "./modules/notifications/postgres-push.repository.js";
+import { InMemoryPrayerRepository } from "./modules/prayer/in-memory-prayer.repository.js";
+import { PostgresPrayerRepository } from "./modules/prayer/postgres-prayer.repository.js";
+import { InMemoryReadingPlanRepository } from "./modules/reading-plans/in-memory-reading-plan.repository.js";
+import { PostgresReadingPlanRepository } from "./modules/reading-plans/postgres-reading-plan.repository.js";
+import { inMemorySermonRepositories } from "./modules/sermons/in-memory-sermon.repository.js";
+import { InMemorySermonProgressRepository } from "./modules/sermons/in_memory_sermon_progress.repository.js";
+import { PostgresSermonRepository } from "./modules/sermons/postgres-sermon.repository.js";
+import { PostgresSermonAudioCleanupRepository } from "./modules/sermons/postgres_sermon_audio_cleanup.repository.js";
+import { PostgresSermonProgressRepository } from "./modules/sermons/postgres_sermon_progress.repository.js";
+import { InMemorySermonDiscussionGuideRepository } from "./modules/sermon-discussion-guides/in-memory-sermon-discussion-guide.repository.js";
+import { PostgresSermonDiscussionGuideRepository } from "./modules/sermon-discussion-guides/postgres-sermon-discussion-guide.repository.js";
+import { InMemoryServingRepository } from "./modules/serving/in-memory-serving.repository.js";
+import { PostgresServingRepository } from "./modules/serving/postgres-serving.repository.js";
+import { InMemorySettingsRepository } from "./modules/settings/in-memory-settings.repository.js";
+import { PostgresSettingsRepository } from "./modules/settings/postgres-settings.repository.js";
+import type { AppDb } from "./shared/db/client.js";
+import { PostgresRateLimitStore } from "./shared/http/postgres_rate_limit_store.js";
+import { InMemoryRateLimitStore } from "./shared/http/rate_limit_store.js";
+
+export type AppRepositoryOptions = {
+  onRateLimitPruneError: (error: unknown) => void;
+};
+
+// Chooses every repository and the rate limit store: Postgres when the app
+// has a database, in-memory otherwise (mock-data mode and route tests).
+export function createAppRepositories(
+  db: AppDb | null,
+  options: AppRepositoryOptions
+) {
+  // One counter store for every limiter, shared by all API processes in
+  // Postgres mode. The in-memory store is per process and used only without a
+  // database (mock-data mode and route tests).
+  const rateLimitStore = db
+    ? new PostgresRateLimitStore(db, {
+        onPruneError: options.onRateLimitPruneError
+      })
+    : new InMemoryRateLimitStore();
+  const auditRepository = db
+    ? new PostgresAuditRepository(db)
+    : new InMemoryAuditRepository();
+  const { sermonRepository, sermonAudioCleanupRepository } = db
+    ? {
+        sermonRepository: new PostgresSermonRepository(db),
+        sermonAudioCleanupRepository: new PostgresSermonAudioCleanupRepository(
+          db
+        )
+      }
+    : inMemorySermonRepositories(auditRepository);
+  const sermonProgressRepository = db
+    ? new PostgresSermonProgressRepository(db)
+    : new InMemorySermonProgressRepository();
+  const adminAuthRepository = db
+    ? new PostgresAdminAuthRepository(db)
+    : new InMemoryAdminAuthRepository();
+  const bibleKnowledgeRepository = db
+    ? new PostgresBibleKnowledgeRepository(db)
+    : new InMemoryBibleKnowledgeRepository();
+  const bibleVerseNoteRepository = db
+    ? new PostgresBibleVerseNoteRepository(db)
+    : new InMemoryBibleVerseNoteRepository();
+  const jobRepository = db
+    ? new PostgresJobRepository(db)
+    : new InMemoryJobRepository();
+  const mediaCleanupRepository = db
+    ? new PostgresMediaCleanupRepository(db)
+    : new InMemoryMediaCleanupRepository();
+  const mediaRepository = db
+    ? new PostgresMediaRepository(db)
+    : new InMemoryMediaRepository(mediaCleanupRepository);
+  const lifePostRepository = db
+    ? new PostgresLifePostRepository(db)
+    : new InMemoryLifePostRepository(auditRepository);
+  const contentLocalizationRepository = db
+    ? new PostgresContentLocalizationRepository(db)
+    : new InMemoryContentLocalizationRepository();
+  const settingsRepository = db
+    ? new PostgresSettingsRepository(db)
+    : new InMemorySettingsRepository();
+  const prayerRepository = db
+    ? new PostgresPrayerRepository(db)
+    : new InMemoryPrayerRepository(auditRepository);
+  const contentTranslationChunkRepository = db
+    ? new PostgresContentTranslationChunkRepository(db)
+    : new InMemoryContentTranslationChunkRepository();
+  const readingPlanRepository = db
+    ? new PostgresReadingPlanRepository(db)
+    : new InMemoryReadingPlanRepository();
+  const givingRepository = db
+    ? new PostgresGivingRepository(db)
+    : new InMemoryGivingRepository(auditRepository);
+  const memberRepository = db
+    ? new PostgresMemberRepository(db)
+    : new InMemoryMemberRepository(auditRepository);
+  const groupRepository = db
+    ? new PostgresGroupRepository(db)
+    : new InMemoryGroupRepository(auditRepository);
+  const courseRepository = db
+    ? new PostgresCourseRepository(db)
+    : new InMemoryCourseRepository(auditRepository);
+  const servingRepository = db
+    ? new PostgresServingRepository(db)
+    : new InMemoryServingRepository();
+  const careRepository = db
+    ? new PostgresCareRepository(db)
+    : new InMemoryCareRepository(auditRepository);
+  const newcomerRepository = db
+    ? new PostgresNewcomerRepository(db)
+    : new InMemoryNewcomerRepository();
+  const discipleshipRepository = db
+    ? new PostgresDiscipleshipRepository(db)
+    : new InMemoryDiscipleshipRepository();
+  const sermonDiscussionGuideRepository = db
+    ? new PostgresSermonDiscussionGuideRepository(db)
+    : new InMemorySermonDiscussionGuideRepository();
+  const memberAuthRepository = db
+    ? new PostgresMemberAuthRepository(db, memberRepository)
+    : new InMemoryMemberAuthRepository(memberRepository, auditRepository);
+  const pushRepository = db
+    ? new PostgresPushRepository(db)
+    : new InMemoryPushRepository(memberRepository);
+  const notificationDeliveryRepository = db
+    ? new PostgresNotificationDeliveryRepository(db)
+    : new InMemoryNotificationDeliveryRepository();
+  const notificationInboxRepository = db
+    ? new PostgresNotificationInboxRepository(db)
+    : new InMemoryNotificationInboxRepository(memberRepository);
+
+  return {
+    rateLimitStore,
+    auditRepository,
+    sermonRepository,
+    sermonAudioCleanupRepository,
+    sermonProgressRepository,
+    adminAuthRepository,
+    bibleKnowledgeRepository,
+    bibleVerseNoteRepository,
+    jobRepository,
+    mediaCleanupRepository,
+    mediaRepository,
+    lifePostRepository,
+    contentLocalizationRepository,
+    settingsRepository,
+    prayerRepository,
+    contentTranslationChunkRepository,
+    readingPlanRepository,
+    givingRepository,
+    memberRepository,
+    groupRepository,
+    courseRepository,
+    servingRepository,
+    careRepository,
+    newcomerRepository,
+    discipleshipRepository,
+    sermonDiscussionGuideRepository,
+    memberAuthRepository,
+    pushRepository,
+    notificationDeliveryRepository,
+    notificationInboxRepository
+  };
+}
