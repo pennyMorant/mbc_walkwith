@@ -8,13 +8,14 @@ import type {
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminSection from "@/core/ui/AdminSection.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 import SermonDiscussionQuestionCard from "./SermonDiscussionQuestionCard.vue";
 
 defineProps<{
   audienceTypeOptions: SermonDiscussionAudienceType[];
   canManage: boolean;
-  canSaveGuide: boolean;
   contentLocked: boolean;
+  errors: FormErrors<"title" | "sermonId" | "audienceId">;
   form: SermonDiscussionGuideCreateRequest;
   isEditing: boolean;
   questionTypeOptions: SermonDiscussionQuestionType[];
@@ -43,6 +44,7 @@ const { optionItems, t } = useI18n();
           v-model="form.title"
           :disabled="!canManage || contentLocked || saving"
           :label="t('Title')"
+          :error-messages="errors.title"
           density="compact"
           variant="outlined"
         />
@@ -62,6 +64,7 @@ const { optionItems, t } = useI18n();
           v-model="form.sermonId"
           :disabled="isEditing || !canManage || contentLocked || saving"
           :label="t('Sermon ID')"
+          :error-messages="errors.sermonId"
           density="compact"
           variant="outlined"
         />
@@ -81,6 +84,7 @@ const { optionItems, t } = useI18n();
           v-model="form.audienceId"
           :disabled="!canManage || contentLocked || saving || form.audienceType === 'public'"
           :label="t('Audience ID')"
+          :error-messages="errors.audienceId"
           density="compact"
           variant="outlined"
         />
@@ -219,7 +223,7 @@ const { optionItems, t } = useI18n();
       <v-btn
         v-if="canManage"
         color="primary"
-        :disabled="!canSaveGuide || saving"
+        :disabled="saving"
         :loading="saving"
         @click="$emit('saveGuide')"
       >

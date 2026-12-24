@@ -25,12 +25,12 @@ const {
   availableGuideStatusOptions,
   canManage,
   canPickSermon,
-  canSaveGuide,
   canUseAi,
   filters,
   guideContentLocked,
   guideFilterState,
   guideErrorMessage,
+  guideErrors,
   guideForm,
   guideRefreshErrorMessage,
   guides,
@@ -133,8 +133,8 @@ const {
             v-if="activePanel === 'guide'"
             :audience-type-options="sermonDiscussionAudienceTypeOptions"
             :can-manage="canManage"
-            :can-save-guide="canSaveGuide"
             :content-locked="guideContentLocked"
+            :errors="guideErrors"
             :form="guideForm"
             :is-editing="Boolean(selectedGuide)"
             :question-type-options="sermonDiscussionQuestionTypeOptions"

@@ -165,17 +165,25 @@ export function sermonDiscussionGuideContentLocked(
   );
 }
 
-export function canSubmitSermonDiscussionGuide(
-  canManage: boolean,
+/**
+ * What the guide form is missing when Save is pressed (`use_form_check`):
+ * a message per field, or null. A new guide names its sermon; a guide for
+ * a group or other audience names that audience.
+ */
+export function sermonDiscussionGuideProblems(
   form: SermonDiscussionGuideCreateRequest,
-  selectedGuideId: string | null
+  selectedGuideId: string | null,
+  t: (key: string) => string
 ) {
-  return (
-    canManage &&
-    form.title.trim().length > 0 &&
-    (selectedGuideId != null || form.sermonId.trim().length > 0) &&
-    (form.audienceType === "public" || Boolean(form.audienceId?.trim()))
-  );
+  return {
+    title: form.title.trim() ? null : t("form.required"),
+    sermonId:
+      selectedGuideId != null || form.sermonId.trim() ? null : t("form.required"),
+    audienceId:
+      form.audienceType === "public" || form.audienceId?.trim()
+        ? null
+        : t("form.required")
+  };
 }
 
 export function sermonDiscussionCommandTargetsSelection(

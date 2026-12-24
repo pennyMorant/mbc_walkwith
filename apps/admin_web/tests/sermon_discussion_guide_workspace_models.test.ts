@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
 
 import {
-  canSubmitSermonDiscussionGuide,
   createSermonDiscussionGuideFilterForm,
   createSermonDiscussionGuideForm,
   createSermonDiscussionLocalIdFactory,
   sermonDiscussionCommandTargetsSelection,
   sermonDiscussionGuideFilterSnapshot,
   sermonDiscussionGuidePayload,
+  sermonDiscussionGuideProblems,
   sameSermonDiscussionGuideFilters
 } from "../src/features/sermon-discussion-guides/sermon_discussion_guide_workspace_models";
 
@@ -63,7 +63,24 @@ describe("sermon discussion guide workspace models", () => {
       audienceId: "group-1",
       questions: [{ prompt: "How will we respond?", sort: 0 }]
     });
-    expect(canSubmitSermonDiscussionGuide(true, payload, null)).toBe(true);
+    expect(sermonDiscussionGuideProblems(payload, null, (key) => key)).toEqual({
+      title: null,
+      sermonId: null,
+      audienceId: null
+    });
+  });
+
+  it("names the title, sermon and audience a guide is missing", () => {
+    const form = createSermonDiscussionGuideForm();
+    form.audienceType = "group";
+
+    expect(sermonDiscussionGuideProblems(form, null, (key) => key)).toEqual({
+      title: "form.required",
+      sermonId: "form.required",
+      audienceId: "form.required"
+    });
+    // A saved guide keeps its sermon.
+    expect(sermonDiscussionGuideProblems(form, "guide-1", (key) => key).sermonId).toBeNull();
   });
 
   it("accepts asynchronous results only for the active guide context", () => {

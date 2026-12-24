@@ -16,9 +16,9 @@ import { useSermonNameOptions } from "@/core/query/use_admin_name_options";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useFormCheck } from "@/core/ui/use_form_check";
 
 import {
-  canSubmitSermonDiscussionGuide,
   createSermonDiscussionGuideForm,
   createSermonDiscussionLocalIdFactory,
   fillSermonDiscussionGuideForm,
@@ -26,6 +26,7 @@ import {
   sermonDiscussionCommandTargetsSelection,
   sermonDiscussionGuideContentLocked,
   sermonDiscussionGuidePayload,
+  sermonDiscussionGuideProblems,
   sermonDiscussionGuideStatusOptions
 } from "../sermon_discussion_guide_workspace_models";
 import { useSermonDiscussionGuideQueries } from "./use_sermon_discussion_guide_queries";
@@ -71,12 +72,8 @@ export function useSermonDiscussionGuidesPage() {
   const guideContentLocked = computed(() =>
     sermonDiscussionGuideContentLocked(selectedGuide.value, guideForm.status)
   );
-  const canSaveGuide = computed(() =>
-    canSubmitSermonDiscussionGuide(
-      canManage.value,
-      guideForm,
-      selectedGuide.value?.id ?? null
-    )
+  const guideCheck = useFormCheck(() =>
+    sermonDiscussionGuideProblems(guideForm, selectedGuide.value?.id ?? null, t)
   );
   const guideErrorMessage = queryErrorMessage(
     queries.guidesInitialError,
@@ -167,6 +164,7 @@ export function useSermonDiscussionGuidesPage() {
   function selectGuide(guide: SermonDiscussionGuide) {
     clearCommandErrors();
     selectedGuide.value = guide;
+    guideCheck.reset();
     fillSermonDiscussionGuideForm(guideForm, guide);
   }
 
@@ -174,11 +172,18 @@ export function useSermonDiscussionGuidesPage() {
     clearCommandErrors();
     selectedGuide.value = null;
     activePanel.value = "guide";
+    guideCheck.reset();
     resetSermonDiscussionGuideForm(guideForm);
   }
 
   function saveGuide() {
-    if (!canSaveGuide.value || saveGuideMutation.isPending.value) return;
+    if (
+      !canManage.value ||
+      saveGuideMutation.isPending.value ||
+      !guideCheck.check()
+    ) {
+      return;
+    }
     saveErrorMessage.value = "";
     const payload = sermonDiscussionGuidePayload(guideForm, nextLocalId);
     const guide = selectedGuide.value;
@@ -240,7 +245,6 @@ export function useSermonDiscussionGuidesPage() {
     addQuestion,
     availableGuideStatusOptions,
     canManage,
-    canSaveGuide,
     canUseAi,
     filters: queries.filters,
     guideFilterState: queries.guideFilterState,
@@ -248,6 +252,7 @@ export function useSermonDiscussionGuidesPage() {
     sermonOptions,
     guideContentLocked,
     guideErrorMessage,
+    guideErrors: guideCheck.errors,
     guideForm,
     guideRefreshErrorMessage,
     guides: queries.guides,
