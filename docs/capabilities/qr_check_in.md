@@ -8,8 +8,10 @@
 
 ## Owner
 
-Backend attendance capability adapter。当前第一版由 `LifePostService` 直接编排
-`event_check_in_codes` 和 `event_registrations`，后续如二维码能力复用到其他场景，再抽出独立 adapter。
+Backend attendance capability adapter。当前第一版由 `LifeEventAttendanceService`
+（`createOrRotateCheckInCode` 生成或轮换签到码，`checkInWithCode` 校验扫码并签到）在报名锁内
+直接编排 `event_check_in_codes` 和 `event_registrations`；`LifePostService` 只把结果按会友和
+语言呈现。后续如二维码能力复用到其他场景，再抽出独立 adapter。
 
 ## Contract
 
