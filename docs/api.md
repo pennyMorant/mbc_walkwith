@@ -1532,6 +1532,7 @@ POST  /v1/member/life/posts/:postId/register
 PATCH /v1/member/life/posts/:postId/registration
 POST  /v1/member/life/posts/:postId/registration/cancel
 POST  /v1/member/life/posts/:postId/registration/check-in
+GET   /v1/me/event-registrations?limit=50&cursor=
 GET   /v1/groups
 GET   /v1/groups/:groupId
 GET   /v1/me/groups
@@ -1564,6 +1565,43 @@ attendance fields on the backend, so its answer always shows the member checked
 in; a member already checked in who rescans a rotated or expired code gets that
 check-in, while such a code checks in nobody new. A change committed right after
 the intent (an admin undo, the post hidden) shows on the next read.
+`GET /v1/me/event-registrations` lists the signed-in member's own active
+registrations (`confirmed` or `checked_in`) on posts members read (published,
+`public` or `members`); cancelled and absent registrations and hidden, draft
+or archived posts are not listed, and nobody else's registrations ever are.
+Each item is the life post as that member reads it (in the request's content
+locale, with `isRead`/`readAt`) with `registrationSummary` built from that
+registration. Items come newest event first: by `startsAt`, or for a post
+without one by when the member registered, then by registration. The list is
+a keyset page: `limit` 1-100 (default 50), `nextCursor` (`<ISO time>~<registration
+id>`) in `data` and `meta.pagination`; an invalid cursor or limit is 400.
+
+```json
+{
+  "data": {
+    "items": [
+      {
+        "id": "8b1d5f2e-1c4a-4f7b-9a63-2f0d8c9e7a41",
+        "type": "event",
+        "title": "Church picnic",
+        "startsAt": "2031-06-01T17:00:00.000Z",
+        "visibility": "members",
+        "status": "published",
+        "registrationSummary": {
+          "enabled": true,
+          "registeredCount": 12,
+          "myRegistrationStatus": "confirmed",
+          "myPartySize": 2
+        },
+        "isRead": true
+      }
+    ],
+    "nextCursor": null
+  },
+  "meta": { "pagination": { "limit": 50, "nextCursor": null } }
+}
+```
+
 Group list/detail routes accept optional member identity: guests only receive
 active `public` groups, while members also receive allowed member/group scopes
 and their application/membership state. `/v1/me/groups` is the canonical Mine
@@ -2736,6 +2774,7 @@ Login required:
   /v1/member/auth/*
   /v1/member/ai/study
   /v1/member/life/posts/*
+  GET /v1/me/event-registrations
   GET /v1/me/groups
   POST/PATCH /v1/groups/:groupId/applications/*
   /v1/me/courses

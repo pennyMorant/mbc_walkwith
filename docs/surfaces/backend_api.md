@@ -61,7 +61,7 @@ bun run check:contracts
 | Member auth | `/v1/member/auth/*` | `auth.ts` |
 | Sermons | `/v1/sermons/*`, `/v1/admin/sermons/*` | `sermons.ts` |
 | Sermon discussion guides | `/v1/sermons/:sermonId/discussion-guide`, `/v1/sermon-discussion-guides/*`, `/v1/admin/sermon-discussion-guides/*` | `sermon-discussion-guides.ts`; public GET uses a service-owned projection without `generatedMetadata`, Admin routes use the complete schema |
-| Life posts and events | `/v1/life/*`, `/v1/member/life/*`, `/v1/admin/life-posts/*` | `life.ts` |
+| Life posts and events | `/v1/life/*`, `/v1/member/life/*`, `/v1/me/event-registrations`, `/v1/admin/life-posts/*` | `life.ts` |
 | Prayer | `/v1/prayer-requests`, `/v1/member/prayer-requests/*`, `/v1/admin/prayer-requests/*` | `prayer.ts` |
 | Giving | `/v1/member/giving/*`, `/v1/admin/giving/*` | `giving.ts` |
 | Stripe webhook | `/v1/webhooks/giving/stripe` | `giving.ts` |

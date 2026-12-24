@@ -4,6 +4,26 @@ Event registration and check-in on Life posts in the mobile App. Life files,
 reads and the content cache stay in the [Life SDK](life.md); messages on
 registration screens are in [Life Screens SDK](life_screens.md).
 
+## My Registrations
+
+- Files: `apps/mobile/lib/features/life/data/my_event_registrations_repository.dart`
+  (contract and providers), `api_my_event_registrations_repository.dart`,
+  and `mock_my_event_registrations_repository.dart` (only with
+  `USE_MOCK_REMOTE_DATA=true`: the mock Life backend's registered posts).
+- `getMyEventRegistrations` reads `GET /v1/me/event-registrations` with the
+  member's token, 100 a page, following `nextCursor` to the end, and keeps the
+  backend's order (newest event first). The backend decides which
+  registrations are listed (active ones on posts members read); the App never
+  filters Life posts for them. An item without an active registration, or a
+  `nextCursor` that does not move on, is a `FormatException`.
+- `myEventRegistrationsProvider` loads it with `loadForCurrentMember` (none for
+  a guest) and reloads when the content language changes; the page reads it
+  with `memberStateFor`, so another member never sees the previous member's
+  list. There is no offline copy: without an answer the page shows the error
+  and a retry, never "no registrations", and a reload that fails keeps the
+  member's own list. `LifePostActions.refreshProjections` invalidates it with
+  the other Life projections.
+
 ## Rules
 
 - Registration state comes from `registrationSummary`.

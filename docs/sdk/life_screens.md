@@ -43,7 +43,9 @@ show the outcome of actions. Repository, DTO and cache rules stay in the
   hub locks serving and offers the newcomer card only for a settled guest.
   My registrations loads nothing until the session settles: a settled guest
   sees `LifeMemberSignInCard`, which sends them to Mine, as my serving does,
-  and a failed restore shows the list's error and retry.
+  and a failed restore shows the list's error and retry. A member's list
+  shows only once loaded for that member (`memberStateFor`), and stays
+  through a reload that fails (`life_registration.md`).
   The prayer form shows progress instead of guest or member copy, hides the
   guest name field and keeps submit disabled; the care form keeps its care
   copy and stays disabled.

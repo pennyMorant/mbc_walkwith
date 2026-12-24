@@ -74,7 +74,7 @@ screen/widget
 | `/mine/groups` | `myGroups` | `MyGroupsPage` | Group repository, canonical active/leader memberships |
 | `/mine/courses` | `myCourses` | `MyCoursesPage` | Course repository, canonical member enrollment history |
 | `/mine/reading-plans` | `myReadingPlans` | `MyReadingPlansPage` | Reading-plan repository, current assignments, immutable attempt history, and lifecycle intents |
-| `/mine/event-registrations` | `myEventRegistrations` | `MyEventRegistrationsPage` | Member Life repository and backend-owned registration summaries |
+| `/mine/event-registrations` | `myEventRegistrations` | `MyEventRegistrationsPage` | `myEventRegistrationsProvider` (`GET /v1/me/event-registrations`), member-scoped |
 | `/mine/serving` | `myServing` | `MyServingPage` | Serving repository, canonical assignment and availability collections |
 | `/mine/serving/:assignmentId` | `servingDetail` | `ServingAssignmentDetailPage` | Serving repository, confirm/leave/check-in intents and canonical check-in state |
 | `/mine/settings` | `mineSettings` | `MineSettingsPage` | Theme and text-scale preferences, reader assist settings, push notification controller, sermon audio cache manager |

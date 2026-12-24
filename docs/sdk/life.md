@@ -99,11 +99,9 @@ Rules:
   party size), which are the same for everyone, so offline sections and event
   classification do not depend on what is in memory. It never stores the
   `registrationSummary` (`life_registration.md`).
-- A list that shows the member's own state sets
-  `LifePostListRequest.memberStateRequired` (my registrations). The
-  content-only cache cannot stand in for it, so when the backend cannot be
-  reached the request fails and the screen offers a retry instead of showing
-  an empty list.
+- My registrations does not read Life post lists: it reads the member's own
+  list from the backend, which has no offline copy
+  (`life_registration.md`).
 - DTO/envelope contract failures never use offline fallback. A malformed 200
   response must remain visible as a data-contract failure.
 
