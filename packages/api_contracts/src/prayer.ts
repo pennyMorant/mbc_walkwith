@@ -79,18 +79,6 @@ export const prayerRequestCreateRequestSchema = prayerRequestInputSchema
     }
   });
 
-export const prayerRequestUpdateRequestSchema = prayerRequestInputSchema
-  .partial()
-  .superRefine((input, context) => {
-    if (input.visibility === "group" && !input.groupId) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "groupId is required for group prayer requests.",
-        path: ["groupId"]
-      });
-    }
-  });
-
 export const adminPrayerRequestUpdateRequestSchema = z
   .object({
     visibility: prayerVisibilitySchema.optional(),
@@ -154,9 +142,6 @@ export type AdminPrayerRequestListQuery = z.infer<
 >;
 export type PrayerRequestCreateRequest = z.infer<
   typeof prayerRequestCreateRequestSchema
->;
-export type PrayerRequestUpdateRequest = z.infer<
-  typeof prayerRequestUpdateRequestSchema
 >;
 export type AdminPrayerRequestUpdateRequest = z.infer<
   typeof adminPrayerRequestUpdateRequestSchema

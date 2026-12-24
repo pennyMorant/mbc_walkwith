@@ -5,8 +5,7 @@ import type {
   MemberPrayerRequestListQuery,
   MemberSharedPrayerRequestListQuery,
   PrayerRequest,
-  PrayerRequestListQuery,
-  PrayerRequestUpdateRequest
+  PrayerRequestListQuery
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
@@ -143,34 +142,6 @@ export class InMemoryPrayerRepository implements PrayerRepository {
       return request;
     });
     return request;
-  }
-
-  async update(
-    id: string,
-    input: PrayerRequestUpdateRequest
-  ): Promise<AdminPrayerRequest | null> {
-    const existing = this.requests.get(id);
-    if (!existing) {
-      return null;
-    }
-
-    const visibility = input.visibility ?? existing.visibility;
-    const updated: AdminPrayerRequest = {
-      ...existing,
-      title: input.title ?? existing.title,
-      body: input.body ?? existing.body,
-      visibility,
-      groupId: visibility === "group" ? input.groupId ?? existing.groupId : null,
-      submitterName: input.submitterName ?? existing.submitterName,
-      submitterEmail:
-        input.submitterEmail === undefined
-          ? existing.submitterEmail
-          : input.submitterEmail,
-      status: "pending",
-      updatedAt: new Date().toISOString()
-    };
-    this.requests.set(id, updated);
-    return updated;
   }
 
   async updateAdmin(

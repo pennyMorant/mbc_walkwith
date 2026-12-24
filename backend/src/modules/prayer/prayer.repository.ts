@@ -7,8 +7,7 @@ import type {
   PrayerRequest,
   PrayerRequestCreateRequest,
   PrayerRequestListQuery,
-  PrayerStatus,
-  PrayerRequestUpdateRequest
+  PrayerStatus
 } from "@mbc/api-contracts";
 
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
@@ -42,10 +41,6 @@ export interface PrayerRepository {
     input: PrayerRequestCreateRecord,
     audit: AuditLogBuilder<AdminPrayerRequest>
   ): Promise<AdminPrayerRequest>;
-  update(
-    id: string,
-    input: PrayerRequestUpdateRequest
-  ): Promise<AdminPrayerRequest | null>;
   updateAdmin(
     id: string,
     input: AdminPrayerRequestUpdateRequest & {

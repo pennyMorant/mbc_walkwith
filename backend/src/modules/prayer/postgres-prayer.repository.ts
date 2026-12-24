@@ -6,7 +6,6 @@ import type {
   MemberSharedPrayerRequestListQuery,
   PrayerRequest,
   PrayerRequestListQuery,
-  PrayerRequestUpdateRequest,
   PrayerStatus
 } from "@mbc/api-contracts";
 import { and, count, desc, eq, ilike, or } from "drizzle-orm";
@@ -150,36 +149,6 @@ export class PostgresPrayerRepository implements PrayerRepository {
       await new PostgresAuditRepository(transaction).record(audit(created));
       return created;
     });
-  }
-
-  async update(
-    id: string,
-    input: PrayerRequestUpdateRequest
-  ): Promise<AdminPrayerRequest | null> {
-    const existing = await this.getById(id);
-    if (!existing) {
-      return null;
-    }
-
-    const visibility = input.visibility ?? existing.visibility;
-    const [row] = await this.db
-      .update(prayerRequests)
-      .set({
-        title: input.title ?? existing.title,
-        body: input.body ?? existing.body,
-        visibility,
-        groupId: visibility === "group" ? input.groupId ?? existing.groupId : null,
-        submitterName: input.submitterName ?? existing.submitterName,
-        submitterEmail:
-          input.submitterEmail === undefined
-            ? existing.submitterEmail
-            : input.submitterEmail,
-        status: "pending",
-        updatedAt: new Date()
-      })
-      .where(eq(prayerRequests.id, id))
-      .returning();
-    return row ? adminPrayerFromRow(row) : null;
   }
 
   async updateAdmin(

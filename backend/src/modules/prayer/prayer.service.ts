@@ -6,8 +6,7 @@ import type {
   MemberSharedPrayerRequestListQuery,
   PrayerRequestCreateRequest,
   PrayerRequestListQuery,
-  PrayerStatus,
-  PrayerRequestUpdateRequest
+  PrayerStatus
 } from "@mbc/api-contracts";
 
 import type { FeatureSwitches } from "../settings/feature_switches.js";
@@ -78,10 +77,6 @@ export class PrayerService {
       normalizeCreateInput({ ...input, authorUserId: actorUserId }),
       (created) => prayerCreateAudit(actorUserId, created)
     );
-  }
-
-  update(id: string, input: PrayerRequestUpdateRequest) {
-    return this.repository.update(id, normalizeUpdateInput(input));
   }
 
   moderate(
@@ -173,16 +168,6 @@ function normalizeCreateInput(
     groupId: input.visibility === "group" ? input.groupId ?? null : null,
     submitterName: input.submitterName ?? "",
     submitterEmail: input.submitterEmail ?? null
-  };
-}
-
-function normalizeUpdateInput(
-  input: PrayerRequestUpdateRequest
-): PrayerRequestUpdateRequest {
-  return {
-    ...input,
-    groupId:
-      input.visibility && input.visibility !== "group" ? null : input.groupId
   };
 }
 
