@@ -7,14 +7,9 @@ import '../../../../shared/utils/date_period.dart';
 /// "12月20日–26日", "20–26 dic"; across months "Dec 27 – Jan 2".
 String lifeWeekRangeLabel(DatePeriod week, Locale locale) {
   final tag = locale.toLanguageTag();
-  // The week's first day is the local midnight nearest its start: DatePeriod
-  // subtracts whole days as hours, so a daylight saving change in those days
-  // leaves the start an hour off midnight (Saturday 23:00 in the week after
-  // the clocks go forward). The last day is counted on the calendar for the
-  // same reason.
-  final start = week.start;
-  final nearest = DateTime(start.year, start.month, start.day, start.hour + 12);
-  final first = DateTime(nearest.year, nearest.month, nearest.day);
+  // DatePeriod counts days on the calendar, so the week starts at midnight
+  // even across a daylight saving change; the last day is Saturday.
+  final first = week.start;
   final last = DateTime(first.year, first.month, first.day + 6);
   final monthDay = DateFormat.MMMd(tag);
   if (first.month == last.month) {

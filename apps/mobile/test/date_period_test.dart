@@ -12,6 +12,33 @@ void main() {
     expect(period.end, DateTime(2026, 8, 16));
   });
 
+  // Run with TZ=America/Los_Angeles to exercise the change: clocks go forward
+  // on Sunday 14 March 2027 and back on Sunday 7 November 2027. In UTC the
+  // expectations hold trivially.
+  test('weeks across a daylight saving change start and end at midnight', () {
+    for (final date in [
+      DateTime(2027, 3, 17),
+      DateTime(2027, 3, 13),
+      DateTime(2027, 11, 10),
+      DateTime(2027, 11, 6),
+    ]) {
+      final period = DatePeriod.fromDate(mode: DatePeriodMode.week, date: date);
+      final sunday = DateTime(
+        date.year,
+        date.month,
+        date.day - date.weekday % 7,
+      );
+      expect(period.start, sunday, reason: '$date');
+      expect(
+        period.end,
+        DateTime(sunday.year, sunday.month, sunday.day + 7),
+        reason: '$date',
+      );
+      expect(period.next.start, period.end, reason: '$date');
+      expect(period.previous.end, period.start, reason: '$date');
+    }
+  });
+
   test('point events include the range start and exclude the range end', () {
     final period = DatePeriod.fromDate(
       mode: DatePeriodMode.month,

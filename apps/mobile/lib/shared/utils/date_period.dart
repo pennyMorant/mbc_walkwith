@@ -22,7 +22,7 @@ class DatePeriod {
       DatePeriodMode.month => DateTime(localDate.year, localDate.month),
     };
     final end = switch (mode) {
-      DatePeriodMode.week => start.add(const Duration(days: 7)),
+      DatePeriodMode.week => DateTime(start.year, start.month, start.day + 7),
       DatePeriodMode.month => DateTime(start.year, start.month + 1),
     };
     return DatePeriod._(mode: mode, anchor: localDate, start: start, end: end);
@@ -35,7 +35,11 @@ class DatePeriod {
 
   DatePeriod get previous {
     final previousAnchor = switch (mode) {
-      DatePeriodMode.week => anchor.subtract(const Duration(days: 7)),
+      DatePeriodMode.week => DateTime(
+        anchor.year,
+        anchor.month,
+        anchor.day - 7,
+      ),
       DatePeriodMode.month => DateTime(anchor.year, anchor.month - 1, 1),
     };
     return DatePeriod.fromDate(mode: mode, date: previousAnchor);
@@ -43,7 +47,11 @@ class DatePeriod {
 
   DatePeriod get next {
     final nextAnchor = switch (mode) {
-      DatePeriodMode.week => anchor.add(const Duration(days: 7)),
+      DatePeriodMode.week => DateTime(
+        anchor.year,
+        anchor.month,
+        anchor.day + 7,
+      ),
       DatePeriodMode.month => DateTime(anchor.year, anchor.month + 1, 1),
     };
     return DatePeriod.fromDate(mode: mode, date: nextAnchor);
@@ -101,12 +109,11 @@ bool dateRangeTouches({
       (to == null || start.isBefore(to));
 }
 
+/// The Sunday on or before [date], at local midnight. Days are counted on the
+/// calendar, not as 24-hour spans, so a week that crosses a daylight saving
+/// change still starts and ends at midnight.
 DateTime _startOfWeek(DateTime date) {
-  return DateTime(
-    date.year,
-    date.month,
-    date.day,
-  ).subtract(Duration(days: date.weekday % 7));
+  return DateTime(date.year, date.month, date.day - date.weekday % 7);
 }
 
 bool _sameDay(DateTime a, DateTime b) {
