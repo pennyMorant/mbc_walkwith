@@ -2539,8 +2539,10 @@ POST /v1/admin/notifications/deliveries/:taskId/cancel
 
 `GET /v1/admin/notifications/deliveries` returns delivery tasks with payload,
 audience, preference key, recipient count, attempts, provider evidence, and retry
-timestamps. `retry-due` retries only currently due retryable delivery tasks and
-returns the processed push results. Single-task retry is limited to failed or
+timestamps. `retry-due` sends the currently due tasks, as the retry scheduler
+does: `retrying` tasks whose next attempt is due, and `queued` publish
+notifications whose send after the commit failed or never ran, once their
+one-minute grace period passed. It returns the processed push results. Single-task retry is limited to failed or
 retrying tasks. Cancel is limited to queued or retrying tasks.
 
 ### 11.5 Prayer Admin

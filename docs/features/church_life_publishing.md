@@ -111,12 +111,22 @@ App 展示 Life 首页、分类筛选、详情、报名/课程/小组等行动�
 ## Side Effects
 
 - 文件上传和签名访问。
-- 发布通知，仅在管理员发布请求显式要求时触发。
-- 审计内容状态变化。
+- 发布通知，仅在管理员发布请求显式要求时触发。通知随发布写入同一事务
+  （notification outbox）：各语言的通知消息、会友 inbox 条目和 `queued` 的推送
+  delivery task 与发布、审计行一起提交或回滚。提交后路由立即发送；发送失败或提交后
+  进程中断时任务保持 `queued`，在宽限期（1 分钟）后由 retry scheduler 领取并只发送
+  一次。周报类型（`weekly_bulletin`、`sunday`）发送 `weekly_bulletin_published`，其他
+  类型发送 `life_post_published`；dedupe key 分别为
+  `weekly_bulletin_published:{id}:{locale}` 和 `life_post_published:{id}:{locale}`，
+  重复发布不再排队或发送。
+- 审计内容状态变化：创建、编辑、发布、送审、退回草稿、归档、下架和删除由
+  `LifePostWriteService` 构造审计行，repository 在改动的同一事务内写入。审计写入失败
+  时改动和它排队的通知一起回滚，请求返回可重试的 500，重试只产生一次改动、一条审计和
+  一次通知。
 
 ## Lifecycle And Recovery
 
-草稿可反复编辑。发布内容与状态由一个后端命令原子保存，发布校验或旧版本冲突不改变 canonical 状态。发布后的推送失败不回滚内容状态，只记录投递任务、provider evidence 和审计摘要。附件上传失败时内容保留草稿状态。
+草稿可反复编辑。发布内容与状态由一个后端命令原子保存，发布校验或旧版本冲突不改变 canonical 状态。发布后的推送失败不回滚内容状态：排队的投递任务由 retry scheduler 继续发送，投递结果和 provider evidence 记录在 delivery task 和日志中。发布审计行只记录通知意图（`notification.requested`、`type`），不记录投递结果。附件上传失败时内容保留草稿状态。
 
 ## Error Model
 
@@ -133,7 +143,7 @@ App 展示 Life 首页、分类筛选、详情、报名/课程/小组等行动�
 
 ## Main Logic Chain
 
-后台创建内容并设置展示优先级 -> 后端保存草稿、`sort` 和初始 `revision=0` -> 审核发布 intent 携带当前 revision、内容快照和通知选择 -> 后端原子校验并保存 published 与下一 revision -> 如果 `notifyApp` 为 true 则创建 `life_post_published` 通知任务 -> App Life 拉取后端已排序且不含 revision 的可见内容 -> 会友进入详情和相关行动。
+后台创建内容并设置展示优先级 -> 后端保存草稿、`sort` 和初始 `revision=0` -> 审核发布 intent 携带当前 revision、内容快照和通知选择 -> 后端在同一事务内校验并保存 published、下一 revision、审计行，以及 `notifyApp` 为 true 时排队的 `life_post_published`（周报为 `weekly_bulletin_published`）通知 -> 提交后发送排队的推送 -> App Life 拉取后端已排序且不含 revision 的可见内容 -> 会友进入详情和相关行动。
 
 Life 图片上传进入统一 Media service；`public_posts` 只保存 `image_media_id`，读取时批量解析当前已批准的公开 URL。媒体变为 pending、restricted 或 private 后，Life 投影立即停止返回图片 URL。
 Life create/update/publish 在显式写入非空 `image_media_id` 前调用 Media reference validator；不存在、非图片、私有、待授权、受限或没有公开 URL 的资源以 `media_reference_invalid` 拒绝，不能把悬空引用写入 canonical content。
@@ -166,10 +176,14 @@ App 对周、月或分类列表的成功响应只增量写入离线内容缓存�
 - App 只显示当前身份可见内容。
 - 已读状态跨设备一致，且本地缓存不制造未读。
 - 附件不暴露私有存储地址。
-- 发布、下架和归档有审计。
+- 创建、编辑、发布、送审、退回草稿、归档、下架和删除有审计；审计写入失败时改动回滚、
+  返回可重试的 500，重试只产生一次改动和一条审计（in-memory 路由测试和 Postgres 集成
+  测试）。
 - 所有既有内容写操作校验并递增 revision，活动报名/签到不会推进内容 revision。
 - 发布内容与 published 状态只发生一次聚合写，公开/member 响应不泄露 revision。
-- 发布时推送必须有显式请求、dedupe key 和投递结果审计。
+- 发布时推送必须有显式请求和 dedupe key，并在发布事务内排队；审计行记录通知意图，
+  投递结果在 delivery task 中。提交后发送失败或未执行时，retry scheduler 在宽限期后只
+  发送一次（`notification_outbox` in-memory 路由测试和 Postgres 集成测试）。
 
 ## Related Docs
 

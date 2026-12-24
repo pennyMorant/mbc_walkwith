@@ -195,11 +195,14 @@ Sermon progress service 负责：
 
 对象存储和通知 provider 不在讲道事务内调用：
 
-- 新讲道通知在发布和它的审计行提交后由路由发送。审计失败而回滚的发布不发送；重试只
-  发送一次，delivery dedupe key `sermon_published:{id}:{locale}` 让重复发布不再发送。
-  发布的审计行只记录 `notification.requested`，投递结果在 notification delivery task
-  和日志中。发送失败只记日志，不回滚发布；delivery task 创建前失败或提交后进程中断时，
-  这次发布没有推送，恢复方式是退稿后重新发布。
+- 新讲道通知随发布写入同一事务（notification outbox）：发布、审计行、各语言的通知
+  消息、会友 inbox 条目和 `queued` 的推送 delivery task 一起提交或回滚。审计失败而
+  回滚的发布不留下任何通知；重试只排一次、发送一次，delivery dedupe key
+  `sermon_published:{id}:{locale}` 让重复发布不再排队或发送。
+- 提交后路由立即发送排队的任务（`NotificationService.deliverQueued`）。发送失败只记
+  日志，不回滚发布；发送失败或提交后进程中断时任务保持 `queued`，在宽限期（1 分钟）
+  后由 retry scheduler 领取并只发送一次。发布的审计行只记录 `notification.requested`，
+  投递结果在 notification delivery task 和日志中。
 - 音频对象在绑定事务前写入对象存储。绑定或它的审计失败时，事务保留 `unbound_upload`
   候选，service 立即删除该对象；绑定提交时候选在同一事务内撤销。
 - 替换、移除音频和删除讲道时，旧对象清理任务与改动、审计在同一事务内登记；回滚的改动
@@ -315,6 +318,8 @@ admin creates sermon draft
 - 每个讲道改动和清理重试的审计写入失败时改动回滚并返回可重试的 500，状态和 revision
   不变；重试只产生一次改动、一条审计和一次发布通知（in-memory 路由测试和 Postgres
   集成测试）。
+- 发布通知在发布事务内排队：提交后发送失败或未执行时，retry scheduler 在宽限期后只
+  发送一次（`notification_outbox` in-memory 路由测试和 Postgres 集成测试）。
 - 本地处理失败不会阻塞后端 API；修复 package 后可重新上传。
 - 音频清理候选与绑定、旧对象清理任务与聚合 mutation 具备事务性测试。
 - 替换、移除、讲道删除、未绑定上传、对象删除失败、状态写回失败和幂等重试均有 owning-layer 测试。

@@ -80,13 +80,15 @@ update 互相覆盖。状态、可见性、group scope 或审核备注任一变�
 - `public` 代祷通知可投递给公开受众，`members` 代祷通知只投递给会友。
 - `private` 和 `group` 在没有解析出明确收件人前不得退化为全体会友广播。
 - 审计提交、审核、批准、隐藏、归档和删除，审计行与改动在同一事务内提交。
-- 批准通知在批准和它的审计行提交后由路由发送，provider 调用不进入事务。审计失败而
-  回滚的批准不发送；重试只发送一次。delivery dedupe key
-  `prayer_update_published:{id}:{locale}` 让重复批准不再发送已有任务。
+- 要求推送且可广播的批准，在批准事务内写入通知（notification outbox）：各语言的
+  通知消息、会友 inbox 条目和 `queued` 的推送 delivery task 与批准、审计行一起提交或
+  回滚，provider 调用不进入事务。审计失败而回滚的批准不留下任何通知；重试只排一次、
+  发送一次。delivery dedupe key `prayer_update_published:{id}:{locale}` 让重复批准
+  不再排队或发送。
 - 批准的审计行记录通知意图（`requested`、`type`，不可广播时记录 `reason` 和
   `visibility`），不记录投递结果；投递结果在 notification delivery task 和日志中。
-- 发送失败只记日志，不回滚批准。delivery task 创建前失败或提交后进程中断时，这次批准
-  没有推送；恢复方式是勾选通知再次批准。
+- 提交后路由立即发送排队的任务。发送失败只记日志，不回滚批准；发送失败或提交后进程
+  中断时任务保持 `queued`，在宽限期（1 分钟）后由 retry scheduler 领取并只发送一次。
 
 ## Lifecycle And Recovery
 
@@ -126,6 +128,8 @@ update 互相覆盖。状态、可见性、group scope 或审核备注任一变�
 - 审核、隐藏、归档都有审计。
 - 每个代祷改动的审计写入失败时改动回滚并返回可重试的 500，重试只产生一次改动、一条
   审计和一次批准通知（in-memory 路由测试和 Postgres 集成测试）。
+- 批准通知在批准事务内排队：提交后发送失败或未执行时，retry scheduler 在宽限期后只
+  发送一次（`notification_outbox` in-memory 路由测试和 Postgres 集成测试）。
 - 审计和通知 payload 不包含祷告正文、审核备注、提交者姓名或搜索原文。
 - 私密和小组代祷不会创建面向全体会友的通知任务。
 - 筛选草稿不直接触发请求，应用、清空和刷新由代祷列表查询 owner 执行。

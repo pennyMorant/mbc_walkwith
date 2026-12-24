@@ -86,7 +86,7 @@ Audience 规则：
 
 ## Lifecycle And Recovery
 
-业务事件创建 delivery task 后立即投递并保存结果。失败进入 `retrying`，由 `NotificationService.retryDueDeliveries` 暴露到期重试入口；Admin 可手动重试单任务或到期任务，也可取消 queued/retrying 任务。轻量 scheduler 可按 env 配置定时调用。token invalid 时标记 revoked 并停止投递。
+发布类业务事件（讲道发布、代祷批准推送、Life 和周报发布推送）在改动的同一事务内写入通知（notification outbox，`notification_outbox.ts`）：各语言的 canonical message、会友 inbox item 和 `queued` 的 delivery task，下一次尝试时间为写入后 1 分钟（宽限期）。改动或它的审计回滚时这些行一起回滚。提交后路由调用 `NotificationService.deliverQueued` 按 dedupe key 领取并立即投递，保存结果；这一步失败只记日志。发送失败或从未执行（进程在提交后中断）的任务保持 `queued`，宽限期过后由 `NotificationService.retryDueDeliveries` 当作到期任务领取。投递失败进入 `retrying`，同样由 `retryDueDeliveries` 到期重试；Admin 可手动重试单任务或到期任务，也可取消 queued/retrying 任务。进程内 scheduler 默认开启（`NOTIFICATION_RETRY_SCHEDULER_ENABLED`），按 env 间隔调用 `retryDueDeliveries`。token invalid 时标记 revoked 并停止投递。
 
 任务 lease 在进程崩溃后可过期恢复；持有有效 lease 的任务不能被另一 retry 或 cancel 抢占。部分设备成功时只保留失败设备 ID 进入下一次重试，已经成功的设备不得重复接收。批量 retry 必须隔离单任务 provider 异常并继续处理同批其他任务。任务列表使用 `createdAt + id` 复合游标，时间戳相同时也不能丢项。
 
@@ -103,9 +103,9 @@ Audience 规则：
 
 ## Main Logic Chain
 
-业务事件产生通知 intent -> 后端按 audience 和会员偏好创建 canonical message 与会友 inbox item -> 查询具备有效 token 的目标设备 -> 创建通知任务并关联 `messageId` -> 调用 provider -> 保存 delivery status 和 provider evidence -> 失败任务进入 retrying。
+业务 service 产生通知 intent -> repository 在改动事务内按 audience 和会员偏好创建 canonical message 与会友 inbox item、查询具备有效 token 的目标设备、创建 `queued` 通知任务并关联 `messageId` -> 改动、审计和通知一起提交 -> 路由提交后领取排队任务并调用 provider -> 保存 delivery status 和 provider evidence -> 失败任务进入 retrying；未领取的 `queued` 任务在宽限期后由 scheduler 领取。
 
-Life 发布通知失败不得回滚 Life post 的 published 状态；发布审计必须记录是否请求推送、投递结果或失败摘要。
+发布通知失败不得回滚讲道、代祷或 Life post 的发布状态；发布审计只记录是否请求推送（`notification.requested`，Life 还记录 `type`），投递结果在 delivery task 和日志中。
 
 ## Failure Chains
 

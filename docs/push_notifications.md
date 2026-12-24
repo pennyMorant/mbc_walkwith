@@ -59,7 +59,7 @@ Optional:
 
 ```sh
 FCM_HTTP_TIMEOUT_MS=10000
-NOTIFICATION_RETRY_SCHEDULER_ENABLED=false
+NOTIFICATION_RETRY_SCHEDULER_ENABLED=true
 NOTIFICATION_RETRY_SCHEDULER_INTERVAL_MS=60000
 NOTIFICATION_RETRY_SCHEDULER_BATCH_SIZE=20
 ```
@@ -69,14 +69,45 @@ and token storage active. Delivery with no targets completes normally; delivery
 with active targets records `notification_provider_unavailable` and remains
 visible for retry.
 
-The retry scheduler is an in-process timer, not a separate worker. Keep it
-disabled for local mock runs unless you are testing retry behavior.
+The retry scheduler is an in-process timer, not a separate worker. It is on by
+default because it sends the publish notifications whose send after the commit
+failed or never ran (see Publish Notification Outbox); turn it off only for
+local mock runs. Claims are leased, so several backend processes may run it.
+
+## Publish Notification Outbox
+
+Sermon publication, prayer approval with the App push, and Life post or weekly
+bulletin publication with `notifyApp` write their notification in the same
+database transaction as the change and its audit row:
+
+1. The feature service builds the notification intent from the change's
+   result; the repository queues it in the change's transaction
+   (`notification_outbox.ts`, `postgres_notification_outbox.ts`).
+2. For each locale it writes the canonical message, the eligible members'
+   inbox items and a `queued` delivery task whose next attempt is one minute
+   later. Nothing is sent inside the transaction. If the change or its audit
+   row fails, the transaction rolls all of it back and nothing is queued.
+3. After the commit the route calls `NotificationService.deliverQueued`, which
+   claims the queued tasks by dedupe key and sends them. A failure there is
+   only logged.
+4. A queued task that was not sent, because that send failed or the process
+   stopped first, is claimed by the next retry scheduler run (or Admin
+   `retry-due`) once its one-minute grace period passed, and sent once.
+
+Messages and tasks are keyed by `{event}:{id}:{locale}`
+(`sermon_published`, `prayer_update_published`, `life_post_published`,
+`weekly_bulletin_published`), so publishing again, or the route and the
+scheduler both trying, adds no second task and sends nothing twice. The
+member's push still carries `inboxItemId` for the item written with it. The
+publish audit row records only whether the notification was requested; the
+delivery result lives in the delivery task and logs.
 
 ## Delivery Errors
 
 Push delivery is a notification capability, not the owner of the business event
-that triggered it. Sermon publication, event registration, and future annual
-statement readiness must not be rolled back only because push delivery failed.
+that triggered it. Sermon publication, prayer approval, Life publication, event
+registration, and future annual statement readiness must not be rolled back
+only because push delivery failed.
 
 Stable backend errors:
 
