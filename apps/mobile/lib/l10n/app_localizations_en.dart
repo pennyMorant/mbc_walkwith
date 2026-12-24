@@ -1261,8 +1261,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'No open event cards are available right now.';
 
   @override
-  String get lifeTabMemberSignInBody =>
-      'Sign in from Mine to see member-only groups, courses, serving, and care cards.';
+  String get memberSignInToViewBody =>
+      'Sign in with your member account to see what\'s here.';
 
   @override
   String get lifeTabPrayerDisabled =>

@@ -1147,7 +1147,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lifeTabEventsEmpty => '当前暂无开放的活动卡片。';
 
   @override
-  String get lifeTabMemberSignInBody => '请到“我的”登录后查看会友专属的小组、课程、服事和关怀卡片。';
+  String get memberSignInToViewBody => '登录会员账号后即可查看这里的内容。';
 
   @override
   String get lifeTabPrayerDisabled => '代祷请求目前已关闭。';
@@ -3414,7 +3414,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get lifeTabEventsEmpty => '当前暂无开放的活动卡片。';
 
   @override
-  String get lifeTabMemberSignInBody => '请到“我的”登录后查看会友专属的小组、课程、服事和关怀卡片。';
+  String get memberSignInToViewBody => '登录会员账号后即可查看这里的内容。';
 
   @override
   String get lifeTabPrayerDisabled => '代祷请求目前已关闭。';
@@ -5681,7 +5681,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get lifeTabEventsEmpty => '目前暫無開放的活動卡片。';
 
   @override
-  String get lifeTabMemberSignInBody => '請到「我的」登入後查看會友專屬的小組、課程、服事和關懷卡片。';
+  String get memberSignInToViewBody => '登入會員帳號後即可查看這裡的內容。';
 
   @override
   String get lifeTabPrayerDisabled => '代禱請求目前已關閉。';

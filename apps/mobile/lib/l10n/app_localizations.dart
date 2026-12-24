@@ -2266,11 +2266,11 @@ abstract class AppLocalizations {
   /// **'当前暂无开放的活动卡片。'**
   String get lifeTabEventsEmpty;
 
-  /// No description provided for @lifeTabMemberSignInBody.
+  /// No description provided for @memberSignInToViewBody.
   ///
   /// In zh, this message translates to:
-  /// **'请到“我的”登录后查看会友专属的小组、课程、服事和关怀卡片。'**
-  String get lifeTabMemberSignInBody;
+  /// **'登录会员账号后即可查看这里的内容。'**
+  String get memberSignInToViewBody;
 
   /// No description provided for @lifeTabPrayerDisabled.
   ///

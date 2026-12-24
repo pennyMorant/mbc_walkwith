@@ -555,7 +555,7 @@
   "lifeTabPrayer": "Oración",
   "lifeTabWeekEmpty": "Las nuevas tarjetas de vida de iglesia aparecerán aquí cuando se publiquen.",
   "lifeTabEventsEmpty": "No hay tarjetas de eventos abiertas en este momento.",
-  "lifeTabMemberSignInBody": "Inicia sesión desde Mi perfil para ver grupos, cursos, servicio y cuidado para miembros.",
+  "memberSignInToViewBody": "Inicia sesión con tu cuenta de miembro para ver este contenido.",
   "lifeTabPrayerDisabled": "Las solicitudes de oración están desactivadas en este momento.",
   "lifeOpenDetailAction": "Ver detalles",
   "lifeUpdatesTitle": "Actualizaciones",

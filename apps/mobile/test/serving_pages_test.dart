@@ -146,9 +146,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text(
-        'Sign in from Mine to see member-only groups, courses, serving, and care cards.',
-      ),
+      find.text("Sign in with your member account to see what's here."),
       findsOneWidget,
     );
     expect(find.text('Sunday worship usher'), findsNothing);

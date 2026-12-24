@@ -555,7 +555,7 @@
   "lifeTabPrayer": "Prayer",
   "lifeTabWeekEmpty": "New church life cards will appear here when they are published.",
   "lifeTabEventsEmpty": "No open event cards are available right now.",
-  "lifeTabMemberSignInBody": "Sign in from Mine to see member-only groups, courses, serving, and care cards.",
+  "memberSignInToViewBody": "Sign in with your member account to see what's here.",
   "lifeTabPrayerDisabled": "Prayer requests are turned off right now.",
   "lifeOpenDetailAction": "View details",
   "lifeUpdatesTitle": "Latest updates",

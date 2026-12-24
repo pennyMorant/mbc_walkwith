@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import 'app_state_card.dart';
 
-/// Asks a guest to sign in for a member-only list. The caller decides where
-/// signing in happens: [onSignIn] runs when the guest taps the button.
+/// Asks a guest to sign in for a member-only screen or section. Its copy
+/// names no screen, so it fits every screen that shows it. The caller
+/// decides where signing in happens: [onSignIn] runs when the guest taps the
+/// button.
 class MemberSignInCard extends StatelessWidget {
   const MemberSignInCard({super.key, required this.onSignIn});
 
@@ -15,7 +17,7 @@ class MemberSignInCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return AppStateCard(
       title: l10n.memberOptionalSignInTitle,
-      body: l10n.lifeTabMemberSignInBody,
+      body: l10n.memberSignInToViewBody,
       icon: Icons.person_outline_rounded,
       action: FilledButton.tonal(
         onPressed: onSignIn,

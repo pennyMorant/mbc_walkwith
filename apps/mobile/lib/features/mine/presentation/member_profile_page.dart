@@ -57,7 +57,7 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
               child: Md3ExpressiveEmptyCard(
                 icon: Icons.person_outline_rounded,
                 title: l10n.memberOptionalSignInTitle,
-                body: l10n.lifeTabMemberSignInBody,
+                body: l10n.memberSignInToViewBody,
                 actionLabel: l10n.memberSignInAction,
                 actionIcon: Icons.login_rounded,
                 onAction: () =>

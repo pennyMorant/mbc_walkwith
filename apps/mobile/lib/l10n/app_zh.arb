@@ -555,7 +555,7 @@
   "lifeTabPrayer": "代祷",
   "lifeTabWeekEmpty": "新的教会生活卡片发布后会显示在这里。",
   "lifeTabEventsEmpty": "当前暂无开放的活动卡片。",
-  "lifeTabMemberSignInBody": "请到“我的”登录后查看会友专属的小组、课程、服事和关怀卡片。",
+  "memberSignInToViewBody": "登录会员账号后即可查看这里的内容。",
   "lifeTabPrayerDisabled": "代祷请求目前已关闭。",
   "lifeOpenDetailAction": "查看详情",
   "lifeUpdatesTitle": "最新动态",

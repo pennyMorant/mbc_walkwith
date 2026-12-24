@@ -11,6 +11,7 @@ import 'package:mbc_walkwith/features/life/presentation/life_courses_page.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_groups_page.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_serving_page.dart';
 import 'package:mbc_walkwith/features/life/presentation/my_event_registrations_page.dart';
+import 'package:mbc_walkwith/features/mine/presentation/member_profile_page.dart';
 import 'package:mbc_walkwith/features/serving/data/serving_repository.dart';
 import 'package:mbc_walkwith/features/serving/presentation/my_serving_page.dart';
 import 'package:mbc_walkwith/features/serving/presentation/serving_assignment_detail_page.dart';
@@ -21,8 +22,11 @@ import 'life_test_fakes.dart';
 import 'member_session_test_support.dart';
 
 /// The shared sign-in card leaves where signing in happens to its caller;
-/// every member-only screen sends a guest to Mine.
+/// every member-only screen sends a guest to Mine. Its copy names no screen,
+/// so it reads the same on each one that shows it.
 void main() {
+  const genericBody = "Sign in with your member account to see what's here.";
+
   testWidgets('the card runs the sign-in its caller gives', (tester) async {
     var signIns = 0;
     await tester.pumpWidget(
@@ -74,6 +78,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.text(genericBody), findsOneWidget);
       final signIn = find.widgetWithText(FilledButton, 'Mine');
       await tester.ensureVisible(signIn);
       await tester.tap(signIn);
@@ -82,6 +87,24 @@ void main() {
       expect(find.text('Mine screen'), findsOneWidget);
     });
   }
+
+  testWidgets('the member profile page asks a guest to sign in with the same '
+      'copy', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [memberSessionOverride(null)],
+        child: const MaterialApp(
+          locale: Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MemberProfilePage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(genericBody), findsOneWidget);
+  });
 }
 
 class _GuestScreen {

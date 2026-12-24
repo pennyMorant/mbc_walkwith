@@ -1269,8 +1269,8 @@ class AppLocalizationsEs extends AppLocalizations {
       'No hay tarjetas de eventos abiertas en este momento.';
 
   @override
-  String get lifeTabMemberSignInBody =>
-      'Inicia sesión desde Mi perfil para ver grupos, cursos, servicio y cuidado para miembros.';
+  String get memberSignInToViewBody =>
+      'Inicia sesión con tu cuenta de miembro para ver este contenido.';
 
   @override
   String get lifeTabPrayerDisabled =>
