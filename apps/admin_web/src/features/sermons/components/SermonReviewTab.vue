@@ -1,8 +1,14 @@
 <script setup lang="ts">
-import { useI18n } from "@/core/i18n/i18n";
-import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
+import { computed } from "vue";
 
-defineProps<{
+import { useI18n } from "@/core/i18n/i18n";
+import AdminSection from "@/core/ui/AdminSection.vue";
+import AdminStatGroup from "@/core/ui/AdminStatGroup.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
+
+import { sermonReadinessTone, sermonReviewTotals } from "../sermon_presenters";
+
+const props = defineProps<{
   reviewChecks: Array<{
     label: string;
     ok: boolean;
@@ -14,24 +20,35 @@ defineProps<{
   referenceCount: number;
 }>();
 
-const { t } = useI18n();
+const { locale, t } = useI18n();
+const totals = computed(() =>
+  sermonReviewTotals(
+    t,
+    {
+      transcriptCharacters: props.transcriptCharacters,
+      outlineCount: props.outlineCount,
+      referenceCount: props.referenceCount
+    },
+    locale.value
+  )
+);
 </script>
 
 <template>
   <div>
-    <v-card variant="outlined" class="pa-4 mb-4">
-      <AdminPanelHeader
-        :title="t('Review readiness')"
-        :subtitle="ready ? t('Ready to publish') : t('Needs attention')"
-      >
-        <template #actions>
-          <v-chip :color="ready ? 'success' : 'warning'">
-            {{ ready ? t("Ready") : t("Incomplete") }}
-          </v-chip>
-        </template>
-      </AdminPanelHeader>
+    <AdminSection
+      :level="3"
+      :title="t('Review readiness')"
+      :description="ready ? t('Ready to publish') : t('Needs attention')"
+    >
+      <template #actions>
+        <AdminStatusBadge
+          :label="ready ? t('Ready') : t('Incomplete')"
+          :tone="sermonReadinessTone(ready)"
+        />
+      </template>
 
-      <v-list density="compact" class="mt-3">
+      <v-list density="compact" class="sermon-review__checks pa-0">
         <v-list-item
           v-for="check in reviewChecks"
           :key="check.label"
@@ -40,6 +57,7 @@ const { t } = useI18n();
         >
           <template #prepend>
             <v-icon
+              size="18"
               :color="check.ok ? 'success' : 'warning'"
               :icon="
                 check.ok
@@ -50,52 +68,18 @@ const { t } = useI18n();
           </template>
         </v-list-item>
       </v-list>
-    </v-card>
+    </AdminSection>
 
-    <v-row dense>
-      <v-col cols="12" md="4">
-        <v-card variant="outlined" class="pa-4">
-          <div class="text-caption text-medium-emphasis">
-            {{ t("Transcript") }}
-          </div>
-          <div class="text-h6 font-weight-bold">
-            {{ transcriptCharacters }}
-          </div>
-          <div class="text-caption text-medium-emphasis">
-            {{ t("sermons.reviewMetric.characters") }}
-          </div>
-        </v-card>
-      </v-col>
-      <v-col cols="12" md="4">
-        <v-card variant="outlined" class="pa-4">
-          <div class="text-caption text-medium-emphasis">
-            {{ t("Outline") }}
-          </div>
-          <div class="text-h6 font-weight-bold">
-            {{ outlineCount }}
-          </div>
-          <div class="text-caption text-medium-emphasis">
-            {{ t("sermons.reviewMetric.sections") }}
-          </div>
-        </v-card>
-      </v-col>
-      <v-col cols="12" md="4">
-        <v-card variant="outlined" class="pa-4">
-          <div class="text-caption text-medium-emphasis">
-            {{ t("Scripture") }}
-          </div>
-          <div class="text-h6 font-weight-bold">
-            {{ referenceCount }}
-          </div>
-          <div class="text-caption text-medium-emphasis">
-            {{ t("sermons.reviewMetric.references") }}
-          </div>
-        </v-card>
-      </v-col>
-    </v-row>
+    <AdminStatGroup class="mt-6" :items="totals" />
 
     <v-alert v-if="!ready" type="warning" variant="tonal" class="mt-4">
       {{ t("Complete the checklist before publishing.") }}
     </v-alert>
   </div>
 </template>
+
+<style scoped>
+.sermon-review__checks {
+  background: transparent;
+}
+</style>

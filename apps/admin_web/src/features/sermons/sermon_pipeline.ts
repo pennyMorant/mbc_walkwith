@@ -1,5 +1,3 @@
-import type { Sermon } from "@mbc/api-contracts";
-
 export type SermonPipelineStepState =
   | "ready"
   | "queued"
@@ -106,17 +104,6 @@ export function buildSermonPipelineStep(
     icon: input.icon,
     action: input.action
   };
-}
-
-export function sermonStatusColor(status: Sermon["status"]) {
-  return {
-    draft: "grey",
-    processing: "info",
-    needs_review: "warning",
-    published: "success",
-    archived: "secondary",
-    failed: "error"
-  }[status];
 }
 
 export function formatSermonFileSize(bytes: number) {

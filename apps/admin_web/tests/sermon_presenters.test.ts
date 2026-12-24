@@ -185,7 +185,9 @@ describe("sermon library", () => {
   test("the topic filter offers All topics instead of an empty chosen value", async () => {
     const html = await renderLibrary(1280);
 
-    expect(html).toContain('placeholder="All topics"');
+    // A filter select that reads "Topic: All topics", picked by name.
+    expect(html).toContain("Topic:");
+    expect(html).toContain('v-autocomplete__selection-text">All topics');
     expect(html).not.toContain("v-combobox__selection");
   });
 });

@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import type {
-  SermonAudioCleanupStatus,
-  SermonAudioCleanupTask
-} from "@mbc/api-contracts";
+import type { SermonAudioCleanupTask } from "@mbc/api-contracts";
 
 import { formatAdminDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
-import { sermonCleanupSermonName, sermonLabel } from "../sermon_presenters";
+import {
+  sermonCleanupSermonName,
+  sermonCleanupStatusTone,
+  sermonLabel
+} from "../sermon_presenters";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
 const props = defineProps<{
   tasks: SermonAudioCleanupTask[];
@@ -28,16 +30,6 @@ const { locale, t } = useI18n();
 
 function sermonName(task: SermonAudioCleanupTask) {
   return sermonCleanupSermonName(task, props.sermonTitles, t);
-}
-
-function statusColor(value: SermonAudioCleanupStatus) {
-  if (value === "succeeded") {
-    return "success";
-  }
-  if (value === "failed") {
-    return "error";
-  }
-  return "warning";
 }
 </script>
 
@@ -61,7 +53,7 @@ function statusColor(value: SermonAudioCleanupStatus) {
         <th>{{ t("Sermon") }}</th>
         <th>{{ t("Reason") }}</th>
         <th>{{ t("Status") }}</th>
-        <th>{{ t("Attempts") }}</th>
+        <th class="text-end">{{ t("Attempts") }}</th>
         <th>{{ t("Updated") }}</th>
         <th class="text-end">{{ t("common.actions") }}</th>
       </tr>
@@ -79,19 +71,19 @@ function statusColor(value: SermonAudioCleanupStatus) {
           </div>
         </td>
         <td>
-          <v-chip size="small" :color="statusColor(task.status)" variant="tonal">
-            {{ sermonLabel(t, "cleanupStatus", task.status) }}
-          </v-chip>
+          <AdminStatusBadge
+            :label="sermonLabel(t, 'cleanupStatus', task.status)"
+            :tone="sermonCleanupStatusTone(task.status)"
+          />
         </td>
-        <td>{{ task.attempts }}</td>
+        <td class="admin-num">{{ task.attempts }}</td>
         <td class="text-no-wrap">
           {{ formatAdminDateTime(task.updatedAt, locale) }}
         </td>
         <td class="text-end">
           <v-btn
             v-if="task.status !== 'succeeded'"
-            color="primary"
-            variant="tonal"
+            variant="outlined"
             size="small"
             prepend-icon="mdi-refresh"
             :disabled="!canRetry"
@@ -100,7 +92,7 @@ function statusColor(value: SermonAudioCleanupStatus) {
           >
             {{ t("Retry") }}
           </v-btn>
-          <span v-else class="text-medium-emphasis">-</span>
+          <span v-else class="cleanup-empty-value">—</span>
         </td>
       </tr>
     </tbody>
@@ -111,10 +103,11 @@ function statusColor(value: SermonAudioCleanupStatus) {
   <div class="cleanup-mobile-list">
     <article v-for="task in tasks" :key="task.id" class="cleanup-mobile-task">
       <div class="cleanup-mobile-task__heading">
-        <strong class="task-sermon">{{ sermonName(task) }}</strong>
-        <v-chip size="small" :color="statusColor(task.status)" variant="tonal">
-          {{ sermonLabel(t, "cleanupStatus", task.status) }}
-        </v-chip>
+        <strong class="task-sermon font-weight-medium">{{ sermonName(task) }}</strong>
+        <AdminStatusBadge
+          :label="sermonLabel(t, 'cleanupStatus', task.status)"
+          :tone="sermonCleanupStatusTone(task.status)"
+        />
       </div>
       <span>{{ sermonLabel(t, "cleanupReason", task.reason) }}</span>
       <p v-if="task.lastError" class="error-copy text-caption text-error mb-0">
@@ -126,8 +119,7 @@ function statusColor(value: SermonAudioCleanupStatus) {
       </div>
       <v-btn
         v-if="task.status !== 'succeeded'"
-        color="primary"
-        variant="tonal"
+        variant="outlined"
         size="small"
         prepend-icon="mdi-refresh"
         :disabled="!canRetry"
@@ -148,6 +140,10 @@ function statusColor(value: SermonAudioCleanupStatus) {
   overflow-wrap: anywhere;
 }
 
+.cleanup-empty-value {
+  color: var(--mbc-text-3);
+}
+
 .error-copy {
   max-width: 360px;
   overflow-wrap: anywhere;
@@ -158,9 +154,9 @@ function statusColor(value: SermonAudioCleanupStatus) {
   min-width: 0;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
-  border-top: 1px solid rgba(var(--v-theme-outline-variant), 0.48);
-  padding: 16px;
+  gap: var(--mbc-space-sm);
+  border-top: 1px solid var(--mbc-line);
+  padding: var(--mbc-space-lg);
 }
 
 .cleanup-mobile-task:first-child {
@@ -174,7 +170,7 @@ function statusColor(value: SermonAudioCleanupStatus) {
   min-width: 0;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--mbc-space-md);
 }
 
 .cleanup-mobile-task__heading .task-sermon {

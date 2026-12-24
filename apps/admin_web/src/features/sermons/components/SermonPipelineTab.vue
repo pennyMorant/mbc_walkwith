@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from "@/core/i18n/i18n";
-import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
+import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
+import AdminSection from "@/core/ui/AdminSection.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import type {
   SermonPipelineAction,
   SermonPipelineStep
 } from "../sermon_pipeline";
+import { sermonPipelineStepTone } from "../sermon_presenters";
 
 defineProps<{
   steps: SermonPipelineStep[];
@@ -23,38 +26,33 @@ const { t } = useI18n();
 
 <template>
   <div>
-    <v-card variant="outlined" class="pa-4 mb-4">
-      <AdminPanelHeader
-        :title="t('Sermon pipeline')"
-        :subtitle="
-          nextStep
-            ? `${t('sermons.pipelineNext')}: ${nextStep.title}`
-            : t('sermons.pipelineComplete')
-        "
-      >
-        <template #actions>
-          <div class="d-flex align-center ga-2">
-            <v-chip color="info" size="small" variant="tonal">
-              {{ progress }}%
-            </v-chip>
-            <v-btn
-              size="small"
-              variant="tonal"
-              :loading="workflowRefreshing"
-              @click="emit('refresh')"
-            >
-              {{ t("common.refresh") }}
-            </v-btn>
-          </div>
-        </template>
-      </AdminPanelHeader>
+    <AdminSection
+      class="mb-4"
+      :level="3"
+      :title="t('Sermon pipeline')"
+      :description="
+        nextStep
+          ? `${t('sermons.pipelineNext')}: ${nextStep.title}`
+          : t('sermons.pipelineComplete')
+      "
+    >
+      <template #actions>
+        <v-chip class="admin-tabular" size="small" variant="tonal">
+          {{ progress }}%
+        </v-chip>
+        <AdminRefreshButton
+          :label="t('common.refresh')"
+          :loading="workflowRefreshing"
+          @refresh="emit('refresh')"
+        />
+      </template>
 
       <v-progress-linear
-        class="mt-4"
         color="primary"
         height="8"
         rounded
         :model-value="progress"
+        :aria-label="t('Sermon pipeline')"
       />
 
       <v-alert type="info" variant="tonal" class="mt-4">
@@ -64,7 +62,7 @@ const { t } = useI18n();
           )
         }}
       </v-alert>
-    </v-card>
+    </AdminSection>
 
     <v-card
       v-for="step in steps"
@@ -74,15 +72,16 @@ const { t } = useI18n();
     >
       <div class="d-flex align-start justify-space-between ga-4">
         <div class="d-flex align-start ga-3">
-          <v-icon class="mt-1" :color="step.color" :icon="step.icon" />
+          <v-icon class="pipeline-step__icon mt-1" size="18" :icon="step.icon" />
           <div>
             <div class="d-flex align-center ga-2 flex-wrap">
-              <div class="text-subtitle-2 font-weight-bold">
+              <div class="text-subtitle-2">
                 {{ step.title }}
               </div>
-              <v-chip size="x-small" :color="step.color" variant="tonal">
-                {{ step.stateLabel }}
-              </v-chip>
+              <AdminStatusBadge
+                :label="step.stateLabel"
+                :tone="sermonPipelineStepTone(step.state)"
+              />
             </div>
             <div class="text-body-2 text-medium-emphasis mt-1">
               {{ step.subtitle }}
@@ -96,8 +95,7 @@ const { t } = useI18n();
         <div v-if="step.action" class="pipeline-step__action">
           <v-btn
             size="small"
-            :color="step.action.color"
-            variant="tonal"
+            variant="outlined"
             :loading="step.action.loading"
             :disabled="step.action.disabled"
             @click="emit('action', step.action)"
@@ -117,8 +115,8 @@ const { t } = useI18n();
 </template>
 
 <style scoped>
-.pipeline-step {
-  transition: border-color 0.15s ease;
+.pipeline-step__icon {
+  color: var(--mbc-text-2);
 }
 
 .pipeline-step__action {

@@ -16,10 +16,6 @@ describe("admin panel header", () => {
 
   test("is reused by operational card workspaces", async () => {
     const paths = [
-      "../src/features/sermons/components/SermonLibraryCard.vue",
-      "../src/features/sermons/components/SermonAudioCleanupCard.vue",
-      "../src/features/sermons/components/SermonPipelineTab.vue",
-      "../src/features/sermons/components/SermonReviewTab.vue",
       "../src/features/life-posts/components/LifePostLibraryCard.vue",
       "../src/features/jobs/components/JobQueueCard.vue",
       "../src/features/jobs/components/JobPipelineReadinessCard.vue",

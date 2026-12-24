@@ -50,8 +50,7 @@ const { t } = useI18n();
     <div class="d-flex flex-column flex-lg-row justify-space-between ga-3">
       <div class="d-flex ga-2 flex-wrap">
         <v-btn
-          color="warning"
-          variant="tonal"
+          variant="outlined"
           :loading="saveReviewLoading"
           :disabled="!canUpdate || !ready || commandPending"
           @click="emit('saveReview')"
@@ -59,8 +58,7 @@ const { t } = useI18n();
           {{ t("Save review") }}
         </v-btn>
         <v-btn
-          color="success"
-          variant="tonal"
+          variant="outlined"
           :loading="savePublishLoading"
           :disabled="!canUpdate || !canPublish || !ready || commandPending"
           @click="emit('savePublish')"
@@ -68,8 +66,7 @@ const { t } = useI18n();
           {{ t("Save publish") }}
         </v-btn>
         <v-btn
-          color="warning"
-          variant="tonal"
+          variant="outlined"
           :loading="submitReviewLoading"
           :disabled="
             sermon.status === 'needs_review' ||
@@ -83,8 +80,7 @@ const { t } = useI18n();
           {{ t("Submit only") }}
         </v-btn>
         <v-btn
-          color="success"
-          variant="tonal"
+          variant="outlined"
           :loading="publishLoading"
           :disabled="
             sermon.status === 'published' ||
@@ -97,8 +93,7 @@ const { t } = useI18n();
           {{ t("Publish only") }}
         </v-btn>
         <v-btn
-          color="secondary"
-          variant="tonal"
+          variant="outlined"
           :loading="returnDraftLoading"
           :disabled="sermon.status === 'draft' || !canUpdate || commandPending"
           @click="emit('returnDraft')"
@@ -107,7 +102,7 @@ const { t } = useI18n();
         </v-btn>
         <v-btn
           color="error"
-          variant="tonal"
+          variant="text"
           :loading="markFailedLoading"
           :disabled="sermon.status === 'failed' || !canUpdate || commandPending"
           @click="emit('markFailed')"
@@ -115,8 +110,7 @@ const { t } = useI18n();
           {{ t("Failed") }}
         </v-btn>
         <v-btn
-          color="secondary"
-          variant="tonal"
+          variant="outlined"
           :loading="archiveLoading"
           :disabled="!canUpdate || commandPending"
           @click="emit('archive')"
@@ -125,7 +119,7 @@ const { t } = useI18n();
         </v-btn>
         <v-btn
           color="error"
-          variant="tonal"
+          variant="text"
           :loading="deleteLoading"
           :disabled="!canUpdate || commandPending"
           @click="emit('delete')"

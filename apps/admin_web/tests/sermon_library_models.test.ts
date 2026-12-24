@@ -55,7 +55,7 @@ describe("sermon library models", () => {
     expect(component).toContain("<AdminFilterBar");
     expect(component).not.toContain('type="submit"');
     expect(component).toContain("@activate=\"emit('open', sermon)\"");
-    expect(component).toContain(":title=\"t('sermons.noResults')\"");
+    expect(component).toContain(":empty-title=\"t('sermons.noResults')\"");
     expect(messages.split('"sermons.noResults":').length - 1).toBe(4);
   });
 });

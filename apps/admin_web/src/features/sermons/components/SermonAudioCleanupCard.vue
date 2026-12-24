@@ -15,7 +15,8 @@ import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useSermonNameOptions } from "@/core/query/use_admin_name_options";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
-import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
+import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminSection from "@/core/ui/AdminSection.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import { sermonCleanupStatusFilterItems } from "../sermon_presenters";
 import SermonAudioCleanupResults from "./SermonAudioCleanupResults.vue";
@@ -78,82 +79,85 @@ async function retryTask(task: SermonAudioCleanupTask) {
 </script>
 
 <template>
-  <v-card v-if="canRead" class="mt-4">
-    <div class="pa-5">
-      <AdminPanelHeader
-        :title="t('sermons.audioCleanupTitle')"
-        :subtitle="t('sermons.audioCleanupSubtitle')"
-      >
-        <template #actions>
-          <div class="d-flex align-center ga-2 cleanup-actions">
-            <v-select
-              v-model="status"
-              :items="statusItems"
-              :label="t('Status')"
-              density="compact"
-              variant="outlined"
-              hide-details
-              class="status-filter"
-            />
-            <AdminShownCount :count="tasks.length" />
-            <v-tooltip :text="t('common.refresh')">
-              <template #activator="{ props }">
-                <v-btn
-                  v-bind="props"
-                  icon="mdi-refresh"
-                  size="small"
-                  variant="tonal"
-                  :aria-label="t('common.refresh')"
-                  :loading="cleanupQuery.isFetching.value"
-                  @click="cleanupQuery.refetch()"
-                />
-              </template>
-            </v-tooltip>
-          </div>
-        </template>
-      </AdminPanelHeader>
-    </div>
+  <AdminSection
+    v-if="canRead"
+    :title="t('sermons.audioCleanupTitle')"
+    :description="t('sermons.audioCleanupSubtitle')"
+  >
+    <v-card>
+      <!-- The list opens on failed tasks, so only another choice reads as set. -->
+      <div class="cleanup-toolbar pa-4">
+        <AdminFilterSelect
+          v-model="status"
+          :items="statusItems"
+          :label="t('Status')"
+          :set="status !== 'failed'"
+          class="cleanup-toolbar__status"
+        />
+        <div class="cleanup-toolbar__end">
+          <AdminShownCount :count="tasks.length" />
+          <!-- The page header refreshes the library; this refreshes the tasks. -->
+          <v-btn
+            class="cleanup-toolbar__refresh"
+            icon="mdi-refresh"
+            variant="text"
+            size="small"
+            :aria-label="t('common.refresh')"
+            :title="t('common.refresh')"
+            :loading="cleanupQuery.isFetching.value"
+            @click="cleanupQuery.refetch()"
+          />
+        </div>
+      </div>
 
-    <v-divider />
-    <AdminDataState
-      :pending="cleanupQuery.isPending.value"
-      :error-message="tasks.length === 0 ? queryError : ''"
-      :empty="!cleanupQuery.isPending.value && tasks.length === 0"
-      :empty-title="t('sermons.audioCleanupEmpty')"
-      :retry-label="t('common.refresh')"
-      @retry="cleanupQuery.refetch()"
-    >
-      <SermonAudioCleanupResults
-        :tasks="tasks"
-        :sermon-titles="sermonTitles"
-        :can-retry="canRetry"
-        :retrying-task-id="retryingTaskId"
-        :action-error="retryMutation.error.value ? actionError : ''"
-        :refresh-error="tasks.length > 0 ? queryError : ''"
-        :is-fetching="cleanupQuery.isFetching.value"
-        @refresh="cleanupQuery.refetch()"
-        @retry="retryTask"
-      />
-    </AdminDataState>
-  </v-card>
+      <v-divider />
+      <AdminDataState
+        :pending="cleanupQuery.isPending.value"
+        :error-message="tasks.length === 0 ? queryError : ''"
+        :empty="!cleanupQuery.isPending.value && tasks.length === 0"
+        :empty-title="t('sermons.audioCleanupEmpty')"
+        :retry-label="t('common.refresh')"
+        @retry="cleanupQuery.refetch()"
+      >
+        <SermonAudioCleanupResults
+          :tasks="tasks"
+          :sermon-titles="sermonTitles"
+          :can-retry="canRetry"
+          :retrying-task-id="retryingTaskId"
+          :action-error="retryMutation.error.value ? actionError : ''"
+          :refresh-error="tasks.length > 0 ? queryError : ''"
+          :is-fetching="cleanupQuery.isFetching.value"
+          @refresh="cleanupQuery.refetch()"
+          @retry="retryTask"
+        />
+      </AdminDataState>
+    </v-card>
+  </AdminSection>
 </template>
 
 <style scoped>
-.cleanup-actions {
-  width: min(100%, 320px);
+.cleanup-toolbar {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mbc-space-sm);
 }
 
-.status-filter {
+.cleanup-toolbar__end {
+  display: flex;
+  align-items: center;
+  gap: var(--mbc-space-sm);
+}
+
+.cleanup-toolbar__refresh {
+  color: var(--mbc-text-2);
+}
+
+.cleanup-toolbar__status {
   min-width: 150px;
-}
-
-@media (max-width: 600px) {
-  .cleanup-actions {
-    width: 100%;
-  }
-
-  .status-filter {
-    min-width: 0;
-  }
+  max-width: 240px;
+  flex: 1 1 160px;
 }
 </style>

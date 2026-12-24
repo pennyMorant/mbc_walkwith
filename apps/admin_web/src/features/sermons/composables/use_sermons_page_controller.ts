@@ -9,7 +9,7 @@ import {
 } from "@/core/api/sermons";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
-import { sermonStatusColor, type SermonPipelineAction } from "../sermon_pipeline";
+import type { SermonPipelineAction } from "../sermon_pipeline";
 import {
   finishManualSermonCreate,
   isManualSermonCreateViewCurrent,
@@ -572,7 +572,6 @@ export function useSermonsPageController() {
     sermonsQuery,
     facetsQuery,
     topicOptions,
-    statusColor: sermonStatusColor,
     submitCurrentSermonReview,
     submitReviewMutation,
     locale,

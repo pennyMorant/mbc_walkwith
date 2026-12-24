@@ -1,10 +1,14 @@
 import {
   sermonStatusSchema,
+  type Sermon,
   type SermonAudioCleanupStatus,
   type SermonAudioCleanupTask
 } from "@mbc/api-contracts";
 
 import { codeLabel } from "@/core/i18n/code_labels";
+import type { AdminStatusTone } from "@/core/ui/AdminStatusBadge.vue";
+
+import type { SermonPipelineStepState } from "./sermon_pipeline";
 
 type Translate = (key: string) => string;
 
@@ -32,6 +36,14 @@ export function sermonStatusFilterItems(t: Translate) {
       title: sermonLabel(t, "status", status),
       value: status
     }))
+  ];
+}
+
+/** The library's topic filter: "All topics" first, then each topic in use. */
+export function sermonTopicFilterItems(t: Translate, topics: readonly string[]) {
+  return [
+    { title: t("sermonPage.allTopics"), value: "" },
+    ...topics.map((topic) => ({ title: topic, value: topic }))
   ];
 }
 
@@ -97,4 +109,74 @@ export function sermonTranscriptSourceLine(t: Translate, source: string) {
     "{source}",
     sermonLabel(t, "transcriptSource", clean)
   );
+}
+
+/** A sermon's status badge: published reads as done, review as waiting. */
+export function sermonStatusTone(status: Sermon["status"]): AdminStatusTone {
+  return (
+    {
+      draft: "neutral",
+      processing: "info",
+      needs_review: "warning",
+      published: "success",
+      archived: "neutral",
+      failed: "danger"
+    } satisfies Record<Sermon["status"], AdminStatusTone>
+  )[status];
+}
+
+/** Uploaded audio reads as done; a failed upload as a problem. */
+export function sermonAudioStatusTone(status: Sermon["audio"]["status"]): AdminStatusTone {
+  if (status === "ready") return "success";
+  if (status === "failed") return "danger";
+  return "neutral";
+}
+
+/** An audio cleanup task's status badge. */
+export function sermonCleanupStatusTone(status: SermonAudioCleanupStatus): AdminStatusTone {
+  if (status === "succeeded") return "success";
+  if (status === "failed") return "danger";
+  return "warning";
+}
+
+/** A pipeline step's state badge. */
+export function sermonPipelineStepTone(state: SermonPipelineStepState): AdminStatusTone {
+  if (state === "ready") return "success";
+  if (state === "failed") return "danger";
+  if (state === "queued") return "info";
+  return "neutral";
+}
+
+/** The review tab's readiness badge. */
+export function sermonReadinessTone(ready: boolean): AdminStatusTone {
+  return ready ? "success" : "warning";
+}
+
+/**
+ * The review tab's totals: each figure names what it counts
+ * ("Transcript · characters").
+ */
+export function sermonReviewTotals(
+  t: Translate,
+  counts: { transcriptCharacters: number; outlineCount: number; referenceCount: number },
+  locale: string
+) {
+  const format = new Intl.NumberFormat(locale);
+  return [
+    {
+      id: "transcript",
+      label: `${t("Transcript")} · ${t("sermons.reviewMetric.characters")}`,
+      value: format.format(counts.transcriptCharacters)
+    },
+    {
+      id: "outline",
+      label: `${t("Outline")} · ${t("sermons.reviewMetric.sections")}`,
+      value: format.format(counts.outlineCount)
+    },
+    {
+      id: "references",
+      label: `${t("Scripture")} · ${t("sermons.reviewMetric.references")}`,
+      value: format.format(counts.referenceCount)
+    }
+  ];
 }

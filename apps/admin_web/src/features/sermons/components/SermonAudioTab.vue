@@ -3,8 +3,13 @@ import type { Sermon } from "@mbc/api-contracts";
 
 import { formatAdminDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import { formatSermonFileSize } from "../sermon_pipeline";
-import { sermonAudioFormat, sermonLabel } from "../sermon_presenters";
+import {
+  sermonAudioFormat,
+  sermonAudioStatusTone,
+  sermonLabel
+} from "../sermon_presenters";
 
 defineProps<{
   sermon: Sermon;
@@ -48,15 +53,13 @@ const { locale, t } = useI18n();
       <div
         class="d-flex flex-column flex-sm-row align-start align-sm-center justify-space-between ga-4 mb-3"
       >
-        <div class="text-subtitle-2 font-weight-bold">
+        <div class="text-subtitle-2">
           {{ t("Audio file") }}
         </div>
-        <v-chip
-          :color="sermon.audio.status === 'ready' ? 'success' : 'grey'"
-          variant="tonal"
-        >
-          {{ sermonLabel(t, "audio", sermon.audio.status) }}
-        </v-chip>
+        <AdminStatusBadge
+          :label="sermonLabel(t, 'audio', sermon.audio.status)"
+          :tone="sermonAudioStatusTone(sermon.audio.status)"
+        />
       </div>
 
       <div v-if="sermon.audio.status === 'ready'">
@@ -91,8 +94,7 @@ const { locale, t } = useI18n();
         />
         <div class="d-flex ga-2 mt-3">
           <v-btn
-            color="info"
-            variant="tonal"
+            variant="outlined"
             :loading="loadPreviewLoading"
             :disabled="!canLoadAudioPreview"
             @click="emit('loadPreview')"
@@ -101,7 +103,7 @@ const { locale, t } = useI18n();
           </v-btn>
           <v-btn
             color="error"
-            variant="tonal"
+            variant="text"
             :loading="deleteAudioLoading"
             :disabled="!canUpdateSermons || !canDeleteAudio"
             @click="emit('deleteAudio')"

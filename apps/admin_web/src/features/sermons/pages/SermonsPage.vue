@@ -8,6 +8,7 @@ import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
 import AdminAiDraftPanel from "../../ai/components/AdminAiDraftPanel.vue";
 import ContentLocalizationCard from "../../content-localization/components/ContentLocalizationCard.vue";
@@ -23,7 +24,7 @@ import SermonReferencesTab from "../components/SermonReferencesTab.vue";
 import SermonReviewTab from "../components/SermonReviewTab.vue";
 import SermonTranscriptTab from "../components/SermonTranscriptTab.vue";
 import { useSermonsPageController } from "../composables/use_sermons_page_controller";
-import { sermonLabel } from "../sermon_presenters";
+import { sermonLabel, sermonStatusTone } from "../sermon_presenters";
 
 const {
   activeDetailTab,
@@ -103,7 +104,6 @@ const {
   sermons,
   sermonsQuery,
   topicOptions,
-  statusColor,
   submitCurrentSermonReview,
   submitReviewMutation,
   locale,
@@ -190,9 +190,10 @@ useAdminCreateDeepLink(openCreateSermon, () => authStore.can("sermons:create"));
           @close="detailDrawer = false"
         >
           <template #meta>
-            <v-chip :color="statusColor(selectedSermon.status)">
-              {{ sermonLabel(t, "status", selectedSermon.status) }}
-            </v-chip>
+            <AdminStatusBadge
+              :label="sermonLabel(t, 'status', selectedSermon.status)"
+              :tone="sermonStatusTone(selectedSermon.status)"
+            />
           </template>
         </AdminDrawerHeader>
 
