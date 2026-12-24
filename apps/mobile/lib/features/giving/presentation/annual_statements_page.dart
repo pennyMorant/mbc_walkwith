@@ -99,6 +99,7 @@ class _AnnualStatementsPageState extends ConsumerState<AnnualStatementsPage> {
       }
       await showAppBottomSheet<void>(
         context: context,
+        heightFactor: 0.85,
         builder: (context) => AnnualStatementExportSheet(export: export),
       );
     } catch (error) {

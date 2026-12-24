@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -24,107 +23,101 @@ class ReadingPlanCatalogSheet extends ConsumerWidget {
 
     return SafeArea(
       top: false,
-      child: FractionallySizedBox(
-        heightFactor: 0.85,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const _SheetHandle(),
-              Text(
-                l10n.readingPlanCatalogTitle,
-                style: Theme.of(context).textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w800),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _SheetHandle(),
+            Text(
+              l10n.readingPlanCatalogTitle,
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              l10n.readingPlanCatalogBody,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-              const SizedBox(height: 6),
-              Text(
-                l10n.readingPlanCatalogBody,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 16),
+            Expanded(
+              child: plansAsync.when(
+                loading: () => const AppLoadingState(),
+                error: (error, stackTrace) => _CatalogError(
+                  onRetry: () => retryAfterSessionError(
+                    ref,
+                    publishedReadingPlansProvider,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: plansAsync.when(
+                data: (plans) => assignmentsAsync.when(
                   loading: () => const AppLoadingState(),
                   error: (error, stackTrace) => _CatalogError(
                     onRetry: () => retryAfterSessionError(
                       ref,
-                      publishedReadingPlansProvider,
+                      activeReadingPlanAssignmentsProvider,
                     ),
                   ),
-                  data: (plans) => assignmentsAsync.when(
-                    loading: () => const AppLoadingState(),
-                    error: (error, stackTrace) => _CatalogError(
-                      onRetry: () => retryAfterSessionError(
-                        ref,
-                        activeReadingPlanAssignmentsProvider,
-                      ),
-                    ),
-                    data: (assignments) {
-                      final assignedPlanIds = {
-                        for (final assignment in assignments) assignment.planId,
-                      };
-                      final available = plans
-                          .where((plan) => !assignedPlanIds.contains(plan.id))
-                          .toList(growable: false);
-                      if (available.isEmpty) {
-                        return AppRefreshIndicator(
-                          showsContent: true,
-                          onRefresh: () => _refresh(ref),
-                          child: LayoutBuilder(
-                            builder: (context, constraints) => ListView(
-                              key: const ValueKey(
-                                'reading-plan-catalog-empty-scroll',
-                              ),
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              children: [
-                                SizedBox(
-                                  height: constraints.maxHeight,
-                                  child: Center(
-                                    child: Text(
-                                      l10n.readingPlanCatalogEmpty,
-                                      textAlign: TextAlign.center,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyLarge
-                                          ?.copyWith(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                          ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      }
+                  data: (assignments) {
+                    final assignedPlanIds = {
+                      for (final assignment in assignments) assignment.planId,
+                    };
+                    final available = plans
+                        .where((plan) => !assignedPlanIds.contains(plan.id))
+                        .toList(growable: false);
+                    if (available.isEmpty) {
                       return AppRefreshIndicator(
                         showsContent: true,
                         onRefresh: () => _refresh(ref),
-                        child: ListView.separated(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          itemCount: available.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (context, index) {
-                            final plan = available[index];
-                            return _CatalogPlanCard(
-                              plan: plan,
-                              onTap: () => onOpenPlan(plan),
-                            );
-                          },
+                        child: LayoutBuilder(
+                          builder: (context, constraints) => ListView(
+                            key: const ValueKey(
+                              'reading-plan-catalog-empty-scroll',
+                            ),
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: [
+                              SizedBox(
+                                height: constraints.maxHeight,
+                                child: Center(
+                                  child: Text(
+                                    l10n.readingPlanCatalogEmpty,
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context).textTheme.bodyLarge
+                                        ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       );
-                    },
-                  ),
+                    }
+                    return AppRefreshIndicator(
+                      showsContent: true,
+                      onRefresh: () => _refresh(ref),
+                      child: ListView.separated(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        itemCount: available.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final plan = available[index];
+                          return _CatalogPlanCard(
+                            plan: plan,
+                            onTap: () => onOpenPlan(plan),
+                          );
+                        },
+                      ),
+                    );
+                  },
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

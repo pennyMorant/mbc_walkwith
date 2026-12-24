@@ -327,9 +327,12 @@ there pops the sheet. To move on from a sheet, close it first, then push the
 next route or show the message: the chapter picker and the reading plan
 sheets push the reader from the `context` of the screen that opened them,
 and the form sheets close and then show their SnackBar on that screen. A
-SnackBar shown while the sheet stays open sits under it, so the sheet shows
-the message itself: an error line in the form, or the sheet's own
-`ScaffoldMessenger` (the Life post sheet).
+SnackBar shown there while the sheet stays open sits under it, so the sheet
+shows the message itself: an error line in the form, or a SnackBar on the
+sheet. `showAppBottomSheet(heightFactor: ...)` opens a sheet of that share of
+the screen with its own `ScaffoldMessenger`, for sheets that stay open while
+they show messages (the reading plan sheets, the annual statement sheet); the
+draggable Life post sheet has its own.
 
 Call `showModalBottomSheet` directly only for a sheet the helper cannot
 open, and then with `useRootNavigator: true`. Do not call `showBottomSheet`:

@@ -117,27 +117,24 @@ class _ReadingPlanDetailSheetState
 
     return SafeArea(
       top: false,
-      child: FractionallySizedBox(
-        heightFactor: 0.85,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-          child: CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: ReadingPlanDetailHeader(
-                  plan: widget.plan,
-                  completedCount: progress?.completedCount,
-                  showStartAction:
-                      !assignmentsAsync.isLoading &&
-                      !assignmentsAsync.hasError &&
-                      assignment == null,
-                  starting: _starting,
-                  onStart: _startPlan,
-                ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: ReadingPlanDetailHeader(
+                plan: widget.plan,
+                completedCount: progress?.completedCount,
+                showStartAction:
+                    !assignmentsAsync.isLoading &&
+                    !assignmentsAsync.hasError &&
+                    assignment == null,
+                starting: _starting,
+                onStart: _startPlan,
               ),
-              contentSliver,
-            ],
-          ),
+            ),
+            contentSliver,
+          ],
         ),
       ),
     );

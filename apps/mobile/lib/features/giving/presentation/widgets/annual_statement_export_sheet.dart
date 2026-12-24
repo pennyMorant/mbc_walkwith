@@ -55,8 +55,7 @@ class AnnualStatementExportSheet extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            SizedBox(
-              height: MediaQuery.sizeOf(context).height * 0.4,
+            Expanded(
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
@@ -86,8 +85,9 @@ class AnnualStatementExportSheet extends ConsumerWidget {
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: export.csv));
                 if (context.mounted) {
-                  Navigator.of(context).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  // The sheet closes, so the message shows on the page.
+                  final navigator = Navigator.of(context)..pop();
+                  ScaffoldMessenger.of(navigator.context).showSnackBar(
                     SnackBar(content: Text(l10n.annualStatementCopiedMessage)),
                   );
                 }

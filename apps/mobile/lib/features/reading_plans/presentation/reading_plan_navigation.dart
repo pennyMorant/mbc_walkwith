@@ -10,6 +10,7 @@ Future<void> showReadingPlanCatalog(BuildContext context) async {
   await showAppBottomSheet<void>(
     context: context,
     showDragHandle: false,
+    heightFactor: 0.85,
     builder: (sheetContext) => ReadingPlanCatalogSheet(
       onOpenPlan: (plan) {
         Navigator.of(sheetContext).pop();
@@ -23,6 +24,7 @@ Future<void> _showReadingPlan(BuildContext context, ReadingPlan plan) async {
   await showAppBottomSheet<void>(
     context: context,
     showDragHandle: false,
+    heightFactor: 0.85,
     builder: (sheetContext) => ReadingPlanDetailSheet(
       plan: plan,
       onOpenSession: (session) {

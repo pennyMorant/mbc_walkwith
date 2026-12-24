@@ -10,11 +10,18 @@ import 'package:flutter/material.dart';
 /// [AppBottomSheetScaffold] or a `SafeArea`. [useSafeArea] keeps a tall sheet
 /// below the status bar. [showDragHandle] is false for a sheet that draws its
 /// own header.
+///
+/// A sheet covers the page's Scaffold, so a SnackBar shown there stays behind
+/// it. A sheet that shows SnackBars while it is open passes [heightFactor]:
+/// it is then that share of the screen high, and `ScaffoldMessenger.of` its
+/// content's context shows them on the sheet itself. A sheet without one
+/// closes before it shows a message, which then shows on the page.
 Future<T?> showAppBottomSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool showDragHandle = true,
   bool useSafeArea = false,
+  double? heightFactor,
   Color? backgroundColor,
 }) {
   return showModalBottomSheet<T>(
@@ -24,8 +31,36 @@ Future<T?> showAppBottomSheet<T>({
     showDragHandle: showDragHandle,
     useSafeArea: useSafeArea,
     backgroundColor: backgroundColor,
-    builder: builder,
+    builder: heightFactor == null
+        ? builder
+        : (context) => _SheetWithMessages(
+            height: MediaQuery.sizeOf(context).height * heightFactor,
+            builder: builder,
+          ),
   );
+}
+
+/// A sheet's content over a Scaffold of its own, which SnackBars need. The
+/// Scaffold takes all the room it is given, so [height] sizes the sheet.
+class _SheetWithMessages extends StatelessWidget {
+  const _SheetWithMessages({required this.height, required this.builder});
+
+  final double height;
+  final WidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: height,
+      child: ScaffoldMessenger(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          resizeToAvoidBottomInset: false,
+          body: Builder(builder: builder),
+        ),
+      ),
+    );
+  }
 }
 
 class AppBottomSheetScaffold extends StatelessWidget {

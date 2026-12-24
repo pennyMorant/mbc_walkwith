@@ -233,6 +233,7 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
     await showAppBottomSheet<void>(
       context: context,
       showDragHandle: false,
+      heightFactor: 0.85,
       builder: (sheetContext) => ReadingPlanDetailSheet(
         plan: plan,
         onOpenSession: (session) {
@@ -248,6 +249,7 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
     await showAppBottomSheet<void>(
       context: context,
       showDragHandle: false,
+      heightFactor: 0.85,
       builder: (sheetContext) => ReadingPlanHistorySheet(
         assignmentId: assignment.id,
         onRestart: (history) {

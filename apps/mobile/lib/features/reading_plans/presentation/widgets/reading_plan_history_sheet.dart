@@ -31,25 +31,20 @@ class ReadingPlanHistorySheet extends ConsumerWidget {
 
     return SafeArea(
       top: false,
-      child: FractionallySizedBox(
-        heightFactor: 0.85,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-          child: detailAsync.when(
-            loading: () => const AppLoadingState(),
-            error: (error, stackTrace) => ReadingPlanSheetErrorState(
-              onRetry: () => retryAfterSessionError(
-                ref,
-                readingPlanAssignmentDetailProvider(assignmentId),
-              ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        child: detailAsync.when(
+          loading: () => const AppLoadingState(),
+          error: (error, stackTrace) => ReadingPlanSheetErrorState(
+            onRetry: () => retryAfterSessionError(
+              ref,
+              readingPlanAssignmentDetailProvider(assignmentId),
             ),
-            data: (detail) => _HistoryContent(
-              detail: detail,
-              progress: ref.watch(
-                readingPlanProgressProvider(detail.assignment),
-              ),
-              onRestart: () => onRestart(detail.assignment),
-            ),
+          ),
+          data: (detail) => _HistoryContent(
+            detail: detail,
+            progress: ref.watch(readingPlanProgressProvider(detail.assignment)),
+            onRestart: () => onRestart(detail.assignment),
           ),
         ),
       ),
