@@ -164,5 +164,10 @@ describe("people workspace responsive results", () => {
     expect(drawer).toContain("AdminDataState");
     expect(drawer).not.toContain("@/core/api");
     expect(drawer).not.toContain("auth_store");
+    // Add follow-up stays pressable; a press marks the missing fields.
+    expect(page).toContain("followUpCheck.check()");
+    expect(drawer).toContain(':error-messages="followUpErrors.note"');
+    expect(drawer).toContain(':error-messages="followUpErrors.plannedAt"');
+    expect(drawer).not.toContain("canCreateFollowUp");
   });
 });

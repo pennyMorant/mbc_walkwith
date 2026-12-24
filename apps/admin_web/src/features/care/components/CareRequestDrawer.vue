@@ -13,6 +13,7 @@ import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 import AdminSection from "@/core/ui/AdminSection.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 
 import {
   careFollowUpStatusItems,
@@ -37,7 +38,7 @@ const props = defineProps<{
   followUps: CareFollowUp[];
   canManage: boolean;
   canSave: boolean;
-  canCreateFollowUp: boolean;
+  followUpErrors: FormErrors<"note" | "plannedAt">;
   updateSaving: boolean;
   followUpSaving: boolean;
   assigneesLoading: boolean;
@@ -57,9 +58,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const editorDisabled = computed(() => !props.canManage || props.updateSaving);
-const followUpDisabled = computed(
-  () => !props.canManage || props.followUpSaving
-);
+const followUpDisabled = computed(() => !props.canManage || props.followUpSaving);
 </script>
 
 <template>
@@ -179,6 +178,7 @@ const followUpDisabled = computed(
               :label="t('Planned time')"
               type="datetime-local"
               :disabled="followUpDisabled"
+              :error-messages="followUpErrors.plannedAt"
               density="comfortable"
               variant="outlined"
             />
@@ -186,6 +186,7 @@ const followUpDisabled = computed(
               v-model="followUpForm.note"
               :label="t('Follow-up note')"
               :disabled="followUpDisabled"
+              :error-messages="followUpErrors.note"
               rows="3"
               density="comfortable"
               variant="outlined"
@@ -201,7 +202,7 @@ const followUpDisabled = computed(
             <v-btn
               type="submit"
               variant="outlined"
-              :disabled="!canCreateFollowUp || followUpSaving"
+              :disabled="followUpSaving"
               :loading="followUpSaving"
             >
               {{ t("Add follow-up") }}

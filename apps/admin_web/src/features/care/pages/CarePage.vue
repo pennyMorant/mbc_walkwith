@@ -23,6 +23,7 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useFormCheck } from "@/core/ui/use_form_check";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
@@ -127,6 +128,7 @@ const followUpMutation = useMutation({
       toast.success(t("action.saved"));
     if (isCurrentCareContext(context)) {
       resetCareFollowUpEditorForm(followUpForm);
+      followUpCheck.reset();
     }
     await queryClient.invalidateQueries({ queryKey: ["care-requests"] });
     await queryClient.invalidateQueries({ queryKey: ["care-follow-ups"] });
@@ -158,13 +160,16 @@ const drawer = computed({
   }
 });
 const canSave = computed(() => Boolean(selectedRequest.value && canManage.value));
-const canCreateFollowUp = computed(
-  () =>
-    Boolean(selectedRequest.value && canManage.value) &&
-    followUpForm.note.trim().length > 0 &&
-    (followUpForm.status !== "planned" ||
-      dateTimeInputToIso(followUpForm.plannedAt) !== null)
-);
+// A planned follow-up needs its planned time.
+const followUpCheck = useFormCheck(() => ({
+  note: followUpForm.note.trim() ? null : t("form.required"),
+  plannedAt:
+    followUpForm.status !== "planned" ||
+    dateTimeInputToIso(followUpForm.plannedAt) !== null
+      ? null
+      : t("form.required")
+}));
+const followUpErrors = followUpCheck.errors;
 const listErrorMessage = computed(() =>
   requestsQuery.error.value
     ? formatApiErrorMessage(requestsQuery.error.value, t)
@@ -197,6 +202,7 @@ function beginCareContext() {
   updateErrorMessage.value = "";
   followUpErrorMessage.value = "";
   resetCareFollowUpEditorForm(followUpForm);
+  followUpCheck.reset();
   updateMutation.reset();
   followUpMutation.reset();
 }
@@ -227,7 +233,12 @@ function saveCareRequest() {
 }
 
 function addCareFollowUp() {
-  if (!canCreateFollowUp.value || followUpMutation.isPending.value) {
+  if (
+    !selectedRequest.value ||
+    !canManage.value ||
+    followUpMutation.isPending.value ||
+    !followUpCheck.check()
+  ) {
     return;
   }
   const request = requireSelected(
@@ -298,7 +309,7 @@ function addCareFollowUp() {
       :follow-ups="followUps"
       :can-manage="canManage"
       :can-save="canSave"
-      :can-create-follow-up="canCreateFollowUp"
+      :follow-up-errors="followUpErrors"
       :update-saving="updateMutation.isPending.value"
       :follow-up-saving="followUpMutation.isPending.value"
       :assignees-loading="assigneesQuery.isFetching.value"
