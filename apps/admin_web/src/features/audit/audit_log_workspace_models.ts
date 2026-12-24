@@ -38,4 +38,3 @@ export function sameAuditLogFilters(
     first.resourceId === second.resourceId
   );
 }
-
