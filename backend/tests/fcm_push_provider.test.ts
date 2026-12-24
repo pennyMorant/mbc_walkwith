@@ -7,6 +7,7 @@ import {
 } from "@mbc/api-contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemoryMemberRepository } from "../src/modules/members/in-memory-member.repository.js";
 import { MemberService } from "../src/modules/members/member.service.js";
 import { FcmPushProvider } from "../src/modules/notifications/fcm-push.provider.js";
@@ -69,7 +70,9 @@ describe("FCM push provider", () => {
 
   it("sends a business notification to each device under its own account", async () => {
     const sent = stubFcm();
-    const memberRepository = new InMemoryMemberRepository();
+    const memberRepository = new InMemoryMemberRepository(
+      new InMemoryAuditRepository()
+    );
     const pushRepository = new InMemoryPushRepository(memberRepository);
     await pushRepository.upsertGuestDevice(registration("guest-android"));
     await pushRepository.upsertMemberDevice({

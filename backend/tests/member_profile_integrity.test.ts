@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemoryMemberRepository } from "../src/modules/members/in-memory-member.repository.js";
 import { MemberService } from "../src/modules/members/member.service.js";
 import { InMemoryMemberAuthRepository } from "../src/modules/members/auth/in-memory-member-auth.repository.js";
@@ -29,7 +30,7 @@ describe("member profile integrity", () => {
   });
 
   it("serializes verification attempts before accepting a valid code", async () => {
-    const members = new InMemoryMemberRepository();
+    const members = new InMemoryMemberRepository(new InMemoryAuditRepository());
     const repository = new InMemoryMemberAuthRepository(members);
     const challengeId = "parallel-verification-challenge";
     const email = "parallel-verification@example.com";
@@ -71,15 +72,17 @@ describe("member profile integrity", () => {
   });
 
   it("maps concurrent admin member creation to one stable email conflict", async () => {
-    const service = new MemberService(new InMemoryMemberRepository());
+    const service = new MemberService(
+      new InMemoryMemberRepository(new InMemoryAuditRepository())
+    );
     const input = memberInput(
       "parallel-admin-create@example.com",
       "Parallel Admin Create"
     );
 
     const results = await Promise.allSettled([
-      service.create(input),
-      service.create(input)
+      service.createForAdmin(input, null),
+      service.createForAdmin(input, null)
     ]);
 
     expect(
@@ -93,17 +96,29 @@ describe("member profile integrity", () => {
   });
 
   it("maps concurrent admin email updates to one stable conflict", async () => {
-    const service = new MemberService(new InMemoryMemberRepository());
-    const first = await service.create(
-      memberInput("update-first@example.com", "Update First")
+    const service = new MemberService(
+      new InMemoryMemberRepository(new InMemoryAuditRepository())
     );
-    const second = await service.create(
-      memberInput("update-second@example.com", "Update Second")
+    const first = await service.createForAdmin(
+      memberInput("update-first@example.com", "Update First"),
+      null
+    );
+    const second = await service.createForAdmin(
+      memberInput("update-second@example.com", "Update Second"),
+      null
     );
 
     const results = await Promise.allSettled([
-      service.update(first.id, { email: "shared-update@example.com" }),
-      service.update(second.id, { email: "shared-update@example.com" })
+      service.updateForAdmin(
+        first.id,
+        { email: "shared-update@example.com" },
+        null
+      ),
+      service.updateForAdmin(
+        second.id,
+        { email: "shared-update@example.com" },
+        null
+      )
     ]);
 
     expect(

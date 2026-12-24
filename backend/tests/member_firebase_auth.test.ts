@@ -148,7 +148,7 @@ function createService(
   settingsRepository = new InMemorySettingsRepository(),
   auditRepository = new InMemoryAuditRepository()
 ) {
-  const members = new InMemoryMemberRepository();
+  const members = new InMemoryMemberRepository(auditRepository);
   return new MemberAuthService(
     testConfig,
     new InMemoryMemberAuthRepository(members),

@@ -8,9 +8,18 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
 import {
   MemberEmailConflictRepositoryError,
-  type MemberRepository
+  type MemberRepository,
+  type MemberUpdateAttempt
 } from "./member.repository.js";
 import { nextMemberUpdatedAt } from "./member_updated_at.js";
 
@@ -18,6 +27,8 @@ export class InMemoryMemberRepository implements MemberRepository {
   private members = new Map<string, MemberProfile>(
     seedMembers.map((member) => [member.id, member])
   );
+
+  constructor(private readonly audit: AuditLogWriter) {}
 
   async list(query: MemberListQuery): Promise<MemberListItem[]> {
     const normalizedQuery = query.query?.trim().toLowerCase();
@@ -73,7 +84,49 @@ export class InMemoryMemberRepository implements MemberRepository {
     );
   }
 
-  async create(input: MemberCreateRequest): Promise<MemberProfile> {
+  async create(
+    input: MemberCreateRequest,
+    audit?: AuditLogBuilder<MemberProfile>
+  ): Promise<MemberProfile> {
+    const id = randomUUID();
+    return this.auditedChange(id, async (writer) => {
+      const member = this.insert(id, input);
+      if (audit) {
+        await writer.record(audit(member));
+      }
+      return member;
+    });
+  }
+
+  async update(
+    id: string,
+    input: MemberUpdateRequest,
+    audit?: AuditLogBuilder<MemberUpdateAttempt>
+  ): Promise<MemberProfile | null> {
+    return this.auditedChange(id, async (writer) => {
+      const before = this.members.get(id);
+      const after = this.replace(id, input);
+      if (before && after && audit) {
+        await writer.record(audit({ before, after }));
+      }
+      return after;
+    });
+  }
+
+  // Like the Postgres transaction: the change's audit row is written only
+  // once it succeeded, and a failed audit write undoes the change.
+  private auditedChange<T>(
+    id: string,
+    change: (writer: AuditLogWriter) => Promise<T>
+  ): Promise<T> {
+    return withDeferredAudit(
+      this.audit,
+      change,
+      rememberEntries(this.members, (_, key) => key === id)
+    );
+  }
+
+  private insert(id: string, input: MemberCreateRequest): MemberProfile {
     const normalizedEmail = input.email.trim().toLowerCase();
     if (
       [...this.members.values()].some(
@@ -84,7 +137,7 @@ export class InMemoryMemberRepository implements MemberRepository {
     }
     const now = new Date().toISOString();
     const member: MemberProfile = {
-      id: randomUUID(),
+      id,
       email: normalizedEmail,
       displayName: input.displayName,
       phone: input.phone ?? null,
@@ -106,10 +159,7 @@ export class InMemoryMemberRepository implements MemberRepository {
     return member;
   }
 
-  async update(
-    id: string,
-    input: MemberUpdateRequest
-  ): Promise<MemberProfile | null> {
+  private replace(id: string, input: MemberUpdateRequest): MemberProfile | null {
     const existing = this.members.get(id);
     if (!existing) {
       return null;

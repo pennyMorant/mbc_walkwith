@@ -64,20 +64,15 @@ export async function registerAdminMemberRoutes(
     }
   );
 
+  // The service audits a create or update in its transaction.
   app.post(
     "/v1/admin/members",
     { preHandler: permissionPreHandler("users:manage") },
     async (request) => {
       const body = parseRequest(memberCreateRequestSchema, request.body);
-      const member = await service.create(body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "member.create",
-        resourceType: "member",
-        resourceId: member.id,
-        afterJson: auditSnapshot(member)
-      });
-      return ok(member);
+      return ok(
+        await service.createForAdmin(body, request.adminUser?.id ?? null)
+      );
     }
   );
 
@@ -87,22 +82,14 @@ export async function registerAdminMemberRoutes(
     async (request) => {
       const params = parseRequest(memberParamsSchema, request.params);
       const body = parseRequest(memberUpdateRequestSchema, request.body);
-      const before = await service.getById(params.memberId);
-      if (!before) {
-        throw memberNotFound(params.memberId);
-      }
-      const member = await service.update(params.memberId, body);
+      const member = await service.updateForAdmin(
+        params.memberId,
+        body,
+        request.adminUser?.id ?? null
+      );
       if (!member) {
         throw memberNotFound(params.memberId);
       }
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "member.update",
-        resourceType: "member",
-        resourceId: member.id,
-        beforeJson: auditSnapshot(before),
-        afterJson: auditSnapshot(member)
-      });
       return ok(member);
     }
   );
@@ -136,17 +123,5 @@ function memberViewAuditSnapshot(member: MemberProfile) {
     hasEmergencyContact: Boolean(
       member.emergencyContactName || member.emergencyContactPhone
     )
-  };
-}
-
-function auditSnapshot(member: MemberProfile) {
-  return {
-    id: member.id,
-    status: member.status,
-    roles: member.roles,
-    appLocale: member.appLocale,
-    fellowshipGroupId: member.fellowshipGroupId,
-    hasPhone: Boolean(member.phone),
-    hasEmail: Boolean(member.email)
   };
 }

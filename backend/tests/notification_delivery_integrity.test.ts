@@ -5,6 +5,7 @@ import {
 } from "@mbc/api-contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemoryMemberRepository } from "../src/modules/members/in-memory-member.repository.js";
 import { MemberService } from "../src/modules/members/member.service.js";
 import { InMemoryNotificationDeliveryRepository } from "../src/modules/notifications/in-memory-notification-delivery.repository.js";
@@ -231,7 +232,7 @@ describe("notification delivery integrity", () => {
 });
 
 async function createHarness(provider: ScriptedPushProvider) {
-  const members = new InMemoryMemberRepository();
+  const members = new InMemoryMemberRepository(new InMemoryAuditRepository());
   const memberService = new MemberService(members);
   const pushes = new InMemoryPushRepository(members);
   const devices = await Promise.all([

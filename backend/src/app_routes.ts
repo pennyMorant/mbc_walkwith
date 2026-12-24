@@ -82,7 +82,7 @@ type AppRouteDependencies = {
   mediaUsageService: Parameters<typeof registerAdminMediaRoutes>[3];
   memberAuthService: Parameters<typeof registerMemberAuthRoutes>[1];
   memberService: Parameters<typeof registerMemberAuthRoutes>[2];
-  memberAuthRateLimiter: Parameters<typeof registerMemberAuthRoutes>[4];
+  memberAuthRateLimiter: Parameters<typeof registerMemberAuthRoutes>[3];
   ministryAnalyticsService: Parameters<typeof registerAdminDashboardRoutes>[1];
   newcomerService: Parameters<typeof registerNewcomerRoutes>[1];
   notificationDeliveryRepository: Parameters<
@@ -153,7 +153,6 @@ export async function registerAppRoutes(
     app,
     dependencies.memberAuthService,
     dependencies.memberService,
-    dependencies.auditService,
     dependencies.memberAuthRateLimiter
   );
   await registerMemberNotificationRoutes(

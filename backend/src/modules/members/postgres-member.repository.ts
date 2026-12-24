@@ -13,9 +13,12 @@ import { and, desc, eq, ilike, inArray, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
 import { memberProfiles, users } from "../../shared/db/schema.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import {
   MemberEmailConflictRepositoryError,
-  type MemberRepository
+  type MemberRepository,
+  type MemberUpdateAttempt
 } from "./member.repository.js";
 import { nextMemberUpdatedAt } from "./member_updated_at.js";
 import { isPostgresMemberEmailConflict } from "./postgres_member_errors.js";
@@ -114,7 +117,10 @@ export class PostgresMemberRepository implements MemberRepository {
     return row ? memberFromJoinedRow(row) : null;
   }
 
-  async create(input: MemberCreateRequest): Promise<MemberProfile> {
+  async create(
+    input: MemberCreateRequest,
+    audit?: AuditLogBuilder<MemberProfile>
+  ): Promise<MemberProfile> {
     const now = new Date();
     try {
       return await this.db.transaction(async (transaction) => {
@@ -140,7 +146,11 @@ export class PostgresMemberRepository implements MemberRepository {
         if (!profileRow) {
           throw new Error("Failed to create member profile.");
         }
-        return memberFromRows(userRow, profileRow);
+        const member = memberFromRows(userRow, profileRow);
+        if (audit) {
+          await new PostgresAuditRepository(transaction).record(audit(member));
+        }
+        return member;
       });
     } catch (error) {
       if (isPostgresMemberEmailConflict(error)) {
@@ -152,7 +162,8 @@ export class PostgresMemberRepository implements MemberRepository {
 
   async update(
     id: string,
-    input: MemberUpdateRequest
+    input: MemberUpdateRequest,
+    audit?: AuditLogBuilder<MemberUpdateAttempt>
   ): Promise<MemberProfile | null> {
     try {
       return await this.db.transaction(async (transaction) => {
@@ -210,7 +221,13 @@ export class PostgresMemberRepository implements MemberRepository {
         if (!profileRow) {
           throw new Error("Failed to update member profile.");
         }
-        return memberFromRows(userRow, profileRow);
+        const updated = memberFromRows(userRow, profileRow);
+        if (audit) {
+          await new PostgresAuditRepository(transaction).record(
+            audit({ before: existing, after: updated })
+          );
+        }
+        return updated;
       });
     } catch (error) {
       if (input.email && isPostgresMemberEmailConflict(error)) {

@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemoryMemberRepository } from "../src/modules/members/in-memory-member.repository.js";
 import { InMemoryNotificationInboxRepository } from "../src/modules/notifications/in-memory-notification-inbox.repository.js";
 import { NotificationInboxService } from "../src/modules/notifications/notification-inbox.service.js";
 
 describe("notification inbox service", () => {
   it("creates deduped notification messages and member inbox items by preference", async () => {
-    const memberRepository = new InMemoryMemberRepository();
+    const memberRepository = new InMemoryMemberRepository(
+      new InMemoryAuditRepository()
+    );
     await memberRepository.update("member-chan", {
       notificationSettings: {
         weeklyBulletin: true,
@@ -60,7 +63,9 @@ describe("notification inbox service", () => {
   });
 
   it("does not create inbox items for inactive members", async () => {
-    const memberRepository = new InMemoryMemberRepository();
+    const memberRepository = new InMemoryMemberRepository(
+      new InMemoryAuditRepository()
+    );
     await memberRepository.update("member-lee", { status: "inactive" });
     await memberRepository.update("member-chan", { status: "blocked" });
     const service = new NotificationInboxService(
@@ -80,7 +85,9 @@ describe("notification inbox service", () => {
   });
 
   it("lists unread items and supports idempotent read and archive actions", async () => {
-    const memberRepository = new InMemoryMemberRepository();
+    const memberRepository = new InMemoryMemberRepository(
+      new InMemoryAuditRepository()
+    );
     const repository = new InMemoryNotificationInboxRepository(
       memberRepository
     );

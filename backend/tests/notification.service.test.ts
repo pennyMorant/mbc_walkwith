@@ -6,6 +6,7 @@ import type {
   Sermon
 } from "@mbc/api-contracts";
 
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemoryMemberRepository } from "../src/modules/members/in-memory-member.repository.js";
 import { MemberService } from "../src/modules/members/member.service.js";
 import { ContentLocalizationService } from "../src/modules/content-localization/content-localization.service.js";
@@ -24,7 +25,9 @@ import type { PushDeliveryTarget } from "../src/modules/notifications/push.repos
 
 describe("notification service", () => {
   it("sends sermon published notifications only to opted-in active devices", async () => {
-    const memberRepository = new InMemoryMemberRepository();
+    const memberRepository = new InMemoryMemberRepository(
+      new InMemoryAuditRepository()
+    );
     const memberService = new MemberService(memberRepository);
     await memberRepository.update("member-chan", {
       notificationSettings: {
@@ -112,7 +115,9 @@ describe("notification service", () => {
   });
 
   it("sends life post published notifications with per-member preferences", async () => {
-    const memberRepository = new InMemoryMemberRepository();
+    const memberRepository = new InMemoryMemberRepository(
+      new InMemoryAuditRepository()
+    );
     const memberService = new MemberService(memberRepository);
     await memberRepository.update("member-chan", {
       notificationSettings: {
@@ -207,7 +212,9 @@ describe("notification service", () => {
   });
 
   it("snapshots localized church-life notifications by device locale", async () => {
-    const memberRepository = new InMemoryMemberRepository();
+    const memberRepository = new InMemoryMemberRepository(
+      new InMemoryAuditRepository()
+    );
     const memberService = new MemberService(memberRepository);
     const pushRepository = new InMemoryPushRepository(memberRepository);
     await pushRepository.upsertMemberDevice({
@@ -265,7 +272,9 @@ describe("notification service", () => {
   });
 
   it("uses the member app locale for inbox copy when no push device is active", async () => {
-    const memberRepository = new InMemoryMemberRepository();
+    const memberRepository = new InMemoryMemberRepository(
+      new InMemoryAuditRepository()
+    );
     await memberRepository.update("member-lee", { appLocale: "es" });
     const memberService = new MemberService(memberRepository);
     const localizations = new ContentLocalizationService(
@@ -308,7 +317,9 @@ describe("notification service", () => {
   });
 
   it("keeps administrator-written notification copy ahead of post translations", async () => {
-    const memberRepository = new InMemoryMemberRepository();
+    const memberRepository = new InMemoryMemberRepository(
+      new InMemoryAuditRepository()
+    );
     const memberService = new MemberService(memberRepository);
     const pushRepository = new InMemoryPushRepository(memberRepository);
     await pushRepository.upsertMemberDevice({
@@ -361,7 +372,9 @@ describe("notification service", () => {
   });
 
   it("includes guest devices for public notifications only", async () => {
-    const memberRepository = new InMemoryMemberRepository();
+    const memberRepository = new InMemoryMemberRepository(
+      new InMemoryAuditRepository()
+    );
     const memberService = new MemberService(memberRepository);
     const pushRepository = new InMemoryPushRepository(memberRepository);
     await pushRepository.upsertGuestDevice({
@@ -412,7 +425,9 @@ describe("notification service", () => {
   });
 
   it("sends weekly bulletin notifications through the weekly preference", async () => {
-    const memberRepository = new InMemoryMemberRepository();
+    const memberRepository = new InMemoryMemberRepository(
+      new InMemoryAuditRepository()
+    );
     const memberService = new MemberService(memberRepository);
     await memberRepository.update("member-lee", {
       notificationSettings: {
@@ -483,7 +498,9 @@ describe("notification service", () => {
   });
 
   it("uses prayer visibility for broadcast audience without prayer text", async () => {
-    const memberRepository = new InMemoryMemberRepository();
+    const memberRepository = new InMemoryMemberRepository(
+      new InMemoryAuditRepository()
+    );
     const memberService = new MemberService(memberRepository);
     await memberRepository.update("member-lee", {
       notificationSettings: {
@@ -551,7 +568,9 @@ describe("notification service", () => {
   });
 
   it("records retryable delivery tasks when push provider returns failures", async () => {
-    const memberRepository = new InMemoryMemberRepository();
+    const memberRepository = new InMemoryMemberRepository(
+      new InMemoryAuditRepository()
+    );
     const memberService = new MemberService(memberRepository);
     const pushRepository = new InMemoryPushRepository(memberRepository);
     await pushRepository.upsertMemberDevice({
@@ -599,7 +618,9 @@ describe("notification service", () => {
   });
 
   it("rejects manual retry for queued delivery tasks", async () => {
-    const memberRepository = new InMemoryMemberRepository();
+    const memberRepository = new InMemoryMemberRepository(
+      new InMemoryAuditRepository()
+    );
     const memberService = new MemberService(memberRepository);
     const deliveryRepository = new InMemoryNotificationDeliveryRepository();
     const service = new NotificationService(
@@ -642,7 +663,9 @@ describe("notification service", () => {
   });
 
   it("does not revive cancelled deduped delivery tasks", async () => {
-    const memberRepository = new InMemoryMemberRepository();
+    const memberRepository = new InMemoryMemberRepository(
+      new InMemoryAuditRepository()
+    );
     const memberService = new MemberService(memberRepository);
     const pushRepository = new InMemoryPushRepository(memberRepository);
     await pushRepository.upsertMemberDevice({
@@ -694,7 +717,9 @@ describe("notification service", () => {
   });
 
   it("updates notification preferences through the notification service", async () => {
-    const memberRepository = new InMemoryMemberRepository();
+    const memberRepository = new InMemoryMemberRepository(
+      new InMemoryAuditRepository()
+    );
     const memberService = new MemberService(memberRepository);
     const pushRepository = new InMemoryPushRepository(memberRepository);
     const inboxService = new NotificationInboxService(

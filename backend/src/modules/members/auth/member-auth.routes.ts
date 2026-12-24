@@ -5,14 +5,12 @@ import {
   memberAuthVerifyCodeRequestSchema,
   memberPasswordResetConfirmRequestSchema,
   memberPasswordResetRequestSchema,
-  memberSelfUpdateRequestSchema,
-  type MemberProfile
+  memberSelfUpdateRequestSchema
 } from "@mbc/api-contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 import { ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
-import type { AuditService } from "../../audit/audit.service.js";
 import { memberNotFound } from "../member-errors.js";
 import type { MemberService } from "../member.service.js";
 import type { MemberAuthService } from "./member-auth.service.js";
@@ -27,7 +25,6 @@ export async function registerMemberAuthRoutes(
   app: FastifyInstance,
   authService: MemberAuthService,
   memberService: MemberService,
-  auditService: AuditService,
   rateLimiter: MemberAuthRateLimiter
 ) {
   const memberPreHandler = requireMember(authService);
@@ -89,19 +86,12 @@ export async function registerMemberAuthRoutes(
         memberSelfUpdateRequestSchema,
         request.body ?? {}
       );
-      const before = request.member!;
-      const member = await memberService.updateSelf(before.id, body);
+      // The service audits the update in its transaction.
+      const memberId = request.member!.id;
+      const member = await memberService.updateSelf(memberId, body);
       if (!member) {
-        throw memberNotFound(before.id);
+        throw memberNotFound(memberId);
       }
-      await auditService.record({
-        actorUserId: before.id,
-        action: "member.profile.self_update",
-        resourceType: "member",
-        resourceId: member.id,
-        beforeJson: profileAuditSnapshot(before),
-        afterJson: profileAuditSnapshot(member)
-      });
       return ok({ member });
     }
   );
@@ -127,24 +117,6 @@ async function enforceRateLimit(
     await rateLimiter.check(action, request.ip ?? "unknown"),
     action
   );
-}
-
-function profileAuditSnapshot(member: MemberProfile) {
-  return {
-    id: member.id,
-    status: member.status,
-    roles: member.roles,
-    appLocale: member.appLocale,
-    fellowshipGroupId: member.fellowshipGroupId,
-    hasPhone: Boolean(member.phone),
-    hasAddress: Boolean(member.address),
-    hasEmergencyContact: Boolean(
-      member.emergencyContactName || member.emergencyContactPhone
-    ),
-    hasFaithStartYear: member.faithStartYear !== null,
-    hasBaptizedYear: member.baptizedYear !== null,
-    hasJoinedChurchAt: member.joinedChurchAt !== null
-  };
 }
 
 function tokenContext(request: FastifyRequest) {

@@ -326,7 +326,7 @@ export async function buildApp(
   });
   const memberRepository = db
     ? new PostgresMemberRepository(db)
-    : new InMemoryMemberRepository();
+    : new InMemoryMemberRepository(auditRepository);
   const memberService = new MemberService(memberRepository);
   const adminSearchService = new AdminSearchService({
     sermons: sermonService,
