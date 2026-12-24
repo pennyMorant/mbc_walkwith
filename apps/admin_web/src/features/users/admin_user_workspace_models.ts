@@ -24,6 +24,16 @@ export type AdminUserCreateForm = {
   confirmPassword: string;
 };
 
+/** The fields Create marks when it is pressed before the account is ready. */
+export type AdminUserCreateField =
+  | "email"
+  | "name"
+  | "password"
+  | "confirmPassword";
+
+/** The fields Reset password marks when it is pressed too early. */
+export type AdminUserPasswordField = "password" | "confirmPassword";
+
 export type AdminUserEditForm = {
   name: string;
   role: AdminRole;
@@ -103,6 +113,23 @@ export function adminUserResetPasswordPayloadFromForm(
 
 export function passwordsMatch(password: string, confirmation: string) {
   return confirmation.length === 0 || password === confirmation;
+}
+
+/** The copy key for what a new password lacks, or null when it will do. */
+export function adminNewPasswordProblem(password: string) {
+  if (!password) return "form.required";
+  return password.length >= 8 ? null : "auth.passwordMinimum";
+}
+
+/** The copy key for what the typed-again password lacks, or null. */
+export function adminPasswordConfirmationProblem(
+  password: string,
+  confirmation: string
+) {
+  if (!confirmation) return "form.required";
+  return passwordsMatch(password, confirmation)
+    ? null
+    : "auth.passwordMismatch";
 }
 
 export function isValidAdminEmail(value: string) {

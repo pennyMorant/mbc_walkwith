@@ -23,8 +23,11 @@ import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
+import { useFormCheck } from "@/core/ui/use_form_check";
 
 import {
+  adminNewPasswordProblem,
+  adminPasswordConfirmationProblem,
   adminRoleItems,
   adminUserCreatePayloadFromForm,
   adminUserResetPasswordPayloadFromForm,
@@ -33,9 +36,10 @@ import {
   createAdminUserEditForm,
   isValidAdminEmail,
   loadAdminUserEditForm,
-  passwordsMatch,
   resetAdminUserCreateForm,
-  resetAdminUserPasswordForm
+  resetAdminUserPasswordForm,
+  type AdminUserCreateField,
+  type AdminUserPasswordField
 } from "../admin_user_workspace_models";
 import AdminUserCreateCard from "../components/AdminUserCreateCard.vue";
 import AdminUserEditorDrawer from "../components/AdminUserEditorDrawer.vue";
@@ -89,6 +93,7 @@ const createMutation = useMutation({
   onSuccess: async (_user, _variables, context) => {
     if (context?.contextVersion === createContextVersion) {
       resetAdminUserCreateForm(createForm);
+      createCheck.reset();
       showSuccess(t("users.userCreated"));
     }
     await queryClient.invalidateQueries({ queryKey: ["admin-users"] });
@@ -111,6 +116,7 @@ const updateMutation = useMutation({
     if (isCurrentEditorContext(context)) {
       selectedUser.value = user;
       loadAdminUserEditForm(editForm, user);
+      resetCheck.reset();
       showSuccess(t("users.userUpdated"));
     }
     void syncCurrentAdminSession(user);
@@ -134,6 +140,7 @@ const resetPasswordMutation = useMutation({
     if (isCurrentEditorContext(context)) {
       selectedUser.value = user;
       resetAdminUserPasswordForm(editForm);
+      resetCheck.reset();
       showSuccess(t("users.passwordResetSuccess"));
     }
     if (user.id === authStore.user?.id) {
@@ -151,25 +158,37 @@ const resetPasswordMutation = useMutation({
 
 const users = computed(() => usersQuery.data.value ?? []);
 const canManage = computed(() => authStore.can("users:manage"));
-const canCreate = computed(
-  () =>
-    canManage.value &&
-    isValidAdminEmail(createForm.email) &&
-    createForm.name.trim().length > 0 &&
-    createForm.password.length >= 8 &&
-    createForm.confirmPassword.length >= 8 &&
-    passwordsMatch(createForm.password, createForm.confirmPassword)
-);
-const canUpdate = computed(
-  () => canManage.value && editForm.name.trim().length > 0
-);
-const canResetPassword = computed(
-  () =>
-    canManage.value &&
-    editForm.password.length >= 8 &&
-    editForm.confirmPassword.length >= 8 &&
-    passwordsMatch(editForm.password, editForm.confirmPassword)
-);
+// Create needs an email address, a name and a temporary password of at
+// least 8 characters typed twice; Save needs a name; Reset password needs
+// a new password the same way.
+const createCheck = useFormCheck<AdminUserCreateField>(() => ({
+  email: !createForm.email.trim()
+    ? t("form.required")
+    : isValidAdminEmail(createForm.email)
+      ? null
+      : t("auth.invalidEmail"),
+  name: createForm.name.trim() ? null : t("form.required"),
+  password: message(adminNewPasswordProblem(createForm.password)),
+  confirmPassword: message(
+    adminPasswordConfirmationProblem(
+      createForm.password,
+      createForm.confirmPassword
+    )
+  )
+}));
+const updateCheck = useFormCheck(() => ({
+  name: editForm.name.trim() ? null : t("form.required")
+}));
+const resetCheck = useFormCheck<AdminUserPasswordField>(() => ({
+  password: message(adminNewPasswordProblem(editForm.password)),
+  confirmPassword: message(
+    adminPasswordConfirmationProblem(editForm.password, editForm.confirmPassword)
+  )
+}));
+const createErrors = createCheck.errors;
+const updateErrors = updateCheck.errors;
+const resetErrors = resetCheck.errors;
+const resetConfirmOpen = ref(false);
 const listErrorMessage = computed(() =>
   usersQuery.error.value
     ? formatApiErrorMessage(usersQuery.error.value, t)
@@ -189,6 +208,12 @@ function beginEditorContext() {
   resetErrorMessage.value = "";
   updateMutation.reset();
   resetPasswordMutation.reset();
+  updateCheck.reset();
+  resetCheck.reset();
+}
+
+function message(key: string | null) {
+  return key ? t(key) : null;
 }
 
 function isCurrentEditorContext(context: UserCommandContext | undefined) {
@@ -200,7 +225,11 @@ function isCurrentEditorContext(context: UserCommandContext | undefined) {
 }
 
 function createUser() {
-  if (!canCreate.value || createMutation.isPending.value) {
+  if (
+    !canManage.value ||
+    createMutation.isPending.value ||
+    !createCheck.check()
+  ) {
     return;
   }
   createContextVersion += 1;
@@ -214,9 +243,10 @@ function saveUser() {
   const user = selectedUser.value;
   if (
     !user ||
-    !canUpdate.value ||
+    !canManage.value ||
     updateMutation.isPending.value ||
-    resetPasswordMutation.isPending.value
+    resetPasswordMutation.isPending.value ||
+    !updateCheck.check()
   ) {
     return;
   }
@@ -227,14 +257,16 @@ function saveUser() {
   });
 }
 
+/** Asks to confirm the reset once both password fields are ready. */
+function requestPasswordReset() {
+  if (canSendPasswordReset() && resetCheck.check()) {
+    resetConfirmOpen.value = true;
+  }
+}
+
 function resetUserPassword() {
   const user = selectedUser.value;
-  if (
-    !user ||
-    !canResetPassword.value ||
-    updateMutation.isPending.value ||
-    resetPasswordMutation.isPending.value
-  ) {
+  if (!user || !canSendPasswordReset() || !resetCheck.check()) {
     return;
   }
   resetPasswordMutation.mutate({
@@ -242,6 +274,15 @@ function resetUserPassword() {
     contextVersion: editorContextVersion,
     payload: adminUserResetPasswordPayloadFromForm(editForm)
   });
+}
+
+function canSendPasswordReset() {
+  return Boolean(
+    selectedUser.value &&
+      canManage.value &&
+      !updateMutation.isPending.value &&
+      !resetPasswordMutation.isPending.value
+  );
 }
 
 async function syncCurrentAdminSession(user: AdminUser) {
@@ -301,7 +342,7 @@ watch(drawer, (open) => {
           v-if="canManage"
           :form="createForm"
           :roles="adminRoleItems"
-          :can-create="canCreate"
+          :errors="createErrors"
           :pending="createMutation.isPending.value"
           :error-message="createErrorMessage"
           @create="createUser"
@@ -334,18 +375,20 @@ watch(drawer, (open) => {
 
     <AdminUserEditorDrawer
       v-model="drawer"
+      v-model:reset-confirm="resetConfirmOpen"
       :user="selectedUser"
       :form="editForm"
       :roles="adminRoleItems"
       :can-manage="canManage"
-      :can-update="canUpdate"
-      :can-reset-password="canResetPassword"
+      :errors="updateErrors"
+      :reset-errors="resetErrors"
       :update-pending="updateMutation.isPending.value"
       :reset-pending="resetPasswordMutation.isPending.value"
       :update-error-message="updateErrorMessage"
       :reset-error-message="resetErrorMessage"
       :current-user-id="authStore.user?.id ?? null"
       @save="saveUser"
+      @request-reset-password="requestPasswordReset"
       @reset-password="resetUserPassword"
     />
 

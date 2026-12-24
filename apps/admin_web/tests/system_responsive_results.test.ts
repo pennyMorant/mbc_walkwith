@@ -95,6 +95,14 @@ describe("system workspace responsive results", () => {
     expect(editor).toContain("passwordResetConfirmTitle");
     expect(page).toContain("resetPasswordMutation.isPending.value");
     expect(page).toContain("updateMutation.isPending.value");
+    // Create, Save and Reset password stay pressable; the page's rules
+    // mark what is missing, and the reset is confirmed only once ready.
+    expect(page).toContain("!createCheck.check()");
+    expect(page).toContain("!updateCheck.check()");
+    expect(page).toContain("resetCheck.check()");
+    expect(createCard).toContain(':error-messages="errors.email"');
+    expect(editor).toContain(':error-messages="resetErrors.confirmPassword"');
+    expect(editor).not.toContain("canResetPassword");
     for (const source of [createCard, editor]) {
       expect(source).not.toContain("@/core/api");
       expect(source).not.toContain("auth_store");

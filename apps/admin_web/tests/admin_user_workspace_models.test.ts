@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  adminNewPasswordProblem,
+  adminPasswordConfirmationProblem,
   adminUserCreatePayloadFromForm,
   adminUserResetPasswordPayloadFromForm,
   adminUserUpdatePayloadFromForm,
@@ -72,6 +74,21 @@ describe("admin user workspace models", () => {
     expect(isValidAdminEmail("admin@example")).toBe(false);
     expect(passwordsMatch("password", "password")).toBe(true);
     expect(passwordsMatch("password", "different")).toBe(false);
+  });
+
+  test("names what a new password lacks when Create or Reset is pressed", () => {
+    expect(adminNewPasswordProblem("")).toBe("form.required");
+    expect(adminNewPasswordProblem("short")).toBe("auth.passwordMinimum");
+    expect(adminNewPasswordProblem("long-enough")).toBeNull();
+    expect(adminPasswordConfirmationProblem("long-enough", "")).toBe(
+      "form.required"
+    );
+    expect(adminPasswordConfirmationProblem("long-enough", "different")).toBe(
+      "auth.passwordMismatch"
+    );
+    expect(
+      adminPasswordConfirmationProblem("long-enough", "long-enough")
+    ).toBeNull();
   });
 
   test("resets creation state without replacing its identity", () => {

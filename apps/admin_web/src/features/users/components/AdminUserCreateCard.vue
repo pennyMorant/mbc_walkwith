@@ -1,22 +1,23 @@
 <script setup lang="ts">
 import type { AdminRole } from "@mbc/api-contracts";
-import { computed, ref, watch } from "vue";
+import { ref, watch } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminPasswordReveal from "@/core/ui/AdminPasswordReveal.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 
 import { adminRoleSelectItems } from "../admin_user_presenters";
-import {
-  isValidAdminEmail,
-  passwordsMatch,
-  type AdminUserCreateForm
+import type {
+  AdminUserCreateField,
+  AdminUserCreateForm
 } from "../admin_user_workspace_models";
 
 const props = defineProps<{
   form: AdminUserCreateForm;
   roles: AdminRole[];
-  canCreate: boolean;
+  /** What Create found missing, shown under each field after a press. */
+  errors: FormErrors<AdminUserCreateField>;
   pending: boolean;
   errorMessage: string;
 }>();
@@ -24,17 +25,12 @@ const props = defineProps<{
 const emit = defineEmits<{ create: [] }>();
 const { t } = useI18n();
 const passwordVisible = ref(false);
-const emailTouched = ref(false);
-const emailValid = computed(() => isValidAdminEmail(props.form.email));
-const passwordMismatch = computed(
-  () => !passwordsMatch(props.form.password, props.form.confirmPassword)
-);
 
+// The passwords hide again once an account is made and the form empties.
 watch(
   () => props.pending,
   (pending, wasPending) => {
     if (wasPending && !pending && !props.form.email) {
-      emailTouched.value = false;
       passwordVisible.value = false;
     }
   }
@@ -54,13 +50,13 @@ watch(
         density="comfortable"
         variant="outlined"
         :disabled="pending"
-        :error-messages="emailTouched && !emailValid ? [t('auth.invalidEmail')] : []"
-        @blur="emailTouched = true"
+        :error-messages="errors.email"
       />
       <v-text-field
         v-model="form.name"
         :label="t('Name')"
         autocomplete="off"
+        :error-messages="errors.name"
         density="comfortable"
         variant="outlined"
         :disabled="pending"
@@ -82,6 +78,7 @@ watch(
         variant="outlined"
         :hint="t('auth.passwordMinimum')"
         persistent-hint
+        :error-messages="errors.password"
         :disabled="pending"
       >
         <template #append-inner>
@@ -100,7 +97,7 @@ watch(
         density="comfortable"
         variant="outlined"
         class="mt-2"
-        :error-messages="passwordMismatch ? [t('auth.passwordMismatch')] : []"
+        :error-messages="errors.confirmPassword"
         :disabled="pending"
       >
         <template #append-inner>
@@ -119,7 +116,7 @@ watch(
         type="submit"
         color="primary"
         block
-        :disabled="!canCreate || pending"
+        :disabled="pending"
         :loading="pending"
       >
         {{ t("users.createAction") }}

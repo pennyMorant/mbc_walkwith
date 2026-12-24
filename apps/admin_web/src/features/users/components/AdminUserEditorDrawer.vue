@@ -7,21 +7,25 @@ import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 import AdminSection from "@/core/ui/AdminSection.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 
 import { adminRoleSelectItems, adminUserStatusItems } from "../admin_user_presenters";
-import {
-  passwordsMatch,
-  type AdminUserEditForm
+import type {
+  AdminUserEditForm,
+  AdminUserPasswordField
 } from "../admin_user_workspace_models";
 
 const drawer = defineModel<boolean>({ required: true });
+/** The reset confirmation, opened by the page once both passwords are ready. */
+const confirmReset = defineModel<boolean>("resetConfirm", { required: true });
 const props = defineProps<{
   user: AdminUser | null;
   form: AdminUserEditForm;
   roles: AdminRole[];
   canManage: boolean;
-  canUpdate: boolean;
-  canResetPassword: boolean;
+  /** What Save and Reset password found missing, shown after a press. */
+  errors: FormErrors<"name">;
+  resetErrors: FormErrors<AdminUserPasswordField>;
   updatePending: boolean;
   resetPending: boolean;
   updateErrorMessage: string;
@@ -29,10 +33,13 @@ const props = defineProps<{
   currentUserId: string | null;
 }>();
 
-const emit = defineEmits<{ save: []; resetPassword: [] }>();
+const emit = defineEmits<{
+  save: [];
+  requestResetPassword: [];
+  resetPassword: [];
+}>();
 const { t } = useI18n();
 const passwordVisible = ref(false);
-const confirmReset = ref(false);
 const busy = computed(() => props.updatePending || props.resetPending);
 const drawerProxy = computed({
   get: () => drawer.value,
@@ -43,9 +50,6 @@ const drawerProxy = computed({
   }
 });
 const editorDisabled = computed(() => !props.canManage || busy.value);
-const passwordMismatch = computed(
-  () => !passwordsMatch(props.form.password, props.form.confirmPassword)
-);
 
 watch(drawer, (open) => {
   if (!open) {
@@ -53,12 +57,6 @@ watch(drawer, (open) => {
     confirmReset.value = false;
   }
 });
-
-function requestPasswordReset() {
-  if (props.canResetPassword && !busy.value) {
-    confirmReset.value = true;
-  }
-}
 
 function confirmPasswordReset() {
   confirmReset.value = false;
@@ -92,6 +90,7 @@ function confirmPasswordReset() {
           <v-text-field
             v-model="form.name"
             :label="t('Name')"
+            :error-messages="errors.name"
             density="comfortable"
             variant="outlined"
             :disabled="editorDisabled"
@@ -144,6 +143,7 @@ function confirmPasswordReset() {
             variant="outlined"
             :hint="t('auth.passwordMinimum')"
             persistent-hint
+            :error-messages="resetErrors.password"
             :disabled="busy"
           />
           <v-text-field
@@ -153,7 +153,7 @@ function confirmPasswordReset() {
             autocomplete="new-password"
             density="comfortable"
             variant="outlined"
-            :error-messages="passwordMismatch ? [t('auth.passwordMismatch')] : []"
+            :error-messages="resetErrors.confirmPassword"
             :disabled="busy"
           />
           <v-checkbox
@@ -174,9 +174,9 @@ function confirmPasswordReset() {
           </v-alert>
           <v-btn
             variant="outlined"
-            :disabled="!canResetPassword || busy"
+            :disabled="busy"
             :loading="resetPending"
-            @click="requestPasswordReset"
+            @click="emit('requestResetPassword')"
           >
             {{ t("users.passwordResetAction") }}
           </v-btn>
@@ -193,7 +193,7 @@ function confirmPasswordReset() {
           form="admin-user-editor-form"
           color="primary"
           :loading="updatePending"
-          :disabled="!canUpdate || busy"
+          :disabled="busy"
         >
           {{ t("users.saveAction") }}
         </v-btn>
