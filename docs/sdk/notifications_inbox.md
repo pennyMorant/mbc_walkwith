@@ -42,7 +42,9 @@ Permission, delivery and Admin rules stay in the
   sign-out or an account switch is not kept (it still routes). A push that
   names no account, or arrives while no owner is confirmed, is not kept
   either; there is no fallback for payloads without a recipient. A failed
-  local write is reported; the push still shows or routes, not kept.
+  local write is reported; the push still shows or routes, not kept. A
+  foreground push whose banner the local notifications plugin fails to show
+  is reported (`showing a push while the App is open`) and stays kept.
 - Guests see only guest pushes. A device keeps no other member's
   local pushes (members read the backend inbox):
   `PushNotificationInboxRepository.dropOtherMembersPushes` keeps guest pushes
@@ -51,7 +53,9 @@ Permission, delivery and Admin rules stay in the
   sign-out, expiry, a retried restore), whether or not a screen shows the
   inbox or the device is registered for pushes; the inbox notifier calls it when it resolves an
   account and when a push arrives for another member while it shows an
-  account.
+  account. Neither awaits the write: a storage failure is reported
+  (`reportFailureOf`), never thrown, and the pushes stay under their own
+  account until the next drop.
 - The inbox notifier watches `currentMemberProvider`, so profile edits and
   the startup profile check do not resync it. It watches rather than listens:
   Riverpod pauses the inbox while no screen shows it (the Mine tab badge is
@@ -68,9 +72,7 @@ Permission, delivery and Admin rules stay in the
   device until the inbox next resolves its account, which drops it, or the
   session settles on another account. It is kept under that member's
   account, so it is never shown to a guest or another member.
-  Items live under `push_notification_inbox_items_v2`; the retired
-  device-wide `push_notification_inbox_items_v1` key is deleted without
-  migration.
+  Items live under `push_notification_inbox_items_v2`.
 - One `PushNotificationInboxRepository`: the Firebase platform service saves
   pushes; `NotificationOpener`, the inbox notifier and the push controller
   mark, clear or drop them. Each write is on its `changes` stream: a saved

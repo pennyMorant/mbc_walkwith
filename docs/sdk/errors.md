@@ -107,6 +107,11 @@ Rules:
   `reportFormSubmitFailure`, which also reports `validation_failed` (App and
   contract disagree) as a `RequestSchemaRejection`: code, request id and
   field names, never the details' messages or values.
+- Work nothing awaits (`unawaited`) still has its failure reported: a
+  failure there escapes as an uncaught async error, which the App reports as
+  fatal. Catch it inside the work, or hand the future to
+  `AppErrorReporter.reportFailureOf`, which reports it with
+  `reportUnlessExpected`.
 - A failed pull to refresh goes through `reportUnlessExpected` as well
   (`AppRefreshIndicator`): a provider failure the observer below already
   reported is the same error object and is not reported again. A screen
