@@ -11,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_markdown_body.dart';
+import '../../../shared/widgets/life_error_view.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/life_post_actions.dart';
 import '../data/life_repository.dart';
@@ -19,7 +20,6 @@ import 'event_registration_error_message.dart';
 import 'life_post_action.dart';
 import 'widgets/event_registration_card.dart';
 import 'widgets/event_registration_pending_action.dart';
-import 'widgets/life_error_view.dart';
 import 'widgets/life_loading_view.dart';
 import 'widgets/life_post_image.dart';
 

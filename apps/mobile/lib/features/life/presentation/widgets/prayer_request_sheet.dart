@@ -5,13 +5,13 @@ import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../core/identity/current_member.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/life_action_error_message.dart';
 import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
 import '../../../../shared/widgets/session_restore_error_notice.dart';
 import '../../application/prayer_actions.dart';
 import '../../domain/prayer_request.dart';
-import '../life_action_error_message.dart';
 
 class PrayerRequestSheet extends ConsumerStatefulWidget {
   const PrayerRequestSheet({super.key});

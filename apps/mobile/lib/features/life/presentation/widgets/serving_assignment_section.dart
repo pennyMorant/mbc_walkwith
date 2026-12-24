@@ -4,13 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/life_action_error_message.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
+import '../../../../shared/widgets/life_empty_tab_card.dart';
 import '../../application/serving_actions.dart';
 import '../../data/serving_repository.dart';
 import '../../domain/serving_assignment.dart';
-import '../life_action_error_message.dart';
-import 'life_dashboard_support_widgets.dart';
 import 'serving_assignment_card.dart';
 
 class ServingAssignmentSection extends ConsumerStatefulWidget {

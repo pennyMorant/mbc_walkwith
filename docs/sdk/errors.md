@@ -62,8 +62,9 @@ Rules:
 Closed contract values that the App reads are Dart enums in the feature
 `domain/`:
 
-- Life: post type, status and visibility (`VisibilityLevel`, shared with
-  courses and groups), event registration status and check-in method.
+- Life: post type, status and visibility (`VisibilityLevel` in
+  `lib/shared/domain/`, shared with courses and groups), event registration
+  status and check-in method.
 - Prayer status and visibility; care status and privacy level.
 - Course, lesson and enrollment statuses; group, application, membership,
   material type and task statuses; newcomer status; serving and discipleship

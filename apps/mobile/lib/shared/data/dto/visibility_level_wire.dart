@@ -1,4 +1,4 @@
-import '../../../../core/api/wire_enum.dart';
+import '../../../core/api/wire_enum.dart';
 import '../../domain/visibility_level.dart';
 
 /// Wire values of `visibilityLevels` in `packages/shared_types`.

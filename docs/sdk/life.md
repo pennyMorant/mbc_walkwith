@@ -5,8 +5,8 @@ This document covers church life content, weekly bulletin cards, event registrat
 ## Mobile Files
 
 - Domain: `apps/mobile/lib/features/life/domain/life_post.dart`
-- Shared visibility: `apps/mobile/lib/features/life/domain/visibility_level.dart`,
-  wire in `apps/mobile/lib/features/life/data/dto/visibility_level_wire.dart`
+- Shared visibility: `apps/mobile/lib/shared/domain/visibility_level.dart`,
+  wire in `apps/mobile/lib/shared/data/dto/visibility_level_wire.dart`
 - List request: `apps/mobile/lib/features/life/domain/life_post_list_request.dart`
 - DTO: `apps/mobile/lib/features/life/data/dto/life_post_dto.dart`
 - Registration summary DTO:

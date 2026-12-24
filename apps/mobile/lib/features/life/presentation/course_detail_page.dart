@@ -8,15 +8,15 @@ import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
+import '../../../shared/utils/life_action_error_message.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_loading_state.dart';
+import '../../../shared/widgets/life_error_view.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/course_actions.dart';
 import '../data/course_repository.dart';
 import '../domain/course_learning.dart';
-import 'life_action_error_message.dart';
 import 'widgets/course_learning_card.dart';
-import 'widgets/life_error_view.dart';
 
 class CourseDetailPage extends ConsumerStatefulWidget {
   const CourseDetailPage({super.key, required this.courseId});

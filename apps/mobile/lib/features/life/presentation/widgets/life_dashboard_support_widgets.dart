@@ -1,20 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../../app/app_routes.dart';
 import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../domain/life_post.dart';
 import '../life_post_detail_presentation.dart';
 import 'care_request_sheet.dart';
-import 'life_empty_tab_card.dart';
 import 'life_post_card.dart';
 import 'newcomer_welcome_sheet.dart';
 import 'prayer_request_sheet.dart';
 
-export 'life_empty_tab_card.dart';
+export '../../../../shared/widgets/life_empty_tab_card.dart';
 
 class LifeTabScrollView extends StatelessWidget {
   const LifeTabScrollView({
@@ -166,28 +163,6 @@ class LifePrayerActionCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class LifeMemberSignInCard extends StatelessWidget {
-  const LifeMemberSignInCard({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return LifeEmptyTabCard(
-      title: l10n.memberOptionalSignInTitle,
-      body: l10n.lifeTabMemberSignInBody,
-      icon: Icons.person_outline_rounded,
-      action: FilledButton.tonal(
-        onPressed: () => context.goNamed(AppRouteNames.mine),
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 36),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-        ),
-        child: Text(l10n.tabMine),
       ),
     );
   }

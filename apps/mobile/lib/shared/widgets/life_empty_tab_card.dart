@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../shared/widgets/md3_expressive.dart';
-import '../../../../theme/app_colors.dart';
+import '../../theme/app_colors.dart';
+import 'md3_expressive.dart';
 
 class LifeEmptyTabCard extends StatelessWidget {
   const LifeEmptyTabCard({

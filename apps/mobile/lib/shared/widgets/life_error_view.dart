@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_error_state.dart';
+import '../../l10n/app_localizations.dart';
+import 'app_error_state.dart';
 
 class LifeErrorView extends StatelessWidget {
   const LifeErrorView({super.key, required this.onRetry});

@@ -1,6 +1,6 @@
-import 'visibility_level.dart';
+import '../../../shared/domain/visibility_level.dart';
 
-export 'visibility_level.dart';
+export '../../../shared/domain/visibility_level.dart';
 
 /// The closed set of life post types in the shared contract
 /// (`lifePostTypes` in `packages/shared_types`).

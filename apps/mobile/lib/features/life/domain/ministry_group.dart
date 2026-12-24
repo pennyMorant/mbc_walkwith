@@ -1,6 +1,6 @@
-import 'visibility_level.dart';
+import '../../../shared/domain/visibility_level.dart';
 
-export 'visibility_level.dart';
+export '../../../shared/domain/visibility_level.dart';
 
 /// `ministryGroupStatusSchema` in `packages/api_contracts`.
 enum MinistryGroupStatus { draft, active, paused, archived }

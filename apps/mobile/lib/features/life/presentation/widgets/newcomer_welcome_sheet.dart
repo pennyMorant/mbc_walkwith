@@ -6,12 +6,12 @@ import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../core/identity/current_member.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/life_action_error_message.dart';
 import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
 import '../../application/newcomer_actions.dart';
 import '../../domain/newcomer_form.dart';
-import '../life_action_error_message.dart';
 
 class NewcomerWelcomeSheet extends ConsumerStatefulWidget {
   const NewcomerWelcomeSheet({super.key});

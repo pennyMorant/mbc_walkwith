@@ -5,9 +5,9 @@ import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
+import '../../../../shared/widgets/life_empty_tab_card.dart';
 import '../../data/prayer_repository.dart';
 import '../../domain/prayer_request.dart';
-import 'life_dashboard_support_widgets.dart';
 import 'prayer_request_card.dart';
 
 class PrayerRequestSection extends ConsumerWidget {

@@ -1,7 +1,7 @@
 import '../../../../core/api/wire_enum.dart';
+import '../../../../shared/data/dto/visibility_level_wire.dart';
 import '../../domain/course_learning.dart';
 import 'course_learning_json_reader.dart';
-import 'visibility_level_wire.dart';
 
 const courseStatusWire = WireEnum(CourseStatus.values, _courseStatusWireName);
 

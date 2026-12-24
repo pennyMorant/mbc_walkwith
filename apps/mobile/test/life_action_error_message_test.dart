@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/identity/current_member.dart';
-import 'package:mbc_walkwith/features/life/presentation/life_action_error_message.dart';
+import 'package:mbc_walkwith/shared/utils/life_action_error_message.dart';
 
 void main() {
   test('keeps explicit API messages', () {

@@ -4,12 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/life_action_error_message.dart';
 import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
 import '../../application/serving_actions.dart';
 import '../../domain/serving_availability.dart';
-import '../life_action_error_message.dart';
 import '../serving_presenters.dart';
 import 'serving_date_time_field.dart';
 

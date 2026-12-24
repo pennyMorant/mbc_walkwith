@@ -1,5 +1,5 @@
-import '../../../core/api/api_error.dart';
-import '../../../core/identity/current_member.dart';
+import '../../core/api/api_error.dart';
+import '../../core/identity/current_member.dart';
 
 /// The message for a failed Life action. [signInRequired] is shown when a
 /// member-only action found nobody signed in ([MemberSignInRequired]).

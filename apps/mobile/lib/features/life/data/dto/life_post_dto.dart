@@ -1,11 +1,11 @@
 import '../../../../core/api/wire_enum.dart';
+import '../../../../shared/data/dto/visibility_level_wire.dart';
 import '../../domain/life_post.dart';
 import 'event_registration_summary_dto.dart';
 import 'life_post_json_reader.dart';
-import 'visibility_level_wire.dart';
 
+export '../../../../shared/data/dto/visibility_level_wire.dart';
 export 'event_registration_summary_dto.dart';
-export 'visibility_level_wire.dart';
 
 /// Wire values of `lifePostTypes` in `packages/shared_types`.
 const lifePostTypeWire = WireEnum(LifePostType.values, _lifePostTypeWireName);

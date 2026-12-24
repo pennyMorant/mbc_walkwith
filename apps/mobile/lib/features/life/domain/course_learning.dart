@@ -1,6 +1,6 @@
-import 'visibility_level.dart';
+import '../../../shared/domain/visibility_level.dart';
 
-export 'visibility_level.dart';
+export '../../../shared/domain/visibility_level.dart';
 
 /// `courseLessonStatusSchema` in `packages/api_contracts`.
 enum CourseLessonStatus { scheduled, published, completed }

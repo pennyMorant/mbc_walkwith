@@ -6,14 +6,14 @@ import '../../../../app/app_routes.dart';
 import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/life_action_error_message.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
+import '../../../../shared/widgets/life_empty_tab_card.dart';
 import '../../application/course_actions.dart';
 import '../../data/course_repository.dart';
 import '../../domain/course_learning.dart';
-import '../life_action_error_message.dart';
 import 'course_learning_card.dart';
-import 'life_dashboard_support_widgets.dart';
 
 class CourseLearningSection extends ConsumerStatefulWidget {
   const CourseLearningSection({

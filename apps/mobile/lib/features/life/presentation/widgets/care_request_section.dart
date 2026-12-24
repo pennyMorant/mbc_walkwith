@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
+import '../../../../shared/widgets/life_empty_tab_card.dart';
 import '../../data/care_repository.dart';
 import '../../domain/care_request.dart';
 import 'care_request_card.dart';
-import 'life_dashboard_support_widgets.dart';
 
 class CareRequestSection extends ConsumerWidget {
   const CareRequestSection({super.key, required this.requestsAsync});

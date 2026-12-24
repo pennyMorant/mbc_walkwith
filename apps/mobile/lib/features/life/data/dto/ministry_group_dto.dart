@@ -1,6 +1,6 @@
 import '../../../../core/api/wire_enum.dart';
+import '../../../../shared/data/dto/visibility_level_wire.dart';
 import '../../domain/ministry_group.dart';
-import 'visibility_level_wire.dart';
 
 const ministryGroupStatusWire = WireEnum(
   MinistryGroupStatus.values,

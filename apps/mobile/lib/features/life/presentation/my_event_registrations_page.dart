@@ -3,12 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/session_retry.dart';
+import '../../../shared/widgets/life_error_view.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../data/life_repository.dart';
 import '../domain/life_post.dart';
 import '../domain/life_post_list_request.dart';
 import 'life_post_detail_presentation.dart';
-import 'widgets/life_error_view.dart';
 import 'widgets/life_loading_view.dart';
 import 'widgets/life_post_card.dart';
 
