@@ -156,5 +156,6 @@ Before major demo builds:
 - Large phone viewport.
 - Android back behavior.
 - iOS safe areas.
+- iOS device checks (notifications, reminders, lock screen, giving return): [ios_device_checklist_zh.md](ios_device_checklist_zh.md).
 - Offline launch with cached data.
 - No sensitive data appears in logs.

@@ -154,6 +154,8 @@ bun run db:smoke
 - 下载并系统分享年度证明 PDF。
 - 修改通知偏好，注册/注销设备 token。
 
+iOS 逐项操作和应看到的结果见 [iOS 真机核对清单](ios_device_checklist_zh.md)。
+
 ### 5.4 Stripe 测试奉献
 
 需要：
