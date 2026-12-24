@@ -1,7 +1,20 @@
-import type { AppSetting } from "@mbc/api-contracts";
+import {
+  settingCompletenessCheckSchema,
+  type AppSetting,
+  type SettingCompletenessItem
+} from "@mbc/api-contracts";
 import { afterAll, describe, expect, test } from "bun:test";
 
 import { settingsMessages } from "../src/core/i18n/settings_messages";
+import {
+  completenessItemAction,
+  completenessItemLabel,
+  completenessProgress,
+  completenessRowHint,
+  completenessRowTitle,
+  completenessSurfaceLabels,
+  missingCompletenessRows
+} from "../src/features/settings/settings_completeness_presenters";
 import {
   categoryTitle,
   settingDescription,
@@ -133,5 +146,66 @@ describe("settings labels", () => {
     for (const locale of locales) {
       expect(keys(locale)).toEqual(keys("en"));
     }
+  });
+});
+
+describe("settings completeness copy", () => {
+  test("covers every check in every locale", () => {
+    for (const locale of locales) {
+      for (const check of settingCompletenessCheckSchema.options) {
+        expect(
+          settingsMessages[locale][`settings.completeness.check.${check}`]
+        ).toBeTruthy();
+        expect(
+          settingsMessages[locale][`settings.completeness.hint.${check}`]
+        ).toBeTruthy();
+      }
+    }
+  });
+
+  test("lists one row per missing fact, with a button for each empty language", () => {
+    const { setLocale, t } = useI18n();
+    setLocale("zh-Hans");
+    const service = (locale: "zh-Hans" | "en", complete: boolean) =>
+      ({
+        check: "service_time",
+        locale,
+        surfaces: ["public_web"],
+        complete,
+        setting: setting(`publicLanding.${locale === "en" ? "en." : ""}service`)
+      }) satisfies SettingCompletenessItem;
+    const items: SettingCompletenessItem[] = [
+      service("zh-Hans", true),
+      service("en", false),
+      {
+        check: "church_address",
+        locale: null,
+        surfaces: ["app", "public_web"],
+        complete: false,
+        setting: setting("church.address")
+      },
+      {
+        check: "church_about",
+        locale: null,
+        surfaces: ["app"],
+        complete: true,
+        setting: setting("church.about")
+      }
+    ];
+    const rows = missingCompletenessRows(items);
+    expect(rows.map((row) => row.check)).toEqual([
+      "service_time",
+      "church_address"
+    ]);
+    expect(completenessProgress(items, t)).toBe("已填写 1/3");
+    expect(completenessRowTitle(rows[0]!, t)).toBe("聚会时间");
+    expect(rows[0]!.missing.map((item) => completenessItemAction(item, t)))
+      .toEqual(["英文"]);
+    expect(completenessItemLabel(rows[0]!.missing[0]!, t)).toBe(
+      "去填写聚会时间 · 英文"
+    );
+    expect(completenessItemAction(rows[1]!.missing[0]!, t)).toBe("去填写");
+    expect(completenessRowHint(rows[1]!, t)).toContain("首屏");
+    expect(completenessSurfaceLabels(rows[1]!, t)).toEqual(["公开网站", "App"]);
   });
 });

@@ -2,9 +2,11 @@ import {
   appSettingListResponseSchema,
   appSettingSchema,
   appSettingUpdateRequestSchema,
+  settingCompletenessResponseSchema,
   type AppSetting,
   type AppSettingListQuery,
-  type AppSettingUpdateRequest
+  type AppSettingUpdateRequest,
+  type SettingCompletenessItem
 } from "@mbc/api-contracts";
 
 import { apiClient } from "./client";
@@ -23,6 +25,18 @@ export async function listSettings(
     await apiClient.getData(
       `/admin/settings?${params.toString()}`,
       appSettingListResponseSchema
+    )
+  ).items;
+}
+
+/** What the public site and the App still lack, with each setting to fill. */
+export async function getSettingsCompleteness(): Promise<
+  SettingCompletenessItem[]
+> {
+  return (
+    await apiClient.getData(
+      "/admin/settings/completeness",
+      settingCompletenessResponseSchema
     )
   ).items;
 }

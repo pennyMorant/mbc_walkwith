@@ -83,4 +83,32 @@ describeIfDatabase("public landing church facts in Postgres", () => {
       await db.delete(appSettings).where(inArray(appSettings.key, keys));
     }
   });
+
+  it("reports the missing church facts from stored and seeded settings", async () => {
+    const db = createDbFromConnectionString(testDatabaseUrl!);
+    const settings = new SettingsService(new PostgresSettingsRepository(db), {
+      assertPublicImageReference: async () => undefined
+    });
+    const completeFor = async () =>
+      (await settings.completeness())
+        .filter((item) => item.complete)
+        .map((item) => item.check);
+
+    try {
+      await db.delete(appSettings).where(inArray(appSettings.key, keys));
+      expect(await completeFor()).not.toContain("church_address");
+
+      await settings.update("church.address", { value: "Example Hall" });
+      await settings.update("church.contactPhone", { value: "555-0100" });
+      expect(await completeFor()).toEqual(
+        expect.arrayContaining(["church_address", "church_contact"])
+      );
+      const contact = (await settings.completeness()).find(
+        (item) => item.check === "church_contact"
+      );
+      expect(contact?.setting.value).toBe("555-0100");
+    } finally {
+      await db.delete(appSettings).where(inArray(appSettings.key, keys));
+    }
+  });
 });

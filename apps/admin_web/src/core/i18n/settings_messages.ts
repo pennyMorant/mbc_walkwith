@@ -4,9 +4,9 @@ import type { AppLocale } from "./i18n";
  * Settings page copy that is looked up by setting key or check id:
  * `settings.keys.<key>.label|description` for church, legal and AI settings,
  * `settings.landingSection.<id>.label` for the per-language public website
- * sections. Merged into the admin messages by `i18n.ts`; kept apart so the
- * settings presenters' tests can read it without the browser-only i18n
- * state.
+ * sections, and the completeness panel (`settings.completeness.*`). Merged
+ * into the admin messages by `i18n.ts`; kept apart so the settings
+ * presenters' tests can read it without the browser-only i18n state.
  */
 export const settingsMessages: Record<AppLocale, Record<string, string>> = {
   en: {
@@ -50,7 +50,37 @@ export const settingsMessages: Record<AppLocale, Record<string, string>> = {
     "settings.landingSection.contact.label": "Footer and social links",
     "settings.landingSection.footerActions.label": "Footer buttons",
     "settings.landingSection.description":
-      "What the public website shows in {language}."
+      "What the public website shows in {language}.",
+    "settings.completeness.title": "Missing church information",
+    "settings.completeness.subtitle":
+      "The public website and the App show these details. Until they are filled in, visitors and members can't see them.",
+    "settings.completeness.progress": "{filled} of {total} filled in",
+    "settings.completeness.done":
+      "Everything the public website and the App need is filled in.",
+    "settings.completeness.fill": "Fill in",
+    "settings.completeness.fillTarget": "Fill in {target}",
+    "settings.completeness.check.service_time": "Service time",
+    "settings.completeness.check.church_address": "Church address",
+    "settings.completeness.check.church_map_url": "Map link",
+    "settings.completeness.check.church_contact": "Phone or email",
+    "settings.completeness.check.church_about": "About the church",
+    "settings.completeness.check.privacy_policy": "Privacy policy link",
+    "settings.completeness.check.terms_of_use": "Terms of use link",
+    "settings.completeness.hint.service_time":
+      "The first thing the public website shows, next to the address. Fill it in for each language:",
+    "settings.completeness.hint.church_address":
+      "Shown on the website's first screen and footer, and on the App's About page.",
+    "settings.completeness.hint.church_map_url":
+      "Lets visitors open directions from the website and the App.",
+    "settings.completeness.hint.church_contact":
+      "Visitors need a phone number or an email to reach the church. Either one is enough.",
+    "settings.completeness.hint.church_about":
+      "The short introduction on the App's About page.",
+    "settings.completeness.hint.privacy_policy":
+      "The App links to it, and app stores require one.",
+    "settings.completeness.hint.terms_of_use": "The App links to it.",
+    "settings.completeness.surface.public_web": "Public website",
+    "settings.completeness.surface.app": "App"
   },
   es: {
     "settings.categories.ai.title": "IA",
@@ -94,7 +124,38 @@ export const settingsMessages: Record<AppLocale, Record<string, string>> = {
     "settings.landingSection.contact.label": "Pie de página y redes sociales",
     "settings.landingSection.footerActions.label": "Botones del pie de página",
     "settings.landingSection.description":
-      "Contenido del sitio público. Idioma: {language}."
+      "Contenido del sitio público. Idioma: {language}.",
+    "settings.completeness.title": "Información de la iglesia que falta",
+    "settings.completeness.subtitle":
+      "El sitio público y la App muestran estos datos. Mientras estén vacíos, los visitantes y los miembros no los verán.",
+    "settings.completeness.progress": "{filled} de {total} completos",
+    "settings.completeness.done":
+      "Todo lo que necesitan el sitio público y la App está completo.",
+    "settings.completeness.fill": "Completar",
+    "settings.completeness.fillTarget": "Completar: {target}",
+    "settings.completeness.check.service_time": "Horario de culto",
+    "settings.completeness.check.church_address": "Dirección de la iglesia",
+    "settings.completeness.check.church_map_url": "Enlace al mapa",
+    "settings.completeness.check.church_contact": "Teléfono o correo",
+    "settings.completeness.check.church_about": "Sobre la iglesia",
+    "settings.completeness.check.privacy_policy":
+      "Enlace a la política de privacidad",
+    "settings.completeness.check.terms_of_use": "Enlace a los términos de uso",
+    "settings.completeness.hint.service_time":
+      "Lo primero que muestra el sitio público, junto a la dirección. Complétalo en cada idioma:",
+    "settings.completeness.hint.church_address":
+      "Aparece en la primera pantalla y el pie del sitio, y en la página «Acerca de» de la App.",
+    "settings.completeness.hint.church_map_url":
+      "Permite abrir las indicaciones desde el sitio y la App.",
+    "settings.completeness.hint.church_contact":
+      "Los visitantes necesitan un teléfono o un correo para comunicarse con la iglesia. Basta con uno.",
+    "settings.completeness.hint.church_about":
+      "La breve presentación de la página «Acerca de» de la App.",
+    "settings.completeness.hint.privacy_policy":
+      "La App enlaza a ella y las tiendas de aplicaciones la exigen.",
+    "settings.completeness.hint.terms_of_use": "La App enlaza a ellos.",
+    "settings.completeness.surface.public_web": "Sitio público",
+    "settings.completeness.surface.app": "App"
   },
   "zh-Hans": {
     "settings.categories.ai.title": "AI",
@@ -132,7 +193,35 @@ export const settingsMessages: Record<AppLocale, Record<string, string>> = {
     "settings.landingSection.app.label": "App 邀请",
     "settings.landingSection.contact.label": "页脚与社交媒体",
     "settings.landingSection.footerActions.label": "页脚按钮",
-    "settings.landingSection.description": "公开网站{language}版显示的内容。"
+    "settings.landingSection.description": "公开网站{language}版显示的内容。",
+    "settings.completeness.title": "还缺的教会信息",
+    "settings.completeness.subtitle":
+      "公开网站和 App 会显示这些信息。填写之前，访客和会友都看不到。",
+    "settings.completeness.progress": "已填写 {filled}/{total}",
+    "settings.completeness.done": "公开网站和 App 需要的信息都已填写。",
+    "settings.completeness.fill": "去填写",
+    "settings.completeness.fillTarget": "去填写{target}",
+    "settings.completeness.check.service_time": "聚会时间",
+    "settings.completeness.check.church_address": "教会地址",
+    "settings.completeness.check.church_map_url": "地图链接",
+    "settings.completeness.check.church_contact": "电话或邮箱",
+    "settings.completeness.check.church_about": "教会简介",
+    "settings.completeness.check.privacy_policy": "隐私政策链接",
+    "settings.completeness.check.terms_of_use": "使用条款链接",
+    "settings.completeness.hint.service_time":
+      "公开网站最先显示的信息，和地址放在一起。每种语言都要填写：",
+    "settings.completeness.hint.church_address":
+      "显示在网站首屏和页脚，以及 App“关于”页面。",
+    "settings.completeness.hint.church_map_url":
+      "访客可以从网站和 App 直接打开导航。",
+    "settings.completeness.hint.church_contact":
+      "访客需要电话或邮箱才能联系教会，填一个即可。",
+    "settings.completeness.hint.church_about": "App“关于”页面里的简短介绍。",
+    "settings.completeness.hint.privacy_policy":
+      "App 会链接到这里，应用商店也要求提供。",
+    "settings.completeness.hint.terms_of_use": "App 会链接到这里。",
+    "settings.completeness.surface.public_web": "公开网站",
+    "settings.completeness.surface.app": "App"
   },
   "zh-Hant": {
     "settings.categories.ai.title": "AI",
@@ -170,6 +259,34 @@ export const settingsMessages: Record<AppLocale, Record<string, string>> = {
     "settings.landingSection.app.label": "App 邀請",
     "settings.landingSection.contact.label": "頁尾與社群媒體",
     "settings.landingSection.footerActions.label": "頁尾按鈕",
-    "settings.landingSection.description": "公開網站{language}版顯示的內容。"
+    "settings.landingSection.description": "公開網站{language}版顯示的內容。",
+    "settings.completeness.title": "還缺的教會資訊",
+    "settings.completeness.subtitle":
+      "公開網站和 App 會顯示這些資訊。填寫之前，訪客和會友都看不到。",
+    "settings.completeness.progress": "已填寫 {filled}/{total}",
+    "settings.completeness.done": "公開網站和 App 需要的資訊都已填寫。",
+    "settings.completeness.fill": "去填寫",
+    "settings.completeness.fillTarget": "去填寫{target}",
+    "settings.completeness.check.service_time": "聚會時間",
+    "settings.completeness.check.church_address": "教會地址",
+    "settings.completeness.check.church_map_url": "地圖連結",
+    "settings.completeness.check.church_contact": "電話或電郵",
+    "settings.completeness.check.church_about": "教會簡介",
+    "settings.completeness.check.privacy_policy": "隱私政策連結",
+    "settings.completeness.check.terms_of_use": "使用條款連結",
+    "settings.completeness.hint.service_time":
+      "公開網站最先顯示的資訊，和地址放在一起。每種語言都要填寫：",
+    "settings.completeness.hint.church_address":
+      "顯示在網站首屏和頁尾，以及 App「關於」頁面。",
+    "settings.completeness.hint.church_map_url":
+      "訪客可以從網站和 App 直接打開導航。",
+    "settings.completeness.hint.church_contact":
+      "訪客需要電話或電郵才能聯絡教會，填一個即可。",
+    "settings.completeness.hint.church_about": "App「關於」頁面裡的簡短介紹。",
+    "settings.completeness.hint.privacy_policy":
+      "App 會連結到這裡，應用程式商店也要求提供。",
+    "settings.completeness.hint.terms_of_use": "App 會連結到這裡。",
+    "settings.completeness.surface.public_web": "公開網站",
+    "settings.completeness.surface.app": "App"
   }
 };

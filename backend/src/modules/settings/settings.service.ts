@@ -11,6 +11,7 @@ import type { MediaReferenceValidator } from "../media/media_reference.validator
 import { parseChurchContactSettingValue } from "./church_contact_settings.js";
 import { isFeatureSwitchSettingKey } from "./feature_switches.js";
 import { settingValueInvalid } from "./settings-errors.js";
+import { settingsCompleteness } from "./settings_completeness.js";
 import type { SettingsRepository } from "./settings.repository.js";
 
 export class SettingsService {
@@ -37,6 +38,11 @@ export class SettingsService {
 
   getByKey(key: string) {
     return this.repository.getByKey(key);
+  }
+
+  /** What the public site and the App still lack (admin Settings panel). */
+  completeness() {
+    return settingsCompleteness((key) => this.repository.getByKey(key));
   }
 
   async update(key: string, input: AppSettingUpdateRequest) {

@@ -30,6 +30,7 @@ export const platformRouteContracts = [
     routes: [
       "GET /v1/settings/public",
       "GET /v1/admin/settings",
+      "GET /v1/admin/settings/completeness",
       "PATCH /v1/admin/settings/:settingKey"
     ]
   },

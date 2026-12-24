@@ -34,6 +34,12 @@ export async function registerAdminSettingsRoutes(
     }
   );
 
+  app.get(
+    "/v1/admin/settings/completeness",
+    { preHandler: permissionPreHandler("settings:read") },
+    async () => ok({ items: await service.completeness() })
+  );
+
   app.patch(
     "/v1/admin/settings/:settingKey",
     { preHandler: permissionPreHandler("settings:update") },

@@ -14,9 +14,11 @@ import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 
+import SettingsCompletenessPanel from "../components/SettingsCompletenessPanel.vue";
 import SettingsEditorDrawer from "../components/SettingsEditorDrawer.vue";
 import SettingsFiltersCard from "../components/SettingsFiltersCard.vue";
 import SettingsGroupGrid from "../components/SettingsGroupGrid.vue";
+import { useSettingsCompletenessQuery } from "../composables/use_settings_completeness_query";
 import { useSettingsQuery } from "../composables/use_settings_query";
 import { cloneLandingSettingValue, isPublicLandingStructuredSetting } from "../public_landing_editor";
 import {
@@ -65,6 +67,7 @@ const {
   clearFilters,
   refreshList
 } = useSettingsQuery(queryClient);
+const { completenessQuery, completenessItems } = useSettingsCompletenessQuery();
 
 const updateMutation = useMutation({
   onMutate: (intent: SettingUpdateIntent) => {
@@ -158,6 +161,16 @@ const initialQueryError = computed(() =>
 const backgroundQueryError = computed(() =>
   settings.value.length > 0 ? queryError.value : ""
 );
+const completenessError = computed(() =>
+  completenessQuery.error.value
+    ? formatApiErrorMessage(completenessQuery.error.value, t)
+    : ""
+);
+
+function refreshPage() {
+  void completenessQuery.refetch();
+  return refreshList();
+}
 
 function selectItems(setting: AppSetting) {
   if (setting.key === "app.defaultLocale") {
@@ -298,7 +311,7 @@ watch(drawer, (open) => {
         <AdminRefreshButton
           :label="t('common.refresh')"
           :loading="settingsQuery.isFetching.value"
-          @refresh="refreshList"
+          @refresh="refreshPage"
         />
       </template>
     </AdminPageHeader>
@@ -310,6 +323,15 @@ watch(drawer, (open) => {
       button-color="warning"
       class="mt-4"
       @retry="refreshList"
+    />
+
+    <SettingsCompletenessPanel
+      :items="completenessItems"
+      :pending="completenessQuery.isPending.value"
+      :error-message="completenessError"
+      :disabled="updateMutation.isPending.value"
+      @open="openSetting"
+      @retry="completenessQuery.refetch()"
     />
 
     <SettingsFiltersCard
