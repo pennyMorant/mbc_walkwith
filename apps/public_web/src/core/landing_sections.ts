@@ -23,30 +23,55 @@ export type LandingVisit = {
   contacts: PublicLandingAction[];
 };
 
+/** A top-bar link; its label is page chrome, localized by the page. */
+export type LandingNavLinkId = "visit" | "about" | "app" | "contact";
+
+export type LandingNavLink = {
+  id: LandingNavLinkId;
+  href: string;
+};
+
+export type LandingNav = {
+  links: LandingNavLink[];
+  /** The one "I'm new" button: the first hero action. */
+  primary: PublicLandingAction | null;
+};
+
 export type LandingPlan = {
   sections: ReadonlySet<LandingSectionId>;
   heroKicker: string;
   heroActions: PublicLandingAction[];
+  /** The quieter "Service times" link on the first screen, if it leads somewhere new. */
+  serviceTimesHref: string | null;
   entranceActions: PublicLandingAction[];
   appActions: PublicLandingAction[];
   footerActions: PublicLandingAction[];
+  nav: LandingNav;
+  /** The church facts: on the visit bar, and repeated in the footer. */
   visit: LandingVisit;
-  /** Social and other links; phone and email are on the first screen. */
+  /** Social and other links; phone and email are part of `visit`. */
   footerLinks: PublicLandingAction[];
 };
 
 // Always on the page: the hero, the main landmark and the footer.
 const permanentAnchors = ["top", "main-content", "contact"];
-const firstScreenKinds = new Set<PublicLandingAction["kind"]>([
-  "map",
-  "phone",
-  "email"
-]);
+const factKinds = new Set<PublicLandingAction["kind"]>(["map", "phone", "email"]);
+
+// Each top-bar link goes to the first of its sections that renders.
+const navTargets: ReadonlyArray<[LandingNavLinkId, LandingSectionId[]]> = [
+  ["visit", ["service", "schedule"]],
+  ["about", ["mission", "people"]],
+  ["app", ["app"]]
+];
+
+// "Service times" leads to the weekly schedule, or else the first-visit section.
+const serviceTimesTargets: LandingSectionId[] = ["schedule", "service"];
 
 /**
  * Decides what the landing page shows: sections with no content are left
  * out, a button to a left-out section is dropped, each destination gets one
- * button (in page order), and the church facts go to the first screen.
+ * button (in page order), the top bar links only to sections that render,
+ * and the church facts go to the visit bar and the footer.
  */
 export function planLanding(content: PublicLandingResponse): LandingPlan {
   const sections = new Set<LandingSectionId>();
@@ -58,7 +83,14 @@ export function planLanding(content: PublicLandingResponse): LandingPlan {
   if (content.events.items.length > 0) sections.add("events");
   if (content.gallery.items.length > 0) sections.add("gallery");
   if (content.people.items.length > 0) sections.add("people");
-  if (hasText(content.app.title, content.app.body)) sections.add("app");
+  // The App section is its copy and the store links; without a link it has
+  // nothing for a visitor to do.
+  if (
+    hasText(content.app.title, content.app.body) &&
+    content.app.actions.some((action) => action.kind === "external_link")
+  ) {
+    sections.add("app");
+  }
 
   const anchors = new Set<string>([...permanentAnchors, ...sections]);
   const seen = new Set<string>();
@@ -74,7 +106,9 @@ export function planLanding(content: PublicLandingResponse): LandingPlan {
       return true;
     });
 
+  // Page order: the first screen, the App, the next steps, the footer.
   const heroActions = ways(content.hero.primaryActions);
+  const appActions = sections.has("app") ? ways(content.app.actions) : [];
   // A next step that only points back to this section goes nowhere.
   const entranceActions = ways(
     content.entrance.actions.filter((action) => action.href !== "#new")
@@ -83,13 +117,20 @@ export function planLanding(content: PublicLandingResponse): LandingPlan {
     sections.add("new");
   }
 
+  const heroHrefs = new Set(heroActions.map((action) => action.href));
+  const serviceTimesSection = serviceTimesTargets.find(
+    (id) => sections.has(id) && !heroHrefs.has(`#${id}`)
+  );
+
   return {
     sections,
     heroKicker: heroKicker(content.hero.kicker, content.hero.title),
     heroActions,
+    serviceTimesHref: serviceTimesSection ? `#${serviceTimesSection}` : null,
     entranceActions,
-    appActions: sections.has("app") ? ways(content.app.actions) : [],
+    appActions,
     footerActions: ways(content.footerActions),
+    nav: navPlan(sections, heroActions[0] ?? null),
     visit: {
       times: content.service.facts.filter((fact) => fact.label.trim()),
       address: content.contact.address.trim(),
@@ -99,9 +140,7 @@ export function planLanding(content: PublicLandingResponse): LandingPlan {
         (link) => link.kind === "phone" || link.kind === "email"
       )
     },
-    footerLinks: content.contact.links.filter(
-      (link) => !firstScreenKinds.has(link.kind)
-    )
+    footerLinks: content.contact.links.filter((link) => !factKinds.has(link.kind))
   };
 }
 
@@ -112,6 +151,23 @@ export function hasVisitDetails(visit: LandingVisit) {
       visit.directions ||
       visit.contacts.length
   );
+}
+
+/** Links to sections that render, minus the one the "I'm new" button covers. */
+function navPlan(
+  sections: ReadonlySet<LandingSectionId>,
+  primary: PublicLandingAction | null
+): LandingNav {
+  const links: LandingNavLink[] = [];
+  for (const [id, targets] of navTargets) {
+    const target = targets.find((section) => sections.has(section));
+    if (target) links.push({ id, href: `#${target}` });
+  }
+  links.push({ id: "contact", href: "#contact" });
+  return {
+    links: links.filter((link) => link.href !== primary?.href),
+    primary
+  };
 }
 
 /** The line above the title, unless it would repeat the title. */

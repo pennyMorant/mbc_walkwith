@@ -79,8 +79,24 @@ function landing(overrides: Partial<PublicLandingResponse> = {}) {
 describe("landing plan", () => {
   test("leaves out sections with nothing to show", () => {
     const plan = planLanding(landing());
-    expect([...plan.sections].sort()).toEqual(["app", "mission", "service"]);
+    // The App copy alone is not enough: without a store link it is left out.
+    expect([...plan.sections].sort()).toEqual(["mission", "service"]);
+    expect(plan.appActions).toEqual([]);
     expect(hasVisitDetails(plan.visit)).toBe(false);
+  });
+
+  test("shows the App section only with a store link", () => {
+    const base = landing();
+    const onlyAnchor = planLanding(
+      landing({ app: { ...base.app, actions: [action("app-contact", "#contact")] } })
+    );
+    expect(onlyAnchor.sections.has("app")).toBe(false);
+    expect(onlyAnchor.appActions).toEqual([]);
+
+    const store = action("app-ios", "https://apps.example.com/ios", "external_link");
+    const withStore = planLanding(landing({ app: { ...base.app, actions: [store] } }));
+    expect(withStore.sections.has("app")).toBe(true);
+    expect(withStore.appActions.map((item) => item.id)).toEqual(["app-ios"]);
   });
 
   test("drops buttons to left-out sections and keeps one per destination", () => {
@@ -103,7 +119,14 @@ describe("landing plan", () => {
             action("entrance-form", "https://forms.example.org/visit", "external_link")
           ]
         },
-        app: { ...base.app, actions: [action("app-notify", "#contact")] }
+        app: {
+          ...base.app,
+          actions: [
+            action("app-ios", "https://apps.example.com/ios", "external_link"),
+            action("app-notify", "#contact"),
+            action("app-again", "#service")
+          ]
+        }
       })
     );
     expect(plan.heroActions.map((item) => item.id)).toEqual(["hero-new"]);
@@ -111,7 +134,8 @@ describe("landing plan", () => {
       "entrance-form"
     ]);
     expect(plan.sections.has("new")).toBe(true);
-    expect(plan.appActions.map((item) => item.id)).toEqual(["app-notify"]);
+    // The App comes before the next steps on the page.
+    expect(plan.appActions.map((item) => item.id)).toEqual(["app-ios", "app-notify"]);
     expect(plan.footerActions.map((item) => item.id)).toEqual(["footer-top"]);
   });
 
@@ -124,6 +148,80 @@ describe("landing plan", () => {
     );
     expect(plan.sections.has("new")).toBe(false);
     expect(plan.entranceActions).toEqual([]);
+  });
+
+  test("links the top bar only to sections that render", () => {
+    const base = landing();
+    const minimal = planLanding(landing());
+    // The first visit is the "I'm new" destination, so the bar does not repeat it.
+    expect(minimal.nav.primary?.id).toBe("hero-new");
+    expect(minimal.nav.links).toEqual([
+      { id: "about", href: "#mission" },
+      { id: "contact", href: "#contact" }
+    ]);
+
+    const bare = planLanding(
+      landing({
+        hero: { ...base.hero, primaryActions: [] },
+        service: { ...base.service, title: "", body: "" },
+        mission: { ...base.mission, pillars: [] },
+        schedule: {
+          ...base.schedule,
+          items: [
+            {
+              id: "prayer",
+              title: "Prayer",
+              dayLabel: "Wednesday",
+              timeLabel: "19:30",
+              location: "",
+              detail: "",
+              iconName: "mdi-hands-pray",
+              sort: 0
+            }
+          ]
+        },
+        app: {
+          ...base.app,
+          actions: [action("app-ios", "https://apps.example.com/ios", "external_link")]
+        }
+      })
+    );
+    expect(bare.nav.primary).toBeNull();
+    expect(bare.nav.links).toEqual([
+      { id: "visit", href: "#schedule" },
+      { id: "app", href: "#app" },
+      { id: "contact", href: "#contact" }
+    ]);
+    for (const link of bare.nav.links) {
+      const target = link.href.slice(1);
+      expect(target === "contact" || bare.sections.has(target as never)).toBe(true);
+    }
+  });
+
+  test("offers the quieter service-times link only where it leads somewhere new", () => {
+    const base = landing();
+    // The first visit is already "I'm new"; with no schedule there is nowhere new.
+    expect(planLanding(landing()).serviceTimesHref).toBeNull();
+
+    const schedule = {
+      ...base.schedule,
+      items: [
+        {
+          id: "prayer",
+          title: "Prayer",
+          dayLabel: "Wednesday",
+          timeLabel: "19:30",
+          location: "",
+          detail: "",
+          iconName: "mdi-hands-pray",
+          sort: 0
+        }
+      ]
+    };
+    expect(planLanding(landing({ schedule })).serviceTimesHref).toBe("#schedule");
+    expect(
+      planLanding(landing({ hero: { ...base.hero, primaryActions: [] } })).serviceTimesHref
+    ).toBe("#service");
   });
 
   test("puts the service time, address, directions and contact on the first screen", () => {
@@ -161,7 +259,7 @@ describe("landing plan", () => {
       "church-phone",
       "church-email"
     ]);
-    // The footer keeps the other links; phone and email are not repeated.
+    // The footer repeats these facts from `visit` and adds the other links.
     expect(plan.footerLinks.map((link) => link.id)).toEqual(["contact-video"]);
     expect(hasVisitDetails(plan.visit)).toBe(true);
   });
