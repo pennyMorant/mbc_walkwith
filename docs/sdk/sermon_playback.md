@@ -9,10 +9,18 @@ session is the [audio playback capability](../capabilities/audio_playback.md).
 ## Mobile Files
 
 - Progress repository: `apps/mobile/lib/features/sermons/data/sermon_progress_repository.dart`
+- Saved position providers: `apps/mobile/lib/features/sermons/application/sermon_progress_providers.dart`;
+  resume and completion thresholds and the allowed speeds:
+  `apps/mobile/lib/features/sermons/domain/sermon_progress_thresholds.dart`
 - Recently played sermon state: `apps/mobile/lib/features/sermons/application/recent_played_sermon_provider.dart`
 - Audio engine: `apps/mobile/lib/features/sermons/data/player/sermon_audio_engine.dart`
+- Offline audio state: `apps/mobile/lib/features/sermons/domain/sermon_offline_audio.dart`
+  (per-sermon download state, cache stats); the download state and cache
+  stats providers screens watch:
+  `apps/mobile/lib/features/sermons/application/sermon_offline_audio_providers.dart`
 - Offline audio cache: `apps/mobile/lib/features/sermons/data/local/sermon_audio_cache_manager.dart`,
-  with `sermon_audio_cache_models.dart`, `sermon_audio_cache_providers.dart`,
+  with `sermon_audio_cache_models.dart` (index entry),
+  `sermon_audio_cache_providers.dart` (the manager provider),
   `sermon_audio_cache_store.dart` (folder and `index.json`),
   `sermon_audio_downloads.dart` (running and failed downloads, cancelling, one
   request per sermon) and `sermon_audio_transfer.dart` (the fetch) beside it.

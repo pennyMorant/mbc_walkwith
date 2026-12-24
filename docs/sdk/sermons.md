@@ -12,8 +12,11 @@ Audio playback, playback progress and offline audio are in
   field readers in `sermon_json_reader.dart`
 - Discussion guide DTO: `apps/mobile/lib/features/sermons/data/dto/sermon_discussion_guide_dto.dart`
 - Repository: `apps/mobile/lib/features/sermons/data/sermons_repository.dart`
-  (providers), with `sermons_repository_contract.dart`,
+  (repository and data source providers), with `sermons_repository_contract.dart`,
   `remote_sermons_repository.dart`, and `cached_sermons_repository.dart` beside it.
+- Read providers: `apps/mobile/lib/features/sermons/application/sermon_providers.dart`
+  (list, detail, discovery facets, Scripture recommendations), keyed by
+  `domain/sermon_list_request.dart` and `domain/sermon_recommendation_request.dart`
 - Local cache: `apps/mobile/lib/features/sermons/data/local/sermons_local_data_source.dart`
   (Drift sermon rows, outlines, topics), with per-account playback positions in
   `sermon_local_progress_store.dart`
@@ -21,9 +24,13 @@ Audio playback, playback progress and offline audio are in
   (pull-to-refresh fetches into the cache, then reloads the list with the
   action's own `Ref`)
 - Discussion guide repository: `apps/mobile/lib/features/sermons/data/sermon_discussion_guide_repository.dart`
+- Discussion guide provider: `apps/mobile/lib/features/sermons/application/sermon_discussion_guide_provider.dart`
 - Discussion reply action: `apps/mobile/lib/features/sermons/application/sermon_discussion_actions.dart`
 - Remote API: `apps/mobile/lib/features/sermons/data/remote/api_sermons_remote_data_source.dart`
-- UI: `apps/mobile/lib/features/sermons/presentation/`
+- UI: `apps/mobile/lib/features/sermons/presentation/`. Screens import
+  `application/` and `domain/`, not `data/`; the one exception is the sermon
+  AI question sheet, a one-shot answer listed in
+  `tools/scripts/check_sdk_boundaries.mjs`.
 
 ## Backend and Contracts
 

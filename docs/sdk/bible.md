@@ -7,12 +7,27 @@ daily reminder) are in [Reading Plans SDK](reading_plans.md).
 ## Mobile Files
 
 - Study repository: `apps/mobile/lib/features/bible/data/study_repository.dart`
+  (its provider in `study_repository_providers.dart`)
+- Bible text read providers (translations, books, a book, chapter verses, the
+  reader cache window): `apps/mobile/lib/features/bible/application/bible_text_providers.dart`;
+  verse search: `application/bible_search_provider.dart`; their request keys:
+  `domain/bible_requests.dart`
 - Bible people repository: `apps/mobile/lib/features/bible/data/bible_people_repository.dart`
 - Bible places repository: `apps/mobile/lib/features/bible/data/bible_places_repository.dart`
+- People, places and book introduction providers:
+  `apps/mobile/lib/features/bible/application/bible_knowledge_providers.dart`
 - Bible notes repository: `apps/mobile/lib/features/bible/data/bible_notes_repository.dart`
+- Church note providers (note identity, a verse's notes):
+  `apps/mobile/lib/features/bible/application/bible_note_providers.dart`
 - Church note actions: `apps/mobile/lib/features/bible/application/bible_note_actions.dart`
 - Progress, bookmark, highlight, and private note actions:
-  `apps/mobile/lib/features/bible/application/study_annotation_actions.dart`
+  `apps/mobile/lib/features/bible/application/study_annotation_actions.dart`,
+  with the reading progress and chapter annotation providers in
+  `study_annotation_providers.dart` beside it and `ReadingProgressEntry` in
+  `domain/reading_progress_entry.dart`
+- Reading aloud: the session in `apps/mobile/lib/features/bible/application/tts/`,
+  its state types in `domain/bible_tts_state.dart`, the TTS controller and
+  engine in `data/`
 - Bible verse note DTOs: `apps/mobile/lib/features/bible/data/dto/bible_verse_note_dto.dart`
 - External user identity: `apps/mobile/lib/core/identity/external_user_identity_repository.dart`
 - Bible text packs: `apps/mobile/lib/core/content_packs/content_pack_manager.dart`
@@ -21,6 +36,10 @@ daily reminder) are in [Reading Plans SDK](reading_plans.md).
   (install, checks, old-version cleanup) beside it
 - Reader UI: `apps/mobile/lib/features/bible/presentation/bible_reader_page.dart`
 - Search UI: `apps/mobile/lib/features/bible/presentation/bible_search_page.dart`
+- Screens import `application/` and `domain/`, not `data/`. The exceptions,
+  listed in `tools/scripts/check_sdk_boundaries.mjs`: the AI study sheet (a
+  one-shot answer) and the reader page, which hands the reader settings
+  repository to its scroll session so the last offset is saved after dispose.
 - Reader settings storage: `apps/mobile/lib/features/bible/data/reader_settings_repository.dart`
   owns every reader preference key (study aids, speech rate, per-chapter
   scroll offset). These are device preferences, not per-account data.
