@@ -17,9 +17,12 @@ Life tab. Event registration and check-in are in the
 - Registration summary DTO:
   `apps/mobile/lib/features/life/data/dto/event_registration_summary_dto.dart`
 - Repository: `apps/mobile/lib/features/life/data/life_repository.dart`
-  (providers) and `cached_life_repository.dart`, the only implementation; when
-  the backend does not answer, lists and details fall back through one helper
-  each, and every registration answer goes through one apply helper.
+  (repository and data source providers) and `cached_life_repository.dart`,
+  the only implementation; when the backend does not answer, lists and
+  details fall back through one helper each, and every registration answer
+  goes through one apply helper.
+- Read providers (post lists, the latest bulletin, a post by id):
+  `apps/mobile/lib/features/life/application/life_post_providers.dart`
 - Remote API: `apps/mobile/lib/features/life/data/remote/api_life_remote_data_source.dart`
 - Offline mock API, only when `USE_MOCK_REMOTE_DATA=true`:
   `apps/mobile/lib/features/life/data/remote/mock_life_remote_data_source.dart`

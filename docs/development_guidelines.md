@@ -546,7 +546,8 @@ Allowed feature subdirectories:
 
 ```text
 application/
-  actions, Riverpod state holders and providers that combine data
+  actions, Riverpod state holders, the read providers screens watch,
+  and providers that combine data
   tts/ (bible only)
 
 data/
@@ -714,7 +715,11 @@ import list.
 
 Rules:
 
-- `presentation/` can depend on `domain/` and repository providers.
+- `presentation/` depends on `application/` (actions, state holders and the
+  read providers it watches) and `domain/`, not on `data/`: the read
+  providers screens watch live in `application/`, next to the actions that
+  refresh them. The one-shot AI sheets and the reader's device preferences
+  listed in `check_sdk_boundaries.mjs` are the exceptions.
 - `domain/` must not depend on Flutter widgets, HTTP, or database packages.
 - `data/` handles API DTOs, local database rows, and mapping into domain models.
 - `core/` is infrastructure shared across features.

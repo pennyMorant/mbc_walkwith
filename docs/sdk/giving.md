@@ -6,6 +6,8 @@ This document covers giving, funds, transaction history, annual statements, PDF 
 
 - Domain: `apps/mobile/lib/features/giving/domain/giving_record.dart`
 - Repository: `apps/mobile/lib/features/giving/data/giving_repository.dart`
+- Read providers (member overview, active funds):
+  `apps/mobile/lib/features/giving/application/giving_providers.dart`
 - Checkout action: `apps/mobile/lib/features/giving/application/giving_checkout_actions.dart`
   (creates the Checkout session, opens it, refreshes history only when it
   opened, and hands the Checkout return to confirmation polling)

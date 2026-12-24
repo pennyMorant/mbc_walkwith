@@ -11,9 +11,10 @@ Follow existing Flutter structure:
 - repositories: `apps/mobile/lib/features/<feature>/data/`
 - remote data sources: `apps/mobile/lib/features/<feature>/data/remote/`
 - local data sources: `apps/mobile/lib/features/<feature>/data/local/`
-- actions, Riverpod Notifiers and long-lived controllers:
-  `apps/mobile/lib/features/<feature>/application/`
-  (`*_actions.dart`, the sermon player, Bible TTS, push registration)
+- actions, Riverpod Notifiers, the read providers screens watch and
+  long-lived controllers: `apps/mobile/lib/features/<feature>/application/`
+  (`*_actions.dart`, `*_providers.dart`, the sermon player, Bible TTS, push
+  registration)
 - screens and widgets: `apps/mobile/lib/features/<feature>/presentation/`
 
 Feature folders follow ownership: `giving` and `notifications` are separate

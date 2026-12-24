@@ -78,6 +78,7 @@ Feature actions（`features/<feature>/application/*_actions.dart`）：
 状态持有者：
 
 - Riverpod 的 `Notifier`、`AsyncNotifier`、`StreamNotifier` 放在 `features/<feature>/application/`；全 App 共用的放在 `core/`（会员会话、字号）或 `theme/`（主题）。feature 的 `data/` 只做存储、API 和平台访问，在那里声明 Notifier 会让 `bun run check:sdk-boundaries` 失败。
+- 页面 watch 的读 provider（`FutureProvider` 等，例如 `lifePostListProvider`、`activeReadingPlanAssignmentsProvider`、`memberGivingOverviewProvider`）同样放在 `features/<feature>/application/`，每个资源一个文件（`*_providers.dart`，只有一个时 `*_provider.dart`），经 repository provider 取数据；`data/` 只声明 repository、data source 和平台服务的 provider。页面和 widget 只 import `application/` 和 `domain/`，不 import `data/`；例外是 `check_sdk_boundaries.mjs` 白名单里的一次性 AI 弹窗和阅读页的设备偏好。
 - 例：读经计划提醒的设置模型在 `reading_plans/domain/`，偏好键在 `reading_plans/data/reading_plan_reminder_repository.dart`，本地通知排程在 `reading_plans/data/reading_plan_reminder_service.dart`（设备时区由 `core/platform/device_time_zone.dart` 读取），状态、通知文案和排程协调在 `reading_plans/application/reading_plan_reminder_controller.dart`（App 启动、回到前台和设备语言改变时由 `WalkWithApp` 重新排程，文案经 `core/platform/platform_localizations.dart` 按 App 当前语言取得）；最近播放的讲道（按账户）在 `sermons/application/recent_played_sermon_provider.dart`，读写仍经过 `SermonProgressRepository`。
 - provider 全部手写，不用 Riverpod 代码生成；`build_runner` 只生成 Drift 数据库（`core/database/app_database.g.dart`）。
 

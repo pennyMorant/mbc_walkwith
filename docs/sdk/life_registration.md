@@ -7,9 +7,11 @@ registration screens are in [Life Screens SDK](life_screens.md).
 ## My Registrations
 
 - Files: `apps/mobile/lib/features/life/data/my_event_registrations_repository.dart`
-  (contract and providers), `api_my_event_registrations_repository.dart`,
+  (contract and repository provider), `api_my_event_registrations_repository.dart`,
   and `mock_my_event_registrations_repository.dart` (only with
-  `USE_MOCK_REMOTE_DATA=true`: the mock Life backend's registered posts).
+  `USE_MOCK_REMOTE_DATA=true`: the mock Life backend's registered posts);
+  the read provider is in
+  `apps/mobile/lib/features/life/application/my_event_registrations_provider.dart`.
 - `getMyEventRegistrations` reads `GET /v1/me/event-registrations` with the
   member's token, 100 a page, following `nextCursor` to the end, and keeps the
   backend's order (newest event first). The backend decides which

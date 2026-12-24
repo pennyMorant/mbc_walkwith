@@ -225,6 +225,9 @@ Rules:
 - Member-only SDK calls should accept `MemberSession` explicitly.
 - App registration UI must reflect backend settings and should not bypass closed or admin-only registration.
 - Google/Apple buttons must use the shared federated-auth controller; UI must not call Firebase or `/member/auth/firebase` directly.
+  The buttons use the coordinator and `memberFederatedAuthAvailableProvider`
+  (`application/`) and the sign-in types (`domain/member_federated_sign_in.dart`),
+  not the Firebase service in `data/`.
 - Auth screens show every failure and report the ones the backend did not
   answer with `reportUnlessExpected`, such as a session that could not be
   stored or a Google or Firebase configuration failure; a cancelled provider

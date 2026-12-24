@@ -8,6 +8,9 @@ This document covers prayer request submission and prayer request feeds.
 - DTO: `apps/mobile/lib/features/prayer/data/dto/prayer_request_dto.dart`
 - Repository: `apps/mobile/lib/features/prayer/data/prayer_repository.dart`
   (`fetchPublicRequests`, `fetchMemberRequests`, `submitRequest`)
+- Read providers (public feed, the member's own requests):
+  `apps/mobile/lib/features/prayer/application/prayer_request_providers.dart`;
+  care requests: `apps/mobile/lib/features/care/application/care_requests_provider.dart`
 - Actions: `apps/mobile/lib/features/prayer/application/prayer_actions.dart`,
   `apps/mobile/lib/features/care/application/care_actions.dart`
 - Request sheet: `apps/mobile/lib/features/prayer/presentation/widgets/prayer_request_sheet.dart`

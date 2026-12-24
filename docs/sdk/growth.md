@@ -112,6 +112,7 @@ Admin Web helper and surface：
 Mobile App repository and surface：
 
 - `apps/mobile/lib/features/discipleship/data/discipleship_repository.dart`
+- `apps/mobile/lib/features/discipleship/application/discipleship_assignments_provider.dart`
 - `apps/mobile/lib/features/discipleship/presentation/widgets/mine_discipleship_card.dart`
 
 ## Discipleship Rules
@@ -167,6 +168,7 @@ Admin Web helper：
 Mobile App repository and surface：
 
 - `apps/mobile/lib/features/reading_plans/data/reading_plan_repository.dart`
+- `apps/mobile/lib/features/reading_plans/application/reading_plan_providers.dart`
 - `apps/mobile/lib/features/study/presentation/widgets/study_reading_plan_tile.dart`
 - `apps/mobile/lib/features/mine/presentation/widgets/mine_reading_plan_card.dart`
 - `apps/mobile/lib/features/reading_plans/presentation/my_reading_plans_page.dart`

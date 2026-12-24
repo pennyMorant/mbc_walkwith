@@ -20,7 +20,8 @@ This document covers event attendance, group ministry, course learning, and serv
 - Mine pages for my registrations, my groups, my courses, and my serving assignments.
 - Repositories must call typed API clients and return canonical backend state.
 - Group SDK lives under `apps/mobile/lib/features/groups/data/group_repository.dart`
-  and maps `MinistryGroup` DTOs into App domain objects.
+  and maps `MinistryGroup` DTOs into App domain objects; its read providers
+  are in `apps/mobile/lib/features/groups/application/group_providers.dart`.
 - Group catalog/detail use optional member identity through `/v1/groups` and
   `/v1/groups/:groupId`; `/v1/me/groups` is the only Mine membership source.
   Group, course, serving and discipleship providers take that identity from
@@ -52,7 +53,8 @@ This document covers event attendance, group ministry, course learning, and serv
   (`apps/mobile/lib/features/groups/application/group_actions.dart`), which
   refreshes catalog, detail, and Mine providers together.
 - Course SDK lives under `apps/mobile/lib/features/courses/data/course_repository.dart`
-  and maps course DTOs into App domain objects with enrollment progress.
+  and maps course DTOs into App domain objects with enrollment progress; its
+  read providers are in `apps/mobile/lib/features/courses/application/course_providers.dart`.
 - Course lesson DTOs use ascending `position` for canonical lesson order;
   clients must not reinterpret it as descending display priority.
 - Course catalog and detail use optional member identity through `/v1/courses`
@@ -66,8 +68,10 @@ This document covers event attendance, group ministry, course learning, and serv
   the enrollment rules. The course card maps statuses and enrollment actions
   with exhaustive switches.
 - Serving SDK lives under `apps/mobile/lib/features/serving/data/serving_repository.dart`
-  and exposes assignment, availability, and check-in providers. The API, mock,
-  and repository contract live in separate focused files behind that entry.
+  (repository provider). The API, mock, and repository contract live in
+  separate focused files behind that entry. The assignment, availability, and
+  check-in read providers are in
+  `apps/mobile/lib/features/serving/application/serving_providers.dart`.
 - Serving DTOs strictly validate envelopes, required identifiers, supported
   statuses, ISO timestamps, time ordering, and check-in timestamp invariants.
   Malformed backend state fails visibly instead of creating empty ids or local

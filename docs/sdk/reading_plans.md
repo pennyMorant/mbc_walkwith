@@ -106,6 +106,9 @@ as the member's own (`BibleReadingSource`).
     reminder controller listens to the permission, so notifications allowed
     on any screen or in the system settings schedule a reminder that is on.
 - Reading plan repository: `apps/mobile/lib/features/reading_plans/data/reading_plan_repository.dart`
+- Reading plan read providers (published plans, assignment lists and history,
+  assignment detail, plan days) and the identity they read with:
+  `apps/mobile/lib/features/reading_plans/application/reading_plan_providers.dart`
 - Reading plan DTOs: `apps/mobile/lib/features/reading_plans/data/dto/reading_plan_dto.dart`
 - Reading plan assignments DTOs: `apps/mobile/lib/features/reading_plans/data/dto/reading_plan_assignment_dto.dart`
 - Reading plan envelope parser: `apps/mobile/lib/features/reading_plans/data/dto/reading_plan_envelope.dart`
