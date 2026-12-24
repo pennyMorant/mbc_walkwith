@@ -209,6 +209,33 @@ void main() {
         'es',
       );
     });
+
+    test('saved by the backend but not stored on the device is reported '
+        'once and not sent again', () async {
+      final backend = _ProfileBackend();
+      final reporter = LocalAppErrorReporter(logToConsole: false);
+      final container = _container(
+        backend,
+        locale: 'es',
+        reporter: reporter,
+        profileWriteFails: true,
+      );
+      final sync = container.read(memberAppLocaleSyncProvider);
+      container.listen(memberAppLocaleSyncProvider, (_, _) {});
+      await container.read(memberSessionProvider.future);
+      await waitUntil(() => backend.patches.isNotEmpty);
+      await _settle();
+      await sync.save();
+
+      expect(backend.patches, hasLength(1));
+      expect(
+        container.read(memberSessionProvider).value?.member.appLocale,
+        'es',
+      );
+      expect(reporter.recentReports.map((report) => report.context), [
+        'storing the saved member profile',
+      ]);
+    });
   });
 }
 
@@ -216,10 +243,12 @@ ProviderContainer _container(
   _ProfileBackend backend, {
   required String locale,
   AppErrorReporter? reporter,
+  bool profileWriteFails = false,
 }) {
   final sessionStore = FakeSessionStore()
     ..accessToken = 'member-token'
-    ..memberProfileJson = jsonEncode(memberJson);
+    ..memberProfileJson = jsonEncode(memberJson)
+    ..profileWriteFails = profileWriteFails;
   final apiClient = ApiClient(config: normalConfig, dio: backend.dio);
   final container = ProviderContainer.test(
     retry: (_, _) => null,

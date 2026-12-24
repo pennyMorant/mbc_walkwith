@@ -1,5 +1,7 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +18,7 @@ import 'package:mbc_walkwith/features/mine/presentation/member_profile_page.dart
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 
+import 'member_session_repository_fakes.dart';
 import 'member_session_test_support.dart';
 
 void main() {
@@ -79,12 +82,45 @@ void main() {
     expect(find.text('Address is too long.'), findsOneWidget);
     expect(reporter.recentReports, isEmpty);
 
-    // The backend saved, but the session could not be stored on the device.
-    repository.updateError = PlatformException(code: 'storage_unavailable');
+    // A malformed answer is a bug: shown as the failure and reported.
+    repository.updateError = const FormatException('Member field is missing');
     await _tapSave(tester, l10n);
     expect(find.text(l10n.memberProfileRequestError), findsOneWidget);
     expect(reporter.recentReports.map((report) => report.context), [
       'saving the member profile',
+    ]);
+  });
+
+  testWidgets('a save the backend accepted is saved although the device '
+      'cannot store it, and that is reported once', (tester) async {
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    final store = FakeSessionStore()
+      ..accessToken = 'member-token'
+      ..memberProfileJson = jsonEncode(memberJson)
+      ..profileWriteFails = true;
+    final backend = _ProfileBackend();
+    final apiClient = ApiClient(config: normalConfig, dio: backend.dio);
+    final l10n = await _pumpProfilePage(
+      tester,
+      MemberSessionRepository(apiClient: apiClient, sessionStore: store),
+      reporter,
+      restoreWith: apiClient,
+    );
+
+    await tester.enterText(
+      find.widgetWithText(TextField, l10n.memberAddressLabel),
+      '1 Synthetic Way',
+    );
+    await _tapSave(tester, l10n);
+
+    expect(backend.patches, [
+      {'address': '1 Synthetic Way'},
+    ]);
+    expect(find.text(l10n.memberProfileSaved), findsOneWidget);
+    expect(find.text(l10n.memberProfileRequestError), findsNothing);
+    expect(_fieldText(tester, l10n.memberAddressLabel), '1 Synthetic Way');
+    expect(reporter.recentReports.map((report) => report.context), [
+      'storing the saved member profile',
     ]);
   });
 
@@ -233,12 +269,15 @@ void main() {
   });
 }
 
+/// With [restoreWith], the App's session owner restores the session from
+/// [repository], which sends through that client.
 Future<AppLocalizations> _pumpProfilePage(
   WidgetTester tester,
   MemberSessionRepository repository,
   AppErrorReporter reporter, {
   Override? signOut,
   Override? memberSession,
+  ApiClient? restoreWith,
   List<MinistryGroup> groups = const [],
 }) async {
   await tester.pumpWidget(
@@ -246,7 +285,10 @@ Future<AppLocalizations> _pumpProfilePage(
       overrides: [
         appErrorReporterProvider.overrideWithValue(reporter),
         memberSessionRepositoryProvider.overrideWithValue(repository),
-        memberSession ?? memberSessionOverride(_initialSession),
+        if (restoreWith != null)
+          apiClientProvider.overrideWithValue(restoreWith)
+        else
+          memberSession ?? memberSessionOverride(_initialSession),
         myMinistryGroupsProvider.overrideWith((ref) async => groups),
         ?signOut,
       ],
@@ -347,6 +389,36 @@ class _MemorySessionStore implements SessionStore {
 
   @override
   Future<void> writeMemberProfileJson(String profileJson) async {}
+}
+
+/// `/member/auth/me` answers the stored profile, and `PATCH /member/profile`
+/// saves the fields it is sent.
+class _ProfileBackend {
+  _ProfileBackend() {
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          if (options.method == 'PATCH') {
+            patches.add(Map<String, Object?>.from(options.data as Map));
+            member = {...member, ...patches.last};
+          }
+          handler.resolve(
+            Response<Object?>(
+              requestOptions: options,
+              statusCode: 200,
+              data: {
+                'data': {'member': member},
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  final Dio dio = Dio(BaseOptions(baseUrl: normalConfig.apiBaseUrl));
+  final List<Map<String, Object?>> patches = [];
+  Map<String, Object?> member = memberJson;
 }
 
 const _config = AppConfig(

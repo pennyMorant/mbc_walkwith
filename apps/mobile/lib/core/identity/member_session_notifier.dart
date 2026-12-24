@@ -264,6 +264,10 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
   /// an account switch). Profile and language saves both answer with the
   /// whole profile, so the answer to a save sent before one already applied
   /// is dropped: it would bring back the fields the later save changed.
+  ///
+  /// The backend saved it either way, so a device that fails to store it is
+  /// reported here and the save still succeeds: the next start's session
+  /// check stores the canonical profile.
   Future<void> _adoptSaved(
     MemberSession session,
     MemberSession updated,
@@ -275,7 +279,16 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
     }
     _latestSaveApplied = sent;
     _adopt(updated);
-    await _repository.saveSessionIfStored(updated);
+    final reporter = ref.read(appErrorReporterProvider);
+    try {
+      await _repository.saveSessionIfStored(updated);
+    } catch (error, stack) {
+      reporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'storing the saved member profile',
+      );
+    }
   }
 
   void _adopt(MemberSession session) {

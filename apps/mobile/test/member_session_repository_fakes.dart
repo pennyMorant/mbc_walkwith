@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
@@ -25,6 +26,10 @@ const debugConfig = AppConfig(
 class FakeSessionStore implements SessionStore {
   String? accessToken;
   String? memberProfileJson;
+
+  /// Makes writing the profile fail, as secure storage can while the device
+  /// is locked.
+  bool profileWriteFails = false;
 
   @override
   Future<void> clearAccessToken() async {
@@ -59,6 +64,9 @@ class FakeSessionStore implements SessionStore {
 
   @override
   Future<void> writeMemberProfileJson(String profileJson) async {
+    if (profileWriteFails) {
+      throw PlatformException(code: 'storage_unavailable');
+    }
     memberProfileJson = profileJson;
   }
 }
