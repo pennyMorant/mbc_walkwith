@@ -118,7 +118,7 @@ class LifePostActions {
     try {
       return await _asMember(request);
     } on ApiError catch (error, stack) {
-      final refused = error.nextAction == 'refresh';
+      final refused = error.asksToRefresh;
       if (refused) {
         refreshProjections();
       }

@@ -107,6 +107,16 @@ class ApiError implements Exception {
   /// ([featureDisabledCode]).
   bool get isFeatureDisabled => code == featureDisabledCode;
 
+  /// The [nextAction] of a refusal that means what the App shows is out of
+  /// date (a registration filled up, a plan or serving assignment changed),
+  /// so trying again cannot pass; reading it again shows why.
+  static const refreshNextAction = 'refresh';
+
+  /// Whether the backend asks the App to read the refused state again
+  /// ([refreshNextAction]). The backend, not the App, decides which
+  /// refusals those are.
+  bool get asksToRefresh => nextAction == refreshNextAction;
+
   bool get _statusIsBackend => code != unexpectedResponseCode;
 
   bool _hasStatus(int status) => _statusIsBackend && statusCode == status;

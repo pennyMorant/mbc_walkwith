@@ -1,6 +1,5 @@
 import '../../../core/api/api_error.dart';
 import '../../../l10n/app_localizations.dart';
-import '../application/reading_plan_actions.dart';
 
 /// The message for a reading plan write that failed.
 ///
@@ -16,7 +15,7 @@ String readingPlanActionErrorMessage(AppLocalizations l10n, Object error) {
     return l10n.readingPlanProgressClosedError;
   }
   if (error.hasCode(const {'reading_plan_assignment_transition_invalid'}) ||
-      error.nextAction == readingPlanRefreshAction) {
+      error.asksToRefresh) {
     return l10n.readingPlanChangedError;
   }
   return error.userMessage ?? l10n.readingPlanActionError;

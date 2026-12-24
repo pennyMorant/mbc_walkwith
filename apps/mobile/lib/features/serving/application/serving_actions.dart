@@ -16,9 +16,10 @@ final servingActionsProvider = Provider<ServingActions>(
 /// (`serving_permission_denied`), cancelled or covered
 /// (`serving_assignment_conflict`), or no longer open to check-in
 /// (`serving_check_in_invalid`). The backend decides which refusals those
-/// are and says `nextAction: refresh` for each (`docs/sdk/ministry.md`).
+/// are and asks to refresh for each ([ApiError.asksToRefresh],
+/// `docs/sdk/ministry.md`).
 bool servingAssignmentChanged(Object error) {
-  return error is ApiError && error.nextAction == 'refresh';
+  return error is ApiError && error.asksToRefresh;
 }
 
 /// Member responses to serving assignments and availability.

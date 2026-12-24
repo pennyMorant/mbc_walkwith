@@ -15,6 +15,20 @@ import 'package:mbc_walkwith/shared/utils/ai_error_messages.dart';
 import 'package:mbc_walkwith/shared/utils/action_error_message.dart';
 
 void main() {
+  test('only a refusal whose nextAction is refresh asks to refresh', () {
+    ApiError withNextAction(String? nextAction) => ApiError(
+      message: 'Refused.',
+      statusCode: 409,
+      code: 'state_changed',
+      nextAction: nextAction,
+    );
+
+    expect(withNextAction('refresh').asksToRefresh, isTrue);
+    for (final other in ['retry', 'sign_in', 'Refresh', '', null]) {
+      expect(withNextAction(other).asksToRefresh, isFalse, reason: '$other');
+    }
+  });
+
   test('ApiClient injects request id and accept language headers', () async {
     final requests = <RequestOptions>[];
     final dio = Dio(BaseOptions(baseUrl: _testAppConfig.apiBaseUrl));
@@ -119,6 +133,7 @@ void main() {
             .having((error) => error.recoverable, 'recoverable', isTrue)
             .having((error) => error.retryable, 'retryable', isFalse)
             .having((error) => error.nextAction, 'nextAction', 'refresh')
+            .having((error) => error.asksToRefresh, 'asksToRefresh', isTrue)
             .having(
               (error) => error.requestId,
               'requestId',
