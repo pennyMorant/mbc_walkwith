@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from "@/core/i18n/i18n";
+import AdminSection from "@/core/ui/AdminSection.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
+
+import { lifePostReadinessTone } from "../life_post_presenters";
 
 defineProps<{
   ready: boolean;
@@ -10,32 +14,64 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <v-sheet class="life-publish-checklist mb-4" rounded border>
-    <div class="pa-4">
-      <div class="d-flex align-center justify-space-between ga-3">
+  <AdminSection
+    class="mb-6"
+    :level="3"
+    :title="t('Publish checklist')"
+    :description="t('Review required fields before sending content to the app.')"
+  >
+    <template #actions>
+      <AdminStatusBadge
+        :label="ready ? t('Ready to publish') : t('Incomplete')"
+        :tone="lifePostReadinessTone(ready)"
+      />
+    </template>
+    <ul class="life-publish-checklist">
+      <li v-for="check in checks" :key="check.label" class="life-publish-checklist__row">
+        <v-icon
+          class="life-publish-checklist__icon"
+          size="18"
+          :color="check.ok ? 'success' : 'warning'"
+          :icon="check.ok ? 'mdi-check-circle-outline' : 'mdi-alert-circle-outline'"
+        />
         <div>
-          <div class="text-subtitle-2 font-weight-bold">{{ t("Publish checklist") }}</div>
-          <div class="text-caption text-medium-emphasis">
-            {{ t("Review required fields before sending content to the app.") }}
-          </div>
+          <div class="life-publish-checklist__label">{{ check.label }}</div>
+          <div class="life-publish-checklist__detail">{{ check.detail }}</div>
         </div>
-        <v-chip :color="ready ? 'success' : 'warning'" size="small" variant="tonal">
-          {{ ready ? t("Ready to publish") : t("Incomplete") }}
-        </v-chip>
-      </div>
-      <v-list density="compact" class="mt-2 pa-0">
-        <v-list-item v-for="check in checks" :key="check.label" class="px-0">
-          <template #prepend>
-            <v-icon :color="check.ok ? 'success' : 'warning'" :icon="check.ok ? 'mdi-check-circle' : 'mdi-alert-circle'" />
-          </template>
-          <v-list-item-title>{{ check.label }}</v-list-item-title>
-          <v-list-item-subtitle>{{ check.detail }}</v-list-item-subtitle>
-        </v-list-item>
-      </v-list>
-    </div>
-  </v-sheet>
+      </li>
+    </ul>
+  </AdminSection>
 </template>
 
 <style scoped>
-.life-publish-checklist { background: rgb(var(--v-theme-surface)); }
+.life-publish-checklist {
+  display: grid;
+  gap: var(--mbc-space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.life-publish-checklist__row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: var(--mbc-space-md);
+  align-items: start;
+}
+
+.life-publish-checklist__icon {
+  margin-top: 1px;
+}
+
+.life-publish-checklist__label {
+  font-size: var(--mbc-size-table);
+  font-weight: 500;
+  line-height: var(--mbc-leading-table);
+}
+
+.life-publish-checklist__detail {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+}
 </style>

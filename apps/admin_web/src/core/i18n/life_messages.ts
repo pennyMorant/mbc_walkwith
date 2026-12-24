@@ -9,6 +9,9 @@ import type { AppLocale } from "./i18n";
 export const lifeMessages: Record<AppLocale, Record<string, string>> = {
   en: {
     "lifePage.column.title": "Title",
+    "lifePage.group.details": "Details",
+    "lifePage.group.schedule": "Action and time",
+    "lifePage.group.image": "Image and icon",
     "lifePage.column.type": "Type",
     "lifePage.column.when": "When",
     "lifePage.column.status": "Status",
@@ -60,6 +63,9 @@ export const lifeMessages: Record<AppLocale, Record<string, string>> = {
   },
   es: {
     "lifePage.column.title": "Título",
+    "lifePage.group.details": "Detalles",
+    "lifePage.group.schedule": "Acción y horario",
+    "lifePage.group.image": "Imagen e icono",
     "lifePage.column.type": "Tipo",
     "lifePage.column.when": "Cuándo",
     "lifePage.column.status": "Estado",
@@ -111,6 +117,9 @@ export const lifeMessages: Record<AppLocale, Record<string, string>> = {
   },
   "zh-Hans": {
     "lifePage.column.title": "标题",
+    "lifePage.group.details": "基本信息",
+    "lifePage.group.schedule": "操作与时间",
+    "lifePage.group.image": "图片与图标",
     "lifePage.column.type": "类型",
     "lifePage.column.when": "时间",
     "lifePage.column.status": "状态",
@@ -162,6 +171,9 @@ export const lifeMessages: Record<AppLocale, Record<string, string>> = {
   },
   "zh-Hant": {
     "lifePage.column.title": "標題",
+    "lifePage.group.details": "基本資訊",
+    "lifePage.group.schedule": "操作與時間",
+    "lifePage.group.image": "圖片與圖示",
     "lifePage.column.type": "類型",
     "lifePage.column.when": "時間",
     "lifePage.column.status": "狀態",

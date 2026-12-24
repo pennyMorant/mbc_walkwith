@@ -47,8 +47,7 @@ const { t } = useI18n();
       <div class="d-flex ga-2 flex-wrap">
         <v-btn
           v-if="post"
-          color="warning"
-          variant="tonal"
+          variant="outlined"
           :disabled="
             !canUpdate ||
             commandPending ||
@@ -62,8 +61,7 @@ const { t } = useI18n();
         </v-btn>
         <v-btn
           v-if="post"
-          color="secondary"
-          variant="tonal"
+          variant="outlined"
           :disabled="
             !canUpdate ||
             commandPending ||
@@ -77,8 +75,7 @@ const { t } = useI18n();
         </v-btn>
         <v-btn
           v-if="post"
-          color="success"
-          variant="tonal"
+          variant="outlined"
           :disabled="
             !canPublish ||
             commandPending ||
@@ -92,8 +89,7 @@ const { t } = useI18n();
         </v-btn>
         <v-btn
           v-if="post"
-          color="secondary"
-          variant="tonal"
+          variant="outlined"
           :disabled="commandPending || !canPublish || post.status !== 'published'"
           :loading="unpublishLoading"
           @click="emit('unpublish')"
@@ -102,8 +98,7 @@ const { t } = useI18n();
         </v-btn>
         <v-btn
           v-if="post"
-          color="grey"
-          variant="tonal"
+          variant="outlined"
           :disabled="
             !canUpdate ||
             commandPending ||
@@ -118,7 +113,7 @@ const { t } = useI18n();
         <v-btn
           v-if="post"
           color="error"
-          variant="tonal"
+          variant="text"
           :disabled="
             commandPending ||
             !canUpdate ||

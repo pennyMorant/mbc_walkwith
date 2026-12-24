@@ -1,5 +1,7 @@
 import type { EventRegistrationStatus } from "@mbc/api-contracts";
 
+import type { AdminStatusTone } from "@/core/ui/AdminStatusBadge.vue";
+
 export const eventRegistrationPageSize = 25;
 
 export function eventRegistrationPageCount(total: number) {
@@ -13,14 +15,15 @@ export function eventRegistrationCountLabel(
   return `${total} ${t(total === 1 ? "Registration" : "Registrations")}`;
 }
 
-export function eventRegistrationStatusColor(
+/** A registration's status badge: checked in reads as done, absent as a gap. */
+export function eventRegistrationStatusTone(
   status: EventRegistrationStatus
-) {
-  const colors: Record<EventRegistrationStatus, string> = {
-    confirmed: "primary",
+): AdminStatusTone {
+  const tones: Record<EventRegistrationStatus, AdminStatusTone> = {
+    confirmed: "accent",
     checked_in: "success",
-    cancelled: "secondary",
+    cancelled: "neutral",
     absent: "warning"
   };
-  return colors[status];
+  return tones[status];
 }

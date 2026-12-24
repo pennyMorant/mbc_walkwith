@@ -70,7 +70,7 @@ describe("life post library query state", () => {
     }
     expect(filters).toContain("<AdminFilterBar");
     expect(filters).toContain("<template #search>");
-    expect(filters).toContain("admin-filter-control");
+    expect(filters).toContain("<AdminFilterSelect");
     expect(filters).not.toContain("<v-form");
     expect(card).toContain("AdminResponsiveTable");
     expect(card).toContain('<template #desktop>');

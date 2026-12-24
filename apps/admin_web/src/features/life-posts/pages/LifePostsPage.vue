@@ -153,8 +153,6 @@ const {
   createCheckInCode,
   updateRegistrationStatus,
   updateRegistration,
-  statusColor,
-  visibilityColor,
   iconLabel,
   formatSchedule,
   formatDateTime,
@@ -202,7 +200,6 @@ useAdminCreateDeepLink(newPost, () => authStore.can("life_posts:update"));
       :pending="postsQuery.isPending.value"
       :error="postsError"
       :refresh-error="postsRefreshError"
-      :status-color="statusColor"
       :format-schedule="formatSchedule"
       :filter-state="postFilterState"
       @open="openPost"
@@ -225,8 +222,6 @@ useAdminCreateDeepLink(newPost, () => authStore.can("life_posts:update"));
           v-if="previewPost"
           :post="previewPost"
           :icon-label="iconLabel"
-          :status-color="statusColor"
-          :visibility-color="visibilityColor"
           :format-schedule="formatSchedule"
         />
         <LifeEventRegistrationsCard
@@ -320,6 +315,7 @@ useAdminCreateDeepLink(newPost, () => authStore.can("life_posts:update"));
 
           <ContentLocalizationCard
             v-if="selectedPost"
+            class="mb-6"
             resource-type="life_post"
             :resource-id="selectedPost.id"
             :revision="selectedPost.revision"

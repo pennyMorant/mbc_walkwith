@@ -66,12 +66,12 @@ function appendSnippet(snippet: string) {
 </script>
 
 <template>
-  <v-sheet class="markdown-editor mb-4" rounded border>
-    <div class="pa-3">
+  <div class="markdown-editor mb-4">
+    <div>
       <div
         class="d-flex flex-column flex-sm-row align-start align-sm-center justify-space-between ga-3 mb-3"
       >
-        <div class="text-subtitle-2 font-weight-bold">
+        <div class="markdown-editor__label">
           {{ label }}
         </div>
         <v-btn-toggle
@@ -89,7 +89,7 @@ function appendSnippet(snippet: string) {
         </v-btn-toggle>
       </div>
 
-      <div class="d-flex flex-wrap ga-2 mb-3">
+      <div class="markdown-editor__tools d-flex flex-wrap ga-1 mb-2">
         <v-tooltip
           v-for="action in formatActions"
           :key="action.label"
@@ -102,7 +102,7 @@ function appendSnippet(snippet: string) {
               :aria-label="action.label"
               :icon="action.icon"
               size="small"
-              variant="tonal"
+              variant="text"
               @click="appendSnippet(action.snippet)"
             />
           </template>
@@ -131,18 +131,23 @@ function appendSnippet(snippet: string) {
         </v-window-item>
       </v-window>
     </div>
-  </v-sheet>
+  </div>
 </template>
 
 <style scoped>
-.markdown-editor {
-  background: rgb(var(--v-theme-surface));
+.markdown-editor__label {
+  font-size: var(--mbc-size-table);
+  font-weight: 500;
+}
+
+.markdown-editor__tools :deep(.v-btn) {
+  color: var(--mbc-text-2);
 }
 
 .markdown-editor__preview {
   min-height: 180px;
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  border-radius: 8px;
-  padding: 16px;
+  border: 1px solid var(--mbc-line);
+  border-radius: var(--mbc-radius-md);
+  padding: var(--mbc-space-lg);
 }
 </style>

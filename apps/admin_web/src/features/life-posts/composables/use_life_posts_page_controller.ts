@@ -12,8 +12,6 @@ import {
   formatLifePostWhen,
   datetimeLocalFromIso,
   lifePostIconLabel,
-  lifePostStatusColor,
-  lifePostVisibilityColor,
   nullableTrimmed
 } from "../life_post_presenters";
 import { buildLifePostPreview, createLifePostEditorForm } from "../life_post_editor_models";
@@ -238,8 +236,6 @@ export function useLifePostsPageController() {
     }
   });
   
-  const statusColor = lifePostStatusColor;
-  const visibilityColor = lifePostVisibilityColor;
 
   function iconLabel(iconName: string) {
     return lifePostIconLabel(iconName, t);
@@ -351,8 +347,6 @@ export function useLifePostsPageController() {
     createCheckInCode,
     updateRegistrationStatus,
     updateRegistration,
-    statusColor,
-    visibilityColor,
     iconLabel,
     formatSchedule,
     formatDateTime,

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "@/core/i18n/i18n";
+import AdminSection from "@/core/ui/AdminSection.vue";
 
 type RegistrationSettingsForm = {
   registrationEnabled: boolean;
@@ -44,10 +45,7 @@ function updateDeadline(value: unknown) {
 </script>
 
 <template>
-  <v-card class="pa-4 mb-5" variant="outlined">
-    <div class="text-subtitle-2 font-weight-bold mb-2">
-      {{ t("Event registration settings") }}
-    </div>
+  <AdminSection :level="3" :title="t('Event registration settings')">
     <v-switch
       :model-value="form.registrationEnabled"
       :label="t('Enable registration')"
@@ -103,5 +101,5 @@ function updateDeadline(value: unknown) {
         />
       </v-col>
     </v-row>
-  </v-card>
+  </AdminSection>
 </template>

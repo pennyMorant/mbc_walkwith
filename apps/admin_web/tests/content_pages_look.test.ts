@@ -20,7 +20,12 @@ describe("content pages look", () => {
       "dashboard/components/DashboardRecentContent.vue",
       "dashboard/components/DashboardSystemHealth.vue",
       "dashboard/components/DashboardQuickActions.vue",
-      "sermon-discussion-guides/components/SermonDiscussionGuideEditor.vue"
+      "sermon-discussion-guides/components/SermonDiscussionGuideEditor.vue",
+      "life-posts/components/LifePostLibraryCard.vue",
+      "life-posts/components/LifePostDetailsFields.vue",
+      "life-posts/components/LifeEventRegistrationSettings.vue",
+      "life-posts/components/LifePostPublishChecklist.vue",
+      "life-posts/components/LifePostNotificationPanel.vue"
     ]) {
       const source = await read(path);
       expect({ path, section: source.includes("<AdminSection") }).toEqual({
@@ -45,7 +50,11 @@ describe("content pages look", () => {
       [
         "sermon-discussion-guides/components/SermonDiscussionResponsesPanel.vue",
         "responseStatusTone("
-      ]
+      ],
+      ["life-posts/components/LifePostLibraryCard.vue", "lifePostStatusTone("],
+      ["life-posts/components/LifePostPreviewCard.vue", "lifePostStatusTone("],
+      ["life-posts/components/LifePostPublishChecklist.vue", "lifePostReadinessTone("],
+      ["life-posts/components/LifeEventRegistrationList.vue", "eventRegistrationStatusTone("]
     ] as const) {
       const source = await read(path);
       expect({ path, badge: source.includes(badgeImport) }).toEqual({ path, badge: true });
@@ -69,6 +78,14 @@ describe("content pages look", () => {
     // The cleanup list opens on failed tasks; only another choice reads as set.
     expect(cleanup).toContain(":set=\"status !== 'failed'\"");
     expect(cleanup).toContain(":aria-label=\"t('common.refresh')\"");
+
+    const life = await read("life-posts/components/LifePostLibraryCard.vue");
+    expect(life).toContain('<LifePostLibraryFilters class="pa-4"');
+    expect(life.indexOf("<LifePostLibraryFilters")).toBeLessThan(life.indexOf("<v-divider />"));
+    expect(life).toContain("<AdminDataState");
+    const lifeFilters = await read("life-posts/components/LifePostLibraryFilters.vue");
+    expect(lifeFilters.match(/<AdminFilterSelect/g)?.length).toBe(2);
+    expect(lifeFilters).toContain(':placeholder="t(\'Search\')"');
   });
 
   test("the guide list is one card: its filter bar, a hairline, then the rows", async () => {

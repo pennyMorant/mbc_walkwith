@@ -45,62 +45,61 @@ const renderedMarkdown = computed(() => {
 
 <style scoped>
 .markdown-preview {
-  color: rgb(var(--v-theme-on-surface));
-  font-size: 0.95rem;
+  color: var(--mbc-text);
+  font-size: var(--mbc-size-body);
   line-height: 1.65;
 }
 
 .markdown-preview--dense {
-  font-size: 0.875rem;
+  font-size: var(--mbc-size-table);
   line-height: 1.55;
 }
 
 .markdown-preview--empty {
+  color: var(--mbc-text-3);
   font-style: italic;
 }
 
 .markdown-preview :deep(h1),
 .markdown-preview :deep(h2),
 .markdown-preview :deep(h3) {
-  line-height: 1.25;
-  margin: 0 0 0.55rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0 0 var(--mbc-space-sm);
 }
 
-.markdown-preview :deep(h1) {
-  font-size: 1.35rem;
-}
-
+.markdown-preview :deep(h1),
 .markdown-preview :deep(h2) {
-  font-size: 1.15rem;
+  font-size: var(--mbc-size-section);
 }
 
 .markdown-preview :deep(h3) {
-  font-size: 1rem;
+  font-size: var(--mbc-size-body);
 }
 
 .markdown-preview :deep(p),
 .markdown-preview :deep(ul),
 .markdown-preview :deep(ol),
 .markdown-preview :deep(blockquote) {
-  margin: 0 0 0.75rem;
+  margin: 0 0 var(--mbc-space-md);
 }
 
 .markdown-preview :deep(ul),
 .markdown-preview :deep(ol) {
-  padding-left: 1.25rem;
+  padding-left: var(--mbc-space-xl);
 }
 
 .markdown-preview :deep(blockquote) {
-  border-left: 4px solid rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-on-surface-variant));
-  padding: 0.5rem 0.75rem;
-  background: rgb(var(--v-theme-surface-variant));
-  border-radius: 8px;
+  border-left: 2px solid var(--mbc-line-strong);
+  color: var(--mbc-text-2);
+  padding: var(--mbc-space-sm) var(--mbc-space-md);
+  background: var(--mbc-surface-subtle);
+  border-radius: 0 var(--mbc-radius-sm) var(--mbc-radius-sm) 0;
 }
 
 .markdown-preview :deep(a) {
-  color: rgb(var(--v-theme-primary));
-  font-weight: 700;
+  color: var(--mbc-accent);
+  font-weight: 500;
 }
 
 .markdown-preview :deep(:last-child) {

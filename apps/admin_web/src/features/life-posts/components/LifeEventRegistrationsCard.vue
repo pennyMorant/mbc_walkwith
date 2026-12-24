@@ -6,7 +6,10 @@ import type {
 } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import { eventRegistrationCountLabel } from "../life_event_registration_presenters";
 import { lifeLabelItems } from "../life_post_presenters";
@@ -71,20 +74,13 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <v-card class="pa-4 mb-5" variant="outlined">
-    <div class="d-flex flex-column ga-3">
-      <div class="d-flex align-start justify-space-between ga-3">
-        <div>
-          <div class="text-subtitle-2 font-weight-bold">
-            {{ t("Event registrations") }}
-          </div>
-          <div class="text-caption text-medium-emphasis">
-            {{
-              `${post.registrationSummary.registeredCount}/${post.registrationSummary.capacity ?? "∞"} ${t("Registered")} · ${eventRegistrationCountLabel(total, t)}`
-            }}
-          </div>
-        </div>
-        <div class="d-flex ga-1">
+  <v-card class="registrations-card mb-6">
+    <div class="d-flex flex-column ga-4">
+      <AdminPanelHeader
+        :title="t('Event registrations')"
+        :subtitle="`${post.registrationSummary.registeredCount}/${post.registrationSummary.capacity ?? '∞'} ${t('Registered')} · ${eventRegistrationCountLabel(total, t)}`"
+      >
+        <template #actions>
           <v-tooltip :text="t('Add registration')">
             <template #activator="{ props: activatorProps }">
               <v-btn
@@ -92,8 +88,8 @@ const { t } = useI18n();
                 icon="mdi-account-plus-outline"
                 :aria-label="t('Add registration')"
                 size="small"
-                color="primary"
-                variant="tonal"
+                variant="text"
+                class="registrations-card__action"
                 :disabled="commandPending"
                 @click="emit('addRegistration')"
               />
@@ -106,8 +102,8 @@ const { t } = useI18n();
                 icon="mdi-qrcode"
                 :aria-label="t('Check-in QR')"
                 size="small"
-                color="primary"
-                variant="tonal"
+                variant="text"
+                class="registrations-card__action"
                 :disabled="commandPending"
                 :loading="checkInCodeLoading"
                 @click="emit('createCheckInCode')"
@@ -121,35 +117,33 @@ const { t } = useI18n();
                 icon="mdi-download-outline"
                 :aria-label="t('Export CSV')"
                 size="small"
-                variant="tonal"
+                variant="text"
+                class="registrations-card__action"
                 :disabled="commandPending"
                 :loading="exportLoading"
                 @click="emit('exportCsv')"
               />
             </template>
           </v-tooltip>
-        </div>
-      </div>
+        </template>
+      </AdminPanelHeader>
 
       <AdminFilterBar :state="filterState">
         <template #search>
           <v-text-field
             v-model="filters.query"
-            :label="t('Search')"
+            :placeholder="t('Search')"
+            :aria-label="t('Search')"
             prepend-inner-icon="mdi-magnify"
             density="compact"
             variant="outlined"
             hide-details
           />
         </template>
-        <v-select
+        <AdminFilterSelect
           v-model="filters.status"
-          class="admin-filter-control"
           :label="t('Status')"
           :items="lifeLabelItems(t, 'registrationStatus', ['', 'confirmed', 'cancelled', 'checked_in', 'absent'])"
-          density="compact"
-          variant="outlined"
-          hide-details
         />
       </AdminFilterBar>
     </div>
@@ -166,30 +160,23 @@ const { t } = useI18n();
     <v-alert v-if="commandErrorMessage" type="error" variant="tonal" class="mt-3">
       {{ commandErrorMessage }}
     </v-alert>
-    <v-alert v-if="initialErrorMessage" type="error" variant="tonal" class="mt-3">
-      <div class="d-flex align-center justify-space-between ga-3">
-        <span>{{ initialErrorMessage }}</span>
-        <v-btn size="small" variant="text" @click="emit('retry')">
-          {{ t("common.retry") }}
-        </v-btn>
-      </div>
-    </v-alert>
-    <v-skeleton-loader v-if="pending" type="list-item-three-line@3" class="mt-3" />
-    <LifeEventRegistrationList
-      v-else-if="registrations.length > 0"
-      :registrations="registrations"
-      :update-status-loading="commandPending || updateStatusLoading"
-      :format-date-time="formatDateTime"
-      @edit="emit('editRegistration', $event)"
-      @update-status="emit('updateStatus', $event)"
-    />
-    <v-sheet
-      v-else-if="!initialErrorMessage"
-      class="text-center text-body-2 text-medium-emphasis py-8 mt-3"
-      color="transparent"
+    <AdminDataState
+      :pending="pending"
+      :error-message="initialErrorMessage"
+      :empty="registrations.length === 0"
+      :empty-title="t('No registrations match the current filters.')"
+      empty-icon="mdi-account-multiple-outline"
+      :retry-label="t('common.retry')"
+      @retry="emit('retry')"
     >
-      {{ t("No registrations match the current filters.") }}
-    </v-sheet>
+      <LifeEventRegistrationList
+        :registrations="registrations"
+        :update-status-loading="commandPending || updateStatusLoading"
+        :format-date-time="formatDateTime"
+        @edit="emit('editRegistration', $event)"
+        @update-status="emit('updateStatus', $event)"
+      />
+    </AdminDataState>
     <v-pagination
       v-if="pageCount > 1"
       :model-value="page"
@@ -227,3 +214,20 @@ const { t } = useI18n();
     />
   </v-card>
 </template>
+
+<style scoped>
+/* Card padding 20, 16 on phones. */
+.registrations-card {
+  padding: calc(var(--mbc-space-lg) + var(--mbc-space-xs));
+}
+
+.registrations-card__action {
+  color: var(--mbc-text-2);
+}
+
+@media (max-width: 599px) {
+  .registrations-card {
+    padding: var(--mbc-space-lg);
+  }
+}
+</style>

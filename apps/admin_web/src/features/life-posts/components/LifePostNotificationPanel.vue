@@ -8,6 +8,7 @@ import type {
 } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import AdminSection from "@/core/ui/AdminSection.vue";
 import AdminAiDraftPanel from "../../ai/components/AdminAiDraftPanel.vue";
 import type { LifePostEditorForm } from "../life_post_editor_models";
 
@@ -30,15 +31,17 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <v-sheet v-if="post && post.status !== 'published'" class="mb-4" rounded border>
-    <div class="pa-4">
-      <div class="d-flex align-center justify-space-between ga-4">
-        <div>
-          <div class="text-subtitle-2 font-weight-bold">{{ t("App notification") }}</div>
-          <div class="text-caption text-medium-emphasis">{{ t("Notify app members when publishing") }}</div>
-        </div>
-        <v-switch v-model="form.notifyAppOnPublish" color="primary" density="compact" hide-details inset />
-      </div>
+  <AdminSection
+    v-if="post && post.status !== 'published'"
+    class="mb-6"
+    :level="3"
+    :title="t('App notification')"
+    :description="t('Notify app members when publishing')"
+  >
+    <template #actions>
+      <v-switch v-model="form.notifyAppOnPublish" :aria-label="t('App notification')" color="primary" density="compact" hide-details inset />
+    </template>
+    <div>
       <v-expand-transition>
         <div v-if="form.notifyAppOnPublish" class="mt-4">
           <v-tabs v-model="locale" density="compact" grow>
@@ -69,7 +72,7 @@ const { t } = useI18n();
               :value="item.value"
             >
               <div class="d-flex justify-end mb-2">
-                <v-btn size="small" variant="tonal" color="primary" :loading="translatingLocale === item.value" :disabled="!canUseAi" @click="$emit('translate', item.value)">
+                <v-btn size="small" variant="outlined" :loading="translatingLocale === item.value" :disabled="!canUseAi" @click="$emit('translate', item.value)">
                   {{ t("localization.generate") }}
                 </v-btn>
               </div>
@@ -80,5 +83,5 @@ const { t } = useI18n();
         </div>
       </v-expand-transition>
     </div>
-  </v-sheet>
+  </AdminSection>
 </template>

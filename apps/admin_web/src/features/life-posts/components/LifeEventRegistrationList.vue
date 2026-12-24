@@ -7,7 +7,8 @@ import { ref } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
-import { eventRegistrationStatusColor } from "../life_event_registration_presenters";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
+import { eventRegistrationStatusTone } from "../life_event_registration_presenters";
 import { lifeLabel } from "../life_post_presenters";
 
 const props = defineProps<{
@@ -66,27 +67,26 @@ function confirmStatusChange() {
       <v-list-item class="px-0 py-3">
         <div class="d-flex align-start ga-2">
           <div class="registration-identity flex-grow-1">
-            <div class="font-weight-bold text-body-2">
+            <div class="font-weight-medium text-body-2">
               {{ registration.attendeeName }}
             </div>
             <div class="text-caption text-medium-emphasis text-truncate">
               {{ registration.attendeeEmail || t("common.notSet") }}
             </div>
           </div>
-          <v-chip
-            :color="eventRegistrationStatusColor(registration.status)"
-            size="small"
-            variant="tonal"
-          >
-            {{ lifeLabel(t, "registrationStatus", registration.status) }}
-          </v-chip>
+          <AdminStatusBadge
+            class="mt-1"
+            :label="lifeLabel(t, 'registrationStatus', registration.status)"
+            :tone="eventRegistrationStatusTone(registration.status)"
+          />
           <v-tooltip :text="t('Edit')">
             <template #activator="{ props: activatorProps }">
               <v-btn
                 v-bind="activatorProps"
-                icon="mdi-pencil"
+                icon="mdi-pencil-outline"
+                class="registration-action"
                 :aria-label="t('Edit')"
-                size="x-small"
+                size="small"
                 variant="text"
                 @click="emit('edit', registration)"
               />
@@ -97,9 +97,11 @@ function confirmStatusChange() {
               <v-btn
                 v-bind="menuProps"
                 icon="mdi-dots-vertical"
-                size="x-small"
+                class="registration-action"
+                size="small"
                 variant="text"
                 :aria-label="t('Actions')"
+                :title="t('Actions')"
                 :disabled="updateStatusLoading"
               />
             </template>
@@ -119,11 +121,11 @@ function confirmStatusChange() {
 
         <div class="registration-facts text-caption text-medium-emphasis mt-2">
           <span>
-            <v-icon icon="mdi-account-multiple-outline" size="14" />
+            <v-icon icon="mdi-account-multiple-outline" size="16" />
             {{ t("Party size") }} {{ registration.partySize }}
           </span>
           <span>
-            <v-icon icon="mdi-calendar-check-outline" size="14" />
+            <v-icon icon="mdi-calendar-check-outline" size="16" />
             {{
               registration.checkedInAt
                 ? formatDateTime(registration.checkedInAt)
@@ -155,17 +157,14 @@ function confirmStatusChange() {
     @confirm="confirmStatusChange"
   >
     <template v-if="pendingStatusChange">
-      <div class="font-weight-bold">
+      <div class="font-weight-medium">
         {{ pendingStatusChange.registration.attendeeName }}
       </div>
-      <v-chip
-        :color="eventRegistrationStatusColor(pendingStatusChange.status)"
+      <AdminStatusBadge
         class="my-3"
-        size="small"
-        variant="tonal"
-      >
-        {{ lifeLabel(t, "registrationStatus", pendingStatusChange.status) }}
-      </v-chip>
+        :label="lifeLabel(t, 'registrationStatus', pendingStatusChange.status)"
+        :tone="eventRegistrationStatusTone(pendingStatusChange.status)"
+      />
       <div class="text-body-2 text-medium-emphasis">
         {{ t("Confirm this registration status change.") }}
       </div>
@@ -178,16 +177,24 @@ function confirmStatusChange() {
   min-width: 0;
 }
 
+.registration-action {
+  color: var(--mbc-text-2);
+}
+
 .registration-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
+  gap: var(--mbc-space-xs) var(--mbc-space-lg);
+}
+
+.registration-facts .v-icon {
+  color: var(--mbc-text-3);
 }
 
 .registration-facts span {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--mbc-space-xs);
 }
 
 .registration-note {

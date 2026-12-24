@@ -10,6 +10,7 @@ import {
   formatAdminDateTimeRange
 } from "@/core/i18n/date_time";
 import type { AppLocale } from "@/core/i18n/i18n";
+import type { AdminStatusTone } from "@/core/ui/AdminStatusBadge.vue";
 
 type Translate = (key: string) => string;
 
@@ -96,24 +97,20 @@ export function lifePostUpdatedLine(
   );
 }
 
-export function lifePostStatusColor(status: LifePostStatus) {
-  const colors: Record<LifePostStatus, string> = {
-    draft: "secondary",
+/** A post's status badge: published reads as done, review as waiting. */
+export function lifePostStatusTone(status: LifePostStatus): AdminStatusTone {
+  const tones: Record<LifePostStatus, AdminStatusTone> = {
+    draft: "neutral",
     needs_review: "warning",
     published: "success",
-    archived: "grey"
+    archived: "neutral"
   };
-  return colors[status];
+  return tones[status];
 }
 
-export function lifePostVisibilityColor(visibility: LifePostVisibility) {
-  const colors: Record<LifePostVisibility, string> = {
-    public: "success",
-    members: "info",
-    group: "warning",
-    private: "secondary"
-  };
-  return colors[visibility];
+/** The publish checklist's badge. */
+export function lifePostReadinessTone(ready: boolean): AdminStatusTone {
+  return ready ? "success" : "warning";
 }
 
 export function lifePostIconLabel(iconName: string, t: Translate) {

@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
   eventRegistrationCountLabel,
   eventRegistrationPageCount,
-  eventRegistrationStatusColor
+  eventRegistrationStatusTone
 } from "../src/features/life-posts/life_event_registration_presenters";
 import {
   buildRegistrationCreateIntent,
@@ -30,10 +30,10 @@ describe("event registration admin presenters", () => {
   });
 
   test("maps every canonical status to a visual role", () => {
-    expect(eventRegistrationStatusColor("confirmed")).toBe("primary");
-    expect(eventRegistrationStatusColor("checked_in")).toBe("success");
-    expect(eventRegistrationStatusColor("cancelled")).toBe("secondary");
-    expect(eventRegistrationStatusColor("absent")).toBe("warning");
+    expect(eventRegistrationStatusTone("confirmed")).toBe("accent");
+    expect(eventRegistrationStatusTone("checked_in")).toBe("success");
+    expect(eventRegistrationStatusTone("cancelled")).toBe("neutral");
+    expect(eventRegistrationStatusTone("absent")).toBe("warning");
   });
 
   test("resets the manual registration form without replacing its identity", () => {

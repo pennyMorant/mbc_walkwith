@@ -155,10 +155,10 @@ function escapeHtml(value: string) {
           <canvas ref="canvasRef" class="check-in-qr" />
           <div v-if="code" class="mt-3">
             <div class="d-inline-flex align-center justify-center ga-1">
-              <span class="text-h6 font-weight-black admin-tabular">{{ code.shortCode }}</span>
+              <span class="check-in-code admin-tabular">{{ code.shortCode }}</span>
               <AdminCopyButton :value="code.shortCode" size="small" />
             </div>
-            <div class="text-caption text-medium-emphasis">
+            <div class="check-in-expiry">
               {{
                 code.expiresAt
                   ? `${t("Expires")} ${formatDateTime(code.expiresAt)}`
@@ -180,7 +180,7 @@ function escapeHtml(value: string) {
         @confirm="printCode"
       >
         <template #leading>
-          <v-btn variant="tonal" :loading="loading" @click="emit('rotate')">
+          <v-btn variant="outlined" :loading="loading" @click="emit('rotate')">
             {{ t("Rotate code") }}
           </v-btn>
         </template>
@@ -194,6 +194,17 @@ function escapeHtml(value: string) {
   width: min(280px, 70vw, 38dvh);
   height: auto;
   aspect-ratio: 1;
+}
+
+.check-in-expiry {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+}
+
+.check-in-code {
+  font-size: var(--mbc-size-title);
+  font-weight: 600;
+  line-height: var(--mbc-leading-title);
 }
 
 .check-in-dialog-card {

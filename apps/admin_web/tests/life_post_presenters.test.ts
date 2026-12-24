@@ -220,7 +220,6 @@ function renderLibrary(width: number) {
       pending: false,
       error: null,
       refreshError: null,
-      statusColor: () => "success",
       formatSchedule: (post: LifePost) => formatLifePostWhen(post, chinese, "zh-Hans")
     }
   });
@@ -232,7 +231,7 @@ describe("life post library", () => {
     i18n.setLocale("en");
     const html = await renderLibrary(1280);
 
-    expect(html.match(/<th>/g)?.length).toBe(5);
+    expect(html.match(/<th\b/g)?.length).toBe(5);
     expect(html).not.toContain(">Meta<");
     expect(html).not.toContain(">Updated<");
     expect(html).toContain("Sunday service");
