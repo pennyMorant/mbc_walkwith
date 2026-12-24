@@ -1,5 +1,3 @@
-import '../../../core/identity/member_scoped_value.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -8,6 +6,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/identity/current_identity.dart';
 import '../../../core/identity/local_account_key.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
+import '../domain/sermon_progress_thresholds.dart';
 import 'local/sermons_local_data_source.dart';
 import 'sermon_progress_models.dart';
 import 'sermons_repository.dart';
@@ -31,25 +30,6 @@ final sermonProgressRepositoryProvider = Provider<SermonProgressRepository>((
     },
   );
 });
-
-/// The saved position in the account's own partition, tagged with that
-/// account; it subscribes again after a sign-in change.
-final sermonSavedPositionStreamProvider = StreamProvider.autoDispose
-    .family<MemberScoped<Duration>, String>((ref, sermonId) async* {
-      final repository = ref.watch(sermonProgressRepositoryProvider);
-      final accountKey = await ref.watch(localAccountKeyProvider.future);
-      yield* repository
-          .watchSavedPosition(sermonId)
-          .map((position) => MemberScoped(accountKey, position));
-    });
-
-final sermonSavedPositionProvider = Provider.autoDispose
-    .family<Duration, String>((ref, sermonId) {
-      return ref
-              .watch(sermonSavedPositionStreamProvider(sermonId))
-              .memberValueFor(ref.watch(localAccountKeyProvider)) ??
-          Duration.zero;
-    });
 
 class SermonProgressRepository {
   const SermonProgressRepository({

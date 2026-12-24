@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/local_account_key.dart';
+import 'package:mbc_walkwith/features/sermons/application/sermon_progress_providers.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_progress_repository.dart';
 
 /// A sermon card's saved position is the account's own: after a sign-in

@@ -6,6 +6,7 @@ import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../data/sermon_progress_models.dart';
 import '../../data/sermon_progress_repository.dart';
 import '../../domain/sermon.dart';
+import '../../domain/sermon_progress_thresholds.dart';
 import 'sermon_device_progress.dart';
 
 /// Reads and writes a sermon's playback progress for the account that started
