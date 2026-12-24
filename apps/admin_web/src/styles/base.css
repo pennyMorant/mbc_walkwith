@@ -43,6 +43,15 @@ body {
   font-family: var(--mbc-font-sans);
 }
 
+/* Taps act at once: no double-tap zoom wait on buttons and links. */
+a,
+button,
+[role="button"],
+.v-btn,
+.v-list-item--link {
+  touch-action: manipulation;
+}
+
 h1,
 h2,
 h3,
