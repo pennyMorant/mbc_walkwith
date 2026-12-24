@@ -40,8 +40,9 @@
   outline-offset: 2px;
 }
 
-/* Vuetify's focus tint is replaced by the ring above. */
-.v-btn:focus-visible > .v-btn__overlay {
+/* Vuetify's focus tint and inner border are replaced by the ring above. */
+.v-btn:focus-visible > .v-btn__overlay,
+.v-btn:focus-visible::after {
   opacity: 0;
 }
 
