@@ -8,12 +8,17 @@ import {
   createStripeGivingProvider,
   type StripeGivingProvider
 } from "../src/modules/giving/stripe-giving.provider.js";
+import { seedFeatureSwitches } from "./feature_switch_support.js";
 import { testConfig } from "./route_test_harness.js";
 
 describe("giving checkout recovery", () => {
   it("marks the pending transaction failed when Stripe session creation fails", async () => {
     const repository = new InMemoryGivingRepository(new InMemoryAuditRepository());
-    const service = new GivingService(repository, failingStripeProvider);
+    const service = new GivingService(
+      repository,
+      seedFeatureSwitches(),
+      failingStripeProvider
+    );
 
     await expect(
       service.createCheckoutSession(checkoutDonor("member-checkout-failure"), {
@@ -38,7 +43,11 @@ describe("giving checkout recovery", () => {
     const repository = new MissingCompensationRepository(
       new InMemoryAuditRepository()
     );
-    const service = new GivingService(repository, failingStripeProvider);
+    const service = new GivingService(
+      repository,
+      seedFeatureSwitches(),
+      failingStripeProvider
+    );
 
     await expect(
       service.createCheckoutSession(checkoutDonor("member-missing-compensation"), {
@@ -75,7 +84,11 @@ describe("giving checkout recovery", () => {
     if (!stripeProvider) {
       throw new Error("Expected mock Stripe provider.");
     }
-    const service = new GivingService(repository, stripeProvider);
+    const service = new GivingService(
+      repository,
+      seedFeatureSwitches(),
+      stripeProvider
+    );
     const payload = Buffer.from(
       JSON.stringify({
         id: "evt_checkout_recovery",
@@ -147,7 +160,11 @@ describe("giving checkout recovery", () => {
     if (!stripeProvider) {
       throw new Error("Expected mock Stripe provider.");
     }
-    const service = new GivingService(repository, stripeProvider);
+    const service = new GivingService(
+      repository,
+      seedFeatureSwitches(),
+      stripeProvider
+    );
     const raw = {
       id: "evt_received_replay",
       type: "checkout.session.completed",
@@ -213,7 +230,11 @@ describe("giving checkout recovery", () => {
     if (!stripeProvider) {
       throw new Error("Expected mock Stripe provider.");
     }
-    const service = new GivingService(repository, stripeProvider);
+    const service = new GivingService(
+      repository,
+      seedFeatureSwitches(),
+      stripeProvider
+    );
     const completed = (id: string) =>
       Buffer.from(
         JSON.stringify({
@@ -336,7 +357,11 @@ describe("giving checkout recovery", () => {
       ...testConfig,
       useMockData: true
     })!;
-    const service = new GivingService(repository, stripeProvider);
+    const service = new GivingService(
+      repository,
+      seedFeatureSwitches(),
+      stripeProvider
+    );
     const refundPayload = Buffer.from(
       JSON.stringify({
         id: "evt_early_full_refund",

@@ -12,6 +12,7 @@ import type {
   StripeGivingProvider
 } from "../src/modules/giving/stripe-giving.provider.js";
 import { expectResponseData } from "./contract_assertions.js";
+import { seedFeatureSwitches } from "./feature_switch_support.js";
 import { buildTestApp, login, loginMember } from "./route_test_harness.js";
 
 describe("member giving checkout donor", () => {
@@ -85,6 +86,7 @@ describe("member giving checkout donor", () => {
     const checkoutInputs: StripeCheckoutSessionInput[] = [];
     const service = new GivingService(
       new InMemoryGivingRepository(new InMemoryAuditRepository()),
+      seedFeatureSwitches(),
       recordingStripeProvider(checkoutInputs)
     );
 

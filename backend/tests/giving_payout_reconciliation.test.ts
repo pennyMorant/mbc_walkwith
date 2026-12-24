@@ -4,6 +4,7 @@ import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.re
 import { GivingService } from "../src/modules/giving/giving.service.js";
 import { InMemoryGivingRepository } from "../src/modules/giving/in-memory-giving.repository.js";
 import { createStripeGivingProvider } from "../src/modules/giving/stripe-giving.provider.js";
+import { seedFeatureSwitches } from "./feature_switch_support.js";
 import { testConfig } from "./route_test_harness.js";
 
 describe("giving payout reconciliation", () => {
@@ -34,7 +35,11 @@ describe("giving payout reconciliation", () => {
       ...testConfig,
       useMockData: true
     })!;
-    const service = new GivingService(repository, stripeProvider);
+    const service = new GivingService(
+      repository,
+      seedFeatureSwitches(),
+      stripeProvider
+    );
 
     await expect(
       service.handleStripeWebhook(

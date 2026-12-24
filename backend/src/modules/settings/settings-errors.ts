@@ -31,3 +31,22 @@ export function settingValueInvalid(
     nextAction: "review_request"
   });
 }
+
+/**
+ * A write to a feature an admin turned off (`features.*Enabled`). The
+ * client's settings are older than the switch: it refreshes them, and the
+ * feature's entry points go away.
+ */
+export function featureDisabled(feature: string, settingKey: string) {
+  return appError({
+    code: "feature_disabled",
+    category: "state_conflict",
+    sourceLayer: "feature",
+    statusCode: 409,
+    message: "This feature is turned off.",
+    recoverable: true,
+    retryable: false,
+    evidence: { feature, settingKey },
+    nextAction: "refresh"
+  });
+}

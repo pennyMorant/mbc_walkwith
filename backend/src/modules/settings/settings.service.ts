@@ -8,6 +8,7 @@ import { parsePublicLandingSettingValue } from "../public/public_landing_setting
 import { publicLandingMediaReferences } from "../public/public_landing_media_references.js";
 import { publicLandingSettingKeyParts } from "../public/public_landing_defaults.js";
 import type { MediaReferenceValidator } from "../media/media_reference.validator.js";
+import { isFeatureSwitchSettingKey } from "./feature_switches.js";
 import { settingValueInvalid } from "./settings-errors.js";
 import type { SettingsRepository } from "./settings.repository.js";
 
@@ -42,6 +43,11 @@ export class SettingsService {
       return this.repository.update(key, {
         ...input,
         value: parseTimeZone(input.value)
+      });
+    }
+    if (isFeatureSwitchSettingKey(key) && typeof input.value !== "boolean") {
+      throw settingValueInvalid(key, {
+        formErrors: ["A feature switch must be true or false."]
       });
     }
     const publicLandingValue = parsePublicLandingSettingValue(key, input.value);

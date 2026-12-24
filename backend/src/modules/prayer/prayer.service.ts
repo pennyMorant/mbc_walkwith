@@ -10,6 +10,7 @@ import type {
   PrayerRequestUpdateRequest
 } from "@mbc/api-contracts";
 
+import type { FeatureSwitches } from "../settings/feature_switches.js";
 import {
   prayerCreateAudit,
   prayerDeleteAudit,
@@ -26,9 +27,16 @@ import type {
  * Prayer changes are audited here, in the change's transaction: the
  * repository records the row this service builds, so a failed audit undoes
  * the change and the request can be retried.
+ *
+ * The prayer switch (`features.prayerEnabled`) guards what members and
+ * guests write, a new request (`create`); reads and admin moderation do not
+ * depend on it.
  */
 export class PrayerService {
-  constructor(private readonly repository: PrayerRepository) {}
+  constructor(
+    private readonly repository: PrayerRepository,
+    private readonly featureSwitches: FeatureSwitches
+  ) {}
 
   listVisible(query: PrayerRequestListQuery) {
     return this.repository.listVisible(query);
@@ -60,7 +68,11 @@ export class PrayerService {
     return this.repository.getById(id);
   }
 
-  create(input: PrayerRequestCreateRequest, authorUserId?: string | null) {
+  async create(
+    input: PrayerRequestCreateRequest,
+    authorUserId?: string | null
+  ) {
+    await this.featureSwitches.assertEnabled("prayer");
     const actorUserId = authorUserId ?? null;
     return this.repository.create(
       normalizeCreateInput({ ...input, authorUserId: actorUserId }),

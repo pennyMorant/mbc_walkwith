@@ -114,6 +114,7 @@ import { RepositorySermonDiscussionAudienceDirectory } from "./modules/sermon-di
 import { ServingService } from "./modules/serving/serving.service.js";
 import { InMemoryServingRepository } from "./modules/serving/in-memory-serving.repository.js";
 import { PostgresServingRepository } from "./modules/serving/postgres-serving.repository.js";
+import { FeatureSwitches } from "./modules/settings/feature_switches.js";
 import { InMemorySettingsRepository } from "./modules/settings/in-memory-settings.repository.js";
 import { PostgresSettingsRepository } from "./modules/settings/postgres-settings.repository.js";
 import { SettingsService } from "./modules/settings/settings.service.js";
@@ -268,13 +269,14 @@ export async function buildApp(
     mediaService,
     contentLocalizationService
   );
-  const prayerRepository = db
-    ? new PostgresPrayerRepository(db)
-    : new InMemoryPrayerRepository(auditRepository);
-  const prayerService = new PrayerService(prayerRepository);
   const settingsRepository = db
     ? new PostgresSettingsRepository(db)
     : new InMemorySettingsRepository();
+  const featureSwitches = new FeatureSwitches(settingsRepository);
+  const prayerRepository = db
+    ? new PostgresPrayerRepository(db)
+    : new InMemoryPrayerRepository(auditRepository);
+  const prayerService = new PrayerService(prayerRepository, featureSwitches);
   const settingsService = new SettingsService(settingsRepository, mediaService);
   const mediaUsageService = new MediaUsageService([
     new LifePostMediaUsageProvider(lifePostRepository),
@@ -306,6 +308,7 @@ export async function buildApp(
     : new InMemoryGivingRepository(auditRepository);
   const givingService = new GivingService(
     givingRepository,
+    featureSwitches,
     createStripeGivingProvider(config),
     {
       checkoutSuccessUrl: config.givingCheckoutSuccessUrl,

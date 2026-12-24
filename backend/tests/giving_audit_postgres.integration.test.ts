@@ -17,6 +17,7 @@ import {
   givingFunds,
   givingTransactions
 } from "../src/shared/db/schema.js";
+import { seedFeatureSwitches } from "./feature_switch_support.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;
@@ -127,7 +128,7 @@ describeIfDatabase("giving audits in Postgres", () => {
       const db = createDbFromConnectionString(testDatabaseUrl!);
       const repository = new PostgresGivingRepository(db);
       const fixture: Fixture = {
-        service: new GivingService(repository),
+        service: new GivingService(repository, seedFeatureSwitches()),
         repository,
         actorId: randomUUID(),
         fundCode: `audit_${randomUUID().replaceAll("-", "_")}`,
@@ -179,7 +180,7 @@ describeIfDatabase("giving audits in Postgres", () => {
     const db = createDbFromConnectionString(testDatabaseUrl!);
     const repository = new PostgresGivingRepository(db);
     const fixture: Fixture = {
-      service: new GivingService(repository),
+      service: new GivingService(repository, seedFeatureSwitches()),
       repository,
       actorId: randomUUID(),
       fundCode: `audit_${randomUUID().replaceAll("-", "_")}`,

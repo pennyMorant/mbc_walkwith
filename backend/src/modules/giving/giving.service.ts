@@ -13,6 +13,7 @@ import type {
 } from "@mbc/api-contracts";
 
 import { appError } from "../../shared/http/app-error.js";
+import type { FeatureSwitches } from "../settings/feature_switches.js";
 import type { GivingRepository } from "./giving.repository.js";
 import type { StripeGivingProvider } from "./stripe-giving.provider.js";
 import { csvCell } from "./annual-statement-export.js";
@@ -20,11 +21,17 @@ import { AnnualStatementService } from "./annual_statement.service.js";
 import { givingFundCreateAudit, givingFundUpdateAudit } from "./giving_audit.js";
 import { applyStripeWebhookEvent } from "./stripe_giving_webhook_handler.js";
 
+/**
+ * The giving switch (`features.givingEnabled`) guards only new checkouts.
+ * Stripe webhooks keep recording checkouts already started, and members keep
+ * their history and annual statements.
+ */
 export class GivingService {
   private readonly annualStatementService: AnnualStatementService;
 
   constructor(
     private readonly repository: GivingRepository,
+    private readonly featureSwitches: FeatureSwitches,
     private readonly stripeProvider?: StripeGivingProvider,
     private readonly options: GivingServiceOptions = {}
   ) {
@@ -146,6 +153,7 @@ export class GivingService {
     donor: GivingCheckoutDonor,
     input: GivingCheckoutSessionRequest
   ) {
+    await this.featureSwitches.assertEnabled("giving");
     if (!this.stripeProvider) {
       throw appError({
         code: "checkout_session_failed",

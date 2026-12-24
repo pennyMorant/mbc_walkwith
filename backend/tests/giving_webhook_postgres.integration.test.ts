@@ -10,6 +10,7 @@ import { GivingService } from "../src/modules/giving/giving.service.js";
 import { PostgresGivingRepository } from "../src/modules/giving/postgres-giving.repository.js";
 import { createStripeGivingProvider } from "../src/modules/giving/stripe-giving.provider.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
+import { seedFeatureSwitches } from "./feature_switch_support.js";
 import { testConfig } from "./route_test_harness.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
@@ -32,6 +33,7 @@ describeIfDatabase("Stripe webhook Postgres transactions", () => {
     );
     const service = new GivingService(
       holdFirstTransactionAfterLock(repository, 300),
+      seedFeatureSwitches(),
       stripeProvider()
     );
     const { transactionId, payload, signature } = await checkoutCompletedEvent(
@@ -58,6 +60,7 @@ describeIfDatabase("Stripe webhook Postgres transactions", () => {
     const failOnce = { remaining: 1 };
     const service = new GivingService(
       failProcessedMarkInTransaction(repository, failOnce),
+      seedFeatureSwitches(),
       stripeProvider()
     );
     const { transactionId, payload, signature } = await checkoutCompletedEvent(
@@ -86,7 +89,11 @@ describeIfDatabase("Stripe webhook Postgres transactions", () => {
     const repository = new PostgresGivingRepository(
       createDbFromConnectionString(testDatabaseUrl!)
     );
-    const service = new GivingService(repository, stripeProvider());
+    const service = new GivingService(
+      repository,
+      seedFeatureSwitches(),
+      stripeProvider()
+    );
     const { transactionId, sessionId, suffix } = await pendingGift(
       repository,
       3000

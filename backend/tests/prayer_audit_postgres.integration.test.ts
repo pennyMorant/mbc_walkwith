@@ -7,6 +7,7 @@ import { PostgresPrayerRepository } from "../src/modules/prayer/postgres-prayer.
 import { PrayerService } from "../src/modules/prayer/prayer.service.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
 import { auditLogs, prayerRequests } from "../src/shared/db/schema.js";
+import { seedFeatureSwitches } from "./feature_switch_support.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;
@@ -102,7 +103,10 @@ describeIfDatabase("prayer audits in Postgres", () => {
     "rolls back $change with its failed audit and audits the retry once",
     async ({ action, existsBefore, run, before, after }) => {
       const db = createDbFromConnectionString(testDatabaseUrl!);
-      const service = new PrayerService(new PostgresPrayerRepository(db));
+      const service = new PrayerService(
+        new PostgresPrayerRepository(db),
+        seedFeatureSwitches()
+      );
       const title = `Audit atomicity ${randomUUID()}`;
       const fixture: Fixture = { service, title, requestId: null };
       const requests = () =>

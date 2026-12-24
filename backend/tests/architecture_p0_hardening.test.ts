@@ -9,6 +9,7 @@ import { AnonymousWriteRateLimiter } from "../src/shared/http/anonymous-write-ra
 import { externalUserIdFromRequest } from "../src/shared/http/external-user-id.js";
 import { FixedWindowRateLimiter } from "../src/shared/http/rate-limiter.js";
 import { InMemoryRateLimitStore } from "../src/shared/http/rate_limit_store.js";
+import { seedFeatureSwitches } from "./feature_switch_support.js";
 import { buildTestApp, login, testConfig } from "./route_test_harness.js";
 
 describe("P0 underlying architecture hardening", () => {
@@ -203,7 +204,11 @@ describe("P0 underlying architecture hardening", () => {
       stripeSecretKey: "sk_test_p0_hardening",
       stripeWebhookSecret: webhookSecret
     });
-    const service = new GivingService(repository, provider);
+    const service = new GivingService(
+      repository,
+      seedFeatureSwitches(),
+      provider
+    );
 
     const pending = await repository.createTransaction({
       userId: null,

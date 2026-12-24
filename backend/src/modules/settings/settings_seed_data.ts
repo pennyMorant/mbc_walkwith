@@ -79,7 +79,8 @@ export const seedSettings: AppSetting[] = [
     key: "features.prayerEnabled",
     category: "features",
     label: "Prayer enabled",
-    description: "Controls whether prayer submission surfaces are shown.",
+    description:
+      "Turns prayer submission on or off: off hides it in the App and the API refuses new requests.",
     value: true,
     updatedAt: "2026-05-01T18:00:00.000Z"
   },
@@ -87,7 +88,8 @@ export const seedSettings: AppSetting[] = [
     key: "features.givingEnabled",
     category: "features",
     label: "Giving enabled",
-    description: "Controls whether giving surfaces are shown.",
+    description:
+      "Turns giving on or off: off hides it in the App and the API refuses new checkouts.",
     value: true,
     updatedAt: "2026-05-01T18:00:00.000Z"
   },
