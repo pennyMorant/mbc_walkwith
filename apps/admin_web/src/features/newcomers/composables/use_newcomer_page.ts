@@ -20,6 +20,7 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useFormCheck } from "@/core/ui/use_form_check";
 import {
   dateTimeInputToIso,
   isoToDateTimeInput
@@ -115,7 +116,7 @@ export function useNewcomerPage() {
         selectedNewcomer.value,
         t("No newcomer selected.")
       );
-      if (!canCreateFollowUp.value) {
+      if (!canManage.value) {
         throw new Error(t("Newcomer manage access required"));
       }
       return createNewcomerFollowUp(newcomer.id, buildFollowUpPayload());
@@ -173,14 +174,16 @@ export function useNewcomerPage() {
   const canSave = computed(
     () => Boolean(selectedNewcomer.value && canManage.value)
   );
-  const canCreateFollowUp = computed(() => {
-    const plannedAt = dateTimeInputToIso(followUpForm.plannedAt);
-    return (
-      Boolean(selectedNewcomer.value && canManage.value) &&
-      followUpForm.note.trim().length > 0 &&
-      newcomerFollowUpHasRequiredSchedule(followUpForm.status, plannedAt)
-    );
-  });
+  // A follow-up that is not yet completed needs its planned time.
+  const followUpCheck = useFormCheck(() => ({
+    note: followUpForm.note.trim() ? null : t("form.required"),
+    plannedAt: newcomerFollowUpHasRequiredSchedule(
+      followUpForm.status,
+      dateTimeInputToIso(followUpForm.plannedAt)
+    )
+      ? null
+      : t("form.required")
+  }));
   const listErrorMessage = computed(() =>
     listQuery.initialError.value
       ? formatApiErrorMessage(listQuery.initialError.value, t)
@@ -246,15 +249,22 @@ export function useNewcomerPage() {
   }
 
   function addFollowUp() {
-    if (canCreateFollowUp.value && !followUpMutation.isPending.value) {
-      followUpMutation.mutate();
+    if (
+      !selectedNewcomer.value ||
+      !canManage.value ||
+      followUpMutation.isPending.value ||
+      !followUpCheck.check()
+    ) {
+      return;
     }
+    followUpMutation.mutate();
   }
 
   function resetFollowUpForm() {
     followUpForm.note = "";
     followUpForm.status = "completed";
     followUpForm.plannedAt = "";
+    followUpCheck.reset();
   }
 
   function clearMutationError() {
@@ -267,13 +277,13 @@ export function useNewcomerPage() {
 
   return {
     addFollowUp,
-    canCreateFollowUp,
     canManage,
     canPickMember,
     canSave,
     drawer,
     filterState,
     filters,
+    followUpErrors: followUpCheck.errors,
     followUpForm,
     followUpMutation,
     followUps,

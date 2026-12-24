@@ -31,13 +31,13 @@ import {
 const { t } = useI18n();
 const {
   addFollowUp,
-  canCreateFollowUp,
   canManage,
   canPickMember,
   canSave,
   drawer,
   filterState,
   filters,
+  followUpErrors,
   followUpForm,
   followUpMutation,
   followUps,
@@ -251,6 +251,7 @@ function handleDrawerUpdate(open: boolean) {
                     :label="t('Planned time')"
                     type="datetime-local"
                     :disabled="!canManage"
+                    :error-messages="followUpErrors.plannedAt"
                     density="comfortable"
                     variant="outlined"
                   />
@@ -260,6 +261,7 @@ function handleDrawerUpdate(open: boolean) {
                 v-model="followUpForm.note"
                 :label="t('Follow-up note')"
                 :disabled="!canManage"
+                :error-messages="followUpErrors.note"
                 rows="3"
                 density="comfortable"
                 variant="outlined"
@@ -267,7 +269,7 @@ function handleDrawerUpdate(open: boolean) {
               <v-btn
                 type="submit"
                 variant="outlined"
-                :disabled="!canCreateFollowUp || followUpMutation.isPending.value"
+                :disabled="!canManage || followUpMutation.isPending.value"
                 :loading="followUpMutation.isPending.value"
               >
                 {{ t("Add follow-up") }}

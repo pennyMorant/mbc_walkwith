@@ -62,6 +62,18 @@ describe("newcomer query state", () => {
     expect(page).toContain('v-if="mutationErrorMessage"');
   });
 
+  test("Add follow-up stays pressable and marks the note and planned time", async () => {
+    const [controller, page] = await Promise.all([
+      Bun.file(new URL(paths.controller, import.meta.url)).text(),
+      Bun.file(new URL(paths.page, import.meta.url)).text()
+    ]);
+
+    expect(controller).toContain("followUpCheck.check()");
+    expect(page).toContain(':error-messages="followUpErrors.note"');
+    expect(page).toContain(':error-messages="followUpErrors.plannedAt"');
+    expect(page).not.toContain("canCreateFollowUp");
+  });
+
   test("localizes the refresh failure in every locale", async () => {
     const messages = await Bun.file(
       new URL("../src/core/i18n/i18n.ts", import.meta.url)
