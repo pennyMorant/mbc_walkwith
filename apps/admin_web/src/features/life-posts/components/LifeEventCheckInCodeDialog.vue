@@ -7,7 +7,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminDialogActions from "@/core/ui/AdminDialogActions.vue";
 import AdminCopyButton from "@/core/ui/AdminCopyButton.vue";
 import AdminDialogHeader from "@/core/ui/AdminDialogHeader.vue";
-import { formatDateTime } from "../life_post_presenters";
+import { formatLifeDateTime } from "../life_post_presenters";
 
 const props = defineProps<{
   show: boolean;
@@ -22,7 +22,11 @@ const emit = defineEmits<{
   rotate: [];
 }>();
 
-const { t } = useI18n();
+const { locale, t } = useI18n();
+
+function formatDateTime(value: string | null | undefined) {
+  return formatLifeDateTime(value, locale.value);
+}
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 const qrDataUrl = ref("");
 const qrErrorMessage = ref("");

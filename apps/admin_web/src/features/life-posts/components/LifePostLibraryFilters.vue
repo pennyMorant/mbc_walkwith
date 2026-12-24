@@ -4,13 +4,14 @@ import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 import type { LifePostLibraryFilterForm } from "../life_post_library_models";
+import { lifeLabelItems } from "../life_post_presenters";
 
 defineProps<{
   filters: LifePostLibraryFilterForm;
   filterState: AdminFilterBarState;
 }>();
 
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 </script>
 
 <template>
@@ -28,8 +29,8 @@ const { optionItems, t } = useI18n();
     <v-select
       v-model="filters.visibility"
       class="admin-filter-control"
-      :label="t('Visibility')"
-      :items="optionItems(['', 'public', 'members', 'group', 'private'])"
+      :label="t('lifeField.visibility')"
+      :items="lifeLabelItems(t, 'visibility', ['', 'public', 'members', 'group', 'private'])"
       density="compact"
       variant="outlined"
       hide-details
@@ -37,9 +38,9 @@ const { optionItems, t } = useI18n();
     <v-select
       v-model="filters.status"
       class="admin-filter-control"
-      :label="t('Status')"
+      :label="t('lifeField.status')"
       :items="
-        optionItems(['', 'draft', 'needs_review', 'published', 'archived'])
+        lifeLabelItems(t, 'status', ['', 'draft', 'needs_review', 'published', 'archived'])
       "
       density="compact"
       variant="outlined"

@@ -8,8 +8,8 @@ import { computed, reactive, ref, watch } from "vue";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import {
-  formatDateTime,
-  formatLifePostSchedule,
+  formatLifeDateTime,
+  formatLifePostWhen,
   datetimeLocalFromIso,
   lifePostIconLabel,
   lifePostStatusColor,
@@ -28,7 +28,7 @@ import { useLifePostLibraryQuery } from "./use_life_post_library_query";
 export function useLifePostsPageController() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
-  const { optionItems, t } = useI18n();
+  const { locale, t } = useI18n();
   const selectedPost = ref<LifePost | null>(null);
   const editorSessionId = ref(0);
   const drawer = ref(false);
@@ -245,8 +245,13 @@ export function useLifePostsPageController() {
     return lifePostIconLabel(iconName, t);
   }
   
+  /** When a post happens, in the admin's language (see `formatLifePostWhen`). */
   function formatSchedule(post: LifePost) {
-    return formatLifePostSchedule(post, t);
+    return formatLifePostWhen(post, t, locale.value);
+  }
+
+  function formatDateTime(value: string | null | undefined) {
+    return formatLifeDateTime(value, locale.value);
   }
   
   function showToast(message: string, color = "success") {
@@ -268,7 +273,7 @@ export function useLifePostsPageController() {
 
   return {
     authStore,
-    optionItems,
+    locale,
     t,
     selectedPost,
     drawer,

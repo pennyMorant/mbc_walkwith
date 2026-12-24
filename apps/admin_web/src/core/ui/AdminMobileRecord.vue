@@ -1,10 +1,15 @@
 <script setup lang="ts">
+// `wrap` lets the detail lines run onto more lines instead of being cut
+// short (a schedule or note the admin needs to read in full); titles still
+// stay on one line.
+defineProps<{ wrap?: boolean }>();
 defineEmits<{ activate: [] }>();
 </script>
 
 <template>
   <button
     class="admin-mobile-record"
+    :class="{ 'admin-mobile-record--wrap': wrap }"
     type="button"
     @click="$emit('activate')"
   >
@@ -72,6 +77,12 @@ defineEmits<{ activate: [] }>();
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.admin-mobile-record--wrap .admin-mobile-record__main :slotted(span) {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .admin-mobile-record__main :slotted(strong) {

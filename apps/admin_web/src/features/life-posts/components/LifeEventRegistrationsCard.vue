@@ -9,6 +9,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import { eventRegistrationCountLabel } from "../life_event_registration_presenters";
+import { lifeLabelItems } from "../life_post_presenters";
 import type {
   CheckInCodeDialog,
   RegistrationCreateDialog,
@@ -66,7 +67,7 @@ const emit = defineEmits<{
   closeCheckInCode: [];
 }>();
 
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 </script>
 
 <template>
@@ -145,7 +146,7 @@ const { optionItems, t } = useI18n();
           v-model="filters.status"
           class="admin-filter-control"
           :label="t('Status')"
-          :items="optionItems(['', 'confirmed', 'cancelled', 'checked_in', 'absent'])"
+          :items="lifeLabelItems(t, 'registrationStatus', ['', 'confirmed', 'cancelled', 'checked_in', 'absent'])"
           density="compact"
           variant="outlined"
           hide-details

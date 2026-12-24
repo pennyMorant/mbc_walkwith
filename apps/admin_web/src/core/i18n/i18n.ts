@@ -3,6 +3,7 @@ import { computed, ref, watchEffect } from "vue";
 import { apiErrorMessages } from "./api_error_messages";
 import { filterMessages } from "./filter_messages";
 import { givingMessages } from "./giving_messages";
+import { lifeMessages } from "./life_messages";
 import { sermonMessages } from "./sermon_messages";
 import { settingsMessages } from "./settings_messages";
 
@@ -48,6 +49,7 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "Status": "Status",
     "Submit review": "Submit review",
     "common.refresh": "Refresh",
+    "common.retry": "Retry",
     "common.save": "Save",
     "common.search": "Search",
     "locale.system": "System",
@@ -198,6 +200,7 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "Return draft": "退回草稿",
     "Submit review": "提交审核",
     "common.refresh": "刷新",
+    "common.retry": "重试",
     "common.save": "保存",
     "common.search": "搜索",
     "locale.system": "跟随系统",
@@ -335,7 +338,6 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "Given": "奉献时间",
     "Group": "小组",
     "Group ID": "小组 ID",
-    "Icon name": "图标名称",
     "ID": "ID",
     "Job health": "任务健康度",
     "Job queue": "任务队列",
@@ -505,7 +507,6 @@ Object.assign(messages.en, {
     "Publish public church life updates, schedules, and giving notices.",
   "life.queueSubtitle": "Public posts appear in the mobile Life tab.",
   "life.noBody": "No body text.",
-  "life.noMeta": "No meta",
   "life.preview": "Mobile preview",
   "markdown.bold": "Bold",
   "markdown.boldPlaceholder": "important text",
@@ -734,7 +735,6 @@ Object.assign(messages["zh-Hans"], {
   "life.pageSubtitle": "发布教会生活动态、日程和奉献提示。",
   "life.queueSubtitle": "公开内容会显示在移动端生活页。",
   "life.noBody": "暂无正文。",
-  "life.noMeta": "暂无元信息",
   "life.preview": "移动端预览",
   "markdown.bold": "加粗",
   "markdown.boldPlaceholder": "重点文字",
@@ -1089,7 +1089,6 @@ Object.assign(messages.en, {
   "Confirm": "Confirm",
   "Create a fellowship group": "Create a fellowship group",
   "Decline": "Decline",
-  "Disabled": "Disabled",
   "Draft": "Draft",
   "Edit": "Edit",
   "Edit registration": "Edit registration",
@@ -1191,7 +1190,6 @@ Object.assign(messages["zh-Hans"], {
   "Confirm": "确认",
   "Create a fellowship group": "创建团契小组",
   "Decline": "拒绝",
-  "Disabled": "未启用",
   "Draft": "草稿",
   "Edit": "编辑",
   "Edit registration": "编辑报名",
@@ -1635,6 +1633,7 @@ Object.assign(messages.es, messages.en, {
   "common.no": "No",
   "common.preview": "Vista previa",
   "common.refresh": "Actualizar",
+  "common.retry": "Reintentar",
   "common.save": "Guardar",
   "common.search": "Buscar",
   "common.updated": "Actualizado",
@@ -1896,6 +1895,7 @@ Object.assign(messages["zh-Hant"], messages["zh-Hans"], {
   "common.notSet": "未設定",
   "common.preview": "預覽",
   "common.refresh": "重新整理",
+  "common.retry": "重試",
   "common.search": "搜尋",
   "common.updated": "更新",
   "locale.en": "英文",
@@ -3973,6 +3973,10 @@ for (const locale of Object.keys(settingsMessages) as AppLocale[]) {
 
 for (const locale of Object.keys(sermonMessages) as AppLocale[]) {
   Object.assign(messages[locale], sermonMessages[locale]);
+}
+
+for (const locale of Object.keys(lifeMessages) as AppLocale[]) {
+  Object.assign(messages[locale], lifeMessages[locale]);
 }
 
 const currentLocale = ref<AppLocale>(readLocale());

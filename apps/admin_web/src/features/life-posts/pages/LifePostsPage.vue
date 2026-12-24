@@ -4,6 +4,7 @@ import { ref } from "vue";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { getLifePost, translateLifePostNotification } from "@/core/api/life_posts";
+import { useAdminCreateDeepLink } from "@/core/navigation/use_admin_create_deep_link";
 import { useAdminResourceDeepLink } from "@/core/navigation/use_admin_resource_deep_link";
 import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import AdminDeepLinkState from "@/core/ui/AdminDeepLinkState.vue";
@@ -22,6 +23,7 @@ import LifePostNotificationPanel from "../components/LifePostNotificationPanel.v
 import LifePostPreviewCard from "../components/LifePostPreviewCard.vue";
 import LifePostPublishChecklist from "../components/LifePostPublishChecklist.vue";
 import { useLifePostsPageController } from "../composables/use_life_posts_page_controller";
+import { lifeLabel, lifePostUpdatedLine } from "../life_post_presenters";
 
 const notificationLocale = ref<ContentLocale>("en");
 const translatingNotificationLocale = ref<ContentLocale | null>(null);
@@ -75,7 +77,7 @@ async function translateNotificationTarget(locale: ContentLocale) {
 
 const {
   authStore,
-  optionItems,
+  locale,
   t,
   selectedPost,
   drawer,
@@ -165,6 +167,7 @@ const {
   confirmPendingAction
 } = useLifePostsPageController();
 const deepLink = useAdminResourceDeepLink(getLifePost, openPost);
+useAdminCreateDeepLink(newPost, () => authStore.can("life_posts:update"));
 </script>
 
 <template>
@@ -200,9 +203,7 @@ const deepLink = useAdminResourceDeepLink(getLifePost, openPost);
       :error="postsError"
       :refresh-error="postsRefreshError"
       :status-color="statusColor"
-      :visibility-color="visibilityColor"
       :format-schedule="formatSchedule"
-      :format-date-time="formatDateTime"
       :filter-state="postFilterState"
       @open="openPost"
       @retry="refreshPosts"
@@ -212,6 +213,11 @@ const deepLink = useAdminResourceDeepLink(getLifePost, openPost);
       <div class="pa-5">
         <AdminDrawerHeader
           :title="selectedPost ? selectedPost.title : t('New life post')"
+          :subtitle="
+            selectedPost
+              ? `${lifeLabel(t, 'type', selectedPost.type)} · ${lifePostUpdatedLine(selectedPost, t, locale)}`
+              : ''
+          "
           :close-label="t('common.close')"
           @close="drawer = false"
         />

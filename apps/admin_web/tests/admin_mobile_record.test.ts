@@ -34,6 +34,14 @@ describe("admin mobile record", () => {
     expect(component).not.toContain("display: none");
   });
 
+  test("lets a record opt in to wrapping its detail lines; titles stay on one line", () => {
+    const wrap = component.slice(component.indexOf(".admin-mobile-record--wrap"));
+    expect(component).toContain("wrap?: boolean");
+    expect(component).toContain("'admin-mobile-record--wrap': wrap");
+    expect(wrap.slice(0, wrap.indexOf("}"))).toContain("white-space: normal");
+    expect(wrap.slice(0, wrap.indexOf("}"))).not.toContain("strong");
+  });
+
   test("is used by responsive result lists without local layout copies", () => {
     for (const source of consumers) {
       expect(source).toContain("AdminMobileRecord");

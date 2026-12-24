@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import type {
-  LifePost,
-  LifePostStatus,
-  LifePostVisibility
-} from "@mbc/api-contracts";
+import type { LifePost, LifePostStatus } from "@mbc/api-contracts";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { useI18n } from "@/core/i18n/i18n";
@@ -15,9 +11,16 @@ import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 
 import type { LifePostLibraryFilterForm } from "../life_post_library_models";
+import {
+  lifeLabel,
+  lifePostAudienceLine,
+  lifePostRegistrationCount
+} from "../life_post_presenters";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import LifePostLibraryFilters from "./LifePostLibraryFilters.vue";
 
+// Five columns fit at 1280: who sees a post and its priority sit under the
+// title; when it was last updated is in the post's drawer.
 defineProps<{
   filters: LifePostLibraryFilterForm;
   filterState: AdminFilterBarState;
@@ -26,9 +29,7 @@ defineProps<{
   error: unknown;
   refreshError: unknown;
   statusColor: (status: LifePostStatus) => string;
-  visibilityColor: (visibility: LifePostVisibility) => string;
   formatSchedule: (post: LifePost) => string;
-  formatDateTime: (value: string | null | undefined) => string;
 }>();
 
 const emit = defineEmits<{
@@ -37,16 +38,6 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-
-function sortLabel(weight: number) {
-  if (weight >= 100) {
-    return t("life.sort.veryImportant");
-  }
-  if (weight >= 50) {
-    return t("life.sort.important");
-  }
-  return t("life.sort.normal");
-}
 </script>
 
 <template>
@@ -90,115 +81,89 @@ function sortLabel(weight: number) {
       />
       <AdminResponsiveTable v-if="posts.length > 0">
         <template #desktop>
-      <v-table hover>
-        <thead>
-          <tr>
-            <th>{{ t("Title") }}</th>
-            <th>{{ t("Type") }}</th>
-            <th>{{ t("Status") }}</th>
-            <th>{{ t("life.sort.label") }}</th>
-            <th>{{ t("Visibility") }}</th>
-            <th>{{ t("Registrations") }}</th>
-            <th>{{ t("Meta") }}</th>
-            <th>{{ t("Schedule") }}</th>
-            <th>{{ t("Updated") }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <AdminTableActionRow
-            v-for="post in posts"
-            :key="post.id"
-            @activate="emit('open', post)"
-          >
-            <td class="font-weight-bold">{{ post.title }}</td>
-            <td>{{ t(post.type) }}</td>
-            <td>
-              <v-chip
-                size="small"
-                :color="statusColor(post.status)"
-                variant="tonal"
+          <v-table hover>
+            <thead>
+              <tr>
+                <th>{{ t("lifePage.column.title") }}</th>
+                <th>{{ t("lifePage.column.type") }}</th>
+                <th>{{ t("lifePage.column.when") }}</th>
+                <th>{{ t("lifePage.column.status") }}</th>
+                <th>{{ t("lifePage.column.registrations") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <AdminTableActionRow
+                v-for="post in posts"
+                :key="post.id"
+                @activate="emit('open', post)"
               >
-                {{ t(post.status) }}
-              </v-chip>
-            </td>
-            <td>
-              <v-chip size="small" color="primary" variant="tonal">
-                {{ sortLabel(post.sort) }}
-              </v-chip>
-            </td>
-            <td>
-              <v-chip
-                size="small"
-                :color="visibilityColor(post.visibility)"
-                variant="tonal"
-              >
-                {{ t(post.visibility) }}
-              </v-chip>
-            </td>
-            <td>
-              <v-chip
-                v-if="post.registrationEnabled"
-                size="small"
-                color="primary"
-                variant="tonal"
-              >
-                {{
-                  `${post.registrationSummary.registeredCount}/${post.registrationSummary.capacity ?? "∞"}`
-                }}
-              </v-chip>
-              <span v-else class="text-medium-emphasis">
-                {{ t("Disabled") }}
-              </span>
-            </td>
-            <td>{{ post.meta }}</td>
-            <td>{{ formatSchedule(post) }}</td>
-            <td>{{ formatDateTime(post.updatedAt) }}</td>
-          </AdminTableActionRow>
-        </tbody>
-      </v-table>
-
+                <td class="life-post-title-cell">
+                  <div class="font-weight-bold">{{ post.title }}</div>
+                  <div class="text-caption text-medium-emphasis">
+                    {{ lifePostAudienceLine(post, t) }}
+                  </div>
+                </td>
+                <td class="text-no-wrap">{{ lifeLabel(t, "type", post.type) }}</td>
+                <td>{{ formatSchedule(post) }}</td>
+                <td>
+                  <v-chip
+                    size="small"
+                    :color="statusColor(post.status)"
+                    variant="tonal"
+                  >
+                    {{ lifeLabel(t, "status", post.status) }}
+                  </v-chip>
+                </td>
+                <td
+                  class="admin-tabular text-no-wrap"
+                  :class="{ 'text-medium-emphasis': !post.registrationEnabled }"
+                >
+                  {{ lifePostRegistrationCount(post, t) }}
+                </td>
+              </AdminTableActionRow>
+            </tbody>
+          </v-table>
         </template>
         <template #mobile>
-      <div>
-        <AdminMobileRecord
-          v-for="post in posts"
-          :key="post.id"
-          @activate="emit('open', post)"
-        >
-          <strong>{{ post.title }}</strong>
-          <span>{{ t(post.type) }} · {{ formatSchedule(post) }}</span>
-          <span>
-            {{ sortLabel(post.sort) }} · {{ formatDateTime(post.updatedAt) }}
-          </span>
-          <span v-if="post.meta">{{ post.meta }}</span>
-          <span v-if="post.registrationEnabled">
-            {{ t("Registrations") }}
-            {{ post.registrationSummary.registeredCount }}/{{
-              post.registrationSummary.capacity ?? "∞"
-            }}
-          </span>
-          <template #trailing>
-            <div class="d-flex flex-column align-end ga-1">
-              <v-chip
-                size="small"
-                :color="statusColor(post.status)"
-                variant="tonal"
-              >
-                {{ t(post.status) }}
-              </v-chip>
-              <v-chip
-                size="small"
-                :color="visibilityColor(post.visibility)"
-                variant="tonal"
-              >
-                {{ t(post.visibility) }}
-              </v-chip>
-            </div>
-          </template>
-        </AdminMobileRecord>
-      </div>
+          <div>
+            <AdminMobileRecord
+              v-for="post in posts"
+              :key="post.id"
+              wrap
+              @activate="emit('open', post)"
+            >
+              <strong>{{ post.title }}</strong>
+              <span>
+                {{ lifeLabel(t, "type", post.type) }} · {{ formatSchedule(post) }}
+              </span>
+              <span>{{ lifePostAudienceLine(post, t) }}</span>
+              <span v-if="post.registrationEnabled">
+                {{
+                  t("lifePage.registrationsLine").replace(
+                    "{count}",
+                    lifePostRegistrationCount(post, t)
+                  )
+                }}
+              </span>
+              <template #trailing>
+                <v-chip
+                  size="small"
+                  :color="statusColor(post.status)"
+                  variant="tonal"
+                >
+                  {{ lifeLabel(t, "status", post.status) }}
+                </v-chip>
+              </template>
+            </AdminMobileRecord>
+          </div>
         </template>
       </AdminResponsiveTable>
     </template>
   </v-card>
 </template>
+
+<style scoped>
+.life-post-title-cell {
+  min-width: 220px;
+}
+</style>

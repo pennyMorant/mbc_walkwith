@@ -8,6 +8,7 @@ import { ref } from "vue";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import { eventRegistrationStatusColor } from "../life_event_registration_presenters";
+import { lifeLabel } from "../life_post_presenters";
 
 const props = defineProps<{
   registrations: EventRegistration[];
@@ -77,7 +78,7 @@ function confirmStatusChange() {
             size="small"
             variant="tonal"
           >
-            {{ t(registration.status) }}
+            {{ lifeLabel(t, "registrationStatus", registration.status) }}
           </v-chip>
           <v-tooltip :text="t('Edit')">
             <template #activator="{ props: activatorProps }">
@@ -130,7 +131,7 @@ function confirmStatusChange() {
             }}
           </span>
           <span v-if="registration.checkInMethod">
-            {{ t(registration.checkInMethod) }}
+            {{ lifeLabel(t, "checkInMethod", registration.checkInMethod) }}
           </span>
         </div>
         <div
@@ -163,7 +164,7 @@ function confirmStatusChange() {
         size="small"
         variant="tonal"
       >
-        {{ t(pendingStatusChange.status) }}
+        {{ lifeLabel(t, "registrationStatus", pendingStatusChange.status) }}
       </v-chip>
       <div class="text-body-2 text-medium-emphasis">
         {{ t("Confirm this registration status change.") }}

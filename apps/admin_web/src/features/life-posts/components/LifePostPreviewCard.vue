@@ -2,6 +2,7 @@
 import type { LifePost, LifePostStatus, LifePostVisibility } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import { lifeLabel } from "../life_post_presenters";
 import LifePostMarkdownPreview from "./LifePostMarkdownPreview.vue";
 
 defineProps<{
@@ -27,7 +28,7 @@ const { t } = useI18n();
             {{ t("life.preview") }}
           </div>
           <div class="text-caption text-medium-emphasis">
-            {{ iconLabel(post.iconName) }} · {{ post.meta || t("life.noMeta") }}
+            {{ iconLabel(post.iconName) }} · {{ post.meta || t("lifePage.noMeta") }}
           </div>
           <div
             v-if="post.startsAt"
@@ -37,14 +38,14 @@ const { t } = useI18n();
           </div>
         </div>
         <v-chip size="small" :color="statusColor(post.status)" variant="tonal">
-          {{ t(post.status) }}
+          {{ lifeLabel(t, "status", post.status) }}
         </v-chip>
         <v-chip
           size="small"
           :color="visibilityColor(post.visibility)"
           variant="tonal"
         >
-          {{ t(post.visibility) }}
+          {{ lifeLabel(t, "visibility", post.visibility) }}
         </v-chip>
       </div>
       <div class="text-subtitle-1 font-weight-bold mt-4">
