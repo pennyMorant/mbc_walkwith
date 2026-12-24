@@ -1,0 +1,121 @@
+name: Verify
+
+# Every check a change must pass: the repository check (typecheck, contract
+# and boundary checks, backend tests with the Postgres integration tests),
+# migrations on an empty database, the Web tests and the Flutter App.
+# Runs on every branch except main; the release workflow calls it before it
+# builds main, so a release is never built from code that failed it.
+on:
+  push:
+    branches-ignore:
+      - main
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  repository:
+    name: Repository check and backend tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: mbc_walkwith_ci
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mbc_walkwith_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.13
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # The Postgres integration tests skip without TEST_DATABASE_URL. They get
+      # a database of their own, so the migration check below starts empty.
+      - name: Create the integration test database
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec "$POSTGRES_CONTAINER" createdb -U postgres mbc_walkwith_test
+
+      - name: Verify repository
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/mbc_walkwith_test
+        run: bun run check
+
+      - name: Verify migrations on an empty PostgreSQL database
+        env:
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/mbc_walkwith_ci
+        run: |
+          bun run db:migrate
+          bun run db:migrate
+
+  web:
+    name: Web tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.13
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Test admin Web
+        working-directory: apps/admin_web
+        run: bun test tests
+
+      - name: Test public Web
+        working-directory: apps/public_web
+        run: bun test tests
+
+  mobile:
+    name: Flutter App
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      # The database tests run SQLite through sqflite_common_ffi, which opens
+      # the system libsqlite3.so on Linux.
+      - name: Install SQLite
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Get packages
+        run: flutter pub get
+
+      # Infos (deprecations, style lints) are not fatal; errors and warnings
+      # are.
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        run: flutter test
