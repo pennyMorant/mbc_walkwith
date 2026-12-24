@@ -1133,6 +1133,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retryAction => 'Retry';
 
   @override
+  String get backAction => 'Back';
+
+  @override
   String get sermonEmptyTitle => 'No sermons yet';
 
   @override
@@ -1288,6 +1291,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get lifeLoadErrorBody =>
       'The app will fetch bulletin and life content from the backend again.';
+
+  @override
+  String get lifePostUnavailableTitle => 'This post is no longer available';
+
+  @override
+  String get lifePostUnavailableBody =>
+      'It may have been removed, or it is no longer shared with you.';
 
   @override
   String get lifeSectionLoadError =>

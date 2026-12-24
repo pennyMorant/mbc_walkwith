@@ -179,6 +179,28 @@ void main() {
     expect(find.text('40/40 registered'), findsOneWidget);
   });
 
+  testWidgets('an event removed since the sheet opened offers back, which '
+      'closes the sheet', (tester) async {
+    await openDetailSheet(
+      tester,
+      repository: _ReloadingRepository(
+        first: lifeEventPost(),
+        reloaded: null,
+        writeError: _eventNotFound,
+      ),
+    );
+
+    await tapInSheet(tester, 'Register');
+    await tester.pumpAndSettle();
+    expect(find.text('This post is no longer available'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Open sheet'), findsOneWidget);
+  });
+
   testWidgets('a registration refused without refresh keeps the event', (
     tester,
   ) async {
@@ -239,6 +261,15 @@ const _capacityFull = ApiError(
   statusCode: 409,
   code: 'event_capacity_full',
   category: 'state_conflict',
+  retryable: false,
+  nextAction: 'refresh',
+);
+
+const _eventNotFound = ApiError(
+  message: 'Event not found.',
+  statusCode: 404,
+  code: 'event_not_found',
+  category: 'not_found',
   retryable: false,
   nextAction: 'refresh',
 );
@@ -313,7 +344,7 @@ class _ReloadingRepository extends FakeLifeRepository {
   });
 
   final LifePost first;
-  final LifePost reloaded;
+  final LifePost? reloaded;
   int detailReads = 0;
 
   @override

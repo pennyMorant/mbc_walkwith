@@ -266,11 +266,16 @@ void main() {
       memberPosts.map((post) => post.id),
       unorderedEquals(['public', 'members']),
     );
-    expect(await repository.getLifePostById('members'), isNull);
+    // A post the cache may not show offline is not "gone" (null): the
+    // failure stays, so the screen offers a retry.
+    await expectLater(
+      repository.getLifePostById('members'),
+      throwsA(isA<StateError>()),
+    );
     for (final id in ['group', 'private']) {
-      expect(
-        await repository.getLifePostById(id, session: _memberSession),
-        isNull,
+      await expectLater(
+        repository.getLifePostById(id, session: _memberSession),
+        throwsA(isA<StateError>()),
       );
     }
   });
@@ -293,13 +298,36 @@ void main() {
     );
 
     final posts = await repository.getLifePosts(session: _memberSession);
-    final detail = await repository.getLifePostById(
-      'draft-post',
-      session: _memberSession,
-    );
 
     expect(posts.map((post) => post.id), isNot(contains('draft-post')));
-    expect(detail, isNull);
+    await expectLater(
+      repository.getLifePostById('draft-post', session: _memberSession),
+      throwsA(isA<StateError>()),
+    );
+  });
+
+  test('a detail offline with no cached copy fails instead of saying the '
+      'post is gone', () async {
+    final database = AppDatabase(openTestDatabaseConnection());
+    addTearDown(database.close);
+    const noAnswer = ApiError(
+      message: 'Network request failed',
+      code: ApiError.networkRequestFailedCode,
+      category: 'network',
+      retryable: true,
+    );
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    final repository = CachedLifeRepository(
+      remoteDataSource: _FailingLifeRemoteDataSource(noAnswer),
+      localDataSource: LifeLocalDataSource(database: database),
+      errorReporter: reporter,
+    );
+
+    await expectLater(
+      repository.getLifePostById('never-cached', session: _memberSession),
+      throwsA(same(noAnswer)),
+    );
+    expect(reporter.recentReports, isEmpty);
   });
 
   test('returns cached life post detail when remote detail fails', () async {

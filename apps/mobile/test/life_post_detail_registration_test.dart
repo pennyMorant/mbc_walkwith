@@ -72,7 +72,7 @@ void main() {
   Future<void> refreshTo(
     WidgetTester tester,
     _RegistrationRepository repository,
-    LifePost post,
+    LifePost? post,
   ) async {
     repository._post = post;
     ProviderScope.containerOf(tester.element(find.byType(LifePostDetailPage)))
@@ -258,6 +258,25 @@ void main() {
     expect(reporter.recentReports, isEmpty);
   });
 
+  testWidgets('an event removed since it loaded says it is no longer '
+      'available and offers back, not a retry that cannot work', (
+    tester,
+  ) async {
+    final repository = _RegistrationRepository(_event());
+    await pumpDetail(tester, repository);
+
+    // The refusal reloads the detail, which the backend now answers with a
+    // 404: the repository's null.
+    repository.refusal = (error: _eventNotFound, post: null);
+    await tapAction(tester, 'Register');
+
+    expect(find.text('This post is no longer available'), findsOneWidget);
+    expect(find.text('Back'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+    expect(find.text('Church life could not be loaded'), findsNothing);
+    expect(reporter.recentReports, isEmpty);
+  });
+
   testWidgets('a registration that succeeds after the page closed reports '
       'nothing', (tester) async {
     final repository = _RegistrationRepository(_event());
@@ -284,6 +303,15 @@ const _capacityFull = ApiError(
   statusCode: 409,
   code: 'event_capacity_full',
   category: 'state_conflict',
+  retryable: false,
+  nextAction: 'refresh',
+);
+
+const _eventNotFound = ApiError(
+  message: 'Event not found.',
+  statusCode: 404,
+  code: 'event_not_found',
+  category: 'not_found',
   retryable: false,
   nextAction: 'refresh',
 );
@@ -330,7 +358,8 @@ LifePost _event({
 class _RegistrationRepository extends FakeLifeRepository {
   _RegistrationRepository(this._post);
 
-  LifePost _post;
+  /// What the backend holds; null once the event is gone.
+  LifePost? _post;
   final sent = <({int partySize, String? note})>[];
 
   /// When set, actions answer once it completes.
@@ -338,7 +367,7 @@ class _RegistrationRepository extends FakeLifeRepository {
 
   /// When set, the next save is refused with its error, and the backend then
   /// holds its post.
-  ({ApiError error, LifePost post})? refusal;
+  ({ApiError error, LifePost? post})? refusal;
 
   @override
   Future<LifePost?> getLifePostById(

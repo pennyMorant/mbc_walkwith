@@ -6,6 +6,7 @@ import '../../../shared/widgets/life_error_view.dart';
 import '../data/life_repository.dart';
 import 'life_post_detail_page.dart';
 import 'widgets/life_loading_view.dart';
+import 'widgets/life_post_unavailable_view.dart';
 
 class LifePostDetailSheet extends ConsumerWidget {
   const LifePostDetailSheet({super.key, required this.postId});
@@ -52,7 +53,9 @@ class LifePostDetailSheet extends ConsumerWidget {
               data: (post) {
                 if (post == null) {
                   return _SheetStateContainer(
-                    child: LifeErrorView(onRetry: retry),
+                    child: LifePostUnavailableView(
+                      onBack: () => Navigator.of(context).pop(),
+                    ),
                   );
                 }
                 return LifePostDetailContent(

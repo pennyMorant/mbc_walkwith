@@ -2044,6 +2044,12 @@ abstract class AppLocalizations {
   /// **'重试'**
   String get retryAction;
 
+  /// No description provided for @backAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回'**
+  String get backAction;
+
   /// No description provided for @sermonEmptyTitle.
   ///
   /// In zh, this message translates to:
@@ -2313,6 +2319,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'稍后会从后端重新获取周报和生活信息。'**
   String get lifeLoadErrorBody;
+
+  /// No description provided for @lifePostUnavailableTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'这则内容已无法查看'**
+  String get lifePostUnavailableTitle;
+
+  /// No description provided for @lifePostUnavailableBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'它可能已被移除，或已不再向你开放。'**
+  String get lifePostUnavailableBody;
 
   /// No description provided for @lifeSectionLoadError.
   ///

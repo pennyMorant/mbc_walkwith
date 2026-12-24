@@ -133,7 +133,10 @@ Rules:
   (`nextAction: refresh`); only `updateEventRegistration` changes a
   registration.
 - Detail fetches must treat backend 404, `event_not_found`, or `life_post_not_found` as authoritative: delete local cached detail and return empty rather than exposing stale hidden or archived content.
-- Network-only detail failures may fall back to cached content after local visibility checks.
+- Network-only detail failures may fall back to cached content after local
+  visibility checks; with no copy to stand in, the failure is thrown (the
+  screen offers a retry). Only the authoritative miss is null: the post page
+  and sheet say it is no longer available and offer Back, not Retry.
 - Persistent SQLite life cache stores content and each post's registration
   settings (`registrationEnabled`, capacity, deadline, allow cancellation, max
   party size), which are the same for everyone, so offline sections and event

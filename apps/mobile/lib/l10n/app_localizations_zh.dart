@@ -1033,6 +1033,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get retryAction => '重试';
 
   @override
+  String get backAction => '返回';
+
+  @override
   String get sermonEmptyTitle => '暂无讲道内容';
 
   @override
@@ -1169,6 +1172,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get lifeLoadErrorBody => '稍后会从后端重新获取周报和生活信息。';
+
+  @override
+  String get lifePostUnavailableTitle => '这则内容已无法查看';
+
+  @override
+  String get lifePostUnavailableBody => '它可能已被移除，或已不再向你开放。';
 
   @override
   String get lifeSectionLoadError => '此区域暂时无法加载，请重试。';
@@ -3276,6 +3285,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get retryAction => '重试';
 
   @override
+  String get backAction => '返回';
+
+  @override
   String get sermonEmptyTitle => '暂无讲道内容';
 
   @override
@@ -3412,6 +3424,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get lifeLoadErrorBody => '稍后会从后端重新获取周报和生活信息。';
+
+  @override
+  String get lifePostUnavailableTitle => '这则内容已无法查看';
+
+  @override
+  String get lifePostUnavailableBody => '它可能已被移除，或已不再向你开放。';
 
   @override
   String get lifeSectionLoadError => '此区域暂时无法加载，请重试。';
@@ -5519,6 +5537,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get retryAction => '重試';
 
   @override
+  String get backAction => '返回';
+
+  @override
   String get sermonEmptyTitle => '暫無講道內容';
 
   @override
@@ -5655,6 +5676,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get lifeLoadErrorBody => '稍後會從後端重新取得週報和生活資訊。';
+
+  @override
+  String get lifePostUnavailableTitle => '這則內容已無法查看';
+
+  @override
+  String get lifePostUnavailableBody => '它可能已被移除，或已不再向你開放。';
 
   @override
   String get lifeSectionLoadError => '此區域暫時無法載入，請重試。';

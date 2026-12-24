@@ -23,7 +23,11 @@ show the outcome of actions. Repository, DTO and cache rules stay in the
   `servingAssignmentsProvider`. A list that lacks the assignment (removed or
   reassigned since the link was made) makes `servingAssignmentByIdProvider`
   null, not an error: the page says it is no longer on the member's schedule,
-  reports nothing, and its reload checks the list again.
+  reports nothing, and its reload checks the list again. A Life post the
+  backend says is gone or hidden (`lifePostByIdProvider` null, for example
+  after a refusal with `event_not_found` reloads it) shows
+  `LifePostUnavailableView` on the post page and sheet, with Back instead of
+  a retry that cannot help.
   Pull to refresh on the Life tab and the groups, courses, serving and
   prayer pages calls `restoreSessionForRefresh` first:
   after a failed restore it restores the session again instead of refreshing

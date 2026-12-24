@@ -10,6 +10,7 @@ class AppErrorState extends StatelessWidget {
     required this.retryLabel,
     required this.onRetry,
     this.icon = Icons.cloud_off_outlined,
+    this.retryIcon = Icons.refresh,
   });
 
   final String title;
@@ -17,6 +18,10 @@ class AppErrorState extends StatelessWidget {
   final String retryLabel;
   final VoidCallback onRetry;
   final IconData icon;
+
+  /// The action button's icon; a state retrying cannot change offers
+  /// another way on instead, such as going back.
+  final IconData retryIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +54,7 @@ class AppErrorState extends StatelessWidget {
             const SizedBox(height: 16),
             AppButton(
               label: retryLabel,
-              icon: Icons.refresh,
+              icon: retryIcon,
               variant: AppButtonVariant.filled,
               onPressed: onRetry,
             ),

@@ -10,6 +10,8 @@ abstract class LifeRepository {
     LifePostListRequest request = const LifePostListRequest(),
   });
 
+  /// Null only when the backend says the post is gone or not visible to
+  /// this session; a failure with no cached copy to stand in is thrown.
   Future<LifePost?> getLifePostById(String postId, {MemberSession? session});
 
   Future<LifePost?> getLatestBulletin({

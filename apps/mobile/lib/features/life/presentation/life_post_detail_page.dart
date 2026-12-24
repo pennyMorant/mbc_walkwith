@@ -24,6 +24,7 @@ import 'widgets/event_registration_card.dart';
 import 'widgets/event_registration_pending_action.dart';
 import 'widgets/life_loading_view.dart';
 import 'widgets/life_post_image.dart';
+import 'widgets/life_post_unavailable_view.dart';
 
 class LifePostDetailPage extends ConsumerWidget {
   const LifePostDetailPage({super.key, required this.postId});
@@ -40,12 +41,9 @@ class LifePostDetailPage extends ConsumerWidget {
       body: postAsync.when(
         loading: () => const LifeLoadingView(),
         error: (error, stackTrace) => LifeErrorView(onRetry: retry),
-        data: (post) {
-          if (post == null) {
-            return LifeErrorView(onRetry: retry);
-          }
-          return LifePostDetailContent(post: post);
-        },
+        data: (post) => post == null
+            ? LifePostUnavailableView(onBack: () => _goBack(context))
+            : LifePostDetailContent(post: post),
       ),
     );
   }

@@ -97,17 +97,18 @@ class CachedLifeRepository extends LifeRepository {
       return postDto.toDomain();
     } on FormatException {
       rethrow;
-    } on ApiError catch (error) {
-      if (isAuthoritativeLifePostMiss(error)) {
+    } catch (error, stack) {
+      if (error is ApiError && isAuthoritativeLifePostMiss(error)) {
         _memberPosts.forget(session, postId);
         await localDataSource.deleteLifePost(postId);
         return null;
       }
-      return _detailFallback(session, postId);
-    } catch (error, stack) {
-      // ApiError is handled above, so this is never the backend's answer.
-      _errorReporter.report(error, stack, context: 'loading a life post');
-      return _detailFallback(session, postId);
+      _errorReporter.reportUnlessExpected(
+        error,
+        stack,
+        context: 'loading a life post',
+      );
+      return _detailFallback(session, postId, error, stack);
     }
   }
 
@@ -126,16 +127,18 @@ class CachedLifeRepository extends LifeRepository {
   }
 
   /// When the backend did not answer: this member's last copy, otherwise
-  /// cached content this session may see.
-  Future<LifePost?> _detailFallback(
+  /// visible cached content, otherwise [error]: null says the post is gone.
+  Future<LifePost> _detailFallback(
     MemberSession? session,
     String postId,
+    Object error,
+    StackTrace stack,
   ) async {
     final memberPost = _memberPosts.postFor(session, postId);
     if (memberPost != null) return memberPost.toDomain();
-    final cachedDto = await localDataSource.fetchLifePostById(postId);
-    if (!isCachedLifePostVisible(cachedDto, session)) return null;
-    return cachedDto?.toDomain();
+    final cached = await localDataSource.fetchLifePostById(postId);
+    if (isCachedLifePostVisible(cached, session)) return cached!.toDomain();
+    Error.throwWithStackTrace(error, stack);
   }
 
   @override
