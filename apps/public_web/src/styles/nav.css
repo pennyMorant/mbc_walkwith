@@ -305,6 +305,12 @@
   .landing-nav .landing-nav__primary {
     margin-inline-end: var(--mbc-space-xs);
   }
+
+  /* The first screen has the same button, so on a phone the bar's waits
+     until that screen has scrolled past. */
+  .landing-nav:not(.landing-nav--page) .landing-nav__primary {
+    display: none;
+  }
 }
 
 @media (min-width: 768px) {

@@ -91,19 +91,16 @@
   grid-area: phrases;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--mbc-space-sm);
+  gap: var(--mbc-space-xs) var(--mbc-space-lg);
   margin: var(--mbc-space-xl) 0 0;
   padding: 0;
   list-style: none;
 }
 
+/* Plain words: a pill would look like something to press. */
 .hero__phrases li {
   display: flex;
   gap: var(--mbc-space-md);
-  padding: 6px var(--mbc-space-md);
-  border: 1px solid var(--mbc-forest-line);
-  border-radius: var(--mbc-radius-full);
-  background: var(--mbc-forest-surface);
   color: var(--mbc-forest-gold);
   font-size: var(--mbc-public-size-caption);
   font-weight: 600;
@@ -182,10 +179,7 @@
   .hero__phrases li {
     align-items: baseline;
     padding: var(--mbc-space-lg) 0;
-    border: 0;
     border-top: 1px solid var(--mbc-forest-line);
-    border-radius: 0;
-    background: none;
     color: var(--mbc-forest-text);
     font-size: var(--mbc-public-size-lead);
     font-weight: 500;
@@ -205,6 +199,11 @@
 @media (max-width: 599px) {
   .hero__body {
     padding-block: var(--mbc-space-2xl);
+  }
+
+  /* Without a photo to show, the spare height is shared above and below. */
+  .hero:not(.hero--image) .hero__body {
+    align-content: center;
   }
 
   .hero__phrases {
