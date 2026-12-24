@@ -132,88 +132,89 @@ class _StudyTabState extends ConsumerState<StudyTab> {
               key: const ValueKey('study-content'),
               onRefresh: () => _refreshStudy(translation.id),
               child: LayoutBuilder(
-                builder: (context, constraints) => CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
-                        child: StudyTopBento(
-                          translation: translation,
-                          progressAsync: progressAsync,
-                          onOpenReader: _openReader,
-                          onOpenSearch: _openSearch,
-                          onOpenReadingPlans: _openReadingPlans,
+                builder: (context, constraints) {
+                  // One count for the whole testament, so the categories'
+                  // cells line up.
+                  final columns = bibleBookGridColumns(
+                    context,
+                    width: BibleBookSection.gridWidthFor(constraints.maxWidth),
+                    books: visibleBooks,
+                    currentBookId: currentBookId,
+                    useEnglishNames: translation.usesEnglishNames,
+                  );
+                  return CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+                          child: StudyTopBento(
+                            translation: translation,
+                            progressAsync: progressAsync,
+                            onOpenReader: _openReader,
+                            onOpenSearch: _openSearch,
+                            onOpenReadingPlans: _openReadingPlans,
+                          ),
                         ),
                       ),
-                    ),
-                    SliverPersistentHeader(
-                      pinned: true,
-                      delegate: Md3ExpressiveStickyHeaderDelegate(
-                        height:
-                            64 +
-                            (MediaQuery.textScalerOf(context)
-                                        .scale(1)
-                                        .clamp(1.0, 1.4) -
-                                    1.0) *
-                                20,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
-                          child: Center(
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: TestamentSegmentedControl(
-                                selected: _selectedTestament,
-                                onChanged: (value) {
-                                  setState(() => _selectedTestament = value);
-                                },
+                      SliverPersistentHeader(
+                        pinned: true,
+                        delegate: Md3ExpressiveStickyHeaderDelegate(
+                          height:
+                              64 +
+                              (MediaQuery.textScalerOf(context)
+                                          .scale(1)
+                                          .clamp(1.0, 1.4) -
+                                      1.0) *
+                                  20,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
+                            child: Center(
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: TestamentSegmentedControl(
+                                  selected: _selectedTestament,
+                                  onChanged: (value) {
+                                    setState(() => _selectedTestament = value);
+                                  },
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    for (var i = 0; i < categories.length; i++)
-                      BibleBookSection(
-                        index: i,
-                        totalCount: categories.length,
-                        title: _categoryTitle(l10n, categories[i]),
-                        books: visibleBooks
-                            .where((book) => book.category == categories[i])
-                            .toList(),
-                        // One count for the whole testament, so the
-                        // categories' cells line up.
-                        columns: bibleBookGridColumns(
-                          context,
-                          width: BibleBookSection.gridWidthFor(
-                            constraints.maxWidth,
-                          ),
-                          books: visibleBooks,
+                      for (var i = 0; i < categories.length; i++)
+                        BibleBookSection(
+                          index: i,
+                          totalCount: categories.length,
+                          title: _categoryTitle(l10n, categories[i]),
+                          books: visibleBooks
+                              .where((book) => book.category == categories[i])
+                              .toList(),
+                          columns: columns,
                           currentBookId: currentBookId,
                           useEnglishNames: translation.usesEnglishNames,
+                          onBookSelected: (book) {
+                            if (book.chapterCount <= 1) {
+                              _openReader(book.id, 1);
+                              return;
+                            }
+                            final currentChapter =
+                                currentProgress != null &&
+                                    currentProgress.book.id == book.id
+                                ? currentProgress.chapter
+                                : null;
+                            _showChapterPicker(
+                              book,
+                              useEnglishNames: translation.usesEnglishNames,
+                              currentChapter: currentChapter,
+                            );
+                          },
                         ),
-                        currentBookId: currentBookId,
-                        useEnglishNames: translation.usesEnglishNames,
-                        onBookSelected: (book) {
-                          if (book.chapterCount <= 1) {
-                            _openReader(book.id, 1);
-                            return;
-                          }
-                          final currentChapter =
-                              currentProgress != null &&
-                                  currentProgress.book.id == book.id
-                              ? currentProgress.chapter
-                              : null;
-                          _showChapterPicker(
-                            book,
-                            useEnglishNames: translation.usesEnglishNames,
-                            currentChapter: currentChapter,
-                          );
-                        },
-                      ),
-                    const SliverToBoxAdapter(child: SizedBox(height: 24)),
-                  ],
-                ),
+                      const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                    ],
+                  );
+                },
               ),
             );
           },
