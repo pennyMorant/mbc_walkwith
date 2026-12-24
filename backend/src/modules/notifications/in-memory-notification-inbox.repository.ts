@@ -99,6 +99,29 @@ export class InMemoryNotificationInboxRepository
     return this.itemsForMessage(input.message.id);
   }
 
+  async listEventItemIds(messageId: string, userIds: string[]) {
+    const origin = this.messages.get(messageId);
+    const users = new Set(userIds);
+    const sameEvent = (id: string) => {
+      const message = this.messages.get(id);
+      return (
+        id === messageId ||
+        (origin?.sourceType != null &&
+          origin.sourceId != null &&
+          message?.type === origin.type &&
+          message.sourceType === origin.sourceType &&
+          message.sourceId === origin.sourceId)
+      );
+    };
+    const itemIds = new Map<string, string>();
+    for (const item of [...this.items.values()]
+      .filter((item) => users.has(item.userId) && sameEvent(item.messageId))
+      .sort((left, right) => left.createdAt.localeCompare(right.createdAt))) {
+      itemIds.set(item.userId, item.id);
+    }
+    return itemIds;
+  }
+
   async listMemberItems(userId: string, query: MemberNotificationListQuery) {
     return [...this.items.values()]
       .filter(

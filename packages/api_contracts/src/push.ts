@@ -131,16 +131,36 @@ export const pushRecipientAccountSchema = z
   .regex(/^(guest|member:.+)$/);
 
 /**
+ * FCM `data` key naming the recipient member's inbox item for the push
+ * (`memberNotificationItemSchema.id`), so a tap on the push marks that item
+ * read (`PATCH /v1/member/notifications/:notificationId/read`). A member's
+ * push carries it when the member has an inbox item for the notification; a
+ * guest's push never does.
+ */
+export const pushInboxItemIdDataKey = "inboxItemId";
+
+/**
  * The FCM `data` map sent with each push: the message type and route, the
- * business keys of the message, and the recipient account of that device.
+ * business keys of the message, the recipient account of that device and,
+ * for a member, that member's inbox item.
  */
 export const pushDeliveryDataSchema = z
   .object({
     type: notificationTypeSchema,
     route: z.string().optional(),
-    [pushRecipientAccountDataKey]: pushRecipientAccountSchema
+    [pushRecipientAccountDataKey]: pushRecipientAccountSchema,
+    [pushInboxItemIdDataKey]: z.string().min(1).optional()
   })
-  .catchall(z.string());
+  .catchall(z.string())
+  .refine(
+    (data) =>
+      data[pushInboxItemIdDataKey] === undefined ||
+      data[pushRecipientAccountDataKey] !== "guest",
+    {
+      message: "A guest push names no inbox item.",
+      path: [pushInboxItemIdDataKey]
+    }
+  );
 
 export const notificationDeliveryTaskSchema = z.object({
   id: z.string(),

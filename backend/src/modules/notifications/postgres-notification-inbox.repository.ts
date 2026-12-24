@@ -9,8 +9,10 @@ import {
   eq,
   inArray,
   isNull,
+  or,
   sql
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import type { AppDb } from "../../shared/db/client.js";
 import {
@@ -162,6 +164,41 @@ export class PostgresNotificationInboxRepository
       )
       .orderBy(memberNotificationItems.createdAt);
     return rows.map(itemFromRow);
+  }
+
+  async listEventItemIds(messageId: string, userIds: string[]) {
+    const users = [...new Set(userIds)];
+    if (users.length === 0) {
+      return new Map<string, string>();
+    }
+    const origin = alias(notificationMessages, "origin");
+    const rows = await this.db
+      .select({
+        id: memberNotificationItems.id,
+        userId: memberNotificationItems.userId
+      })
+      .from(memberNotificationItems)
+      .innerJoin(
+        notificationMessages,
+        eq(notificationMessages.id, memberNotificationItems.messageId)
+      )
+      .innerJoin(origin, eq(origin.id, messageId))
+      .where(
+        and(
+          inArray(memberNotificationItems.userId, users),
+          or(
+            eq(notificationMessages.id, origin.id),
+            and(
+              eq(notificationMessages.type, origin.type),
+              eq(notificationMessages.sourceType, origin.sourceType),
+              eq(notificationMessages.sourceId, origin.sourceId)
+            )
+          )
+        )
+      )
+      .orderBy(memberNotificationItems.createdAt, memberNotificationItems.id);
+    // Oldest first, so each user's newest item is the one kept.
+    return new Map(rows.map((row) => [row.userId, row.id]));
   }
 
   async listMemberItems(userId: string, query: MemberNotificationListQuery) {

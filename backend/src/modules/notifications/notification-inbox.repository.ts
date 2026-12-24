@@ -79,6 +79,18 @@ export interface NotificationInboxRepository {
   createMemberItems(
     input: CreateMemberNotificationItemsInput
   ): Promise<MemberNotificationItem[]>;
+  /**
+   * The id of each of [userIds]' newest inbox item for the notification
+   * [messageId] announces, by user id. One business event has a message per
+   * locale (same type, source type and source id), and a member's item sits
+   * in the message of the member's inbox locale, which need not be the
+   * locale of each of their devices. A message without a source counts
+   * alone.
+   */
+  listEventItemIds(
+    messageId: string,
+    userIds: string[]
+  ): Promise<Map<string, string>>;
   listMemberItems(
     userId: string,
     query: MemberNotificationListQuery

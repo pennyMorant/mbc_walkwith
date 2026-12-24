@@ -60,6 +60,15 @@ export class NotificationInboxService {
     );
   }
 
+  /**
+   * Each member's inbox item for the notification [messageId] announces, by
+   * user id, in whichever locale's message the item sits; members without
+   * one are absent.
+   */
+  eventItemIds(messageId: string, userIds: string[]) {
+    return this.repository.listEventItemIds(messageId, userIds);
+  }
+
   async listForMember(userId: string, limit = 50) {
     const [items, unreadCount] = await Promise.all([
       this.repository.listMemberItems(userId, { limit }),

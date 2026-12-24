@@ -1,10 +1,14 @@
 import { appError } from "../../shared/http/app-error.js";
-import type { PushMessage, PushProvider, PushSendResult } from "./push.provider.js";
-import type { PushDeliveryTarget } from "./push.repository.js";
+import type {
+  PushMessage,
+  PushProvider,
+  PushSendResult,
+  PushSendTarget
+} from "./push.provider.js";
 
 export class NoopPushProvider implements PushProvider {
   async sendToDevices(
-    targets: PushDeliveryTarget[],
+    targets: PushSendTarget[],
     _message: PushMessage
   ): Promise<PushSendResult> {
     if (targets.length > 0) {

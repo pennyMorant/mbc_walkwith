@@ -1,4 +1,7 @@
-import { pushRecipientAccountDataKey } from "@mbc/api-contracts";
+import {
+  pushInboxItemIdDataKey,
+  pushRecipientAccountDataKey
+} from "@mbc/api-contracts";
 import jwt from "jsonwebtoken";
 
 import { appError } from "../../shared/http/app-error.js";
@@ -6,9 +9,9 @@ import {
   pushRecipientAccount,
   type PushMessage,
   type PushProvider,
-  type PushSendResult
+  type PushSendResult,
+  type PushSendTarget
 } from "./push.provider.js";
-import type { PushDeliveryTarget } from "./push.repository.js";
 
 type FcmServiceAccount = {
   project_id: string;
@@ -34,7 +37,7 @@ export class FcmPushProvider implements PushProvider {
   ) {}
 
   async sendToDevices(
-    targets: PushDeliveryTarget[],
+    targets: PushSendTarget[],
     message: PushMessage
   ): Promise<PushSendResult> {
     validatePushMessage(message);
@@ -213,13 +216,21 @@ function notificationProviderUnavailable(message: string, error?: unknown) {
   });
 }
 
-function messageForTarget(target: PushDeliveryTarget, message: PushMessage) {
+function messageForTarget(target: PushSendTarget, message: PushMessage) {
+  const {
+    // Never from the message data: only the target names its own item.
+    [pushInboxItemIdDataKey]: _messageItemId,
+    ...messageData
+  } = message.data ?? {};
   const data = {
     type: message.type,
     ...(message.route ? { route: message.route } : {}),
-    ...(message.data ?? {}),
+    ...messageData,
     // Last, so no message data key can name another account.
-    [pushRecipientAccountDataKey]: pushRecipientAccount(target)
+    [pushRecipientAccountDataKey]: pushRecipientAccount(target),
+    ...(target.userId !== null && target.inboxItemId !== null
+      ? { [pushInboxItemIdDataKey]: target.inboxItemId }
+      : {})
   };
 
   return {

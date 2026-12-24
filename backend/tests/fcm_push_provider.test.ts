@@ -23,7 +23,7 @@ describe("FCM push provider", () => {
     vi.unstubAllGlobals();
   });
 
-  it("names the account each device was registered for in its data", async () => {
+  it("names the account and the member's inbox item of each device in its data", async () => {
     const sent = stubFcm();
     const provider = new FcmPushProvider(signingServiceAccount(), {
       timeoutMs: 100
@@ -31,20 +31,40 @@ describe("FCM push provider", () => {
 
     const result = await provider.sendToDevices(
       [
-        { device: device("guest-ios"), userId: null, audience: "guest" },
-        { device: device("member-ios"), userId: "member-lee", audience: "member" }
+        {
+          device: device("guest-ios"),
+          userId: null,
+          audience: "guest",
+          inboxItemId: null
+        },
+        {
+          device: device("member-ios"),
+          userId: "member-lee",
+          audience: "member",
+          inboxItemId: "inbox-item-lee"
+        },
+        {
+          device: device("member-android"),
+          userId: "member-kim",
+          audience: "member",
+          inboxItemId: null
+        }
       ],
       {
         type: "life_post_published",
         title: "Members meal",
         body: "Dinner details for church members.",
         route: "/life/posts/life-post-1",
-        // Message data cannot name another account.
-        data: { lifePostId: "life-post-1", recipientAccount: "member:other" }
+        // Message data cannot name another account or inbox item.
+        data: {
+          lifePostId: "life-post-1",
+          recipientAccount: "member:other",
+          inboxItemId: "inbox-item-other"
+        }
       }
     );
 
-    expect(result).toMatchObject({ attempted: 2, sent: 2, failed: 0 });
+    expect(result).toMatchObject({ attempted: 3, sent: 3, failed: 0 });
     const data = sent.map((message) =>
       pushDeliveryDataSchema.parse(message.data)
     );
@@ -59,12 +79,20 @@ describe("FCM push provider", () => {
         type: "life_post_published",
         route: "/life/posts/life-post-1",
         lifePostId: "life-post-1",
-        recipientAccount: "member:member-lee"
+        recipientAccount: "member:member-lee",
+        inboxItemId: "inbox-item-lee"
+      },
+      {
+        type: "life_post_published",
+        route: "/life/posts/life-post-1",
+        lifePostId: "life-post-1",
+        recipientAccount: "member:member-kim"
       }
     ]);
     expect(sent.map((message) => message.token)).toEqual([
       device("guest-ios").pushToken,
-      device("member-ios").pushToken
+      device("member-ios").pushToken,
+      device("member-android").pushToken
     ]);
   });
 
@@ -79,12 +107,13 @@ describe("FCM push provider", () => {
       ...registration("member-ios"),
       userId: "member-lee"
     });
+    const inboxService = new NotificationInboxService(
+      new InMemoryNotificationInboxRepository(memberRepository)
+    );
     const service = new NotificationService(
       pushRepository,
       new InMemoryNotificationDeliveryRepository(),
-      new NotificationInboxService(
-        new InMemoryNotificationInboxRepository(memberRepository)
-      ),
+      inboxService,
       new FcmPushProvider(signingServiceAccount(), { timeoutMs: 100 }),
       new MemberService(memberRepository)
     );
@@ -92,17 +121,46 @@ describe("FCM push provider", () => {
     await service.sendSermonPublished(sermonFixture);
 
     const recipients = new Map(
-      sent.map((message) => [
-        message.token,
-        pushDeliveryDataSchema.parse(message.data).recipientAccount
-      ])
+      sent.map((message) => {
+        const data = pushDeliveryDataSchema.parse(message.data);
+        return [message.token, [data.recipientAccount, data.inboxItemId]];
+      })
     );
+    const inbox = await inboxService.listForMember("member-lee");
     expect(recipients).toEqual(
       new Map([
-        [registration("guest-android").pushToken, "guest"],
-        [registration("member-ios").pushToken, "member:member-lee"]
+        [registration("guest-android").pushToken, ["guest", undefined]],
+        [
+          registration("member-ios").pushToken,
+          ["member:member-lee", inbox.items[0]!.id]
+        ]
       ])
     );
+  });
+
+  it("push data names an inbox item only for a member", () => {
+    const sermonPush = { type: "sermon_published", sermonId: "sermon-1" };
+    expect(
+      pushDeliveryDataSchema.safeParse({
+        ...sermonPush,
+        recipientAccount: "member:member-lee",
+        inboxItemId: "inbox-item-lee"
+      }).success
+    ).toBe(true);
+    expect(
+      pushDeliveryDataSchema.safeParse({
+        ...sermonPush,
+        recipientAccount: "guest",
+        inboxItemId: "inbox-item-lee"
+      }).success
+    ).toBe(false);
+    expect(
+      pushDeliveryDataSchema.safeParse({
+        ...sermonPush,
+        recipientAccount: "member:member-lee",
+        inboxItemId: ""
+      }).success
+    ).toBe(false);
   });
 
   it("push data names one of the contract notification types", () => {
@@ -149,7 +207,14 @@ describe("FCM push provider", () => {
 
     await expect(
       provider.sendToDevices(
-        [{ device: device("ios-1"), userId: "member-lee", audience: "member" }],
+        [
+          {
+            device: device("ios-1"),
+            userId: "member-lee",
+            audience: "member",
+            inboxItemId: null
+          }
+        ],
         {
           type: "sermon_published",
           title: "New sermon",

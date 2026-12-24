@@ -21,10 +21,21 @@ export type PushSendResult = {
   retryDeviceIds?: string[];
 };
 
+/**
+ * A device to send a push to, with its member's inbox item for the push:
+ * null for a guest device and for a member without an inbox item.
+ */
+export type PushSendTarget = PushDeliveryTarget & {
+  inboxItemId: string | null;
+};
+
 export interface PushProvider {
-  /** Sends [message] to each target's device, naming the target's account. */
+  /**
+   * Sends [message] to each target's device, naming the target's account
+   * and, for a member, the member's inbox item.
+   */
   sendToDevices(
-    targets: PushDeliveryTarget[],
+    targets: PushSendTarget[],
     message: PushMessage
   ): Promise<PushSendResult>;
 }

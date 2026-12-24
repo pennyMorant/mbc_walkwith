@@ -53,9 +53,13 @@ import {
 import type {
   PushMessage,
   PushProvider,
-  PushSendResult
+  PushSendResult,
+  PushSendTarget
 } from "./push.provider.js";
-import type { PushRepository } from "./push.repository.js";
+import type {
+  PushDeliveryTarget,
+  PushRepository
+} from "./push.repository.js";
 
 export class NotificationService {
   constructor(
@@ -297,11 +301,11 @@ export class NotificationService {
       ...groups.keys(),
       ...inboxUserIdsByLocale.keys()
     ]);
-    const results = await Promise.all(
+    // Every locale's inbox items exist before any push is sent: a member's
+    // device in another locale than the member's inbox names that item too.
+    const messages = await Promise.all(
       [...locales].map(async (locale) => {
-        const group = groups.get(locale) ?? [];
         const payload = await this.localizedPayload(input, locale);
-        const inboxUserIds = inboxUserIdsByLocale.get(locale) ?? [];
         const inboxResult = await this.inboxService.createForPreference({
           type: input.type,
           title: payload.title,
@@ -313,14 +317,20 @@ export class NotificationService {
           sourceId: input.sourceId,
           dedupeKey: `${input.dedupeKey}:${locale}`,
           preference: input.preference,
-          userIds: inboxUserIds
+          userIds: inboxUserIdsByLocale.get(locale) ?? []
         });
+        return { locale, payload, messageId: inboxResult.message.id };
+      })
+    );
+    const results = await Promise.all(
+      messages.map(({ locale, payload, messageId }) => {
+        const group = groups.get(locale) ?? [];
         if (group.length === 0 && targets.length > 0) {
           return skippedResult();
         }
         return this.deliverPushTask({
           type: input.type,
-          messageId: inboxResult.message.id,
+          messageId,
           dedupeKey: `${input.dedupeKey}:${locale}`,
           payload,
           audience: input.audience,
@@ -418,7 +428,7 @@ export class NotificationService {
     );
     try {
       const result = await this.provider.sendToDevices(
-        pendingTargets,
+        await this.withInboxItems(task.messageId, pendingTargets),
         task.payload
       );
       const retryDeviceIds = retryDeviceIdsForResult(
@@ -440,6 +450,28 @@ export class NotificationService {
       );
       throw error;
     }
+  }
+
+  /**
+   * [targets] with each member's inbox item for the notification [messageId]
+   * announces, so a tap on the push marks it read; guests have none.
+   */
+  private async withInboxItems(
+    messageId: string | null,
+    targets: PushDeliveryTarget[]
+  ): Promise<PushSendTarget[]> {
+    const memberIds = targets.flatMap((target) =>
+      target.userId === null ? [] : [target.userId]
+    );
+    const itemIds =
+      messageId !== null && memberIds.length > 0
+        ? await this.inboxService.eventItemIds(messageId, memberIds)
+        : new Map<string, string>();
+    return targets.map((target) => ({
+      ...target,
+      inboxItemId:
+        target.userId === null ? null : (itemIds.get(target.userId) ?? null)
+    }));
   }
 }
 
