@@ -14,7 +14,6 @@ class LifeHubBentoCell extends StatelessWidget {
     required this.subtitle,
     required this.unreadCount,
     required this.borderRadius,
-    required this.isFocal,
     required this.isLocked,
     required this.onTap,
   });
@@ -24,7 +23,6 @@ class LifeHubBentoCell extends StatelessWidget {
   final String subtitle;
   final int unreadCount;
   final BorderRadius borderRadius;
-  final bool isFocal;
   final bool isLocked;
   final VoidCallback onTap;
 
@@ -35,15 +33,7 @@ class LifeHubBentoCell extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final (badgeBg, badgeFg, badgeShape) = _badgeStyle(colorScheme);
     final hasUnread = unreadCount > 0;
-    final surfaceColor = isFocal
-        ? colorScheme.primaryContainer
-        : colorScheme.tintedCardColor;
-    final titleColor = isFocal
-        ? colorScheme.onPrimaryContainer
-        : colorScheme.onSurface;
-    final subtitleColor = isFocal
-        ? colorScheme.onPrimaryContainer.withValues(alpha: 0.78)
-        : colorScheme.onSurfaceVariant;
+    final subtitleColor = colorScheme.onSurfaceVariant;
 
     return Semantics(
       button: true,
@@ -51,7 +41,7 @@ class LifeHubBentoCell extends StatelessWidget {
           ? l10n.unreadCountSemanticLabel(title, unreadCount)
           : title,
       child: Material(
-        color: surfaceColor,
+        color: colorScheme.tintedCardColor,
         borderRadius: borderRadius,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -96,7 +86,7 @@ class LifeHubBentoCell extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
-                    color: titleColor,
+                    color: colorScheme.onSurface,
                   ),
                 ),
                 if (subtitle.isNotEmpty) ...[
