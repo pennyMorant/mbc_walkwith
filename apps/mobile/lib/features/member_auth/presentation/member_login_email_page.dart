@@ -10,9 +10,9 @@ import '../../../core/identity/member_session_repository.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/settings/app_settings_repository.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/utils/backend_message.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/filled_text_field.dart';
-import 'member_auth_error_message.dart';
 import 'widgets/member_auth_inline_error.dart';
 import 'widgets/member_auth_page_layout.dart';
 import 'widgets/member_federated_auth_actions.dart';
@@ -189,7 +189,7 @@ class _MemberLoginEmailPageState extends ConsumerState<MemberLoginEmailPage> {
       );
       if (mounted) {
         setState(
-          () => _error = memberAuthErrorMessage(
+          () => _error = backendMessageOr(
             error,
             fallback: l10n.memberAuthRequestError,
           ),

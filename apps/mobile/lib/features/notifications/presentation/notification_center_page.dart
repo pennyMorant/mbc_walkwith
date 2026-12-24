@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/utils/backend_message.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/notification_inbox_provider.dart';
 import '../application/notification_opener.dart';
 import '../domain/notification_type.dart';
 import '../domain/push_notification_inbox_item.dart';
-import 'notification_error_message.dart';
 import 'widgets/notification_inbox_header.dart';
 import 'widgets/notification_permission_switch.dart';
 
@@ -64,7 +64,7 @@ class NotificationCenterPage extends ConsumerWidget {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              notificationErrorMessage(
+                              backendMessageOr(
                                 error,
                                 fallback: l10n.notificationInboxActionError,
                               ),

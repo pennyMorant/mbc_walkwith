@@ -8,9 +8,9 @@ import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/utils/backend_message.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/filled_text_field.dart';
-import 'member_auth_error_message.dart';
 import 'widgets/member_auth_account_row.dart';
 import 'widgets/member_auth_inline_error.dart';
 import 'widgets/member_auth_page_layout.dart';
@@ -171,7 +171,7 @@ class _MemberPasswordRecoveryPageState
       );
       if (mounted) {
         setState(
-          () => _error = memberAuthErrorMessage(
+          () => _error = backendMessageOr(
             error,
             fallback: l10n.memberAuthRequestError,
           ),
@@ -224,7 +224,7 @@ class _MemberPasswordRecoveryPageState
       );
       if (mounted) {
         setState(
-          () => _error = memberAuthErrorMessage(
+          () => _error = backendMessageOr(
             error,
             fallback: l10n.memberAuthRequestError,
           ),

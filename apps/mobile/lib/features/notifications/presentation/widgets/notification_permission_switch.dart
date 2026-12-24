@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/backend_message.dart';
 import '../../application/notification_permission_controller.dart';
 import '../../application/push_notifications_controller.dart';
-import '../notification_error_message.dart';
 
 /// The notification switch of the Mine settings and the notification
 /// center: on while the system shows this App's notifications. Turning it on
@@ -55,7 +55,7 @@ class NotificationPermissionSwitch extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(left: 56, right: 16, bottom: 8),
             child: Text(
-              notificationErrorMessage(
+              backendMessageOr(
                 error,
                 fallback: l10n.notificationPermissionActionError,
               ),

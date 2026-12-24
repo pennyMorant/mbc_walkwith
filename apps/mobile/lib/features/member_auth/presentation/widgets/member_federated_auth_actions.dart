@@ -5,10 +5,10 @@ import '../../../../core/api/api_error.dart';
 import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/utils/backend_message.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../application/member_federated_auth_coordinator.dart';
 import '../../domain/member_federated_sign_in.dart';
-import '../member_auth_error_message.dart';
 import 'member_auth_inline_error.dart';
 
 class MemberFederatedAuthActions extends ConsumerStatefulWidget {
@@ -153,10 +153,7 @@ class _MemberFederatedAuthActionsState
     // As the email sign-in does: the backend's message for an identity
     // conflict, an inactive account, a rate limit or a rejected token, and
     // "please try again" only for failures without one.
-    return memberAuthErrorMessage(
-      error,
-      fallback: l10n.memberFederatedSignInFailed,
-    );
+    return backendMessageOr(error, fallback: l10n.memberFederatedSignInFailed);
   }
 }
 
