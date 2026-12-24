@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../data/local/sermon_audio_cache_manager.dart';
+import '../../domain/sermon_offline_audio.dart';
+
 
 /// Downloads sermon audio for offline use, cancels a running download, or
 /// deletes the offline copy, depending on [state].

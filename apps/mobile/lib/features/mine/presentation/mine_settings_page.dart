@@ -14,9 +14,10 @@ import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/theme_provider.dart';
 import '../../sermons/application/sermon_offline_audio_actions.dart';
-import '../../sermons/data/local/sermon_audio_cache_manager.dart';
 import '../../bible/application/current_bible_translation_provider.dart';
 import '../../bible/application/reader_assist_settings_provider.dart';
+import '../../sermons/application/sermon_offline_audio_providers.dart';
+import '../../sermons/domain/sermon_offline_audio.dart';
 import 'widgets/preference_settings_card.dart';
 
 class MineSettingsPage extends ConsumerWidget {

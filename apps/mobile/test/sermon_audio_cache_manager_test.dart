@@ -7,6 +7,7 @@ import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/features/sermons/application/sermon_offline_audio_actions.dart';
 import 'package:mbc_walkwith/features/sermons/data/local/sermon_audio_cache_manager.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';
+import 'package:mbc_walkwith/features/sermons/domain/sermon_offline_audio.dart';
 import 'package:path/path.dart' as p;
 
 void main() {

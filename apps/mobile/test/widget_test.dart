@@ -37,9 +37,11 @@ import 'package:mbc_walkwith/features/life/presentation/widgets/life_post_card.d
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_post_image.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_sunday_hero_card.dart';
 import 'package:mbc_walkwith/features/prayer/data/prayer_repository.dart';
+import 'package:mbc_walkwith/features/sermons/application/sermon_offline_audio_providers.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon_discovery_facets.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon_list_request.dart';
+import 'package:mbc_walkwith/features/sermons/domain/sermon_offline_audio.dart';
 import 'package:mbc_walkwith/features/serving/data/serving_repository.dart';
 import 'package:mbc_walkwith/features/sermons/data/mock_sermon_data.dart'
     as mock_sermons;
@@ -47,7 +49,6 @@ import 'package:go_router/go_router.dart';
 import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_checkin_sync.dart';
 import 'package:mbc_walkwith/features/bible/application/tts/bible_reader_tts_session_provider.dart';
 import 'package:mbc_walkwith/features/bible/data/bible_tts_state.dart';
-import 'package:mbc_walkwith/features/sermons/data/local/sermon_audio_cache_manager.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermons_repository.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/sermon_detail_page.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/sermons_tab.dart';

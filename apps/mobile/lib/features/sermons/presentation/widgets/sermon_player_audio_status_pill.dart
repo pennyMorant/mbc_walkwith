@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
-import '../../data/local/sermon_audio_cache_manager.dart';
+import '../../domain/sermon_offline_audio.dart';
 import 'sermon_audio_status_pill.dart';
 
 /// The player's audio status: missing, unavailable, loading, offline ready,

@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 
 import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
+import '../../domain/sermon_offline_audio.dart';
 import 'sermon_audio_cache_models.dart';
 
 /// The `<rootDirectory>/sermon_audio` folder and its `index.json`: which

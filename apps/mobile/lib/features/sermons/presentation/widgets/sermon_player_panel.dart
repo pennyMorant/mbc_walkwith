@@ -9,8 +9,9 @@ import '../../application/player/sermon_player_session.dart';
 import '../../application/player/sermon_player_session_provider.dart';
 import '../../application/player/sermon_sleep_timer.dart';
 import '../../application/sermon_offline_audio_actions.dart';
-import '../../data/local/sermon_audio_cache_manager.dart';
+import '../../application/sermon_offline_audio_providers.dart';
 import '../../domain/sermon.dart';
+import '../../domain/sermon_offline_audio.dart';
 import 'sermon_player_view.dart';
 import 'sermon_sleep_timer_sheet.dart';
 

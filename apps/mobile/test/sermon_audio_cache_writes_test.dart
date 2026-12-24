@@ -7,6 +7,7 @@ import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/features/sermons/application/sermon_offline_audio_actions.dart';
 import 'package:mbc_walkwith/features/sermons/data/local/sermon_audio_cache_manager.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';
+import 'package:mbc_walkwith/features/sermons/domain/sermon_offline_audio.dart';
 
 /// The offline audio folder and its index are written by downloads that
 /// finish, removals and clearing everything. Those writes take turns, and a

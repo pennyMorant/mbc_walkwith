@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 
 import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
+import '../../domain/sermon_offline_audio.dart';
 import 'sermon_audio_cache_models.dart';
 import 'sermon_audio_cache_store.dart';
 import 'sermon_audio_transfer.dart';
