@@ -47,6 +47,33 @@ This document covers admin Web API helper structure and admin-facing SDK rules.
   types. Admin Web may add a narrow UI-only empty-string value for "all" select
   controls, but it must not redefine backend query fields from scratch.
 
+## Errors
+
+- `ApiClient` and the session refresh turn every failure into an
+  `ApiRequestError` (`core/api/api_response.ts`) with its status and `kind`:
+  `backend` (the backend's error envelope, an `error` object with a `code`),
+  `unexpected_response` (a gateway's HTML 502/504, an empty 5xx, JSON without
+  an `error` object, or a success that is not a `{ data }` envelope) or
+  `network` (`fetch` rejected: offline, DNS, CORS, aborted or timed out;
+  status `0`). Pages never see a raw `TypeError` or `SyntaxError`.
+- Pages show `formatApiErrorMessage(error, t, fallback?)`. Admin users are
+  staff, so it keeps the backend's own message (`backendMessage`), but not a
+  5xx's (always the masked `Internal server error.`) or the HTTP layer's
+  `genericApiErrorCodes` (`validation_failed`, `route_not_found`, ...), whose
+  text is for developers. Otherwise `apiErrorMessageKey` picks localized
+  copy (`core/i18n/api_error_messages.ts`, all four locales) by kind, then
+  category or status: offline, 401 session expired, 403, 429, 413, 404, 409,
+  400, `configuration_missing`, 5xx or `external_dependency_failed`, and a
+  2xx that is not an envelope. Any other status uses `fallback`
+  (`common.error`). A contract schema failure (`ZodError`) shows the
+  unexpected-response copy; errors the pages throw themselves keep their
+  localized text.
+- A command sent from an open dialog shows its error inside that dialog:
+  `AdminDialogActions` takes `error-message` and shows it above the buttons,
+  and `useDialogCommandError` (`core/ui`) records which dialog sent the
+  failing command, drops its error when the dialog closes, and leaves the
+  page the errors of commands it sent itself.
+
 ## Feature Areas
 
 - Sermons: `apps/admin_web/src/core/api/sermons.ts`

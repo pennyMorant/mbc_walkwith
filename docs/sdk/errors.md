@@ -79,6 +79,13 @@ Rules:
 - A `401` triggers refresh through `/admin/auth/refresh`.
 - If refresh fails, stored admin auth state is cleared.
 - Feature pages should not duplicate token refresh logic.
+- Every failure is an `ApiRequestError` (`api_response.ts`), never a raw
+  `TypeError` or `SyntaxError`. Its `kind` is `backend` (the error envelope),
+  `unexpected_response` (no envelope: a gateway's HTML, an empty body, or a
+  success that is not an envelope) or `network` (no answer, status `0`).
+- Pages show `formatApiErrorMessage(error, t)`: the backend's message, except
+  a 5xx's masked text and the generic codes' developer text, else localized
+  copy by kind, category and status ([Admin SDK](admin.md#errors)).
 
 ## Error Handling Rules
 

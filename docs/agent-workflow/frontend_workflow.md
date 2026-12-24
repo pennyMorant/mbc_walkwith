@@ -59,6 +59,10 @@ Rules:
 - Keep operational screens dense, scannable, and calm.
 - Do not implement backend authorization, payment, registration capacity, or privacy rules in Vue pages.
 - Admin UI should reflect backend state and call admin API helpers.
+- Show request failures with `formatApiErrorMessage(error, t)`, and a command
+  sent from an open dialog in that dialog (`AdminDialogActions`
+  `error-message`, `useDialogCommandError`), not on the page behind it
+  ([Admin SDK](../sdk/admin.md#errors)).
 - Run `bun run typecheck` for admin Web changes.
 
 ## UI Change Checklist
