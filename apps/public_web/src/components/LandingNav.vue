@@ -72,7 +72,7 @@ onBeforeUnmount(() => {
     <div class="landing-nav__bar landing-column">
       <a class="landing-nav__brand" href="#top" @click="closeMenu()">
         <img :src="identity.logoUrl" alt="" width="40" height="40" />
-        <span class="landing-nav__name">{{ identity.name }}</span>
+        <span class="landing-nav__name" translate="no">{{ identity.name }}</span>
       </a>
 
       <nav class="landing-nav__links" :aria-label="t('navLabel')">
