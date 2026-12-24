@@ -1,15 +1,17 @@
-import type { UpdateSermonRequest } from "@mbc/api-contracts";
-import { eq } from "drizzle-orm";
+import type { Sermon, UpdateSermonRequest } from "@mbc/api-contracts";
+import { asc, eq } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
 import {
   sermonOutlines,
   sermonReferences,
   sermonTopics,
-  sermonTranscripts
+  sermonTranscripts,
+  type sermons
 } from "../../shared/db/schema/sermons.js";
 
 type AppTransaction = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
+type SermonRow = typeof sermons.$inferSelect;
 
 export async function replaceSermonChildren(
   transaction: AppTransaction,
@@ -78,4 +80,90 @@ export async function replaceSermonChildren(
       });
     }
   }
+}
+
+/** Reads a sermon row's children and returns the whole sermon. */
+export async function loadSermonAggregate(
+  database: Pick<AppDb, "select">,
+  row: SermonRow
+): Promise<Sermon> {
+  const [outlineRows, referenceRows, topicRows, transcriptRows] =
+    await Promise.all([
+      database
+        .select()
+        .from(sermonOutlines)
+        .where(eq(sermonOutlines.sermonId, row.id))
+        .orderBy(
+          asc(sermonOutlines.position),
+          asc(sermonOutlines.startSeconds),
+          asc(sermonOutlines.id)
+        ),
+      database
+        .select()
+        .from(sermonReferences)
+        .where(eq(sermonReferences.sermonId, row.id)),
+      database
+        .select()
+        .from(sermonTopics)
+        .where(eq(sermonTopics.sermonId, row.id))
+        .orderBy(asc(sermonTopics.topic)),
+      database
+        .select()
+        .from(sermonTranscripts)
+        .where(eq(sermonTranscripts.sermonId, row.id))
+        .limit(1)
+    ]);
+  const transcript = transcriptRows[0];
+
+  return {
+    id: row.id,
+    revision: row.revision,
+    sourceLocale: row.sourceLocale as Sermon["sourceLocale"],
+    title: row.title,
+    speaker: row.speaker,
+    sermonDate: dateOnly(row.sermonDate),
+    series: row.series,
+    topics: topicRows.map((topic) => topic.topic),
+    primaryReference: row.primaryReference,
+    summary: row.summary,
+    durationSeconds: row.durationSeconds,
+    thumbnailUrl: row.thumbnailUrl,
+    audio: {
+      url: row.audioUrl,
+      fileName: row.audioFileName,
+      mimeType: row.audioMimeType,
+      sizeBytes: row.audioSizeBytes,
+      status: row.audioStatus,
+      uploadedAt: row.audioUploadedAt?.toISOString() ?? null
+    },
+    status: row.status,
+    publishedAt: row.publishedAt?.toISOString() ?? null,
+    outline: outlineRows.map((outline) => ({
+      title: outline.title,
+      startSeconds: outline.startSeconds,
+      summary: outline.summary
+    })),
+    references: referenceRows.map((reference) => ({
+      reference: reference.referenceText,
+      verseId: reference.verseId,
+      note: reference.note ?? "",
+      startSeconds: reference.startSeconds
+    })),
+    transcript: transcript
+      ? {
+          text: transcript.text,
+          source: transcript.source,
+          updatedAt: transcript.updatedAt.toISOString()
+        }
+      : null,
+    reviewMarkdown: row.reviewMarkdown,
+    processingMetadata:
+      (row.processingMetadata as Sermon["processingMetadata"] | null) ?? null,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString()
+  };
+}
+
+function dateOnly(value: Date): string {
+  return value.toISOString().split("T")[0] ?? value.toISOString();
 }

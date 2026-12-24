@@ -12,13 +12,7 @@ import type {
   ClientRequest,
   ClientRequestResult
 } from "../../shared/idempotency/client_request.js";
-import {
-  sermonOutlines,
-  sermonReferences,
-  sermonTopics,
-  sermonTranscripts,
-  sermons
-} from "../../shared/db/schema/sermons.js";
+import { sermons } from "../../shared/db/schema/sermons.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
@@ -30,7 +24,10 @@ import type {
   SermonSummary,
   SermonUpdateOptions
 } from "./sermon.repository.js";
-import { replaceSermonChildren } from "./postgres_sermon_aggregate.js";
+import {
+  loadSermonAggregate,
+  replaceSermonChildren
+} from "./postgres_sermon_aggregate.js";
 import { lockSermonDraftRequest } from "./postgres_sermon_draft_requests.js";
 import {
   discardSermonAudioCleanupCandidate,
@@ -359,85 +356,11 @@ export class PostgresSermonRepository implements SermonRepository {
     });
   }
 
-  private async loadChildren(
+  private loadChildren(
     row: SermonRow,
     database: SermonReadDatabase = this.db
   ): Promise<Sermon> {
-    const [outlineRows, referenceRows, topicRows, transcriptRows] =
-      await Promise.all([
-        database
-          .select()
-          .from(sermonOutlines)
-          .where(eq(sermonOutlines.sermonId, row.id))
-          .orderBy(
-            asc(sermonOutlines.position),
-            asc(sermonOutlines.startSeconds),
-            asc(sermonOutlines.id)
-          ),
-        database
-          .select()
-          .from(sermonReferences)
-          .where(eq(sermonReferences.sermonId, row.id)),
-        database
-          .select()
-          .from(sermonTopics)
-          .where(eq(sermonTopics.sermonId, row.id))
-          .orderBy(asc(sermonTopics.topic)),
-        database
-          .select()
-          .from(sermonTranscripts)
-          .where(eq(sermonTranscripts.sermonId, row.id))
-          .limit(1)
-      ]);
-    const transcript = transcriptRows[0];
-
-    return {
-      id: row.id,
-      revision: row.revision,
-      sourceLocale: row.sourceLocale as Sermon["sourceLocale"],
-      title: row.title,
-      speaker: row.speaker,
-      sermonDate: dateOnly(row.sermonDate),
-      series: row.series,
-      topics: topicRows.map((topic) => topic.topic),
-      primaryReference: row.primaryReference,
-      summary: row.summary,
-      durationSeconds: row.durationSeconds,
-      thumbnailUrl: row.thumbnailUrl,
-      audio: {
-        url: row.audioUrl,
-        fileName: row.audioFileName,
-        mimeType: row.audioMimeType,
-        sizeBytes: row.audioSizeBytes,
-        status: row.audioStatus,
-        uploadedAt: row.audioUploadedAt?.toISOString() ?? null
-      },
-      status: row.status,
-      publishedAt: row.publishedAt?.toISOString() ?? null,
-      outline: outlineRows.map((outline) => ({
-        title: outline.title,
-        startSeconds: outline.startSeconds,
-        summary: outline.summary
-      })),
-      references: referenceRows.map((reference) => ({
-        reference: reference.referenceText,
-        verseId: reference.verseId,
-        note: reference.note ?? "",
-        startSeconds: reference.startSeconds
-      })),
-      transcript: transcript
-        ? {
-            text: transcript.text,
-            source: transcript.source,
-            updatedAt: transcript.updatedAt.toISOString()
-          }
-        : null,
-      reviewMarkdown: row.reviewMarkdown,
-      processingMetadata:
-        (row.processingMetadata as Sermon["processingMetadata"] | null) ?? null,
-      createdAt: row.createdAt.toISOString(),
-      updatedAt: row.updatedAt.toISOString()
-    };
+    return loadSermonAggregate(database, row);
   }
 
 }
@@ -472,10 +395,6 @@ function dateFromInput(value: string | undefined, fallback: string | Date): Date
     return fallback instanceof Date ? fallback : new Date(fallback);
   }
   return new Date(value);
-}
-
-function dateOnly(value: Date): string {
-  return value.toISOString().split("T")[0] ?? value.toISOString();
 }
 
 function nextPublishedAt(
