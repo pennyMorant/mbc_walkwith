@@ -264,9 +264,10 @@ export async function registerAdminGivingRoutes(
         action: "giving.statement.download",
         resourceType: "giving_statement",
         resourceId: result.statement.id,
+        // The donor as the statement's member id, never the name or email.
         afterJson: {
           taxYear: result.statement.taxYear,
-          donorName: result.statement.donorName,
+          userId: result.statement.userId,
           hasDonorEmail: Boolean(result.statement.donorEmail),
           filename,
           byteLength: Buffer.byteLength(result.csv, "utf8")

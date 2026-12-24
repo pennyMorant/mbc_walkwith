@@ -175,10 +175,17 @@ describe("giving routes", () => {
     const downloadAudit = audit.items.find(
       (item) => item.action === "giving.statement.download"
     );
-    expect(downloadAudit?.afterJson).toMatchObject({
-      donorName: "李恩典",
+    // The audit names the donor by member id; the name and email the
+    // statement holds stay out of it.
+    expect(downloadAudit?.afterJson).toEqual({
+      taxYear: 2026,
+      userId: "member-lee",
+      hasDonorEmail: true,
+      filename: statementDownload.filename,
       byteLength: Buffer.byteLength(statementDownload.csv, "utf8")
     });
+    expect(JSON.stringify(downloadAudit)).not.toContain("李恩典");
+    expect(JSON.stringify(downloadAudit)).not.toContain("grace@example.com");
     expect(Buffer.byteLength(statementDownload.csv, "utf8")).toBeGreaterThan(
       statementDownload.csv.length
     );
