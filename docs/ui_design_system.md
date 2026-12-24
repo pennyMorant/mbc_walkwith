@@ -380,7 +380,9 @@ variants. Hero and compound content layouts keep their own heading structure.
 `Md3ExpressiveBentoTabBar` and `Md3ExpressiveBentoTabControllerBar` are the
 segmented tab bars (testament, This week | Events, and others). The selected
 item uses `secondaryContainer` with a bold label and `Semantics(selected:)`; it
-is never the screen's accent fill (§1).
+is never the screen's accent fill (§1). A label wraps onto more lines at large
+text sizes or in long languages ("Antiguo Testamento") instead of being cut, and
+the segments keep one height (§1.3).
 
 `MemberSignInCard` (Sign in to view) and `ContentLoadErrorView` (This content
 could not be loaded) name no screen, so they read the same wherever they are
