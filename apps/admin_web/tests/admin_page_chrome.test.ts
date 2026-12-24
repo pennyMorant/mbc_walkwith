@@ -52,16 +52,16 @@ describe("admin page chrome", () => {
   });
 
   test("page headers report whether their title is on screen", async () => {
-    const [header, dashboardHeader, visibility] = await Promise.all([
+    const [header, dashboardPage, visibility] = await Promise.all([
       read("core/ui/AdminPageHeader.vue"),
-      read("features/dashboard/components/DashboardHeader.vue"),
+      read("features/dashboard/pages/DashboardPage.vue"),
       read("core/ui/use_page_header_visibility.ts")
     ]);
 
-    for (const source of [header, dashboardHeader]) {
-      expect(source).toContain("usePageHeaderVisibility(titleElement)");
-      expect(source).toContain('<h1 ref="titleElement"');
-    }
+    expect(header).toContain("usePageHeaderVisibility(titleElement)");
+    expect(header).toContain('<h1 ref="titleElement"');
+    // The dashboard's greeting is a page header like every other page's.
+    expect(dashboardPage).toContain('<AdminPageHeader :title="greeting"');
     expect(visibility).toContain("rootMargin: `-${density.toolbarHeight}px");
     expect(visibility).toContain("setPageHeaderInView(true)");
   });

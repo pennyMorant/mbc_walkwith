@@ -3,8 +3,11 @@ import { describe, expect, test } from "bun:test";
 import { lifeMessages } from "../src/core/i18n/life_messages";
 import { sermonMessages } from "../src/core/i18n/sermon_messages";
 import {
+  dashboardAttentionTone,
+  dashboardGreetingKey,
   dashboardHealthAsOf,
   dashboardRecentStatusLabel,
+  dashboardRecentStatusTone,
   dashboardTotals,
   formatDashboardCount,
   formatDashboardMetricValue,
@@ -99,6 +102,23 @@ describe("dashboard presenters", () => {
     ).toBe("待审核");
   });
 
+  test("status badges take their tone from the presenter, not the template", () => {
+    expect(dashboardRecentStatusTone("published")).toBe("success");
+    expect(dashboardRecentStatusTone("needs_review")).toBe("warning");
+    expect(dashboardRecentStatusTone("failed")).toBe("danger");
+    expect(dashboardRecentStatusTone("draft")).toBe("neutral");
+    expect(dashboardAttentionTone("error")).toBe("danger");
+    expect(dashboardAttentionTone("warning")).toBe("warning");
+    expect(dashboardAttentionTone("healthy")).toBe("success");
+    expect(dashboardAttentionTone("primary")).toBe("neutral");
+  });
+
+  test("greets by the time of day", () => {
+    expect(dashboardGreetingKey(9)).toBe("dashboard.greeting.morning");
+    expect(dashboardGreetingKey(12)).toBe("dashboard.greeting.afternoon");
+    expect(dashboardGreetingKey(18)).toBe("dashboard.greeting.evening");
+  });
+
   test("system status says when it was read, in plain words", () => {
     const t = (key: string) => (key === "dashboard.health.asOf" ? "截至 {time}" : key);
     expect(dashboardHealthAsOf("2026-05-10T17:00:00.000Z", t, "zh-Hans")).toBe(
@@ -112,11 +132,11 @@ const dashboardSource = (path: string) =>
 
 describe("dashboard layout", () => {
   test("quick actions share one quiet style and do not repeat the header's action", async () => {
-    const [page, actions, header] = await Promise.all([
+    const [page, actions] = await Promise.all([
       dashboardSource("pages/DashboardPage.vue"),
-      dashboardSource("components/DashboardQuickActions.vue"),
-      dashboardSource("components/DashboardHeader.vue")
+      dashboardSource("components/DashboardQuickActions.vue")
     ]);
+    const header = page.match(/<AdminPageHeader[\s\S]*?<\/AdminPageHeader>/)?.[0] ?? "";
 
     expect(actions).not.toMatch(/dashboard-action--/);
     expect(actions).not.toContain("tone");
@@ -136,7 +156,8 @@ describe("dashboard layout", () => {
       dashboardSource("components/DashboardSystemHealth.vue")
     ]);
 
-    expect(page).toContain('<v-row dense align="start">');
+    expect(page).toContain('class="dashboard-page__columns"');
+    expect(page).toMatch(/\.dashboard-page__columns \{[^}]*align-items: start/);
     expect(recent).not.toContain("h-100");
     expect(health).not.toContain("h-100");
     expect(health).not.toContain("dashboard.dataSnapshot");

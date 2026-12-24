@@ -47,11 +47,11 @@ function timestamp(value: string) {
       <div>{{ t("dashboard.snapshotStale") }}</div>
       <div class="dashboard-snapshot-facts mt-3 text-caption">
         <span>
-          <strong>{{ t("dashboard.lastSuccessful") }}:</strong>
+          <span class="font-weight-medium">{{ t("dashboard.lastSuccessful") }}:</span>
           {{ timestamp(snapshot.generatedAt) }}
         </span>
         <span>
-          <strong>{{ t("dashboard.lastAttempted") }}:</strong>
+          <span class="font-weight-medium">{{ t("dashboard.lastAttempted") }}:</span>
           {{ timestamp(snapshot.attemptedAt) }}
         </span>
       </div>
@@ -63,6 +63,6 @@ function timestamp(value: string) {
 .dashboard-snapshot-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 18px;
+  gap: var(--mbc-space-xs) var(--mbc-space-lg);
 }
 </style>

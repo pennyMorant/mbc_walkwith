@@ -2,8 +2,11 @@
 import type { DashboardRecentContent } from "@mbc/api-contracts";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
+import AdminSection from "@/core/ui/AdminSection.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import {
   dashboardRecentStatusLabel,
+  dashboardRecentStatusTone,
   formatDashboardTimestamp
 } from "../dashboard_presenters";
 
@@ -12,19 +15,10 @@ defineEmits<{ open: [path: string] }>();
 const { locale, t } = useI18n();
 
 function timestamp(value: string) { return formatDashboardTimestamp(value, locale.value); }
-function statusColor(status: string) {
-  if (status === "published") return "success";
-  if (status === "needs_review") return "warning";
-  if (status === "failed") return "error";
-  return "secondary";
-}
 </script>
 
 <template>
-  <v-card class="dashboard-panel overflow-hidden">
-    <div class="dashboard-panel__header pa-5 pb-3">
-      <div class="section-heading">{{ t("dashboard.recentContent") }}</div>
-    </div>
+  <AdminSection :title="t('dashboard.recentContent')">
     <v-table v-if="items.length > 0" class="dashboard-recent d-none d-md-block" hover>
       <thead>
         <tr>
@@ -38,15 +32,15 @@ function statusColor(status: string) {
       <tbody>
         <tr v-for="item in items" :key="`${item.resourceType}:${item.id}`">
           <td>
-            <strong>{{ item.title }}</strong>
-            <div class="text-caption text-medium-emphasis">{{ t(`locale.${item.sourceLocale}`) }}</div>
+            <div class="dashboard-recent__title">{{ item.title }}</div>
+            <div class="dashboard-recent__meta">{{ t(`locale.${item.sourceLocale}`) }}</div>
           </td>
           <td class="text-no-wrap">{{ t(`dashboard.resource.${item.resourceType}`) }}</td>
           <td class="text-no-wrap">
-            <v-chip size="small" variant="tonal" :color="statusColor(item.status)">
-              <span class="dashboard-status-dot" aria-hidden="true" />
-              {{ dashboardRecentStatusLabel(t, item) }}
-            </v-chip>
+            <AdminStatusBadge
+              :label="dashboardRecentStatusLabel(t, item)"
+              :tone="dashboardRecentStatusTone(item.status)"
+            />
           </td>
           <td class="admin-num text-medium-emphasis text-right text-no-wrap">{{ timestamp(item.updatedAt) }}</td>
           <td class="text-right">
@@ -70,22 +64,26 @@ function statusColor(status: string) {
           <span class="admin-tabular">{{ timestamp(item.updatedAt) }}</span>
         </div>
         <template #trailing>
-          <v-chip size="small" variant="tonal" :color="statusColor(item.status)">
-            <span class="dashboard-status-dot" aria-hidden="true" />
-            {{ dashboardRecentStatusLabel(t, item) }}
-          </v-chip>
+          <div>
+            <AdminStatusBadge
+              :label="dashboardRecentStatusLabel(t, item)"
+              :tone="dashboardRecentStatusTone(item.status)"
+            />
+          </div>
         </template>
       </AdminMobileRecord>
     </div>
-    <div v-else class="dashboard-empty pa-5 pt-3">{{ t("dashboard.noRecentContent") }}</div>
-  </v-card>
+    <div v-else class="dashboard-empty">{{ t("dashboard.noRecentContent") }}</div>
+  </AdminSection>
 </template>
 
 <style scoped>
-.dashboard-panel { border: 1px solid var(--admin-border-subtle); }
-.dashboard-panel__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.dashboard-status-dot { display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 999px; background: currentColor; }
-.dashboard-recent-mobile__title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dashboard-recent-mobile__meta { display: flex; min-width: 0; flex-wrap: wrap; gap: 4px; margin-top: 4px; color: rgb(var(--v-theme-on-surface-variant)); font-size: 12px; }
-.dashboard-empty { min-height: 96px; color: rgb(var(--v-theme-on-surface-variant)); }
+/* An unframed ledger: the table's own hairlines, no card around it. */
+.dashboard-recent { border-bottom: 1px solid var(--mbc-line); }
+.dashboard-recent__title { font-weight: 500; }
+.dashboard-recent__meta { color: var(--mbc-text-2); font-size: var(--mbc-size-caption); line-height: var(--mbc-leading-caption); }
+.dashboard-recent-mobile { border-block: 1px solid var(--mbc-line); }
+.dashboard-recent-mobile__title { display: block; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard-recent-mobile__meta { display: flex; min-width: 0; flex-wrap: wrap; gap: var(--mbc-space-xs); margin-top: var(--mbc-space-xs); color: var(--mbc-text-2); font-size: var(--mbc-size-caption); }
+.dashboard-empty { padding-block: var(--mbc-space-lg); color: var(--mbc-text-2); }
 </style>

@@ -10,18 +10,23 @@ import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { adminCreatePath } from "@/core/navigation/use_admin_create_deep_link";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
-import DashboardHeader from "../components/DashboardHeader.vue";
+import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
+import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import DashboardActionQueue from "../components/DashboardActionQueue.vue";
 import DashboardMetricGrid from "../components/DashboardMetricGrid.vue";
 import DashboardQuickActions, { type DashboardQuickAction } from "../components/DashboardQuickActions.vue";
 import DashboardRecentContent from "../components/DashboardRecentContent.vue";
 import DashboardSnapshotNotice from "../components/DashboardSnapshotNotice.vue";
 import DashboardSystemHealth from "../components/DashboardSystemHealth.vue";
-import { dashboardTotals } from "../dashboard_presenters";
+import {
+  dashboardGreetingKey,
+  dashboardTotals,
+  formatDashboardToday
+} from "../dashboard_presenters";
 
 const router = useRouter();
 const authStore = useAdminAuthStore();
-const { t } = useI18n();
+const { locale, t } = useI18n();
 const dashboardQuery = useQuery({ queryKey: ["admin-dashboard"], queryFn: getAdminDashboard });
 
 // New life post is the header's primary action, so it is not repeated here.
@@ -47,17 +52,30 @@ const totals = computed(() => {
   const dashboard = dashboardQuery.data.value;
   return dashboard ? dashboardTotals(dashboard.metrics, dashboard.actionItems) : [];
 });
+const greeting = computed(() => t(dashboardGreetingKey(new Date().getHours())));
+const today = computed(() => formatDashboardToday(new Date(), locale.value));
 async function open(path: string) { await router.push(path); }
 </script>
 
 <template>
   <div class="dashboard-page">
-    <DashboardHeader
-      :fetching="dashboardQuery.isFetching.value"
-      :can-create="authStore.can('life_posts:update')"
-      @refresh="dashboardQuery.refetch()"
-      @create="open(adminCreatePath('/life-posts'))"
-    />
+    <AdminPageHeader :title="greeting" :subtitle="today">
+      <template #actions>
+        <AdminRefreshButton
+          :label="t('common.refresh')"
+          :loading="dashboardQuery.isFetching.value"
+          @refresh="dashboardQuery.refetch()"
+        />
+        <v-btn
+          v-if="authStore.can('life_posts:update')"
+          color="primary"
+          prepend-icon="mdi-pencil-outline"
+          @click="open(adminCreatePath('/life-posts'))"
+        >
+          {{ t("dashboard.newLifePost") }}
+        </v-btn>
+      </template>
+    </AdminPageHeader>
 
     <div class="dashboard-page__body">
       <AdminDataState
@@ -80,17 +98,13 @@ async function open(path: string) { await router.push(path); }
           <DashboardMetricGrid :metrics="totals" />
           <!-- Each column keeps its own height, so a short recent list does
                not stretch to the right column's. -->
-          <v-row dense align="start">
-            <v-col cols="12" lg="8">
-              <DashboardRecentContent :items="dashboardQuery.data.value.recentContent" @open="open" />
-            </v-col>
-            <v-col cols="12" lg="4">
-              <div class="d-flex flex-column ga-3">
-                <DashboardSystemHealth :health="dashboardQuery.data.value.health" :snapshot="dashboardQuery.data.value.snapshot" @open="open" />
-                <DashboardQuickActions v-if="quickActions.length > 0" :actions="quickActions" @open="open" />
-              </div>
-            </v-col>
-          </v-row>
+          <div class="dashboard-page__columns">
+            <DashboardRecentContent :items="dashboardQuery.data.value.recentContent" @open="open" />
+            <div class="dashboard-page__aside">
+              <DashboardSystemHealth :health="dashboardQuery.data.value.health" :snapshot="dashboardQuery.data.value.snapshot" @open="open" />
+              <DashboardQuickActions v-if="quickActions.length > 0" :actions="quickActions" @open="open" />
+            </div>
+          </div>
         </div>
       </AdminDataState>
     </div>
@@ -99,10 +113,18 @@ async function open(path: string) { await router.push(path); }
 
 <style scoped>
 .dashboard-page { max-width: 1540px; margin: 0 auto; }
-.dashboard-page__body { margin-top: 24px; }
-.dashboard-page__sections { display: flex; flex-direction: column; gap: 24px; }
+.dashboard-page__body { margin-top: var(--mbc-space-xl); }
+/* Today's work, the totals and the columns are kept apart by space. */
+.dashboard-page__sections { display: flex; flex-direction: column; gap: var(--mbc-space-2xl); }
+.dashboard-page__columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); align-items: start; gap: var(--mbc-space-2xl); }
+.dashboard-page__aside { display: flex; min-width: 0; flex-direction: column; gap: var(--mbc-space-2xl); }
+@media (max-width: 1279px) {
+  .dashboard-page__columns { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 599px) {
-  .dashboard-page__body { margin-top: 16px; }
-  .dashboard-page__sections { gap: 16px; }
+  .dashboard-page__body { margin-top: var(--mbc-space-lg); }
+  .dashboard-page__sections,
+  .dashboard-page__columns,
+  .dashboard-page__aside { gap: var(--mbc-space-xl); }
 }
 </style>
