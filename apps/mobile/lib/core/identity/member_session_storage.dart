@@ -65,6 +65,27 @@ class MemberSessionStorage {
   /// Drops a cached profile that has no token or no longer decodes.
   Future<void> clearProfile() => _inTurn(_store.clearMemberProfileJson);
 
+  /// Decodes [rawProfile], the stored profile JSON; null when there is none.
+  /// A profile that no longer decodes is dropped.
+  Future<MemberProfile?> readCachedProfile(String? rawProfile) async {
+    if (rawProfile == null) {
+      return null;
+    }
+    try {
+      final decoded = jsonDecode(rawProfile);
+      if (decoded is! Map<String, Object?>) {
+        throw const FormatException('Member profile cache is not an object.');
+      }
+      return MemberProfile.fromJson(decoded);
+    } catch (_) {
+      // A cached profile that no longer decodes (bad JSON, or a field of the
+      // wrong type after the profile format changed) is dropped; restore then
+      // loads the canonical profile from the backend.
+      await clearProfile();
+      return null;
+    }
+  }
+
   Future<void> _write(MemberSession session) async {
     await _store.writeAccessToken(session.accessToken);
     await _store.writeMemberProfileJson(jsonEncode(session.member.toJson()));

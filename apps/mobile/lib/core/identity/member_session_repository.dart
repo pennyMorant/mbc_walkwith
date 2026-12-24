@@ -170,7 +170,7 @@ class MemberSessionRepository {
       return (session: null, verified: true);
     }
 
-    final cachedProfile = await _readCachedProfile(rawProfile);
+    final cachedProfile = await _storage.readCachedProfile(rawProfile);
     if (cachedProfile == null) {
       final session = await verifySession(accessToken);
       // Signed out or switched accounts while this was checked.
@@ -219,25 +219,6 @@ class MemberSessionRepository {
         rethrow;
       }
       return cached;
-    }
-  }
-
-  Future<MemberProfile?> _readCachedProfile(String? rawProfile) async {
-    if (rawProfile == null) {
-      return null;
-    }
-    try {
-      final decoded = jsonDecode(rawProfile);
-      if (decoded is! Map<String, Object?>) {
-        throw const FormatException('Member profile cache is not an object.');
-      }
-      return MemberProfile.fromJson(decoded);
-    } catch (_) {
-      // A cached profile that no longer decodes (bad JSON, or a field of the
-      // wrong type after the profile format changed) is dropped; restore then
-      // loads the canonical profile from the backend.
-      await _storage.clearProfile();
-      return null;
     }
   }
 
