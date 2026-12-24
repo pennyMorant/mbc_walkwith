@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/groups/data/group_repository.dart';
+import 'package:mbc_walkwith/features/groups/application/group_providers.dart';
 import 'package:mbc_walkwith/features/groups/domain/ministry_group.dart';
 import 'package:mbc_walkwith/features/life/application/life_post_providers.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';

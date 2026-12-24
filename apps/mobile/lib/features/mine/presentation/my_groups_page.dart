@@ -13,7 +13,7 @@ import '../../../shared/widgets/life_error_view.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../../shared/widgets/session_restore_error_view.dart';
-import '../../groups/data/group_repository.dart';
+import '../../groups/application/group_providers.dart';
 import '../../groups/domain/ministry_group.dart';
 import '../../groups/presentation/widgets/ministry_group_card.dart';
 

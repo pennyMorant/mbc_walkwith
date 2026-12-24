@@ -11,7 +11,7 @@ import 'package:mbc_walkwith/features/care/data/care_repository.dart';
 import 'package:mbc_walkwith/features/care/domain/care_request.dart';
 import 'package:mbc_walkwith/features/courses/data/course_repository.dart';
 import 'package:mbc_walkwith/features/courses/domain/course_learning.dart';
-import 'package:mbc_walkwith/features/groups/data/group_repository.dart';
+import 'package:mbc_walkwith/features/groups/application/group_providers.dart';
 import 'package:mbc_walkwith/features/groups/domain/ministry_group.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';

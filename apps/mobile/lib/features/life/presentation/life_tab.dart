@@ -17,7 +17,7 @@ import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/period_picker_button.dart';
 import '../../care/data/care_repository.dart';
 import '../../courses/data/course_repository.dart';
-import '../../groups/data/group_repository.dart';
+import '../../groups/application/group_providers.dart';
 import '../../prayer/data/prayer_repository.dart';
 import '../../serving/application/serving_providers.dart';
 import '../../shell/widgets/shell_app_bar.dart';

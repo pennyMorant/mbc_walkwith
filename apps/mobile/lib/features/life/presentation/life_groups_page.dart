@@ -12,7 +12,7 @@ import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/life_member_sign_in_card.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
-import '../../groups/data/group_repository.dart';
+import '../../groups/application/group_providers.dart';
 import '../../groups/domain/ministry_group.dart';
 import '../../groups/presentation/widgets/ministry_group_section.dart';
 import '../application/life_post_providers.dart';

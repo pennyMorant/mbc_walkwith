@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_scoped_value.dart';
 import '../../courses/data/course_repository.dart';
-import '../../groups/data/group_repository.dart';
+import '../../groups/application/group_providers.dart';
 import '../../serving/application/serving_providers.dart';
 import '../domain/member_participation.dart';
 

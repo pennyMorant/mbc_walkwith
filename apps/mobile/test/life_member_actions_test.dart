@@ -8,6 +8,7 @@ import 'package:mbc_walkwith/features/courses/application/course_actions.dart';
 import 'package:mbc_walkwith/features/courses/data/course_repository.dart';
 import 'package:mbc_walkwith/features/courses/domain/course_learning.dart';
 import 'package:mbc_walkwith/features/groups/application/group_actions.dart';
+import 'package:mbc_walkwith/features/groups/application/group_providers.dart';
 import 'package:mbc_walkwith/features/groups/data/group_repository.dart';
 import 'package:mbc_walkwith/features/groups/domain/ministry_group.dart';
 import 'package:mbc_walkwith/features/prayer/application/prayer_actions.dart';

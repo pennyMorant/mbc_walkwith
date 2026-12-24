@@ -11,7 +11,7 @@ import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../../../shared/widgets/life_empty_tab_card.dart';
 import '../../application/group_actions.dart';
-import '../../data/group_repository.dart';
+import '../../application/group_providers.dart';
 import '../../domain/ministry_group.dart';
 import 'ministry_group_card.dart';
 

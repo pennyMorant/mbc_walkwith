@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/identity/current_member.dart';
 import '../data/group_repository.dart';
 import '../domain/ministry_group.dart';
+import 'group_providers.dart';
 
 final groupActionsProvider = Provider<GroupActions>((ref) => GroupActions(ref));
 

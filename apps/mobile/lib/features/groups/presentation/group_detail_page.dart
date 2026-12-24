@@ -17,7 +17,7 @@ import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/life_error_view.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/group_actions.dart';
-import '../data/group_repository.dart';
+import '../application/group_providers.dart';
 import '../domain/group_material_assignment.dart';
 import '../domain/ministry_group.dart';
 import 'widgets/ministry_group_card.dart';
