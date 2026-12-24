@@ -327,7 +327,7 @@ class _FakePushNotificationPlatformService
 
   @override
   Future<PushNotificationPlatformStartResult> start({
-    required PushNotificationRouteHandler onRoute,
+    required PushNotificationOpenHandler onOpened,
     required PushNotificationTokenRefreshHandler onTokenRefresh,
   }) async {
     return PushNotificationPlatformStartResult(

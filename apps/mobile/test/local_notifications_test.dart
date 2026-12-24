@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/platform/local_notifications.dart';
 import 'package:mbc_walkwith/features/notifications/application/notification_opener.dart';
+import 'package:mbc_walkwith/features/notifications/application/push_tap_reads.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_backend_inbox_item.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_banner_payload.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -87,6 +89,7 @@ void main() {
         FakeLocalNotificationsPlugin plugin,
         LocalAppErrorReporter reporter,
         PushNotificationInboxRepository inbox,
+        _RecordingTapReads tapReads,
       })
     >
     startOpener({
@@ -105,23 +108,33 @@ void main() {
       final inbox = markReadFails
           ? _MarkReadFailingInbox(preferences: preferences)
           : PushNotificationInboxRepository(preferences: preferences);
+      final tapReads = _RecordingTapReads(reporter);
       final opener = NotificationOpener(
         notifications: notifications,
         inbox: inbox,
+        tapReads: tapReads,
         reporter: reporter,
       );
       addTearDown(() {
         opener.dispose();
         notifications.dispose();
         inbox.dispose();
+        tapReads.dispose();
       });
-      return (opener: opener, plugin: plugin, reporter: reporter, inbox: inbox);
+      return (
+        opener: opener,
+        plugin: plugin,
+        reporter: reporter,
+        inbox: inbox,
+        tapReads: tapReads,
+      );
     }
 
     test(
       'opens the screen of each tap, and home for one it may not open',
       () async {
-        final (:opener, :plugin, reporter: _, inbox: _) = await startOpener();
+        final (:opener, :plugin, reporter: _, inbox: _, tapReads: _) =
+            await startOpener();
         final routes = <String>[];
 
         await opener.start(routes.add);
@@ -142,7 +155,8 @@ void main() {
 
     test('a tap in the App opens only a screen it names, never the first '
         'tab', () async {
-      final (:opener, plugin: _, reporter: _, inbox: _) = await startOpener();
+      final (:opener, plugin: _, reporter: _, inbox: _, tapReads: _) =
+          await startOpener();
       final routes = <String>[];
 
       // Before the start, only a screen it may open waits.
@@ -160,9 +174,8 @@ void main() {
     });
 
     test('opens the notification that launched the App once', () async {
-      final (:opener, plugin: _, reporter: _, inbox: _) = await startOpener(
-        launchPayload: '/mine/reading-plans',
-      );
+      final (:opener, plugin: _, reporter: _, inbox: _, tapReads: _) =
+          await startOpener(launchPayload: '/mine/reading-plans');
       final routes = <String>[];
 
       await opener.start(routes.add);
@@ -172,7 +185,8 @@ void main() {
     });
 
     test('a push opened before the start waits for it', () async {
-      final (:opener, plugin: _, reporter: _, inbox: _) = await startOpener();
+      final (:opener, plugin: _, reporter: _, inbox: _, tapReads: _) =
+          await startOpener();
       final routes = <String>[];
 
       opener.open('/sermons/sermon-1');
@@ -191,9 +205,8 @@ void main() {
         })
       >
       withKeptPush({String? launchPayload}) async {
-        final (:opener, :plugin, reporter: _, :inbox) = await startOpener(
-          launchPayload: launchPayload,
-        );
+        final (:opener, :plugin, reporter: _, :inbox, tapReads: _) =
+            await startOpener(launchPayload: launchPayload);
         await inbox.saveRegistrationOwner('guest');
         await inbox.recordRemoteMessage(
           const RemoteMessage(
@@ -266,11 +279,60 @@ void main() {
       });
     });
 
+    group('a member push names its backend inbox item', () {
+      const backendItem = (accountKey: 'member:member-1', itemId: 'item-1');
+
+      test('opened from the system tray: marked read, and its screen '
+          'opens', () async {
+        final (:opener, plugin: _, reporter: _, inbox: _, :tapReads) =
+            await startOpener();
+        final routes = <String>[];
+        await opener.start(routes.add);
+
+        opener.openPush((route: '/sermons/sermon-1', backendItem: backendItem));
+        opener.openPush((route: null, backendItem: null));
+
+        expect(tapReads.tapped, [backendItem]);
+        expect(routes, ['/sermons/sermon-1', '/study']);
+      });
+
+      test('opened from the system tray before the start: marked read at '
+          'once, its screen when started', () async {
+        final (:opener, plugin: _, reporter: _, inbox: _, :tapReads) =
+            await startOpener();
+        final routes = <String>[];
+
+        opener.openPush((route: '/sermons/sermon-1', backendItem: backendItem));
+        expect(tapReads.tapped, [backendItem]);
+        await opener.start(routes.add);
+
+        expect(routes, ['/sermons/sermon-1']);
+      });
+
+      test('shown while the App was open: marked read, as when its tap '
+          'launched the App', () async {
+        final banner = const PushBannerPayload(
+          route: '/sermons/sermon-1',
+          backendItem: backendItem,
+        ).encode();
+        final (:opener, :plugin, reporter: _, inbox: _, :tapReads) =
+            await startOpener(launchPayload: banner);
+        final routes = <String>[];
+
+        await opener.start(routes.add);
+        plugin.tap(banner);
+        plugin.tap(const PushBannerPayload(route: '/life').encode());
+        await Future<void>.delayed(Duration.zero);
+
+        expect(tapReads.tapped, [backendItem, backendItem]);
+        expect(routes, ['/sermons/sermon-1', '/sermons/sermon-1', '/life']);
+      });
+    });
+
     test('a banner whose item cannot be marked read is reported once and '
         'still opens its screen', () async {
-      final (:opener, :plugin, :reporter, inbox: _) = await startOpener(
-        markReadFails: true,
-      );
+      final (:opener, :plugin, :reporter, inbox: _, tapReads: _) =
+          await startOpener(markReadFails: true);
       final routes = <String>[];
       await opener.start(routes.add);
 
@@ -291,7 +353,8 @@ void main() {
     test(
       'a damaged banner payload opens nothing and is reported once',
       () async {
-        final (:opener, :plugin, :reporter, inbox: _) = await startOpener();
+        final (:opener, :plugin, :reporter, inbox: _, tapReads: _) =
+            await startOpener();
         final routes = <String>[];
         await opener.start(routes.add);
 
@@ -306,9 +369,8 @@ void main() {
     );
 
     test('a failed start is reported and the next start runs again', () async {
-      final (:opener, :plugin, :reporter, inbox: _) = await startOpener(
-        failingInitializations: 1,
-      );
+      final (:opener, :plugin, :reporter, inbox: _, tapReads: _) =
+          await startOpener(failingInitializations: 1);
       final routes = <String>[];
 
       await opener.start(routes.add);
@@ -324,6 +386,21 @@ void main() {
       expect(routes, ['/life']);
     });
   });
+}
+
+/// Records the backend items taps mark read, without a backend.
+class _RecordingTapReads extends PushTapReads {
+  _RecordingTapReads(AppErrorReporter reporter)
+    : super(
+        currentSession: () async => null,
+        backend: () => throw UnimplementedError(),
+        reporter: reporter,
+      );
+
+  final tapped = <BackendInboxItemRef>[];
+
+  @override
+  Future<void> markTapped(BackendInboxItemRef item) async => tapped.add(item);
 }
 
 /// Local storage that fails to write the read mark.

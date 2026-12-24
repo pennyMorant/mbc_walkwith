@@ -12,6 +12,7 @@ import '../data/push_notification_repository.dart';
 import '../domain/push_notification_inbox_item.dart';
 import 'notification_inbox_account.dart';
 import 'notification_inbox_state.dart';
+import 'push_tap_reads.dart';
 
 export 'notification_inbox_state.dart';
 
@@ -22,8 +23,8 @@ final notificationInboxProvider =
 
 /// Guests read the pushes this device received while registered as a guest;
 /// members read the backend inbox. Each push the device records reloads
-/// whichever inbox is showing; a kept push marked read elsewhere (a tapped
-/// banner) only updates the device copies shown.
+/// whichever inbox is showing; a tapped push updates the copies shown, the
+/// device's and a member's backend item ([PushTapReads]), without a sync.
 class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
   static final _guestAccountKey = NotificationInboxAccount.guestKey;
 
@@ -34,6 +35,7 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
 
   /// Read in [build], so no failure after an await reads `ref`.
   late AppErrorReporter _reporter;
+  late PushTapReads _tapReads;
 
   PushNotificationInboxRepository get _localRepository =>
       ref.read(pushNotificationInboxRepositoryProvider);
@@ -51,6 +53,8 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
         .changes
         .listen(_onPushesChanged);
     ref.onDispose(changes.cancel);
+    _tapReads = ref.watch(pushTapReadsProvider);
+    ref.onDispose(_tapReads.changes.listen(_onTapRead).cancel);
     listenSelf((_, next) {
       if (_refreshQueued && !next.isSyncing) {
         _refreshQueued = false;
@@ -218,14 +222,22 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
         _dropOtherMembersPushes(accountKey);
       case PushInboxUpdated():
         // No push arrived, so the backend inbox is not synced again: a tap
-        // marks only the device copy read. Device copies shown (a guest's,
-        // a member's read-only fallback) show as they are now; a sync or
-        // mutation under way reads them as it ends.
+        // marks the device copy read here and the backend item through
+        // [_onTapRead]. Device copies shown (a guest's, a member's read-only
+        // fallback) show as they are now; a sync or mutation under way reads
+        // them as it ends.
         if (change.accountKey == accountKey &&
             !state.isRemote &&
             !state.isSyncing) {
           state = state.copyWith(items: _localItems());
         }
+    }
+  }
+
+  /// The backend marked a tapped push's item of [accountKey] read.
+  void _onTapRead(String accountKey) {
+    if (accountKey == _account.key) {
+      state = state.withReadAt(_tapReads.readAt(accountKey));
     }
   }
 
@@ -259,6 +271,8 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
     if (!_account.isCurrent(scope)) return;
     state = state.copyWith(isSyncing: true, clearError: true);
     try {
+      // A tap's mark that failed reaches the backend before the inbox is read.
+      await _tapReads.sendQueued(session);
       final result = await _remoteRepository.listInbox(session: session);
       if (!_account.isCurrent(scope)) return;
       state = NotificationInboxState(
@@ -266,7 +280,7 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
         unreadCount: result.unreadCount,
         isSyncing: false,
         isRemote: true,
-      );
+      ).withReadAt(_tapReads.readAt(localAccountKeyFor(session.member.id)));
     } catch (error, stack) {
       _fail(scope, error, stack, 'syncing the notification inbox');
     }

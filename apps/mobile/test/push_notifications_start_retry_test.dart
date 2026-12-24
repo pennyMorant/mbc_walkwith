@@ -154,7 +154,7 @@ class _Platform implements PushNotificationPlatformService {
 
   @override
   Future<PushNotificationPlatformStartResult> start({
-    required PushNotificationRouteHandler onRoute,
+    required PushNotificationOpenHandler onOpened,
     required PushNotificationTokenRefreshHandler onTokenRefresh,
   }) async {
     starts += 1;

@@ -4,14 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/platform/local_notifications.dart';
+import '../data/push_backend_inbox_item.dart';
 import '../data/push_banner_payload.dart';
 import '../data/push_notification_inbox_repository.dart';
+import '../data/push_notification_platform_types.dart';
 import '../domain/notification_route.dart';
+import 'push_tap_reads.dart';
 
 final notificationOpenerProvider = Provider<NotificationOpener>((ref) {
   final opener = NotificationOpener(
     notifications: ref.watch(localNotificationsProvider),
     inbox: ref.watch(pushNotificationInboxRepositoryProvider),
+    tapReads: ref.watch(pushTapReadsProvider),
     reporter: ref.watch(appErrorReporterProvider),
   );
   ref.onDispose(opener.dispose);
@@ -30,20 +34,26 @@ final notificationOpenerProvider = Provider<NotificationOpener>((ref) {
 /// the App, so one that names none leaves the screen as it is. That is a
 /// push shown while the App was open, which also marks the item it was kept
 /// as read, as a push from the system tray is kept read, and an inbox item.
+/// A member's push, from the system tray or shown while the App was open,
+/// also marks the backend inbox item it names read ([PushTapReads]).
 /// `WalkWithApp` starts it at App start, without Firebase, with
 /// `openAppLocation`: a tab is gone to and any other screen pushed over the
-/// current one. The push controller hands it the pushes Firebase opens.
+/// current one. The push controller hands it the pushes Firebase opens
+/// ([openPush]).
 class NotificationOpener {
   NotificationOpener({
     required LocalNotifications notifications,
     required PushNotificationInboxRepository inbox,
+    required PushTapReads tapReads,
     required AppErrorReporter reporter,
   }) : _notifications = notifications,
        _inbox = inbox,
+       _tapReads = tapReads,
        _reporter = reporter;
 
   final LocalNotifications _notifications;
   final PushNotificationInboxRepository _inbox;
+  final PushTapReads _tapReads;
   final AppErrorReporter _reporter;
   void Function(String route)? _navigate;
   String? _waiting;
@@ -80,6 +90,13 @@ class NotificationOpener {
   /// background names, or the first tab. Before [start] the last screen
   /// opened waits for it.
   void open(String? route) => _go(openableNotificationRoute(route));
+
+  /// A push opened from the system tray: marks the member's backend inbox
+  /// item it names read, and opens its screen as [open] does.
+  void openPush(OpenedPush push) {
+    _markBackendRead(push.backendItem);
+    open(push.route);
+  }
 
   /// Opens the screen a tap in the App names when a notification may open
   /// it, and nothing otherwise, not even the first tab.
@@ -118,7 +135,15 @@ class NotificationOpener {
     if (banner.kept case final kept?) {
       unawaited(_markRead(kept));
     }
+    _markBackendRead(banner.backendItem);
     openNamed(banner.route);
+  }
+
+  /// Best effort, never awaited: the tap opens its screen whatever happens.
+  void _markBackendRead(BackendInboxItemRef? item) {
+    if (item != null) {
+      unawaited(_tapReads.markTapped(item));
+    }
   }
 
   Future<void> _markRead(KeptPush kept) async {

@@ -13,7 +13,7 @@ import '../api/api_error.dart';
 /// session restore is restored again when the App resumes and from every
 /// retry button.
 Duration? appProviderRetry(int retryCount, Object error) {
-  if (retryCount >= _retryDelays.length || !_isTransient(error)) {
+  if (retryCount >= _retryDelays.length || !isTransientFailure(error)) {
     return null;
   }
   return _retryDelays[retryCount];
@@ -21,7 +21,9 @@ Duration? appProviderRetry(int retryCount, Object error) {
 
 const _retryDelays = [Duration(milliseconds: 500), Duration(seconds: 2)];
 
-bool _isTransient(Object error) {
+/// Whether a request that failed with [error] may pass on a later try: no
+/// response, a timeout, 429, 5xx, or an error the backend marks retryable.
+bool isTransientFailure(Object error) {
   if (error is! ApiError) {
     return false;
   }

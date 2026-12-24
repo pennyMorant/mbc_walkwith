@@ -2,6 +2,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../../core/platform/local_notifications.dart';
+import 'push_backend_inbox_item.dart';
 import 'push_banner_payload.dart';
 import 'push_notification_inbox_repository.dart';
 import 'push_notification_route.dart';
@@ -41,7 +42,8 @@ class PushLocalNotificationPresenter {
         ?.createNotificationChannel(channel);
   }
 
-  /// Shows [message], [kept] in the local inbox or not kept (null).
+  /// Shows [message], [kept] in the local inbox or not kept (null), naming
+  /// the member's backend inbox item it names so a tap marks it read.
   Future<void> showForegroundNotification(
     RemoteMessage message, {
     RecordedPushNotification? kept,
@@ -52,6 +54,9 @@ class PushLocalNotificationPresenter {
     if (title == null || body == null) {
       return;
     }
+    final data = message.data.map(
+      (key, value) => MapEntry(key, value.toString()),
+    );
 
     await _localNotifications.show(
       id: message.hashCode,
@@ -68,12 +73,11 @@ class PushLocalNotificationPresenter {
         iOS: DarwinNotificationDetails(),
       ),
       payload: PushBannerPayload(
-        route: routeFromPushData(
-          message.data.map((key, value) => MapEntry(key, value.toString())),
-        ),
+        route: routeFromPushData(data),
         kept: kept == null
             ? null
             : (accountKey: kept.accountKey, itemId: kept.item.id),
+        backendItem: backendInboxItemOfPush(data),
       ).encode(),
     );
   }

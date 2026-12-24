@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../domain/push_notification_inbox_item.dart';
 
 class NotificationInboxState {
@@ -71,6 +73,30 @@ class NotificationInboxState {
   NotificationInboxState withRemoteItem(PushNotificationInboxItem updated) {
     return _remote(
       items.map((item) => item.id == updated.id ? updated : item).toList(),
+    );
+  }
+
+  /// The backend inbox with each item in [readAt] read at its time: items
+  /// the backend marked read for a tapped push (`PushTapReads`), which an
+  /// inbox read before that mark still shows unread. Anything else, a
+  /// device copy included, stays as it is.
+  NotificationInboxState withReadAt(Map<String, DateTime> readAt) {
+    if (!isRemote || readAt.isEmpty) return this;
+    var marked = 0;
+    final next = <PushNotificationInboxItem>[];
+    for (final item in items) {
+      final at = readAt[item.id];
+      if (at != null && !item.isRead) {
+        next.add(item.copyWith(readAt: at));
+        marked += 1;
+      } else {
+        next.add(item);
+      }
+    }
+    if (marked == 0) return this;
+    return copyWith(
+      items: List.unmodifiable(next),
+      unreadCount: math.max(0, unreadCount - marked),
     );
   }
 

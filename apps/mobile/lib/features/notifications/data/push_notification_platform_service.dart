@@ -11,6 +11,7 @@ import '../../../core/firebase/firebase_app_initializer.dart';
 import '../../../core/storage/shared_preferences_provider.dart';
 import '../domain/push_device.dart';
 import 'firebase_push_device_registration.dart';
+import 'push_backend_inbox_item.dart';
 import 'push_local_notification_presenter.dart';
 import 'push_notification_inbox_repository.dart';
 import 'push_notification_platform_types.dart';
@@ -30,7 +31,7 @@ abstract class PushNotificationPlatformService {
   bool get isReady;
 
   Future<PushNotificationPlatformStartResult> start({
-    required PushNotificationRouteHandler onRoute,
+    required PushNotificationOpenHandler onOpened,
     required PushNotificationTokenRefreshHandler onTokenRefresh,
   });
 
@@ -52,6 +53,7 @@ class FirebasePushNotificationPlatformService
     required AppErrorReporter errorReporter,
     FirebaseMessaging? messaging,
     Stream<RemoteMessage>? foregroundMessages,
+    Stream<RemoteMessage>? openedMessages,
     FlutterLocalNotificationsPlugin? localNotifications,
   }) : _preferences = preferences,
        _firebaseInitializer = firebaseInitializer,
@@ -59,6 +61,7 @@ class FirebasePushNotificationPlatformService
        _errorReporter = errorReporter,
        _messagingOverride = messaging,
        _foregroundMessagesOverride = foregroundMessages,
+       _openedMessagesOverride = openedMessages,
        _localNotificationPresenter = PushLocalNotificationPresenter(
          localNotifications: localNotifications,
        );
@@ -71,6 +74,9 @@ class FirebasePushNotificationPlatformService
 
   /// `FirebaseMessaging.onMessage` unless a test gives its own.
   final Stream<RemoteMessage>? _foregroundMessagesOverride;
+
+  /// `FirebaseMessaging.onMessageOpenedApp` unless a test gives its own.
+  final Stream<RemoteMessage>? _openedMessagesOverride;
   final PushLocalNotificationPresenter _localNotificationPresenter;
 
   FirebaseMessaging? _messagingInstance;
@@ -78,7 +84,7 @@ class FirebasePushNotificationPlatformService
   StreamSubscription<RemoteMessage>? _foregroundMessageSubscription;
   StreamSubscription<RemoteMessage>? _openedMessageSubscription;
   StreamSubscription<String>? _tokenRefreshSubscription;
-  PushNotificationRouteHandler? _onRoute;
+  PushNotificationOpenHandler? _onOpened;
   Future<PushNotificationPlatformStartResult>? _start;
   bool _ready = false;
 
@@ -99,10 +105,10 @@ class FirebasePushNotificationPlatformService
   /// again. Without Firebase configured push stays unsupported.
   @override
   Future<PushNotificationPlatformStartResult> start({
-    required PushNotificationRouteHandler onRoute,
+    required PushNotificationOpenHandler onOpened,
     required PushNotificationTokenRefreshHandler onTokenRefresh,
   }) async {
-    _onRoute = onRoute;
+    _onOpened = onOpened;
     if (kIsWeb) {
       return const PushNotificationPlatformStartResult.unsupported();
     }
@@ -145,9 +151,9 @@ class FirebasePushNotificationPlatformService
           ) {
             unawaited(_recordAndShowForegroundMessage(message));
           });
-      _openedMessageSubscription = FirebaseMessaging.onMessageOpenedApp.listen(
-        _handleOpenedMessage,
-      );
+      _openedMessageSubscription =
+          (_openedMessagesOverride ?? FirebaseMessaging.onMessageOpenedApp)
+              .listen(_handleOpenedMessage);
       _tokenRefreshSubscription = _messaging.onTokenRefresh.listen((token) {
         unawaited(onTokenRefresh(token));
       });
@@ -189,8 +195,8 @@ class FirebasePushNotificationPlatformService
     );
   }
 
-  /// A push opened from the system tray: kept for its account, and its
-  /// screen opened even when it is not kept.
+  /// A push opened from the system tray: kept for its account, and handed
+  /// on with its screen and backend inbox item even when it is not kept.
   void _handleOpenedMessage(RemoteMessage message) {
     unawaited(
       _record(
@@ -199,11 +205,13 @@ class FirebasePushNotificationPlatformService
         context: 'keeping a push opened from the system tray',
       ),
     );
-    _onRoute?.call(
-      routeFromPushData(
-        message.data.map((key, value) => MapEntry(key, value.toString())),
-      ),
+    final data = message.data.map(
+      (key, value) => MapEntry(key, value.toString()),
     );
+    _onOpened?.call((
+      route: routeFromPushData(data),
+      backendItem: backendInboxItemOfPush(data),
+    ));
   }
 
   /// Keeps [message] in the local inbox. Local storage that fails is

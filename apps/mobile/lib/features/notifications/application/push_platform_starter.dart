@@ -15,7 +15,7 @@ class PushPlatformStarter {
   final PushNotificationPlatformService Function() _create;
   PushNotificationPlatformService? _service;
   ({
-    PushNotificationRouteHandler onRoute,
+    PushNotificationOpenHandler onOpened,
     PushNotificationTokenRefreshHandler onTokenRefresh,
   })?
   _handlers;
@@ -30,10 +30,10 @@ class PushPlatformStarter {
 
   /// Starts the service with these handlers, which later starts reuse.
   Future<PushNotificationPlatformStartResult> start({
-    required PushNotificationRouteHandler onRoute,
+    required PushNotificationOpenHandler onOpened,
     required PushNotificationTokenRefreshHandler onTokenRefresh,
   }) {
-    _handlers = (onRoute: onRoute, onTokenRefresh: onTokenRefresh);
+    _handlers = (onOpened: onOpened, onTokenRefresh: onTokenRefresh);
     return _startOnce();
   }
 
@@ -49,7 +49,7 @@ class PushPlatformStarter {
   Future<PushNotificationPlatformStartResult> _startOnce() async {
     final handlers = _handlers!;
     final start = _start ??= service.start(
-      onRoute: handlers.onRoute,
+      onOpened: handlers.onOpened,
       onTokenRefresh: handlers.onTokenRefresh,
     );
     try {

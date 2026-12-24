@@ -47,7 +47,7 @@ void main() {
     final routes = <String?>[];
 
     final result = await service.start(
-      onRoute: routes.add,
+      onOpened: (push) => routes.add(push.route),
       onTokenRefresh: (_) async {},
     );
     await Future<void>.delayed(Duration.zero);
@@ -117,7 +117,7 @@ void main() {
       localNotifications: plugin,
     );
     addTearDown(service.dispose);
-    await service.start(onRoute: (_) {}, onTokenRefresh: (_) async {});
+    await service.start(onOpened: (_) {}, onTokenRefresh: (_) async {});
 
     foreground.add(_foregroundPush('guest-push', to: 'guest'));
     await pumpEventQueue();
@@ -168,7 +168,10 @@ void main() {
       );
       addTearDown(service.dispose);
       final routes = <String?>[];
-      await service.start(onRoute: routes.add, onTokenRefresh: (_) async {});
+      await service.start(
+        onOpened: (push) => routes.add(push.route),
+        onTokenRefresh: (_) async {},
+      );
       await pumpEventQueue();
       return (service: service, reporter: reporter, routes: routes);
     }
@@ -206,6 +209,129 @@ void main() {
     });
   });
 
+  group('the backend inbox item a push names', () {
+    Future<
+      ({
+        StreamController<RemoteMessage> opened,
+        StreamController<RemoteMessage> foreground,
+        FakeLocalNotificationsPlugin plugin,
+        List<OpenedPush> pushes,
+      })
+    >
+    start({RemoteMessage? initialMessage}) async {
+      SharedPreferences.setMockInitialValues({
+        'push_notification_registration_owner': 'member:member-1',
+      });
+      final preferences = await SharedPreferences.getInstance();
+      final inbox = PushNotificationInboxRepository(preferences: preferences);
+      addTearDown(inbox.dispose);
+      final opened = StreamController<RemoteMessage>();
+      addTearDown(opened.close);
+      final foreground = StreamController<RemoteMessage>();
+      addTearDown(foreground.close);
+      final plugin = FakeLocalNotificationsPlugin();
+      final service = FirebasePushNotificationPlatformService(
+        preferences: preferences,
+        firebaseInitializer: _FakeFirebaseInitializer(),
+        inboxRepository: inbox,
+        errorReporter: LocalAppErrorReporter(logToConsole: false),
+        messaging: _FakeMessaging(initialMessage: initialMessage),
+        foregroundMessages: foreground.stream,
+        openedMessages: opened.stream,
+        localNotifications: plugin,
+      );
+      addTearDown(service.dispose);
+      final pushes = <OpenedPush>[];
+      await service.start(onOpened: pushes.add, onTokenRefresh: (_) async {});
+      await pumpEventQueue();
+      return (
+        opened: opened,
+        foreground: foreground,
+        plugin: plugin,
+        pushes: pushes,
+      );
+    }
+
+    test('is handed on with a push opened from the system tray, at a cold '
+        'start and while the App runs', () async {
+      final (:opened, foreground: _, plugin: _, :pushes) = await start(
+        initialMessage: _foregroundPush(
+          'cold-push',
+          to: 'member:member-1',
+          inboxItemId: 'inbox-item-1',
+        ),
+      );
+
+      opened.add(
+        _foregroundPush(
+          'warm-push',
+          to: 'member:member-1',
+          inboxItemId: 'inbox-item-2',
+        ),
+      );
+      // A guest's push names no backend item, even with a stray key.
+      opened.add(
+        _foregroundPush('guest-push', to: 'guest', inboxItemId: 'stray'),
+      );
+      opened.add(_foregroundPush('no-item-push', to: 'member:member-1'));
+      await pumpEventQueue();
+
+      expect(pushes, [
+        (
+          route: '/sermons/sermon-1',
+          backendItem: (accountKey: 'member:member-1', itemId: 'inbox-item-1'),
+        ),
+        (
+          route: '/sermons/sermon-1',
+          backendItem: (accountKey: 'member:member-1', itemId: 'inbox-item-2'),
+        ),
+        (route: '/sermons/sermon-1', backendItem: null),
+        (route: '/sermons/sermon-1', backendItem: null),
+      ]);
+    });
+
+    test('is named by the banner of a push shown while the App is open, '
+        'kept or not', () async {
+      final (opened: _, :foreground, :plugin, pushes: _) = await start();
+
+      foreground.add(
+        _foregroundPush(
+          'member-push',
+          to: 'member:member-1',
+          inboxItemId: 'inbox-item-1',
+        ),
+      );
+      // Another member's push is not kept; its banner still names the item
+      // for that member, which a tap marks only for them.
+      foreground.add(
+        _foregroundPush(
+          'other-member-push',
+          to: 'member:member-2',
+          inboxItemId: 'inbox-item-2',
+        ),
+      );
+      foreground.add(
+        _foregroundPush('guest-push', to: 'guest', inboxItemId: 'stray'),
+      );
+      await pumpEventQueue();
+
+      final banners = [
+        for (final shown in plugin.shown)
+          PushBannerPayload.decode(shown.payload!)!,
+      ];
+      expect(banners.map((banner) => banner.backendItem), [
+        (accountKey: 'member:member-1', itemId: 'inbox-item-1'),
+        (accountKey: 'member:member-2', itemId: 'inbox-item-2'),
+        null,
+      ]);
+      expect(banners.map((banner) => banner.kept?.itemId), [
+        'member-push',
+        null,
+        null,
+      ]);
+    });
+  });
+
   test('a start that fails after Firebase started is not kept: the next '
       'start runs again and handles the opened push', () async {
     SharedPreferences.setMockInitialValues({});
@@ -226,8 +352,10 @@ void main() {
     );
     addTearDown(service.dispose);
     final routes = <String?>[];
-    Future<PushNotificationPlatformStartResult> start() =>
-        service.start(onRoute: routes.add, onTokenRefresh: (_) async {});
+    Future<PushNotificationPlatformStartResult> start() => service.start(
+      onOpened: (push) => routes.add(push.route),
+      onTokenRefresh: (_) async {},
+    );
 
     await expectLater(start(), throwsA(isA<PlatformException>()));
     expect(service.isReady, isFalse);
@@ -257,7 +385,11 @@ const _openedPush = RemoteMessage(
   },
 );
 
-RemoteMessage _foregroundPush(String id, {required String to}) {
+RemoteMessage _foregroundPush(
+  String id, {
+  required String to,
+  String? inboxItemId,
+}) {
   return RemoteMessage(
     messageId: id,
     notification: const RemoteNotification(
@@ -268,6 +400,7 @@ RemoteMessage _foregroundPush(String id, {required String to}) {
       'type': 'sermon_published',
       'sermonId': 'sermon-1',
       'recipientAccount': to,
+      'inboxItemId': ?inboxItemId,
     },
   );
 }

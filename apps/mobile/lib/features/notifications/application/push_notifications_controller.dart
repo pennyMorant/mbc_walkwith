@@ -109,7 +109,7 @@ class PushNotificationsController extends Notifier<PushNotificationsState> {
 
     try {
       final startResult = await _platform.start(
-        onRoute: ref.read(notificationOpenerProvider).open,
+        onOpened: ref.read(notificationOpenerProvider).openPush,
         // The platform service does not await this, so a failed upsert
         // lands in state as it does for a session change.
         onTokenRefresh: (token) =>
