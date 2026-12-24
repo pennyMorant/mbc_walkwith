@@ -1,10 +1,12 @@
 import {
   FixedWindowRateLimiter,
   applyRateLimitHeaders,
+  mostRestrictiveRateLimitCheck,
   type RateLimitDecision
 } from "../../../shared/http/rate-limiter.js";
 import type { RateLimitStore } from "../../../shared/http/rate_limit_store.js";
 import { memberAuthRateLimitExceeded } from "./member-auth-errors.js";
+import { normalizeMemberEmail } from "./member_registration_input.js";
 
 export type MemberAuthRateLimitAction =
   | "register"
@@ -16,40 +18,82 @@ export type MemberAuthRateLimitAction =
 
 type MemberAuthRateLimiterOptions = {
   windowMs: number;
-  limit: number;
+  /** Per account (email) and action, from any address. */
+  accountLimit: number;
+  /**
+   * Per address and action. Church Wi-Fi puts many members on one address,
+   * so this must stay well above `accountLimit`.
+   */
+  ipLimit: number;
   store: RateLimitStore;
 };
 
-export type MemberAuthRateLimitDecision = RateLimitDecision;
+export type MemberAuthRateLimitCheck = {
+  decision: RateLimitDecision;
+  dimension: "ip" | "account";
+};
 
 export class MemberAuthRateLimiter {
-  private readonly limiter: FixedWindowRateLimiter;
+  private readonly ipLimiter: FixedWindowRateLimiter;
+  private readonly accountLimiter: FixedWindowRateLimiter;
 
   constructor(options: MemberAuthRateLimiterOptions) {
-    this.limiter = new FixedWindowRateLimiter({
-      namespace: "member_auth",
+    this.ipLimiter = new FixedWindowRateLimiter({
+      namespace: "member_auth:ip",
       windowMs: options.windowMs,
-      limit: options.limit,
+      limit: options.ipLimit,
+      store: options.store
+    });
+    this.accountLimiter = new FixedWindowRateLimiter({
+      namespace: "member_auth:account",
+      windowMs: options.windowMs,
+      limit: options.accountLimit,
       store: options.store
     });
   }
 
-  check(
+  async checkIp(
     action: MemberAuthRateLimitAction,
-    clientKey: string,
-    nowMs = Date.now()
-  ): Promise<MemberAuthRateLimitDecision> {
-    return this.limiter.check(`${action}:${clientKey}`, nowMs);
+    ipAddress: string
+  ): Promise<MemberAuthRateLimitCheck> {
+    return {
+      dimension: "ip",
+      decision: await this.ipLimiter.check(`${action}:${ipAddress}`)
+    };
+  }
+
+  async checkAccount(
+    action: MemberAuthRateLimitAction,
+    email: string
+  ): Promise<MemberAuthRateLimitCheck> {
+    return {
+      dimension: "account",
+      decision: await this.accountLimiter.check(accountKey(action, email))
+    };
+  }
+
+  /** Clears the account counter after a successful sign-in. */
+  async resetAccount(action: MemberAuthRateLimitAction, email: string) {
+    await this.accountLimiter.reset(accountKey(action, email));
   }
 }
 
+function accountKey(action: MemberAuthRateLimitAction, email: string) {
+  return `${action}:${normalizeMemberEmail(email)}`;
+}
+
+/** Sends the headers of the check nearest its limit and refuses past it. */
 export function enforceMemberAuthRateLimit(
   reply: { header(name: string, value: string): unknown },
-  decision: MemberAuthRateLimitDecision,
-  action: MemberAuthRateLimitAction
+  action: MemberAuthRateLimitAction,
+  ipCheck: MemberAuthRateLimitCheck,
+  accountCheck: MemberAuthRateLimitCheck | null = null
 ) {
+  const { decision, dimension } = accountCheck
+    ? mostRestrictiveRateLimitCheck(ipCheck, accountCheck)
+    : ipCheck;
   applyRateLimitHeaders(reply, decision);
   if (!decision.allowed) {
-    throw memberAuthRateLimitExceeded({ action, ...decision });
+    throw memberAuthRateLimitExceeded({ action, dimension, ...decision });
   }
 }

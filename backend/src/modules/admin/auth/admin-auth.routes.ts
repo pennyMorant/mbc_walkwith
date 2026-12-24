@@ -7,6 +7,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 import { ok } from "../../../shared/http/api-response.js";
+import { mostRestrictiveRateLimitCheck } from "../../../shared/http/rate-limiter.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import {
@@ -17,7 +18,6 @@ import { adminRefreshTokenRequired } from "./admin-auth-errors.js";
 import { requireAdmin } from "./admin-auth.middleware.js";
 import {
   enforceAdminAuthRateLimit,
-  mostRestrictiveAdminAuthCheck,
   type AdminAuthRateLimiter
 } from "./admin_auth_rate_limiter.js";
 
@@ -56,7 +56,7 @@ export async function registerAdminAuthRoutes(
     }
     enforceAdminAuthRateLimit(
       reply,
-      mostRestrictiveAdminAuthCheck(ipCheck, accountCheck),
+      mostRestrictiveRateLimitCheck(ipCheck, accountCheck),
       "login"
     );
 

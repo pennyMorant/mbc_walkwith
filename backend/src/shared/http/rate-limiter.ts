@@ -62,6 +62,19 @@ export class FixedWindowRateLimiter {
   }
 }
 
+/** Picks the check that should drive headers: a denial first, else the lowest remaining. */
+export function mostRestrictiveRateLimitCheck<
+  T extends { decision: RateLimitDecision }
+>(first: T, second: T): T {
+  if (!first.decision.allowed) {
+    return first;
+  }
+  if (!second.decision.allowed) {
+    return second;
+  }
+  return second.decision.remaining < first.decision.remaining ? second : first;
+}
+
 export function applyRateLimitHeaders(
   reply: { header(name: string, value: string): unknown },
   decision: RateLimitDecision

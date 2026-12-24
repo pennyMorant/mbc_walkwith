@@ -135,6 +135,7 @@ export const testConfig: AppConfig = {
   adminAuthRateLimitPerAccount: 10,
   memberAuthRateLimitWindowMs: 60000,
   memberAuthRateLimitPerWindow: 10,
+  memberAuthRateLimitPerIp: 60,
   anonymousWriteRateLimitWindowMs: 60000,
   anonymousWriteRateLimitPerWindow: 20,
   anonymousWriteRateLimitPerIp: 120,

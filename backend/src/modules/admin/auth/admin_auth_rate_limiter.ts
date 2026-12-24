@@ -83,20 +83,6 @@ function accountKey(action: AdminAuthRateLimitAction, email: string) {
   return `${action}:${email.trim().toLowerCase()}`;
 }
 
-/** Picks the check that should drive headers: a denial first, else the lowest remaining. */
-export function mostRestrictiveAdminAuthCheck(
-  first: AdminAuthRateLimitCheck,
-  second: AdminAuthRateLimitCheck
-): AdminAuthRateLimitCheck {
-  if (!first.decision.allowed) {
-    return first;
-  }
-  if (!second.decision.allowed) {
-    return second;
-  }
-  return second.decision.remaining < first.decision.remaining ? second : first;
-}
-
 export function enforceAdminAuthRateLimit(
   reply: { header(name: string, value: string): unknown },
   check: AdminAuthRateLimitCheck,

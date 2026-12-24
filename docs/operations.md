@@ -198,6 +198,7 @@ the proxy allowlist every request behind Nginx shares one IP and one bucket.
 ```sh
 MEMBER_AUTH_RATE_LIMIT_WINDOW_MS=60000
 MEMBER_AUTH_RATE_LIMIT_PER_WINDOW=10
+MEMBER_AUTH_RATE_LIMIT_PER_IP=60
 ADMIN_AUTH_RATE_LIMIT_WINDOW_MS=900000
 ADMIN_AUTH_RATE_LIMIT_PER_IP=20
 ADMIN_AUTH_REFRESH_RATE_LIMIT_PER_IP=120
@@ -207,6 +208,13 @@ ANONYMOUS_WRITE_RATE_LIMIT_PER_WINDOW=20
 ANONYMOUS_WRITE_RATE_LIMIT_PER_IP=120
 ```
 
+- Member registration, sign-in, verification codes and password resets are
+  limited per normalized email (`MEMBER_AUTH_RATE_LIMIT_PER_WINDOW`) and, for
+  everyone on one IP together, at the higher `MEMBER_AUTH_RATE_LIMIT_PER_IP`,
+  so one church Wi-Fi does not lock members out. Each action counts
+  separately. A code counts for the email it was sent to, and a successful
+  password sign-in clears that email's sign-in counter. Google and Apple
+  sign-in is limited per IP only.
 - Admin login is limited per IP and per normalized email. A successful login
   clears that email's counter.
 - Admin refresh has its own per-IP ceiling. Each open Admin Web tab refreshes

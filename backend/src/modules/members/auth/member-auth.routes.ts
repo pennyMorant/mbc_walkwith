@@ -18,6 +18,7 @@ import { requireMember } from "./member-auth.middleware.js";
 import {
   enforceMemberAuthRateLimit,
   type MemberAuthRateLimitAction,
+  type MemberAuthRateLimitCheck,
   type MemberAuthRateLimiter
 } from "./member_auth_rate_limiter.js";
 
@@ -29,46 +30,87 @@ export async function registerMemberAuthRoutes(
 ) {
   const memberPreHandler = requireMember(authService);
 
+  // Before the body is read; the account limit follows once its email is.
+  async function checkIp(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    action: MemberAuthRateLimitAction
+  ) {
+    const check = await rateLimiter.checkIp(action, request.ip ?? "unknown");
+    enforceMemberAuthRateLimit(reply, action, check);
+    return check;
+  }
+
+  // An unknown code challenge belongs to no account: only its address counts.
+  async function limitAccount(
+    reply: FastifyReply,
+    action: MemberAuthRateLimitAction,
+    ipCheck: MemberAuthRateLimitCheck,
+    email: string | null
+  ) {
+    if (email !== null) {
+      const check = await rateLimiter.checkAccount(action, email);
+      enforceMemberAuthRateLimit(reply, action, ipCheck, check);
+    }
+  }
+
   app.get("/v1/member/auth/registration-settings", async () => {
     return ok(await authService.getRegistrationSettings());
   });
 
   app.post("/v1/member/auth/register", async (request, reply) => {
-    await enforceRateLimit(request, reply, rateLimiter, "register");
+    const ipCheck = await checkIp(request, reply, "register");
     const body = parseRequest(memberAuthRegisterRequestSchema, request.body);
+    await limitAccount(reply, "register", ipCheck, body.email);
     return ok(await authService.register(body, tokenContext(request)));
   });
 
   app.post("/v1/member/auth/login", async (request, reply) => {
-    await enforceRateLimit(request, reply, rateLimiter, "login");
+    const ipCheck = await checkIp(request, reply, "login");
     const body = parseRequest(memberAuthLoginRequestSchema, request.body);
-    return ok(await authService.login(body, tokenContext(request)));
+    await limitAccount(reply, "login", ipCheck, body.email);
+    const session = await authService.login(body, tokenContext(request));
+    await rateLimiter.resetAccount("login", body.email);
+    return ok(session);
   });
 
   app.post("/v1/member/auth/firebase", async (request, reply) => {
-    await enforceRateLimit(request, reply, rateLimiter, "firebase");
+    await checkIp(request, reply, "firebase");
     const body = parseRequest(memberFirebaseAuthRequestSchema, request.body);
     return ok(await authService.signInWithFirebase(body, tokenContext(request)));
   });
 
   app.post("/v1/member/auth/password-reset/request", async (request, reply) => {
-    await enforceRateLimit(request, reply, rateLimiter, "password_reset_request");
+    const ipCheck = await checkIp(request, reply, "password_reset_request");
     const body = parseRequest(memberPasswordResetRequestSchema, request.body);
+    await limitAccount(reply, "password_reset_request", ipCheck, body.email);
     return ok(await authService.requestPasswordReset(body, tokenContext(request)));
   });
 
   app.post("/v1/member/auth/password-reset/confirm", async (request, reply) => {
-    await enforceRateLimit(request, reply, rateLimiter, "password_reset_confirm");
+    const ipCheck = await checkIp(request, reply, "password_reset_confirm");
     const body = parseRequest(
       memberPasswordResetConfirmRequestSchema,
       request.body
+    );
+    await limitAccount(
+      reply,
+      "password_reset_confirm",
+      ipCheck,
+      await authService.challengeEmail(body.challengeId)
     );
     return ok(await authService.confirmPasswordReset(body));
   });
 
   app.post("/v1/member/auth/verify-code", async (request, reply) => {
-    await enforceRateLimit(request, reply, rateLimiter, "verify_code");
+    const ipCheck = await checkIp(request, reply, "verify_code");
     const body = parseRequest(memberAuthVerifyCodeRequestSchema, request.body);
+    await limitAccount(
+      reply,
+      "verify_code",
+      ipCheck,
+      await authService.challengeEmail(body.challengeId)
+    );
     return ok(await authService.verifyCode(body, tokenContext(request)));
   });
 
@@ -103,19 +145,6 @@ export async function registerMemberAuthRoutes(
       await authService.logout(request.memberAccessToken!.tokenId);
       return ok({ accepted: true });
     }
-  );
-}
-
-async function enforceRateLimit(
-  request: FastifyRequest,
-  reply: FastifyReply,
-  rateLimiter: MemberAuthRateLimiter,
-  action: MemberAuthRateLimitAction
-) {
-  enforceMemberAuthRateLimit(
-    reply,
-    await rateLimiter.check(action, request.ip ?? "unknown"),
-    action
   );
 }
 

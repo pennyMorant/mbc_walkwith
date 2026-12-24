@@ -44,6 +44,7 @@ const originalNotificationEnv = {
     process.env.MEMBER_AUTH_RATE_LIMIT_WINDOW_MS,
   MEMBER_AUTH_RATE_LIMIT_PER_WINDOW:
     process.env.MEMBER_AUTH_RATE_LIMIT_PER_WINDOW,
+  MEMBER_AUTH_RATE_LIMIT_PER_IP: process.env.MEMBER_AUTH_RATE_LIMIT_PER_IP,
   NOTIFICATION_RETRY_SCHEDULER_ENABLED:
     process.env.NOTIFICATION_RETRY_SCHEDULER_ENABLED,
   NOTIFICATION_RETRY_SCHEDULER_INTERVAL_MS:
@@ -220,13 +221,24 @@ describe("loadConfig", () => {
     expect(loadConfig().firebaseServiceAccountJson).toBe("auth-json");
   });
 
-  it("parses member authentication rate limits", () => {
+  it("defaults and parses member authentication rate limits", () => {
+    delete process.env.MEMBER_AUTH_RATE_LIMIT_WINDOW_MS;
+    delete process.env.MEMBER_AUTH_RATE_LIMIT_PER_WINDOW;
+    delete process.env.MEMBER_AUTH_RATE_LIMIT_PER_IP;
+    expect(loadConfig()).toMatchObject({
+      memberAuthRateLimitWindowMs: 60000,
+      memberAuthRateLimitPerWindow: 10,
+      memberAuthRateLimitPerIp: 60
+    });
+
     process.env.MEMBER_AUTH_RATE_LIMIT_WINDOW_MS = "45000";
     process.env.MEMBER_AUTH_RATE_LIMIT_PER_WINDOW = "7";
+    process.env.MEMBER_AUTH_RATE_LIMIT_PER_IP = "70";
 
     expect(loadConfig()).toMatchObject({
       memberAuthRateLimitWindowMs: 45000,
-      memberAuthRateLimitPerWindow: 7
+      memberAuthRateLimitPerWindow: 7,
+      memberAuthRateLimitPerIp: 70
     });
   });
 

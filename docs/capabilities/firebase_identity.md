@@ -47,7 +47,7 @@ App 完成 token 交换后清理 Firebase/Google 临时 session。`MemberSession
 - 新用户遵守注册开放和管理员审批；已绑定用户不受“关闭新注册”影响。
 - 外部 provider 故障不能破坏密码登录与访客模式。
 - Firebase 明确拒绝、过期或撤销的 token 返回不可重试认证错误；网络、证书刷新和 provider 内部错误返回可重试的外部依赖错误。
-- `MEMBER_AUTH_RATE_LIMIT_WINDOW_MS` 与 `MEMBER_AUTH_RATE_LIMIT_PER_WINDOW` 控制公开会员认证写接口的进程内限流。多实例部署前必须切换为共享限流存储。
+- 联合登录在 token 验证前不知道账号，只按客户端 IP 限流：`MEMBER_AUTH_RATE_LIMIT_WINDOW_MS` 内最多 `MEMBER_AUTH_RATE_LIMIT_PER_IP` 次。计数存于共享的 Postgres，见 [../operations.md](../operations.md)。
 - Android provider SDK 可能把部分配置错误报告成 `canceled`；App 对取消路径写不含邮箱、token 或 provider 响应正文的稳定诊断事件。
 
 ## Errors
@@ -56,7 +56,7 @@ App 完成 token 交换后清理 Firebase/Google 临时 session。`MemberSession
 - `member_firebase_auth_unavailable`：后端缺少 Firebase Admin credential。
 - `member_firebase_token_invalid`：token、provider 或 verified email 校验失败。
 - `member_firebase_provider_unavailable`：Firebase 外部验证暂时失败，可稍后重试或改用密码登录。
-- `member_auth_rate_limit_exceeded`：同一客户端认证尝试过于频繁，应按 `Retry-After` 等待。
+- `member_auth_rate_limit_exceeded`：同一 IP 的认证尝试过于频繁，应按 `Retry-After` 等待。
 - `member_firebase_identity_conflict`：同一会员/provider 出现不一致 subject，需要管理员处理。
 - `member_registration_closed`：未绑定的新身份在关闭注册时尝试建号。
 

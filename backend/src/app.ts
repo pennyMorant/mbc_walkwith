@@ -322,7 +322,8 @@ export async function buildApp(
   );
   const memberAuthRateLimiter = new MemberAuthRateLimiter({
     windowMs: config.memberAuthRateLimitWindowMs,
-    limit: config.memberAuthRateLimitPerWindow,
+    accountLimit: config.memberAuthRateLimitPerWindow,
+    ipLimit: config.memberAuthRateLimitPerIp,
     store: rateLimitStore
   });
   const anonymousWriteRateLimiter = new AnonymousWriteRateLimiter({

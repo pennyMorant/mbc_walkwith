@@ -35,6 +35,7 @@ export type AppConfig = {
   adminAuthRateLimitPerAccount: number;
   memberAuthRateLimitWindowMs: number;
   memberAuthRateLimitPerWindow: number;
+  memberAuthRateLimitPerIp: number;
   anonymousWriteRateLimitWindowMs: number;
   anonymousWriteRateLimitPerWindow: number;
   anonymousWriteRateLimitPerIp: number;
@@ -151,6 +152,10 @@ export function loadConfig(): AppConfig {
     memberAuthRateLimitPerWindow: numberFromEnv(
       "MEMBER_AUTH_RATE_LIMIT_PER_WINDOW",
       10
+    ),
+    memberAuthRateLimitPerIp: numberFromEnv(
+      "MEMBER_AUTH_RATE_LIMIT_PER_IP",
+      60
     ),
     anonymousWriteRateLimitWindowMs: numberFromEnv(
       "ANONYMOUS_WRITE_RATE_LIMIT_WINDOW_MS",

@@ -22,7 +22,7 @@ describe("member Firebase auth route", () => {
 
   it("rate limits repeated Firebase authentication attempts by client", async () => {
     const harness = await buildTestApp({
-      memberAuthRateLimitPerWindow: 1
+      memberAuthRateLimitPerIp: 1
     });
     const request = {
       method: "POST" as const,
@@ -38,7 +38,7 @@ describe("member Firebase auth route", () => {
       code: "member_auth_rate_limit_exceeded",
       category: "rate_limited",
       retryable: true,
-      evidence: { action: "firebase", limit: 1 }
+      evidence: { action: "firebase", dimension: "ip", limit: 1 }
     });
     await harness.close();
   });

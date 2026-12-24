@@ -281,6 +281,12 @@ export class MemberAuthService {
     return this.passwordReset.confirmPasswordReset(input);
   }
 
+  /** The email a code challenge was sent to; null for an unknown one. */
+  async challengeEmail(challengeId: string): Promise<string | null> {
+    const code = await this.repository.findLoginCodeById(challengeId);
+    return code?.email ?? null;
+  }
+
   async verifyCode(
     input: MemberAuthVerifyCodeRequest,
     context: TokenContext
