@@ -38,6 +38,7 @@ import 'package:mbc_walkwith/features/prayer/data/prayer_repository.dart';
 import 'package:mbc_walkwith/features/prayer/presentation/widgets/prayer_request_section.dart';
 import 'package:mbc_walkwith/features/reading_plans/data/mock_reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_repository.dart';
+import 'package:mbc_walkwith/features/serving/application/serving_providers.dart';
 import 'package:mbc_walkwith/features/serving/data/serving_repository.dart';
 import 'package:mbc_walkwith/features/serving/presentation/widgets/serving_assignment_section.dart';
 

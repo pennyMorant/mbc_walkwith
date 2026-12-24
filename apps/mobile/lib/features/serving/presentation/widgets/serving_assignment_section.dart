@@ -8,7 +8,7 @@ import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../../../shared/widgets/life_empty_tab_card.dart';
 import '../../application/serving_actions.dart';
-import '../../data/serving_repository.dart';
+import '../../application/serving_providers.dart';
 import '../../domain/serving_assignment.dart';
 import '../serving_action_error_message.dart';
 import 'serving_assignment_card.dart';

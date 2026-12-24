@@ -19,7 +19,7 @@ import '../../care/data/care_repository.dart';
 import '../../courses/data/course_repository.dart';
 import '../../groups/data/group_repository.dart';
 import '../../prayer/data/prayer_repository.dart';
-import '../../serving/data/serving_repository.dart';
+import '../../serving/application/serving_providers.dart';
 import '../../shell/widgets/shell_app_bar.dart';
 import '../application/life_post_providers.dart';
 import '../application/member_participation_provider.dart';

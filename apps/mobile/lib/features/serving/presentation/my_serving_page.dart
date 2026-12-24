@@ -15,7 +15,7 @@ import '../../../shared/widgets/life_member_sign_in_card.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../../shared/widgets/session_restore_error_view.dart';
-import '../data/serving_repository.dart';
+import '../application/serving_providers.dart';
 import '../domain/serving_assignment.dart';
 import '../domain/serving_availability.dart';
 import 'widgets/serving_assignment_section.dart';

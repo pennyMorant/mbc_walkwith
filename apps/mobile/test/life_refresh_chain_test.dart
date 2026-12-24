@@ -19,7 +19,7 @@ import 'package:mbc_walkwith/features/life/domain/life_post_list_request.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_tab.dart';
 import 'package:mbc_walkwith/features/prayer/data/prayer_repository.dart';
 import 'package:mbc_walkwith/features/prayer/domain/prayer_request.dart';
-import 'package:mbc_walkwith/features/serving/data/serving_repository.dart';
+import 'package:mbc_walkwith/features/serving/application/serving_providers.dart';
 import 'package:mbc_walkwith/features/serving/domain/serving_assignment.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';

@@ -4,6 +4,7 @@ import '../../../core/api/api_error.dart';
 import '../../../core/identity/current_member.dart';
 import '../data/serving_repository.dart';
 import '../domain/serving_availability.dart';
+import 'serving_providers.dart';
 
 final servingActionsProvider = Provider<ServingActions>(
   (ref) => ServingActions(ref),

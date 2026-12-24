@@ -19,7 +19,7 @@ import 'package:mbc_walkwith/features/sermons/data/local/sermon_audio_cache_mana
 import 'package:mbc_walkwith/features/bible/data/study_repository.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_verse.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon_offline_audio.dart';
-import 'package:mbc_walkwith/features/serving/data/serving_repository.dart';
+import 'package:mbc_walkwith/features/serving/application/serving_providers.dart';
 
 import 'member_session_test_support.dart';
 
