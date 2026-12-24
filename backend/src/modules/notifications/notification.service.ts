@@ -5,22 +5,19 @@ import type {
   MemberNotificationSettings,
   MemberPushDevice,
   NotificationAudience,
-  NotificationType,
   PrayerRequest,
   Sermon,
   UpsertGuestPushDeviceRequest,
   UpsertMemberPushDeviceRequest
 } from "@mbc/api-contracts";
 
-import { isAppError } from "../../shared/http/app-error.js";
 import { memberNotFound } from "../members/member-errors.js";
 import type { MemberService } from "../members/member.service.js";
 import type { ContentLocalizationService } from "../content-localization/content-localization.service.js";
 import { contentLocaleFromTag } from "../content-localization/content_locale.js";
 import type {
   NotificationDeliveryClaim,
-  NotificationDeliveryRepository,
-  NotificationDeliveryTask
+  NotificationDeliveryRepository
 } from "./notification-delivery.repository.js";
 import {
   notificationTaskNotFound,
@@ -28,12 +25,27 @@ import {
 } from "./notification-errors.js";
 import type { NotificationInboxService } from "./notification-inbox.service.js";
 import {
+  hasCustomNotificationCopy,
+  notificationPayloadForLocale,
+  withLocale,
+  type NotificationIntent
+} from "./notification_intent_copy.js";
+import {
   audienceForLifePost,
   lifePostPublishedMessage,
   prayerUpdatePublishedMessage,
   sermonPublishedMessage,
   weeklyBulletinPublishedMessage
 } from "./notification_messages.js";
+import {
+  deliveryFailureFromError,
+  failedResult,
+  mergeSendResults,
+  publicSendResult,
+  retryDeviceIdsForResult,
+  sendResultFromTask,
+  skippedResult
+} from "./notification_send_results.js";
 import type {
   PushMessage,
   PushProvider,
@@ -427,30 +439,6 @@ export class NotificationService {
   }
 }
 
-type NotificationIntent = {
-  type: NotificationType;
-  title: string;
-  body: string;
-  route: string | null;
-  data: Record<string, string>;
-  audience: NotificationAudience;
-  sourceType: string;
-  sourceId: string;
-  sourceVersion?: number;
-  customCopy?: boolean;
-  notificationTranslations?:
-    | Partial<
-        Record<
-          ContentLocale,
-          { title?: string | undefined; body?: string | undefined }
-        >
-      >
-    | undefined;
-  dedupeKey: string;
-  preference: keyof MemberNotificationSettings;
-  recipientUserIds?: string[];
-};
-
 export function mergeNotificationSettings(
   existing: MemberNotificationSettings,
   updates: Partial<MemberNotificationSettings>
@@ -494,193 +482,4 @@ function contentLocaleForDevice(locale: string): ContentLocale {
 
 function isLocalizedResource(value: string): value is "life_post" | "sermon" {
   return value === "life_post" || value === "sermon";
-}
-
-function withLocale(
-  input: NotificationIntent,
-  locale: ContentLocale,
-  fields: Record<string, string> = {}
-): PushMessage {
-  const title = notificationTitle(input, locale, fields);
-  const body = notificationBody(input, fields);
-  return {
-    type: input.type,
-    title,
-    body,
-    ...(input.route ? { route: input.route } : {}),
-    data: input.data
-  };
-}
-
-function sourcePayload(input: NotificationIntent): PushMessage {
-  return {
-    type: input.type,
-    title: input.title,
-    body: input.body,
-    ...(input.route ? { route: input.route } : {}),
-    data: input.data
-  };
-}
-
-function notificationPayloadForLocale(
-  input: NotificationIntent,
-  locale: ContentLocale
-): PushMessage {
-  const copy = input.notificationTranslations?.[locale];
-  if (!copy) return sourcePayload(input);
-  return {
-    ...sourcePayload(input),
-    ...(copy.title ? { title: copy.title } : {}),
-    ...(copy.body ? { body: copy.body } : {})
-  };
-}
-
-function hasCustomNotificationCopy(notification: {
-  title?: string | undefined;
-  body?: string | undefined;
-  translations?: Partial<
-    Record<
-      ContentLocale,
-      { title?: string | undefined; body?: string | undefined }
-    >
-  > | undefined;
-}) {
-  return (
-    notification.title !== undefined ||
-    notification.body !== undefined ||
-    Object.values(notification.translations ?? {}).some(
-      (copy) => copy.title !== undefined || copy.body !== undefined
-    )
-  );
-}
-
-function notificationTitle(input: NotificationIntent, locale: ContentLocale, fields: Record<string, string>) {
-  if (input.type === "sermon_published") {
-    return `${localizedLabel(locale, "newSermon")}: ${fields.title ?? input.title.replace(/^New sermon:\s*/, "")}`;
-  }
-  if (input.type === "life_post_published") {
-    return `${localizedLabel(locale, "churchLife")}: ${fields.title ?? input.title.replace(/^Church life:\s*/, "")}`;
-  }
-  if (input.type === "weekly_bulletin_published") {
-    return `${localizedLabel(locale, "weeklyBulletin")}: ${fields.title ?? input.title.replace(/^Weekly bulletin:\s*/, "")}`;
-  }
-  return input.title;
-}
-
-function notificationBody(input: NotificationIntent, fields: Record<string, string>) {
-  if (input.type === "sermon_published") return excerpt(fields.summary ?? fields.title ?? input.body);
-  if (input.type === "life_post_published") return excerpt(fields.body ?? fields.meta ?? input.body);
-  if (input.type === "weekly_bulletin_published") return excerpt(fields.meta ?? fields.body ?? input.body);
-  return input.body;
-}
-
-function localizedLabel(locale: ContentLocale, key: "newSermon" | "churchLife" | "weeklyBulletin") {
-  const labels: Record<ContentLocale, Record<typeof key, string>> = {
-    en: { newSermon: "New sermon", churchLife: "Church life", weeklyBulletin: "Weekly bulletin" },
-    es: { newSermon: "Nuevo sermón", churchLife: "Vida de la iglesia", weeklyBulletin: "Boletín semanal" },
-    "zh-Hans": { newSermon: "新讲道", churchLife: "教会生活", weeklyBulletin: "每周周报" },
-    "zh-Hant": { newSermon: "新講道", churchLife: "教會生活", weeklyBulletin: "每週週報" }
-  };
-  return labels[locale][key];
-}
-
-function excerpt(value: string) {
-  const normalized = value.replace(/\s+/g, " ").trim();
-  return normalized.length > 140 ? `${normalized.slice(0, 137)}...` : normalized;
-}
-
-function mergeSendResults(results: PushSendResult[]): PushSendResult {
-  return results.reduce<PushSendResult>(
-    (total, result) => ({
-      attempted: total.attempted + result.attempted,
-      sent: total.sent + result.sent,
-      failed: total.failed + result.failed,
-      revokedTokens: total.revokedTokens + result.revokedTokens
-    }),
-    { attempted: 0, sent: 0, failed: 0, revokedTokens: 0 }
-  );
-}
-
-function sendResultFromTask(task: NotificationDeliveryTask): PushSendResult {
-  const result = task.providerEvidence.result;
-  if (isPushSendResult(result)) {
-    return result;
-  }
-  return {
-    attempted: task.recipientCount,
-    sent: task.recipientCount,
-    failed: 0,
-    revokedTokens: 0
-  };
-}
-
-function skippedResult(): PushSendResult {
-  return {
-    attempted: 0,
-    sent: 0,
-    failed: 0,
-    revokedTokens: 0
-  };
-}
-
-function failedResult(recipientCount: number): PushSendResult {
-  return {
-    attempted: recipientCount,
-    sent: 0,
-    failed: recipientCount,
-    revokedTokens: 0
-  };
-}
-
-function publicSendResult(result: PushSendResult): PushSendResult {
-  return {
-    attempted: result.attempted,
-    sent: result.sent,
-    failed: result.failed,
-    revokedTokens: result.revokedTokens
-  };
-}
-
-function retryDeviceIdsForResult(
-  result: PushSendResult,
-  devices: MemberPushDevice[]
-) {
-  if (result.failed <= 0) {
-    return [];
-  }
-  const attemptedDeviceIds = new Set(devices.map((device) => device.id));
-  const requested = result.retryDeviceIds;
-  if (!requested) {
-    return [...attemptedDeviceIds];
-  }
-  return [...new Set(requested)].filter((id) => attemptedDeviceIds.has(id));
-}
-
-function isPushSendResult(value: unknown): value is PushSendResult {
-  if (value == null || typeof value !== "object") {
-    return false;
-  }
-  const candidate = value as Partial<PushSendResult>;
-  return (
-    typeof candidate.attempted === "number" &&
-    typeof candidate.sent === "number" &&
-    typeof candidate.failed === "number" &&
-    typeof candidate.revokedTokens === "number"
-  );
-}
-
-function deliveryFailureFromError(error: unknown) {
-  if (isAppError(error)) {
-    return {
-      code: error.code,
-      message: error.message,
-      retryable: error.retryable,
-      evidence: error.evidence
-    };
-  }
-  return {
-    code: "notification_delivery_failed",
-    message: error instanceof Error ? error.message : "Notification failed.",
-    retryable: true
-  };
 }
