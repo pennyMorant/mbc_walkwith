@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/vue-query";
+import { useQueries, useQuery } from "@tanstack/vue-query";
 import {
   computed,
   getCurrentScope,
@@ -143,6 +143,58 @@ export function usePersonName(
     query.data.value ? personOption(query.data.value) : null
   );
   return { option, query };
+}
+
+/**
+ * Names for the people a list holds by id (assignments name their member
+ * or newcomer only by id): one cached lookup per person, made only when
+ * the account can read those people. Ids it cannot name are left out, and
+ * the list shows them with `shortPersonId`.
+ */
+export function usePersonNames(
+  source: PersonPickerSource,
+  enabled: MaybeRefOrGetter<boolean>,
+  ids: MaybeRefOrGetter<readonly string[]>
+) {
+  const uniqueIds = computed(() =>
+    toValue(enabled) ? [...new Set(toValue(ids).filter(Boolean))] : []
+  );
+  const results = useQueries({
+    queries: computed(() =>
+      uniqueIds.value.map((id) => ({
+        queryKey: ["admin-name-options", source, "by-id", id],
+        queryFn: () => personSources[source].byId(id),
+        staleTime: 60_000,
+        retry: false
+      }))
+    )
+  });
+  return computed(() => {
+    const names = new Map<string, string>();
+    for (const result of results.value) {
+      const person = result.data;
+      if (person) names.set(person.id, person.displayName);
+    }
+    return names;
+  });
+}
+
+/**
+ * A person a list holds by id: their name when it could be read, else the
+ * kind of person and a short id ("Member 1516f3de").
+ */
+export function personNameOrShort(
+  t: (key: string) => string,
+  names: ReadonlyMap<string, string>,
+  id: string,
+  kind: "member" | "newcomer" | "installation" = "member"
+) {
+  return names.get(id) ?? t(`people.${kind}Short`).replace("{id}", shortPersonId(id));
+}
+
+/** The first part of an id, enough to tell two people apart. */
+export function shortPersonId(id: string) {
+  return id.replace(/-/g, "").slice(0, 8);
 }
 
 export function personOption(person: PersonRecord): AdminNameOption {

@@ -14,6 +14,7 @@ import type {
   ServingRoleForm,
   ServingTeamForm
 } from "../serving_workspace_models";
+import { servingLabelItems } from "../serving_presenters";
 
 const teamForm = defineModel<ServingTeamForm>("teamForm", { required: true });
 const roleForm = defineModel<ServingRoleForm>("roleForm", { required: true });
@@ -39,11 +40,13 @@ const emit = defineEmits<{
   updateRoleStatus: [role: ServingRole, status: ServingStatus];
 }>();
 
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 const teamItems = computed(() =>
   props.teams.map((team) => ({ title: team.name, value: team.id }))
 );
-const statusItems = optionItems(["active", "paused", "archived"] as const);
+const statusItems = computed(() =>
+  servingLabelItems(t, "setupStatus", ["active", "paused", "archived"])
+);
 
 function updateTeamStatus(team: ServingTeam, status: ServingStatus | null) {
   if (status) emit("updateTeamStatus", team, status);

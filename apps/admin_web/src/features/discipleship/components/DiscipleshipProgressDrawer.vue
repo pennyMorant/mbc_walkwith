@@ -11,6 +11,7 @@ import { computed, reactive, watch } from "vue";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
+import { discipleshipLabel } from "../discipleship_presenters";
 
 type TaskDraft = {
   status: DiscipleshipTaskStatus;
@@ -151,7 +152,7 @@ function saveTask(task: DiscipleshipTask, draft: TaskDraft) {
 
       <div class="d-flex flex-wrap ga-2 mt-4">
         <v-chip size="small" variant="tonal">
-          {{ t(assignment.sourceType) }}
+          {{ discipleshipLabel(t, "source", assignment.sourceType) }}
         </v-chip>
         <v-chip size="small" variant="tonal">
           {{ assignment.assigneeName || t("common.notSet") }}
@@ -182,7 +183,7 @@ function saveTask(task: DiscipleshipTask, draft: TaskDraft) {
                 <div class="font-weight-bold">{{ row.task.title }}</div>
                 <div class="text-caption text-medium-emphasis mt-1">
                   {{ stageTitle(row.task.stageId) }}
-                  <span> · {{ t(row.task.referenceType) }}</span>
+                  <span> · {{ discipleshipLabel(t, "reference", row.task.referenceType) }}</span>
                   <span v-if="row.task.referenceId">
                     · {{ row.task.referenceId }}
                   </span>
@@ -194,7 +195,7 @@ function saveTask(task: DiscipleshipTask, draft: TaskDraft) {
                   variant="tonal"
                   :color="statusColor(row.draft.status)"
                 >
-                  {{ t(row.draft.status) }}
+                  {{ discipleshipLabel(t, "taskStatus", row.draft.status) }}
                 </v-chip>
                 <v-chip v-if="row.task.required" size="x-small" variant="tonal">
                   {{ t("Required") }}

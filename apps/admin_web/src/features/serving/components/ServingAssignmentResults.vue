@@ -9,6 +9,7 @@ import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 
 import { formatServingDateTime } from "../serving_presenters";
+import { servingLabel } from "../serving_presenters";
 
 defineProps<{
   assignments: ServingAssignment[];
@@ -60,7 +61,7 @@ const { locale, t } = useI18n();
               </div>
             </td>
             <td>{{ formatServingDateTime(assignment.startsAt, locale) }}</td>
-            <td>{{ t(assignment.status) }}</td>
+            <td>{{ servingLabel(t, "assignmentStatus", assignment.status) }}</td>
             <td class="text-right">
               <v-btn
                 v-if="canManage && assignment.status !== 'confirmed'"
@@ -96,7 +97,7 @@ const { locale, t } = useI18n();
         <strong>{{ assignment.title }}</strong>
         <span>{{ assignment.teamName }} · {{ assignment.roleName }}</span>
         <template #trailing>
-          <v-chip size="small">{{ t(assignment.status) }}</v-chip>
+          <v-chip size="small">{{ servingLabel(t, "assignmentStatus", assignment.status) }}</v-chip>
         </template>
         <template #meta>
           <span>{{ assignment.memberDisplayName }} · {{ assignment.memberEmail }}</span>

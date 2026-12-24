@@ -6,6 +6,10 @@ import type {
 } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import {
+  personNameOrShort,
+  usePersonNames
+} from "@/core/query/use_admin_name_options";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminMemberPicker from "@/core/ui/AdminMemberPicker.vue";
@@ -13,6 +17,7 @@ import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
+import { readingPlanLabel } from "../reading_plan_presenters";
 
 type AssignmentFilters = {
   status: ReadingPlanAssignmentStatus | "";
@@ -20,7 +25,7 @@ type AssignmentFilters = {
   userId: string;
 };
 
-defineProps<{
+const props = defineProps<{
   filterState: AdminFilterBarState;
   assignmentFilters: AssignmentFilters;
   assignmentForm: ReadingPlanAssignmentCreateRequest;
@@ -47,13 +52,29 @@ defineEmits<{
 }>();
 
 const { t } = useI18n();
+
+// Assignments name their member only by id; App installations have no name.
+const memberNames = usePersonNames(
+  "members",
+  () => props.canPickMember,
+  () =>
+    props.assignments
+      .filter((assignment) => assignment.userType === "member")
+      .map((assignment) => assignment.userId)
+);
+
+function assignedPerson(assignment: ReadingPlanAssignment) {
+  return assignment.userType === "member"
+    ? personNameOrShort(t, memberNames.value, assignment.userId)
+    : personNameOrShort(t, new Map(), assignment.userId, "installation");
+}
 </script>
 
 <template>
   <div class="mt-4">
     <AdminFilterBar class="mb-3" :state="filterState">
       <template #heading>
-        <div class="text-subtitle-2">{{ t("Assignments") }}</div>
+        <div class="text-subtitle-2">{{ t("readingPlans.assignmentsTab") }}</div>
       </template>
       <v-select
         v-model="assignmentFilters.status"
@@ -105,9 +126,9 @@ const { t } = useI18n();
                 <td colspan="3">{{ t("No assignments yet.") }}</td>
               </tr>
               <tr v-for="assignment in assignments" :key="assignment.id">
-                <td>{{ t(assignment.userType) }} · {{ assignment.userId }}</td>
-                <td>{{ t(assignment.sourceType) }}</td>
-                <td>{{ t(assignment.status) }}</td>
+                <td>{{ assignedPerson(assignment) }}</td>
+                <td>{{ readingPlanLabel(t, "source", assignment.sourceType) }}</td>
+                <td>{{ readingPlanLabel(t, "assignmentStatus", assignment.status) }}</td>
               </tr>
             </tbody>
           </v-table>
@@ -120,10 +141,10 @@ const { t } = useI18n();
             v-for="assignment in assignments"
             :key="assignment.id"
           >
-            <strong>{{ t(assignment.userType) }} · {{ assignment.userId }}</strong>
-            <span>{{ t(assignment.sourceType) }}</span>
+            <strong>{{ assignedPerson(assignment) }}</strong>
+            <span>{{ readingPlanLabel(t, "source", assignment.sourceType) }}</span>
             <template #trailing>
-              <v-chip size="small">{{ t(assignment.status) }}</v-chip>
+              <v-chip size="small">{{ readingPlanLabel(t, "assignmentStatus", assignment.status) }}</v-chip>
             </template>
           </AdminMobileDataRow>
         </template>

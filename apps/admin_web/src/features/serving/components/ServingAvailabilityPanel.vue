@@ -19,6 +19,7 @@ import {
   servingMemberLabelById
 } from "../serving_presenters";
 import type { ServingAvailabilityForm } from "../serving_workspace_models";
+import { servingLabel, servingLabelItems } from "../serving_presenters";
 
 const form = defineModel<ServingAvailabilityForm>("form", { required: true });
 const filters = defineModel<ServingAvailabilityFilters>("filters", {
@@ -38,7 +39,7 @@ const props = defineProps<{
   createPending: boolean;
 }>();
 const emit = defineEmits<{ create: []; retry: [] }>();
-const { locale, optionItems, t } = useI18n();
+const { locale, t } = useI18n();
 
 const memberItems = computed(() =>
   props.selectableMembers.map((member) => ({
@@ -100,7 +101,7 @@ const filterMemberItems = computed(() =>
       <v-col cols="12" md="4">
         <v-select
           v-model="form.status"
-          :items="optionItems(['available', 'unavailable', 'preferred'])"
+          :items="servingLabelItems(t, 'availability', ['available', 'unavailable', 'preferred'])"
           :label="t('Status')"
           variant="outlined"
           density="compact"
@@ -142,7 +143,7 @@ const filterMemberItems = computed(() =>
         <v-select
           v-model="filters.status"
           class="admin-filter-control"
-          :items="optionItems(['', 'available', 'unavailable', 'preferred'])"
+          :items="servingLabelItems(t, 'availability', ['available', 'unavailable', 'preferred'], t('common.all'))"
           :label="t('Status')"
           variant="outlined"
           density="compact"
@@ -175,7 +176,7 @@ const filterMemberItems = computed(() =>
                     {{ formatServingDateTime(record.endsAt, locale) }}
                   </div>
                 </td>
-                <td>{{ t(record.status) }}</td>
+                <td>{{ servingLabel(t, "availability", record.status) }}</td>
                 <td>{{ record.note || t("common.notSet") }}</td>
               </tr>
             </tbody>
@@ -189,7 +190,7 @@ const filterMemberItems = computed(() =>
             <strong>{{ servingMemberLabelById(members, record.userId) }}</strong>
             <span>{{ record.note || t("common.notSet") }}</span>
             <template #trailing>
-              <v-chip size="small">{{ t(record.status) }}</v-chip>
+              <v-chip size="small">{{ servingLabel(t, "availability", record.status) }}</v-chip>
             </template>
             <template #meta>
               <span>{{ formatServingDateTime(record.startsAt, locale) }}</span>

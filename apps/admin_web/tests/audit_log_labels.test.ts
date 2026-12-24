@@ -58,8 +58,8 @@ describe("audit log names", () => {
     expect(html).not.toContain("sermon.update");
     expect(html).not.toContain("prayer_request.list");
     expect(html).not.toContain("1516f3de-0000");
-    // A list entry names no record, so no "list" stands in for an id.
-    expect(html).toContain("sermon-1");
+    // Record ids stay in the drawer, where they can be copied.
+    expect(html).not.toContain("sermon-1");
     expect(html).not.toMatch(/>\s*list\s*</);
 
     useI18n().setLocale("zh-Hans");
@@ -70,6 +70,12 @@ describe("audit log names", () => {
     expect(chinese).toContain("讲道");
     expect(chinese).toContain("账号 1516f3de");
     useI18n().setLocale("en");
+  });
+
+  test("the drawer shows a record id only for an entry about one record", async () => {
+    const { auditRecordId } = await import("../src/features/audit/audit_presenters");
+    expect(auditRecordId({ resourceId: "sermon-1" })).toBe("sermon-1");
+    expect(auditRecordId({ resourceId: "list" })).toBe("");
   });
 
   test("unknown codes read as a phrase, whole codes win over the verb", () => {

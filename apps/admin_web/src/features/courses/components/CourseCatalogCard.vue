@@ -4,6 +4,7 @@ import type { Course } from "@mbc/api-contracts";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
+import { courseLabel } from "../course_presenters";
 
 defineProps<{
   courses: Course[];
@@ -54,7 +55,7 @@ const { t } = useI18n();
             <div>{{ course.teacherName || t("common.notSet") }}</div>
             <div class="text-caption text-medium-emphasis">
               {{ course.scheduleText || t("common.notSet") }} ·
-              {{ t(course.status) }} ·
+              {{ courseLabel(t, "status", course.status) }} ·
               {{ course.enrolledCount }}/{{ course.capacity ?? "∞" }}
             </div>
           </template>

@@ -4,6 +4,7 @@ import type { ReadingPlan } from "@mbc/api-contracts";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
+import { readingPlanLabel } from "../reading_plan_presenters";
 
 defineProps<{
   errorMessage: string;
@@ -46,7 +47,7 @@ const { t } = useI18n();
           <template #title><div class="font-weight-bold">{{ plan.title }}</div></template>
           <template #subtitle>
             <div class="text-caption text-medium-emphasis">
-              {{ t(plan.status) }} · {{ t(plan.visibility) }} · {{ plan.durationDays }} {{ t("days") }}
+              {{ readingPlanLabel(t, "status", plan.status) }} · {{ readingPlanLabel(t, "visibility", plan.visibility) }} · {{ plan.durationDays }} {{ t("days") }}
             </div>
             <div>{{ plan.description || t("common.notSet") }}</div>
           </template>

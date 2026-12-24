@@ -8,6 +8,7 @@ import ReadingPlanEditorFields from "../components/ReadingPlanEditorFields.vue";
 import ReadingPlanFiltersCard from "../components/ReadingPlanFiltersCard.vue";
 import ReadingPlanLibraryPanel from "../components/ReadingPlanLibraryPanel.vue";
 import { useReadingPlansPage } from "../composables/use_reading_plans_page";
+import { readingPlanLabelItems } from "../reading_plan_presenters";
 
 const {
   activePanel,
@@ -40,7 +41,6 @@ const {
   filters,
   localeItems,
   newPlan,
-  optionItems,
   planContentLocked,
   planErrorMessage,
   planForm,
@@ -81,8 +81,8 @@ const {
 
     <ReadingPlanFiltersCard
       v-model="filters"
-      :status-items="optionItems(['', ...readingPlanStatusOptions])"
-      :visibility-items="optionItems(['', ...readingPlanVisibilityOptions])"
+      :status-items="readingPlanLabelItems(t, 'status', readingPlanStatusOptions, t('common.all'))"
+      :visibility-items="readingPlanLabelItems(t, 'visibility', readingPlanVisibilityOptions, t('common.all'))"
       :locale-items="localeItems"
       :filter-state="planFilterState"
     />
@@ -121,8 +121,8 @@ const {
             </v-alert>
             <ReadingPlanEditorFields
               v-model="planForm"
-              :status-items="optionItems(allowedPlanStatuses)"
-              :visibility-items="optionItems(readingPlanVisibilityOptions)"
+              :status-items="readingPlanLabelItems(t, 'status', allowedPlanStatuses)"
+              :visibility-items="readingPlanLabelItems(t, 'visibility', readingPlanVisibilityOptions)"
               :locale-items="localeItems"
               :can-manage="canManage"
               :can-save="canSavePlan"
@@ -138,7 +138,7 @@ const {
           <v-card-text>
             <v-btn-toggle v-model="activePanel" mandatory density="comfortable">
               <v-btn value="days">{{ t("Plan days") }}</v-btn>
-              <v-btn value="assignments">{{ t("Assignments") }}</v-btn>
+              <v-btn value="assignments">{{ t("readingPlans.assignmentsTab") }}</v-btn>
             </v-btn-toggle>
 
             <ReadingPlanDaysPanel

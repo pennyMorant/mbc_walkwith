@@ -7,10 +7,17 @@ import type {
 import { useI18n } from "@/core/i18n/i18n";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import { personNameOrShort } from "@/core/query/use_admin_name_options";
+
+import { discipleshipLabel } from "../discipleship_presenters";
 
 defineProps<{
   assignments: DiscipleshipAssignment[];
   hasTasks: boolean;
+  /** The selected journey's task titles by id, so progress reads by task. */
+  taskTitles: ReadonlyMap<string, string>;
+  memberNames: ReadonlyMap<string, string>;
+  newcomerNames: ReadonlyMap<string, string>;
 }>();
 
 defineEmits<{ manageProgress: [assignment: DiscipleshipAssignment] }>();
@@ -49,12 +56,14 @@ function assignmentStatusColor(status: DiscipleshipAssignmentStatus) {
           </tr>
           <tr v-for="assignment in assignments" :key="assignment.id">
             <td>
-              <div class="font-weight-medium">{{ assignment.userId }}</div>
-              <div class="text-caption text-medium-emphasis">
-                {{ assignment.sourceId || t("common.notSet") }}
+              <div class="font-weight-medium">
+                {{ personNameOrShort(t, memberNames, assignment.userId) }}
+              </div>
+              <div v-if="assignment.sourceId" class="text-caption text-medium-emphasis">
+                {{ personNameOrShort(t, newcomerNames, assignment.sourceId, "newcomer") }}
               </div>
             </td>
-            <td>{{ t(assignment.sourceType) }}</td>
+            <td>{{ discipleshipLabel(t, "source", assignment.sourceType) }}</td>
             <td>{{ assignment.assigneeName || t("common.notSet") }}</td>
             <td>
               <v-chip
@@ -62,7 +71,7 @@ function assignmentStatusColor(status: DiscipleshipAssignmentStatus) {
                 variant="tonal"
                 :color="assignmentStatusColor(assignment.status)"
               >
-                {{ t(assignment.status) }}
+                {{ discipleshipLabel(t, "assignmentStatus", assignment.status) }}
               </v-chip>
             </td>
             <td>
@@ -77,7 +86,7 @@ function assignmentStatusColor(status: DiscipleshipAssignmentStatus) {
                 :key="progress.id"
                 class="text-caption"
               >
-                {{ progress.taskId }} · {{ t(progress.status) }}
+                {{ taskTitles.get(progress.taskId) ?? t("discipleship.taskNotListed") }} · {{ discipleshipLabel(t, "taskStatus", progress.status) }}
               </div>
             </td>
             <td>
@@ -102,15 +111,18 @@ function assignmentStatusColor(status: DiscipleshipAssignmentStatus) {
         v-for="assignment in assignments"
         :key="assignment.id"
       >
-        <strong>{{ assignment.userId }}</strong>
-        <span>{{ t(assignment.sourceType) }} · {{ assignment.sourceId || t("common.notSet") }}</span>
+        <strong>{{ personNameOrShort(t, memberNames, assignment.userId) }}</strong>
+        <span>
+          {{ discipleshipLabel(t, "source", assignment.sourceType) }}<template v-if="assignment.sourceId">
+            · {{ personNameOrShort(t, newcomerNames, assignment.sourceId, "newcomer") }}</template>
+        </span>
         <template #trailing>
           <v-chip
             size="small"
             variant="tonal"
             :color="assignmentStatusColor(assignment.status)"
           >
-            {{ t(assignment.status) }}
+            {{ discipleshipLabel(t, "assignmentStatus", assignment.status) }}
           </v-chip>
         </template>
         <template #meta>
@@ -118,7 +130,7 @@ function assignmentStatusColor(status: DiscipleshipAssignmentStatus) {
           <span>{{ t("Progress") }}: {{ assignment.completedTaskCount }}/{{ assignment.taskTotalCount }}</span>
           <span v-if="assignment.progress.length === 0">{{ t("No progress yet.") }}</span>
           <span v-for="progress in assignment.progress" :key="progress.id">
-            {{ progress.taskId }} · {{ t(progress.status) }}
+            {{ taskTitles.get(progress.taskId) ?? t("discipleship.taskNotListed") }} · {{ discipleshipLabel(t, "taskStatus", progress.status) }}
           </span>
         </template>
         <template #actions>

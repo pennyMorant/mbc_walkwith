@@ -20,6 +20,7 @@ import {
   servingMemberLabelById
 } from "../serving_presenters";
 import type { ServingCheckInForm } from "../serving_workspace_models";
+import { servingLabel, servingLabelItems } from "../serving_presenters";
 
 const form = defineModel<ServingCheckInForm>("form", { required: true });
 const filters = defineModel<ServingCheckInFilters>("filters", {
@@ -40,7 +41,7 @@ const props = defineProps<{
   savePending: boolean;
 }>();
 const emit = defineEmits<{ save: []; retry: [] }>();
-const { locale, optionItems, t } = useI18n();
+const { locale, t } = useI18n();
 
 const assignmentItems = computed(() =>
   props.assignments.map((assignment) => ({
@@ -87,7 +88,7 @@ function assignmentById(assignmentId: string) {
       <v-col cols="12" md="3">
         <v-select
           v-model="form.status"
-          :items="optionItems(['pending', 'checked_in', 'missed'])"
+          :items="servingLabelItems(t, 'checkIn', ['pending', 'checked_in', 'missed'])"
           :label="t('Arrival status')"
           variant="outlined"
           density="compact"
@@ -141,7 +142,7 @@ function assignmentById(assignmentId: string) {
         <v-select
           v-model="filters.status"
           class="admin-filter-control"
-          :items="optionItems(['', 'pending', 'checked_in', 'missed'])"
+          :items="servingLabelItems(t, 'checkIn', ['pending', 'checked_in', 'missed'], t('common.all'))"
           :label="t('Status')"
           variant="outlined"
           density="compact"
@@ -171,7 +172,7 @@ function assignmentById(assignmentId: string) {
                   {{ assignmentById(record.assignmentId)?.title ?? record.assignmentId }}
                 </td>
                 <td>{{ servingMemberLabelById(members, record.userId) }}</td>
-                <td>{{ t(record.status) }}</td>
+                <td>{{ servingLabel(t, "checkIn", record.status) }}</td>
                 <td>{{ formatServingDateTime(record.checkedInAt, locale) }}</td>
               </tr>
             </tbody>
@@ -185,7 +186,7 @@ function assignmentById(assignmentId: string) {
             <strong>{{ assignmentById(record.assignmentId)?.title ?? record.assignmentId }}</strong>
             <span>{{ servingMemberLabelById(members, record.userId) }}</span>
             <template #trailing>
-              <v-chip size="small">{{ t(record.status) }}</v-chip>
+              <v-chip size="small">{{ servingLabel(t, "checkIn", record.status) }}</v-chip>
             </template>
             <template #meta>
               <span>{{ formatServingDateTime(record.checkedInAt, locale) }}</span>

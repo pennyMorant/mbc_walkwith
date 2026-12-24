@@ -5,6 +5,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import { discipleshipJourneyStatusColor } from "../discipleship_workspace_models";
+import { discipleshipLabel } from "../discipleship_presenters";
 
 defineProps<{
   errorMessage: string;
@@ -59,7 +60,7 @@ const { t } = useI18n();
                 variant="tonal"
                 :color="discipleshipJourneyStatusColor(journey.status)"
               >
-                {{ t(journey.status) }}
+                {{ discipleshipLabel(t, "journeyStatus", journey.status) }}
               </v-chip>
               <span class="text-caption">{{ journey.id }}</span>
             </div>

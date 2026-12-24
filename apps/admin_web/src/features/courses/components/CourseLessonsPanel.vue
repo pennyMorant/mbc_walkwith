@@ -7,6 +7,7 @@ import type {
 import { lessonStatusOptions } from "@/core/api/courses";
 import { useI18n } from "@/core/i18n/i18n";
 import { formatCourseDateTime } from "../course_presenters";
+import { courseLabel, courseLabelItems } from "../course_presenters";
 
 export type LessonForm = {
   title: string;
@@ -34,7 +35,7 @@ defineEmits<{
   updateLessonStatus: [lesson: CourseLesson, status: CourseLessonStatus];
 }>();
 
-const { locale, optionItems, t } = useI18n();
+const { locale, t } = useI18n();
 </script>
 
 <template>
@@ -83,7 +84,7 @@ const { locale, optionItems, t } = useI18n();
               ? formatCourseDateTime(lesson.startsAt, locale)
               : t("common.notSet")
           }}
-          · {{ t(lesson.status) }}
+          · {{ courseLabel(t, "lessonStatus", lesson.status) }}
         </v-list-item-subtitle>
         <div v-if="lesson.description" class="text-caption text-medium-emphasis">
           {{ lesson.description }}
@@ -125,7 +126,7 @@ const { locale, optionItems, t } = useI18n();
         <v-select
           v-model="lessonForm.status"
           :label="t('Status')"
-          :items="optionItems(lessonStatusOptions)"
+          :items="courseLabelItems(t, 'lessonStatus', lessonStatusOptions)"
           density="compact"
           variant="outlined"
         />

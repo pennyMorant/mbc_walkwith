@@ -41,7 +41,7 @@ import { useCourseWorkspaceQueries } from "./use_course_workspace_queries";
 export function useCoursePageController() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
-  const { optionItems, t } = useI18n();
+  const { t } = useI18n();
   const toast = useAdminToast();
   const selectedCourse = ref<Course | null>(null);
   const drawer = ref(false);
@@ -391,7 +391,6 @@ export function useCoursePageController() {
     listErrorMessage,
     listRefreshErrorMessage,
     newCourse,
-    optionItems,
     saveCourse,
     saveMutation,
     refreshCourses,

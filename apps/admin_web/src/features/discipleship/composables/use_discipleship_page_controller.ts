@@ -44,6 +44,7 @@ import {
   resetDiscipleshipAssignmentForm,
   resetDiscipleshipWorkForms
 } from "../discipleship_workspace_models";
+import { discipleshipLabelItems } from "../discipleship_presenters";
 import { useDiscipleshipQueries } from "./use_discipleship_queries";
 
 type JourneySaveIntent =
@@ -79,7 +80,7 @@ type ProgressUpdateIntent = {
 export function useDiscipleshipPageController() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
-  const { optionItems, t } = useI18n();
+  const { t } = useI18n();
   const toast = useAdminToast();
   const selectedJourney = ref<DiscipleshipJourney | null>(null);
   const activePanel = ref<"journey" | "assignments">("journey");
@@ -400,10 +401,10 @@ export function useDiscipleshipPageController() {
     assignmentsPending: queries.assignmentsPending,
     assignmentsRefreshErrorMessage,
     assignmentSourceTypeItems: computed(() =>
-      optionItems(discipleshipAssignmentSourceTypeOptions)
+      discipleshipLabelItems(t, "source", discipleshipAssignmentSourceTypeOptions)
     ),
     assignmentStatusItems: computed(() =>
-      optionItems(["", ...discipleshipAssignmentStatusOptions])
+      discipleshipLabelItems(t, "assignmentStatus", discipleshipAssignmentStatusOptions, t("common.all"))
     ),
     assignJourney,
     canAddStage,
@@ -422,7 +423,7 @@ export function useDiscipleshipPageController() {
     journeysFetching: queries.journeysQuery.isFetching,
     journeysPending: queries.journeysPending,
     journeyStatusItems: computed(() =>
-      optionItems(discipleshipJourneyStatusOptions)
+      discipleshipLabelItems(t, "journeyStatus", discipleshipJourneyStatusOptions)
     ),
     lastCreatedStageId,
     listErrorMessage,
@@ -450,10 +451,10 @@ export function useDiscipleshipPageController() {
     t,
     taskForm,
     taskReferenceTypeItems: computed(() =>
-      optionItems(discipleshipTaskReferenceTypeOptions)
+      discipleshipLabelItems(t, "reference", discipleshipTaskReferenceTypeOptions)
     ),
     taskStatusItems: computed(() =>
-      optionItems(discipleshipTaskStatusOptions)
+      discipleshipLabelItems(t, "taskStatus", discipleshipTaskStatusOptions)
     ),
     tasks: queries.tasks,
     updateProgress

@@ -11,7 +11,6 @@ import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 import {
   auditActionLabel,
   auditActorLabel,
-  auditRecordId,
   auditRecordTypeLabel
 } from "../audit_presenters";
 
@@ -55,15 +54,7 @@ const { locale, t } = useI18n();
           @activate="$emit('open', log)"
         >
           <td class="font-weight-bold">{{ auditActionLabel(t, log.action) }}</td>
-          <td>
-            <div>{{ auditRecordTypeLabel(t, log.resourceType) }}</div>
-            <div
-              v-if="auditRecordId(log)"
-              class="audit-record-id text-caption text-medium-emphasis"
-            >
-              {{ auditRecordId(log) }}
-            </div>
-          </td>
+          <td>{{ auditRecordTypeLabel(t, log.resourceType) }}</td>
           <td>{{ auditActorLabel(t, log, actorNames) }}</td>
           <td>{{ formatAdminDateTime(log.createdAt, locale) }}</td>
         </AdminTableActionRow>
@@ -86,12 +77,3 @@ const { locale, t } = useI18n();
     </AdminResponsiveTable>
   </AdminDataState>
 </template>
-
-<style scoped>
-.audit-record-id {
-  max-width: 240px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-</style>

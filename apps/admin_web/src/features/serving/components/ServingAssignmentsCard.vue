@@ -18,6 +18,7 @@ import ServingAssignmentResults from "./ServingAssignmentResults.vue";
 import ServingFeedbackAlerts from "./ServingFeedbackAlerts.vue";
 import { servingMemberLabel } from "../serving_presenters";
 import type { ServingAssignmentForm } from "../serving_workspace_models";
+import { servingLabelItems } from "../serving_presenters";
 
 const form = defineModel<ServingAssignmentForm>("form", { required: true });
 const filters = defineModel<ServingAssignmentFilters>("filters", {
@@ -46,7 +47,7 @@ const emit = defineEmits<{
     status: ServingAssignmentStatus
   ];
 }>();
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 
 const teamItems = computed(() =>
   props.teams.map((team) => ({ title: team.name, value: team.id }))
@@ -184,15 +185,12 @@ const memberItems = computed(() =>
           v-model="filters.status"
           class="admin-filter-control"
           :items="
-            optionItems([
-              '',
-              'scheduled',
-              'confirmed',
-              'declined',
-              'swap_requested',
-              'covered',
-              'cancelled'
-            ])
+            servingLabelItems(
+              t,
+              'assignmentStatus',
+              ['scheduled', 'confirmed', 'declined', 'swap_requested', 'covered', 'cancelled'],
+              t('common.all')
+            )
           "
           :label="t('Status')"
           density="compact"

@@ -4,6 +4,8 @@ import type {
   ServingMemberOption
 } from "@mbc/api-contracts";
 
+import { codeLabel, codeLabelItems, type Translate } from "@/core/i18n/code_labels";
+
 export function servingMemberLabel(member: ServingMemberOption): string {
   return member.displayName
     ? `${member.displayName} · ${member.email}`
@@ -44,4 +46,25 @@ export function servingCheckInRequiresReason(
   nextStatus: ServingCheckInRecord["status"]
 ): boolean {
   return Boolean(current && current.status !== nextStatus);
+}
+
+/** The serving codes the page names, each under `servingLabel.<kind>`. */
+export type ServingLabelKind =
+  | "assignmentStatus"
+  | "availability"
+  | "checkIn"
+  | "setupStatus";
+
+export function servingLabel(t: Translate, kind: ServingLabelKind, code: string) {
+  return codeLabel(t, `servingLabel.${kind}`, code);
+}
+
+/** Select items for a kind; with `allTitle`, "" (every value) comes first. */
+export function servingLabelItems(
+  t: Translate,
+  kind: ServingLabelKind,
+  codes: readonly string[],
+  allTitle?: string
+) {
+  return codeLabelItems(t, `servingLabel.${kind}`, codes, allTitle);
 }

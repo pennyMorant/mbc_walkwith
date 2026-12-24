@@ -10,7 +10,10 @@ import type {
 import { computed, ref, watch } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
-import type { AdminNameOption } from "@/core/query/use_admin_name_options";
+import {
+  usePersonNames,
+  type AdminNameOption
+} from "@/core/query/use_admin_name_options";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminMemberPicker from "@/core/ui/AdminMemberPicker.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
@@ -79,6 +82,25 @@ const selectedAssignment = computed(
 watch(selectedAssignment, (assignment) => {
   if (!assignment) progressDrawer.value = false;
 });
+
+// Assignments name their member, and a newcomer source, only by id.
+const memberNames = usePersonNames(
+  "members",
+  () => props.canPickMember,
+  () => props.assignments.map((assignment) => assignment.userId)
+);
+const newcomerNames = usePersonNames(
+  "newcomers",
+  () => props.canPickNewcomer,
+  () =>
+    props.assignments
+      .filter((assignment) => assignment.sourceType === "newcomer")
+      .map((assignment) => assignment.sourceId ?? "")
+);
+
+const taskTitles = computed(
+  () => new Map(props.tasks.map((task) => [task.id, task.title]))
+);
 
 // The form holds nullable ids; the pickers hold "" for none.
 const newcomerId = computed({
@@ -163,6 +185,9 @@ function openProgress(assignment: DiscipleshipAssignment) {
       v-else
       :assignments="assignments"
       :has-tasks="tasks.length > 0"
+      :task-titles="taskTitles"
+      :member-names="memberNames"
+      :newcomer-names="newcomerNames"
       @manage-progress="openProgress"
     />
 

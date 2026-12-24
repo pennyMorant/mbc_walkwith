@@ -7,6 +7,7 @@ import type {
 import { useI18n } from "@/core/i18n/i18n";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import { discipleshipLabel } from "../discipleship_presenters";
 
 const props = defineProps<{
   stages: DiscipleshipStage[];
@@ -49,7 +50,7 @@ function stageTitle(stageId: string | null) {
             </td>
             <td>{{ stageTitle(task.stageId) }}</td>
             <td>
-              <div>{{ t(task.referenceType) }}</div>
+              <div>{{ discipleshipLabel(t, "reference", task.referenceType) }}</div>
               <div class="text-caption text-medium-emphasis">
                 {{ task.referenceId || t("common.notSet") }}
               </div>
@@ -67,7 +68,7 @@ function stageTitle(stageId: string | null) {
         <span>{{ task.description || task.id }}</span>
         <template #meta>
           <span>{{ t("Stage") }}: {{ stageTitle(task.stageId) }}</span>
-          <span>{{ t(task.referenceType) }} · {{ task.referenceId || t("common.notSet") }}</span>
+          <span>{{ discipleshipLabel(t, "reference", task.referenceType) }} · {{ task.referenceId || t("common.notSet") }}</span>
         </template>
       </AdminMobileDataRow>
     </template>

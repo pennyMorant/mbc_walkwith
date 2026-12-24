@@ -7,6 +7,12 @@ import type { AppLocale } from "./i18n";
  */
 export const growthMessages: Record<AppLocale, Record<string, string>> = {
   en: {
+    "readingPlans.assignmentsTab": "Assignments",
+    "discipleship.assignmentsTab": "Assignments",
+    "people.memberShort": "Member {id}",
+    "people.newcomerShort": "Newcomer {id}",
+    "people.installationShort": "App installation {id}",
+    "discipleship.taskNotListed": "Task no longer in this journey",
     "discipleship.memberFilter": "Member",
     "discipleship.assignMember": "Member",
     "discipleship.assignNewcomer": "Newcomer",
@@ -18,6 +24,12 @@ export const growthMessages: Record<AppLocale, Record<string, string>> = {
     "readingPlans.installationIdHint": "For people who use the App without signing in."
   },
   es: {
+    "readingPlans.assignmentsTab": "Asignaciones",
+    "discipleship.assignmentsTab": "Asignaciones",
+    "people.memberShort": "Miembro {id}",
+    "people.newcomerShort": "Visitante {id}",
+    "people.installationShort": "Instalación de la App {id}",
+    "discipleship.taskNotListed": "Tarea que ya no está en esta ruta",
     "discipleship.memberFilter": "Miembro",
     "discipleship.assignMember": "Miembro",
     "discipleship.assignNewcomer": "Visitante",
@@ -29,6 +41,12 @@ export const growthMessages: Record<AppLocale, Record<string, string>> = {
     "readingPlans.installationIdHint": "Para quienes usan la App sin iniciar sesión."
   },
   "zh-Hans": {
+    "readingPlans.assignmentsTab": "分配记录",
+    "discipleship.assignmentsTab": "分配记录",
+    "people.memberShort": "会友 {id}",
+    "people.newcomerShort": "新朋友 {id}",
+    "people.installationShort": "App 安装 {id}",
+    "discipleship.taskNotListed": "该任务已不在此路径中",
     "discipleship.memberFilter": "会友",
     "discipleship.assignMember": "会友",
     "discipleship.assignNewcomer": "新朋友",
@@ -40,6 +58,12 @@ export const growthMessages: Record<AppLocale, Record<string, string>> = {
     "readingPlans.installationIdHint": "用于未登录使用 App 的人。"
   },
   "zh-Hant": {
+    "readingPlans.assignmentsTab": "分配紀錄",
+    "discipleship.assignmentsTab": "分配紀錄",
+    "people.memberShort": "會友 {id}",
+    "people.newcomerShort": "新朋友 {id}",
+    "people.installationShort": "App 安裝 {id}",
+    "discipleship.taskNotListed": "該任務已不在此路徑中",
     "discipleship.memberFilter": "會友",
     "discipleship.assignMember": "會友",
     "discipleship.assignNewcomer": "新朋友",

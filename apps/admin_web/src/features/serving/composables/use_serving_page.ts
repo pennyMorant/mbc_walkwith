@@ -45,7 +45,7 @@ import { useServingWorkspaceState } from "./use_serving_workspace_state";
 export function useServingPage() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
-  const { optionItems, t } = useI18n();
+  const { t } = useI18n();
   const toast = useAdminToast();
   const workspace = useServingWorkspaceState();
   const canManage = computed(() => authStore.can("serving:manage"));
@@ -394,7 +394,6 @@ export function useServingPage() {
         createTeamMutation.mutate(teamPayload(workspace.teamForm))
       ),
     createTeamMutation,
-    optionItems,
     refreshAll,
     refreshAssignments,
     refreshAvailability,

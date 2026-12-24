@@ -9,7 +9,7 @@ import { ref } from "vue";
 const harness = useListQueryHarness();
 const { mount, requestsTo, settle, settleSearch } = harness;
 
-const { personOption, usePersonName, usePersonNameOptions } = await import(
+const { personNameOrShort, personOption, usePersonName, usePersonNameOptions } = await import(
   "../src/core/query/use_admin_name_options"
 );
 const { useI18n } = await import("../src/core/i18n/i18n");
@@ -101,5 +101,21 @@ describe("member picker", () => {
         expect(growthMessages[locale][key], `${locale} ${key}`).not.toBe(growthMessages.en[key]);
       }
     }
+  });
+
+  test("lists name assigned people, or say who they are with a short id", () => {
+    useI18n().setLocale("en");
+    const t = useI18n().t;
+    const names = new Map([["member-1", "Grace Lee"]]);
+    expect(personNameOrShort(t, names, "member-1")).toBe("Grace Lee");
+    expect(personNameOrShort(t, names, "1516f3de-0000-4000-8000-000000000001")).toBe(
+      "Member 1516f3de"
+    );
+    expect(personNameOrShort(t, names, "n-7", "newcomer")).toBe("Newcomer n7");
+    const results = source("features/discipleship/components/DiscipleshipAssignmentResults.vue");
+    expect(results).not.toContain("{{ assignment.userId }}");
+    expect(results).not.toContain("{{ progress.taskId }}");
+    const plans = source("features/reading-plans/components/ReadingPlanAssignmentsPanel.vue");
+    expect(plans).not.toContain("{{ assignment.userId }}");
   });
 });

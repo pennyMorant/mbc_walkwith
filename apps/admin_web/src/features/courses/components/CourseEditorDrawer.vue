@@ -10,10 +10,12 @@ import { courseStatusOptions } from "@/core/api/courses";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
+import { codeLabelItems } from "@/core/i18n/code_labels";
+import { courseLabelItems } from "../course_presenters";
 
 const model = defineModel<boolean>({ required: true });
 const form = defineModel<CourseUpsertRequest>("form", { required: true });
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 
 defineProps<{
   course: Course | null;
@@ -92,7 +94,7 @@ const statusOptions: CourseStatus[] = courseStatusOptions;
           <v-select
             v-model="form.visibility"
             :label="t('Visibility')"
-            :items="optionItems(visibilityOptions)"
+            :items="codeLabelItems(t, 'visibilityLabel', visibilityOptions)"
             :disabled="!canManage"
             variant="outlined"
             density="comfortable"
@@ -102,7 +104,7 @@ const statusOptions: CourseStatus[] = courseStatusOptions;
           <v-select
             v-model="form.status"
             :label="t('Status')"
-            :items="optionItems(statusOptions)"
+            :items="courseLabelItems(t, 'status', statusOptions)"
             :disabled="!canManage"
             variant="outlined"
             density="comfortable"

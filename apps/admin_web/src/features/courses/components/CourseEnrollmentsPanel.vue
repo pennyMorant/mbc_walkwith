@@ -12,6 +12,7 @@ import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 import CourseEnrollmentActions from "./CourseEnrollmentActions.vue";
+import { courseLabel, courseLabelItems } from "../course_presenters";
 
 const enrollmentStatus = defineModel<CourseEnrollmentStatus | "">(
   "enrollmentStatus",
@@ -42,7 +43,7 @@ defineEmits<{
   ];
 }>();
 
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 </script>
 
 <template>
@@ -65,14 +66,12 @@ const { optionItems, t } = useI18n();
         v-model="enrollmentStatus"
         class="admin-filter-control"
         :items="
-          optionItems([
-            '',
-            'submitted',
-            'enrolled',
-            'waitlisted',
-            'cancelled',
-            'completed'
-          ])
+          courseLabelItems(
+            t,
+            'enrollmentStatus',
+            ['submitted', 'enrolled', 'waitlisted', 'cancelled', 'completed'],
+            t('common.all')
+          )
         "
         :label="t('Status')"
         density="compact"
@@ -131,7 +130,7 @@ const { optionItems, t } = useI18n();
                 <div class="font-weight-medium">{{ enrollment.memberDisplayName }}</div>
                 <div class="text-caption text-medium-emphasis">{{ enrollment.memberEmail }}</div>
               </td>
-              <td>{{ t(enrollment.status) }}</td>
+              <td>{{ courseLabel(t, "enrollmentStatus", enrollment.status) }}</td>
               <td>{{ enrollment.completedLessonCount }}/{{ course.lessonCount }}</td>
               <td>
                 <CourseEnrollmentActions
@@ -157,7 +156,7 @@ const { optionItems, t } = useI18n();
           <strong>{{ enrollment.memberDisplayName }}</strong>
           <span>{{ enrollment.memberEmail }}</span>
           <template #trailing>
-            <v-chip size="small">{{ t(enrollment.status) }}</v-chip>
+            <v-chip size="small">{{ courseLabel(t, "enrollmentStatus", enrollment.status) }}</v-chip>
           </template>
           <template #meta>
             <span>{{ t("Progress") }}: {{ enrollment.completedLessonCount }}/{{ course.lessonCount }}</span>

@@ -126,7 +126,7 @@ const {
               mandatory
             >
               <v-btn value="journey">{{ t("Journey") }}</v-btn>
-              <v-btn value="assignments">{{ t("Assignments") }}</v-btn>
+              <v-btn value="assignments">{{ t("discipleship.assignmentsTab") }}</v-btn>
             </v-btn-toggle>
 
             <DiscipleshipJourneyEditor

@@ -30,6 +30,7 @@ import {
   readingPlanDayPayload,
   readingPlanUpdatePayload
 } from "../reading_plan_form_payloads";
+import { readingPlanLabelItems } from "../reading_plan_presenters";
 import {
   allowedReadingPlanStatuses,
   readingPlanContentIsLocked,
@@ -64,7 +65,7 @@ type AssignmentCreateIntent = {
 export function useReadingPlansPage() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
-  const { optionItems, t } = useI18n();
+  const { t } = useI18n();
   const toast = useAdminToast();
   const selectedPlan = ref<ReadingPlan | null>(null);
   const activePanel = ref<"days" | "assignments">("days");
@@ -333,13 +334,13 @@ export function useReadingPlansPage() {
     assignmentsQuery: queries.assignmentsQuery,
     assignmentsRefreshErrorMessage,
     assignmentSourceTypeItems: computed(() =>
-      optionItems(readingPlanAssignmentSourceTypeOptions)
+      readingPlanLabelItems(t, "source", readingPlanAssignmentSourceTypeOptions)
     ),
     assignmentStatusItems: computed(() =>
-      optionItems(["", ...readingPlanAssignmentStatusOptions])
+      readingPlanLabelItems(t, "assignmentStatus", readingPlanAssignmentStatusOptions, t("common.all"))
     ),
     assignmentUserTypeItems: computed(() =>
-      optionItems(readingPlanUserTypeOptions)
+      readingPlanLabelItems(t, "userType", readingPlanUserTypeOptions)
     ),
     canCreateAssignment,
     canPickMember: computed(() => authStore.can("users:read")),
@@ -356,7 +357,6 @@ export function useReadingPlansPage() {
     filters: queries.filters,
     localeItems,
     newPlan,
-    optionItems,
     planContentLocked,
     planErrorMessage,
     planForm,

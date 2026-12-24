@@ -6,6 +6,8 @@ import CourseCatalogCard from "../components/CourseCatalogCard.vue";
 import CourseEditorDrawer from "../components/CourseEditorDrawer.vue";
 import CourseWorkspaceCard from "../components/CourseWorkspaceCard.vue";
 import { useCoursePageController } from "../composables/use_course_page_controller";
+import { codeLabelItems } from "@/core/i18n/code_labels";
+import { courseLabelItems } from "../course_presenters";
 
 const {
   advanceProgress,
@@ -43,7 +45,6 @@ const {
   listErrorMessage,
   listRefreshErrorMessage,
   newCourse,
-  optionItems,
   saveCourse,
   saveMutation,
   refreshCourses,
@@ -77,8 +78,8 @@ const {
       v-model:query="filters.query"
       v-model:status="filters.status"
       v-model:visibility="filters.visibility"
-      :status-items="optionItems(['', ...courseStatusOptions])"
-      :visibility-items="optionItems(['', 'public', 'members', 'private'])"
+      :status-items="courseLabelItems(t, 'status', courseStatusOptions, t('common.all'))"
+      :visibility-items="codeLabelItems(t, 'visibilityLabel', ['public', 'members', 'private'], t('common.all'))"
       :filter-state="courseFilterState"
     />
 

@@ -15,6 +15,7 @@ import { growthMessages } from "./growth_messages";
 import { jobMessages } from "./job_messages";
 import { memberMessages } from "./member_messages";
 import { sermonMessages } from "./sermon_messages";
+import { ministryLabelMessages } from "./ministry_label_messages";
 import { notificationMessages } from "./notification_messages";
 import { resourceMessages } from "./resource_messages";
 import { settingsMessages } from "./settings_messages";
@@ -3964,6 +3965,7 @@ for (const locale of Object.keys(commonLabelMessages) as AppLocale[]) {
     memberMessages[locale],
     groupMessages[locale],
     growthMessages[locale],
+    ministryLabelMessages[locale],
     careMessages[locale],
     notificationMessages[locale],
     jobMessages[locale],

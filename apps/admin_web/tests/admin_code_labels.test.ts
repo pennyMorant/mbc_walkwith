@@ -1,4 +1,20 @@
 import {
+  courseEnrollmentStatusSchema,
+  courseLessonStatusSchema,
+  courseStatusSchema,
+  discipleshipAssignmentStatusSchema,
+  discipleshipJourneyStatusSchema,
+  discipleshipTaskReferenceTypeSchema,
+  discipleshipTaskStatusSchema,
+  readingPlanAssignmentSourceTypeSchema,
+  readingPlanAssignmentStatusSchema,
+  readingPlanStatusSchema,
+  readingPlanUserTypeSchema,
+  readingPlanVisibilitySchema,
+  servingAssignmentStatusSchema,
+  servingAvailabilityStatusSchema,
+  servingCheckInStatusSchema,
+  servingStatusSchema,
   jobStatusSchema,
   jobTypeSchema,
   notificationAudienceSchema,
@@ -34,6 +50,7 @@ import {
 import { commonLabelMessages } from "../src/core/i18n/common_label_messages";
 import { groupMessages } from "../src/core/i18n/group_messages";
 import { jobMessages } from "../src/core/i18n/job_messages";
+import { ministryLabelMessages as ministry } from "../src/core/i18n/ministry_label_messages";
 import { notificationMessages } from "../src/core/i18n/notification_messages";
 import { resourceMessages } from "../src/core/i18n/resource_messages";
 import type { AppLocale } from "../src/core/i18n/i18n";
@@ -76,6 +93,23 @@ const namedCodes: Array<[string, Messages, string, readonly string[]]> = [
   ["job failure", jobMessages, "jobLabel.lifecycle", ["failed_recoverable", "failed_terminal"]],
   ["pipeline check", jobMessages, "jobLabel.check", ["ready", "warning", "blocked"]],
   ["audit action", auditMessages, "auditLabel.verb", auditVerbs],
+  ["journey status", ministry, "discipleshipLabel.journeyStatus", discipleshipJourneyStatusSchema.options],
+  ["journey assignment status", ministry, "discipleshipLabel.assignmentStatus", discipleshipAssignmentStatusSchema.options],
+  ["journey source", ministry, "discipleshipLabel.source", ["member", "newcomer"]],
+  ["journey task status", ministry, "discipleshipLabel.taskStatus", discipleshipTaskStatusSchema.options],
+  ["journey task kind", ministry, "discipleshipLabel.reference", discipleshipTaskReferenceTypeSchema.options],
+  ["reading plan status", ministry, "readingPlanLabel.status", readingPlanStatusSchema.options],
+  ["reading plan visibility", ministry, "readingPlanLabel.visibility", readingPlanVisibilitySchema.options],
+  ["reading plan assignment status", ministry, "readingPlanLabel.assignmentStatus", readingPlanAssignmentStatusSchema.options],
+  ["reading plan source", ministry, "readingPlanLabel.source", readingPlanAssignmentSourceTypeSchema.options],
+  ["reading plan reader", ministry, "readingPlanLabel.userType", readingPlanUserTypeSchema.options],
+  ["serving assignment status", ministry, "servingLabel.assignmentStatus", servingAssignmentStatusSchema.options],
+  ["serving availability", ministry, "servingLabel.availability", servingAvailabilityStatusSchema.options],
+  ["serving check-in", ministry, "servingLabel.checkIn", servingCheckInStatusSchema.options],
+  ["serving team status", ministry, "servingLabel.setupStatus", servingStatusSchema.options],
+  ["course status", ministry, "courseLabel.status", courseStatusSchema.options],
+  ["lesson status", ministry, "courseLabel.lessonStatus", courseLessonStatusSchema.options],
+  ["enrollment status", ministry, "courseLabel.enrollmentStatus", courseEnrollmentStatusSchema.options],
   [
     "record type",
     resourceMessages,
