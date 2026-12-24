@@ -94,8 +94,9 @@ This document covers admin Web API helper structure and admin-facing SDK rules.
     id) through an infinite query and passes it back unchanged.
 - Audit logs: `apps/admin_web/src/core/api/audit_logs.ts`
   - The helper returns the typed audit page (`items` plus `nextCursor`) and
-    accepts the backend-issued composite cursor. Callers keep editable filters
-    separate from the applied query and must not synthesize older records.
+    accepts the backend-issued composite cursor. Callers query with the applied
+    filter snapshot (typed filters apply once typing pauses), not the live form,
+    and must not synthesize older records.
 - Every list cursor is opaque (`docs/api_standards.md` §11): helpers forward
   `nextCursor` as the next request's `cursor` and never parse or build one.
 - Settings: `apps/admin_web/src/core/api/settings.ts`

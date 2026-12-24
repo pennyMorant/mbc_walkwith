@@ -358,6 +358,21 @@ Use `AdminRefreshButton` for the standard primary refresh action in admin page
 headers. The component owns the icon and button styling while the page supplies
 localized copy, pending/disabled state, and the refresh callback.
 
+Admin Web lists filter through `AdminFilterBar` and `useAdminFilters`
+(`apps/admin_web/src/core/ui/`). The composable turns the editable form into
+the applied snapshot the query reads: a select applies when chosen, search and
+typed fields once typing pauses, and Clear filters restores the defaults. The
+bar owns the layout: search first, the other controls beside it, on phones
+folded behind one Filters button that counts the filters set, and a Clear
+filters text button only while something is set. Features own the form, the
+snapshot, the options and the query; group and sermon filters use the shared
+name pickers in `core/query/use_admin_name_options.ts`.
+
+`AdminShownCount` says how many rows a list shows ("50 shown", "50 shown ·
+more below" when another page can load) and hides on an empty list.
+`AdminMetricGrid` shows backend totals as cards, optionally linked; on phones
+it is two compact columns without icons.
+
 Public Web standard content sections use `LandingSectionHeading` for eyebrow,
 heading hierarchy, optional body copy, and the existing section/gallery style
 variants. Hero and compound content layouts keep their own heading structure.
@@ -447,12 +462,15 @@ phone. It should read like a calm worksheet, not a dashboard of decorations.
   admin reads is a slug, an id, an enum value or an English fallback in another
   language.
 - **One filter bar.** Every list filters the same way through one shared
-  component: search applies as you type, selects apply when chosen, and one
-  "Clear filters" action appears only while a filter is set. A filter that
-  names a group, fund or member is a picker of names, not an id field. On a
-  phone the filters fold behind one Filters button.
-- **Numbers say what they count.** A count is a backend total; a number that
-  only counts the loaded page says so ("this page") or is not shown.
+  component: search and typed fields apply once typing pauses, selects apply
+  when chosen, there is no Apply button, and one "Clear filters" action
+  appears only while a filter is set. A filter that names a group, fund or
+  member is a picker of names, not an id field. Years are year selects. On a
+  phone the search stays and the other filters fold behind one Filters button.
+- **Numbers say what they count.** A count is a backend total, captioned
+  when it depends on filters ("Succeeded gifts in 2026"). A list says only how
+  many rows it shows ("50 shown"); it never tallies loaded rows into status
+  cards or charts.
 - **Tables fit.** At 1280 wide a table needs no horizontal scroll and no
   column breaks a short value into one character per line; secondary facts go
   on the second line of the first column. Phones show `AdminMobileRecord`
@@ -461,7 +479,8 @@ phone. It should read like a calm worksheet, not a dashboard of decorations.
   form opens from the header's primary action instead of sitting beside the
   list.
 - **The dashboard leads with work.** Today's work first (what needs a person
-  now), then a few totals; a number does not appear twice.
+  now), then a few totals; a number does not appear twice, and a zero total is
+  not shown.
 
 ### Public Web
 

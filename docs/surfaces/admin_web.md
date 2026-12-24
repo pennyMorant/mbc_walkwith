@@ -67,13 +67,13 @@ page/dialog/table
 | `/notifications` | `NotificationsPage` | `notifications:read` | `core/api/notifications.ts` |
 | `/settings` | `SettingsPage` | `settings:read` | `core/api/settings.ts` |
 
-Bible Notes moderation keeps filter drafts separate from applied query values,
+Bible Notes moderation filters through the shared filter bar (below),
 preserves already loaded notes when a background refresh fails, and targets
 hide/restore commands by the selected note's backend-owned id. The Admin Web
 does not infer authorship, restore deleted notes, or duplicate moderation rules.
 
-Care management keeps search controls as drafts until they are explicitly
-applied. The page owns assignee and follow-up queries, mutation permissions, and
+Care management filters through the shared filter bar like every list. The
+page owns assignee and follow-up queries, mutation permissions, and
 selection context guards; its drawer is presentation-only. Assignee loading,
 follow-up history loading, request updates, and new follow-up commands expose
 independent recovery states so one failure cannot hide unrelated care data or
@@ -112,7 +112,7 @@ Surface rule:
   labels, status values, permissions, loading state, and emitted intents.
 - Shared data-state, retry-alert, mobile-record, catalog-filter, and responsive
   drawer components own operational loading, empty, recovery, compact-list,
-  filter-action, and drawer-surface presentation. Feature pages retain query,
+  filter, and drawer-surface presentation. Feature pages retain query,
   retry, selection, permission, and mutation ownership.
 - Every operational desktop table must expose the same canonical collection as
   a compact mobile projection. New table work uses `AdminResponsiveTable` for
@@ -131,15 +131,22 @@ Surface rule:
   private storage paths, signed URLs, and other infrastructure identifiers are
   never rendered as document state. The backend projects user-facing readiness
   and exposes authorized download actions through dedicated endpoints.
-- Filter forms with explicit apply and clear intents use the shared filter action
-  layout for button semantics, pending protection, accessible icon mode, and
-  compact responsive placement. Features retain draft values, applied snapshots,
-  validation, result counts, and query ownership.
-- Filter sections that combine a heading with compact controls use the shared
-  Admin filter toolbar. It owns form submission and responsive control wrapping,
-  while the Feature supplies localized headings, draft values, option lists,
-  pending state, and the apply/clear intents. Features must not create local
-  copies of the shared filter action buttons.
+- Every list filters through `AdminFilterBar` with a `useAdminFilters` state.
+  The composable turns the editable form into the applied snapshot the query
+  keys on: a select applies when chosen, search and other typed fields apply
+  once typing pauses (300 ms), and Clear filters puts the defaults back in one
+  step. The bar shows the search field, wraps the other controls beside it,
+  folds them behind one Filters button with a count on phones, and shows Clear
+  filters only while a filter is set. Features own the form, the snapshot
+  (trimming, defaults), option lists and the query; a filter that names a
+  group or sermon uses the shared name pickers (`core/query/use_admin_name_options.ts`),
+  shown only when the account can read that list. There is no Apply button.
+- Settings is the one explicit-apply form left: it keeps the shared filter
+  toolbar and filter actions (Apply, Clear) until it moves to the filter bar.
+- A list says how many rows it shows with `AdminShownCount` ("50 shown", and
+  "more below" when the list has another page). The list APIs return a page at
+  a time and no totals, so pages never tally loaded rows into status cards or
+  charts that read like church-wide totals.
 - Destructive and state-changing confirmation prompts use the shared Admin
   confirmation dialog for responsive layout, visual tone, and pending-state
   protection. Features retain permission checks, confirmation copy, target
@@ -157,8 +164,24 @@ Surface rule:
   close command. Features retain the canonical selected record, close guards,
   permissions, and command lifecycle.
 - Repeated summary metrics use the shared responsive metric grid. Features must
-  supply already calculated and localized labels, values, icons, and semantic
-  tones; the shared component does not query data or derive business meaning.
+  supply already calculated and localized labels, values, icons, semantic
+  tones and an optional link; the shared component does not query data or
+  derive business meaning. Its values are backend totals (giving summary and
+  reconciliation, AI usage, dashboard metrics). On phones it lays out two
+  compact columns.
+- The giving page reads top to bottom: a caption saying what the totals count
+  (succeeded gifts in the year, and whether the transaction filters narrow
+  them), the backend totals, reconciliation, transactions, funds beside the
+  category report, statements beside the generator, then payment provider
+  events. Each card has its own filter bar; years are year selects. Statuses,
+  the provider and the built-in categories show localized names
+  (`givingLabel.*` in `core/i18n/giving_messages.ts`); a category a church
+  typed itself shows as entered. At 1280 with the navigation open the page has
+  no horizontal scroll: the transactions table drops its payment column when
+  its card is narrower, and the reference stays in the transaction drawer.
+- Dashboard leads with today's work (the backend's action items), then the
+  totals: the backend's metrics without one today's work lists and without
+  zeros, hidden when none is left. System status keeps the job health.
 - Dashboard keeps the last analytics snapshot visible when a transport refresh
   fails and owns the retry intent. A stale snapshot exposes both its last
   successful generation time and latest refresh attempt; presentation components
@@ -182,8 +205,8 @@ Surface rule:
   tables and compact mobile records. Both projections emit the same page-owned
   detail intent and share Core loading, error, retry, and empty presentation.
   Their pages retain query retry, selection, permission, and mutation ownership.
-  Member filters keep draft input separate from the applied query snapshot;
-  member detail failures remain retryable in the drawer, and late responses from
+  Member filters use the shared filter bar and a group name picker; member
+  detail failures remain retryable in the drawer, and late responses from
   a previously selected or closed member cannot replace the current editor.
   The detail editor covers the canonical contact, church-journey, emergency-contact,
   identity, locale, group, and notification fields exposed by the member contract.
@@ -198,13 +221,13 @@ Surface rule:
   for roles and account status. Resetting the current account password ends the
   current browser session, while changing its role reloads permissions from the
   backend before the shell continues.
-- Notification delivery filters keep editable drafts separate from applied query
-  snapshots and use the backend cursor through an infinite query. The page owns
+- Notification delivery filters (status, and the notification type chosen by
+  name) apply when chosen and use the backend cursor through an infinite query. The page owns
   retry/cancel commands, command context, permission checks, and recovery feedback;
   filter and detail components only render state and emit intents. Background
   refresh failures preserve already loaded delivery records.
-- Audit log filters follow the same draft/applied boundary and consume the
-  backend `createdAt + id` cursor through an infinite query. The results and
+- Audit log filters are typed fields that apply once typing pauses, and consume
+  the backend `createdAt + id` cursor through an infinite query. The results and
   detail drawer are presentation-only; background refresh failures preserve
   already loaded audit records and the page never reconstructs audit history.
 - System result projections use the shared Admin data-state presentation for
@@ -224,8 +247,8 @@ Surface rule:
 - Settings uses presentation-only group and editor components. The page retains
   query ownership, permissions, value parsing, locale side effects, and the
   canonical update mutation for both ordinary and public-landing settings.
-  Editable filters remain separate from the applied query snapshot, and a
-  background refresh failure preserves already loaded settings. Editor results
+  Its filters still apply on submit (Apply), and a background refresh failure
+  preserves already loaded settings. Editor results
   are accepted only for the active setting context; editor parsing and update
   errors remain scoped to the editor drawer. The feature switch help text
   says that turning prayer or giving off also makes the API refuse their new
@@ -245,7 +268,7 @@ Surface rule:
   presentation components. Its page controller owns queries, mutations,
   permission checks, content locks, day rules, and assignment eligibility;
   the route page only composes those projections. Plan and assignment filters
-  use explicit draft/applied snapshots, refresh failures preserve loaded data,
+  use the shared filter bar, refresh failures preserve loaded data,
   and plan/day/assignment commands carry frozen plan context so late results
   cannot overwrite a newly selected workspace.
 - Bible Knowledge delegates entity fields and section editing to a
