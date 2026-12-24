@@ -151,42 +151,47 @@ class SermonAudioDownloads {
       return targetFile;
     } on DioException catch (error) {
       await _store.deleteIfExists(partFile);
-      if (CancelToken.isCancel(error) || cancelToken.isCancelled) {
-        _states.remove(sermonId);
-      } else {
-        final cause = error.error;
-        if (cause is FileSystemException) {
-          // Dio wraps a write to the device that failed, such as a full
-          // disk: storage, not the network.
-          _errorReporter.report(
-            cause,
-            error.stackTrace,
-            context: 'downloading sermon audio',
-          );
-        }
-        _states[sermonId] = SermonAudioDownloadState.failed(
-          error.message ?? 'Download failed',
+      final cause = error.error;
+      if (cause is FileSystemException) {
+        // Dio wraps a write to the device that failed, such as a full disk:
+        // storage, not the network.
+        _errorReporter.report(
+          cause,
+          error.stackTrace,
+          context: 'downloading sermon audio',
         );
       }
+      if (CancelToken.isCancel(error)) {
+        _states.remove(sermonId);
+        _onChanged(sermonId);
+        rethrow;
+      }
+      if (cancelToken.isCancelled) _endCancelled(sermonId, audioUrl);
+      _states[sermonId] = SermonAudioDownloadState.failed(
+        error.message ?? 'Download failed',
+      );
       _onChanged(sermonId);
       rethrow;
     } catch (error, stack) {
       // Not the network: the device storage or the App failed.
       _errorReporter.report(error, stack, context: 'downloading sermon audio');
       await _store.deleteIfExists(partFile);
-      if (cancelToken.isCancelled) {
-        // The member cancelled meanwhile: it ends cancelled, as they asked,
-        // and [_install] kept nothing.
-        _states.remove(sermonId);
-        _onChanged(sermonId);
-        throw _cancelled(audioUrl);
-      }
+      if (cancelToken.isCancelled) _endCancelled(sermonId, audioUrl);
       _states[sermonId] = SermonAudioDownloadState.failed(error.toString());
       _onChanged(sermonId);
       rethrow;
     } finally {
       _cancelTokens.remove(sermonId);
     }
+  }
+
+  /// A download the member cancelled ends cancelled, as they asked, even
+  /// when something else failed meanwhile (reported by the caller);
+  /// [_install] kept nothing.
+  Never _endCancelled(String sermonId, String audioUrl) {
+    _states.remove(sermonId);
+    _onChanged(sermonId);
+    throw _cancelled(audioUrl);
   }
 
   /// Moves the fetched [partFile] into the cache and saves the index; run in

@@ -344,6 +344,53 @@ void main() {
     expect(reporter.recentReports.single.errorType, 'FileSystemException');
   });
 
+  test('a download cancelled as its write fails ends cancelled, and the full '
+      'disk is still reported', () async {
+    final started = Completer<void>();
+    final manager = SermonAudioCacheManager(
+      rootDirectory: tempDir,
+      errorReporter: reporter,
+      downloader:
+          (
+            url,
+            savePath, {
+            required cancelToken,
+            required onReceiveProgress,
+          }) async {
+            started.complete();
+            await cancelToken.whenCancel;
+            // Writing the last chunk fails as the member cancels.
+            throw DioException(
+              requestOptions: RequestOptions(path: url),
+              error: FileSystemException(
+                'writeFrom failed',
+                savePath,
+                const OSError('No space left on device', 28),
+              ),
+            );
+          },
+    );
+    addTearDown(manager.dispose);
+    final actions = SermonOfflineAudioActions(
+      cache: manager,
+      errorReporter: reporter,
+    );
+    final sermon = buildSermon(id: 'sermon-cancel-disk-full');
+
+    final result = actions.download(sermon);
+    await started.future;
+    actions.cancelDownload(sermon.id);
+
+    expect(await result, SermonOfflineDownloadResult.cancelled);
+    expect(
+      manager.stateFor(sermon.id, expectedUrl: sermon.audioUrl).status,
+      SermonAudioDownloadStatus.notDownloaded,
+    );
+    expect(reporter.recentReports.map((report) => report.errorType), [
+      'FileSystemException',
+    ]);
+  });
+
   test('clearAll removes all cached files and resets stats', () async {
     final manager = SermonAudioCacheManager(
       rootDirectory: tempDir,
