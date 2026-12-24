@@ -327,30 +327,41 @@ apps/mobile/lib/
       preferences_store.dart
 
   features/
-    study/
-      data/
-        study_local_data_source.dart
-        study_remote_data_source.dart
-        study_repository.dart
-        dto/
-      domain/
-        bible_book.dart
-        bible_verse.dart
-        study_note.dart
+    study/              # Study tab composition
+      application/
       presentation/
         study_tab.dart
         widgets/
+    bible/
+      application/
+      data/
+        dto/
+        local/
+      domain/
+        bible_book.dart
+        bible_verse.dart
+      presentation/
+        bible_reader_page.dart
+        widgets/
+    reading_plans/
+      application/
+      data/
+      domain/
+      presentation/
     sermons/
+      application/
       data/
       domain/
       presentation/
-    life/
+    life/               # Life tab composition, posts, events
+      application/
       data/
       domain/
       presentation/
+    groups/  courses/  serving/  prayer/  care/  newcomers/
     mine/
+      application/
       presentation/
-      widgets/
     discipleship/
       data/
       domain/
@@ -364,6 +375,9 @@ apps/mobile/lib/
   shared/
     widgets/
     utils/
+    domain/
+    data/
+      dto/
 
   l10n/
     app_en.arb
@@ -444,21 +458,51 @@ settings/
 storage/
 ```
 
-`apps/mobile/lib/features/` may contain only feature folders:
+`apps/mobile/lib/features/` may contain only feature folders. Feature
+folders follow the backend modules and `docs/features/`:
 
 ```text
-study/
+study/          Study tab composition: assembles bible and reading_plans
+bible/          reader, search, Bible TTS, people and places, verse notes,
+                annotations, translations, reading progress, AI study
+reading_plans/  plans, assignments, check-in queue, reminders
 sermons/
-life/
+life/           Life tab composition, plus Life posts, events, registration
+                and check-in
+groups/
+courses/
+serving/
+prayer/
+care/
+newcomers/
+giving/
+notifications/
+member_auth/
 mine/
 discipleship/
 shell/
 ```
 
-Each feature folder must use this structure:
+A tab composition folder (`study/`, `life/`) and `mine/` may import the
+feature folders they assemble; a feature folder never imports a tab
+composition folder. Feature folders import each other only where one owns
+what the other uses, and only that owner's public pieces:
+
+- `bible/` → `reading_plans/`: the reader shows a plan day's banner and
+  check-in.
+- `bible/` → `sermons/`: the reader lists the sermons on a chapter.
+- `reading_plans/` → `notifications/`: the reminder follows the one
+  notification permission owner.
+- `member_auth/` → `giving/`, `notifications/`: sign-out removes statement
+  files and the device's push registration.
+
+A type several features share and none owns goes to `shared/`.
+
+Each feature folder must use this structure (only the folders it needs):
 
 ```text
 features/<feature>/
+  application/
   data/
   domain/
   presentation/
@@ -467,6 +511,10 @@ features/<feature>/
 Allowed feature subdirectories:
 
 ```text
+application/
+  actions, Riverpod state holders and providers that combine data
+  tts/ (bible only)
+
 data/
   dto/
   mappers/
@@ -495,7 +543,11 @@ features/shell/
 ```text
 widgets/
 utils/
+domain/     types several features share and none owns (VisibilityLevel)
+data/dto/   their wire mapping
 ```
+
+`shared/` imports no feature folder.
 
 `apps/mobile/lib/theme/` may contain:
 
