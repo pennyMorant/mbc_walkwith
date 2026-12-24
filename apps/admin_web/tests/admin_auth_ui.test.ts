@@ -12,6 +12,10 @@ describe("admin authentication UI", () => {
     expect(loginPage).toContain('autocomplete="current-password"');
     expect(loginPage).toContain("t('auth.showPassword')");
     expect(loginPage).toContain(":disabled=\"loginMutation.isPending.value\"");
+    // Sign in is never pre-disabled; a missing field says so when pressed.
+    expect(loginPage).not.toContain(':disabled="!canSubmit"');
+    expect(loginPage).toContain("t('auth.passwordRequired')");
+    expect(loginPage).toContain(':aria-pressed="passwordVisible');
   });
 
   test("owns password change state outside the application shell", async () => {
@@ -43,6 +47,7 @@ describe("admin authentication UI", () => {
       "auth.invalidEmail",
       "auth.passwordMinimum",
       "auth.passwordMismatch",
+      "auth.passwordRequired",
       "auth.showPassword",
       "auth.welcomeBody",
       "auth.welcomeTitle"

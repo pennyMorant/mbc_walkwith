@@ -20,6 +20,7 @@ const currentLanguage = computed(
 const email = ref("");
 const password = ref("");
 const emailTouched = ref(false);
+const submitted = ref(false);
 const passwordVisible = ref(false);
 
 const normalizedEmail = computed(() => email.value.trim());
@@ -50,8 +51,10 @@ function safeInternalRedirect(value: unknown) {
   return value.startsWith("/") && !value.startsWith("//") ? value : "/";
 }
 
+// The button stays enabled: pressing it with a field missing says which.
 function submit() {
   emailTouched.value = true;
+  submitted.value = true;
   if (canSubmit.value && !loginMutation.isPending.value) {
     loginMutation.mutate();
   }
@@ -110,6 +113,7 @@ function submit() {
               type="email"
               autocomplete="username"
               :error-messages="emailTouched && !emailValid ? [t('auth.invalidEmail')] : []"
+              hide-details="auto"
               :disabled="loginMutation.isPending.value"
               @blur="emailTouched = true"
             />
@@ -118,18 +122,24 @@ function submit() {
               :label="t('auth.password')"
               :type="passwordVisible ? 'text' : 'password'"
               autocomplete="current-password"
-              class="mt-2"
+              class="mt-4"
+              :error-messages="submitted && !password ? [t('auth.passwordRequired')] : []"
+              hide-details="auto"
               :disabled="loginMutation.isPending.value"
-            />
-
-            <v-checkbox
-              v-model="passwordVisible"
-              :label="t('auth.showPassword')"
-              density="compact"
-              hide-details
-              class="mt-n2"
-              :disabled="loginMutation.isPending.value"
-            />
+            >
+              <template #append-inner>
+                <button
+                  type="button"
+                  class="login-reveal"
+                  :aria-label="t('auth.showPassword')"
+                  :aria-pressed="passwordVisible ? 'true' : 'false'"
+                  :disabled="loginMutation.isPending.value"
+                  @click="passwordVisible = !passwordVisible"
+                >
+                  <v-icon :icon="passwordVisible ? 'mdi-eye-off-outline' : 'mdi-eye-outline'" />
+                </button>
+              </template>
+            </v-text-field>
 
             <v-alert
               v-if="loginMutation.error.value"
@@ -145,8 +155,7 @@ function submit() {
               color="primary"
               block
               size="large"
-              class="mt-5"
-              :disabled="!canSubmit"
+              class="mt-6"
               :loading="loginMutation.isPending.value"
             >
               {{ t("auth.signIn") }}
@@ -231,5 +240,28 @@ function submit() {
   .v-card.login-card {
     padding: var(--mbc-space-xl);
   }
+}
+
+.login-reveal {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  margin-inline-end: -6px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--mbc-radius-sm);
+  color: var(--mbc-text-2);
+  background: transparent;
+  cursor: pointer;
+}
+
+.login-reveal:hover {
+  color: var(--mbc-text);
+  background: var(--mbc-surface-hover);
+}
+
+.login-reveal:focus-visible {
+  outline: 2px solid var(--mbc-accent);
+  outline-offset: 0;
 }
 </style>
