@@ -296,6 +296,7 @@ export const apiRouteContractRegistry = [
     backendRouteFiles: [
       "backend/src/modules/life/life.routes.ts",
       "backend/src/modules/admin/life-posts/admin-life-posts.routes.ts",
+      "backend/src/modules/admin/life-posts/admin_life_post_workflow.routes.ts",
       "backend/src/modules/admin/life-posts/admin_life_post_registrations.routes.ts"
     ],
     clientFiles: [
