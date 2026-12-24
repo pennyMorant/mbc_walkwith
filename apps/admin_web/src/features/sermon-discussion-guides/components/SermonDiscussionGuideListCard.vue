@@ -1,8 +1,13 @@
 <script setup lang="ts">
-import type { SermonDiscussionGuide, SermonDiscussionGuideStatus } from "@mbc/api-contracts";
+import type { SermonDiscussionGuide } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import type { AdminNameOption } from "@/core/query/use_admin_name_options";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
+import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
+
+import { guideSermonName, guideStatusTone } from "../sermon_discussion_guide_presenters";
 
 defineProps<{
   guides: SermonDiscussionGuide[];
@@ -11,33 +16,21 @@ defineProps<{
   fetching: boolean;
   errorMessage: string;
   refreshErrorMessage: string;
-  statusColor: (status: SermonDiscussionGuideStatus) => string;
+  sermonOptions: AdminNameOption[];
 }>();
 defineEmits<{ retry: []; select: [guide: SermonDiscussionGuide] }>();
 const { t } = useI18n();
 </script>
 
 <template>
-  <v-card variant="outlined">
-    <v-alert
-      v-if="refreshErrorMessage"
-      type="warning"
-      variant="tonal"
+  <!-- The rows under the page's guide filter bar, inside one list card. -->
+  <div>
+    <AdminRefreshAlert
       class="ma-4 mb-0"
-    >
-      <div class="d-flex flex-column ga-3">
-        <span>{{ refreshErrorMessage }}</span>
-        <v-btn
-          align-self="start"
-          prepend-icon="mdi-refresh"
-          size="small"
-          variant="tonal"
-          @click="$emit('retry')"
-        >
-          {{ t("common.refresh") }}
-        </v-btn>
-      </div>
-    </v-alert>
+      :message="refreshErrorMessage"
+      :retry-label="t('common.refresh')"
+      @retry="$emit('retry')"
+    />
     <AdminDataState
       :pending="(pending || fetching) && guides.length === 0"
       :error-message="guides.length === 0 ? errorMessage : ''"
@@ -52,38 +45,91 @@ const { t } = useI18n();
         color="primary"
         indeterminate
       />
-      <v-list lines="three">
-        <v-list-item
+      <div class="guide-list">
+        <button
           v-for="guide in guides"
           :key="guide.id"
-          :active="selectedGuideId === guide.id"
+          type="button"
+          class="guide-list__row"
+          :class="{ 'guide-list__row--active': selectedGuideId === guide.id }"
+          :aria-current="selectedGuideId === guide.id ? 'true' : undefined"
           @click="$emit('select', guide)"
         >
-          <template #title>
-            <div class="font-weight-bold">{{ guide.title }}</div>
-          </template>
-          <template #subtitle>
-            <div class="text-caption text-medium-emphasis">
-              {{ guide.sermonId }}
-            </div>
-            <div class="d-flex align-center flex-wrap ga-2 mt-1">
-              <v-chip
-                size="x-small"
-                variant="tonal"
-                :color="statusColor(guide.status)"
-              >
-                {{ t(guide.status) }}
-              </v-chip>
-              <v-chip size="x-small" variant="tonal">
-                {{ t(guide.audienceType) }}
-              </v-chip>
-              <span class="text-caption">
-                {{ guide.questions.length }} {{ t("questions") }}
-              </span>
-            </div>
-          </template>
-        </v-list-item>
-      </v-list>
+          <span class="guide-list__title">{{ guide.title }}</span>
+          <span class="guide-list__meta">{{ guideSermonName(guide.sermonId, sermonOptions) }}</span>
+          <span class="guide-list__tags">
+            <AdminStatusBadge :label="t(guide.status)" :tone="guideStatusTone(guide.status)" />
+            <v-chip size="x-small" variant="tonal">
+              {{ t(guide.audienceType) }}
+            </v-chip>
+            <span class="guide-list__meta admin-tabular">
+              {{ guide.questions.length }} {{ t("questions") }}
+            </span>
+          </span>
+        </button>
+      </div>
     </AdminDataState>
-  </v-card>
+  </div>
 </template>
+
+<style scoped>
+/* Rows between hairlines; the chosen guide carries the accent's soft colour. */
+.guide-list__row {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--mbc-space-xs);
+  padding: var(--mbc-space-md) var(--mbc-space-lg);
+  border: 0;
+  border-bottom: 1px solid var(--mbc-line);
+  color: inherit;
+  background: transparent;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--mbc-duration-fast) var(--mbc-ease-standard);
+}
+
+.guide-list__row:last-child {
+  border-bottom: 0;
+}
+
+.guide-list__row:focus-visible {
+  outline: 2px solid var(--mbc-accent);
+  outline-offset: -2px;
+}
+
+.guide-list__row--active {
+  background: var(--mbc-accent-soft);
+}
+
+.guide-list__title {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
+  font-weight: 500;
+}
+
+.guide-list__meta {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+}
+
+.guide-list__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mbc-space-sm);
+  margin-top: 2px;
+}
+
+@media (hover: hover) {
+  .guide-list__row:not(.guide-list__row--active):hover {
+    background: var(--mbc-surface-hover);
+  }
+}
+</style>

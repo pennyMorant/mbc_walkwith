@@ -45,8 +45,10 @@ describe("sermon discussion guide query states", () => {
     expect(queries.match(/data.value !== undefined/g)).toHaveLength(2);
     expect(page).toContain(':refresh-error-message="guideRefreshErrorMessage"');
     expect(page).toContain(':refresh-error-message="responseRefreshErrorMessage"');
-    expect(list).toContain('v-if="refreshErrorMessage"');
-    expect(responses).toContain('v-else-if="refreshErrorMessage"');
+    // The shared refresh alert shows only while there is a message.
+    expect(list).toContain("<AdminRefreshAlert");
+    expect(list).toContain(':message="refreshErrorMessage"');
+    expect(responses).toMatch(/<AdminRefreshAlert\s+v-else[\s\S]*?:message="refreshErrorMessage"/);
     expect(responses).toContain('v-if="selectedGuide"');
   });
 

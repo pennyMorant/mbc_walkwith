@@ -8,8 +8,13 @@ import { formatAdminDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+
+import { responseStatusTone } from "../sermon_discussion_guide_presenters";
 
 type ResponseFilters = {
   userType: "member" | "external" | "";
@@ -36,15 +41,6 @@ defineEmits<{
 }>();
 
 const { locale, t } = useI18n();
-
-function responseStatusColor(status: SermonDiscussionResponse["status"]) {
-  return {
-    private: "primary",
-    shared_with_group: "info",
-    hidden: "warning",
-    archived: "secondary"
-  }[status];
-}
 </script>
 
 <template>
@@ -52,10 +48,10 @@ function responseStatusColor(status: SermonDiscussionResponse["status"]) {
     <AdminFilterBar :state="filterState">
       <template #heading>
         <div>
-          <div class="text-subtitle-2 font-weight-bold">
+          <div class="section-heading">
             {{ t("Responses") }}
           </div>
-          <div class="text-body-2 text-medium-emphasis">
+          <div class="discussion-responses__description">
             {{
               selectedGuide
                 ? selectedGuide.title
@@ -64,48 +60,28 @@ function responseStatusColor(status: SermonDiscussionResponse["status"]) {
           </div>
         </div>
       </template>
-      <v-select
+      <AdminFilterSelect
         v-model="filters.userType"
-        class="admin-filter-control"
         :items="userTypeItems"
         :label="t('User type')"
         :disabled="!selectedGuide"
-        density="compact"
-        hide-details
-        variant="outlined"
       />
     </AdminFilterBar>
 
-    <v-alert
+    <v-empty-state
       v-if="!selectedGuide"
       class="mt-4"
-      density="comfortable"
-      type="info"
-      variant="tonal"
-    >
-      {{ t("No discussion guide selected.") }}
-    </v-alert>
+      icon="mdi-message-text-outline"
+      :title="t('No discussion guide selected.')"
+    />
 
-    <v-alert
-      v-else-if="refreshErrorMessage"
-      type="warning"
-      variant="tonal"
-      class="mt-4 mb-0"
-    >
-      <div
-        class="d-flex flex-column flex-sm-row align-sm-center justify-space-between ga-3"
-      >
-        <span>{{ refreshErrorMessage }}</span>
-        <v-btn
-          prepend-icon="mdi-refresh"
-          size="small"
-          variant="tonal"
-          @click="$emit('retry')"
-        >
-          {{ t("common.refresh") }}
-        </v-btn>
-      </div>
-    </v-alert>
+    <AdminRefreshAlert
+      v-else
+      class="mt-4"
+      :message="refreshErrorMessage"
+      :retry-label="t('common.refresh')"
+      @retry="$emit('retry')"
+    />
 
     <AdminDataState
       v-if="selectedGuide"
@@ -157,21 +133,19 @@ function responseStatusColor(status: SermonDiscussionResponse["status"]) {
                 <td>{{ response.questionId || t("common.notSet") }}</td>
                 <td class="response-cell">{{ response.content }}</td>
                 <td>
-                  <v-chip
-                    size="small"
-                    variant="tonal"
-                    :color="responseStatusColor(response.status)"
-                  >
-                    {{ t(response.status) }}
-                  </v-chip>
+                  <AdminStatusBadge
+                    :label="t(response.status)"
+                    :tone="responseStatusTone(response.status)"
+                  />
                 </td>
-                <td>{{ formatAdminDateTime(response.createdAt, locale) }}</td>
+                <td class="text-no-wrap admin-tabular">
+                  {{ formatAdminDateTime(response.createdAt, locale) }}
+                </td>
                 <td class="text-right">
                   <v-btn
                     v-if="canManage && response.status !== 'hidden'"
-                    color="warning"
                     size="small"
-                    variant="tonal"
+                    variant="outlined"
                     :disabled="Boolean(hidingResponseId)"
                     :loading="hidingResponseId === response.id"
                     @click="$emit('hideResponse', response.id)"
@@ -192,18 +166,15 @@ function responseStatusColor(status: SermonDiscussionResponse["status"]) {
             >
               <div class="discussion-response-record__heading">
                 <div>
-                  <div class="font-weight-bold">{{ t(response.userType) }}</div>
+                  <div class="font-weight-medium">{{ t(response.userType) }}</div>
                   <div class="text-caption text-medium-emphasis">
                     {{ response.userId }}
                   </div>
                 </div>
-                <v-chip
-                  size="small"
-                  variant="tonal"
-                  :color="responseStatusColor(response.status)"
-                >
-                  {{ t(response.status) }}
-                </v-chip>
+                <AdminStatusBadge
+                  :label="t(response.status)"
+                  :tone="responseStatusTone(response.status)"
+                />
               </div>
               <div class="text-caption text-medium-emphasis mt-3">
                 {{ t("Question") }} ·
@@ -218,9 +189,8 @@ function responseStatusColor(status: SermonDiscussionResponse["status"]) {
                 }}</span>
                 <v-btn
                   v-if="canManage && response.status !== 'hidden'"
-                  color="warning"
                   size="small"
-                  variant="tonal"
+                  variant="outlined"
                   :disabled="Boolean(hidingResponseId)"
                   :loading="hidingResponseId === response.id"
                   @click="$emit('hideResponse', response.id)"
@@ -241,22 +211,27 @@ function responseStatusColor(status: SermonDiscussionResponse["status"]) {
   max-width: 360px;
   white-space: pre-wrap;
 }
+.discussion-responses__description {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+}
 .discussion-response-list {
-  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+  border-top: 1px solid var(--mbc-line);
 }
 .discussion-response-record {
-  padding: 16px 2px;
-  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+  padding: var(--mbc-space-lg) 2px;
+  border-bottom: 1px solid var(--mbc-line);
 }
 .discussion-response-record__heading,
 .discussion-response-record__footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--mbc-space-md);
 }
 .discussion-response-record__content {
-  line-height: 1.55;
+  line-height: var(--mbc-leading-body);
   white-space: pre-wrap;
 }
 </style>

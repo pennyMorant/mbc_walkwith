@@ -19,7 +19,8 @@ describe("content pages look", () => {
       "dashboard/components/DashboardMetricGrid.vue",
       "dashboard/components/DashboardRecentContent.vue",
       "dashboard/components/DashboardSystemHealth.vue",
-      "dashboard/components/DashboardQuickActions.vue"
+      "dashboard/components/DashboardQuickActions.vue",
+      "sermon-discussion-guides/components/SermonDiscussionGuideEditor.vue"
     ]) {
       const source = await read(path);
       expect({ path, section: source.includes("<AdminSection") }).toEqual({
@@ -39,6 +40,11 @@ describe("content pages look", () => {
       [
         "content-localization/components/ContentLocalizationCard.vue",
         "contentTranslationTone("
+      ],
+      ["sermon-discussion-guides/components/SermonDiscussionGuideListCard.vue", "guideStatusTone("],
+      [
+        "sermon-discussion-guides/components/SermonDiscussionResponsesPanel.vue",
+        "responseStatusTone("
       ]
     ] as const) {
       const source = await read(path);
@@ -63,6 +69,20 @@ describe("content pages look", () => {
     // The cleanup list opens on failed tasks; only another choice reads as set.
     expect(cleanup).toContain(":set=\"status !== 'failed'\"");
     expect(cleanup).toContain(":aria-label=\"t('common.refresh')\"");
+  });
+
+  test("the guide list is one card: its filter bar, a hairline, then the rows", async () => {
+    const page = await read("sermon-discussion-guides/pages/SermonDiscussionGuidesPage.vue");
+    const list = page.slice(page.indexOf('<v-card class="guides-layout__list">'));
+    expect(list.indexOf("<SermonDiscussionGuideFiltersCard")).toBeLessThan(list.indexOf("<v-divider />"));
+    expect(list.indexOf("<v-divider />")).toBeLessThan(list.indexOf("<SermonDiscussionGuideListCard"));
+    // Inside the editor card the translations are an inset group, not a card.
+    expect(page).toMatch(/<ContentLocalizationCard[\s\S]*?\binset\b/);
+    // Responses show on their own panel only.
+    expect(page).toContain(`v-else-if="activePanel === 'responses'"`);
+    const filters = await read("sermon-discussion-guides/components/SermonDiscussionGuideFiltersCard.vue");
+    expect(filters).not.toContain("<v-card");
+    expect(filters.match(/<AdminFilterSelect/g)?.length).toBe(3);
   });
 
   test("a create drawer keeps Cancel and its primary action in the sticky footer", async () => {

@@ -8,6 +8,8 @@ import {
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 
+import { guideSermonName } from "../sermon_discussion_guide_presenters";
+
 import ContentLocalizationCard from "../../content-localization/components/ContentLocalizationCard.vue";
 import SermonDiscussionGuideEditor from "../components/SermonDiscussionGuideEditor.vue";
 import SermonDiscussionGuideFiltersCard from "../components/SermonDiscussionGuideFiltersCard.vue";
@@ -31,7 +33,6 @@ const {
   guideErrorMessage,
   guideForm,
   guideRefreshErrorMessage,
-  guideStatusColor,
   guides,
   guidesQuery,
   hideResponse,
@@ -76,17 +77,19 @@ const {
       </template>
     </AdminPageHeader>
 
-    <SermonDiscussionGuideFiltersCard
-      v-model="filters"
-      :status-items="optionItems(['', ...sermonDiscussionGuideStatusOptions])"
-      :audience-items="optionItems(['', ...sermonDiscussionAudienceTypeOptions])"
-      :sermon-options="sermonOptions"
-      :can-pick-sermon="canPickSermon"
-      :filter-state="guideFilterState"
-    />
-
-    <v-row class="mt-2" dense>
-      <v-col cols="12" lg="4">
+    <!-- The guide list (its filters, a hairline, the rows) beside the editor. -->
+    <div class="guides-layout mt-6">
+      <v-card class="guides-layout__list">
+        <SermonDiscussionGuideFiltersCard
+          v-model="filters"
+          class="pa-4"
+          :status-items="optionItems(['', ...sermonDiscussionGuideStatusOptions])"
+          :audience-items="optionItems(['', ...sermonDiscussionAudienceTypeOptions])"
+          :sermon-options="sermonOptions"
+          :can-pick-sermon="canPickSermon"
+          :filter-state="guideFilterState"
+        />
+        <v-divider />
         <SermonDiscussionGuideListCard
           :guides="guides"
           :selected-guide-id="selectedGuide?.id ?? null"
@@ -94,99 +97,131 @@ const {
           :fetching="guidesQuery.isFetching.value"
           :error-message="guideErrorMessage"
           :refresh-error-message="guideRefreshErrorMessage"
-          :status-color="guideStatusColor"
+          :sermon-options="sermonOptions"
           @retry="guidesQuery.refetch()"
           @select="selectGuide"
         />
-      </v-col>
+      </v-card>
 
-      <v-col cols="12" lg="8">
-        <v-card variant="outlined">
-          <div class="pa-5 pb-3">
-            <AdminPanelHeader
-              :title="selectedGuide?.title || t('Discussion guide')"
-              :subtitle="
-                selectedGuide
-                  ? `${t('Sermon ID')}: ${selectedGuide.sermonId}`
-                  : t('Create a guide linked to a sermon record.')
-              "
-            />
-          </div>
-          <v-card-text>
-            <v-btn-toggle
-              v-model="activePanel"
-              class="mb-5"
-              density="comfortable"
-              mandatory
-            >
-              <v-btn value="guide">{{ t("Guide") }}</v-btn>
-              <v-btn value="responses">{{ t("Responses") }}</v-btn>
-            </v-btn-toggle>
+      <v-card class="guides-layout__editor">
+        <div class="guides-editor__header">
+          <AdminPanelHeader
+            :title="selectedGuide?.title || t('Discussion guide')"
+            :subtitle="
+              selectedGuide
+                ? `${t('Sermon')}: ${guideSermonName(selectedGuide.sermonId, sermonOptions)}`
+                : t('Create a guide linked to a sermon record.')
+            "
+          />
+        </div>
+        <div class="guides-editor__body">
+          <v-btn-toggle
+            v-model="activePanel"
+            class="mb-5"
+            density="comfortable"
+            mandatory
+          >
+            <v-btn value="guide">{{ t("Guide") }}</v-btn>
+            <v-btn value="responses">{{ t("Responses") }}</v-btn>
+          </v-btn-toggle>
 
-            <v-alert
-              v-if="activePanel === 'guide' && saveErrorMessage"
-              class="mb-4"
-              type="error"
-              variant="tonal"
-            >
-              {{ saveErrorMessage }}
-            </v-alert>
+          <v-alert
+            v-if="activePanel === 'guide' && saveErrorMessage"
+            class="mb-4"
+            type="error"
+            variant="tonal"
+          >
+            {{ saveErrorMessage }}
+          </v-alert>
 
-            <SermonDiscussionGuideEditor
-              v-if="activePanel === 'guide'"
-              :audience-type-options="sermonDiscussionAudienceTypeOptions"
-              :can-manage="canManage"
-              :can-save-guide="canSaveGuide"
-              :content-locked="guideContentLocked"
-              :form="guideForm"
-              :is-editing="Boolean(selectedGuide)"
-              :question-type-options="sermonDiscussionQuestionTypeOptions"
-              :saving="saveGuideMutation.isPending.value"
-              :status-options="availableGuideStatusOptions"
-              @add-action-step="addActionStep"
-              @add-prayer-prompt="addPrayerPrompt"
-              @add-question="addQuestion"
-              @remove-action-step="removeActionStep"
-              @remove-prayer-prompt="removePrayerPrompt"
-              @remove-question="removeQuestion"
-              @save-guide="saveGuide"
-            />
+          <SermonDiscussionGuideEditor
+            v-if="activePanel === 'guide'"
+            :audience-type-options="sermonDiscussionAudienceTypeOptions"
+            :can-manage="canManage"
+            :can-save-guide="canSaveGuide"
+            :content-locked="guideContentLocked"
+            :form="guideForm"
+            :is-editing="Boolean(selectedGuide)"
+            :question-type-options="sermonDiscussionQuestionTypeOptions"
+            :saving="saveGuideMutation.isPending.value"
+            :status-options="availableGuideStatusOptions"
+            @add-action-step="addActionStep"
+            @add-prayer-prompt="addPrayerPrompt"
+            @add-question="addQuestion"
+            @remove-action-step="removeActionStep"
+            @remove-prayer-prompt="removePrayerPrompt"
+            @remove-question="removeQuestion"
+            @save-guide="saveGuide"
+          />
 
-            <ContentLocalizationCard
-              v-if="activePanel === 'guide' && selectedGuide"
-              resource-type="sermon_discussion_guide"
-              :resource-id="selectedGuide.id"
-              :revision="selectedGuide.revision"
-              :fields="{
-                title: guideForm.title,
-                ...(guideForm.summary ? { summary: guideForm.summary } : {})
-              }"
-              :can-edit="canManage && !saveGuideMutation.isPending.value"
-              :can-use-ai="canUseAi"
-              :source-locale="guideForm.sourceLocale"
-              @update:source-locale="guideForm.sourceLocale = $event"
-            />
+          <ContentLocalizationCard
+            v-if="activePanel === 'guide' && selectedGuide"
+            resource-type="sermon_discussion_guide"
+            :resource-id="selectedGuide.id"
+            :revision="selectedGuide.revision"
+            :fields="{
+              title: guideForm.title,
+              ...(guideForm.summary ? { summary: guideForm.summary } : {})
+            }"
+            :can-edit="canManage && !saveGuideMutation.isPending.value"
+            :can-use-ai="canUseAi"
+            :source-locale="guideForm.sourceLocale"
+            inset
+            @update:source-locale="guideForm.sourceLocale = $event"
+          />
 
-            <SermonDiscussionResponsesPanel
-              v-else
-              :can-manage="canManage"
-              :command-error-message="hideResponseErrorMessage"
-              :error-message="responseErrorMessage"
-              :refresh-error-message="responseRefreshErrorMessage"
-              :filters="responseFilters"
-              :hiding-response-id="hidingResponseId"
-              :pending="Boolean(selectedGuide) && responsesQuery.isPending.value"
-              :fetching="Boolean(selectedGuide) && responsesQuery.isFetching.value"
-              :responses="responses"
-              :selected-guide="selectedGuide"
-              :user-type-items="optionItems(['', ...sermonDiscussionResponseUserTypeOptions])"
-              :filter-state="responseFilterState"
-              @hide-response="hideResponse"
-              @retry="responsesQuery.refetch()"
-            />
-          </v-card-text>
-        </v-card>
-      </v-col>
-    </v-row>
+          <SermonDiscussionResponsesPanel
+            v-else-if="activePanel === 'responses'"
+            :can-manage="canManage"
+            :command-error-message="hideResponseErrorMessage"
+            :error-message="responseErrorMessage"
+            :refresh-error-message="responseRefreshErrorMessage"
+            :filters="responseFilters"
+            :hiding-response-id="hidingResponseId"
+            :pending="Boolean(selectedGuide) && responsesQuery.isPending.value"
+            :fetching="Boolean(selectedGuide) && responsesQuery.isFetching.value"
+            :responses="responses"
+            :selected-guide="selectedGuide"
+            :user-type-items="optionItems(['', ...sermonDiscussionResponseUserTypeOptions])"
+            :filter-state="responseFilterState"
+            @hide-response="hideResponse"
+            @retry="responsesQuery.refetch()"
+          />
+        </div>
+      </v-card>
+    </div>
   </div>
 </template>
+
+<style scoped>
+.guides-layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--mbc-space-lg);
+}
+
+/* Card padding 20, 16 on phones; the title row sits 16 above the content. */
+.guides-editor__header {
+  padding: calc(var(--mbc-space-lg) + var(--mbc-space-xs));
+  padding-bottom: 0;
+}
+
+.guides-editor__body {
+  padding: var(--mbc-space-lg) calc(var(--mbc-space-lg) + var(--mbc-space-xs))
+    calc(var(--mbc-space-lg) + var(--mbc-space-xs));
+}
+
+@media (max-width: 1279px) {
+  .guides-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 599px) {
+  .guides-editor__header,
+  .guides-editor__body {
+    padding-inline: var(--mbc-space-lg);
+  }
+}
+</style>

@@ -2,6 +2,7 @@
 import type { ContentLocale, LocalizedResourceType } from "@mbc/api-contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref, watch } from "vue";
+import { VCard } from "vuetify/components";
 
 import {
   autoTranslateContentLocalization,
@@ -26,8 +27,10 @@ const props = withDefaults(
     canEdit: boolean;
     canUseAi: boolean;
     sourceLocale?: ContentLocale;
+    /** Inside another card: an inset group instead of a card of its own. */
+    inset?: boolean;
   }>(),
-  { sourceLocale: "zh-Hans" }
+  { sourceLocale: "zh-Hans", inset: false }
 );
 const emit = defineEmits<{
   "update:sourceLocale": [locale: ContentLocale];
@@ -199,7 +202,11 @@ function translationChipLabel(targetLocale: ContentLocale) {
 </script>
 
 <template>
-  <v-card class="mt-5" variant="outlined">
+  <component
+    :is="inset ? 'div' : VCard"
+    class="content-localization mt-5"
+    :class="{ 'content-localization--inset': inset }"
+  >
     <div class="pa-5 pb-3">
       <AdminPanelHeader :title="t('localization.title')">
         <template #actions>
@@ -276,5 +283,12 @@ function translationChipLabel(targetLocale: ContentLocale) {
         {{ t("localization.autoTranslate") }}
       </v-btn>
     </v-card-actions>
-  </v-card>
+  </component>
 </template>
+
+<style scoped>
+.content-localization--inset {
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
+}
+</style>

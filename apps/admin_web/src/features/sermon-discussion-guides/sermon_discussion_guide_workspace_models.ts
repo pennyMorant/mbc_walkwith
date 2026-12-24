@@ -184,12 +184,3 @@ export function sermonDiscussionCommandTargetsSelection(
 ) {
   return selectedGuideId === commandGuideId;
 }
-
-export function guideStatusColor(status: SermonDiscussionGuideStatus) {
-  return {
-    draft: "grey",
-    review: "warning",
-    published: "success",
-    archived: "secondary"
-  }[status];
-}
