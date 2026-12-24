@@ -142,10 +142,10 @@ const messages: Record<AppLocale, Record<string, string>> = {
       "Default timezone for schedules and reports.",
     "settings.keys.features.givingEnabled.label": "Giving",
     "settings.keys.features.givingEnabled.description":
-      "Show or hide giving features in the app.",
+      "Show or hide giving in the App. Off also makes the API refuse new checkouts; history and statements stay available.",
     "settings.keys.features.prayerEnabled.label": "Prayer",
     "settings.keys.features.prayerEnabled.description":
-      "Show or hide prayer submission features.",
+      "Show or hide prayer submission in the App. Off also makes the API refuse new prayer requests; moderation keeps working.",
     "settings.keys.member.registrationMode.label": "Registration mode",
     "settings.keys.member.registrationMode.description":
       "Controls whether App users can create member accounts.",
@@ -276,9 +276,11 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "settings.keys.church.timezone.label": "教会时区",
     "settings.keys.church.timezone.description": "日程和报表使用的默认时区。",
     "settings.keys.features.givingEnabled.label": "奉献功能",
-    "settings.keys.features.givingEnabled.description": "控制 App 是否显示奉献功能。",
+    "settings.keys.features.givingEnabled.description":
+      "控制 App 是否显示奉献功能。关闭后 API 也会拒绝新的奉献；奉献记录和年度证明仍可查看。",
     "settings.keys.features.prayerEnabled.label": "祷告功能",
-    "settings.keys.features.prayerEnabled.description": "控制 App 是否显示祷告提交功能。",
+    "settings.keys.features.prayerEnabled.description":
+      "控制 App 是否显示祷告提交功能。关闭后 API 也会拒绝新的代祷请求；审核不受影响。",
     "settings.keys.member.registrationMode.label": "注册模式",
     "settings.keys.member.registrationMode.description":
       "控制 App 用户是否可以自己注册会员账号。",
@@ -1805,6 +1807,12 @@ Object.assign(messages.es, messages.en, {
   "settings.keys.member.registrationHelpText.label": "Texto de ayuda",
   "settings.keys.member.registrationHelpText.description":
     "Nota opcional mostrada junto al registro en la App.",
+  "settings.keys.features.givingEnabled.label": "Ofrendas",
+  "settings.keys.features.givingEnabled.description":
+    "Muestra u oculta las ofrendas en la App. Si se desactiva, la API también rechaza nuevos pagos; el historial y los estados anuales siguen disponibles.",
+  "settings.keys.features.prayerEnabled.label": "Oración",
+  "settings.keys.features.prayerEnabled.description":
+    "Muestra u oculta el envío de peticiones de oración en la App. Si se desactiva, la API también rechaza nuevas peticiones; la moderación sigue funcionando.",
   "settings.memberRegistrationMode.open": "Registro abierto",
   "settings.memberRegistrationMode.closed": "Cerrado",
   "settings.memberRegistrationMode.adminOnly": "Solo cuentas creadas por admin",
@@ -2019,6 +2027,12 @@ Object.assign(messages["zh-Hant"], messages["zh-Hans"], {
   "settings.keys.member.registrationHelpText.label": "註冊說明文案",
   "settings.keys.member.registrationHelpText.description":
     "顯示在 App 註冊入口附近的可選說明。",
+  "settings.keys.features.givingEnabled.label": "奉獻功能",
+  "settings.keys.features.givingEnabled.description":
+    "控制 App 是否顯示奉獻功能。關閉後 API 也會拒絕新的奉獻；奉獻紀錄和年度證明仍可查看。",
+  "settings.keys.features.prayerEnabled.label": "禱告功能",
+  "settings.keys.features.prayerEnabled.description":
+    "控制 App 是否顯示禱告提交功能。關閉後 API 也會拒絕新的代禱請求；審核不受影響。",
   "settings.memberRegistrationMode.open": "開放註冊",
   "settings.memberRegistrationMode.closed": "關閉註冊",
   "settings.memberRegistrationMode.adminOnly": "僅管理員建立帳號",
