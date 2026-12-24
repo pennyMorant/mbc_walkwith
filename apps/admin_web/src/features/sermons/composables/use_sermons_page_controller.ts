@@ -59,7 +59,7 @@ export function useSermonsPageController() {
     transcriptImportError,
     reviewChecks,
     isReviewReady,
-    canCreateManualSermon,
+    manualSermonCheck,
     cleanedOutline,
     cleanedReferences,
     applySermonToDetail,
@@ -72,7 +72,7 @@ export function useSermonsPageController() {
     moveOutlineItem,
     addReference,
     removeReference
-  } = useSermonEditorForms({ selectedSermon, authStore, t });
+  } = useSermonEditorForms({ selectedSermon, t });
 
   const {
     sermonWorkflowRefreshing,
@@ -306,9 +306,10 @@ export function useSermonsPageController() {
 
   function createManualSermon() {
     if (
-      !canCreateManualSermon.value ||
+      !authStore.can("sermons:create") ||
       manualManuscriptImportPending.value ||
-      createManualSermonMutation.isPending.value
+      createManualSermonMutation.isPending.value ||
+      !manualSermonCheck.check()
     ) {
       return;
     }
@@ -327,6 +328,7 @@ export function useSermonsPageController() {
       return;
     }
     detailDrawer.value = false;
+    manualSermonCheck.reset();
     createDrawer.value = true;
   }
 
@@ -502,7 +504,6 @@ export function useSermonsPageController() {
     archiveMutation,
     audioPlaybackUrl,
     authStore,
-    canCreateManualSermon,
     canDeleteAudio,
     canLoadAudioPreview,
     canUploadAudio,
@@ -527,6 +528,7 @@ export function useSermonsPageController() {
     loadMore,
     manualManuscriptImportError,
     manualManuscriptImportPending,
+    manualSermonErrors: manualSermonCheck.errors,
     manualSermonForm,
     markCurrentSermonFailed,
     markFailedMutation,

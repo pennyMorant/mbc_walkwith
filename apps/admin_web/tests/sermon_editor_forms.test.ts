@@ -42,6 +42,20 @@ describe("sermon editor file imports", () => {
     );
   });
 
+  test("a new sermon names its missing title, speaker and date when Create is pressed", () => {
+    const forms = createForms();
+
+    expect(forms.manualSermonCheck.check()).toBe(false);
+    expect(forms.manualSermonCheck.errors.value).toEqual({
+      title: ["form.required"],
+      speaker: ["form.required"],
+      sermonDate: ["form.required"]
+    });
+
+    forms.resetManualSermonForm();
+    expect(forms.manualSermonCheck.errors.value.title).toEqual([]);
+  });
+
   test("reset invalidates an in-flight manual manuscript read", async () => {
     const forms = createForms();
     const content = deferred<string>();
@@ -98,7 +112,6 @@ describe("sermon editor file imports", () => {
 function createForms() {
   return useSermonEditorForms({
     selectedSermon: ref(null),
-    authStore: { can: () => true },
     t: (key) => key
   });
 }

@@ -7,19 +7,19 @@ import type {
 } from "@mbc/api-contracts";
 import { computed, reactive, type Ref } from "vue";
 
+import { useFormCheck } from "@/core/ui/use_form_check";
+
 import { useSermonFileImports } from "./use_sermon_file_imports";
 
 type Translate = (key: string) => string;
-type PermissionReader = { can(permission: string): boolean };
 
 type UseSermonEditorFormsInput = {
   selectedSermon: Ref<Sermon | null>;
-  authStore: PermissionReader;
   t: Translate;
 };
 
 export function useSermonEditorForms(input: UseSermonEditorFormsInput) {
-  const { selectedSermon, authStore, t } = input;
+  const { selectedSermon, t } = input;
   const editForm = reactive({
     sourceLocale: "zh-Hans" as ContentLocale,
     title: "",
@@ -132,13 +132,12 @@ export function useSermonEditorForms(input: UseSermonEditorFormsInput) {
     reviewChecks.value.every((check) => check.ok)
   );
 
-  const canCreateManualSermon = computed(
-    () =>
-      Boolean(manualSermonForm.title.trim()) &&
-      Boolean(manualSermonForm.speaker.trim()) &&
-      Boolean(manualSermonForm.sermonDate.trim()) &&
-      authStore.can("sermons:create")
-  );
+  // What a new sermon is missing when Create is pressed.
+  const manualSermonCheck = useFormCheck(() => ({
+    title: manualSermonForm.title.trim() ? null : t("form.required"),
+    speaker: manualSermonForm.speaker.trim() ? null : t("form.required"),
+    sermonDate: manualSermonForm.sermonDate.trim() ? null : t("form.required")
+  }));
 
   function applySermonToDetail(sermon: Sermon) {
     resetTranscriptImport();
@@ -163,6 +162,7 @@ export function useSermonEditorForms(input: UseSermonEditorFormsInput) {
   // A reset form is a new submission.
   function resetManualSermonForm() {
     resetManualManuscriptImport();
+    manualSermonCheck.reset();
     manualSermonForm.clientRequestId = crypto.randomUUID();
     manualSermonForm.title = "";
     manualSermonForm.sourceLocale = "zh-Hans";
@@ -249,7 +249,7 @@ export function useSermonEditorForms(input: UseSermonEditorFormsInput) {
     transcriptImportError,
     reviewChecks,
     isReviewReady,
-    canCreateManualSermon,
+    manualSermonCheck,
     cleanedOutline,
     cleanedReferences,
     cleanedManualTopics,

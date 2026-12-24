@@ -34,7 +34,6 @@ const {
   archiveMutation,
   audioPlaybackUrl,
   authStore,
-  canCreateManualSermon,
   canDeleteAudio,
   canLoadAudioPreview,
   canUploadAudio,
@@ -60,6 +59,7 @@ const {
   loadMore,
   manualManuscriptImportError,
   manualManuscriptImportPending,
+  manualSermonErrors,
   manualSermonForm,
   markCurrentSermonFailed,
   markFailedMutation,
@@ -166,7 +166,7 @@ useAdminCreateDeepLink(openCreateSermon, () => authStore.can("sermons:create"));
       v-model:open="createDrawer"
       v-model:manuscript-file="selectedManualManuscriptFile"
       :form="manualSermonForm"
-      :can-create="canCreateManualSermon"
+      :errors="manualSermonErrors"
       :loading="createManualSermonMutation.isPending.value"
       :error="createManualSermonMutation.error.value"
       :import-pending="manualManuscriptImportPending"

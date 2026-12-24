@@ -4,6 +4,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 import AdminSection from "@/core/ui/AdminSection.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 import SermonTopicsField from "./SermonTopicsField.vue";
 
 type ManualSermonForm = {
@@ -20,7 +21,7 @@ type ManualSermonForm = {
 
 defineProps<{
   form: ManualSermonForm;
-  canCreate: boolean;
+  errors: FormErrors<"title" | "speaker" | "sermonDate">;
   loading: boolean;
   error: unknown;
   importPending: boolean;
@@ -59,6 +60,7 @@ const { t } = useI18n();
           <v-text-field
             v-model="form.title"
             :label="t('sermonField.title')"
+            :error-messages="errors.title"
             density="comfortable"
             variant="outlined"
           />
@@ -67,6 +69,7 @@ const { t } = useI18n();
               <v-text-field
                 v-model="form.speaker"
                 :label="t('sermonField.speaker')"
+                :error-messages="errors.speaker"
                 density="comfortable"
                 variant="outlined"
               />
@@ -75,6 +78,7 @@ const { t } = useI18n();
               <v-text-field
                 v-model="form.sermonDate"
                 :label="t('sermonField.date')"
+                :error-messages="errors.sermonDate"
                 type="date"
                 density="comfortable"
                 variant="outlined"
@@ -154,7 +158,7 @@ const { t } = useI18n();
             type="submit"
             color="primary"
             :loading="loading"
-            :disabled="!canCreate || loading || importPending"
+            :disabled="loading || importPending"
           >
             {{ t("sermonPage.create.submit") }}
           </v-btn>
