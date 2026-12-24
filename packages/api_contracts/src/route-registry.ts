@@ -111,7 +111,7 @@ export const apiRouteContractRegistry = [
     surface: "member",
     owner: "member-auth",
     contractFile: "packages/api_contracts/src/auth.ts",
-    sdkDocs: ["docs/sdk/auth.md"],
+    sdkDocs: ["docs/sdk/auth.md", "docs/sdk/member_profile.md"],
     backendRouteFiles: ["backend/src/modules/members/auth/member-auth.routes.ts"],
     clientFiles: [
       "apps/mobile/lib/core/identity/member_session_repository.dart"
