@@ -1700,15 +1700,6 @@ Response:
 }
 ```
 
-### 8.3 Update or Delete Prayer Request
-
-```text
-PATCH  /v1/prayer-requests/:requestId
-DELETE /v1/prayer-requests/:requestId
-```
-
-Only the author or an authorized pastoral/admin role should update visibility or remove a prayer request.
-
 ## 9. Pastoral Care API
 
 Care requests are member-private and pastoral-sensitive. Member routes return
