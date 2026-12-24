@@ -8,7 +8,10 @@ import type {
 import { randomUUID } from "node:crypto";
 
 import type { AuditLogWriter } from "../audit/audit.repository.js";
-import { withDeferredAudit } from "../audit/deferred_audit_writer.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
 import type {
   EventCheckInCodeCreateInput,
   EventRegistrationAdminUpdateInput,
@@ -121,26 +124,17 @@ export class InMemoryEventRegistrationRepository implements EventRegistrationRep
     const queued = previous.then(() => current);
     this.locks.set(lifePostId, queued);
     await previous;
-    const registrationsBefore = snapshotEventEntries(
-      this.registrations,
-      lifePostId
-    );
-    const checkInCodesBefore = snapshotEventEntries(
-      this.checkInCodes,
-      lifePostId
-    );
+    const belongs = (value: { lifePostId: string }) =>
+      value.lifePostId === lifePostId;
+    const rollbacks = [
+      rememberEntries(this.registrations, belongs),
+      rememberEntries(this.checkInCodes, belongs)
+    ];
     try {
       return await withDeferredAudit(
         this.audit,
         (audit) => operation(this, audit),
-        () => {
-          restoreEventEntries(
-            this.registrations,
-            lifePostId,
-            registrationsBefore
-          );
-          restoreEventEntries(this.checkInCodes, lifePostId, checkInCodesBefore);
-        }
+        () => rollbacks.forEach((rollback) => rollback())
       );
     } finally {
       release!();
@@ -344,28 +338,4 @@ function isActiveRegistration(registration: EventRegistration) {
   return (
     registration.status === "confirmed" || registration.status === "checked_in"
   );
-}
-
-function snapshotEventEntries<T extends { lifePostId: string }>(
-  source: Map<string, T>,
-  lifePostId: string
-) {
-  return new Map(
-    [...source].filter(([, value]) => value.lifePostId === lifePostId)
-  );
-}
-
-function restoreEventEntries<T extends { lifePostId: string }>(
-  target: Map<string, T>,
-  lifePostId: string,
-  snapshot: Map<string, T>
-) {
-  for (const [key, value] of target) {
-    if (value.lifePostId === lifePostId) {
-      target.delete(key);
-    }
-  }
-  for (const [key, value] of snapshot) {
-    target.set(key, value);
-  }
 }

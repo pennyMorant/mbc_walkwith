@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { AuditLogInput } from "../src/modules/audit/audit.repository.js";
-import { withDeferredAudit } from "../src/modules/audit/deferred_audit_writer.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../src/modules/audit/deferred_audit_writer.js";
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 
 const row: AuditLogInput = {
@@ -74,5 +77,28 @@ describe("withDeferredAudit", () => {
 
     expect(target.record).toHaveBeenCalledWith(row);
     expect(rollback).toHaveBeenCalledOnce();
+  });
+});
+
+describe("rememberEntries", () => {
+  it("puts back only the remembered entries as they were", () => {
+    const entries = new Map([
+      ["a1", { owner: "a", value: 1 }],
+      ["a2", { owner: "a", value: 2 }],
+      ["b1", { owner: "b", value: 1 }]
+    ]);
+    const rollback = rememberEntries(entries, (entry) => entry.owner === "a");
+
+    entries.set("a1", { owner: "a", value: 10 });
+    entries.delete("a2");
+    entries.set("a3", { owner: "a", value: 3 });
+    entries.set("b1", { owner: "b", value: 10 });
+    rollback();
+
+    expect(Object.fromEntries(entries)).toEqual({
+      a1: { owner: "a", value: 1 },
+      a2: { owner: "a", value: 2 },
+      b1: { owner: "b", value: 10 }
+    });
   });
 });
