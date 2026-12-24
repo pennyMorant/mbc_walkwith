@@ -272,6 +272,14 @@ describe("loading and language refresh", () => {
     expect(loadState).toContain(":role=\"isLoading ? 'status' : 'alert'\"");
   });
 
+  test("rings keyboard focus in the light colour on every forest surface", () => {
+    const [, selectors] =
+      styleOf("base.css").match(/([^{}]+)\{\s*--landing-focus: var\(--mbc-forest-text\)/) ?? [];
+    for (const surface of [".hero", ".site-footer", ".landing-load-state", ".landing-load-language"]) {
+      expect(selectors).toContain(`${surface},`);
+    }
+  });
+
   test("uses a presentation-only loading outline without fake content", () => {
     expect(loadState).toContain("LandingLoadBackdrop");
     expect(loadBackdrop).toContain('aria-hidden="true"');

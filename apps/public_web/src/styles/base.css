@@ -133,6 +133,7 @@ img {
 /* On forest the accent is under 3:1, so the ring takes the light text colour. */
 .hero,
 .site-footer,
+.landing-load-language,
 .landing-load-state,
 .landing-nav--top,
 .landing-nav--hero {
