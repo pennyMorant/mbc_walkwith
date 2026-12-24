@@ -86,10 +86,12 @@ class StudyQuickTile extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Never cut: "Search a phrase or keywords" takes two
+                  // lines on a 360 px phone, and Spanish, larger text or a
+                  // long plan title more. The row's IntrinsicHeight keeps
+                  // both tiles the same height.
                   Text(
                     title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
@@ -97,8 +99,6 @@ class StudyQuickTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
