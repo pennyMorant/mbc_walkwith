@@ -15,7 +15,11 @@ import {
   registrationNotFound
 } from "./event_registration_errors.js";
 import { memberRegistrationAudit } from "./event_registration_audit.js";
-import type { EventRegistrationRepository } from "./event_registration.repository.js";
+import type {
+  EventRegistrationRepository,
+  EventRegistrationStore
+} from "./event_registration.repository.js";
+import { withEventRegistrationSummary } from "./event_registration_summary.js";
 import {
   defaultCheckInCodeExpiresAt,
   generateEventCheckInQrPayload,
@@ -26,22 +30,26 @@ import {
 /**
  * A member check-in writes its audit row inside the registration lock, so the
  * check-in and its audit commit together; checking in again changes nothing
- * and writes none.
+ * and writes none. The answer shows the post as the check-in left it: its
+ * registration summary is built inside the lock from the registration the
+ * check-in committed, so an admin change committed right after it cannot make
+ * the answer deny the check-in.
  */
 export class LifeEventAttendanceService {
   constructor(
     private readonly repository: EventRegistrationRepository,
-    private readonly getPostForMemberWithRegistration: (
-      id: string,
+    // The member's view of a post whose registration summary is built.
+    private readonly presentPostForMember: (
+      post: LifePost,
       userId: string
-    ) => Promise<PublicLifePost | null>
+    ) => Promise<PublicLifePost>
   ) {}
 
   async checkInForMember(
     lifePostId: string,
     userId: string
-  ): Promise<EventRegistration> {
-    return this.repository.withEventRegistrationLock(
+  ): Promise<PublicLifePost> {
+    const checkedIn = await this.repository.withEventRegistrationLock(
       lifePostId,
       async (store, audit) => {
         const post = await store.getById(lifePostId);
@@ -54,7 +62,7 @@ export class LifeEventAttendanceService {
           throw registrationNotFound(lifePostId);
         }
         if (existing.status === "checked_in") {
-          return existing;
+          return checkedInAnswer(store, post, existing);
         }
         if (existing.status !== "confirmed") {
           throw checkInNotAllowed(lifePostId, existing.id);
@@ -79,9 +87,10 @@ export class LifeEventAttendanceService {
             registration
           )
         );
-        return registration;
+        return checkedInAnswer(store, post, registration);
       }
     );
+    return this.presentPostForMember(checkedIn.post, userId);
   }
 
   async createOrRotateCheckInCode(
@@ -129,7 +138,7 @@ export class LifeEventAttendanceService {
     if (!discoveredCode) {
       throw eventCheckInCodeInvalid();
     }
-    const result = await this.repository.withEventRegistrationLock(
+    const checkedIn = await this.repository.withEventRegistrationLock(
       discoveredCode.lifePostId,
       async (store, audit) => {
         const checkInCode = await store.getCheckInCodeByValue(normalizedCode);
@@ -155,10 +164,7 @@ export class LifeEventAttendanceService {
           throw registrationNotFound(checkInCode.lifePostId);
         }
         if (existing.status === "checked_in") {
-          return {
-            lifePostId: checkInCode.lifePostId,
-            registration: existing
-          };
+          return checkedInAnswer(store, post, existing);
         }
         if (existing.status !== "confirmed") {
           throw checkInNotAllowed(checkInCode.lifePostId, existing.id);
@@ -183,21 +189,25 @@ export class LifeEventAttendanceService {
             registration
           )
         );
-        return {
-          lifePostId: checkInCode.lifePostId,
-          registration
-        };
+        return checkedInAnswer(store, post, registration);
       }
     );
-    const post = await this.getPostForMemberWithRegistration(
-      result.lifePostId,
-      userId
-    );
-    if (!post) {
-      throw eventNotFound(result.lifePostId);
-    }
-    return { post, registration: result.registration };
+    return {
+      post: await this.presentPostForMember(checkedIn.post, userId),
+      registration: checkedIn.registration
+    };
   }
+}
+
+async function checkedInAnswer(
+  store: EventRegistrationStore,
+  post: LifePost,
+  registration: EventRegistration
+) {
+  return {
+    post: await withEventRegistrationSummary(store, post, registration),
+    registration
+  };
 }
 
 function requireMemberVisibleEvent(

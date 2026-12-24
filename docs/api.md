@@ -1549,7 +1549,10 @@ opens it.
 
 Event registration, cancellation, update, and check-in require member login.
 Check-in writes canonical attendance fields on the backend and returns the
-fresh life post with `registrationSummary`.
+life post as that check-in left it: `registrationSummary` is built in the
+check-in's transaction from the registration it committed, so the answer always
+shows the member checked in. An admin change committed right after it shows on
+the next read.
 Group list/detail routes accept optional member identity: guests only receive
 active `public` groups, while members also receive allowed member/group scopes
 and their application/membership state. `/v1/me/groups` is the canonical Mine

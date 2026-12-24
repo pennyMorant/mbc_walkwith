@@ -4,6 +4,8 @@ import type {
   LifePost
 } from "@mbc/api-contracts";
 
+import type { EventRegistrationStore } from "./event_registration.repository.js";
+
 export function dedupeAndSortLifePosts(posts: LifePost[]) {
   const byId = new Map<string, LifePost>();
   for (const post of posts) {
@@ -37,7 +39,30 @@ function compareNullableIsoDesc(
   return b.localeCompare(a);
 }
 
-export function eventRegistrationSummary(
+/**
+ * The post with its registration summary: the active party count read from
+ * store (inside a registration lock, the lock's own), and the member's
+ * registration as given.
+ */
+export async function withEventRegistrationSummary<T extends LifePost>(
+  store: Pick<EventRegistrationStore, "countActiveRegistrationPartySize">,
+  post: T,
+  myRegistration: EventRegistration | null
+): Promise<T> {
+  const registeredCount = post.registrationEnabled
+    ? await store.countActiveRegistrationPartySize(post.id)
+    : 0;
+  return {
+    ...post,
+    registrationSummary: eventRegistrationSummary(
+      post,
+      registeredCount,
+      myRegistration
+    )
+  };
+}
+
+function eventRegistrationSummary(
   post: LifePost,
   registeredCount: number,
   myRegistration: EventRegistration | null

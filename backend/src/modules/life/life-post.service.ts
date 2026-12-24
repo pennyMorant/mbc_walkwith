@@ -18,7 +18,7 @@ import type {
 
 import {
   dedupeAndSortLifePosts,
-  eventRegistrationSummary
+  withEventRegistrationSummary
 } from "./event_registration_summary.js";
 import { LifeEventAttendanceService } from "./life_event_attendance.service.js";
 import { LifeEventRegistrationService } from "./life_event_registration.service.js";
@@ -47,7 +47,7 @@ export class LifePostService {
     );
     this.eventAttendanceService = new LifeEventAttendanceService(
       repository,
-      (id, userId) => this.getByIdForMemberWithRegistration(id, userId)
+      (post, userId) => this.presentForMember(post, userId)
     );
   }
 
@@ -178,13 +178,8 @@ export class LifePostService {
     ) {
       return null;
     }
-    return withLifePostReadState(
-      this.repository,
-      toPublicLifePost(
-        await this.withMediaPost(
-          await this.withRegistrationSummary(post, userId)
-        )
-      ),
+    return this.presentForMember(
+      await this.withRegistrationSummary(post, userId),
       userId
     );
   }
@@ -361,20 +356,19 @@ export class LifePostService {
     post: T,
     userId?: string
   ): Promise<T> {
-    const registeredCount = post.registrationEnabled
-      ? await this.repository.countActiveRegistrationPartySize(post.id)
-      : 0;
     const myRegistration = userId
       ? await this.repository.getActiveRegistrationForUser(post.id, userId)
       : null;
-    return {
-      ...post,
-      registrationSummary: eventRegistrationSummary(
-        post,
-        registeredCount,
-        myRegistration
-      )
-    };
+    return withEventRegistrationSummary(this.repository, post, myRegistration);
+  }
+
+  // The member's view of a post whose registration summary is built.
+  private async presentForMember(post: LifePost, userId: string) {
+    return withLifePostReadState(
+      this.repository,
+      toPublicLifePost(await this.withMediaPost(post)),
+      userId
+    );
   }
 
   private async withMedia<T extends LifePost>(posts: T[]): Promise<T[]> {

@@ -206,12 +206,9 @@ export async function registerLifeRoutes(
     { preHandler: memberPreHandler },
     async (request) => {
       const params = parseRequest(postParamsSchema, request.params);
-      await service.checkInEventRegistrationForMember(
-        params.postId,
-        request.member!.id
-      );
+      // The post as this check-in left it (see LifeEventAttendanceService).
       return ok(
-        await service.getByIdForMemberWithRegistration(
+        await service.checkInEventRegistrationForMember(
           params.postId,
           request.member!.id
         )
