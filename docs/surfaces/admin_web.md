@@ -141,8 +141,21 @@ Surface rule:
   (trimming, defaults), option lists and the query; a filter that names a
   group or sermon uses the shared name pickers (`core/query/use_admin_name_options.ts`),
   shown only when the account can read that list. There is no Apply button.
-- Settings is the one explicit-apply form left: it keeps the shared filter
-  toolbar and filter actions (Apply, Clear) until it moves to the filter bar.
+  Settings is on the same bar; the old filter toolbar and its Apply and Clear
+  actions are gone. Editors still save explicitly.
+- A list or drawer names the codes the API returns (statuses, types,
+  visibility, sources) through its feature's presenter and message file
+  (`sermonLabel.*`, `lifeLabel.*`, `bibleKnowledgeLabel.*`, `bibleNoteLabel.*`,
+  `mediaLabel.*`, `givingLabel.*`); the newer ones share the lookup in
+  `core/i18n/code_labels.ts`. A code without a name shows as written. Pages
+  move off passing a code straight to `t()` as they are reworked, since a
+  bare code key may have no word in some locales.
+- A page has one create action, its header's filled "New ..." button, which
+  opens the create form in a drawer (`AdminResponsiveDrawer`); a create form is
+  not a panel resident on the page. `?create=1`
+  (`core/navigation/use_admin_create_deep_link.ts`) opens a page's create
+  drawer and is then dropped from the address, so another page's "New ..."
+  (the dashboard) lands on the form. Sermons and Life posts read it.
 - A list says how many rows it shows with `AdminShownCount` ("50 shown", and
   "more below" when the list has another page). The list APIs return a page at
   a time and no totals, so pages never tally loaded rows into status cards or
@@ -181,7 +194,15 @@ Surface rule:
   its card is narrower, and the reference stays in the transaction drawer.
 - Dashboard leads with today's work (the backend's action items), then the
   totals: the backend's metrics without one today's work lists and without
-  zeros, hidden when none is left. System status keeps the job health.
+  zeros, hidden when none is left. System status keeps the job health, with
+  "As of {time}" under its heading. Recently updated and the right column
+  (system status, quick actions) keep their own heights. The header's New
+  life post is the page's one filled action; the quick actions (New sermon,
+  Add member, Review prayer, by permission) share one quiet outlined style and
+  do not repeat it. New life post and New sermon open their page's create
+  drawer.
+- The metric grid puts a card's label beside its icon and gives the value the
+  card's full width, so an amount is not broken mid-number.
 - Dashboard keeps the last analytics snapshot visible when a transport refresh
   fails and owns the retry intent. A stale snapshot exposes both its last
   successful generation time and latest refresh attempt; presentation components
@@ -247,8 +268,9 @@ Surface rule:
 - Settings uses presentation-only group and editor components. The page retains
   query ownership, permissions, value parsing, locale side effects, and the
   canonical update mutation for both ordinary and public-landing settings.
-  Its filters still apply on submit (Apply), and a background refresh failure
-  preserves already loaded settings. Editor results
+  Its search and category apply as they change, it shows how many settings
+  are shown, and a background refresh failure preserves already loaded
+  settings. Editor results
   are accepted only for the active setting context; editor parsing and update
   errors remain scoped to the editor drawer. The feature switch help text
   says that turning prayer or giving off also makes the API refuse their new
@@ -321,17 +343,24 @@ Surface rule:
   保存 intent，权限、mutation、缓存失效和最终校验仍由页面及 Backend 持有。
   可编辑结果必须由管理员明确应用或丢弃，切换对象、task、locale 或源内容后旧结果
   失效。正式保存、审核和发布仍归原 feature，Admin Web 不直连 provider。
-- Sermon publishing：创建草稿、上传、审核、发布，并查看或重试后端拥有的音频对象清理任务；管理 Web 不读取私有对象路径，也不把重试结果当成本地讲道状态。元数据、状态和音频写命令按 canonical revision 串行，错误只投影到匹配的讲道上下文。本地文稿读取使用 generation guard，切换讲道、重置或重新选文件后，旧读取结果不能写入当前编辑器。
+- Sermon publishing：页头唯一的主操作“新建讲道”在抽屉中打开创建表单（标题、讲员、日期、系列、主题、主要经文、摘要、讲章文件或文稿、审核备注；文稿来源由系统记录，不让管理员填写），讲道库占满页面宽度。取消会清空草稿，关闭抽屉保留已填内容；创建成功后，只有创建抽屉仍打开且期间未打开别的讲道时才转到新讲道的详情抽屉。状态、音频状态、清理状态与原因、文稿来源都显示为文字（`sermonLabel.*`），讲道日期按管理员语言显示同一天。创建草稿、上传、审核、发布，并查看或重试后端拥有的音频对象清理任务；管理 Web 不读取私有对象路径，也不把重试结果当成本地讲道状态。元数据、状态和音频写命令按 canonical revision 串行，错误只投影到匹配的讲道上下文。本地文稿读取使用 generation guard，切换讲道、重置或重新选文件后，旧读取结果不能写入当前编辑器。
 - Sermon discovery：通过后端 facets 复用已发布讲员、系列和主题目录；可按主题精确筛选讲道，并在新建或编辑讲道时维护主题。页面不保存第二份主题目录。
   讲道目录在桌面表格和移动端紧凑记录中消费同一查询结果，并发出同一个详情打开 intent。
 - Bible knowledge：Content 工作区维护人物、地点和读经辅助资料，不编辑本地圣经
-  正文。目录筛选只有在管理员明确应用后才请求；查询失败不显示为空目录，已有结果
+  正文。类型、状态和译本显示为文字（`bibleKnowledgeLabel.*`），列表不在名称下显示
+  稳定 ID（编辑器里仍可见）。目录筛选选择即应用、搜索停顿后应用；查询失败不显示为空目录，已有结果
   刷新失败时保留数据并可局部重试。更新和删除始终使用已选实体自身的 locale 与
   translation key，不能使用尚未应用的筛选草稿定位记录。创建、更新和删除提交冻结
   的编辑上下文；管理员在请求期间切换实体或语言目录时，旧响应不得覆盖或关闭新的
   编辑器。
-- Church life publishing：创建生活内容、审核、发布、下架和归档。内容目录筛选使用
-  草稿和已应用查询快照；应用、清除和重试是三个独立 intent。首次查询失败显示可恢复
+- Church life publishing：创建生活内容、审核、发布、下架和归档。发布队列在 1280 宽度
+  下只有五列：标题（下方一行写可见范围，优先级高于普通时一并写出）、类型、时间、状态、
+  报名（已报/名额，未开启时写“未开启”）。时间按管理员语言显示开始与结束，同一天只写
+  一次日期；没有开始时间时显示时间说明（原 Meta 字段，App 卡片在没有开始时间时显示
+  它），都没有则写“未定时间”。最后更新时间在抽屉副标题里与类型一起显示。类型、状态、
+  可见范围、图标、报名状态和签到方式都显示为文字（`lifeLabel.*`）；手机记录让时间与
+  说明换行而不截断。内容目录筛选使用草稿和已应用查询快照；选择即应用，搜索在停顿后
+  应用，清除和重试是独立 intent。首次查询失败显示可恢复
   状态，已有目录刷新失败时保留 canonical 列表，且不与编辑、发布、媒体或报名命令
   错误合并。
   内容目录在桌面表格和移动端紧凑记录中消费同一安全投影；移动端不会建立第二份状态、
