@@ -11,7 +11,7 @@ import '../../../shared/utils/app_formatters.dart';
 import '../../../shared/utils/action_error_message.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_loading_state.dart';
-import '../../../shared/widgets/life_error_view.dart';
+import '../../../shared/widgets/church_life_load_error_view.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/course_actions.dart';
 import '../application/course_providers.dart';
@@ -38,7 +38,7 @@ class _CourseDetailPageState extends ConsumerState<CourseDetailPage> {
       appBar: SecondaryAppBar(title: '', onBack: () => _goBack(context)),
       body: courseAsync.when(
         loading: () => const AppLoadingState(),
-        error: (error, stackTrace) => LifeErrorView(
+        error: (error, stackTrace) => ChurchLifeLoadErrorView(
           onRetry: () =>
               retryAfterSessionError(ref, courseByIdProvider(widget.courseId)),
         ),

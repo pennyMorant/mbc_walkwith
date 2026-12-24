@@ -9,7 +9,7 @@ import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
-import '../../../shared/widgets/life_error_view.dart';
+import '../../../shared/widgets/church_life_load_error_view.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../../shared/widgets/session_restore_error_view.dart';
@@ -67,7 +67,7 @@ class _MyGroupsList extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     return groupsAsync.when(
       loading: () => const AppLoadingState(),
-      error: (error, stackTrace) => LifeErrorView(
+      error: (error, stackTrace) => ChurchLifeLoadErrorView(
         onRetry: () => ref.invalidate(myMinistryGroupsProvider),
       ),
       data: (groups) => AppRefreshIndicator(

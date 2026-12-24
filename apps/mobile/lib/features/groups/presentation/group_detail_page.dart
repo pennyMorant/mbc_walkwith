@@ -13,7 +13,7 @@ import '../../../shared/utils/action_error_message.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
-import '../../../shared/widgets/life_error_view.dart';
+import '../../../shared/widgets/church_life_load_error_view.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/group_actions.dart';
 import '../application/group_providers.dart';
@@ -42,7 +42,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
       appBar: SecondaryAppBar(title: '', onBack: () => _goBack(context)),
       body: groupAsync.when(
         loading: () => const AppLoadingState(),
-        error: (error, stackTrace) => LifeErrorView(
+        error: (error, stackTrace) => ChurchLifeLoadErrorView(
           onRetry: () => retryAfterSessionError(
             ref,
             ministryGroupByIdProvider(widget.groupId),
