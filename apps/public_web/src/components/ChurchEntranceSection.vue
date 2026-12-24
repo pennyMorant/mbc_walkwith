@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import type { PublicLandingEntranceSection } from "@mbc/api-contracts";
+import type {
+  PublicLandingAction,
+  PublicLandingEntranceSection
+} from "@mbc/api-contracts";
 import { motion } from "motion-v";
 
 import { actionRel, actionTarget } from "@/core/actions";
 import LandingSectionHeading from "@/components/LandingSectionHeading.vue";
 
 defineProps<{
+  actions: PublicLandingAction[];
   entrance: PublicLandingEntranceSection;
 }>();
 
@@ -23,7 +27,7 @@ const editorialEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
     <div class="entrance-grid">
       <motion.a
-        v-for="(action, index) in entrance.actions"
+        v-for="(action, index) in actions"
         :key="action.id"
         class="entrance-card"
         :href="action.href"

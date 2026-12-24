@@ -7,7 +7,6 @@ import GallerySection from "@/components/GallerySection.vue";
 import LandingLoadState from "@/components/LandingLoadState.vue";
 import LandingLanguageMenu from "@/components/LandingLanguageMenu.vue";
 import MissionSection from "@/components/MissionSection.vue";
-import OpeningIntro from "@/components/OpeningIntro.vue";
 import PeopleSection from "@/components/PeopleSection.vue";
 import ScheduleSection from "@/components/ScheduleSection.vue";
 import ServiceInfoSection from "@/components/ServiceInfoSection.vue";
@@ -17,6 +16,7 @@ import {
   applyLandingDocumentMetadata,
   createLandingDocumentMetadata
 } from "@/core/document_metadata";
+import { planLanding } from "@/core/landing_sections";
 import { usePublicLocale } from "@/core/locale";
 import { MotionConfig } from "motion-v";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
@@ -24,9 +24,13 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 const { locale, localeOptions, setLocale, t } = usePublicLocale();
 const { content, hasError, isLoading, retry } = useLandingContent(locale);
 
-const introStorageKey = "mbc_public_intro_seen";
-const introDismissed = ref(hasSeenIntro());
-const showIntro = computed(() => Boolean(content.value) && !introDismissed.value);
+const plan = computed(() => (content.value ? planLanding(content.value) : null));
+const visitLabels = computed(() => ({
+  group: t("visitDetails"),
+  times: t("visitTimes"),
+  address: t("visitAddress"),
+  contact: t("visitContact")
+}));
 const scrollProgress = ref(0);
 let rafId: number | null = null;
 
@@ -71,29 +75,13 @@ onBeforeUnmount(() => {
     window.cancelAnimationFrame(rafId);
   }
 });
-
-function completeIntro() {
-  introDismissed.value = true;
-  sessionStorage.setItem(introStorageKey, "1");
-}
-
-function hasSeenIntro() {
-  if (shouldReplayIntro()) {
-    return false;
-  }
-  return sessionStorage.getItem(introStorageKey) === "1";
-}
-
-function shouldReplayIntro() {
-  return new URLSearchParams(window.location.search).has("intro");
-}
 </script>
 
 <template>
   <MotionConfig reduced-motion="user">
-    <v-app :class="{ 'intro-active': showIntro }">
+    <v-app>
       <div
-        v-if="content && !showIntro"
+        v-if="content"
         class="landing-scroll-progress"
         aria-hidden="true"
       >
@@ -104,7 +92,7 @@ function shouldReplayIntro() {
       </div>
 
       <a
-        v-if="content && !showIntro"
+        v-if="content"
         class="landing-skip-link"
         href="#main-content"
       >
@@ -112,7 +100,6 @@ function shouldReplayIntro() {
       </a>
 
       <LandingLanguageMenu
-        v-if="!showIntro"
         :current-locale="locale"
         :error-message="content && hasError ? t('refreshError') : ''"
         :is-loading="isLoading"
@@ -123,30 +110,56 @@ function shouldReplayIntro() {
         @retry="retry"
       />
 
-      <template v-if="content">
-        <OpeningIntro
-          v-if="showIntro"
-          :identity="content.identity"
-          :hero="content.hero"
-          @complete="completeIntro"
-        />
+      <template v-if="content && plan">
         <v-main id="main-content" class="landing-main" tabindex="-1">
-          <HeroSection :identity="content.identity" :hero="content.hero" />
-          <MissionSection :mission="content.mission" />
-          <ServiceInfoSection :service="content.service" />
-          <ScheduleSection :schedule="content.schedule" />
+          <HeroSection
+            :identity="content.identity"
+            :hero="content.hero"
+            :kicker="plan.heroKicker"
+            :actions="plan.heroActions"
+            :visit="plan.visit"
+            :visit-labels="visitLabels"
+          />
+          <ServiceInfoSection
+            v-if="plan.sections.has('service')"
+            :service="content.service"
+          />
+          <MissionSection
+            v-if="plan.sections.has('mission')"
+            :mission="content.mission"
+          />
+          <ScheduleSection
+            v-if="plan.sections.has('schedule')"
+            :schedule="content.schedule"
+          />
           <UpcomingEventsSection
+            v-if="plan.sections.has('events')"
             :events="content.events"
             :locale="content.locale"
             :time-zone="content.timeZone"
           />
-          <GallerySection :gallery="content.gallery" />
-          <PeopleSection :people="content.people" />
-          <ChurchEntranceSection :entrance="content.entrance" />
-          <AppInvitationSection :app="content.app" />
+          <GallerySection
+            v-if="plan.sections.has('gallery')"
+            :gallery="content.gallery"
+          />
+          <PeopleSection
+            v-if="plan.sections.has('people')"
+            :people="content.people"
+          />
+          <ChurchEntranceSection
+            v-if="plan.sections.has('new')"
+            :entrance="content.entrance"
+            :actions="plan.entranceActions"
+          />
+          <AppInvitationSection
+            v-if="plan.sections.has('app')"
+            :app="content.app"
+            :actions="plan.appActions"
+          />
           <ContactFooter
             :contact="content.contact"
-            :footer-actions="content.footerActions"
+            :links="plan.footerLinks"
+            :footer-actions="plan.footerActions"
           />
         </v-main>
       </template>

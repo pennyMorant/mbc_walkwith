@@ -38,7 +38,7 @@ function eventDate(event: PublicLandingEvent) {
 </script>
 
 <template>
-  <section v-if="events.items.length" id="events" class="section events-section">
+  <section id="events" class="section events-section">
     <LandingSectionHeading
       :eyebrow="events.eyebrow"
       :title="events.title"

@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import type { PublicLandingAppSection } from "@mbc/api-contracts";
+import type {
+  PublicLandingAction,
+  PublicLandingAppSection
+} from "@mbc/api-contracts";
 import { motion } from "motion-v";
 
 import { actionRel, actionTarget } from "@/core/actions";
 
 defineProps<{
+  actions: PublicLandingAction[];
   app: PublicLandingAppSection;
 }>();
 
@@ -55,9 +59,9 @@ const editorialEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
           <p>{{ item.body }}</p>
         </motion.div>
       </div>
-      <div class="app-actions">
+      <div v-if="actions.length" class="app-actions">
         <v-btn
-          v-for="action in app.actions"
+          v-for="action in actions"
           :key="action.id"
           :href="action.href"
           :target="actionTarget(action)"

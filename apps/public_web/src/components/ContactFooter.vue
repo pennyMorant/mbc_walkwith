@@ -8,6 +8,7 @@ import { actionRel, actionTarget } from "@/core/actions";
 
 defineProps<{
   contact: PublicLandingContactSection;
+  links: PublicLandingAction[];
   footerActions: PublicLandingAction[];
 }>();
 </script>
@@ -15,14 +16,18 @@ defineProps<{
 <template>
   <footer id="contact" class="contact-footer">
     <div>
-      <p class="eyebrow">{{ contact.eyebrow }}</p>
+      <p v-if="contact.eyebrow" class="eyebrow">{{ contact.eyebrow }}</p>
       <h2>{{ contact.title }}</h2>
-      <p>{{ contact.body }}</p>
+      <p v-if="contact.body">{{ contact.body }}</p>
+      <p v-if="contact.address.trim()" class="footer-address">
+        <v-icon icon="mdi-map-marker-outline" size="18" />
+        <span>{{ contact.address }}</span>
+      </p>
     </div>
 
-    <div class="footer-links">
+    <div v-if="links.length" class="footer-links">
       <a
-        v-for="link in contact.links"
+        v-for="link in links"
         :key="link.id"
         :href="link.href"
         :target="actionTarget(link)"

@@ -2,7 +2,6 @@
 import type { PublicLandingServiceSection } from "@mbc/api-contracts";
 import { motion } from "motion-v";
 
-import { actionRel, actionTarget } from "@/core/actions";
 import LandingMediaImage from "@/components/LandingMediaImage.vue";
 
 defineProps<{
@@ -40,28 +39,9 @@ const editorialEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
       :inViewOptions="{ once: true, margin: '-70px' }"
       :transition="{ duration: 0.54, delay: 0.05, ease: editorialEase }"
     >
-      <p class="eyebrow">{{ service.eyebrow }}</p>
-      <h2>{{ service.title }}</h2>
-      <p>{{ service.body }}</p>
-      <div class="service-facts">
-        <div v-for="fact in service.facts" :key="fact.id">
-          <v-icon :icon="fact.iconName" />
-          <span>{{ fact.label }}</span>
-        </div>
-      </div>
-      <div class="service-actions">
-        <v-btn
-          v-for="(action, index) in service.actions"
-          :key="action.id"
-          :href="action.href"
-          :target="actionTarget(action)"
-          :rel="actionRel(action)"
-          :variant="index === 0 ? 'flat' : 'outlined'"
-          color="primary"
-        >
-          {{ action.title }}
-        </v-btn>
-      </div>
+      <p v-if="service.eyebrow" class="eyebrow">{{ service.eyebrow }}</p>
+      <h2 v-if="service.title">{{ service.title }}</h2>
+      <p v-if="service.body">{{ service.body }}</p>
     </motion.div>
   </section>
 </template>

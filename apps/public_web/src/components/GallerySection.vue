@@ -82,7 +82,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleKeydown));
 </script>
 
 <template>
-  <section v-if="gallery.items.length" id="gallery" class="section gallery-section">
+  <section id="gallery" class="section gallery-section">
     <LandingSectionHeading
       :eyebrow="gallery.eyebrow"
       :title="gallery.title"

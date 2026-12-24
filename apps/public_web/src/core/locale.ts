@@ -27,14 +27,16 @@ const publicMessages: Record<SupportedLocale, Record<string, string>> = {
       "Please check your connection and try again.",
     loadingMessage: "Gathering the latest church information for you.",
     loadingTitle: "Preparing your welcome",
-    openNavigation: "Open navigation",
     nextPhoto: "Next photo",
     previousPhoto: "Previous photo",
-    primaryNavigation: "Primary navigation",
     refreshError: "The new language could not be loaded.",
     retry: "Try again",
     skipToContent: "Skip to main content",
-    viewPhoto: "View photo"
+    viewPhoto: "View photo",
+    visitAddress: "Address",
+    visitContact: "Contact",
+    visitDetails: "When and where",
+    visitTimes: "Service times"
   },
   es: {
     changeLanguage: "Cambiar idioma",
@@ -44,14 +46,16 @@ const publicMessages: Record<SupportedLocale, Record<string, string>> = {
       "Comprueba tu conexión e inténtalo de nuevo.",
     loadingMessage: "Reuniendo la información más reciente de la iglesia.",
     loadingTitle: "Preparando tu bienvenida",
-    openNavigation: "Abrir navegación",
     nextPhoto: "Foto siguiente",
     previousPhoto: "Foto anterior",
-    primaryNavigation: "Navegación principal",
     refreshError: "No se pudo cargar el nuevo idioma.",
     retry: "Reintentar",
     skipToContent: "Saltar al contenido principal",
-    viewPhoto: "Ver foto"
+    viewPhoto: "Ver foto",
+    visitAddress: "Dirección",
+    visitContact: "Contacto",
+    visitDetails: "Cuándo y dónde",
+    visitTimes: "Horarios de culto"
   },
   "zh-Hans": {
     changeLanguage: "切换语言",
@@ -60,14 +64,16 @@ const publicMessages: Record<SupportedLocale, Record<string, string>> = {
     loadingError: "请检查网络连接后重试。",
     loadingMessage: "正在为你获取最新的教会信息。",
     loadingTitle: "正在准备欢迎页面",
-    openNavigation: "打开导航",
     nextPhoto: "下一张照片",
     previousPhoto: "上一张照片",
-    primaryNavigation: "主要导航",
     refreshError: "暂时无法载入所选语言。",
     retry: "重新载入",
     skipToContent: "跳到主要内容",
-    viewPhoto: "查看照片"
+    viewPhoto: "查看照片",
+    visitAddress: "地址",
+    visitContact: "联系方式",
+    visitDetails: "时间与地点",
+    visitTimes: "聚会时间"
   },
   "zh-Hant": {
     changeLanguage: "切換語言",
@@ -76,14 +82,16 @@ const publicMessages: Record<SupportedLocale, Record<string, string>> = {
     loadingError: "請檢查網路連線後重試。",
     loadingMessage: "正在為你取得最新的教會資訊。",
     loadingTitle: "正在準備歡迎頁面",
-    openNavigation: "打開導航",
     nextPhoto: "下一張照片",
     previousPhoto: "上一張照片",
-    primaryNavigation: "主要導航",
     refreshError: "暫時無法載入所選語言。",
     retry: "重新載入",
     skipToContent: "跳到主要內容",
-    viewPhoto: "查看照片"
+    viewPhoto: "查看照片",
+    visitAddress: "地址",
+    visitContact: "聯絡方式",
+    visitDetails: "時間與地點",
+    visitTimes: "聚會時間"
   }
 };
 

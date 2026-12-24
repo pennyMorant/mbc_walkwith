@@ -11,10 +11,6 @@ const languageMenu = readFileSync(
   new URL("../src/components/LandingLanguageMenu.vue", import.meta.url),
   "utf8"
 );
-const intro = readFileSync(
-  new URL("../src/components/OpeningIntro.vue", import.meta.url),
-  "utf8"
-);
 const gallery = readFileSync(
   new URL("../src/components/GallerySection.vue", import.meta.url),
   "utf8"
@@ -119,7 +115,7 @@ describe("public landing surface", () => {
 
   test("keeps locale choice available while the first request is pending or failed", () => {
     expect(app.indexOf("<LandingLanguageMenu")).toBeLessThan(
-      app.indexOf('<template v-if="content">')
+      app.indexOf('<template v-if="content && plan">')
     );
     expect(app).toContain("content && hasError ? t('refreshError') : ''");
     expect(loadState).toContain(':aria-busy="isLoading"');
@@ -134,28 +130,40 @@ describe("public landing surface", () => {
     expect(loadBackdrop).not.toContain("href=");
   });
 
-  test("does not hold reduced-motion visitors behind the opening overlay", () => {
+  test("opens on the content, with no intro to wait through", () => {
     expect(app).toContain('import { MotionConfig } from "motion-v"');
     expect(app).toContain('<MotionConfig reduced-motion="user">');
-    expect(app.indexOf("<MotionConfig")).toBeLessThan(
-      app.indexOf("<OpeningIntro")
-    );
-    expect(intro).toContain('reduceMotion ? 120 : 4860');
+    expect(app).not.toContain("OpeningIntro");
+    expect(app).not.toContain("sessionStorage");
+    expect(styles).not.toContain("opening-intro");
     expect(styles).toContain("@media (prefers-reduced-motion: reduce)");
   });
 
-  test("keeps the language control compact across desktop and mobile", () => {
+  test("keeps the language control compact and off the section text", () => {
     expect(styles).toContain(".landing-language-control");
     expect(styles).toContain(".landing-language-button");
     expect(styles).toContain("env(safe-area-inset-top)");
+    expect(styles).toMatch(/\.landing-language-control \{\n  position: absolute;/);
     expect(styles).not.toContain("padding-bottom: 70px");
   });
 
-  test("removes decorative empty height from compact mobile sections", () => {
-    expect(styles).toContain(".mission-card {\n    min-height: 0;");
+  test("lays cards out evenly, with sentence-case buttons", () => {
+    expect(styles).not.toContain(".mission-card:nth-child");
     expect(styles).toContain(".phone-shell {\n    min-height: 0;");
-    expect(styles).toContain(".mission-card {\n  min-height: 268px;");
-    expect(styles).toContain("min-height: 560px;");
+    expect(styles).toContain("repeat(auto-fit, minmax(min(100%, 280px), 360px))");
+    expect(styles).toMatch(/\.v-application \.v-btn \{\n  text-transform: none;/);
+  });
+
+  test("shows the logo once, with no ornament over it", () => {
+    const hero = readFileSync(
+      new URL("../src/components/HeroSection.vue", import.meta.url),
+      "utf8"
+    );
+    expect(hero.match(/identity\.logoUrl/g)).toHaveLength(1);
+    expect(hero).not.toContain("hero-cross");
+    expect(hero).not.toContain("hero-symbol-cross");
+    expect(hero).not.toContain("hero-symbol-bible");
+    expect(hero).toContain('v-if="kicker"');
   });
 
   test("keeps the three mission directions separate in every supported language", () => {

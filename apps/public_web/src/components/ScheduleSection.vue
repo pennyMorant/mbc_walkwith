@@ -12,7 +12,7 @@ const editorialEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
 </script>
 
 <template>
-  <section v-if="schedule.items.length" id="schedule" class="section schedule-section">
+  <section id="schedule" class="section schedule-section">
     <LandingSectionHeading
       :eyebrow="schedule.eyebrow"
       :title="schedule.title"
