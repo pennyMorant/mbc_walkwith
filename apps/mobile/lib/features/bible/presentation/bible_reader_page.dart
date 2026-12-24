@@ -59,6 +59,9 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
   double _readerScale = 1;
   String? _lastVisibleTtsVerseId;
 
+  /// The translation the reader shows, once it is known.
+  String? _translationId;
+
   @override
   void initState() {
     super.initState();
@@ -73,16 +76,6 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       readingSource: widget.readingSource,
     )..addListener(_handleSessionStateChanged);
     _ttsSession = ref.read(bibleReaderTtsSessionProvider);
-    // Reading aloud goes on only for this chapter read for the same reason:
-    // a plan day must not keep recording the member's own reading.
-    if (_ttsSession.hasActivePassage &&
-        !_ttsSession.isActivePassage(
-          bookId: widget.bookId,
-          chapter: widget.chapter,
-          source: widget.readingSource,
-        )) {
-      unawaited(_ttsSession.stop());
-    }
     _ttsSession.addListener(_handleSessionStateChanged);
     _recordChapterOpened();
   }
@@ -140,6 +133,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
       targetVerseId: widget.targetVerseId,
     );
     final translation = chapterState.translation;
+    _showTranslation(translation.id);
     final bookAsync = chapterState.book;
     final versesAsync = chapterState.verses;
 
@@ -246,6 +240,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
                         recommendedSermons: chapterState.recommendedSermons,
                         annotations: chapterState.annotations,
                         ttsState: _ttsSession.stateFor(
+                          translationId: translation.id,
                           bookId: widget.bookId,
                           chapter: widget.chapter,
                           source: widget.readingSource,
@@ -254,6 +249,7 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
                         highlightedVerseId: _scrollSession.highlightedVerseId,
                         currentTtsVerseNumber: _ttsSession.currentVerseNumber(
                           verses: verses,
+                          translationId: translation.id,
                           bookId: widget.bookId,
                           chapter: widget.chapter,
                           source: widget.readingSource,
@@ -377,17 +373,40 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
     );
   }
 
-  void _handleSessionStateChanged() {
-    if (!mounted) {
-      return;
-    }
-    final verseId = _ttsSession
-        .stateFor(
+  /// A reader that opens stops reading aloud unless it reads this passage:
+  /// a plan day must not keep recording the member's own reading. That
+  /// takes the translation, which the first frames may still be loading.
+  /// One that changes in place (the App language) only unbinds the reader.
+  void _showTranslation(String translationId) {
+    final opening = _translationId == null;
+    _translationId = translationId;
+    if (opening &&
+        _ttsSession.hasActivePassage &&
+        !_ttsSession.isActivePassage(
+          translationId: translationId,
           bookId: widget.bookId,
           chapter: widget.chapter,
           source: widget.readingSource,
-        )
-        .currentVerseId;
+        )) {
+      unawaited(_ttsSession.stop());
+    }
+  }
+
+  void _handleSessionStateChanged() {
+    final translationId = _translationId;
+    if (!mounted) {
+      return;
+    }
+    final verseId = translationId == null
+        ? null
+        : _ttsSession
+              .stateFor(
+                translationId: translationId,
+                bookId: widget.bookId,
+                chapter: widget.chapter,
+                source: widget.readingSource,
+              )
+              .currentVerseId;
     if (verseId != null && verseId != _lastVisibleTtsVerseId) {
       _lastVisibleTtsVerseId = verseId;
       unawaited(_scrollSession.bringVerseIntoView(verseId));

@@ -176,8 +176,12 @@ void registerReadingSourceWidgetChecks() {
       await tester.pump(const Duration(milliseconds: 600));
     }
 
-    bool isReading(BibleReadingSource source) =>
-        tts.isActivePassage(bookId: 'gen', chapter: 1, source: source);
+    bool isReading(BibleReadingSource source) => tts.isActivePassage(
+      translationId: testCuvsTranslation.id,
+      bookId: 'gen',
+      chapter: 1,
+      source: source,
+    );
 
     // A plan day opens Genesis 1, then a personal reader of it opens over the
     // plan day (as a related sermon's reference does) and reads it aloud, now

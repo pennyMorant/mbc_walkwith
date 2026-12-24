@@ -63,16 +63,21 @@ class BibleReaderTtsSession extends ChangeNotifier {
 
   bool get hasActivePassage => _active != null;
 
-  /// Whether [bookId] [chapter] read for [source] is the passage being read
-  /// aloud. A reader binds to reading aloud only then: the same chapter read
-  /// for another reason, such as a plan day, is not its reading.
+  /// Whether [bookId] [chapter] of [translationId] read for [source] is the
+  /// passage being read aloud. A reader binds to reading aloud only then:
+  /// the same chapter read for another reason, such as a plan day, is not
+  /// its reading, nor is it in another translation (verse ids are the same
+  /// in every pack, and the reader's translation follows the App language,
+  /// which can change while it is open).
   bool isActivePassage({
+    required String translationId,
     required String bookId,
     required int chapter,
     required BibleReadingSource source,
   }) {
     final active = _active;
     return active != null &&
+        active.translation.id == translationId &&
         active.bookId == bookId &&
         active.chapter == chapter &&
         active.source == source;
@@ -109,9 +114,10 @@ class BibleReaderTtsSession extends ChangeNotifier {
       return;
     }
 
-    // A reader of another chapter or another reading source starts its own
-    // reading aloud from its visible verse, which stops the one running.
+    // A reader of another chapter, translation or reading source starts its
+    // own reading aloud from its visible verse, which stops the one running.
     final samePassage = isActivePassage(
+      translationId: translation.id,
       bookId: bookId,
       chapter: chapter,
       source: source,
@@ -165,7 +171,12 @@ class BibleReaderTtsSession extends ChangeNotifier {
   }) async {
     // A reader moves only its own reading aloud.
     if (verses.isEmpty ||
-        !isActivePassage(bookId: bookId, chapter: chapter, source: source)) {
+        !isActivePassage(
+          translationId: translation.id,
+          bookId: bookId,
+          chapter: chapter,
+          source: source,
+        )) {
       return;
     }
     await _moveWithin((

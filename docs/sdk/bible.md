@@ -185,9 +185,9 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   reader of `source=plan`, the plan title and the day as `extra`)
   finds a plan day, else `personal`. It goes to every TTS `play`/`moveBy`,
   and a reader binds to reading aloud (state, verse highlight, auto-scroll,
-  a `play` that continues, `moveBy`) only for the same chapter and source
-  (`isActivePassage`, `BibleReaderTtsBinding`). A reader that opens stops
-  reading aloud unless it shows that passage, so opening a plan day stops
+  a `play` that continues, `moveBy`) only for the same chapter, translation
+  and source (`isActivePassage`, `BibleReaderTtsBinding`). An opening reader
+  stops reading aloud unless it shows that passage, so opening a plan day stops
   personal reading aloud of its chapter. A plan reader shown again after a
   personal reader of its chapter closes does not take that reading over:
   it goes on in the background as the member's own, and the plan reader's

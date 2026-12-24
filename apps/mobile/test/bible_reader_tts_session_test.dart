@@ -100,6 +100,7 @@ void main() {
     ]);
     expect(
       session.isActivePassage(
+        translationId: testWebTranslation.id,
         bookId: 'rom',
         chapter: 8,
         source: BibleReadingSource.personal,
@@ -109,6 +110,7 @@ void main() {
     // The same chapter opened as a plan day is not this reading.
     expect(
       session.isActivePassage(
+        translationId: testWebTranslation.id,
         bookId: 'rom',
         chapter: 8,
         source: BibleReadingSource.readingPlan,
@@ -138,6 +140,7 @@ void main() {
 
     // A plan day of John 1 shows nothing read there and moves nothing.
     final plan = session.stateFor(
+      translationId: testWebTranslation.id,
       bookId: 'john',
       chapter: 1,
       source: BibleReadingSource.readingPlan,
@@ -148,6 +151,7 @@ void main() {
     expect(
       session.currentVerseNumber(
         verses: _verses,
+        translationId: testWebTranslation.id,
         bookId: 'john',
         chapter: 1,
         source: BibleReadingSource.readingPlan,
@@ -157,6 +161,7 @@ void main() {
     expect(
       session.currentVerseNumber(
         verses: _verses,
+        translationId: testWebTranslation.id,
         bookId: 'john',
         chapter: 1,
         source: BibleReadingSource.personal,
@@ -176,6 +181,7 @@ void main() {
     expect(engine.spokenTexts, ['2. With God']);
     expect(
       session.isActivePassage(
+        translationId: testWebTranslation.id,
         bookId: 'john',
         chapter: 1,
         source: BibleReadingSource.personal,
@@ -197,6 +203,7 @@ void main() {
     expect(engine.spokenTexts, ['2. With God', '1. In the beginning']);
     expect(
       session.isActivePassage(
+        translationId: testWebTranslation.id,
         bookId: 'john',
         chapter: 1,
         source: BibleReadingSource.readingPlan,
@@ -206,6 +213,93 @@ void main() {
 
     await session.stop();
     await Future.wait([personal, move, planPlayback]);
+    session.dispose();
+  });
+
+  test('a reader of the chapter in another translation does not bind to '
+      'its reading aloud', () async {
+    final engine = _SessionTtsEngine()..blockSpeak = true;
+    final session = _session(engine: engine);
+    const shown = testCuvsTranslation;
+
+    // The member reads John 1 aloud in WEB, now at verse 2.
+    final reading = session.play(
+      verses: _verses,
+      translation: testWebTranslation,
+      source: BibleReadingSource.personal,
+      bookId: 'john',
+      bookName: 'John',
+      chapter: 1,
+      firstVisibleVerseIndex: 1,
+    );
+    await pumpEventQueue();
+    expect(engine.spokenTexts, ['2. With God']);
+
+    // The App language changed: the reader shows John 1 in another pack,
+    // with the same verse ids, which is not what is read aloud.
+    expect(
+      session.isActivePassage(
+        translationId: shown.id,
+        bookId: 'john',
+        chapter: 1,
+        source: BibleReadingSource.personal,
+      ),
+      isFalse,
+    );
+    final state = session.stateFor(
+      translationId: shown.id,
+      bookId: 'john',
+      chapter: 1,
+      source: BibleReadingSource.personal,
+    );
+    expect(state.status, BibleTtsStatus.idle);
+    expect(state.currentVerseId, isNull);
+    expect(
+      session.currentVerseNumber(
+        verses: _verses,
+        translationId: shown.id,
+        bookId: 'john',
+        chapter: 1,
+        source: BibleReadingSource.personal,
+      ),
+      isNull,
+    );
+    final move = session.moveBy(
+      delta: 1,
+      verses: _verses,
+      translation: shown,
+      bookId: 'john',
+      bookName: 'John',
+      chapter: 1,
+      source: BibleReadingSource.personal,
+    );
+    await pumpEventQueue();
+    expect(engine.spokenTexts, ['2. With God']);
+
+    // Its play reads its own translation from its visible verse.
+    final shownPlayback = session.play(
+      verses: _verses,
+      translation: shown,
+      source: BibleReadingSource.personal,
+      bookId: 'john',
+      bookName: 'John',
+      chapter: 1,
+      firstVisibleVerseIndex: 0,
+    );
+    await pumpEventQueue();
+    expect(engine.spokenTexts, ['2. With God', '1. In the beginning']);
+    expect(
+      session.isActivePassage(
+        translationId: shown.id,
+        bookId: 'john',
+        chapter: 1,
+        source: BibleReadingSource.personal,
+      ),
+      isTrue,
+    );
+
+    await session.stop();
+    await Future.wait([reading, move, shownPlayback]);
     session.dispose();
   });
 
