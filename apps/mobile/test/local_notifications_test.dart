@@ -11,6 +11,7 @@ import 'package:mbc_walkwith/features/notifications/application/push_tap_reads.d
 import 'package:mbc_walkwith/features/notifications/data/push_backend_inbox_item.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_banner_payload.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_notification_inbox_repository.dart';
+import 'package:mbc_walkwith/features/notifications/data/push_tap_read_queue.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'local_notifications_test_support.dart';
@@ -108,7 +109,7 @@ void main() {
       final inbox = markReadFails
           ? _MarkReadFailingInbox(preferences: preferences)
           : PushNotificationInboxRepository(preferences: preferences);
-      final tapReads = _RecordingTapReads(reporter);
+      final tapReads = _RecordingTapReads(reporter, preferences);
       final opener = NotificationOpener(
         notifications: notifications,
         inbox: inbox,
@@ -390,10 +391,11 @@ void main() {
 
 /// Records the backend items taps mark read, without a backend.
 class _RecordingTapReads extends PushTapReads {
-  _RecordingTapReads(AppErrorReporter reporter)
+  _RecordingTapReads(AppErrorReporter reporter, SharedPreferences preferences)
     : super(
         currentSession: () async => null,
         backend: () => throw UnimplementedError(),
+        queue: PushTapReadQueue(preferences: preferences),
         reporter: reporter,
       );
 

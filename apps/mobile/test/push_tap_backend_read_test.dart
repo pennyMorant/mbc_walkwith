@@ -159,6 +159,68 @@ void main() {
     expect(_read(app), ['item-1']);
     expect(_inbox(app).unreadCount, 1);
   });
+
+  group('a mark that got no answer is kept on the device', () {
+    /// Taps [item1] for member-1 while the backend cannot be reached, then
+    /// closes the App.
+    Future<void> tapOfflineAndClose() async {
+      final app = await _start(session: () => _member1);
+      await _waitFor(() => _inbox(app).unreadCount == 2);
+      app.remote.markFailures.add(_offline);
+      app.opener.openPush((route: '/sermons/sermon-1', backendItem: item1));
+      await _waitFor(() => app.remote.log.length == 2);
+      await _settle();
+      expect(app.reporter.recentReports, isEmpty);
+      app.container.dispose();
+    }
+
+    test('and sent after a restart, before that member\'s next inbox '
+        'sync', () async {
+      await tapOfflineAndClose();
+
+      final app = await _start(session: () => _member1, restart: true);
+      await _waitFor(() => _inbox(app).unreadCount == 1);
+
+      expect(app.remote.log, ['mark member-token item-1', 'list']);
+      expect(_read(app), ['item-1']);
+      expect(app.reporter.recentReports, isEmpty);
+
+      // Sent once: the next sync sends nothing again.
+      await app.container.read(notificationInboxProvider.notifier).refresh();
+      expect(app.remote.log, ['mark member-token item-1', 'list', 'list']);
+    });
+
+    test('and never sent with another member\'s session', () async {
+      await tapOfflineAndClose();
+
+      final other = await _start(session: () => _member2, restart: true);
+      await _waitFor(() => _inbox(other).unreadCount == 2);
+      await _settle();
+      expect(other.remote.log, ['list']);
+      other.container.dispose();
+
+      // Still kept for member-1, who signs in again.
+      final app = await _start(session: () => _member1, restart: true);
+      await _waitFor(() => _inbox(app).unreadCount == 1);
+      expect(app.remote.log, ['mark member-token item-1', 'list']);
+    });
+
+    test('and dropped when the backend refuses it', () async {
+      await tapOfflineAndClose();
+
+      final app = await _start(session: () => _member1, restart: true);
+      app.remote.markFailures.add(_itemGone);
+      await _waitFor(() => _inbox(app).unreadCount == 2);
+      expect(app.remote.log, ['mark member-token item-1', 'list']);
+      app.container.dispose();
+
+      final restarted = await _start(session: () => _member1, restart: true);
+      await _waitFor(() => _inbox(restarted).unreadCount == 2);
+      await _settle();
+      expect(restarted.remote.log, ['list']);
+      expect(restarted.reporter.recentReports, isEmpty);
+    });
+  });
 }
 
 typedef _App = ({
@@ -172,10 +234,18 @@ typedef _App = ({
 
 /// The App with the member inbox listened to, as the Mine tab badge does,
 /// and the notification opener started.
+///
+/// With [restart], the App starts again on the device storage the last start
+/// left, as a new process does.
 Future<_App> _start({
   required FutureOr<MemberSession?> Function() session,
+  bool restart = false,
 }) async {
-  SharedPreferences.setMockInitialValues({});
+  if (restart) {
+    SharedPreferences.resetStatic();
+  } else {
+    SharedPreferences.setMockInitialValues({});
+  }
   final preferences = await SharedPreferences.getInstance();
   final plugin = FakeLocalNotificationsPlugin();
   final remote = _FakeRemote();
@@ -230,6 +300,14 @@ Future<void> _settle() async {
 const _offline = ApiError(
   message: 'No connection.',
   code: ApiError.networkRequestFailedCode,
+);
+
+/// The backend refusing the mark: the item is gone.
+const _itemGone = ApiError(
+  message: 'Notification item not found.',
+  statusCode: 404,
+  code: 'notification_item_not_found',
+  category: ApiErrorCategory.notFound,
 );
 
 /// The member inbox API with two unread items, logging each call.
@@ -295,6 +373,19 @@ const _member1 = MemberSession(
     id: 'member-1',
     email: 'member@example.com',
     displayName: 'Member',
+    roles: [MemberRole.member],
+    appLocale: 'en',
+    fellowshipGroupId: null,
+    notificationSettings: MemberNotificationSettings.defaults,
+  ),
+);
+
+const _member2 = MemberSession(
+  accessToken: 'member-2-token',
+  member: MemberProfile(
+    id: 'member-2',
+    email: 'member-2@example.com',
+    displayName: 'Member 2',
     roles: [MemberRole.member],
     appLocale: 'en',
     fellowshipGroupId: null,

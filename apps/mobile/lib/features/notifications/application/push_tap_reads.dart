@@ -10,11 +10,13 @@ import '../../../core/identity/member_session_repository.dart';
 import '../../../core/providers/provider_retry.dart';
 import '../data/push_backend_inbox_item.dart';
 import '../data/push_notification_repository.dart';
+import '../data/push_tap_read_queue.dart';
 
 final pushTapReadsProvider = Provider<PushTapReads>((ref) {
   final reads = PushTapReads(
     currentSession: () => ref.read(currentMemberProvider.future),
     backend: () => ref.read(pushNotificationRepositoryProvider),
+    queue: ref.watch(pushTapReadQueueProvider),
     reporter: ref.watch(appErrorReporterProvider),
   );
   ref.onDispose(reads.dispose);
@@ -31,11 +33,13 @@ final pushTapReadsProvider = Provider<PushTapReads>((ref) {
 /// push marks nothing.
 ///
 /// It is best effort: the tap opens its screen whatever happens here, and a
-/// failure is reported once (`reportUnlessExpected`). A mark that may pass
-/// later ([isTransientFailure]: no answer, a timeout, a server failure) stays
-/// queued in memory and is sent again before that member's next inbox sync
-/// ([sendQueued]); any other failure drops it. The queue does not outlive
-/// the App process.
+/// failure in the App is reported once (`reportUnlessExpected`). A mark that
+/// may pass later ([isTransientFailure]: no answer, a timeout, a server
+/// failure) is kept on the device under the member's account
+/// ([PushTapReadQueue], which outlives the App process) and sent again
+/// before that member's next inbox sync ([sendQueued]), only with their
+/// session; a mark the backend refuses is dropped, and so is one older than
+/// [PushTapReadQueue.maxAge].
 ///
 /// The inbox shows each item the backend marked read as read at once
 /// ([changes], [readAt]), also over an inbox read before the mark reached the
@@ -44,20 +48,25 @@ class PushTapReads {
   PushTapReads({
     required Future<MemberSession?> Function() currentSession,
     required PushNotificationRepository Function() backend,
+    required PushTapReadQueue queue,
     required AppErrorReporter reporter,
   }) : _currentSession = currentSession,
        _backend = backend,
+       _queue = queue,
        _reporter = reporter;
+
+  static const _reportContext =
+      'marking a tapped notification read on the backend';
 
   final Future<MemberSession?> Function() _currentSession;
   final PushNotificationRepository Function() _backend;
+  final PushTapReadQueue _queue;
   final AppErrorReporter _reporter;
   final _changes = StreamController<String>.broadcast();
 
-  /// The member the marks below are for; a tap for another member starts
-  /// over.
+  /// The member [readAt] holds marks for; marks for another member start
+  /// it over.
   String? _accountKey;
-  final _queued = <String>{};
   final _readAt = <String, DateTime>{};
 
   /// The member's account key, each time the backend marked one of their
@@ -77,38 +86,50 @@ class PushTapReads {
           localAccountKeyFor(session.member.id) != item.accountKey) {
         return;
       }
-      if (_accountKey != item.accountKey) {
-        _accountKey = item.accountKey;
-        _queued.clear();
-        _readAt.clear();
-      }
+      _showReadsOf(item.accountKey);
       await _send(session, item.itemId);
     } catch (error, stack) {
+      _reporter.reportUnlessExpected(error, stack, context: _reportContext);
+    }
+  }
+
+  /// Sends the marks kept for [session]'s member, before an inbox sync
+  /// reads the inbox. Never throws: the sync goes on whatever happens.
+  Future<void> sendQueued(MemberSession session) async {
+    final accountKey = localAccountKeyFor(session.member.id);
+    try {
+      await _queue.dropExpired();
+      final itemIds = _queue.itemIds(accountKey);
+      if (itemIds.isEmpty) return;
+      _showReadsOf(accountKey);
+      for (final itemId in itemIds) {
+        try {
+          await _send(session, itemId);
+        } catch (error, stack) {
+          // Kept when it may still pass, dropped when refused; the other
+          // marks are still sent. Only a failure in the App is reported.
+          _reporter.reportUnlessExpected(error, stack, context: _reportContext);
+        }
+      }
+    } catch (error, stack) {
+      // The device storage failed: the marks stay for the next sync.
       _reporter.reportUnlessExpected(
         error,
         stack,
-        context: 'marking a tapped notification read on the backend',
+        context: 'sending queued notification read marks',
       );
     }
   }
 
-  /// Sends the marks a failed request left for [session]'s member, before
-  /// an inbox sync reads the inbox. Each failure was reported at its tap, so
-  /// a failure here is not reported again.
-  Future<void> sendQueued(MemberSession session) async {
-    if (localAccountKeyFor(session.member.id) != _accountKey) return;
-    for (final itemId in [..._queued]) {
-      try {
-        await _send(session, itemId);
-      } catch (_) {
-        // Queued again when it may still pass.
-      }
+  void _showReadsOf(String accountKey) {
+    if (_accountKey != accountKey) {
+      _accountKey = accountKey;
+      _readAt.clear();
     }
   }
 
   Future<void> _send(MemberSession session, String itemId) async {
     final accountKey = localAccountKeyFor(session.member.id);
-    _queued.remove(itemId);
     try {
       final updated = await _backend().markInboxItemRead(
         session: session,
@@ -119,11 +140,16 @@ class PushTapReads {
         if (!_changes.isClosed) _changes.add(accountKey);
       }
     } catch (error) {
-      if (isTransientFailure(error) && accountKey == _accountKey) {
-        _queued.add(itemId);
+      if (isTransientFailure(error)) {
+        await _queue.add(accountKey, itemId);
+      } else {
+        // Refused, or an answer the App cannot read: sending it again
+        // cannot pass.
+        await _queue.remove(accountKey, itemId);
       }
       rethrow;
     }
+    await _queue.remove(accountKey, itemId);
   }
 
   void dispose() {
