@@ -91,7 +91,7 @@ export class PostgresServingSubresourceRepository {
         })
         .returning();
       return created ?? null;
-    }, { isolationLevel: "serializable" });
+    });
     if (!row) {
       throw new Error("Failed to create serving availability.");
     }

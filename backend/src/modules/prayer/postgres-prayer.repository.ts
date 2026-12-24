@@ -224,7 +224,7 @@ export class PostgresPrayerRepository implements PrayerRepository {
       }
       await new PostgresAuditRepository(transaction).record(audit(change));
       return change.after;
-    }, { isolationLevel: "serializable" });
+    });
   }
 
   async delete(

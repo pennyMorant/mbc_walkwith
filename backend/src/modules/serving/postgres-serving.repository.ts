@@ -294,7 +294,7 @@ export class PostgresServingRepository implements ServingRepository {
         })
         .returning({ id: servingAssignments.id });
       return row?.id ?? null;
-    }, { isolationLevel: "serializable" });
+    });
     if (!rowId) {
       throw new Error("Failed to create serving assignment.");
     }
@@ -391,7 +391,7 @@ export class PostgresServingRepository implements ServingRepository {
         .where(eq(servingAssignments.id, assignmentId))
         .returning({ id: servingAssignments.id });
       return row?.id ?? null;
-    }, { isolationLevel: "serializable" });
+    });
     return rowId ? this.getAssignmentById(rowId) : null;
   }
 
