@@ -2,6 +2,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { presentationDataReads } from "./mobile_presentation_data_reads.mjs";
+
 // Import directions for apps/mobile/lib, from docs/development_guidelines.md
 // §3.2 and §3.5. Every relative and package:mbc_walkwith/ import or export is
 // resolved to its file under lib/ before the rules below are applied.
@@ -46,7 +48,9 @@ const featureEdges = [
 
 // A layer imports its own layer and the ones before it, in any feature:
 // presentation -> application -> data -> domain. Files outside these
-// folders (`features/shell/`) are UI.
+// folders (`features/shell/`) are UI. UI skips data/ as well: screens read
+// through the providers and actions in application/, except the one-shot
+// reads listed in mobile_presentation_data_reads.mjs.
 const layers = ["domain", "data", "application", "presentation"];
 
 function walk(dir) {
@@ -87,12 +91,17 @@ function layerOf(file) {
   return layers.includes(layer) ? layer : "presentation";
 }
 
-// Checks every import under lib (apps/mobile/lib unless given) and
-// returns the errors, the warnings, the file count and the edges used.
-export function checkMobileImportGraph(lib = path.join(root, "apps/mobile/lib")) {
+// Checks every import under lib (apps/mobile/lib unless given) against
+// the rules and the listed presentation data reads, and returns the
+// errors, the warnings, the file count and the edges used.
+export function checkMobileImportGraph(
+  lib = path.join(root, "apps/mobile/lib"),
+  dataReads = presentationDataReads
+) {
   const errors = [];
   const warnings = [];
   const usedEdges = new Set();
+  const usedDataReads = new Set();
 
   function checkImport(file, target) {
     const top = file.split("/")[0];
@@ -116,6 +125,16 @@ export function checkMobileImportGraph(lib = path.join(root, "apps/mobile/lib"))
     const targetLayer = layerOf(target);
     if (layers.indexOf(targetLayer) > layers.indexOf(layer)) {
       errors.push(`${file} imports ${target}: ${layer}/ does not import ${targetLayer}/`);
+    } else if (layer === "presentation" && targetLayer === "data") {
+      const read = dataReads.find((entry) => entry.file === file && entry.data === target);
+      if (read) {
+        usedDataReads.add(read);
+      } else {
+        errors.push(
+          `${file} imports ${target}: presentation/ does not import data/; ` +
+            "read through a provider or action in application/"
+        );
+      }
     }
     if (feature === targetFeature) {
       return;
@@ -150,6 +169,11 @@ export function checkMobileImportGraph(lib = path.join(root, "apps/mobile/lib"))
       warnings.push(`allowed edge features/${edge.from} -> features/${edge.to} is not used; remove it here and in development_guidelines.md §3.2`);
     }
   }
+  for (const read of dataReads) {
+    if (!usedDataReads.has(read)) {
+      warnings.push(`presentation data read ${read.file} -> ${read.data} is not used; remove it from mobile_presentation_data_reads.mjs`);
+    }
+  }
 
   return { errors, warnings, fileCount: files.length, usedEdgeCount: usedEdges.size };
 }
@@ -166,6 +190,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   }
 
   console.log(
-    `Mobile import graph ok: ${fileCount} files; core/, shared/ and theme/ import no feature, features import each other along ${usedEdgeCount} listed edges.`
+    `Mobile import graph ok: ${fileCount} files; core/, shared/ and theme/ import no feature, features import each other along ${usedEdgeCount} listed edges, and screens import data/ only for the ${presentationDataReads.length} listed reads.`
   );
 }

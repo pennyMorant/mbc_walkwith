@@ -19,13 +19,39 @@ const cleanLib = {
     "import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';\n"
 };
 
-function check(changes = {}) {
-  return checkMobileImportGraph(temporaryTree("mobile-import-graph", { ...cleanLib, ...changes }));
+function check(changes = {}, dataReads = []) {
+  return checkMobileImportGraph(
+    temporaryTree("mobile-import-graph", { ...cleanLib, ...changes }),
+    dataReads
+  );
 }
+
+const unusedDataReads = (warnings) =>
+  warnings.filter((warning) => warning.startsWith("presentation data read"));
 
 describe("check_mobile_import_graph", () => {
   test("passes on the App", () => {
-    expect(checkMobileImportGraph().errors).toEqual([]);
+    const { errors, warnings } = checkMobileImportGraph();
+    expect(errors).toEqual([]);
+    expect(unusedDataReads(warnings)).toEqual([]);
+  });
+
+  test("lets a listed screen import its data file and warns about a read no screen uses", () => {
+    const aiSheet = {
+      file: "features/sermons/presentation/sermon_ai_sheet.dart",
+      data: "features/sermons/data/sermon_repository.dart"
+    };
+    const gone = {
+      file: "features/sermons/presentation/sermon_gone_sheet.dart",
+      data: "features/sermons/data/sermon_repository.dart"
+    };
+    const { errors, warnings } = check(
+      { [aiSheet.file]: "import '../data/sermon_repository.dart';\n" },
+      [aiSheet, gone]
+    );
+    expect(errors).toEqual([]);
+    expect(unusedDataReads(warnings)).toHaveLength(1);
+    expect(unusedDataReads(warnings)[0]).toContain(gone.file);
   });
 
   test("passes on a tree that follows the rules", () => {
@@ -44,6 +70,19 @@ describe("check_mobile_import_graph", () => {
       "a domain file importing its data layer",
       { "features/sermons/domain/sermon.dart": "import '../data/sermon_repository.dart';\n" },
       "domain/ does not import data/"
+    ],
+    [
+      "a screen importing its feature's data layer",
+      { "features/sermons/presentation/sermon_page.dart": "import '../data/sermon_repository.dart';\n" },
+      "presentation/ does not import data/"
+    ],
+    [
+      "a screen importing another feature's data layer along a listed edge",
+      {
+        "features/bible/presentation/bible_reader.dart":
+          "import 'package:mbc_walkwith/features/sermons/data/sermon_repository.dart';\n"
+      },
+      "presentation/ does not import data/"
     ],
     [
       "a feature importing another along no listed edge",

@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
+import { presentationDataReads } from "./mobile_presentation_data_reads.mjs";
+
 const root = path.resolve(import.meta.dirname, "../..");
 const errors = [];
 
@@ -80,24 +82,6 @@ const platformPackages = [
   "share_plus"
 ];
 
-const presentationRepositoryReads = [
-  {
-    file: "features/sermons/presentation/widgets/sermon_ai_question_sheet.dart",
-    provider: "sermonAiRepositoryProvider",
-    reason: "one-shot AI answer shown in the sheet"
-  },
-  {
-    file: "features/bible/presentation/widgets/ai_study_sheet.dart",
-    provider: "aiStudyRepositoryProvider",
-    reason: "one-shot AI answer shown in the sheet"
-  },
-  {
-    file: "features/bible/presentation/bible_reader_page.dart",
-    provider: "readerSettingsRepositoryProvider",
-    reason: "scroll offsets saved by the page's scroll session after dispose"
-  }
-];
-
 function mobileFiles(...segments) {
   return walk(path.join(root, "apps/mobile/lib"), (file) => {
     if (!file.endsWith(".dart") || file.endsWith(".g.dart")) {
@@ -135,12 +119,13 @@ function checkFlutterLayerBoundaries() {
   }
 
   // UI reaches repositories through providers and feature actions. The
-  // listed reads are one-shot requests whose result only the open sheet or
-  // page shows, or device preferences handed to a widget-owned session.
+  // reads listed in mobile_presentation_data_reads.mjs are one-shot requests
+  // whose result only the open sheet shows, or device preferences handed to
+  // a widget-owned session.
   for (const file of mobileFiles(isFeatureLayer("presentation"), isTopLevel("shared"))) {
     const source = read(file);
     for (const match of source.matchAll(/\.(?:read|watch)\(\s*([A-Za-z0-9_]+RepositoryProvider)\b/g)) {
-      const allowed = presentationRepositoryReads.some(
+      const allowed = presentationDataReads.some(
         (entry) => file.endsWith(entry.file) && entry.provider === match[1]
       );
       if (!allowed) {
