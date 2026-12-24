@@ -1,6 +1,5 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/app/app_routes.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_banner_payload.dart';
 import 'package:mbc_walkwith/features/notifications/data/push_local_notification_presenter.dart';
 import 'package:mbc_walkwith/features/notifications/domain/notification_type.dart';
@@ -45,7 +44,7 @@ void main() {
     );
   });
 
-  test('a push that names no screen opens the first tab', () async {
+  test('a push that names no screen carries no route', () async {
     final plugin = FakeLocalNotificationsPlugin();
     final presenter = PushLocalNotificationPresenter(
       localNotifications: plugin,
@@ -61,8 +60,9 @@ void main() {
       ),
     );
 
+    // A tap on it leaves the screen as it is.
     final payload = PushBannerPayload.decode(plugin.shown.single.payload!)!;
-    expect(payload.route, AppRoutePaths.study);
+    expect(payload.route, isNull);
     expect(payload.kept, isNull);
   });
 

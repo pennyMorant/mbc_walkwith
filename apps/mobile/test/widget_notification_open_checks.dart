@@ -7,9 +7,11 @@ void registerNotificationOpenWidgetChecks() {
   Future<FakeLocalNotificationsPlugin> startApp(
     WidgetTester tester, {
     String? launchPayload,
+    Map<String, Object> sharedPreferencesValues = const {},
   }) async {
     final plugin = FakeLocalNotificationsPlugin(launchPayload: launchPayload);
     final harness = await _testApp(
+      sharedPreferencesValues: sharedPreferencesValues,
       providerOverrides: [
         localNotificationsProvider.overrideWithValue(
           LocalNotifications(plugin: plugin),
@@ -74,6 +76,46 @@ void registerNotificationOpenWidgetChecks() {
     expect(find.byType(StudyTab), findsOneWidget);
     expect(router.state.uri.path, AppRoutePaths.study);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a tap on a push shown while the App was open that names no '
+      'screen marks it read and leaves the screen as it is', (tester) async {
+    final plugin = await startApp(
+      tester,
+      sharedPreferencesValues: {
+        'push_notification_inbox_items_v2': [
+          jsonEncode({
+            'id': 'banner-push',
+            'type': 'sermon_published',
+            'title': 'New sermon',
+            'body': 'A synthetic sermon without an id.',
+            'receivedAt': '2026-07-14T12:00:00.000Z',
+            'data': {'type': 'sermon_published'},
+            'accountKey': 'guest',
+          }),
+        ],
+      },
+    );
+    plugin.tap(AppRoutePaths.myReadingPlans);
+    await _pumpUntilFound(tester, find.byType(MyReadingPlansPage));
+    await tester.pumpAndSettle();
+    final router = GoRouter.of(tester.element(find.byType(MyReadingPlansPage)));
+
+    plugin.tap(
+      const PushBannerPayload(
+        kept: (accountKey: 'guest', itemId: 'banner-push'),
+      ).encode(),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MyReadingPlansPage), findsOneWidget);
+    expect(router.state.uri.path, AppRoutePaths.myReadingPlans);
+    expect(router.canPop(), isTrue);
+    final preferences = await SharedPreferences.getInstance();
+    final kept = jsonDecode(
+      preferences.getStringList('push_notification_inbox_items_v2')!.single,
+    );
+    expect((kept as Map)['readAt'], isNotNull);
   });
 
   group('a tap on an inbox item', () {

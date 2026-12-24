@@ -2,7 +2,6 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../../../core/platform/local_notifications.dart';
-import '../domain/notification_route.dart';
 import 'push_banner_payload.dart';
 import 'push_notification_inbox_repository.dart';
 import 'push_notification_route.dart';
@@ -69,12 +68,8 @@ class PushLocalNotificationPresenter {
         iOS: DarwinNotificationDetails(),
       ),
       payload: PushBannerPayload(
-        // A tapped notification always opens a screen, the first tab at
-        // least.
-        route: openableNotificationRoute(
-          routeFromPushData(
-            message.data.map((key, value) => MapEntry(key, value.toString())),
-          ),
+        route: routeFromPushData(
+          message.data.map((key, value) => MapEntry(key, value.toString())),
         ),
         kept: kept == null
             ? null

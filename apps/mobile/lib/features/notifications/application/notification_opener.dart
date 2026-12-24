@@ -23,11 +23,14 @@ final notificationOpenerProvider = Provider<NotificationOpener>((ref) {
 /// including the ones that launch the App, and an item of the notification
 /// inbox.
 ///
-/// Each opens the screen its route names when a notification may open it
-/// (`openableNotificationRoute`), otherwise the first tab. A push shown
-/// while the App was open also marks the item it was kept as read, as a
-/// push from the system tray is kept read. `WalkWithApp` starts it at App
-/// start, without Firebase, with
+/// The reminder and a push from the system tray open the screen their route
+/// names when a notification may open it (`openableNotificationRoute`),
+/// otherwise the first tab: the App was in the background. A push shown
+/// while the App was open marks the item it was kept as read, as a push
+/// from the system tray is kept read, and opens only a screen its push
+/// names: the member is in the App, so one that names none leaves the
+/// screen as it is. The inbox opens an item only when it names a screen.
+/// `WalkWithApp` starts it at App start, without Firebase, with
 /// `openAppLocation`: a tab is gone to and any other screen pushed over the
 /// current one. The push controller hands it the pushes Firebase opens.
 class NotificationOpener {
@@ -97,7 +100,9 @@ class NotificationOpener {
     if (banner.kept case final kept?) {
       unawaited(_markRead(kept));
     }
-    open(banner.route);
+    if (openableRouteOrNull(banner.route) case final route?) {
+      open(route);
+    }
   }
 
   Future<void> _markRead(KeptPush kept) async {

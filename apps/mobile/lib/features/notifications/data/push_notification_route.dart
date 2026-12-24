@@ -5,7 +5,7 @@ import 'notification_type_wire.dart';
 ///
 /// Read from the raw data, not the inbox item: a push the inbox does not
 /// keep (another account's, or a type this App does not know) still opens
-/// its screen, or home.
+/// its screen.
 String? routeFromPushData(Map<String, String> data) {
   return notificationTargetRoute(
     type: pushNotificationTypeOrNull(data['type']),

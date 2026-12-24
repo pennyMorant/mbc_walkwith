@@ -213,6 +213,19 @@ void main() {
         expect(recorded.single.item.isRead, isTrue);
       });
 
+      test('that names no screen leaves the screen as it is', () async {
+        final (:opener, :plugin, :inbox, recorded: _) = await withKeptPush();
+        final routes = <String>[];
+        await opener.start(routes.add);
+
+        plugin.tap(const PushBannerPayload(kept: keptBanner).encode());
+        plugin.tap(const PushBannerPayload(route: '/mine/giving').encode());
+        await Future<void>.delayed(Duration.zero);
+
+        expect(routes, isEmpty);
+        expect(inbox.listItems(accountKey: 'guest').single.isRead, isTrue);
+      });
+
       test('marks its item read when its tap launched the App', () async {
         final (:opener, plugin: _, :inbox, recorded: _) = await withKeptPush(
           launchPayload: const PushBannerPayload(kept: keptBanner).encode(),
@@ -222,6 +235,7 @@ void main() {
         await opener.start(routes.add);
         await Future<void>.delayed(Duration.zero);
 
+        expect(routes, isEmpty);
         expect(inbox.listItems(accountKey: 'guest').single.isRead, isTrue);
       });
     });

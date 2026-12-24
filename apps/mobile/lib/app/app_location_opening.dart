@@ -5,11 +5,12 @@ import 'package:go_router/go_router.dart';
 /// an inbox item.
 ///
 /// A tab is gone to: the shell that holds the tabs is always in the stack,
-/// and pushing it a second time breaks the navigator. Any other screen is
-/// pushed, so back returns to where the person was, unless it is the screen
-/// shown now: a second tap on a reminder while its screen is open does not
-/// stack a copy. A location no route matches is gone to, which opens the
-/// first tab.
+/// and pushing it a second time breaks the navigator. That closes the
+/// screens pushed over the shell, by design: a notification that names a
+/// tab shows the tab itself. Any other screen is pushed, so back returns to
+/// where the person was, unless it is the screen shown now: a second tap on
+/// a reminder while its screen is open does not stack a copy. A location no
+/// route matches is gone to, which opens the first tab.
 void openAppLocation(GoRouter router, String location) {
   if (router.state.uri.toString() == location) {
     return;

@@ -1,8 +1,9 @@
 import '../../../app/app_routes.dart';
 import 'notification_type.dart';
 
-/// Where a tapped notification goes when it names no screen the App opens
-/// for notifications: the App's first tab.
+/// Where a push opened from the system tray, or the reading plan reminder,
+/// goes when it names no screen the App opens for notifications: the App's
+/// first tab.
 const notificationHomeRoute = AppRoutePaths.study;
 
 /// The App screens a notification may open, as [AppRoutePaths] patterns. A
@@ -35,7 +36,8 @@ String? notificationTargetRoute({
 }
 
 /// [route] when a notification may open it, otherwise
-/// [notificationHomeRoute]: every tapped notification opens a screen.
+/// [notificationHomeRoute]: a notification tapped while the App was in the
+/// background opens a screen.
 String openableNotificationRoute(String? route) {
   return openableRouteOrNull(route) ?? notificationHomeRoute;
 }
