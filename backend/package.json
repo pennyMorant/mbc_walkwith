@@ -13,6 +13,7 @@
     "start": "bun src/main.ts",
     "build": "echo 'No backend build step; Bun runs the TypeScript source directly.'",
     "typecheck": "bun run tsc --noEmit",
+    "typecheck:tests": "bun run tsc --noEmit -p tsconfig.test.json",
     "test": "bun run vitest run"
   },
   "dependencies": {
