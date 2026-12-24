@@ -68,7 +68,11 @@ show the outcome of actions. Repository, DTO and cache rules stay in the
   too long: the action throws `RequestTextTooLong` with nothing sent, and the
   screen asks to shorten it (`textTooLongError`) without reporting it. This
   covers the event registration note, the serving availability note, the
-  care title and body, and the prayer title, body and guest name.
+  care title and body, the prayer title, body and guest name, the newcomer
+  form and the member profile. Each limit is a copy of its zod bound:
+  `bun run check:mobile-contract-limits`
+  (`tools/scripts/check_mobile_contract_limits.mjs`) compares every one, and
+  the profile's 1900–2100 year range, with `packages/api_contracts`.
 - Life actions (event registration and check-in, group applications, course
   enrollment, serving responses and availability, care, prayer and newcomer
   forms) keep their user-facing message for any failure (a session the

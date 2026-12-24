@@ -89,6 +89,7 @@ checks below pass.
 | --- | --- | --- |
 | Shared contracts | `bun run typecheck` from repo root | Covers `packages/shared_types`, `packages/api_contracts`, `packages/ui_tokens`, backend typecheck, and Admin Web typecheck. |
 | API route coverage | `bun run check:contracts` | Verifies backend route literals are registered with contract files, SDK docs, and App/Admin client entry files. |
+| Mobile contract limits | `bun run check:mobile-contract-limits` | Verifies the App's `RequestTextLimit` constants and profile year range match their zod bounds in `packages/api_contracts`. |
 | SDK boundaries | `bun run check:sdk-boundaries` | Verifies mobile/admin surfaces do not bypass repository or API helper boundaries. |
 | Mobile import graph | `bun run check:mobile-imports` | Verifies `apps/mobile/lib` imports follow the layer order, `core/`/`shared/`/`theme/` import no feature, and features import each other only along the edges in `development_guidelines.md` §3.2. |
 | Surface docs | `bun run check:surfaces` | Verifies documented mobile/admin route maps and backend route registry references stay aligned with code. |

@@ -1,5 +1,8 @@
 /// The longest text a request schema accepts for one field:
-/// `z.string().trim().max(max)` in `packages/api_contracts`.
+/// `z.string().trim().max(max)` in `packages/api_contracts`. Each constant
+/// is listed with its schema field in
+/// `tools/scripts/check_mobile_contract_limits.mjs`, which `bun run check`
+/// runs; an unlisted one fails it.
 ///
 /// zod counts the trimmed text in UTF-16 code units, which is Dart's
 /// `String.length`. A text field's `maxLength` counts characters instead, so
