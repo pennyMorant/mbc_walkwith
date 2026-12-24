@@ -153,7 +153,10 @@ daily reminder) are in [Reading Plans SDK](reading_plans.md).
   `bible/data/local/bible_search_ranker.dart`, with
   `latin_diacritic_folding.dart`): "senor" finds "Señor", "fue" finds "fué".
   The query and the verse text are folded alike for ranking, and letters of
-  every script are kept.
+  every script are kept. A query word splits where the index splits it
+  (`searchWords`): "God's" is looked up as the phrase `god s`, so it finds
+  "God’s" with either apostrophe, and the `LIKE` search of a pack without an
+  index accepts either too.
 - People and places come only for translations their data covers
   (`BibleKnowledgeLanguage.forTranslation`: `web`, `cuvs`, `cuvt`). For any
   other, such as `rvr1909`, the repositories return none without a request,

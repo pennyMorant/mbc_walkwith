@@ -1,12 +1,23 @@
 import 'latin_diacritic_folding.dart';
 
-List<String> searchTokens(String query) {
+/// The words of [query], each as the terms the FTS5 `unicode61` tokenizer of
+/// the packs indexes it by: it splits at an apostrophe or hyphen, so "God's"
+/// is `god`, `s`. Words of one letter or digit are left out.
+List<List<String>> searchWords(String query) {
   return query
       .split(RegExp(r'\s+'))
-      .map(normalizeSearchText)
-      .where((token) => token.length >= 2)
+      .map(
+        (word) => word
+            .split(_termSeparator)
+            .map(normalizeSearchText)
+            .where((term) => term.isNotEmpty)
+            .toList(growable: false),
+      )
+      .where((terms) => terms.join().length >= 2)
       .toList(growable: false);
 }
+
+final _termSeparator = RegExp(r'[^\p{L}\p{N}\p{M}]+', unicode: true);
 
 double scoreBibleSearchResult({
   required String normalizedQuery,

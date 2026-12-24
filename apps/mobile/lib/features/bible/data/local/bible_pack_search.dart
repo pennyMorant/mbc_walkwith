@@ -17,11 +17,12 @@ Future<List<BibleSearchResult>> searchBiblePackVerses({
     for (final row in bookRows) row['id'] as String: bookFromPackRow(row),
   };
 
-  final tokens = searchTokens(query);
+  final words = searchWords(query);
+  final tokens = [for (final terms in words) terms.join()];
   final candidateRows = await _querySearchCandidates(
     packDb: packDb,
     normalizedQuery: normalizedQuery,
-    tokens: tokens,
+    words: words,
     candidateLimit: limit * 6,
   );
 
@@ -79,7 +80,7 @@ Future<List<BibleSearchResult>> searchBiblePackVerses({
 Future<List<Map<String, Object?>>> _querySearchCandidates({
   required sqflite.Database packDb,
   required String normalizedQuery,
-  required List<String> tokens,
+  required List<List<String>> words,
   required int candidateLimit,
 }) async {
   final metaRows = await packDb.query(
@@ -92,10 +93,8 @@ Future<List<Map<String, Object?>>> _querySearchCandidates({
   final hasFts5 =
       metaRows.isNotEmpty && metaRows.first['value']?.toString() == '1';
 
-  if (hasFts5 && tokens.isNotEmpty) {
-    final ftsExpr = tokens
-        .map((token) => '"${token.replaceAll('"', '""')}"*')
-        .join(' AND ');
+  if (hasFts5 && words.isNotEmpty) {
+    final ftsExpr = words.map(_ftsPhrase).join(' AND ');
     try {
       final rows = await packDb.rawQuery(
         '''
@@ -118,14 +117,17 @@ Future<List<Map<String, Object?>>> _querySearchCandidates({
 
   final whereClauses = <String>[];
   final whereArgs = <Object?>[];
-  if (tokens.length > 1) {
-    for (final token in tokens) {
-      whereClauses.add('text LIKE ?');
-      whereArgs.add('%$token%');
+  if (words.length > 1) {
+    for (final terms in words) {
+      whereClauses.add('(text LIKE ? OR text LIKE ?)');
+      whereArgs.addAll(['%${terms.join()}%', _likePattern(terms)]);
     }
   } else {
-    whereClauses.add('text LIKE ?');
-    whereArgs.add('%$normalizedQuery%');
+    whereClauses.add('(text LIKE ? OR text LIKE ?)');
+    whereArgs.addAll([
+      '%$normalizedQuery%',
+      _likePattern(words.isEmpty ? [normalizedQuery] : words.first),
+    ]);
   }
 
   final directMatches = await packDb.query(
@@ -164,3 +166,15 @@ Future<List<Map<String, Object?>>> _querySearchCandidates({
   }
   return merged;
 }
+
+/// One word as an FTS5 phrase of its [terms]. Its last term also matches the
+/// words it begins, except the lone letter after an apostrophe: "God's" must
+/// not find "God said".
+String _ftsPhrase(List<String> terms) {
+  final wholeWord = terms.length > 1 && terms.last.length == 1;
+  return '"${terms.join(' ')}"${wholeWord ? '' : '*'}';
+}
+
+/// One word for `LIKE`, any one character between its [terms]: the texts
+/// write an apostrophe as ' or ’.
+String _likePattern(List<String> terms) => '%${terms.join('_')}%';

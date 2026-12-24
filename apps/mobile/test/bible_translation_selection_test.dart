@@ -126,6 +126,54 @@ void main() {
       expect((await idsOf('rom', 16, 'rvr1909')).length, 27);
     });
 
+    test('English search finds words with an apostrophe', () async {
+      Future<List<String>> textsFor(String query) async {
+        final results = await repository.searchBibleVerses(
+          query: query,
+          translationId: 'web',
+        );
+        return [for (final result in results) result.text];
+      }
+
+      // WEB writes ’; members type either.
+      for (final query in ["God's love", 'God’s love']) {
+        expect(
+          (await textsFor(query)).where((text) => text.contains('God’s love')),
+          hasLength(10),
+          reason: query,
+        );
+      }
+      for (final query in ["God's", "don't"]) {
+        expect(
+          await textsFor(query),
+          everyElement(
+            contains(RegExp(query.replaceAll("'", '’'), caseSensitive: false)),
+          ),
+          reason: query,
+        );
+        expect(await textsFor(query), hasLength(30), reason: query);
+      }
+    });
+
+    test('Chinese and Spanish search find their verses', () async {
+      for (final (translationId, query, verseId) in const [
+        ('cuvs', '神爱世人', 'jhn.3.16'),
+        ('cuvs', '神爱世人，甚至', 'jhn.3.16'),
+        ('cuvs', '神爱世人甚至', 'jhn.3.16'),
+        ('cuvs', '神 爱世人', 'jhn.3.16'),
+        ('cuvs', '万事互相效力', 'rom.8.28'),
+        ('cuvt', '上帝愛世人', 'jhn.3.16'),
+        ('rvr1909', 'Jehová es mi pastor', 'psa.23.1'),
+        ('rvr1909', 'jehova es mi pastor; nada', 'psa.23.1'),
+      ]) {
+        final results = await repository.searchBibleVerses(
+          query: query,
+          translationId: translationId,
+        );
+        expect(results.firstOrNull?.verseId, verseId, reason: query);
+      }
+    });
+
     test('each App language gets the installed pack for it', () async {
       Future<String> idFor(Locale locale) async {
         final translation = await container.read(

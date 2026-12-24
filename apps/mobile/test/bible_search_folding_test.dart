@@ -57,6 +57,26 @@ void main() {
     });
   });
 
+  test('query words split into terms as the packs index them', () {
+    expect(searchWords("God's love"), [
+      ['god', 's'],
+      ['love'],
+    ]);
+    expect(searchWords('Don’t'), [
+      ['don', 't'],
+    ]);
+    expect(searchWords("'Beth-el, a"), [
+      ['beth', 'el'],
+    ]);
+    expect(searchWords('¡Señor mío!'), [
+      ['senor'],
+      ['mio'],
+    ]);
+    expect(searchWords('神爱世人，甚至'), [
+      ['神爱世人', '甚至'],
+    ]);
+  });
+
   group('searching a Spanish pack', () {
     late Database packDb;
 
@@ -86,6 +106,30 @@ void main() {
       expect(await search('fué'), unorderedEquals(['gen.1.3', 'jhn.1.6']));
       expect(await search('fue'), unorderedEquals(['gen.1.3', 'jhn.1.6']));
       expect(await search('Ezechías'), ['2ki.18.1']);
+    });
+
+    test('a pack without an index matches either apostrophe', () async {
+      await packDb.update('meta', {'value': '0'});
+      await packDb.update(
+        'verses',
+        {'text': 'I don’t know him.'},
+        where: 'id = ?',
+        whereArgs: ['jhn.1.6'],
+      );
+      await packDb.update(
+        'verses',
+        {'text': "They don't know him."},
+        where: 'id = ?',
+        whereArgs: ['jhn.20.29'],
+      );
+
+      for (final query in ["don't know", 'don’t', "don't"]) {
+        expect(
+          await search(query),
+          unorderedEquals(['jhn.1.6', 'jhn.20.29']),
+          reason: query,
+        );
+      }
     });
 
     test('ranks the verse with the whole phrase first', () async {
