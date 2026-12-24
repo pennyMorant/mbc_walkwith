@@ -181,6 +181,8 @@ Event service 负责：
 - 判断是否重复报名。
 - 判断名额。
 - 对同一活动串行化所有可能增加 active 容量的报名创建、人数修改和后台状态调整，再写入报名状态。
+- 管理员修改报名只校验这次改动的内容：人数改变时才校验人数上限，报名占用的名额增加时
+  才校验容量。所以超过后来调低的上限或容量的报名仍可签到、标记缺席、取消或减少人数。
 - 对同一活动串行化报名取消、会友签到、二维码签到和签到码轮换，避免状态竞态或多个有效码。
 - 记录管理员手动调整审计。
 
@@ -270,7 +272,8 @@ Event service 负责：
 - `event_party_size_invalid`：会友报名或修改为 `nextAction: refresh`，管理员录入为
   `review_request`。
 - `registration_not_found`
-- `registration_already_exists`：会友已有 active 报名，再次报名的人数或备注与它不同。
+- `registration_already_exists`：会友已有 active 报名，再次报名的人数或备注与它不同；
+  或管理员要恢复一份已取消或缺席的报名，而该会友已另有 active 报名（`nextAction: refresh`）。
 - `idempotency_conflict`：管理员线下报名的 `clientRequestId` 已用于内容不同的一次提交
   （`nextAction: refresh`）。
 - `check_in_not_allowed`：已签到的报名不能由会友修改或取消；会友签到在签到窗口外时

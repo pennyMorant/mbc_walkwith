@@ -133,6 +133,28 @@ export function registrationAlreadyExists(
 }
 
 /**
+ * An admin making a cancelled or absent registration active again when its
+ * member has registered again since: a member has one active registration per
+ * event. [registrationId] is that active one.
+ */
+export function memberRegistrationAlreadyActive(
+  lifePostId: string,
+  registrationId: string
+) {
+  return appError({
+    code: "registration_already_exists",
+    category: "state_conflict",
+    sourceLayer: "domain",
+    statusCode: 409,
+    message: "This member already has another active registration for this event.",
+    recoverable: true,
+    retryable: false,
+    evidence: { lifePostId, registrationId },
+    nextAction: "refresh"
+  });
+}
+
+/**
  * An admin's offline registration sent with the clientRequestId of an earlier
  * request that asked for other details. That request created a registration,
  * which this one does not change: the admin reloads the list to see it, and a

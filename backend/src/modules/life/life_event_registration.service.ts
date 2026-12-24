@@ -1,4 +1,5 @@
 import type {
+  EventRegistration,
   EventRegistrationAdminCreateRequest,
   EventRegistrationListQuery,
   EventRegistrationMemberUpdateRequest,
@@ -19,6 +20,7 @@ import {
   eventNotOpen,
   eventPartySizeInvalid,
   eventPartySizeInvalidForMember,
+  memberRegistrationAlreadyActive,
   registrationAlreadyExists,
   registrationNotFound
 } from "./event_registration_errors.js";
@@ -364,6 +366,13 @@ export class LifeEventRegistrationService {
     );
   }
 
+  /**
+   * An admin's change is checked only for what it changes: the maximum when
+   * the party size changes, the capacity when the registration takes more
+   * spots than it did. So a party that an earlier, higher maximum or capacity
+   * accepted can still be checked in, marked absent, cancelled or made
+   * smaller.
+   */
   async updateRegistration(
     lifePostId: string,
     registrationId: string,
@@ -387,24 +396,35 @@ export class LifeEventRegistrationService {
         const nextStatus = input.status ?? registrationBeforeUpdate.status;
         const nextPartySize =
           input.partySize ?? registrationBeforeUpdate.partySize;
-        if (nextPartySize > post.registrationMaxPartySize) {
+        if (
+          nextPartySize !== registrationBeforeUpdate.partySize &&
+          nextPartySize > post.registrationMaxPartySize
+        ) {
           throw eventPartySizeInvalid(
             lifePostId,
             post.registrationMaxPartySize
           );
         }
-        if (["confirmed", "checked_in"].includes(nextStatus)) {
+        const active = isActiveStatus(nextStatus);
+        const wasActive = isActiveStatus(registrationBeforeUpdate.status);
+        const { userId } = registrationBeforeUpdate;
+        if (active && !wasActive && userId) {
+          const other = await store.getActiveRegistrationForUser(
+            lifePostId,
+            userId
+          );
+          if (other) {
+            throw memberRegistrationAlreadyActive(lifePostId, other.id);
+          }
+        }
+        const spotsBefore = wasActive ? registrationBeforeUpdate.partySize : 0;
+        const spotsAfter = active ? nextPartySize : 0;
+        if (post.registrationCapacity !== null && spotsAfter > spotsBefore) {
           const registeredCount =
             await store.countActiveRegistrationPartySize(lifePostId);
-          const currentActivePartySize = ["confirmed", "checked_in"].includes(
-            registrationBeforeUpdate.status
-          )
-            ? registrationBeforeUpdate.partySize
-            : 0;
           if (
-            post.registrationCapacity !== null &&
-            registeredCount - currentActivePartySize + nextPartySize >
-              post.registrationCapacity
+            registeredCount - spotsBefore + spotsAfter >
+            post.registrationCapacity
           ) {
             throw eventCapacityFull(lifePostId, {
               capacity: post.registrationCapacity,
@@ -443,4 +463,8 @@ export class LifeEventRegistrationService {
     const csv = eventRegistrationsToCsv(registrations);
     return { post, csv };
   }
+}
+
+function isActiveStatus(status: EventRegistration["status"]) {
+  return status === "confirmed" || status === "checked_in";
 }
