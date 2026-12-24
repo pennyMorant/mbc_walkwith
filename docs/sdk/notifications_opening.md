@@ -4,6 +4,21 @@ How local notifications start and how a tapped notification opens a
 screen in the mobile App. Permission, delivery and Admin rules stay in the
 [Notifications SDK](notifications.md).
 
+## Mobile Files
+
+- Local notifications (one plugin object, the tap stream, the launch
+  payload): `apps/mobile/lib/core/platform/local_notifications.dart`
+- Tap handler: `apps/mobile/lib/features/notifications/application/notification_opener.dart`
+- Banner payload of a push shown while the App is open:
+  `apps/mobile/lib/features/notifications/data/push_banner_payload.dart`
+- Banner presenter: `apps/mobile/lib/features/notifications/data/push_local_notification_presenter.dart`
+- Screens a notification may open:
+  `apps/mobile/lib/features/notifications/domain/notification_route.dart`
+- Screen of a push from its FCM data:
+  `apps/mobile/lib/features/notifications/data/push_notification_route.dart`
+- Opening a location over the current screen:
+  `apps/mobile/lib/app/app_location_opening.dart`
+
 ## Rules
 
 - `FlutterLocalNotificationsPlugin` is one object per App, and its
