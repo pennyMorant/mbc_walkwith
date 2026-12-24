@@ -11,7 +11,6 @@ import 'package:mbc_walkwith/features/life/data/course_repository.dart';
 import 'package:mbc_walkwith/features/life/data/group_repository.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/data/newcomer_repository.dart';
-import 'package:mbc_walkwith/features/life/data/prayer_repository.dart';
 import 'package:mbc_walkwith/features/life/data/serving_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/domain/ministry_group.dart';
@@ -22,9 +21,10 @@ import 'package:mbc_walkwith/features/life/presentation/serving_assignment_detai
 import 'package:mbc_walkwith/features/life/presentation/widgets/course_learning_section.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/ministry_group_section.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/newcomer_welcome_sheet.dart';
-import 'package:mbc_walkwith/features/life/presentation/widgets/prayer_request_sheet.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/serving_assignment_section.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/serving_availability_sheet.dart';
+import 'package:mbc_walkwith/features/prayer/data/prayer_repository.dart';
+import 'package:mbc_walkwith/features/prayer/presentation/widgets/prayer_request_sheet.dart';
 
 import 'life_test_fakes.dart';
 import 'member_session_test_support.dart';

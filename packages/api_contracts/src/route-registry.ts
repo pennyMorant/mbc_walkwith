@@ -345,7 +345,7 @@ export const apiRouteContractRegistry = [
       "backend/src/modules/admin/prayer-requests/admin-prayer-requests.routes.ts"
     ],
     clientFiles: [
-      "apps/mobile/lib/features/life/data/prayer_repository.dart",
+      "apps/mobile/lib/features/prayer/data/prayer_repository.dart",
       "apps/admin_web/src/core/api/prayer_requests.ts"
     ],
     routes: [

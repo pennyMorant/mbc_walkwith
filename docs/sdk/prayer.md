@@ -4,13 +4,13 @@ This document covers prayer request submission and prayer request feeds.
 
 ## Mobile Files
 
-- Domain: `apps/mobile/lib/features/life/domain/prayer_request.dart`
-- DTO: `apps/mobile/lib/features/life/data/dto/prayer_request_dto.dart`
-- Repository: `apps/mobile/lib/features/life/data/prayer_repository.dart`
-- Actions: `apps/mobile/lib/features/life/application/prayer_actions.dart`,
+- Domain: `apps/mobile/lib/features/prayer/domain/prayer_request.dart`
+- DTO: `apps/mobile/lib/features/prayer/data/dto/prayer_request_dto.dart`
+- Repository: `apps/mobile/lib/features/prayer/data/prayer_repository.dart`
+- Actions: `apps/mobile/lib/features/prayer/application/prayer_actions.dart`,
   `apps/mobile/lib/features/care/application/care_actions.dart`
-- Request sheet: `apps/mobile/lib/features/life/presentation/widgets/prayer_request_sheet.dart`
-- Request card: `apps/mobile/lib/features/life/presentation/widgets/prayer_request_card.dart`
+- Request sheet: `apps/mobile/lib/features/prayer/presentation/widgets/prayer_request_sheet.dart`
+- Request card: `apps/mobile/lib/features/prayer/presentation/widgets/prayer_request_card.dart`
 
 ## Backend and Contracts
 

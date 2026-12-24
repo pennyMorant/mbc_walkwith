@@ -17,16 +17,16 @@ import '../../care/data/care_repository.dart';
 import '../../care/domain/care_request.dart';
 import '../../care/presentation/widgets/care_request_section.dart';
 import '../../care/presentation/widgets/care_request_sheet.dart';
+import '../../prayer/data/prayer_repository.dart';
+import '../../prayer/domain/prayer_request.dart';
+import '../../prayer/presentation/widgets/prayer_request_section.dart';
+import '../../prayer/presentation/widgets/prayer_request_sheet.dart';
 import '../data/life_repository.dart';
-import '../data/prayer_repository.dart';
 import '../domain/life_post_classification.dart';
 import '../domain/life_post_list_request.dart';
-import '../domain/prayer_request.dart';
 import 'widgets/life_dashboard_support_widgets.dart';
 import 'widgets/life_post_feed_sliver.dart';
 import 'widgets/life_subpage_filter_bar.dart';
-import 'widgets/prayer_request_section.dart';
-import 'widgets/prayer_request_sheet.dart';
 
 enum _LifePrayerSegment { wall, mine, care }
 

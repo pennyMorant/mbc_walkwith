@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
-import 'package:mbc_walkwith/features/life/data/prayer_repository.dart';
-import 'package:mbc_walkwith/features/life/domain/prayer_request.dart';
+import 'package:mbc_walkwith/features/prayer/data/prayer_repository.dart';
+import 'package:mbc_walkwith/features/prayer/domain/prayer_request.dart';
 
 void main() {
   test('fetches public prayer requests without bearer auth', () async {

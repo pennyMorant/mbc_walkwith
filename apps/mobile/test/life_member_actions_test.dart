@@ -6,18 +6,18 @@ import 'package:mbc_walkwith/features/care/data/care_repository.dart';
 import 'package:mbc_walkwith/features/care/domain/care_request.dart';
 import 'package:mbc_walkwith/features/life/application/course_actions.dart';
 import 'package:mbc_walkwith/features/life/application/group_actions.dart';
-import 'package:mbc_walkwith/features/life/application/prayer_actions.dart';
 import 'package:mbc_walkwith/features/life/application/serving_actions.dart';
 import 'package:mbc_walkwith/features/life/data/course_repository.dart';
 import 'package:mbc_walkwith/features/life/data/group_repository.dart';
-import 'package:mbc_walkwith/features/life/data/prayer_repository.dart';
 import 'package:mbc_walkwith/features/life/data/serving_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/course_learning.dart';
 import 'package:mbc_walkwith/features/life/domain/ministry_group.dart';
-import 'package:mbc_walkwith/features/life/domain/prayer_request.dart';
 import 'package:mbc_walkwith/features/life/domain/serving_assignment.dart';
 import 'package:mbc_walkwith/features/life/domain/serving_availability.dart';
 import 'package:mbc_walkwith/features/life/domain/serving_check_in.dart';
+import 'package:mbc_walkwith/features/prayer/application/prayer_actions.dart';
+import 'package:mbc_walkwith/features/prayer/data/prayer_repository.dart';
+import 'package:mbc_walkwith/features/prayer/domain/prayer_request.dart';
 
 import 'member_session_test_support.dart';
 

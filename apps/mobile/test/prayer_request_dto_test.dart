@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/life/data/dto/prayer_request_dto.dart';
-import 'package:mbc_walkwith/features/life/domain/prayer_request.dart';
+import 'package:mbc_walkwith/features/prayer/data/dto/prayer_request_dto.dart';
+import 'package:mbc_walkwith/features/prayer/domain/prayer_request.dart';
 
 import 'wire_enum_checks.dart';
 

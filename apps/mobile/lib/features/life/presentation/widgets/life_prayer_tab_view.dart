@@ -6,11 +6,11 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/section_header.dart';
 import '../../../care/domain/care_request.dart';
 import '../../../care/presentation/widgets/care_request_section.dart';
+import '../../../prayer/domain/prayer_request.dart';
+import '../../../prayer/presentation/widgets/prayer_request_section.dart';
 import '../../domain/life_post.dart';
-import '../../domain/prayer_request.dart';
 import 'life_dashboard_support_widgets.dart';
 import 'life_post_feed_sliver.dart';
-import 'prayer_request_section.dart';
 
 class LifePrayerTabView extends StatelessWidget {
   const LifePrayerTabView({

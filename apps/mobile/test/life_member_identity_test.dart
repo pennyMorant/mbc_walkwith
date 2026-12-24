@@ -8,11 +8,11 @@ import 'package:mbc_walkwith/features/care/application/care_actions.dart';
 import 'package:mbc_walkwith/features/care/data/care_repository.dart';
 import 'package:mbc_walkwith/features/care/domain/care_request.dart';
 import 'package:mbc_walkwith/features/life/application/life_post_actions.dart';
-import 'package:mbc_walkwith/features/life/application/prayer_actions.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
-import 'package:mbc_walkwith/features/life/data/prayer_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
-import 'package:mbc_walkwith/features/life/domain/prayer_request.dart';
+import 'package:mbc_walkwith/features/prayer/application/prayer_actions.dart';
+import 'package:mbc_walkwith/features/prayer/data/prayer_repository.dart';
+import 'package:mbc_walkwith/features/prayer/domain/prayer_request.dart';
 
 import 'member_session_test_support.dart';
 

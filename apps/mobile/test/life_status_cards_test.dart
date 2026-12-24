@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/features/care/domain/care_request.dart';
 import 'package:mbc_walkwith/features/care/presentation/widgets/care_request_card.dart';
-import 'package:mbc_walkwith/features/life/domain/prayer_request.dart';
 import 'package:mbc_walkwith/features/life/domain/serving_assignment.dart';
-import 'package:mbc_walkwith/features/life/presentation/widgets/prayer_request_card.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/serving_assignment_card.dart';
+import 'package:mbc_walkwith/features/prayer/domain/prayer_request.dart';
+import 'package:mbc_walkwith/features/prayer/presentation/widgets/prayer_request_card.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 

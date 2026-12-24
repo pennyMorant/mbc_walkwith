@@ -210,7 +210,7 @@ Rules:
 
 Mobile repository:
 
-- `apps/mobile/lib/features/life/data/prayer_repository.dart`
+- `apps/mobile/lib/features/prayer/data/prayer_repository.dart`
 
 Backend and contract owners:
 
