@@ -9,6 +9,7 @@ const orderedCategories = [
   "app",
   "member",
   "features",
+  "ai",
   "sermons"
 ];
 
@@ -19,6 +20,7 @@ export const baseSettingCategories = [
   "member",
   "features",
   "public_landing",
+  "ai",
   "sermons"
 ];
 
@@ -29,37 +31,19 @@ export function categorySort(category: string) {
 }
 
 export function categoryTitle(category: string, t: Translate) {
-  if (category === "app") return t("settings.categories.app.title");
-  if (category === "church") return t("settings.categories.church.title");
-  if (category === "legal") return t("settings.categories.legal.title");
-  if (category === "member") return t("settings.categories.member.title");
-  if (category === "public_landing") {
-    return t("settings.categories.publicLanding.title");
-  }
-  if (category === "features") return t("settings.categories.features.title");
-  if (category === "sermons") return t("settings.categories.sermons.title");
-  return category;
+  return (
+    translated(t, `settings.categories.${categoryMessageId(category)}.title`) ??
+    category
+  );
 }
 
 export function categoryDescription(category: string, t: Translate) {
-  if (category === "app") return t("settings.categories.app.description");
-  if (category === "church") return t("settings.categories.church.description");
-  if (category === "legal") {
-    return t("settings.categories.legal.description");
-  }
-  if (category === "member") {
-    return t("settings.categories.member.description");
-  }
-  if (category === "public_landing") {
-    return t("settings.categories.publicLanding.description");
-  }
-  if (category === "features") {
-    return t("settings.categories.features.description");
-  }
-  if (category === "sermons") {
-    return t("settings.categories.sermons.description");
-  }
-  return "";
+  return (
+    translated(
+      t,
+      `settings.categories.${categoryMessageId(category)}.description`
+    ) ?? ""
+  );
 }
 
 export function categoryIcon(category: string) {
@@ -70,6 +54,7 @@ export function categoryIcon(category: string) {
   if (category === "public_landing") return "mdi-web";
   if (category === "features") return "mdi-toggle-switch";
   if (category === "sermons") return "mdi-microphone";
+  if (category === "ai") return "mdi-robot-outline";
   return "mdi-cog";
 }
 
@@ -82,64 +67,53 @@ export function categoryColor(category: string) {
   return "primary";
 }
 
+/**
+ * The setting's name in the admin language. The backend label is only a
+ * fallback for a key the admin has no copy for yet.
+ */
 export function settingTitle(setting: AppSetting, t: Translate) {
-  if (setting.key === "app.defaultLocale") {
-    return t("settings.keys.app.defaultLocale.label");
+  const landing = landingSettingParts(setting.key);
+  if (landing) {
+    const section =
+      translated(t, `settings.landingSection.${landing.id}.label`) ??
+      setting.label;
+    return `${section} · ${t(`locale.${landing.locale}`)}`;
   }
-  if (setting.key === "church.name") {
-    return t("settings.keys.church.name.label");
-  }
-  if (setting.key === "church.timezone") {
-    return t("settings.keys.church.timezone.label");
-  }
-  if (setting.key === "features.givingEnabled") {
-    return t("settings.keys.features.givingEnabled.label");
-  }
-  if (setting.key === "features.prayerEnabled") {
-    return t("settings.keys.features.prayerEnabled.label");
-  }
-  if (setting.key === "member.registrationMode") {
-    return t("settings.keys.member.registrationMode.label");
-  }
-  if (setting.key === "member.requireEmailVerification") {
-    return t("settings.keys.member.requireEmailVerification.label");
-  }
-  if (setting.key === "member.requireAdminApproval") {
-    return t("settings.keys.member.requireAdminApproval.label");
-  }
-  if (setting.key === "member.registrationHelpText") {
-    return t("settings.keys.member.registrationHelpText.label");
-  }
-  return setting.label;
+  return translated(t, `settings.keys.${setting.key}.label`) ?? setting.label;
 }
 
 export function settingDescription(setting: AppSetting, t: Translate) {
-  if (setting.key === "app.defaultLocale") {
-    return t("settings.keys.app.defaultLocale.description");
+  const landing = landingSettingParts(setting.key);
+  if (landing) {
+    return t("settings.landingSection.description").replace(
+      "{language}",
+      t(`locale.${landing.locale}`)
+    );
   }
-  if (setting.key === "church.name") {
-    return t("settings.keys.church.name.description");
+  return (
+    translated(t, `settings.keys.${setting.key}.description`) ??
+    setting.description
+  );
+}
+
+// publicLanding.<section> is the Simplified Chinese page; the other
+// languages carry their locale: publicLanding.en.hero.
+const landingSettingKeyPattern =
+  /^publicLanding\.(?:(en|es|zh-Hant)\.)?([A-Za-z]+)$/;
+
+function landingSettingParts(key: string) {
+  const match = landingSettingKeyPattern.exec(key);
+  if (!match) {
+    return null;
   }
-  if (setting.key === "church.timezone") {
-    return t("settings.keys.church.timezone.description");
-  }
-  if (setting.key === "features.givingEnabled") {
-    return t("settings.keys.features.givingEnabled.description");
-  }
-  if (setting.key === "features.prayerEnabled") {
-    return t("settings.keys.features.prayerEnabled.description");
-  }
-  if (setting.key === "member.registrationMode") {
-    return t("settings.keys.member.registrationMode.description");
-  }
-  if (setting.key === "member.requireEmailVerification") {
-    return t("settings.keys.member.requireEmailVerification.description");
-  }
-  if (setting.key === "member.requireAdminApproval") {
-    return t("settings.keys.member.requireAdminApproval.description");
-  }
-  if (setting.key === "member.registrationHelpText") {
-    return t("settings.keys.member.registrationHelpText.description");
-  }
-  return setting.description;
+  return { locale: match[1] ?? "zh-Hans", id: match[2]! };
+}
+
+function categoryMessageId(category: string) {
+  return category === "public_landing" ? "publicLanding" : category;
+}
+
+function translated(t: Translate, key: string) {
+  const text = t(key);
+  return text === key ? undefined : text;
 }

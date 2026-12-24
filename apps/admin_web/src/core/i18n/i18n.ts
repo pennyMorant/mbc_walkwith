@@ -1,6 +1,7 @@
 import { computed, ref, watchEffect } from "vue";
 
 import { apiErrorMessages } from "./api_error_messages";
+import { settingsMessages } from "./settings_messages";
 
 export type AppLocale = "en" | "es" | "zh-Hans" | "zh-Hant";
 
@@ -117,16 +118,16 @@ const messages: Record<AppLocale, Record<string, string>> = {
       "Language and app-wide defaults used by client surfaces.",
     "settings.categories.church.title": "Church Profile",
     "settings.categories.church.description":
-      "Public identity and local operating context.",
+      "Name, address and contact details shown on the public website and in the App.",
     "settings.categories.legal.title": "Legal Links",
     "settings.categories.legal.description":
       "Privacy policy and terms links shown in the App.",
     "settings.categories.member.title": "Member Registration",
     "settings.categories.member.description":
       "Registration, email verification, and approval controls for the App.",
-    "settings.categories.publicLanding.title": "Public Landing",
+    "settings.categories.publicLanding.title": "Public website",
     "settings.categories.publicLanding.description":
-      "Public website navigation, visitor entrances, contact links, social media, map links, and app download actions.",
+      "What visitors see on the public website in each language: welcome, service times, gatherings, people, photos and the App invitation.",
     "settings.categories.features.title": "Feature Switches",
     "settings.categories.features.description":
       "Turn app modules on or off without code changes.",
@@ -259,14 +260,15 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "settings.categories.app.title": "应用设置",
     "settings.categories.app.description": "客户端和后台使用的语言及全局默认值。",
     "settings.categories.church.title": "教会资料",
-    "settings.categories.church.description": "公开展示名称和本地运营环境。",
+    "settings.categories.church.description":
+      "公开网站和 App 显示的教会名称、地址和联系方式。",
     "settings.categories.legal.title": "法律链接",
     "settings.categories.legal.description": "App 中显示的隐私政策和使用条款链接。",
     "settings.categories.member.title": "会员注册",
     "settings.categories.member.description": "控制 App 注册、邮箱验证和审核规则。",
-    "settings.categories.publicLanding.title": "官网 Landing",
+    "settings.categories.publicLanding.title": "公开网站",
     "settings.categories.publicLanding.description":
-      "配置官网导航、新朋友入口、联系方式、社交媒体、地图链接和 App 下载入口。",
+      "访客在公开网站各语言版本看到的内容：欢迎、聚会时间、日程、同工、照片和 App 邀请。",
     "settings.categories.features.title": "功能开关",
     "settings.categories.features.description": "不用改代码即可开启或关闭应用模块。",
     "settings.categories.sermons.title": "讲道设置",
@@ -1776,7 +1778,7 @@ Object.assign(messages.es, messages.en, {
     "Idioma y valores predeterminados para las superficies cliente.",
   "settings.categories.church.title": "Perfil de iglesia",
   "settings.categories.church.description":
-    "Identidad pública y contexto operativo local.",
+    "Nombre, dirección y contacto que muestran el sitio público y la App.",
   "settings.categories.legal.title": "Enlaces legales",
   "settings.categories.legal.description":
     "Enlaces de privacidad y términos mostrados en la App.",
@@ -1785,13 +1787,23 @@ Object.assign(messages.es, messages.en, {
     "Controles de registro, verificación por correo y aprobación para la App.",
   "settings.categories.publicLanding.title": "Sitio público",
   "settings.categories.publicLanding.description":
-    "Navegación del sitio, entradas para visitantes, contacto, redes sociales, mapas y descargas de la App.",
+    "Lo que ven los visitantes en el sitio público en cada idioma: bienvenida, horarios, reuniones, equipo, fotos e invitación a la App.",
   "settings.categories.features.title": "Interruptores de funciones",
   "settings.categories.features.description":
     "Activa o desactiva módulos sin cambiar código.",
   "settings.categories.sermons.title": "Configuración de sermones",
   "settings.categories.sermons.description":
     "Valores predeterminados para carga de sermones y paquetes locales.",
+  "settings.keys.church.name.label": "Nombre de la iglesia",
+  "settings.keys.church.name.description":
+    "Nombre que muestran la App y la consola.",
+  "settings.keys.church.timezone.label": "Zona horaria de la iglesia",
+  "settings.keys.church.timezone.description":
+    "Zona horaria predeterminada para horarios e informes.",
+  "settings.timezone.central": "Hora central - Chicago",
+  "settings.timezone.eastern": "Hora del este - Nueva York",
+  "settings.timezone.mountain": "Hora de la montaña - Denver",
+  "settings.timezone.pacific": "Hora del Pacífico - Los Ángeles",
   "settings.keys.app.defaultLocale.label": "Idioma predeterminado",
   "settings.keys.app.defaultLocale.description":
     "Idioma predeterminado para App y consola.",
@@ -2012,9 +2024,33 @@ Object.assign(messages["zh-Hant"], messages["zh-Hans"], {
   "settings.valueJsonError": "配置值必須是有效 JSON。",
   "settings.categories.legal.title": "法律連結",
   "settings.categories.legal.description": "App 中顯示的隱私政策和使用條款連結。",
-  "settings.categories.publicLanding.title": "官網 Landing",
+  "settings.categories.publicLanding.title": "公開網站",
   "settings.categories.publicLanding.description":
-    "配置官網導航、新朋友入口、聯繫方式、社交媒體、地圖連結和 App 下載入口。",
+    "訪客在公開網站各語言版本看到的內容：歡迎、聚會時間、日程、同工、照片和 App 邀請。",
+  "settings.categories.app.title": "應用設定",
+  "settings.categories.app.description": "用戶端和後台使用的語言及全域預設值。",
+  "settings.categories.church.title": "教會資料",
+  "settings.categories.church.description":
+    "公開網站和 App 顯示的教會名稱、地址和聯絡方式。",
+  "settings.categories.features.title": "功能開關",
+  "settings.categories.features.description": "不用改程式碼即可開啟或關閉應用模組。",
+  "settings.categories.sermons.title": "講道設定",
+  "settings.categories.sermons.description": "講道上傳和本地講道包流程的預設配置。",
+  "settings.category": "分類",
+  "settings.featureOff": "功能關閉",
+  "settings.featureOn": "功能開啟",
+  "settings.jsonAdvanced": "進階結構化配置",
+  "settings.valueNumberError": "配置值必須是有效數字。",
+  "settings.keys.app.defaultLocale.label": "預設語言",
+  "settings.keys.app.defaultLocale.description": "App 和後台內容的預設語言。",
+  "settings.keys.church.name.label": "教會名稱",
+  "settings.keys.church.name.description": "顯示在 App 和後台中的教會名稱。",
+  "settings.keys.church.timezone.label": "教會時區",
+  "settings.keys.church.timezone.description": "日程和報表使用的預設時區。",
+  "settings.timezone.central": "中部時間 - 芝加哥",
+  "settings.timezone.eastern": "東部時間 - 紐約",
+  "settings.timezone.mountain": "山地時間 - 丹佛",
+  "settings.timezone.pacific": "太平洋時間 - 洛杉磯",
   "settings.categories.member.title": "會員註冊",
   "settings.categories.member.description": "控制 App 註冊、電郵驗證和審核規則。",
   "settings.keys.member.registrationMode.label": "註冊模式",
@@ -4045,6 +4081,10 @@ for (const locale of Object.keys(apiErrorMessages) as AppLocale[]) {
   Object.assign(messages[locale], apiErrorMessages[locale]);
 }
 
+for (const locale of Object.keys(settingsMessages) as AppLocale[]) {
+  Object.assign(messages[locale], settingsMessages[locale]);
+}
+
 const currentLocale = ref<AppLocale>(readLocale());
 
 Object.assign(messages.en, {
@@ -4358,7 +4398,7 @@ Object.assign(messages["zh-Hant"], {
   "settings.landing.sectionBody": "區塊介紹",
   "settings.landing.scheduleItems": "固定日程",
   "settings.landing.addSchedule": "新增日程",
-  "settings.landing.emptySchedule": "尚未配置固定日程。",
+  "settings.landing.emptySchedule": "尚未設定固定日程。",
   "settings.landing.peopleItems": "公開人員介紹",
   "settings.landing.addPerson": "新增人員",
   "settings.landing.emptyPeople": "尚未配置公開人員介紹。",
@@ -4378,7 +4418,7 @@ Object.assign(messages["zh-Hant"], {
   "settings.landing.emptyMedia": "尚未上傳圖片。",
   "settings.landing.galleryItems": "照片展示",
   "settings.landing.addGalleryImage": "新增照片",
-  "settings.landing.emptyGallery": "尚未配置展示照片。",
+  "settings.landing.emptyGallery": "尚未設定展示照片。",
   "settings.landing.galleryTitle": "照片標題",
   "settings.landing.galleryBody": "照片說明",
   "settings.landing.altText": "替代文字",
