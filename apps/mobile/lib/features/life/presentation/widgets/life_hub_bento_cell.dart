@@ -26,6 +26,16 @@ class LifeHubBentoCell extends StatelessWidget {
   final bool isLocked;
   final VoidCallback onTap;
 
+  /// The padding around a tile's content, on every side.
+  static const contentPadding = 15.0;
+
+  /// The tile title's style; the grid measures titles with it.
+  static TextStyle? titleStyle(ThemeData theme) =>
+      theme.textTheme.titleMedium?.copyWith(
+        fontWeight: FontWeight.w800,
+        color: theme.colorScheme.onSurface,
+      );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -48,7 +58,7 @@ class LifeHubBentoCell extends StatelessWidget {
           borderRadius: borderRadius,
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(15),
+            padding: const EdgeInsets.all(contentPadding),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -80,21 +90,12 @@ class LifeHubBentoCell extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: colorScheme.onSurface,
-                  ),
-                ),
+                // Title and subtitle wrap in full at any text size.
+                Text(title, style: titleStyle(theme)),
                 if (subtitle.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: subtitleColor,
                       height: 1.3,

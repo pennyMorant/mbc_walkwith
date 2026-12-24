@@ -215,6 +215,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // The hub stacks when a title does not fit in a column, which pushes the
+    // tab bar below the fold of this short screen.
+    await tester.scrollUntilVisible(
+      find.text('Esta semana'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
 
     expect(find.text('Esta semana'), findsOneWidget);
     expect(find.byType(LifeMinistryHubGrid), findsOneWidget);

@@ -229,10 +229,9 @@ class _EmptySundayHeroCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 3),
+                  // Wraps in full: older members read with large text.
                   Text(
                     l10n.lifeSundayHeroEmptyBody,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                       height: 1.35,

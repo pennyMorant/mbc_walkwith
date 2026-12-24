@@ -9,7 +9,9 @@ export 'life_hub_destination.dart';
 
 /// The four ministry entries. They are equal: every tile has the neutral
 /// card surface and only its icon badge has a colour, so the weekly bulletin
-/// above stays the one emphasised card on the Life screen.
+/// above stays the one emphasised card on the Life screen. Two columns are
+/// used only while every title fits on one line in a column; otherwise, and
+/// at large text sizes, the tiles stack.
 class LifeMinistryHubGrid extends StatelessWidget {
   const LifeMinistryHubGrid({
     super.key,
@@ -43,7 +45,10 @@ class LifeMinistryHubGrid extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final singleColumn = constraints.maxWidth < 280 || textScale > 1.45;
+        final singleColumn =
+            constraints.maxWidth < 280 ||
+            textScale > 1.45 ||
+            !_titlesFitInColumns(context, l10n, constraints.maxWidth);
         const destinations = LifeHubDestination.values;
 
         if (singleColumn) {
@@ -97,4 +102,31 @@ class LifeMinistryHubGrid extends StatelessWidget {
       },
     );
   }
+}
+
+/// Whether every tile title fits on one line in half of [gridWidth], so a
+/// title never breaks inside a word in the two-column grid.
+bool _titlesFitInColumns(
+  BuildContext context,
+  AppLocalizations l10n,
+  double gridWidth,
+) {
+  final textWidth =
+      (gridWidth - Md3ExpressiveTokens.seamGap) / 2 -
+      LifeHubBentoCell.contentPadding * 2;
+  final style = LifeHubBentoCell.titleStyle(Theme.of(context));
+  for (final destination in LifeHubDestination.values) {
+    final painter = TextPainter(
+      text: TextSpan(text: destination.label(l10n), style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final fits = painter.width <= textWidth;
+    painter.dispose();
+    if (!fits) {
+      return false;
+    }
+  }
+  return true;
 }
