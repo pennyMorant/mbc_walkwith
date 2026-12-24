@@ -59,9 +59,8 @@ class AppSettings {
         'features.givingEnabled',
         defaults.givingEnabled,
       ),
-      memberRegistrationMode: _stringValue(
+      memberRegistrationMode: _registrationMode(
         values['member.registrationMode'],
-        defaults.memberRegistrationMode,
       ),
       memberRequireEmailVerification: _boolValue(
         values['member.requireEmailVerification'],
@@ -128,6 +127,14 @@ class AppSettings {
 
 String _stringValue(Object? value, String fallback) {
   return value is String && value.trim().isNotEmpty ? value : fallback;
+}
+
+/// The registration mode as the backend reads it
+/// (`MemberAuthService.getRegistrationSettings`): `closed` and `admin_only`
+/// keep their value and anything else, a missing value included, is `open`,
+/// so the App offers registration exactly when the backend accepts it.
+String _registrationMode(Object? value) {
+  return value == 'closed' || value == 'admin_only' ? value as String : 'open';
 }
 
 bool _boolValue(Object? value, bool fallback) {

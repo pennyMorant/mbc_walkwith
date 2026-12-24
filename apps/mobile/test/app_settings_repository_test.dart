@@ -48,6 +48,25 @@ void main() {
     expect(missing.givingEnabled, isTrue);
   });
 
+  test('registration is open exactly when the backend accepts it', () {
+    // The backend reads any value but closed and admin_only as open
+    // (MemberAuthService.getRegistrationSettings).
+    for (final (value, open) in <(Object?, bool)>[
+      ('open', true),
+      ('closed', false),
+      ('admin_only', false),
+      ('invite_only', true),
+      ('', true),
+      (null, true),
+      (false, true),
+    ]) {
+      final settings = AppSettings.fromSettingMap({
+        'member.registrationMode': value,
+      });
+      expect(settings.memberRegistrationOpen, open, reason: '$value');
+    }
+  });
+
   test('API settings repository rejects malformed envelopes', () async {
     final repository = _repositoryWithResponse({
       'data': {
