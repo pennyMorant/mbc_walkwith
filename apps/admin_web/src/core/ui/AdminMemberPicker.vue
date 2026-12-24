@@ -120,7 +120,6 @@ function choose(value: string | null) {
     :disabled="disabled === true"
     :hide-details="hideDetails === true"
     variant="outlined"
-    prepend-inner-icon="mdi-account-search-outline"
     no-filter
     clearable
     @update:model-value="choose"

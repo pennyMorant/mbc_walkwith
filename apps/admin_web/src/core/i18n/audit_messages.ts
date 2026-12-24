@@ -17,7 +17,7 @@ export const auditMessages: Record<AppLocale, Record<string, string>> = {
     "audit.filter.action": "Action",
     "audit.filter.allActions": "All actions",
     "audit.filter.recordType": "Record type",
-    "audit.filter.allRecordTypes": "All record types",
+    "audit.filter.allRecordTypes": "All types",
     "audit.filter.recordId": "Record ID",
     "audit.filter.actor": "Done by",
     "audit.filter.everyone": "Everyone",

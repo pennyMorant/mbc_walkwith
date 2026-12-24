@@ -30,6 +30,7 @@ describe("shown rows count", () => {
       "audit/components/AuditLogFiltersCard.vue": "shownCount",
       "bible-notes/components/BibleNoteFilterCard.vue": "shownCount",
       "jobs/components/JobQueueCard.vue": "jobs.length",
+      "members/pages/MembersPage.vue": "members.length",
       "life-posts/components/LifePostLibraryCard.vue": "posts.length",
       "media/components/MediaCleanupCard.vue": "tasks.length",
       "newcomers/components/NewcomerFiltersCard.vue": "shownCount",

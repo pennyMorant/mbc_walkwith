@@ -12,6 +12,7 @@ import { useAdminResourceDeepLink } from "@/core/navigation/use_admin_resource_d
 import AdminDeepLinkState from "@/core/ui/AdminDeepLinkState.vue";
 import { useGroupNameOptions } from "@/core/query/use_admin_name_options";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 
@@ -289,6 +290,9 @@ watch(drawer, (open) => {
           variant="outlined"
           hide-details
         />
+        <template #meta>
+          <AdminShownCount :count="members.length" />
+        </template>
       </AdminFilterBar>
       <v-divider />
       <MemberResults
