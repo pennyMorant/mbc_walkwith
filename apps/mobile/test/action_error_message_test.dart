@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/identity/current_member.dart';
-import 'package:mbc_walkwith/shared/utils/life_action_error_message.dart';
+import 'package:mbc_walkwith/shared/utils/action_error_message.dart';
 
 void main() {
   test('keeps explicit API messages', () {
     expect(
-      lifeActionErrorMessage(
+      actionErrorMessage(
         const ApiError(message: 'The group is full.', code: 'group_full'),
         fallback: 'Try again.',
       ),
@@ -16,7 +16,7 @@ void main() {
 
   test('hides unexpected implementation errors', () {
     expect(
-      lifeActionErrorMessage(
+      actionErrorMessage(
         StateError('database connection leaked'),
         fallback: 'Try again.',
       ),
@@ -33,7 +33,7 @@ void main() {
       category: ApiErrorCategory.validationError,
     );
     expect(
-      lifeActionErrorMessage(
+      actionErrorMessage(
         requestInvalid,
         fallback: 'Try again.',
         requestInvalid: 'Check the form.',
@@ -41,7 +41,7 @@ void main() {
       'Check the form.',
     );
     expect(
-      lifeActionErrorMessage(
+      actionErrorMessage(
         const ApiError(message: 'The group is full.', code: 'group_full'),
         fallback: 'Try again.',
         requestInvalid: 'Check the form.',
@@ -52,7 +52,7 @@ void main() {
 
   test('asks a signed-out person to sign in when the action says so', () {
     expect(
-      lifeActionErrorMessage(
+      actionErrorMessage(
         const MemberSignInRequired(),
         fallback: 'Try again.',
         signInRequired: 'Sign in first.',
@@ -60,10 +60,7 @@ void main() {
       'Sign in first.',
     );
     expect(
-      lifeActionErrorMessage(
-        const MemberSignInRequired(),
-        fallback: 'Try again.',
-      ),
+      actionErrorMessage(const MemberSignInRequired(), fallback: 'Try again.'),
       'Try again.',
     );
   });
@@ -78,7 +75,7 @@ void main() {
       nextAction: 'sign_in',
     );
     expect(
-      lifeActionErrorMessage(
+      actionErrorMessage(
         sessionExpired,
         fallback: 'Try again.',
         signInRequired: 'Sign in first.',
@@ -86,7 +83,7 @@ void main() {
       'Sign in first.',
     );
     expect(
-      lifeActionErrorMessage(sessionExpired, fallback: 'Try again.'),
+      actionErrorMessage(sessionExpired, fallback: 'Try again.'),
       'Try again.',
     );
   });

@@ -1,7 +1,7 @@
 import '../../core/api/api_error.dart';
 import '../../core/identity/current_member.dart';
 
-/// The message for a failed Life action. [signInRequired] is shown when a
+/// The message for a failed action. [signInRequired] is shown when a
 /// member-only action found nobody signed in ([MemberSignInRequired]) or the
 /// backend refused the member's session (category
 /// `authentication_required`); without it, [fallback] is. [requestInvalid] is
@@ -9,7 +9,7 @@ import '../../core/identity/current_member.dart';
 /// form the App's checks let through, and its message is developer text.
 /// [featureDisabled] is shown for `feature_disabled`: an admin turned the
 /// feature off.
-String lifeActionErrorMessage(
+String actionErrorMessage(
   Object error, {
   required String fallback,
   String? signInRequired,

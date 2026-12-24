@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,7 +9,7 @@ import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_models.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
-import '../../../shared/utils/life_action_error_message.dart';
+import '../../../shared/utils/action_error_message.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
@@ -151,7 +150,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              lifeActionErrorMessage(
+              actionErrorMessage(
                 error,
                 fallback: AppLocalizations.of(context)!.lifeActionError,
                 signInRequired: AppLocalizations.of(context)!

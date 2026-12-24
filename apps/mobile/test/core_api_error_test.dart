@@ -12,7 +12,7 @@ import 'package:mbc_walkwith/features/notifications/presentation/notification_er
 import 'package:mbc_walkwith/features/reading_plans/presentation/reading_plan_action_error_message.dart';
 import 'package:mbc_walkwith/l10n/app_localizations_en.dart';
 import 'package:mbc_walkwith/shared/utils/ai_error_messages.dart';
-import 'package:mbc_walkwith/shared/utils/life_action_error_message.dart';
+import 'package:mbc_walkwith/shared/utils/action_error_message.dart';
 
 void main() {
   test('ApiClient injects request id and accept language headers', () async {
@@ -288,7 +288,7 @@ void main() {
       memberProfileErrorMessage(serverFailure, fallback: 'screen copy'),
       memberAuthErrorMessage(serverFailure, fallback: 'screen copy'),
       notificationErrorMessage(serverFailure, fallback: 'screen copy'),
-      lifeActionErrorMessage(serverFailure, fallback: 'screen copy'),
+      actionErrorMessage(serverFailure, fallback: 'screen copy'),
     ]) {
       expect(message, 'screen copy');
     }
@@ -344,7 +344,7 @@ void main() {
         memberProfileErrorMessage(error, fallback: 'screen copy'),
         memberAuthErrorMessage(error, fallback: 'screen copy'),
         notificationErrorMessage(error, fallback: 'screen copy'),
-        lifeActionErrorMessage(error, fallback: 'screen copy'),
+        actionErrorMessage(error, fallback: 'screen copy'),
       ]) {
         expect(shown, 'screen copy', reason: code);
       }

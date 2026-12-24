@@ -8,7 +8,7 @@ import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
-import '../../../shared/utils/life_action_error_message.dart';
+import '../../../shared/utils/action_error_message.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/life_error_view.dart';
@@ -79,7 +79,7 @@ class _CourseDetailPageState extends ConsumerState<CourseDetailPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              lifeActionErrorMessage(
+              actionErrorMessage(
                 error,
                 fallback: l10n.lifeActionError,
                 signInRequired: l10n.courseSignInToEnrollBody,

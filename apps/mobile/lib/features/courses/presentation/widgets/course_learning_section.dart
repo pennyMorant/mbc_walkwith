@@ -6,7 +6,7 @@ import '../../../../app/app_routes.dart';
 import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/utils/life_action_error_message.dart';
+import '../../../../shared/utils/action_error_message.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../../../shared/widgets/life_empty_tab_card.dart';
@@ -115,7 +115,7 @@ class _CourseLearningSectionState extends ConsumerState<CourseLearningSection> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            lifeActionErrorMessage(
+            actionErrorMessage(
               error,
               fallback: AppLocalizations.of(context)!.lifeActionError,
               signInRequired: AppLocalizations.of(context)!

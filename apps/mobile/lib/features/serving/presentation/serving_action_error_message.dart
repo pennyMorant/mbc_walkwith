@@ -1,5 +1,5 @@
 import '../../../l10n/app_localizations.dart';
-import '../../../shared/utils/life_action_error_message.dart';
+import '../../../shared/utils/action_error_message.dart';
 import '../application/serving_actions.dart';
 
 /// The message for a failed serving response or check-in. A refusal
@@ -10,7 +10,7 @@ String servingActionErrorMessage(AppLocalizations l10n, Object error) {
   if (servingAssignmentChanged(error)) {
     return l10n.servingAssignmentChangedError;
   }
-  return lifeActionErrorMessage(
+  return actionErrorMessage(
     error,
     fallback: l10n.lifeActionError,
     signInRequired: l10n.servingSignInRequired,

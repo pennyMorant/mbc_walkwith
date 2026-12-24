@@ -5,7 +5,7 @@ import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../core/identity/current_member.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/utils/life_action_error_message.dart';
+import '../../../../shared/utils/action_error_message.dart';
 import '../../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
@@ -200,7 +200,7 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
       );
       if (mounted) {
         setState(() {
-          _error = lifeActionErrorMessage(
+          _error = actionErrorMessage(
             error,
             fallback: l10n.lifeActionError,
             requestInvalid: l10n.formRequestInvalidError,
