@@ -4,9 +4,12 @@ import 'package:mbc_walkwith/core/database/app_database.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/bible/application/study_annotation_actions.dart';
+import 'package:mbc_walkwith/features/bible/application/study_annotation_providers.dart';
 import 'package:mbc_walkwith/features/bible/data/local/study_annotation_store.dart';
 import 'package:mbc_walkwith/features/bible/data/study_repository.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_book.dart';
+import 'package:mbc_walkwith/features/bible/domain/bible_requests.dart';
+import 'package:mbc_walkwith/features/bible/domain/reading_progress_entry.dart';
 import 'package:mbc_walkwith/features/bible/domain/study_annotation.dart';
 
 import 'member_session_test_support.dart';

@@ -8,6 +8,7 @@ import '../domain/bible_book.dart';
 import '../domain/bible_search_result.dart';
 import '../domain/bible_translation.dart';
 import '../domain/bible_verse.dart';
+import '../domain/reading_progress_entry.dart';
 import '../domain/study_annotation.dart';
 import 'local/bible_pack_search.dart';
 import 'local/bible_search_ranker.dart';

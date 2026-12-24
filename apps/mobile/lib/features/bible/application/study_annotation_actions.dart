@@ -4,6 +4,7 @@ import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/local_account_key.dart';
 import '../data/study_repository.dart';
+import 'study_annotation_providers.dart';
 
 final studyAnnotationActionsProvider = Provider<StudyAnnotationActions>(
   (ref) => StudyAnnotationActions(ref),

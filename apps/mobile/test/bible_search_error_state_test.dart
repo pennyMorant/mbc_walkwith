@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/bible/data/study_repository.dart';
+import 'package:mbc_walkwith/features/bible/application/bible_search_provider.dart';
+import 'package:mbc_walkwith/features/bible/application/bible_text_providers.dart';
 import 'package:mbc_walkwith/features/bible/presentation/bible_search_page.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';

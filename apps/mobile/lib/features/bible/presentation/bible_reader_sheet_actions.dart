@@ -7,10 +7,11 @@ import '../../../shared/widgets/app_bottom_sheet_scaffold.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../application/study_annotation_actions.dart';
-import '../data/study_repository.dart';
+import '../application/study_annotation_providers.dart';
 import '../domain/bible_book.dart';
 import '../domain/bible_person.dart';
 import '../domain/bible_place.dart';
+import '../domain/bible_requests.dart';
 import '../domain/bible_translation.dart';
 import '../domain/bible_verse.dart';
 import 'widgets/ai_study_sheet.dart';

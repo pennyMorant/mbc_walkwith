@@ -2,7 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/identity/local_account_key.dart';
 import '../../../core/identity/member_scoped_value.dart';
-import '../../bible/data/study_repository.dart';
+import '../../bible/application/study_annotation_providers.dart';
+import '../../bible/domain/reading_progress_entry.dart';
 
 /// Where the Study home continues reading in [translationId]: the account's
 /// own reading progress ([readingProgressProvider], kept per account on this

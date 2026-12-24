@@ -9,8 +9,9 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_skeleton.dart';
 import '../../../shared/widgets/filled_text_field.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
+import '../application/bible_search_provider.dart';
 import '../application/current_bible_translation_provider.dart';
-import '../data/study_repository.dart';
+import '../domain/bible_requests.dart';
 import '../domain/bible_search_result.dart';
 
 class BibleSearchPage extends ConsumerStatefulWidget {

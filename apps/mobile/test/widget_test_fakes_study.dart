@@ -8,6 +8,7 @@ import 'package:mbc_walkwith/features/bible/domain/bible_book.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_search_result.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_translation.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_verse.dart';
+import 'package:mbc_walkwith/features/bible/domain/reading_progress_entry.dart';
 import 'package:mbc_walkwith/features/bible/domain/study_annotation.dart';
 
 import 'bible_translation_fixtures.dart';

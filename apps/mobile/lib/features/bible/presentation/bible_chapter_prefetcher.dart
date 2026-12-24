@@ -1,7 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../data/study_repository.dart';
+import '../application/bible_text_providers.dart';
 import '../domain/bible_book.dart';
+import '../domain/bible_requests.dart';
 
 class BibleChapterPrefetcher {
   final _prefetchedChapterKeys = <String>{};

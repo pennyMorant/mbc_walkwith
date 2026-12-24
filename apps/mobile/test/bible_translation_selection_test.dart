@@ -7,6 +7,7 @@ import 'package:mbc_walkwith/core/content_packs/content_pack_manager.dart';
 import 'package:mbc_walkwith/core/content_packs/content_pack_models.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
+import 'package:mbc_walkwith/features/bible/application/bible_text_providers.dart';
 import 'package:mbc_walkwith/features/bible/application/current_bible_translation_provider.dart';
 import 'package:mbc_walkwith/features/bible/data/bible_tts_engine_setup.dart';
 import 'package:mbc_walkwith/features/bible/data/study_repository.dart';
