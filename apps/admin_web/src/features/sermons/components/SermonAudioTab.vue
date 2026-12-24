@@ -53,7 +53,7 @@ const { locale, t } = useI18n();
       <div
         class="d-flex flex-column flex-sm-row align-start align-sm-center justify-space-between ga-4 mb-3"
       >
-        <div class="text-subtitle-2">
+        <div class="section-heading">
           {{ t("Audio file") }}
         </div>
         <AdminStatusBadge
@@ -146,10 +146,9 @@ const { locale, t } = useI18n();
       {{ t("sermons.audioUploadHelp") }}
     </div>
     <div class="d-flex justify-end">
-      <!-- Tonal: the drawer's filled action is Save changes, below every tab. -->
+      <!-- Outlined: the drawer's filled action is Save changes, below every tab. -->
       <v-btn
-        color="primary"
-        variant="tonal"
+        variant="outlined"
         prepend-icon="mdi-upload"
         :loading="uploadAudioLoading"
         :disabled="!canUploadAudio"

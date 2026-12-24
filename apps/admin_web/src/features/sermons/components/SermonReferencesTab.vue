@@ -18,15 +18,14 @@ const { t } = useI18n();
 <template>
   <div>
     <div class="d-flex justify-end ga-2 mb-3">
-      <v-btn size="small" variant="tonal" @click="emit('add')">
+      <v-btn size="small" variant="outlined" prepend-icon="mdi-plus" @click="emit('add')">
         {{ t("Add reference") }}
       </v-btn>
     </div>
-    <v-card
+    <div
       v-for="(reference, index) in references"
       :key="index"
-      class="pa-3 mb-3"
-      variant="outlined"
+      class="sermon-repeat-item mb-3"
     >
       <v-row dense>
         <v-col cols="12" md="6">
@@ -71,6 +70,15 @@ const { t } = useI18n();
           {{ t("Remove") }}
         </v-btn>
       </div>
-    </v-card>
+    </div>
   </div>
 </template>
+
+<style scoped>
+/* Each repeated item is an inset group in the drawer, not a card. */
+.sermon-repeat-item {
+  padding: var(--mbc-space-md) var(--mbc-space-md) var(--mbc-space-xs);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
+}
+</style>

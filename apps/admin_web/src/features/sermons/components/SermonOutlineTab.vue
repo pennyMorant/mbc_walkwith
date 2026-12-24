@@ -19,15 +19,14 @@ const { t } = useI18n();
 <template>
   <div>
     <div class="d-flex justify-end ga-2 mb-3">
-      <v-btn size="small" variant="tonal" @click="emit('add')">
+      <v-btn size="small" variant="outlined" prepend-icon="mdi-plus" @click="emit('add')">
         {{ t("Add outline") }}
       </v-btn>
     </div>
-    <v-card
+    <div
       v-for="(item, index) in outline"
       :key="index"
-      class="pa-3 mb-3"
-      variant="outlined"
+      class="sermon-repeat-item mb-3"
     >
       <v-text-field
         v-model="item.title"
@@ -75,6 +74,15 @@ const { t } = useI18n();
           {{ t("Remove") }}
         </v-btn>
       </div>
-    </v-card>
+    </div>
   </div>
 </template>
+
+<style scoped>
+/* Each repeated item is an inset group in the drawer, not a card. */
+.sermon-repeat-item {
+  padding: var(--mbc-space-md) var(--mbc-space-md) var(--mbc-space-xs);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
+}
+</style>

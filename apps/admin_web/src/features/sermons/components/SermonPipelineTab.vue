@@ -75,7 +75,7 @@ const { t } = useI18n();
           <v-icon class="pipeline-step__icon mt-1" size="18" :icon="step.icon" />
           <div>
             <div class="d-flex align-center ga-2 flex-wrap">
-              <div class="text-subtitle-2">
+              <div class="text-body-2 font-weight-medium">
                 {{ step.title }}
               </div>
               <AdminStatusBadge
