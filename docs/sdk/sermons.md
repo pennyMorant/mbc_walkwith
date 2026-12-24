@@ -30,7 +30,7 @@ Audio playback, playback progress and offline audio are in
 - UI: `apps/mobile/lib/features/sermons/presentation/`. Screens import
   `application/` and `domain/`, not `data/`; the one exception is the sermon
   AI question sheet, a one-shot answer listed in
-  `tools/scripts/check_sdk_boundaries.mjs`.
+  `tools/scripts/mobile_presentation_data_reads.mjs`.
 
 ## Backend and Contracts
 

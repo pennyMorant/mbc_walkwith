@@ -93,7 +93,7 @@ checks below pass.
 | Mobile contract limits | `bun run check:mobile-contract-limits` | Verifies the App's `RequestTextLimit` constants and profile year range match their zod bounds in `packages/api_contracts`. |
 | Mobile error codes | `bun run check:mobile-error-codes` | Verifies the App's `ApiError.developerTextCodes` equals the contract's `genericApiErrorCodes`, the codes the backend's shared HTTP layer sends with developer text. |
 | SDK boundaries | `bun run check:sdk-boundaries` | Verifies mobile/admin surfaces do not bypass repository or API helper boundaries. |
-| Mobile import graph | `bun run check:mobile-imports` | Verifies `apps/mobile/lib` imports follow the layer order, `core/`/`shared/`/`theme/` import no feature, and features import each other only along the edges in `development_guidelines.md` §3.2. |
+| Mobile import graph | `bun run check:mobile-imports` | Verifies `apps/mobile/lib` imports follow the layer order, screens import no `data/` file except the reads in `tools/scripts/mobile_presentation_data_reads.mjs`, `core/`/`shared/`/`theme/` import no feature, and features import each other only along the edges in `development_guidelines.md` §3.2. |
 | Surface docs | `bun run check:surfaces` | Verifies documented mobile/admin route maps and backend route registry references stay aligned with code. |
 | Capability docs | `bun run check:capabilities` | Verifies capability docs, matrix entries, required sections, and owner file paths stay aligned. |
 | Checker tests | `bun run test:scripts` | `bun test` fixtures in `tools/scripts/tests` run the mobile import, contract limit and error code checkers on the repository and on one mutation per rule, which must fail. Required when one of those checkers changes. |

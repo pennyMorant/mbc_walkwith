@@ -710,8 +710,8 @@ imported only by `app/` and `main.dart`.
 
 `bun run check:mobile-imports` resolves every relative and
 `package:mbc_walkwith/` import under `apps/mobile/lib` and enforces these
-directions, the cross-feature edges in §3.2 and the route table's empty
-import list.
+directions, the rule that UI does not import `data/` (below), the
+cross-feature edges in §3.2 and the route table's empty import list.
 
 Rules:
 
@@ -719,7 +719,9 @@ Rules:
   read providers it watches) and `domain/`, not on `data/`: the read
   providers screens watch live in `application/`, next to the actions that
   refresh them. The one-shot AI sheets and the reader's device preferences
-  listed in `check_sdk_boundaries.mjs` are the exceptions.
+  listed in `tools/scripts/mobile_presentation_data_reads.mjs` are the
+  exceptions; `check:mobile-imports` fails on any other screen importing
+  `data/` and warns about a listed read no screen uses.
 - `domain/` must not depend on Flutter widgets, HTTP, or database packages.
 - `data/` handles API DTOs, local database rows, and mapping into domain models.
 - `core/` is infrastructure shared across features.

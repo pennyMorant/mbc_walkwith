@@ -31,6 +31,10 @@ Rules:
   audio, TTS, push or sign-in plugins. A feature's `data/` declares no
   Notifier, AsyncNotifier or StreamNotifier. `bun run check:sdk-boundaries`
   enforces these.
+- Screens and widgets import `application/` and `domain/`, not `data/`: the
+  read providers they watch live in `application/`. `bun run
+  check:mobile-imports` enforces this; the only exceptions are listed in
+  `tools/scripts/mobile_presentation_data_reads.mjs`.
 - Providers are hand-written; the App does not use Riverpod code generation.
 - Preserve guest mode where public content exists.
 - Add l10n keys for visible text.

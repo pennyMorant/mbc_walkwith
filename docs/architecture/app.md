@@ -65,7 +65,7 @@ Feature actions（`features/<feature>/application/*_actions.dart`）：
 - 会员会话只由 `memberSessionProvider`（`MemberSessionNotifier`）改变；见 `docs/sdk/auth.md`。
 - 身份在 `core/identity/`：会员会话（`memberSessionProvider`，会话唯一 owner）、当前会员凭据（`currentMemberProvider`）、当前身份（`currentIdentityProvider`：账户分区键、设备外部用户 ID 和可选会员会话）、账户分区键（`localAccountKeyProvider`）和设备外部用户 ID。会员数据 provider 和 action 只从这里解析“当前用户是谁”：会话恢复完成前不请求，不把加载中当作游客；只有 token 或会员变化（登录、登出、切换账户、会话过期）才重新请求，修改资料不会。会话恢复失败是错误，不是游客。各 feature 不从 `member_auth` 取身份，也不依赖它；唯一例外是 `mine` 组合页：资料页通过 `member_auth` 的登出协调（`MemberSignOutCoordinator`）登出（`development_guidelines.md` §3.2 的跨 feature 边，`check:mobile-imports` 检查）。`member_auth` 只负责登录、注册、第三方登录页面和登出协调。
 - data 层不接受 `WidgetRef`。需要 member 或 guest 身份的动作在 action 里解析身份后显式传给 repository：在用户操作时等待 `currentMemberProvider`（仅会员动作用 `requireCurrentMember`，游客时抛出 `MemberSignInRequired`），不在页面构建时读会话再传进 action。页面只用 `currentMemberProvider` 决定显示游客还是会员控件。
-- 结果只给当前弹窗展示、不影响任何共享缓存的一次性请求（AI 问答）可以留在页面里，但仍经由 repository。这些例外和阅读页的设备偏好列在 `tools/scripts/check_sdk_boundaries.mjs` 的白名单里；其他页面直接读 repository provider 会让 `bun run check:sdk-boundaries` 失败。新朋友登记不是例外：它走 `NewcomerActions.submit`（`newcomers/application/`），由 action 解析身份并按后端规则校验表单。
+- 结果只给当前弹窗展示、不影响任何共享缓存的一次性请求（AI 问答）可以留在页面里，但仍经由 repository。这些例外和阅读页的设备偏好列在 `tools/scripts/mobile_presentation_data_reads.mjs` 里；其他页面直接读 repository provider 会让 `bun run check:sdk-boundaries` 失败。新朋友登记不是例外：它走 `NewcomerActions.submit`（`newcomers/application/`），由 action 解析身份并按后端规则校验表单。
 
 长寿命控制器（`features/<feature>/application/`）：
 
@@ -78,7 +78,7 @@ Feature actions（`features/<feature>/application/*_actions.dart`）：
 状态持有者：
 
 - Riverpod 的 `Notifier`、`AsyncNotifier`、`StreamNotifier` 放在 `features/<feature>/application/`；全 App 共用的放在 `core/`（会员会话、字号）或 `theme/`（主题）。feature 的 `data/` 只做存储、API 和平台访问，在那里声明 Notifier 会让 `bun run check:sdk-boundaries` 失败。
-- 页面 watch 的读 provider（`FutureProvider` 等，例如 `lifePostListProvider`、`activeReadingPlanAssignmentsProvider`、`memberGivingOverviewProvider`）同样放在 `features/<feature>/application/`，每个资源一个文件（`*_providers.dart`，只有一个时 `*_provider.dart`），经 repository provider 取数据；`data/` 只声明 repository、data source 和平台服务的 provider。页面和 widget 只 import `application/` 和 `domain/`，不 import `data/`；例外是 `check_sdk_boundaries.mjs` 白名单里的一次性 AI 弹窗和阅读页的设备偏好。
+- 页面 watch 的读 provider（`FutureProvider` 等，例如 `lifePostListProvider`、`activeReadingPlanAssignmentsProvider`、`memberGivingOverviewProvider`）同样放在 `features/<feature>/application/`，每个资源一个文件（`*_providers.dart`，只有一个时 `*_provider.dart`），经 repository provider 取数据；`data/` 只声明 repository、data source 和平台服务的 provider。页面和 widget 只 import `application/` 和 `domain/`，不 import `data/`；例外是 `tools/scripts/mobile_presentation_data_reads.mjs` 里的一次性 AI 弹窗和阅读页的设备偏好。其他页面 import `data/` 会让 `bun run check:mobile-imports` 失败，名单里没有页面再用的条目会产生警告。
 - 例：读经计划提醒的设置模型在 `reading_plans/domain/`，偏好键在 `reading_plans/data/reading_plan_reminder_repository.dart`，本地通知排程在 `reading_plans/data/reading_plan_reminder_service.dart`（设备时区由 `core/platform/device_time_zone.dart` 读取），状态、通知文案和排程协调在 `reading_plans/application/reading_plan_reminder_controller.dart`（App 启动、回到前台和设备语言改变时由 `WalkWithApp` 重新排程，文案经 `core/platform/platform_localizations.dart` 按 App 当前语言取得）；最近播放的讲道（按账户）在 `sermons/application/recent_played_sermon_provider.dart`，读写仍经过 `SermonProgressRepository`。
 - provider 全部手写，不用 Riverpod 代码生成；`build_runner` 只生成 Drift 数据库（`core/database/app_database.g.dart`）。
 

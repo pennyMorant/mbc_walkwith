@@ -37,7 +37,7 @@ daily reminder) are in [Reading Plans SDK](reading_plans.md).
 - Reader UI: `apps/mobile/lib/features/bible/presentation/bible_reader_page.dart`
 - Search UI: `apps/mobile/lib/features/bible/presentation/bible_search_page.dart`
 - Screens import `application/` and `domain/`, not `data/`. The exceptions,
-  listed in `tools/scripts/check_sdk_boundaries.mjs`: the AI study sheet (a
+  listed in `tools/scripts/mobile_presentation_data_reads.mjs`: the AI study sheet (a
   one-shot answer) and the reader page, which hands the reader settings
   repository to its scroll session so the last offset is saved after dispose.
 - Reader settings storage: `apps/mobile/lib/features/bible/data/reader_settings_repository.dart`
