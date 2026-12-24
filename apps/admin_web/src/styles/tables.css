@@ -24,8 +24,8 @@
   --v-table-header-height: 40px;
 }
 
-.v-application .v-data-table thead th,
-.v-application .v-table thead th {
+:is(.v-application, .v-overlay-container) .v-data-table thead th,
+:is(.v-application, .v-overlay-container) .v-table thead th {
   position: sticky;
   top: 0;
   z-index: 2;
@@ -37,15 +37,15 @@
   letter-spacing: 0;
 }
 
-.v-application .v-data-table tbody td,
-.v-application .v-table tbody td {
+:is(.v-application, .v-overlay-container) .v-data-table tbody td,
+:is(.v-application, .v-overlay-container) .v-table tbody td {
   padding-block: var(--admin-table-cell-py);
   border-bottom: 1px solid var(--mbc-line) !important;
   font-size: var(--admin-table-font-size);
   line-height: var(--mbc-leading-table);
 }
 
-.v-application .v-table tbody tr:last-child td {
+:is(.v-application, .v-overlay-container) .v-table tbody tr:last-child td {
   border-bottom: 0 !important;
 }
 

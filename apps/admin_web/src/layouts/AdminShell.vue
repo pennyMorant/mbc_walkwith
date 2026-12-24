@@ -210,6 +210,11 @@ async function handlePasswordChanged() {
 </template>
 
 <style scoped>
+.admin-shell-drawer :deep(.v-navigation-drawer__content) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--mbc-line) transparent;
+}
+
 .admin-brand {
   display: flex;
   height: var(--mbc-toolbar-height);

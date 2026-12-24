@@ -95,6 +95,18 @@ h3,
   transform: translateY(0);
 }
 
+/* A page arrives with a short fade and a 4 px rise; it leaves at once. */
+.admin-page-enter-active {
+  transition:
+    opacity 180ms var(--mbc-ease-standard),
+    transform 180ms var(--mbc-ease-standard);
+}
+
+.admin-page-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

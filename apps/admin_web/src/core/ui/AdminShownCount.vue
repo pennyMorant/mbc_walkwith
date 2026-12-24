@@ -20,7 +20,13 @@ const text = computed(() =>
 </script>
 
 <template>
-  <v-chip v-if="count > 0" class="admin-tabular" size="small" variant="tonal">
-    {{ text }}
-  </v-chip>
+  <span v-if="count > 0" class="admin-shown-count admin-tabular">{{ text }}</span>
 </template>
+
+<style scoped>
+.admin-shown-count {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  white-space: nowrap;
+}
+</style>

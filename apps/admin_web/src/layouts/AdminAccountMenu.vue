@@ -24,7 +24,7 @@ const currentLanguage = computed(
 const themeOptions: Array<{ icon: string; titleKey: string; value: AdminThemePreference }> = [
   { value: "light", titleKey: "theme.light", icon: "mdi-weather-sunny" },
   { value: "dark", titleKey: "theme.dark", icon: "mdi-weather-night" },
-  { value: "system", titleKey: "theme.system", icon: "mdi-theme-light-dark" }
+  { value: "system", titleKey: "theme.system", icon: "mdi-monitor" }
 ];
 
 // The menu stays open while settings change; it closes for what leaves it.
@@ -106,20 +106,13 @@ function leave(action: "changePassword" | "logout") {
         </v-menu>
         <v-list-item
           prepend-icon="mdi-table-row-height"
+          role="menuitemcheckbox"
+          :aria-checked="isCompact ? 'true' : 'false'"
           :title="t('shell.compactTables')"
           @click="setDensity(isCompact ? 'comfortable' : 'compact')"
         >
-          <template #append>
-            <v-switch
-              :model-value="isCompact"
-              color="primary"
-              density="compact"
-              hide-details
-              inset
-              :aria-label="t('shell.compactTables')"
-              @click.stop
-              @update:model-value="setDensity($event ? 'compact' : 'comfortable')"
-            />
+          <template v-if="isCompact" #append>
+            <v-icon icon="mdi-check" size="16" color="primary" />
           </template>
         </v-list-item>
         <v-divider class="my-1" />
@@ -227,14 +220,6 @@ function leave(action: "changePassword" | "logout") {
   color: var(--mbc-text);
 }
 
-.admin-account__list :deep(.v-switch .v-switch__track) {
-  background: color-mix(in srgb, var(--mbc-line-strong) 55%, var(--mbc-surface));
-  opacity: 1;
-}
-
-.admin-account__list :deep(.v-selection-control--dirty .v-switch__track) {
-  background: var(--mbc-accent);
-}
 
 .admin-account__list {
   padding: 0 var(--mbc-space-xs) var(--mbc-space-xs);

@@ -92,8 +92,8 @@ const clearVisible = computed(() => props.state.hasActiveFilters.value);
 
 .admin-filter-bar__search {
   min-width: 200px;
-  max-width: 420px;
-  flex: 1 1 220px;
+  max-width: 320px;
+  flex: 1 1 240px;
 }
 
 /* Desktop: the selects wrap as siblings of the search field. */
@@ -101,13 +101,37 @@ const clearVisible = computed(() => props.state.hasActiveFilters.value);
   display: contents;
 }
 
-/* Controls share the row and grow a little; a search and four selects fit
- * one row of a 1280 px screen with the navigation open. */
+/* Every control in the row is 34 high. Selects take the width their choice
+ * needs, so "Status: All" is not a wide empty box; other controls share
+ * the row and grow a little. */
+.admin-filter-bar :deep(.v-input--density-compact) {
+  --v-input-control-height: 34px;
+}
+
+.admin-filter-bar :deep(.v-input--density-compact .v-field__input) {
+  min-height: 34px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.admin-filter-bar :deep(.v-input--density-compact .v-field__prepend-inner),
+.admin-filter-bar :deep(.v-input--density-compact .v-field__append-inner),
+.admin-filter-bar :deep(.v-input--density-compact .v-field__clearable) {
+  align-items: center;
+  padding-top: 0;
+}
+
 .admin-filter-bar__controls > :deep(*),
 .admin-filter-bar__controls :deep(.admin-filter-control) {
   min-width: 150px;
   max-width: 240px;
   flex: 1 1 160px;
+}
+
+.admin-filter-bar__controls > :deep(.admin-filter-select) {
+  min-width: 0;
+  max-width: 280px;
+  flex: 0 0 auto;
 }
 
 .admin-filter-bar__end {

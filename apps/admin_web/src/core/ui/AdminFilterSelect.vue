@@ -65,7 +65,44 @@ function valueIsSet(value: unknown) {
   min-height: 34px;
   padding-top: 0;
   padding-bottom: 0;
-  padding-inline-start: 4px;
+  padding-inline-start: 2px;
+  flex-wrap: nowrap;
+}
+
+/* The control is as wide as its name and choice: Vuetify's grids let the
+   field column shrink to nothing, so here it keeps its content width, and
+   the hidden input takes no room. */
+.admin-filter-select.admin-filter-control.v-input--horizontal {
+  grid-template-columns: max-content minmax(max-content, 1fr) max-content;
+}
+
+.admin-filter-select.admin-filter-control :deep(.v-field) {
+  grid-template-columns: min-content minmax(max-content, 1fr) min-content min-content;
+}
+
+/* The control is as wide as its choice: the hidden input takes no room. */
+.admin-filter-select.admin-filter-control :deep(.v-field .v-field__input > input) {
+  width: 0;
+  min-width: 0;
+}
+
+/* The choice is measured to the pixel; rounding must not turn a short name
+   such as "All groups" into "All gr…". A very long one is cut at the
+   control's edge. */
+.admin-filter-select.admin-filter-control :deep(.v-select__selection),
+.admin-filter-select.admin-filter-control :deep(.v-autocomplete__selection) {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.admin-filter-select.admin-filter-control :deep(.v-select__selection-text),
+.admin-filter-select.admin-filter-control :deep(.v-autocomplete__selection-text) {
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.admin-filter-select.admin-filter-control :deep(.v-field__input) {
+  overflow: hidden;
 }
 
 .admin-filter-select--set :deep(.v-field) {

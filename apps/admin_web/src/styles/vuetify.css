@@ -1,10 +1,12 @@
-/* Vuetify components in the admin look. Rules carry `.v-application` so they
-   win over component CSS that Vuetify's auto-import loads after this file. */
+/* Vuetify components in the admin look. Rules carry `.v-application` (the
+   app) or `.v-overlay-container` (menus, dialogs, tooltips and toasts, which
+   Vuetify moves to the end of the body) so they win over component CSS that
+   Vuetify's auto-import loads after this file. */
 
 /* Type: Vuetify's utility classes in the admin scale and family, and quiet
    text as a colour rather than an opacity. */
-.v-application .text-caption,
-.v-application .text-overline {
+:is(.v-application, .v-overlay-container) .text-caption,
+:is(.v-application, .v-overlay-container) .text-overline {
   font-family: inherit;
   font-size: var(--mbc-size-caption) !important;
   line-height: var(--mbc-leading-caption);
@@ -12,33 +14,33 @@
   text-transform: none !important;
 }
 
-.v-application .text-body-2,
-.v-application .text-subtitle-2 {
+:is(.v-application, .v-overlay-container) .text-body-2,
+:is(.v-application, .v-overlay-container) .text-subtitle-2 {
   font-family: inherit;
   font-size: var(--mbc-size-table) !important;
   line-height: var(--mbc-leading-table);
   letter-spacing: 0 !important;
 }
 
-.v-application .text-subtitle-2 {
+:is(.v-application, .v-overlay-container) .text-subtitle-2 {
   font-weight: 600;
 }
 
-.v-application .text-body-1,
-.v-application .text-subtitle-1 {
+:is(.v-application, .v-overlay-container) .text-body-1,
+:is(.v-application, .v-overlay-container) .text-subtitle-1 {
   font-family: inherit;
   font-size: var(--mbc-size-body) !important;
   line-height: var(--mbc-leading-body);
   letter-spacing: 0 !important;
 }
 
-.v-application .text-subtitle-1 {
+:is(.v-application, .v-overlay-container) .text-subtitle-1 {
   font-weight: 600;
 }
 
-.v-application .text-h6,
-.v-application .text-h5,
-.v-application .text-h4 {
+:is(.v-application, .v-overlay-container) .text-h6,
+:is(.v-application, .v-overlay-container) .text-h5,
+:is(.v-application, .v-overlay-container) .text-h4 {
   font-family: inherit;
   font-size: 18px !important;
   line-height: 26px;
@@ -46,30 +48,30 @@
   letter-spacing: -0.01em !important;
 }
 
-.v-application .text-h5 {
+:is(.v-application, .v-overlay-container) .text-h5 {
   font-size: 20px !important;
   line-height: 28px;
 }
 
-.v-application .text-h4 {
+:is(.v-application, .v-overlay-container) .text-h4 {
   font-size: var(--mbc-size-title) !important;
   line-height: var(--mbc-leading-title);
 }
 
-.v-application .text-medium-emphasis {
+:is(.v-application, .v-overlay-container) .text-medium-emphasis {
   color: var(--mbc-text-2) !important;
 }
 
-.v-application .text-disabled {
+:is(.v-application, .v-overlay-container) .text-disabled {
   color: var(--mbc-text-3) !important;
 }
 
-.v-application .text-high-emphasis {
+:is(.v-application, .v-overlay-container) .text-high-emphasis {
   color: var(--mbc-text) !important;
 }
 
 /* Cards: a hairline, no shadow. A card inside a card reads as an inset group. */
-.v-application .v-card {
+:is(.v-application, .v-overlay-container) .v-card {
   border: 1px solid var(--mbc-line);
   border-radius: var(--mbc-radius-lg);
   background: var(--mbc-surface);
@@ -78,37 +80,83 @@
   transition: border-color var(--mbc-duration-fast) var(--mbc-ease-standard);
 }
 
-.v-application .v-card .v-card {
+:is(.v-application, .v-overlay-container) .v-card .v-card {
   border-color: transparent;
   background: var(--mbc-surface-subtle);
 }
 
+/* A card's parts on one rhythm: 20 around, the title at the section step. */
+:is(.v-application, .v-overlay-container) .v-card-item {
+  padding: 20px 20px 0;
+}
+
+:is(.v-application, .v-overlay-container) .v-card-title {
+  padding: 20px 20px 0;
+  font-size: var(--mbc-size-section);
+  line-height: var(--mbc-leading-section);
+  font-weight: var(--mbc-weight-section);
+  letter-spacing: 0;
+}
+
+:is(.v-application, .v-overlay-container) .v-card-item .v-card-title {
+  padding: 0;
+}
+
+:is(.v-application, .v-overlay-container) .v-card-subtitle {
+  padding: 2px 20px 0;
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+  opacity: 1;
+}
+
+:is(.v-application, .v-overlay-container) .v-card-item .v-card-subtitle {
+  padding: 2px 0 0;
+}
+
+:is(.v-application, .v-overlay-container) .v-card-text {
+  padding: 20px;
+  font-size: inherit;
+  letter-spacing: 0;
+}
+
+:is(.v-application, .v-overlay-container) .v-card-title + .v-card-text,
+:is(.v-application, .v-overlay-container) .v-card-subtitle + .v-card-text,
+:is(.v-application, .v-overlay-container) .v-card-item + .v-card-text {
+  padding-top: 12px;
+}
+
+:is(.v-application, .v-overlay-container) .v-card-actions {
+  gap: var(--mbc-space-sm);
+  padding: 12px 20px 20px;
+}
+
 @media (hover: hover) {
-  .v-application a.v-card:hover,
-  .v-application .v-card--link:hover {
+  :is(.v-application, .v-overlay-container) a.v-card:hover,
+  :is(.v-application, .v-overlay-container) .v-card--link:hover {
     border-color: var(--mbc-line-strong);
   }
 }
 
 /* Buttons: sentence case, 36 high, 8 corners; pressed buttons give a little. */
-.v-application .v-btn {
+:is(.v-application, .v-overlay-container) .v-btn {
   text-transform: none;
   letter-spacing: 0;
   text-indent: 0;
   font-weight: 500;
 }
 
-.v-application .v-btn--size-default {
+:is(.v-application, .v-overlay-container) .v-btn--size-default {
   --v-btn-size: var(--mbc-size-table);
   --v-btn-height: 36px;
 }
 
-.v-application .v-btn--size-small {
+:is(.v-application, .v-overlay-container) .v-btn--size-small {
   --v-btn-size: var(--mbc-size-caption);
   --v-btn-height: 32px;
 }
 
-.v-application .v-btn:not(.v-btn--icon) {
+:is(.v-application, .v-overlay-container) .v-btn:not(.v-btn--icon) {
   border-radius: var(--mbc-radius-md);
   transition:
     transform 120ms var(--mbc-ease-standard),
@@ -116,79 +164,102 @@
     border-color var(--mbc-duration-fast) var(--mbc-ease-standard);
 }
 
-.v-application .v-btn--variant-outlined {
+:is(.v-application, .v-overlay-container) .v-btn--variant-outlined {
   border-color: color-mix(in srgb, currentColor 30%, var(--mbc-line));
 }
 
 /* A secondary action without a colour is neutral: text on a hairline. */
-.v-application .v-btn--variant-outlined:not([class*="text-"]):not([class*="bg-"]) {
+:is(.v-application, .v-overlay-container) .v-btn--variant-outlined:not([class*="text-"]):not([class*="bg-"]) {
   border-color: color-mix(in srgb, var(--mbc-line-strong) 45%, var(--mbc-line));
   color: var(--mbc-text);
 }
 
-.v-application .v-btn--variant-flat.bg-primary:hover,
-.v-application .v-btn--variant-elevated.bg-primary:hover {
+:is(.v-application, .v-overlay-container) .v-btn--variant-flat.bg-primary:hover,
+:is(.v-application, .v-overlay-container) .v-btn--variant-elevated.bg-primary:hover {
   background: var(--mbc-accent-hover) !important;
 }
 
-.v-application .v-btn:active:not(:disabled) {
+/* The filled action has a hint of depth: a hairline of light on top and a
+   one-pixel shadow under it. */
+:is(.v-application, .v-overlay-container) .v-btn--variant-flat.bg-primary,
+:is(.v-application, .v-overlay-container) .v-btn--variant-elevated.bg-primary {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--mbc-on-accent) 14%, transparent),
+    0 1px 2px color-mix(in srgb, var(--mbc-text) 14%, transparent);
+}
+
+:root[data-theme="dark"] :is(.v-application, .v-overlay-container) .v-btn--variant-flat.bg-primary,
+:root[data-theme="dark"] :is(.v-application, .v-overlay-container) .v-btn--variant-elevated.bg-primary {
+  box-shadow: 0 1px 2px color-mix(in srgb, black 40%, transparent);
+}
+
+:is(.v-application, .v-overlay-container) .v-btn:active:not(:disabled) {
   transform: scale(0.98);
 }
 
 /* Fields: a border that meets 3:1, an accent ring on focus. */
-.v-application .v-field {
+:is(.v-application, .v-overlay-container) .v-field {
   border-radius: var(--mbc-radius-md);
   font-size: var(--mbc-size-body);
   transition: box-shadow var(--mbc-duration-fast) var(--mbc-ease-standard);
 }
 
-.v-application .v-field--variant-outlined:not(.v-field--focused):not(.v-field--error) .v-field__outline {
+:is(.v-application, .v-overlay-container) .v-field--variant-outlined:not(.v-field--focused):not(.v-field--error) .v-field__outline {
   --v-field-border-opacity: 1;
   color: var(--mbc-line-strong);
 }
 
 @media (hover: hover) {
-  .v-application .v-field--variant-outlined:hover:not(.v-field--focused):not(.v-field--error) .v-field__outline {
+  :is(.v-application, .v-overlay-container) .v-field--variant-outlined:hover:not(.v-field--focused):not(.v-field--error) .v-field__outline {
     color: var(--mbc-text-2);
   }
 }
 
-.v-application .v-field--focused {
+:is(.v-application, .v-overlay-container) .v-field--focused {
   box-shadow: 0 0 0 3px var(--mbc-accent-soft);
 }
 
-.v-application .v-input--density-compact {
+:is(.v-application, .v-overlay-container) .v-input--density-compact {
   --v-input-control-height: 36px;
 }
 
-.v-application .v-input--density-comfortable {
+/* Icons inside fields are 18 and quiet, like the icons in buttons. */
+:is(.v-application, .v-overlay-container) .v-field__prepend-inner > .v-icon,
+:is(.v-application, .v-overlay-container) .v-field__append-inner > .v-icon,
+:is(.v-application, .v-overlay-container) .v-field__clearable > .v-icon {
+  font-size: 18px;
+  color: var(--mbc-text-2);
+  opacity: 1;
+}
+
+:is(.v-application, .v-overlay-container) .v-input--density-comfortable {
   --v-input-control-height: 40px;
 }
 
-.v-application .v-label {
+:is(.v-application, .v-overlay-container) .v-label {
   font-size: var(--mbc-size-table);
   opacity: 1;
   color: var(--mbc-text-2);
 }
 
-.v-application .v-messages {
+:is(.v-application, .v-overlay-container) .v-messages {
   font-size: var(--mbc-size-caption);
   opacity: 1;
   color: var(--mbc-text-2);
 }
 
 /* Chips and tags: small corners, the caption size. */
-.v-application .v-chip {
+:is(.v-application, .v-overlay-container) .v-chip {
   border-radius: var(--mbc-radius-sm);
   font-weight: 500;
 }
 
-.v-application .v-chip--size-small {
+:is(.v-application, .v-overlay-container) .v-chip--size-small {
   --v-chip-height: 24px;
   font-size: var(--mbc-size-caption);
 }
 
-.v-application .v-chip--size-x-small {
+:is(.v-application, .v-overlay-container) .v-chip--size-x-small {
   --v-chip-height: 22px;
   font-size: var(--mbc-size-caption);
 }
@@ -245,33 +316,33 @@
 }
 
 /* Empty states: a line icon in text-3 and one sentence. */
-.v-application .v-empty-state__media .v-icon {
+:is(.v-application, .v-overlay-container) .v-empty-state__media .v-icon {
   color: var(--mbc-text-3);
   font-size: 40px;
 }
 
-.v-application .v-empty-state__headline,
-.v-application .v-empty-state__title {
+:is(.v-application, .v-overlay-container) .v-empty-state__headline,
+:is(.v-application, .v-overlay-container) .v-empty-state__title {
   font-size: var(--mbc-size-body);
   line-height: var(--mbc-leading-body);
   font-weight: 500;
 }
 
-.v-application .v-empty-state__text {
+:is(.v-application, .v-overlay-container) .v-empty-state__text {
   color: var(--mbc-text-2);
   font-size: var(--mbc-size-table);
 }
 
-.v-application .v-alert {
+:is(.v-application, .v-overlay-container) .v-alert {
   border-radius: var(--mbc-radius-md);
 }
 
-.v-application .v-snackbar__wrapper {
+:is(.v-application, .v-overlay-container) .v-snackbar__wrapper {
   border-radius: var(--mbc-radius-md);
   box-shadow: var(--mbc-shadow-overlay);
 }
 
-.v-application .v-navigation-drawer {
+:is(.v-application, .v-overlay-container) .v-navigation-drawer {
   border-color: var(--mbc-line);
 }
 
@@ -279,11 +350,39 @@
   overscroll-behavior: contain;
 }
 
-.v-application .v-list-item {
+:is(.v-application, .v-overlay-container) .v-list-item {
   border-radius: var(--mbc-radius-md);
 }
 
-.v-application .v-divider {
+/* Menus and lists: 14 text, 18 icons in text-2, a 12 gap after the icon. */
+:is(.v-application, .v-overlay-container) .v-list-item-title {
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
+  letter-spacing: 0;
+}
+
+:is(.v-application, .v-overlay-container) .v-list-item-subtitle {
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+  color: var(--mbc-text-2);
+  opacity: 1;
+}
+
+:is(.v-application, .v-overlay-container) .v-list-item__prepend > .v-icon {
+  font-size: 18px;
+  color: var(--mbc-text-2);
+  opacity: 1;
+}
+
+:is(.v-application, .v-overlay-container) .v-list-item--active .v-list-item__prepend > .v-icon {
+  color: inherit;
+}
+
+:is(.v-application, .v-overlay-container) .v-list-item__prepend > .v-icon ~ .v-list-item__spacer {
+  width: 12px;
+}
+
+:is(.v-application, .v-overlay-container) .v-divider {
   border-color: var(--mbc-line);
   opacity: 1;
 }
@@ -295,7 +394,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .v-application .v-btn:active:not(:disabled) {
+  :is(.v-application, .v-overlay-container) .v-btn:active:not(:disabled) {
     transform: none;
   }
 }

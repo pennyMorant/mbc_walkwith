@@ -18,7 +18,9 @@ function headerActions(source: string) {
 describe("admin page chrome", () => {
   test("buttons read in sentence case in every language", async () => {
     const styles = await read("styles/vuetify.css");
-    const rule = styles.match(/\.v-application \.v-btn \{[^}]*\}/)?.[0] ?? "";
+    // Buttons in the page and in menus and dialogs, which Vuetify moves out
+    // of the app element into the overlay container.
+    const rule = styles.match(/:is\(\.v-application, \.v-overlay-container\) \.v-btn \{[^}]*\}/)?.[0] ?? "";
 
     expect(rule).toContain("text-transform: none");
     expect(rule).toContain("letter-spacing: 0");

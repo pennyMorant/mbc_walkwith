@@ -29,6 +29,7 @@ export const vuetify = createVuetify({
     VSelect: {
       variant: "outlined",
       density: "comfortable",
+      menuIcon: "mdi-chevron-down",
       menuProps: {
         maxHeight: 320
       }
@@ -36,6 +37,7 @@ export const vuetify = createVuetify({
     VAutocomplete: {
       variant: "outlined",
       density: "comfortable",
+      menuIcon: "mdi-chevron-down",
       menuProps: {
         maxHeight: 320
       }
@@ -43,6 +45,7 @@ export const vuetify = createVuetify({
     VCombobox: {
       variant: "outlined",
       density: "comfortable",
+      menuIcon: "mdi-chevron-down",
       menuProps: {
         maxHeight: 320
       }

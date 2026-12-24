@@ -14,6 +14,10 @@ const usesAuthLayout = computed(() => route.meta.layout === "auth");
 <template>
   <router-view v-if="usesAuthLayout" />
   <AdminShell v-else>
-    <router-view />
+    <router-view v-slot="{ Component }">
+      <transition name="admin-page" mode="out-in">
+        <component :is="Component" />
+      </transition>
+    </router-view>
   </AdminShell>
 </template>

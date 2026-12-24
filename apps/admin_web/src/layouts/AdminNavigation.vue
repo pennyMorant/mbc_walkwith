@@ -115,12 +115,22 @@ function toggle(group: AdminNavigationGroup) {
 }
 
 .admin-nav__chevron {
+  color: var(--mbc-text-3);
   transform: rotate(-90deg);
-  transition: transform var(--mbc-duration-fast) var(--mbc-ease-standard);
+  transition:
+    transform var(--mbc-duration-fast) var(--mbc-ease-standard),
+    opacity var(--mbc-duration-fast) var(--mbc-ease-standard);
 }
 
+/* An open group's chevron waits for the pointer or the keyboard; a folded
+   group keeps it, so the fold stays visible. */
 .admin-nav__chevron--open {
+  opacity: 0;
   transform: none;
+}
+
+.admin-nav__label:focus-visible .admin-nav__chevron {
+  opacity: 1;
 }
 
 .admin-nav__list {
@@ -172,9 +182,19 @@ function toggle(group: AdminNavigationGroup) {
     color: var(--mbc-text-2);
   }
 
+  .admin-nav__label:hover .admin-nav__chevron {
+    opacity: 1;
+  }
+
   .admin-nav__item:not(.admin-nav__item--active):hover {
     background: color-mix(in srgb, var(--mbc-text) 6%, transparent);
     color: var(--mbc-text);
+  }
+}
+/* Touch screens have no hover: the chevron stays. */
+@media (hover: none) {
+  .admin-nav__chevron--open {
+    opacity: 1;
   }
 }
 </style>
