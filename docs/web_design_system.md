@@ -176,10 +176,10 @@ its own beyond layout.
 
 ## 6. Public Web
 
-Page order (target): navigation, first screen, visit bar, first visit, our
+Page order: navigation, first screen, visit bar, first visit, our
 direction, the App, other sections the content has, footer.
 
-- **Navigation** (target): fixed at the top; transparent over the first
+- **Navigation**: fixed at the top; transparent over the first
   screen and `cream` once the page scrolls. The church mark and short name,
   links to the sections that exist (visit, about, App, contact), the
   language menu and one "I'm new" button. On phones the links fold into a
@@ -188,11 +188,11 @@ direction, the App, other sections the content has, footer.
 - **First screen** (`forest`): the church name, the mission phrases, one
   line of introduction, "I'm new" and a quieter "Service times" action. The
   logo appears once; ornaments never overlap text.
-- **Visit bar** (target): the bottom edge of the first screen, inside the
+- **Visit bar**: the bottom edge of the first screen, inside the
   first view at 390 × 844 and at 1440 × 900: Sunday service time, address
   with a map link, phone or email. Each item shows only when it is set; with
   none set the bar is not shown.
-- **Body** (target): `cream` sections with plenty of space, left-aligned text
+- **Body**: `cream` sections with plenty of space, left-aligned text
   in a readable column, cards only for repeated items. No uppercase English
   eyebrow over every heading.
 - **The App section** shows real App screenshots or nothing; store buttons
@@ -224,7 +224,8 @@ direction, the App, other sections the content has, footer.
 
 - Every interactive element has hover, pressed and focus states, each more
   visible than rest. Focus is a 2 px accent ring with a 2 px offset on
-  `:focus-visible`, never removed without a replacement.
+  `:focus-visible`, never removed without a replacement. On `forest` the ring
+  is `forest.text`: the forest accent on the forest background is under 3:1.
 - Buttons scale to 0.98 while pressed; menus and popovers grow from their
   trigger; tooltips wait once, then show at once while moving between
   targets.

@@ -28,9 +28,17 @@ that decides what the page shows, from the response alone:
 - A page-section button (`kind: "anchor"`) whose section is left out is
   dropped, and each destination keeps one button, in page order (hero, next
   steps, App, footer).
+- The App section renders only when it has a store link
+  (`kind: "external_link"`); its copy alone is not enough.
 - The first screen gets the service times, the address, the map link and the
-  phone and email links; the footer keeps the other contact links and the
-  address.
+  phone and email links (`visit`). The footer repeats these facts and adds the
+  other contact links (`footerLinks`).
+- `nav` holds the fixed top bar: one link per rendered destination (visit,
+  about, App, contact) and its one primary action, the first hero button; a
+  link that would repeat that action is dropped.
+- `serviceTimesHref` is the first screen's quieter "Service times" link: the
+  schedule, else the first-visit section, and null when the hero buttons
+  already lead there.
 - The hero kicker is shown only when it differs from the title.
 
 Repeated landing resources carry a shared non-negative `sort` field. The
