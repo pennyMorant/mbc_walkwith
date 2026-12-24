@@ -33,6 +33,8 @@ const props = withDefaults(
     density?: "compact" | "comfortable" | "default";
     disabled?: boolean;
     hideDetails?: boolean;
+    /** A form's message for this field after Save is pressed (use_form_check). */
+    errorMessages?: string[];
     /** In a filter bar: reads "Done by: Everyone" like the selects beside it. */
     filter?: boolean;
   }>(),
@@ -43,6 +45,7 @@ const props = withDefaults(
     density: "compact",
     disabled: false,
     hideDetails: false,
+    errorMessages: () => [],
     filter: false
   }
 );
@@ -142,6 +145,7 @@ const filterValue = computed({
     :density="fieldDensity"
     :disabled="disabled === true"
     :hide-details="hideDetails === true"
+    :error-messages="errorMessages ?? []"
     variant="outlined"
     no-filter
     clearable
