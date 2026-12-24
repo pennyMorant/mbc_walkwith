@@ -7,12 +7,18 @@ import type {
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
 import CourseEnrollmentActions from "./CourseEnrollmentActions.vue";
-import { courseLabel, courseLabelItems } from "../course_presenters";
+import {
+  courseEnrollmentStatusTone,
+  courseLabel,
+  courseLabelItems
+} from "../course_presenters";
 
 const enrollmentStatus = defineModel<CourseEnrollmentStatus | "">(
   "enrollmentStatus",
@@ -47,24 +53,24 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <v-card-text>
-    <AdminFilterBar class="mb-2" :state="filterState">
+  <div>
+    <AdminFilterBar class="pa-4" :state="filterState">
       <template #heading>
-        <div class="text-subtitle-2">{{ t("Enrollments") }}</div>
+        <h3 class="section-heading ma-0">{{ t("Enrollments") }}</h3>
       </template>
       <template #search>
         <v-text-field
           v-model="enrollmentQuery"
-          :label="t('Search enrollments')"
+          :placeholder="t('Search enrollments')"
+          :aria-label="t('Search enrollments')"
           prepend-inner-icon="mdi-magnify"
           density="compact"
           variant="outlined"
           hide-details
         />
       </template>
-      <v-select
+      <AdminFilterSelect
         v-model="enrollmentStatus"
-        class="admin-filter-control"
         :items="
           courseLabelItems(
             t,
@@ -74,17 +80,15 @@ const { t } = useI18n();
           )
         "
         :label="t('Status')"
-        density="compact"
-        variant="outlined"
-        hide-details
       />
     </AdminFilterBar>
+    <v-divider />
     <v-alert
       v-if="errorMessage || refreshErrorMessage"
       :type="errorMessage ? 'error' : 'warning'"
       variant="tonal"
       density="compact"
-      class="mb-3"
+      class="ma-4"
     >
       <div class="d-flex align-center justify-space-between ga-3">
         <span>{{ errorMessage || refreshErrorMessage }}</span>
@@ -98,16 +102,11 @@ const { t } = useI18n();
       type="error"
       variant="tonal"
       density="compact"
-      class="mb-3"
+      class="ma-4"
     >
       {{ commandErrorMessage }}
     </v-alert>
-    <v-progress-linear
-      v-if="pending"
-      indeterminate
-      color="primary"
-      class="mb-2"
-    />
+    <v-progress-linear v-if="pending" indeterminate color="primary" />
     <AdminResponsiveTable v-if="!errorMessage">
       <template #desktop>
         <v-table density="compact" hover>
@@ -115,7 +114,7 @@ const { t } = useI18n();
             <tr>
               <th>{{ t("Member") }}</th>
               <th>{{ t("Status") }}</th>
-              <th>{{ t("Progress") }}</th>
+              <th class="text-right">{{ t("Progress") }}</th>
               <th class="text-right">{{ t("common.actions") }}</th>
             </tr>
           </thead>
@@ -130,8 +129,15 @@ const { t } = useI18n();
                 <div class="font-weight-medium">{{ enrollment.memberDisplayName }}</div>
                 <div class="text-caption text-medium-emphasis">{{ enrollment.memberEmail }}</div>
               </td>
-              <td>{{ courseLabel(t, "enrollmentStatus", enrollment.status) }}</td>
-              <td>{{ enrollment.completedLessonCount }}/{{ course.lessonCount }}</td>
+              <td>
+                <AdminStatusBadge
+                  :label="courseLabel(t, 'enrollmentStatus', enrollment.status)"
+                  :tone="courseEnrollmentStatusTone(enrollment.status)"
+                />
+              </td>
+              <td class="text-right admin-tabular">
+                {{ enrollment.completedLessonCount }}/{{ course.lessonCount }}
+              </td>
               <td>
                 <CourseEnrollmentActions
                   :enrollment="enrollment"
@@ -149,32 +155,37 @@ const { t } = useI18n();
         </v-table>
       </template>
       <template #mobile>
-        <div v-if="!pending && enrollments.length === 0" class="text-medium-emphasis py-4">
-          {{ t("No enrollments match the current filters.") }}
+        <div class="px-4">
+          <div v-if="!pending && enrollments.length === 0" class="text-medium-emphasis py-4">
+            {{ t("No enrollments match the current filters.") }}
+          </div>
+          <AdminMobileDataRow v-for="enrollment in enrollments" :key="enrollment.id">
+            <span class="font-weight-medium">{{ enrollment.memberDisplayName }}</span>
+            <span class="text-caption text-medium-emphasis">{{ enrollment.memberEmail }}</span>
+            <template #trailing>
+              <AdminStatusBadge
+                :label="courseLabel(t, 'enrollmentStatus', enrollment.status)"
+                :tone="courseEnrollmentStatusTone(enrollment.status)"
+              />
+            </template>
+            <template #meta>
+              <span>{{ t("Progress") }}: {{ enrollment.completedLessonCount }}/{{ course.lessonCount }}</span>
+            </template>
+            <template #actions>
+              <CourseEnrollmentActions
+                :enrollment="enrollment"
+                :lesson-count="course.lessonCount"
+                :can-manage="canManage"
+                :mutation-pending="mutationPending"
+                :pending-enrollment-id="pendingEnrollmentId"
+                :pending-enrollment-status="pendingEnrollmentStatus"
+                @advance-progress="$emit('advanceProgress', enrollment)"
+                @update-status="(status) => $emit('updateStatus', enrollment, status)"
+              />
+            </template>
+          </AdminMobileDataRow>
         </div>
-        <AdminMobileDataRow v-for="enrollment in enrollments" :key="enrollment.id">
-          <strong>{{ enrollment.memberDisplayName }}</strong>
-          <span>{{ enrollment.memberEmail }}</span>
-          <template #trailing>
-            <v-chip size="small">{{ courseLabel(t, "enrollmentStatus", enrollment.status) }}</v-chip>
-          </template>
-          <template #meta>
-            <span>{{ t("Progress") }}: {{ enrollment.completedLessonCount }}/{{ course.lessonCount }}</span>
-          </template>
-          <template #actions>
-            <CourseEnrollmentActions
-              :enrollment="enrollment"
-              :lesson-count="course.lessonCount"
-              :can-manage="canManage"
-              :mutation-pending="mutationPending"
-              :pending-enrollment-id="pendingEnrollmentId"
-              :pending-enrollment-status="pendingEnrollmentStatus"
-              @advance-progress="$emit('advanceProgress', enrollment)"
-              @update-status="(status) => $emit('updateStatus', enrollment, status)"
-            />
-          </template>
-        </AdminMobileDataRow>
       </template>
     </AdminResponsiveTable>
-  </v-card-text>
+  </div>
 </template>

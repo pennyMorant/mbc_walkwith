@@ -22,6 +22,9 @@ describe("ministry catalog query states", () => {
     ).text();
 
     expect(source).toContain("AdminDataState");
+    expect(source).toContain("<AdminFilterBar");
+    expect(source).toContain("<AdminFilterSelect");
+    expect(source).not.toContain("@update:model-value");
     expect(source).toContain("$emit('retry')");
     expect(source).not.toContain("@/core/api");
     expect(source).not.toContain("auth_store");
@@ -33,7 +36,7 @@ describe("ministry catalog query states", () => {
     ).text();
 
     expect(source).toContain(`@retry="${refresh}"`);
-    expect(source).toContain("<AdminCatalogFilters");
+    expect(source).toContain(':filter-state="');
     expect(source).not.toContain("@keyup.enter");
   });
 

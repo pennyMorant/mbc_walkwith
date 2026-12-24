@@ -15,6 +15,7 @@ import { ref } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
+import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import type {
   GroupAttendanceForm,
@@ -130,8 +131,8 @@ function forwardMaterialUpdate(
 </script>
 
 <template>
-  <v-card variant="outlined">
-    <div class="pa-5 pb-3">
+  <v-card>
+    <div class="px-4 pt-5 pb-3">
       <AdminPanelHeader
         :title="group?.name || t('Group workspace')"
         :subtitle="
@@ -141,9 +142,14 @@ function forwardMaterialUpdate(
         "
       />
     </div>
-    <v-card-text v-if="!group">
-      {{ t("Select a group to manage its ministry workflow.") }}
-    </v-card-text>
+    <AdminDataState
+      v-if="!group"
+      :pending="false"
+      error-message=""
+      :empty="true"
+      :empty-title="t('Select a group to manage its ministry workflow.')"
+      empty-icon="mdi-account-group-outline"
+    />
     <template v-else>
       <v-tabs v-model="tab" color="primary" show-arrows>
         <v-tab value="applications">{{ t("Applications") }}</v-tab>
@@ -152,79 +158,77 @@ function forwardMaterialUpdate(
         <v-tab value="attendance">{{ t("Attendance") }}</v-tab>
       </v-tabs>
       <v-divider />
-      <v-card-text>
-        <v-window v-model="tab">
-          <v-window-item value="applications">
-            <GroupApplicationsPanel
-              v-model:status="applicationStatus"
-              v-model:query="applicationQuery"
-              :applications="applications"
-              :pending="applicationsPending"
-              :error-message="applicationsErrorMessage"
-              :refresh-error-message="applicationsRefreshErrorMessage"
-              :command-error-message="applicationsCommandErrorMessage"
-              :review-pending="reviewPending"
-              :can-manage="canManage"
-              :filter-state="applicationFilterState"
-              @retry="emit('retryApplications')"
-              @review="forwardReview"
-            />
-          </v-window-item>
-          <v-window-item value="memberships">
-            <GroupMembershipsPanel
-              v-model:status="membershipStatus"
-              v-model:query="membershipQuery"
-              :filter-state="membershipFilterState"
-              :memberships="memberships"
-              :pending="membershipsPending"
-              :error-message="membershipsErrorMessage"
-              :refresh-error-message="membershipsRefreshErrorMessage"
-              :command-error-message="membershipsCommandErrorMessage"
-              :update-pending="membershipMutationPending"
-              :can-manage="canManage"
-              @retry="emit('refreshMemberships')"
-              @update-status="forwardMembershipUpdate"
-            />
-          </v-window-item>
-          <v-window-item value="materials">
-            <GroupMaterialsPanel
-              v-model:form="materialForm"
-              v-model:status="materialStatus"
-              v-model:material-type="materialType"
-              :materials="materials"
-              :pending="materialsPending"
-              :error-message="materialsErrorMessage"
-              :refresh-error-message="materialsRefreshErrorMessage"
-              :command-error-message="materialsCommandErrorMessage"
-              :mutation-pending="materialMutationPending"
-              :can-manage="canManage"
-              :can-create="canCreateMaterial"
-              :filter-state="materialFilterState"
-              @retry="emit('retryMaterials')"
-              @create="emit('createMaterial')"
-              @update-status="forwardMaterialUpdate"
-            />
-          </v-window-item>
-          <v-window-item value="attendance">
-            <GroupAttendancePanel
-              v-model:form="attendanceForm"
-              v-model:status="attendanceStatus"
-              :attendance="attendance"
-              :memberships="attendanceMemberships"
-              :pending="attendancePending"
-              :error-message="attendanceErrorMessage"
-              :refresh-error-message="attendanceRefreshErrorMessage"
-              :command-error-message="attendanceCommandErrorMessage"
-              :mutation-pending="attendanceMutationPending"
-              :can-manage="canManage"
-              :can-record="canRecordAttendance"
-              :filter-state="attendanceFilterState"
-              @retry="emit('retryAttendance')"
-              @record="emit('recordAttendance')"
-            />
-          </v-window-item>
-        </v-window>
-      </v-card-text>
+      <v-window v-model="tab">
+        <v-window-item value="applications">
+          <GroupApplicationsPanel
+            v-model:status="applicationStatus"
+            v-model:query="applicationQuery"
+            :applications="applications"
+            :pending="applicationsPending"
+            :error-message="applicationsErrorMessage"
+            :refresh-error-message="applicationsRefreshErrorMessage"
+            :command-error-message="applicationsCommandErrorMessage"
+            :review-pending="reviewPending"
+            :can-manage="canManage"
+            :filter-state="applicationFilterState"
+            @retry="emit('retryApplications')"
+            @review="forwardReview"
+          />
+        </v-window-item>
+        <v-window-item value="memberships">
+          <GroupMembershipsPanel
+            v-model:status="membershipStatus"
+            v-model:query="membershipQuery"
+            :filter-state="membershipFilterState"
+            :memberships="memberships"
+            :pending="membershipsPending"
+            :error-message="membershipsErrorMessage"
+            :refresh-error-message="membershipsRefreshErrorMessage"
+            :command-error-message="membershipsCommandErrorMessage"
+            :update-pending="membershipMutationPending"
+            :can-manage="canManage"
+            @retry="emit('refreshMemberships')"
+            @update-status="forwardMembershipUpdate"
+          />
+        </v-window-item>
+        <v-window-item value="materials">
+          <GroupMaterialsPanel
+            v-model:form="materialForm"
+            v-model:status="materialStatus"
+            v-model:material-type="materialType"
+            :materials="materials"
+            :pending="materialsPending"
+            :error-message="materialsErrorMessage"
+            :refresh-error-message="materialsRefreshErrorMessage"
+            :command-error-message="materialsCommandErrorMessage"
+            :mutation-pending="materialMutationPending"
+            :can-manage="canManage"
+            :can-create="canCreateMaterial"
+            :filter-state="materialFilterState"
+            @retry="emit('retryMaterials')"
+            @create="emit('createMaterial')"
+            @update-status="forwardMaterialUpdate"
+          />
+        </v-window-item>
+        <v-window-item value="attendance">
+          <GroupAttendancePanel
+            v-model:form="attendanceForm"
+            v-model:status="attendanceStatus"
+            :attendance="attendance"
+            :memberships="attendanceMemberships"
+            :pending="attendancePending"
+            :error-message="attendanceErrorMessage"
+            :refresh-error-message="attendanceRefreshErrorMessage"
+            :command-error-message="attendanceCommandErrorMessage"
+            :mutation-pending="attendanceMutationPending"
+            :can-manage="canManage"
+            :can-record="canRecordAttendance"
+            :filter-state="attendanceFilterState"
+            @retry="emit('retryAttendance')"
+            @record="emit('recordAttendance')"
+          />
+        </v-window-item>
+      </v-window>
     </template>
   </v-card>
 </template>

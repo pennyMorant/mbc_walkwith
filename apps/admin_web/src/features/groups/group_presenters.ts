@@ -1,4 +1,11 @@
+import type {
+  GroupApplicationStatus,
+  GroupAttendanceStatus,
+  MinistryGroupStatus
+} from "@mbc/api-contracts";
+
 import { codeLabel, codeLabelItems, type Translate } from "@/core/i18n/code_labels";
+import type { AdminStatusTone } from "@/core/ui/AdminStatusBadge.vue";
 
 export function formatGroupDate(value: string, locale: string) {
   return formatDate(value, locale, { dateStyle: "medium" });
@@ -56,3 +63,28 @@ export function groupVisibilityItems(t: Translate, allTitle?: string) {
 }
 
 const visibilityLevels = ["public", "members", "group", "private"] as const;
+
+/** An active group reads as active; a paused one needs a look. */
+export function groupStatusTone(status: MinistryGroupStatus): AdminStatusTone {
+  if (status === "active") return "success";
+  if (status === "paused") return "warning";
+  return "neutral";
+}
+
+/** A submitted application waits for review. */
+export function groupApplicationStatusTone(
+  status: GroupApplicationStatus
+): AdminStatusTone {
+  if (status === "submitted") return "warning";
+  if (status === "approved") return "success";
+  if (status === "declined") return "danger";
+  return "neutral";
+}
+
+export function groupAttendanceStatusTone(
+  status: GroupAttendanceStatus
+): AdminStatusTone {
+  if (status === "present") return "success";
+  if (status === "absent") return "warning";
+  return "neutral";
+}

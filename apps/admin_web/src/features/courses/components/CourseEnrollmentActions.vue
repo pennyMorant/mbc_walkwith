@@ -53,7 +53,7 @@ function canCancel() {
     <v-btn
       v-if="canManage && canAdvance()"
       size="small"
-      variant="tonal"
+      variant="outlined"
       :disabled="mutationPending"
       :loading="isPendingAction(null)"
       @click="$emit('advanceProgress')"
@@ -63,7 +63,7 @@ function canCancel() {
     <v-btn
       v-if="canManage && canEnroll()"
       size="small"
-      variant="tonal"
+      variant="outlined"
       :disabled="mutationPending"
       :loading="isPendingAction('enrolled')"
       @click="$emit('updateStatus', 'enrolled')"

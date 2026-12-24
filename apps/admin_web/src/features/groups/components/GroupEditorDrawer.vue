@@ -28,110 +28,126 @@ const { t } = useI18n();
 
 <template>
   <AdminResponsiveDrawer v-model="drawer" :desktop-width="560">
-    <div class="pa-5">
-      <AdminDrawerHeader
-        :title="selectedGroup ? t('Edit group') : t('New group')"
-        :subtitle="selectedGroup?.name || t('Create a fellowship group')"
-        :close-label="t('common.close')"
-        @close="drawer = false"
-      />
+    <div class="group-editor-drawer d-flex flex-column pa-6">
+      <div class="flex-grow-1">
+        <AdminDrawerHeader
+          :title="selectedGroup ? t('Edit group') : t('New group')"
+          :subtitle="selectedGroup?.name || t('Create a fellowship group')"
+          :close-label="t('common.close')"
+          @close="drawer = false"
+        />
 
-      <v-alert
-        v-if="commandErrorMessage"
-        type="error"
-        variant="tonal"
-        density="compact"
-        class="mt-4"
-      >
-        {{ commandErrorMessage }}
-      </v-alert>
+        <v-alert
+          v-if="commandErrorMessage"
+          type="error"
+          variant="tonal"
+          density="compact"
+          class="mt-6"
+        >
+          {{ commandErrorMessage }}
+        </v-alert>
 
-      <v-form class="mt-5" @submit.prevent="emit('save')">
-        <v-text-field
-          v-model="form.name"
-          :label="t('Name')"
-          :disabled="!canManage"
-          variant="outlined"
-          density="comfortable"
-        />
-        <v-textarea
-          v-model="form.description"
-          :label="t('Description')"
-          :disabled="!canManage"
-          variant="outlined"
-          density="comfortable"
-          rows="3"
-        />
-        <v-row dense>
-          <v-col cols="12" md="6">
-            <v-text-field
-              v-model="form.meetingTime"
-              :label="t('Meeting time')"
-              :disabled="!canManage"
-              variant="outlined"
-              density="comfortable"
-            />
-          </v-col>
-          <v-col cols="12" md="6">
-            <v-text-field
-              v-model="form.location"
-              :label="t('Location')"
-              :disabled="!canManage"
-              variant="outlined"
-              density="comfortable"
-            />
-          </v-col>
-        </v-row>
-        <v-text-field
-          v-model="form.leaderName"
-          :label="t('Leader')"
-          :disabled="!canManage"
-          variant="outlined"
-          density="comfortable"
-        />
-        <v-row dense>
-          <v-col cols="12" md="4">
-            <v-select
-              v-model="form.status"
-              :label="t('Status')"
-              :items="groupLabelItems(t, 'status', ministryGroupStatusSchema.options)"
-              :disabled="!canManage"
-              variant="outlined"
-              density="comfortable"
-            />
-          </v-col>
-          <v-col cols="12" md="4">
-            <v-select
-              v-model="form.visibility"
-              :label="t('Visibility')"
-              :items="groupVisibilityItems(t)"
-              :disabled="!canManage"
-              variant="outlined"
-              density="comfortable"
-            />
-          </v-col>
-          <v-col cols="12" md="4">
-            <v-text-field
-              v-model.number="form.capacity"
-              :label="t('Capacity')"
-              :disabled="!canManage"
-              type="number"
-              min="1"
-              variant="outlined"
-              density="comfortable"
-            />
-          </v-col>
-        </v-row>
+        <v-form id="group-editor-form" class="mt-6" @submit.prevent="emit('save')">
+          <v-text-field
+            v-model="form.name"
+            :label="t('Name')"
+            :disabled="!canManage"
+            variant="outlined"
+            density="comfortable"
+          />
+          <v-textarea
+            v-model="form.description"
+            :label="t('Description')"
+            :disabled="!canManage"
+            variant="outlined"
+            density="comfortable"
+            rows="3"
+          />
+          <v-row dense>
+            <v-col cols="12" sm="6">
+              <v-text-field
+                v-model="form.meetingTime"
+                :label="t('Meeting time')"
+                :disabled="!canManage"
+                variant="outlined"
+                density="comfortable"
+              />
+            </v-col>
+            <v-col cols="12" sm="6">
+              <v-text-field
+                v-model="form.location"
+                :label="t('Location')"
+                :disabled="!canManage"
+                variant="outlined"
+                density="comfortable"
+              />
+            </v-col>
+            <v-col cols="12" sm="6">
+              <v-text-field
+                v-model="form.leaderName"
+                :label="t('Leader')"
+                :disabled="!canManage"
+                variant="outlined"
+                density="comfortable"
+              />
+            </v-col>
+            <v-col cols="12" sm="6">
+              <v-text-field
+                v-model.number="form.capacity"
+                :label="t('Capacity')"
+                type="number"
+                min="1"
+                :disabled="!canManage"
+                variant="outlined"
+                density="comfortable"
+              />
+            </v-col>
+            <v-col cols="12" sm="6">
+              <v-select
+                v-model="form.status"
+                :label="t('Status')"
+                :items="groupLabelItems(t, 'status', ministryGroupStatusSchema.options)"
+                :disabled="!canManage"
+                variant="outlined"
+                density="comfortable"
+              />
+            </v-col>
+            <v-col cols="12" sm="6">
+              <v-select
+                v-model="form.visibility"
+                :label="t('Visibility')"
+                :items="groupVisibilityItems(t)"
+                :disabled="!canManage"
+                variant="outlined"
+                density="comfortable"
+              />
+            </v-col>
+          </v-row>
+        </v-form>
+      </div>
+
+      <div class="admin-drawer-footer d-flex justify-end ga-2 mt-6 mx-n6 mb-n6 px-6 pb-6">
+        <v-btn variant="text" @click="drawer = false">
+          {{ t("common.cancel") }}
+        </v-btn>
         <v-btn
           v-if="canManage"
           type="submit"
+          form="group-editor-form"
           color="primary"
           :disabled="!canSave || saveLoading"
           :loading="saveLoading"
         >
           {{ t("Save") }}
         </v-btn>
-      </v-form>
+      </div>
     </div>
   </AdminResponsiveDrawer>
 </template>
+
+<style scoped>
+/* The footer rests at the drawer's foot even when the form is short. */
+.group-editor-drawer {
+  min-height: 100%;
+}
+</style>

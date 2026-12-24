@@ -9,6 +9,7 @@ import type {
 
 import { useI18n } from "@/core/i18n/i18n";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
+import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import CourseEnrollmentsPanel from "./CourseEnrollmentsPanel.vue";
 import CourseLessonsPanel, { type LessonForm } from "./CourseLessonsPanel.vue";
@@ -61,8 +62,8 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <v-card variant="outlined">
-    <div class="pa-5 pb-3">
+  <v-card>
+    <div class="px-4 pt-5 pb-4">
       <AdminPanelHeader
         :title="course?.title || t('Course')"
         :subtitle="
@@ -73,19 +74,30 @@ const { t } = useI18n();
       >
         <template v-if="course && canManage" #actions>
           <v-btn
-            icon="mdi-pencil-outline"
-            variant="text"
+            icon
             size="small"
+            density="comfortable"
+            variant="text"
+            class="text-medium-emphasis"
             :aria-label="t('Edit course')"
+            :title="t('Edit course')"
             @click="$emit('edit')"
-          />
+          >
+            <v-icon icon="mdi-pencil-outline" size="18" />
+          </v-btn>
         </template>
       </AdminPanelHeader>
     </div>
-    <v-card-text v-if="!course">
-      {{ t("No course selected.") }}
-    </v-card-text>
+    <AdminDataState
+      v-if="!course"
+      :pending="false"
+      error-message=""
+      :empty="true"
+      :empty-title="t('No course selected.')"
+      empty-icon="mdi-school-outline"
+    />
     <template v-else>
+      <v-divider />
       <CourseLessonsPanel
         v-model:lesson-form="lessonForm"
         :lessons="lessons"

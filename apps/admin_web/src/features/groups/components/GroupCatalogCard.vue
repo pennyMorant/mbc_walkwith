@@ -3,17 +3,28 @@ import type { MinistryGroup } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
+import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
+import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
-import { groupLabel } from "../group_presenters";
+import { groupLabel, groupStatusTone } from "../group_presenters";
+
+const query = defineModel<string>("query", { required: true });
+const status = defineModel<string>("status", { required: true });
+const visibility = defineModel<string>("visibility", { required: true });
 
 defineProps<{
   canManage: boolean;
   errorMessage: string;
+  filterState: AdminFilterBarState;
   refreshErrorMessage: string;
   groups: MinistryGroup[];
   pending: boolean;
   selectedGroupId: string | null;
+  statusItems: Array<{ title: string; value: string }>;
+  visibilityItems: Array<{ title: string; value: string }>;
 }>();
 
 defineEmits<{
@@ -26,7 +37,27 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <v-card variant="outlined">
+  <v-card>
+    <AdminFilterBar class="pa-4" :state="filterState">
+      <template #search>
+        <v-text-field
+          v-model="query"
+          :placeholder="t('Search')"
+          :aria-label="t('Search')"
+          prepend-inner-icon="mdi-magnify"
+          density="compact"
+          variant="outlined"
+          hide-details
+        />
+      </template>
+      <AdminFilterSelect v-model="status" :label="t('Status')" :items="statusItems" />
+      <AdminFilterSelect
+        v-model="visibility"
+        :label="t('Visibility')"
+        :items="visibilityItems"
+      />
+    </AdminFilterBar>
+    <v-divider />
     <AdminRetryAlert
       :message="refreshErrorMessage ? `${t('groups.refreshFailed')} ${refreshErrorMessage}` : ''"
       :retry-label="t('Retry')"
@@ -44,36 +75,50 @@ const { t } = useI18n();
       :retry-label="t('common.refresh')"
       @retry="$emit('retry')"
     >
-      <v-list lines="three">
+      <v-list class="group-catalog py-0" lines="two">
         <v-list-item
           v-for="group in groups"
           :key="group.id"
+          class="group-catalog__item"
+          rounded="0"
           :active="selectedGroupId === group.id"
           @click="$emit('select', group)"
         >
-          <template #title>
-            <div class="font-weight-bold">{{ group.name }}</div>
-          </template>
-          <template #subtitle>
-            <div>{{ group.leaderName || t("common.notSet") }}</div>
-            <div class="text-caption text-medium-emphasis">
-              {{ groupLabel(t, 'status', group.status) }} · {{ group.memberCount }}/{{
-                group.capacity ?? "∞"
-              }}
-            </div>
-          </template>
+          <v-list-item-title class="font-weight-medium">{{ group.name }}</v-list-item-title>
+          <v-list-item-subtitle>
+            {{ group.leaderName || t("common.notSet") }} ·
+            <span class="admin-tabular">{{ group.memberCount }}/{{ group.capacity ?? "∞" }}</span>
+          </v-list-item-subtitle>
           <template #append>
-            <v-btn
-              v-if="canManage"
-              icon="mdi-pencil-outline"
-              size="small"
-              variant="text"
-              :aria-label="t('Edit group')"
-              @click.stop="$emit('edit', group)"
-            />
+            <div class="d-flex align-center ga-1">
+              <AdminStatusBadge
+                :label="groupLabel(t, 'status', group.status)"
+                :tone="groupStatusTone(group.status)"
+              />
+              <v-btn
+                v-if="canManage"
+                icon
+                size="small"
+                density="comfortable"
+                variant="text"
+                class="text-medium-emphasis"
+                :aria-label="t('Edit group')"
+                :title="t('Edit group')"
+                @click.stop="$emit('edit', group)"
+              >
+                <v-icon icon="mdi-pencil-outline" size="18" />
+              </v-btn>
+            </div>
           </template>
         </v-list-item>
       </v-list>
     </AdminDataState>
   </v-card>
 </template>
+
+<style scoped>
+/* Rows sit edge to edge with a hairline between them, text on the filter bar's edge. */
+.group-catalog__item + .group-catalog__item {
+  border-top: 1px solid var(--mbc-line);
+}
+</style>

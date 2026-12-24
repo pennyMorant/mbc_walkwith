@@ -7,6 +7,7 @@ import type {
 import { groupMembershipStatusOptions } from "@/core/api/groups";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
@@ -54,27 +55,25 @@ function updateStatus(
     :command-error-message="commandErrorMessage"
     @retry="emit('retry')"
   >
-    <AdminFilterBar class="mb-3" :state="filterState">
+    <AdminFilterBar class="pa-4" :state="filterState">
       <template #search>
         <v-text-field
           v-model="query"
-          :label="t('Search members')"
+          :placeholder="t('Search members')"
+          :aria-label="t('Search members')"
           density="compact"
           variant="outlined"
           hide-details
           prepend-inner-icon="mdi-magnify"
         />
       </template>
-      <v-select
+      <AdminFilterSelect
         v-model="status"
-        class="admin-filter-control"
         :label="t('Status')"
         :items="groupLabelItems(t, 'membership', groupMembershipStatusOptions, t('common.all'))"
-        density="compact"
-        variant="outlined"
-        hide-details
       />
     </AdminFilterBar>
+    <v-divider />
     <AdminResponsiveTable>
       <template #desktop>
         <v-table density="compact" hover>
@@ -102,7 +101,7 @@ function updateStatus(
               </td>
               <td style="min-width: 170px">
                 <v-select
-                  :aria-label="t('Status')"
+                :aria-label="t('Status')"
                   :model-value="membership.status"
                   :items="groupLabelItems(t, 'membership', groupMembershipStatusOptions)"
                   :disabled="!canManage || updatePending"
@@ -120,7 +119,7 @@ function updateStatus(
         </v-table>
       </template>
       <template #mobile>
-        <div>
+        <div class="px-4">
           <p
             v-if="!pending && memberships.length === 0"
             class="text-body-2 text-medium-emphasis py-3 mb-0"
@@ -131,7 +130,7 @@ function updateStatus(
             v-for="membership in memberships"
             :key="membership.userId"
           >
-            <strong>{{ membership.memberDisplayName }}</strong>
+            <span class="font-weight-medium">{{ membership.memberDisplayName }}</span>
             <span class="text-caption text-medium-emphasis">
               {{ membership.memberEmail || membership.userId }}
             </span>
@@ -142,7 +141,7 @@ function updateStatus(
             </template>
             <template #actions>
               <v-select
-                  :aria-label="t('Status')"
+                :aria-label="t('Status')"
                 :model-value="membership.status"
                 :items="groupLabelItems(t, 'membership', groupMembershipStatusOptions)"
                 :disabled="!canManage || updatePending"

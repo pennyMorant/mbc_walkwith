@@ -23,7 +23,7 @@ const { t } = useI18n();
     @retry="$emit('retry')"
   >
     <AdminRefreshAlert
-      class="mb-3"
+      class="mx-4 mt-4"
       :message="refreshErrorMessage"
       :retry-label="t('common.retry')"
       @retry="$emit('retry')"
@@ -33,7 +33,7 @@ const { t } = useI18n();
       type="error"
       variant="tonal"
       density="compact"
-      class="mb-3"
+      class="mx-4 mt-4"
     >
       {{ commandErrorMessage }}
     </v-alert>

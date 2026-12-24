@@ -6,8 +6,14 @@ import type {
 
 import { lessonStatusOptions } from "@/core/api/courses";
 import { useI18n } from "@/core/i18n/i18n";
-import { formatCourseDateTime } from "../course_presenters";
-import { courseLabel, courseLabelItems } from "../course_presenters";
+import AdminSection from "@/core/ui/AdminSection.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
+import {
+  courseLabel,
+  courseLabelItems,
+  courseLessonStatusTone,
+  formatCourseDateTime
+} from "../course_presenters";
 
 export type LessonForm = {
   title: string;
@@ -39,8 +45,7 @@ const { locale, t } = useI18n();
 </script>
 
 <template>
-  <v-card-text>
-    <div class="text-subtitle-2 mb-2">{{ t("Lessons") }}</div>
+  <AdminSection class="pa-4" :title="t('Lessons')" :level="3">
     <v-alert
       v-if="errorMessage || refreshErrorMessage"
       :type="errorMessage ? 'error' : 'warning'"
@@ -70,80 +75,107 @@ const { locale, t } = useI18n();
       color="primary"
       class="mb-2"
     />
-    <v-list v-if="!errorMessage" density="compact" class="border rounded">
-      <v-list-item v-if="!lessonsPending && lessons.length === 0">
-        <v-list-item-title class="text-medium-emphasis">
-          {{ t("No lessons yet.") }}
-        </v-list-item-title>
-      </v-list-item>
-      <v-list-item v-for="lesson in lessons" :key="lesson.id">
-        <v-list-item-title>{{ lesson.title }}</v-list-item-title>
-        <v-list-item-subtitle>
-          {{
-            lesson.startsAt
-              ? formatCourseDateTime(lesson.startsAt, locale)
-              : t("common.notSet")
-          }}
-          · {{ courseLabel(t, "lessonStatus", lesson.status) }}
-        </v-list-item-subtitle>
-        <div v-if="lesson.description" class="text-caption text-medium-emphasis">
-          {{ lesson.description }}
-        </div>
-        <template #append>
-          <v-btn
-            v-if="canManage && lesson.status === 'scheduled'"
-            size="small"
-            variant="tonal"
-            :disabled="lessonStatusPending"
-            :loading="lessonStatusPending"
-            @click="$emit('updateLessonStatus', lesson, 'published')"
-          >
-            {{ t("Publish") }}
-          </v-btn>
-          <v-btn
-            v-if="canManage && lesson.status !== 'completed'"
-            size="small"
-            variant="text"
-            :disabled="lessonStatusPending"
-            @click="$emit('updateLessonStatus', lesson, 'completed')"
-          >
-            {{ t("Complete") }}
-          </v-btn>
-        </template>
-      </v-list-item>
-    </v-list>
+    <template v-if="!errorMessage">
+      <p v-if="!lessonsPending && lessons.length === 0" class="course-lessons__empty">
+        {{ t("No lessons yet.") }}
+      </p>
+      <ul v-else class="course-lessons">
+        <li v-for="lesson in lessons" :key="lesson.id" class="course-lessons__row">
+          <div class="course-lessons__copy">
+            <div class="font-weight-medium">{{ lesson.title }}</div>
+            <div class="course-lessons__meta">
+              <template v-if="lesson.startsAt">
+                {{ formatCourseDateTime(lesson.startsAt, locale) }}
+              </template>
+              <template v-else>{{ t("common.notSet") }}</template>
+            </div>
+            <div v-if="lesson.description" class="course-lessons__meta">
+              {{ lesson.description }}
+            </div>
+          </div>
+          <div class="course-lessons__end">
+            <AdminStatusBadge
+              :label="courseLabel(t, 'lessonStatus', lesson.status)"
+              :tone="courseLessonStatusTone(lesson.status)"
+            />
+            <v-btn
+              v-if="canManage && lesson.status === 'scheduled'"
+              size="small"
+              variant="outlined"
+              :disabled="lessonStatusPending"
+              :loading="lessonStatusPending"
+              @click="$emit('updateLessonStatus', lesson, 'published')"
+            >
+              {{ t("Publish") }}
+            </v-btn>
+            <v-btn
+              v-if="canManage && lesson.status !== 'completed'"
+              size="small"
+              variant="text"
+              :disabled="lessonStatusPending"
+              @click="$emit('updateLessonStatus', lesson, 'completed')"
+            >
+              {{ t("Complete") }}
+            </v-btn>
+          </div>
+        </li>
+      </ul>
+    </template>
 
-    <v-row v-if="canManage" class="mt-4" dense>
-      <v-col cols="12" md="5">
-        <v-text-field
-          v-model="lessonForm.title"
-          :label="t('Lesson title')"
-          density="compact"
-          variant="outlined"
-        />
-      </v-col>
-      <v-col cols="12" md="3">
-        <v-select
-          v-model="lessonForm.status"
-          :label="t('Status')"
-          :items="courseLabelItems(t, 'lessonStatus', lessonStatusOptions)"
-          density="compact"
-          variant="outlined"
-        />
-      </v-col>
-      <v-col cols="12" md="2">
-        <v-text-field
-          v-model.number="lessonForm.position"
-          :label="t('Order')"
-          type="number"
-          min="0"
-          density="compact"
-          variant="outlined"
-        />
-      </v-col>
-      <v-col cols="12" md="2">
+    <div v-if="canManage" class="course-lessons__form mt-4">
+      <v-row dense>
+        <v-col cols="12" md="6">
+          <v-text-field
+            v-model="lessonForm.title"
+            :label="t('Lesson title')"
+            density="compact"
+            variant="outlined"
+            hide-details="auto"
+          />
+        </v-col>
+        <v-col cols="12" md="6">
+          <v-text-field
+            v-model="lessonForm.startsAt"
+            :label="t('Starts at')"
+            type="datetime-local"
+            density="compact"
+            variant="outlined"
+            hide-details="auto"
+          />
+        </v-col>
+        <v-col cols="12" md="6">
+          <v-text-field
+            v-model="lessonForm.description"
+            :label="t('Description')"
+            density="compact"
+            variant="outlined"
+            hide-details="auto"
+          />
+        </v-col>
+        <v-col cols="8" md="4">
+          <v-select
+            v-model="lessonForm.status"
+            :label="t('Status')"
+            :items="courseLabelItems(t, 'lessonStatus', lessonStatusOptions)"
+            density="compact"
+            variant="outlined"
+            hide-details="auto"
+          />
+        </v-col>
+        <v-col cols="4" md="2">
+          <v-text-field
+            v-model.number="lessonForm.position"
+            :label="t('Order')"
+            type="number"
+            min="0"
+            density="compact"
+            variant="outlined"
+            hide-details="auto"
+          />
+        </v-col>
+      </v-row>
+      <div class="d-flex justify-end mt-3">
         <v-btn
-          block
           color="primary"
           :disabled="!canCreateLesson || lessonPending"
           :loading="lessonPending"
@@ -151,24 +183,78 @@ const { locale, t } = useI18n();
         >
           {{ t("Add") }}
         </v-btn>
-      </v-col>
-      <v-col cols="12" md="7">
-        <v-text-field
-          v-model="lessonForm.description"
-          :label="t('Description')"
-          density="compact"
-          variant="outlined"
-        />
-      </v-col>
-      <v-col cols="12" md="5">
-        <v-text-field
-          v-model="lessonForm.startsAt"
-          :label="t('Starts at')"
-          type="datetime-local"
-          density="compact"
-          variant="outlined"
-        />
-      </v-col>
-    </v-row>
-  </v-card-text>
+      </div>
+    </div>
+  </AdminSection>
 </template>
+
+<style scoped>
+.course-lessons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.course-lessons__row {
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mbc-space-lg);
+  padding-block: var(--mbc-space-md);
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
+}
+
+.course-lessons__row + .course-lessons__row {
+  border-top: 1px solid var(--mbc-line);
+}
+
+.course-lessons__copy {
+  min-width: 0;
+}
+
+.course-lessons__meta {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+  overflow-wrap: anywhere;
+}
+
+.course-lessons__end {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--mbc-space-sm);
+}
+
+.course-lessons__empty {
+  margin: 0;
+  padding-block: var(--mbc-space-md);
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-table);
+}
+
+/* The new-lesson form is an inset group under the list. */
+.course-lessons__form {
+  padding: var(--mbc-space-lg);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
+}
+
+/* Phones: the status and actions move under the text. */
+@media (max-width: 600px) {
+  .course-lessons__row {
+    align-items: stretch;
+    flex-direction: column;
+    gap: var(--mbc-space-sm);
+  }
+
+  .course-lessons__end {
+    justify-content: flex-start;
+  }
+}
+</style>

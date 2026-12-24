@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
-import AdminCatalogFilters from "@/core/ui/AdminCatalogFilters.vue";
 
 import CourseCatalogCard from "../components/CourseCatalogCard.vue";
 import CourseEditorDrawer from "../components/CourseEditorDrawer.vue";
@@ -74,18 +73,15 @@ const {
       </template>
     </AdminPageHeader>
 
-    <AdminCatalogFilters
-      v-model:query="filters.query"
-      v-model:status="filters.status"
-      v-model:visibility="filters.visibility"
-      :status-items="courseLabelItems(t, 'status', courseStatusOptions, t('common.all'))"
-      :visibility-items="codeLabelItems(t, 'visibilityLabel', ['public', 'members', 'private'], t('common.all'))"
-      :filter-state="courseFilterState"
-    />
-
-    <v-row class="mt-2" dense>
-      <v-col cols="12" lg="5">
+    <div class="courses-page__layout mt-4">
+      <div class="courses-page__catalog">
         <CourseCatalogCard
+          v-model:query="filters.query"
+          v-model:status="filters.status"
+          v-model:visibility="filters.visibility"
+          :status-items="courseLabelItems(t, 'status', courseStatusOptions, t('common.all'))"
+          :visibility-items="codeLabelItems(t, 'visibilityLabel', ['public', 'members', 'private'], t('common.all'))"
+          :filter-state="courseFilterState"
           :courses="courses"
           :error-message="listErrorMessage"
           :refresh-error-message="listRefreshErrorMessage"
@@ -94,9 +90,9 @@ const {
           @retry="refreshCourses"
           @select="selectCourse"
         />
-      </v-col>
+      </div>
 
-      <v-col cols="12" lg="7">
+      <div class="courses-page__workspace">
         <CourseWorkspaceCard
           v-model:lesson-form="lessonForm"
           :enrollment-filter-state="enrollmentFilterState"
@@ -128,8 +124,8 @@ const {
           @advance-progress="advanceProgress"
           @update-enrollment-status="updateEnrollmentStatus"
         />
-      </v-col>
-    </v-row>
+      </div>
+    </div>
 
     <CourseEditorDrawer
       v-model="drawer"
@@ -143,3 +139,24 @@ const {
     />
   </div>
 </template>
+
+<style scoped>
+/* The catalog beside the workspace on wide screens, above it on narrow ones. */
+.courses-page__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--mbc-space-2xl) var(--mbc-space-xl);
+}
+
+@media (min-width: 1280px) {
+  .courses-page__layout {
+    grid-template-columns: minmax(320px, 5fr) minmax(0, 7fr);
+  }
+}
+
+.courses-page__catalog,
+.courses-page__workspace {
+  min-width: 0;
+}
+</style>

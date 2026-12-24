@@ -7,9 +7,15 @@ import {
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
-import { groupLabel, groupLabelItems } from "../group_presenters";
+import {
+  groupApplicationStatusTone,
+  groupLabel,
+  groupLabelItems
+} from "../group_presenters";
 import GroupPanelState from "./GroupPanelState.vue";
 
 const status = defineModel<GroupApplicationStatus | "">("status", {
@@ -47,59 +53,52 @@ const { t } = useI18n();
     :command-error-message="commandErrorMessage"
     @retry="emit('retry')"
   >
-    <AdminFilterBar class="mb-3" :state="filterState">
+    <AdminFilterBar class="pa-4" :state="filterState">
       <template #search>
         <v-text-field
           v-model="query"
-          :label="t('Search applications')"
+          :placeholder="t('Search applications')"
+          :aria-label="t('Search applications')"
           density="compact"
           variant="outlined"
           hide-details
           prepend-inner-icon="mdi-magnify"
         />
       </template>
-      <v-select
+      <AdminFilterSelect
         v-model="status"
-        class="admin-filter-control"
         :label="t('Status')"
         :items="
           groupLabelItems(t, 'application', groupApplicationStatusSchema.options, t('common.all'))
         "
-        density="compact"
-        variant="outlined"
-        hide-details
       />
     </AdminFilterBar>
-    <v-list density="compact">
-      <v-list-item v-if="!pending && applications.length === 0">
-        <v-list-item-title class="text-medium-emphasis">
-          {{ t("No applications match the current filters.") }}
-        </v-list-item-title>
-      </v-list-item>
-      <v-list-item
+    <v-divider />
+    <p v-if="!pending && applications.length === 0" class="group-applications__empty">
+      {{ t("No applications match the current filters.") }}
+    </p>
+    <ul v-else class="group-applications">
+      <li
         v-for="application in applications"
         :key="application.id"
-        class="px-0"
+        class="group-applications__row"
       >
-        <template #title>
-          <div class="font-weight-medium">
-            {{ application.memberDisplayName }}
+        <div class="group-applications__copy">
+          <div class="font-weight-medium">{{ application.memberDisplayName }}</div>
+          <div class="group-applications__meta">{{ application.memberEmail }}</div>
+          <div v-if="application.note" class="group-applications__note">
+            {{ application.note }}
           </div>
-        </template>
-        <template #subtitle>
-          <div>{{ application.memberEmail }}</div>
-          <div v-if="application.note">{{ application.note }}</div>
-          <div>{{ groupLabel(t, 'application', application.status) }}</div>
-        </template>
-        <template #append>
-          <div
-            v-if="application.status === 'submitted' && canManage"
-            class="d-flex ga-2"
-          >
+        </div>
+        <div class="group-applications__end">
+          <AdminStatusBadge
+            :label="groupLabel(t, 'application', application.status)"
+            :tone="groupApplicationStatusTone(application.status)"
+          />
+          <template v-if="application.status === 'submitted' && canManage">
             <v-btn
               size="small"
-              color="success"
-              variant="tonal"
+              variant="outlined"
               :disabled="reviewPending"
               :loading="reviewPending"
               @click="emit('review', application.id, 'approved')"
@@ -108,16 +107,80 @@ const { t } = useI18n();
             </v-btn>
             <v-btn
               size="small"
-              color="error"
               variant="text"
               :disabled="reviewPending"
               @click="emit('review', application.id, 'declined')"
             >
               {{ t("Decline") }}
             </v-btn>
-          </div>
-        </template>
-      </v-list-item>
-    </v-list>
+          </template>
+        </div>
+      </li>
+    </ul>
   </GroupPanelState>
 </template>
+
+<style scoped>
+.group-applications {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group-applications__row {
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mbc-space-lg);
+  padding: var(--mbc-space-md) var(--mbc-space-lg);
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
+}
+
+.group-applications__row + .group-applications__row {
+  border-top: 1px solid var(--mbc-line);
+}
+
+.group-applications__copy {
+  min-width: 0;
+}
+
+.group-applications__meta,
+.group-applications__note {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+  overflow-wrap: anywhere;
+}
+
+.group-applications__end {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--mbc-space-sm);
+}
+
+.group-applications__empty {
+  margin: 0;
+  padding: var(--mbc-space-lg);
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-table);
+}
+
+/* Phones: the status and actions move under the text. */
+@media (max-width: 600px) {
+  .group-applications__row {
+    align-items: stretch;
+    flex-direction: column;
+    gap: var(--mbc-space-sm);
+  }
+
+  .group-applications__end {
+    justify-content: flex-start;
+  }
+}
+</style>

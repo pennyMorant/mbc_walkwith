@@ -9,10 +9,18 @@ import { computed } from "vue";
 import { groupAttendanceStatusOptions } from "@/core/api/group_activity";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
-import { formatGroupDate, groupLabel, groupLabelItems } from "../group_presenters";
+import AdminSection from "@/core/ui/AdminSection.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
+import {
+  formatGroupDate,
+  groupAttendanceStatusTone,
+  groupLabel,
+  groupLabelItems
+} from "../group_presenters";
 import type { GroupAttendanceForm } from "../group_workspace_models";
 import GroupPanelState from "./GroupPanelState.vue";
 
@@ -58,17 +66,14 @@ const memberItems = computed(() =>
     :command-error-message="commandErrorMessage"
     @retry="emit('retry')"
   >
-    <AdminFilterBar class="mb-3" :state="filterState">
-      <v-select
+    <AdminFilterBar class="pa-4" :state="filterState">
+      <AdminFilterSelect
         v-model="status"
-        class="admin-filter-control"
         :label="t('Status')"
         :items="groupLabelItems(t, 'attendance', groupAttendanceStatusOptions, t('common.all'))"
-        density="compact"
-        variant="outlined"
-        hide-details
       />
     </AdminFilterBar>
+    <v-divider />
     <AdminResponsiveTable>
       <template #desktop>
         <v-table density="compact" hover>
@@ -90,15 +95,23 @@ const memberItems = computed(() =>
               <td class="text-no-wrap">
                 {{ formatGroupDate(record.meetingDate, locale) }}
               </td>
-              <td>{{ record.memberDisplayName }}</td>
-              <td>{{ groupLabel(t, 'attendance', record.status) }}</td>
-              <td>{{ record.note || t("common.notSet") }}</td>
+              <td class="font-weight-medium">{{ record.memberDisplayName }}</td>
+              <td>
+                <AdminStatusBadge
+                  :label="groupLabel(t, 'attendance', record.status)"
+                  :tone="groupAttendanceStatusTone(record.status)"
+                />
+              </td>
+              <td>
+                <template v-if="record.note">{{ record.note }}</template>
+                <span v-else class="text-disabled" :title="t('common.notSet')">—</span>
+              </td>
             </tr>
           </tbody>
         </v-table>
       </template>
       <template #mobile>
-        <div>
+        <div class="px-4">
           <p
             v-if="!pending && attendance.length === 0"
             class="text-body-2 text-medium-emphasis py-3 mb-0"
@@ -106,78 +119,92 @@ const memberItems = computed(() =>
             {{ t("No attendance records match the current filters.") }}
           </p>
           <AdminMobileDataRow v-for="record in attendance" :key="record.id">
-            <strong>{{ record.memberDisplayName }}</strong>
+            <span class="font-weight-medium">{{ record.memberDisplayName }}</span>
             <span class="text-caption text-medium-emphasis">
               {{ formatGroupDate(record.meetingDate, locale) }}
             </span>
             <template #trailing>
-              <v-chip size="small" variant="tonal">
-                {{ groupLabel(t, 'attendance', record.status) }}
-              </v-chip>
+              <AdminStatusBadge
+                :label="groupLabel(t, 'attendance', record.status)"
+                :tone="groupAttendanceStatusTone(record.status)"
+              />
             </template>
-            <template #meta>
-              <span>{{ record.note || t("common.notSet") }}</span>
+            <template v-if="record.note" #meta>
+              <span>{{ record.note }}</span>
             </template>
           </AdminMobileDataRow>
         </div>
       </template>
     </AdminResponsiveTable>
 
-    <v-divider class="my-4" />
-    <div v-if="canManage" class="text-subtitle-2 mb-3">
-      {{ t("Record attendance") }}
+    <div v-if="canManage" class="group-inline-form ma-4">
+      <AdminSection :title="t('Record attendance')" :level="3">
+        <v-row dense>
+        <v-col cols="12" md="4">
+          <v-text-field
+            v-model="form.meetingDate"
+            :label="t('Meeting date')"
+            :disabled="mutationPending"
+            type="datetime-local"
+            density="compact"
+            variant="outlined"
+            hide-details="auto"
+          />
+        </v-col>
+        <v-col cols="12" md="4">
+          <v-select
+            v-model="form.memberUserId"
+            :label="t('Member')"
+            :disabled="mutationPending"
+            :items="memberItems"
+            density="compact"
+            variant="outlined"
+            hide-details="auto"
+          />
+        </v-col>
+        <v-col cols="12" md="4">
+          <v-select
+            v-model="form.status"
+            :label="t('Status')"
+            :disabled="mutationPending"
+            :items="groupLabelItems(t, 'attendance', groupAttendanceStatusOptions)"
+            density="compact"
+            variant="outlined"
+            hide-details="auto"
+          />
+        </v-col>
+        <v-col cols="12" md="9">
+          <v-text-field
+            v-model="form.note"
+            :label="t('Note')"
+            :disabled="mutationPending"
+            density="compact"
+            variant="outlined"
+            hide-details="auto"
+          />
+        </v-col>
+        <v-col cols="12" md="3">
+          <v-btn
+            block
+            color="primary"
+            :disabled="!canRecord || mutationPending"
+            :loading="mutationPending"
+            @click="emit('record')"
+          >
+            {{ t("Save") }}
+          </v-btn>
+        </v-col>
+        </v-row>
+      </AdminSection>
     </div>
-    <v-row v-if="canManage" dense>
-      <v-col cols="12" md="4">
-        <v-text-field
-          v-model="form.meetingDate"
-          :label="t('Meeting date')"
-          :disabled="mutationPending"
-          type="datetime-local"
-          density="compact"
-          variant="outlined"
-        />
-      </v-col>
-      <v-col cols="12" md="4">
-        <v-select
-          v-model="form.memberUserId"
-          :label="t('Member')"
-          :disabled="mutationPending"
-          :items="memberItems"
-          density="compact"
-          variant="outlined"
-        />
-      </v-col>
-      <v-col cols="12" md="4">
-        <v-select
-          v-model="form.status"
-          :label="t('Status')"
-          :disabled="mutationPending"
-          :items="groupLabelItems(t, 'attendance', groupAttendanceStatusOptions)"
-          density="compact"
-          variant="outlined"
-        />
-      </v-col>
-      <v-col cols="12" md="9">
-        <v-text-field
-          v-model="form.note"
-          :label="t('Note')"
-          :disabled="mutationPending"
-          density="compact"
-          variant="outlined"
-        />
-      </v-col>
-      <v-col cols="12" md="3">
-        <v-btn
-          block
-          color="primary"
-          :disabled="!canRecord || mutationPending"
-          :loading="mutationPending"
-          @click="emit('record')"
-        >
-          {{ t("Save") }}
-        </v-btn>
-      </v-col>
-    </v-row>
   </GroupPanelState>
 </template>
+
+<style scoped>
+/* The inline create form is an inset group inside the workspace card. */
+.group-inline-form {
+  padding: var(--mbc-space-lg);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
+}
+</style>

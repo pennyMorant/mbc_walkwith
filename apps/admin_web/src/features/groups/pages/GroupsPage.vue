@@ -2,7 +2,6 @@
 import { ministryGroupStatusSchema } from "@mbc/api-contracts";
 
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
-import AdminCatalogFilters from "@/core/ui/AdminCatalogFilters.vue";
 
 import GroupCatalogCard from "../components/GroupCatalogCard.vue";
 import GroupEditorDrawer from "../components/GroupEditorDrawer.vue";
@@ -95,18 +94,15 @@ const {
       </template>
     </AdminPageHeader>
 
-    <AdminCatalogFilters
-      v-model:query="filters.query"
-      v-model:status="filters.status"
-      v-model:visibility="filters.visibility"
-      :status-items="groupLabelItems(t, 'status', ministryGroupStatusSchema.options, t('common.all'))"
-      :visibility-items="groupVisibilityItems(t, t('common.all'))"
-      :filter-state="groupFilterState"
-    />
-
-    <v-row class="mt-2" dense>
-      <v-col cols="12" lg="4">
+    <div class="groups-page__layout mt-4">
+      <div class="groups-page__catalog">
         <GroupCatalogCard
+          v-model:query="filters.query"
+          v-model:status="filters.status"
+          v-model:visibility="filters.visibility"
+          :status-items="groupLabelItems(t, 'status', ministryGroupStatusSchema.options, t('common.all'))"
+          :visibility-items="groupVisibilityItems(t, t('common.all'))"
+          :filter-state="groupFilterState"
           :can-manage="canManage"
           :error-message="listErrorMessage"
           :refresh-error-message="listRefreshErrorMessage"
@@ -117,9 +113,9 @@ const {
           @retry="refreshGroups"
           @select="selectGroup"
         />
-      </v-col>
+      </div>
 
-      <v-col cols="12" lg="8">
+      <div class="groups-page__workspace">
         <GroupWorkspaceCard
           :application-filter-state="applicationFilterState"
           :membership-filter-state="membershipFilterState"
@@ -173,8 +169,8 @@ const {
           @update-material="updateMaterialStatus"
           @record-attendance="recordAttendance"
         />
-      </v-col>
-    </v-row>
+      </div>
+    </div>
 
     <GroupEditorDrawer
       v-model="drawer"
@@ -192,3 +188,24 @@ const {
     </v-snackbar>
   </div>
 </template>
+
+<style scoped>
+/* The catalog beside the workspace on wide screens, above it on narrow ones. */
+.groups-page__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--mbc-space-2xl) var(--mbc-space-xl);
+}
+
+@media (min-width: 1280px) {
+  .groups-page__layout {
+    grid-template-columns: minmax(320px, 1fr) minmax(0, 2fr);
+  }
+}
+
+.groups-page__catalog,
+.groups-page__workspace {
+  min-width: 0;
+}
+</style>

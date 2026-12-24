@@ -11,9 +11,11 @@ import {
 } from "@/core/api/group_activity";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import AdminSection from "@/core/ui/AdminSection.vue";
 import { formatGroupDateTime, groupLabel, groupLabelItems } from "../group_presenters";
 import type { GroupMaterialForm } from "../group_workspace_models";
 import GroupPanelState from "./GroupPanelState.vue";
@@ -62,26 +64,19 @@ function updateStatus(
     :command-error-message="commandErrorMessage"
     @retry="emit('retry')"
   >
-    <AdminFilterBar class="mb-3" :state="filterState">
-      <v-select
+    <AdminFilterBar class="pa-4" :state="filterState">
+      <AdminFilterSelect
         v-model="materialType"
-        class="admin-filter-control"
         :label="t('Material type')"
         :items="groupLabelItems(t, 'materialType', groupMaterialTypeOptions, t('common.all'))"
-        density="compact"
-        variant="outlined"
-        hide-details
       />
-      <v-select
+      <AdminFilterSelect
         v-model="status"
-        class="admin-filter-control"
         :label="t('Status')"
         :items="groupLabelItems(t, 'task', groupTaskStatusOptions, t('common.all'))"
-        density="compact"
-        variant="outlined"
-        hide-details
       />
     </AdminFilterBar>
+    <v-divider />
     <AdminResponsiveTable>
       <template #desktop>
         <v-table density="compact" hover>
@@ -106,14 +101,14 @@ function updateStatus(
                 </div>
               </td>
               <td class="text-no-wrap">
-                {{
-                  formatGroupDateTime(material.dueAt, locale) ||
-                  t("common.notSet")
-                }}
+                <template v-if="material.dueAt">
+                  {{ formatGroupDateTime(material.dueAt, locale) }}
+                </template>
+                <span v-else class="text-disabled" :title="t('common.notSet')">—</span>
               </td>
               <td style="min-width: 180px">
                 <v-select
-                  :aria-label="t('Status')"
+                :aria-label="t('Status')"
                   :model-value="material.status"
                   :items="groupLabelItems(t, 'task', groupTaskStatusOptions)"
                   :disabled="!canManage || mutationPending"
@@ -128,7 +123,7 @@ function updateStatus(
         </v-table>
       </template>
       <template #mobile>
-        <div>
+        <div class="px-4">
           <p
             v-if="!pending && materials.length === 0"
             class="text-body-2 text-medium-emphasis py-3 mb-0"
@@ -136,7 +131,7 @@ function updateStatus(
             {{ t("No materials match the current filters.") }}
           </p>
           <AdminMobileDataRow v-for="material in materials" :key="material.id">
-            <strong>{{ material.title }}</strong>
+            <span class="font-weight-medium">{{ material.title }}</span>
             <span class="text-caption text-medium-emphasis">
               {{ groupLabel(t, 'materialType', material.materialType) }} · {{ material.materialId }}
             </span>
@@ -151,7 +146,7 @@ function updateStatus(
             </template>
             <template #actions>
               <v-select
-                  :aria-label="t('Status')"
+                :aria-label="t('Status')"
                 :model-value="material.status"
                 :items="groupLabelItems(t, 'task', groupTaskStatusOptions)"
                 :disabled="!canManage || mutationPending"
@@ -166,70 +161,84 @@ function updateStatus(
       </template>
     </AdminResponsiveTable>
 
-    <v-divider class="my-4" />
-    <div v-if="canManage" class="text-subtitle-2 mb-3">
-      {{ t("Assign material") }}
+    <div v-if="canManage" class="group-inline-form ma-4">
+      <AdminSection :title="t('Assign material')" :level="3">
+        <v-row dense>
+        <v-col cols="12" md="4">
+          <v-text-field
+            v-model="form.title"
+            :label="t('Title')"
+            :disabled="mutationPending"
+            density="compact"
+            variant="outlined"
+            hide-details="auto"
+          />
+        </v-col>
+        <v-col cols="12" md="4">
+          <v-select
+            v-model="form.materialType"
+            :label="t('Material type')"
+            :disabled="mutationPending"
+            :items="groupLabelItems(t, 'materialType', groupMaterialTypeOptions)"
+            density="compact"
+            variant="outlined"
+            hide-details="auto"
+          />
+        </v-col>
+        <v-col cols="12" md="4">
+          <v-text-field
+            v-model="form.materialId"
+            :label="t('Material ID')"
+            :disabled="mutationPending"
+            density="compact"
+            variant="outlined"
+            hide-details="auto"
+          />
+        </v-col>
+        <v-col cols="12" md="4">
+          <v-select
+            v-model="form.status"
+            :label="t('Status')"
+            :disabled="mutationPending"
+            :items="groupLabelItems(t, 'task', groupTaskStatusOptions)"
+            density="compact"
+            variant="outlined"
+            hide-details="auto"
+          />
+        </v-col>
+        <v-col cols="12" md="5">
+          <v-text-field
+            v-model="form.dueAt"
+            :label="t('Due')"
+            :disabled="mutationPending"
+            type="datetime-local"
+            density="compact"
+            variant="outlined"
+            hide-details="auto"
+          />
+        </v-col>
+        <v-col cols="12" md="3">
+          <v-btn
+            block
+            color="primary"
+            :disabled="!canCreate || mutationPending"
+            :loading="mutationPending"
+            @click="emit('create')"
+          >
+            {{ t("Assign") }}
+          </v-btn>
+        </v-col>
+        </v-row>
+      </AdminSection>
     </div>
-    <v-row v-if="canManage" dense>
-      <v-col cols="12" md="4">
-        <v-text-field
-          v-model="form.title"
-          :label="t('Title')"
-          :disabled="mutationPending"
-          density="compact"
-          variant="outlined"
-        />
-      </v-col>
-      <v-col cols="12" md="4">
-        <v-select
-          v-model="form.materialType"
-          :label="t('Material type')"
-          :disabled="mutationPending"
-          :items="groupLabelItems(t, 'materialType', groupMaterialTypeOptions)"
-          density="compact"
-          variant="outlined"
-        />
-      </v-col>
-      <v-col cols="12" md="4">
-        <v-text-field
-          v-model="form.materialId"
-          :label="t('Material ID')"
-          :disabled="mutationPending"
-          density="compact"
-          variant="outlined"
-        />
-      </v-col>
-      <v-col cols="12" md="4">
-        <v-select
-          v-model="form.status"
-          :label="t('Status')"
-          :disabled="mutationPending"
-          :items="groupLabelItems(t, 'task', groupTaskStatusOptions)"
-          density="compact"
-          variant="outlined"
-        />
-      </v-col>
-      <v-col cols="12" md="5">
-        <v-text-field
-          v-model="form.dueAt"
-          :label="t('Due')"
-          :disabled="mutationPending"
-          type="datetime-local"
-          density="compact"
-          variant="outlined"
-        />
-      </v-col>
-      <v-col cols="12" md="3">
-        <v-btn
-          block
-          color="primary"
-          :disabled="!canCreate || mutationPending"
-          :loading="mutationPending"
-          @click="emit('create')"
-        >
-          {{ t("Assign") }}
-        </v-btn>
-      </v-col>
-    </v-row>
   </GroupPanelState>
 </template>
+
+<style scoped>
+/* The inline create form is an inset group inside the workspace card. */
+.group-inline-form {
+  padding: var(--mbc-space-lg);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
+}
+</style>

@@ -39,98 +39,122 @@ const statusOptions: CourseStatus[] = courseStatusOptions;
     :desktop-width="480"
     class="pa-0"
   >
-    <div class="pa-5">
-      <AdminDrawerHeader
-        :title="course ? t('Edit course') : t('New course')"
-        :subtitle="course?.title || t('Course')"
-        :close-label="t('common.close')"
-        @close="model = false"
-      />
-      <v-alert
-        v-if="errorMessage"
-        type="error"
-        variant="tonal"
-        class="mt-5 mb-4"
-      >
-        {{ errorMessage }}
-      </v-alert>
-      <v-text-field
-        v-model="form.title"
-        :label="t('Title')"
-        :disabled="!canManage"
-        variant="outlined"
-        density="comfortable"
-      />
-      <v-textarea
-        v-model="form.description"
-        :label="t('Description')"
-        :disabled="!canManage"
-        variant="outlined"
-        rows="4"
-      />
-      <v-text-field
-        v-model="form.teacherName"
-        :label="t('Teacher')"
-        :disabled="!canManage"
-        variant="outlined"
-        density="comfortable"
-      />
-      <v-text-field
-        v-model="form.scheduleText"
-        :label="t('Schedule')"
-        :disabled="!canManage"
-        variant="outlined"
-        density="comfortable"
-      />
-      <v-text-field
-        v-model="form.location"
-        :label="t('Location')"
-        :disabled="!canManage"
-        variant="outlined"
-        density="comfortable"
-      />
-      <v-row dense>
-        <v-col cols="12" sm="6">
-          <v-select
-            v-model="form.visibility"
-            :label="t('Visibility')"
-            :items="codeLabelItems(t, 'visibilityLabel', visibilityOptions)"
+    <div class="course-editor-drawer d-flex flex-column pa-6">
+      <div class="flex-grow-1">
+        <AdminDrawerHeader
+          :title="course ? t('Edit course') : t('New course')"
+          :subtitle="course?.title || t('Course')"
+          :close-label="t('common.close')"
+          @close="model = false"
+        />
+        <v-alert
+          v-if="errorMessage"
+          type="error"
+          variant="tonal"
+          class="mt-6"
+        >
+          {{ errorMessage }}
+        </v-alert>
+        <div class="mt-6">
+          <v-text-field
+            v-model="form.title"
+            :label="t('Title')"
             :disabled="!canManage"
             variant="outlined"
             density="comfortable"
           />
-        </v-col>
-        <v-col cols="12" sm="6">
-          <v-select
-            v-model="form.status"
-            :label="t('Status')"
-            :items="courseLabelItems(t, 'status', statusOptions)"
+          <v-textarea
+            v-model="form.description"
+            :label="t('Description')"
             :disabled="!canManage"
             variant="outlined"
-            density="comfortable"
+            rows="4"
           />
-        </v-col>
-      </v-row>
-      <v-text-field
-        v-model.number="form.capacity"
-        :label="t('Capacity')"
-        type="number"
-        min="1"
-        clearable
-        :disabled="!canManage"
-        variant="outlined"
-        density="comfortable"
-      />
-      <v-btn
-        v-if="canManage"
-        block
-        color="primary"
-        :disabled="!canSave || saving"
-        :loading="saving"
-        @click="$emit('save')"
-      >
-        {{ t("common.save") }}
-      </v-btn>
+          <v-row dense>
+            <v-col cols="12" sm="6">
+              <v-text-field
+                v-model="form.teacherName"
+                :label="t('Teacher')"
+                :disabled="!canManage"
+                variant="outlined"
+                density="comfortable"
+              />
+            </v-col>
+            <v-col cols="12" sm="6">
+              <v-text-field
+                v-model="form.scheduleText"
+                :label="t('Schedule')"
+                :disabled="!canManage"
+                variant="outlined"
+                density="comfortable"
+              />
+            </v-col>
+            <v-col cols="12" sm="6">
+              <v-text-field
+                v-model="form.location"
+                :label="t('Location')"
+                :disabled="!canManage"
+                variant="outlined"
+                density="comfortable"
+              />
+            </v-col>
+            <v-col cols="12" sm="6">
+              <v-text-field
+                v-model.number="form.capacity"
+                :label="t('Capacity')"
+                type="number"
+                min="1"
+                clearable
+                :disabled="!canManage"
+                variant="outlined"
+                density="comfortable"
+              />
+            </v-col>
+            <v-col cols="12" sm="6">
+              <v-select
+                v-model="form.visibility"
+                :label="t('Visibility')"
+                :items="codeLabelItems(t, 'visibilityLabel', visibilityOptions)"
+                :disabled="!canManage"
+                variant="outlined"
+                density="comfortable"
+              />
+            </v-col>
+            <v-col cols="12" sm="6">
+              <v-select
+                v-model="form.status"
+                :label="t('Status')"
+                :items="courseLabelItems(t, 'status', statusOptions)"
+                :disabled="!canManage"
+                variant="outlined"
+                density="comfortable"
+              />
+            </v-col>
+          </v-row>
+        </div>
+      </div>
+
+      <div class="admin-drawer-footer d-flex justify-end ga-2 mt-6 mx-n6 mb-n6 px-6 pb-6">
+        <v-btn variant="text" @click="model = false">
+          {{ t("common.cancel") }}
+        </v-btn>
+        <v-btn
+          v-if="canManage"
+          color="primary"
+          :disabled="!canSave || saving"
+          :loading="saving"
+          @click="$emit('save')"
+        >
+          {{ t("common.save") }}
+        </v-btn>
+      </div>
     </div>
   </AdminResponsiveDrawer>
 </template>
+
+<style scoped>
+/* The footer rests at the drawer's foot even when the form is short. */
+.course-editor-drawer {
+  min-height: 100%;
+}
+</style>
