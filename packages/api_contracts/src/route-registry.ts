@@ -189,7 +189,7 @@ export const apiRouteContractRegistry = [
     surface: "member",
     owner: "reading-plans",
     contractFile: "packages/api_contracts/src/reading-plans.ts",
-    sdkDocs: ["docs/sdk/bible.md", "docs/sdk/growth.md"],
+    sdkDocs: ["docs/sdk/reading_plans.md", "docs/sdk/growth.md"],
     backendRouteFiles: [
       "backend/src/modules/reading-plans/reading-plan.routes.ts",
       "backend/src/modules/admin/reading-plans/admin-reading-plan.routes.ts"
@@ -223,7 +223,7 @@ export const apiRouteContractRegistry = [
     surface: "public",
     owner: "sermons",
     contractFile: "packages/api_contracts/src/sermons.ts",
-    sdkDocs: ["docs/sdk/sermons.md"],
+    sdkDocs: ["docs/sdk/sermons.md", "docs/sdk/sermon_playback.md"],
     backendRouteFiles: [
       "backend/src/modules/sermons/sermon.routes.ts",
       "backend/src/modules/admin/sermons/admin-sermons.routes.ts",

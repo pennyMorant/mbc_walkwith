@@ -28,7 +28,7 @@ screen in the mobile App. Permission, delivery and Admin rules stay in the
   stream and reads the notification that launched the App
   (`getNotificationAppLaunchDetails`, a cold start). The daily reading plan
   reminder (`apps/mobile/lib/features/reading_plans/data/reading_plan_reminder_service.dart`,
-  see `docs/sdk/bible.md`) and pushes shown while the App is open
+  see `docs/sdk/reading_plans.md`) and pushes shown while the App is open
   (`PushLocalNotificationPresenter`, which creates its channel when the push
   service starts) only schedule or show, naming their own Android icon (see
   Android in `docs/push_notifications.md`) and iOS presentation. The

@@ -24,8 +24,9 @@ Then read the matching feature doc:
 - auth: `docs/sdk/auth.md`, self profile updates: `docs/sdk/member_profile.md`
 - life: `docs/sdk/life.md`, screens: `docs/sdk/life_screens.md`, Admin Web:
   `docs/sdk/life_admin.md`
-- sermons: `docs/sdk/sermons.md`, Admin Web: `docs/sdk/sermons_admin.md`
-- bible: `docs/sdk/bible.md`
+- sermons: `docs/sdk/sermons.md`, playback and offline audio:
+  `docs/sdk/sermon_playback.md`, Admin Web: `docs/sdk/sermons_admin.md`
+- bible: `docs/sdk/bible.md`, reading plans: `docs/sdk/reading_plans.md`
 - giving: `docs/sdk/giving.md`
 - prayer: `docs/sdk/prayer.md`
 - notifications: `docs/sdk/notifications.md`, taps and the screens they open:

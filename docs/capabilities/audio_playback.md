@@ -115,7 +115,7 @@ iOS 必须具备：
 
 - [../features/sermon_publishing.md](../features/sermon_publishing.md)
 - [../surfaces/mobile_app.md](../surfaces/mobile_app.md)
-- [../sdk/sermons.md](../sdk/sermons.md)
+- [../sdk/sermon_playback.md](../sdk/sermon_playback.md)
 
 ## Verification
 
@@ -129,4 +129,4 @@ iOS 必须具备：
 
 - [../features/sermon_publishing.md](../features/sermon_publishing.md)
 - [../surfaces/mobile_app.md](../surfaces/mobile_app.md)
-- [../sdk/sermons.md](../sdk/sermons.md)
+- [../sdk/sermon_playback.md](../sdk/sermon_playback.md)
