@@ -1,3 +1,4 @@
+import type { LifePost } from "@mbc/api-contracts";
 import { describe, expect, it } from "vitest";
 
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
@@ -207,10 +208,15 @@ async function buildFixture() {
     registrationMaxPartySize: 20,
     status: "published"
   });
-  const registrationService = new LifeEventRegistrationService(repository);
+  const presentPostForMember = async (post: LifePost) =>
+    toPublicLifePost(post);
+  const registrationService = new LifeEventRegistrationService(
+    repository,
+    presentPostForMember
+  );
   const attendanceService = new LifeEventAttendanceService(
     repository,
-    async (post) => toPublicLifePost(post)
+    presentPostForMember
   );
   return {
     repository,

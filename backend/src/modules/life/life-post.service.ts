@@ -43,7 +43,8 @@ export class LifePostService {
   ) {
     this.writeService = new LifePostWriteService(repository, mediaService);
     this.eventRegistrationService = new LifeEventRegistrationService(
-      repository
+      repository,
+      (post, userId) => this.presentForMember(post, userId)
     );
     this.eventAttendanceService = new LifeEventAttendanceService(
       repository,

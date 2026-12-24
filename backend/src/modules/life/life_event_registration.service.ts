@@ -1,11 +1,12 @@
 import type {
-  EventRegistration,
   EventRegistrationAdminCreateRequest,
   EventRegistrationListQuery,
   EventRegistrationMemberUpdateRequest,
   EventRegistrationRequest,
   EventRegistrationStatus,
-  EventRegistrationUpdateRequest
+  EventRegistrationUpdateRequest,
+  LifePost,
+  PublicLifePost
 } from "@mbc/api-contracts";
 
 import {
@@ -19,7 +20,10 @@ import {
 } from "./event_registration_errors.js";
 import { memberRegistrationAudit } from "./event_registration_audit.js";
 import { eventRegistrationsToCsv } from "./event_registration_csv.js";
-import { eventRegistrationAttendancePatch } from "./event_registration_summary.js";
+import {
+  eventRegistrationAttendancePatch,
+  withEventRegistrationSummary
+} from "./event_registration_summary.js";
 import type { EventRegistrationRepository } from "./event_registration.repository.js";
 
 /**
@@ -28,9 +32,23 @@ import type { EventRegistrationRepository } from "./event_registration.repositor
  * audit finds nothing done, makes the change again and audits it. A repeated
  * intent that changes nothing (a retry after a lost answer, a second tap)
  * writes no audit.
+ *
+ * The answer to a member intent is the post as the intent left it: its
+ * registration summary is built inside the lock from the registration the
+ * intent committed (none after a cancel), from the post the intent was
+ * checked against. A change committed right after it, such as an admin
+ * hiding the post, shows on the next read; it cannot turn the answer into
+ * "nothing" after the member's change committed.
  */
 export class LifeEventRegistrationService {
-  constructor(private readonly repository: EventRegistrationRepository) {}
+  constructor(
+    private readonly repository: EventRegistrationRepository,
+    // The member's view of a post whose registration summary is built.
+    private readonly presentPostForMember: (
+      post: LifePost,
+      userId: string
+    ) => Promise<PublicLifePost>
+  ) {}
 
   async listRegistrations(
     lifePostId: string,
@@ -52,8 +70,8 @@ export class LifeEventRegistrationService {
       email: string;
     },
     input: EventRegistrationRequest
-  ): Promise<EventRegistration> {
-    return this.repository.withEventRegistrationLock(
+  ): Promise<PublicLifePost> {
+    const registered = await this.repository.withEventRegistrationLock(
       lifePostId,
       async (store, audit) => {
         const post = await store.getById(lifePostId);
@@ -78,7 +96,7 @@ export class LifeEventRegistrationService {
           if (existing.partySize !== partySize || existing.note !== note) {
             throw registrationAlreadyExists(lifePostId, existing.id);
           }
-          return existing;
+          return withEventRegistrationSummary(store, post, existing);
         }
         if (!post.registrationEnabled) {
           throw eventNotOpen(
@@ -125,9 +143,10 @@ export class LifeEventRegistrationService {
             registration
           )
         );
-        return registration;
+        return withEventRegistrationSummary(store, post, registration);
       }
     );
+    return this.presentPostForMember(registered, user.id);
   }
 
   async createRegistrationForAdmin(
@@ -178,15 +197,15 @@ export class LifeEventRegistrationService {
   }
 
   /**
-   * Cancels the member's active registration and returns it, or returns null
-   * when they have none: cancelling is idempotent, so a repeated intent (a
-   * retry after a lost answer) answers with the current state, not an error.
+   * Cancels the member's active registration. Cancelling is idempotent: when
+   * they have none (a retry after a lost answer) the answer is the current
+   * state, not an error.
    */
   async cancelEventRegistration(
     lifePostId: string,
     userId: string
-  ): Promise<EventRegistration | null> {
-    return this.repository.withEventRegistrationLock(
+  ): Promise<PublicLifePost> {
+    const cancelled = await this.repository.withEventRegistrationLock(
       lifePostId,
       async (store, audit) => {
         const post = await store.getById(lifePostId);
@@ -202,7 +221,7 @@ export class LifeEventRegistrationService {
           userId
         );
         if (!existing) {
-          return null;
+          return withEventRegistrationSummary(store, post, null);
         }
         if (!post.registrationEnabled || !post.registrationAllowCancellation) {
           throw eventNotOpen(
@@ -224,17 +243,18 @@ export class LifeEventRegistrationService {
             registration
           )
         );
-        return registration;
+        return withEventRegistrationSummary(store, post, null);
       }
     );
+    return this.presentPostForMember(cancelled, userId);
   }
 
   async updateEventRegistrationForMember(
     lifePostId: string,
     userId: string,
     input: EventRegistrationMemberUpdateRequest
-  ): Promise<EventRegistration> {
-    return this.repository.withEventRegistrationLock(
+  ): Promise<PublicLifePost> {
+    const updated = await this.repository.withEventRegistrationLock(
       lifePostId,
       async (store, audit) => {
         const post = await store.getById(lifePostId);
@@ -300,9 +320,10 @@ export class LifeEventRegistrationService {
             registration
           )
         );
-        return registration;
+        return withEventRegistrationSummary(store, post, registration);
       }
     );
+    return this.presentPostForMember(updated, userId);
   }
 
   async updateRegistrationStatus(

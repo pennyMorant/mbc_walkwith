@@ -134,12 +134,9 @@ export async function registerLifeRoutes(
         eventRegistrationRequestSchema,
         request.body ?? {}
       );
-      await service.registerForEvent(params.postId, request.member!, body);
+      // The post as this intent left it (see LifeEventRegistrationService).
       return ok(
-        await service.getByIdForMemberWithRegistration(
-          params.postId,
-          request.member!.id
-        )
+        await service.registerForEvent(params.postId, request.member!, body)
       );
     }
   );
@@ -151,12 +148,8 @@ export async function registerLifeRoutes(
       const params = parseRequest(postParamsSchema, request.params);
       // Nothing active to cancel (a repeated cancel) is not an error: the
       // answer is the current state.
-      await service.cancelEventRegistration(params.postId, request.member!.id);
       return ok(
-        await service.getByIdForMemberWithRegistration(
-          params.postId,
-          request.member!.id
-        )
+        await service.cancelEventRegistration(params.postId, request.member!.id)
       );
     }
   );
@@ -170,15 +163,11 @@ export async function registerLifeRoutes(
         eventRegistrationMemberUpdateRequestSchema,
         request.body ?? {}
       );
-      await service.updateEventRegistrationForMember(
-        params.postId,
-        request.member!.id,
-        body
-      );
       return ok(
-        await service.getByIdForMemberWithRegistration(
+        await service.updateEventRegistrationForMember(
           params.postId,
-          request.member!.id
+          request.member!.id,
+          body
         )
       );
     }

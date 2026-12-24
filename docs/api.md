@@ -1548,11 +1548,14 @@ the post `updatedAt`; admin edits make the item unread again until the member
 opens it.
 
 Event registration, cancellation, update, and check-in require member login.
-Check-in writes canonical attendance fields on the backend and returns the
-life post as that check-in left it: `registrationSummary` is built in the
-check-in's transaction from the registration it committed, so the answer always
-shows the member checked in. An admin change committed right after it shows on
-the next read.
+Each answers with the life post as that intent left it: `registrationSummary` is
+built in the intent's transaction from the registration it committed (none after
+a cancel), on the post the intent was checked against, so the answer always
+shows the committed change and is never `data: null`. Check-in writes canonical
+attendance fields on the backend, so its answer always shows the member checked
+in; a member already checked in who rescans a rotated or expired code gets that
+check-in, while such a code checks in nobody new. A change committed right after
+the intent (an admin undo, the post hidden) shows on the next read.
 Group list/detail routes accept optional member identity: guests only receive
 active `public` groups, while members also receive allowed member/group scopes
 and their application/membership state. `/v1/me/groups` is the canonical Mine
