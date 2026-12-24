@@ -38,6 +38,11 @@
 App 提交代祷、显示我的代祷和我可见的已审核代祷。App 不决定公开范围。
 会话恢复完成前，代祷表单既不按访客也不按会友显示，提交按钮保持禁用。
 
+代祷表单带一个提交 ID（`clientRequestId`）：失败或没有答复后再次提交沿用它，提交成功后
+或表单重新打开时才换新的，所以重试不会多建一条代祷。后端以 `idempotency_conflict`
+拒绝（这个 ID 已用不同内容送出）时，表单显示共用的“已送出”提示，App 按
+`nextAction: refresh` 重新读取公开代祷和我的代祷。
+
 App 对后端代祷 DTO 使用严格映射，坏响应必须显式失败，不能退化为空列表、空 ID
 或 1970 时间。我的代祷与共享代祷合并时按 `id` 去重；两次请求之间发生审核更新
 时，以 `updatedAt` 最新记录为 canonical 显示版本。
@@ -60,6 +65,16 @@ App 对后端代祷 DTO 使用严格映射，坏响应必须显式失败，不�
 读取（含公开代祷墙）和后台审核、批准、隐藏、归档、删除不受开关影响。开关每次
 请求都重新读取，管理员改动后下一个请求就生效。规则见
 [../api.md](../api.md) 3.10。
+
+提交按 `clientRequestId` 幂等（开关检查仍在最前）。后端把它和所请求字段（标题、正文、
+可见性、小组、提交者姓名和邮箱）的哈希存在代祷行上，唯一约束为
+`UNIQUE NULLS NOT DISTINCT (author_user_id, client_request_id)`：会友各自一个范围，
+访客没有账号，共用一个范围（UUID v4 无法猜到）。创建事务内先取这个 id 的 advisory
+lock，再按提交者和 id 查找已有代祷，两个同时到达的相同请求只建一条代祷、一条审计。同一
+提交者以同一 ID 和内容重发得到第一次的答复：所送内容、那条代祷的 ID 和创建时间，状态仍
+为 `pending`，不显示之后的审核，不再写入或审计。同一 ID 内容不同返回
+`409 idempotency_conflict`（`nextAction: refresh`），不指出已有代祷，也不改动任何
+记录；另一会友或访客的同一 ID 属于另一范围，查不到这条代祷。
 
 批准是一个原子 moderation intent：后台可以同时提交最终 `visibility`、
 `groupId`、审核备注和 `notifyApp`。后端先在同一次 canonical 更新中写入最终
@@ -100,6 +115,8 @@ update 互相覆盖。状态、可见性、group scope 或审核备注任一变�
 ## Error Model
 
 - `feature_disabled`：祷告开关已关闭，提交被拒绝；App 刷新公开设置，提交入口消失。
+- `idempotency_conflict`：这个提交 ID 已用不同内容送出；App 提示关闭表单重新打开，并
+  重新读取代祷列表。
 - `prayer_request_not_found`
 - `prayer_visibility_denied`
 - `prayer_invalid_visibility`
@@ -121,6 +138,9 @@ update 互相覆盖。状态、可见性、group scope 或审核备注任一变�
 ## Verification Checklist
 
 - 默认可见性为私密。
+- 同一提交 ID 重发得到第一次的答复，只有一条代祷和一条提交审计；内容不同返回 409；会友
+  之间、会友与访客之间的范围互不相通；两个同时到达的相同请求只建一条（路由测试和
+  Postgres 集成测试）。App 重试沿用提交 ID，成功后或重新打开表单换新的（App 测试）。
 - 祷告开关关闭时访客和会友提交都被拒绝且不写入，读取和后台审核照常（路由测试、
   Postgres 集成测试和 App 测试）。
 - 公开或会友可见前必须审核。

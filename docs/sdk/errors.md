@@ -198,7 +198,8 @@ Mobile maps backend failures to `ApiError`:
 - `nextAction` suggests refresh, retry, sign in, permission review, or request correction.
   A refusal whose `nextAction` is `refresh` (`ApiError.asksToRefresh`)
   means what the App shows is out of date: the serving, Life registration
-  and reading plan actions reload it instead of offering a retry.
+  and reading plan actions reload it instead of offering a retry, and the
+  prayer and care submit actions read the member's requests again.
 - Shared helpers such as `isNotFound`, `isAuthenticationRequired`,
   `isPermissionDenied`, `isValidationFailure`, `isStateConflict`,
   `isConfigurationMissing`, `isCapabilityFailure`, `asksToRefresh` and
@@ -270,6 +271,26 @@ Feature switches:
   away, and rethrows. The screen shows its own `featureTurnedOffError` copy,
   not the backend's English text, and does not report it. `AppSettings` reads
   a switch as the backend does: on only when its value is `true`.
+
+Form submission ids:
+
+- A create a client may send again after a lost answer names the submission
+  with `clientRequestId` ([API standards](../api_standards.md) section 12).
+  In the App the form owns one `SubmissionId`
+  (`core/api/submission_id.dart`, a UUID v4) for as long as it is open: its
+  action sends `submission.value`, sends the same value when the member
+  retries after a failure or no answer, and calls `submission.next()` after
+  a success. A form opened again makes a new one. Prayer, care and newcomer
+  submissions work this way; admin Web does the same for offline
+  registrations.
+- `idempotency_conflict`: the id was already sent with other details (`409`,
+  `state_conflict`, `nextAction: refresh`, no evidence naming the earlier
+  record). `ApiError.isSubmissionConflict` names it. The action reads again
+  what `nextAction` asks (`asksToRefresh`: the prayer action the public and
+  member prayer feeds, the care action the member's care requests; newcomer
+  has no list in the App) and rethrows; the form shows
+  `submissionAlreadySentError`, passed as `submissionConflict` to
+  `actionErrorMessage`, and does not report it.
 
 Clients should use `category` and `nextAction` for generic recovery behavior,
 and use these stable codes only when a feature needs more specific copy or

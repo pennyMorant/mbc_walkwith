@@ -60,6 +60,13 @@ Mobile App repository and surface：
   `validation_failed`, the sheet shows its own localized copy, never the
   backend's developer text.
 - Public submission responses use `newcomerSubmissionSchema`, not the Admin `newcomerProfileSchema`; App code must not receive contact details, interest, identity links, assignment fields, or conversion state.
+- The welcome sheet's `SubmissionId` is sent as `clientRequestId`:
+  `NewcomerActions.submit` sends the same id for a retry after a failure or
+  no answer and moves to the next one after a success; the sheet makes a new
+  one when it opens. A resend gets the first answer (status `new`), not a
+  second profile. An `idempotency_conflict` (the id sent with other details)
+  shows `submissionAlreadySentError`; there is no newcomer list in the App to
+  read again ([Errors](errors.md)).
 - The App types the submission `status` as `NewcomerStatus`; the wire value
   `new` maps to `NewcomerStatus.newProfile` because `new` is reserved in Dart.
 - Admin follow-up notes are admin-only and must not be returned to normal App user profile APIs.

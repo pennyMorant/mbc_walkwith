@@ -34,7 +34,7 @@ This document covers member profile, notification preference linkage, and pastor
   `nextAction: refresh`), which reloads the member list.
 - Notification recipient eligibility uses a dedicated member repository query
   rather than reusing the admin member list payload.
-- Mobile `CareRepository` uses `GET /v1/me/care-requests` and `POST /v1/me/care-requests` with `MemberSession`.
+- Mobile `CareRepository` uses `GET /v1/me/care-requests` and `POST /v1/me/care-requests` with `MemberSession`. The submission carries the sheet's `SubmissionId` as `clientRequestId` ([Prayer SDK](prayer.md)).
 - Member care list query supports backend-validated `status` and `limit` only; member identity always comes from the bearer session.
 - Mobile `CareRequestDto` maps only member-safe summary fields and ignores admin-only fields.
 - Member care response parsing is strict: malformed envelopes or item

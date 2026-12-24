@@ -1686,12 +1686,26 @@ POST /v1/prayer-requests
 Auth: public. A valid member token records the member as the author; a request
 without one is anonymous. A rejected member token returns `401` (see 3.2).
 While `features.prayerEnabled` is off it returns `409 feature_disabled` and
-stores nothing (see 3.10).
+stores nothing (see 3.10); the switch is checked before anything else.
+
+`clientRequestId` (required, UUID) names the form submission. The backend
+stores it with a hash of what was asked (title, body, visibility, group,
+submitter name and email), unique per member and once among guests (a guest
+has no account to scope it by; a random UUID v4 cannot be guessed). The same
+submitter sending the same id and details again (a retry after a lost
+answer) gets the first answer: what it sent, with the id and creation time
+of the request it made, still `pending`, never the moderation since. Nothing
+is written or audited again, and two identical requests at once make one
+request. The same id with other details returns `409 idempotency_conflict`
+(`state_conflict`, `nextAction: refresh`), names no request, and changes
+nothing. Another member's or a guest's id is another scope: it never finds
+this request.
 
 Request:
 
 ```json
 {
+  "clientRequestId": "6f1c2b8e-3d4a-4f5b-8c6d-7e8f9a0b1c2d",
   "title": "为家人健康代祷",
   "body": "请小组为我的家人健康祷告。",
   "visibility": "group",
@@ -1766,14 +1780,26 @@ Request:
 
 ```json
 {
+  "clientRequestId": "3c2b1a09-8f7e-4d6c-9b5a-4f3e2d1c0b9a",
   "title": "Pastoral visit",
   "body": "Please ask a pastor to call me this week.",
   "privacyLevel": "pastoral_only"
 }
 ```
 
-The backend records `care.request.submit` audit metadata with `hasBody`; it
-must not write the raw body into audit payloads.
+`clientRequestId` (required, UUID) names the form submission. The backend
+stores it, unique per member, with a hash of the title, body, and privacy
+level. The member sending the same id and details again (a retry after a
+lost answer) gets the request it made as the member reads it now (the
+`9.3` summary), without a second request or audit row; two identical
+requests at once make one. The same id with other details returns
+`409 idempotency_conflict` (`state_conflict`, `nextAction: refresh`,
+`evidence.careRequestId` naming the member's own request) and changes
+nothing.
+
+The backend records `care.request.submit` audit metadata with `hasBody` in
+the request's transaction; it must not write the raw body into audit
+payloads.
 
 ### 9.3 Get My Care Request
 
@@ -1802,6 +1828,7 @@ Request:
 
 ```json
 {
+  "clientRequestId": "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b",
   "externalUserId": "ext_installation_123",
   "displayName": "New Friend",
   "email": "friend@example.com",
@@ -1813,7 +1840,18 @@ Request:
 ```
 
 The backend records only safe audit metadata, such as contact presence and
-source. It must not write the raw interest text into audit payloads.
+source, in the profile's transaction (`newcomer.submit`). It must not write
+the raw interest text into audit payloads.
+
+`clientRequestId` (required, UUID) names the form submission. Submitters are
+guests, so it is unique on its own; a random UUID v4 cannot be guessed. The
+stored hash covers every field, the installation's `externalUserId`
+included. The same id and details again (a retry after a lost answer) get
+the first answer (`id`, the name sent, status `new`, `createdAt`), never the
+follow-up since, without a second profile or audit row; two identical
+requests at once make one. The same id with other details, or from another
+installation, returns `409 idempotency_conflict` (`state_conflict`,
+`nextAction: refresh`), names no profile, and changes nothing.
 
 The response uses the public `newcomerSubmission` projection and contains only
 `id`, `displayName`, `status`, and `createdAt`. Contact details, interest,
@@ -1952,6 +1990,16 @@ Response:
 ```
 
 The client opens `checkoutUrl` externally. Final transaction state is recorded only after the verified Stripe webhook.
+
+The checkout has no `clientRequestId`: a retry after a lost answer makes a
+second pending gift and Stripe session. No money moves twice, because a
+payment needs the member to complete the hosted page the App opened, and the
+App opens only the session it received. The unopened session expires at
+Stripe, and its `checkout.session.expired` webhook marks that gift failed.
+Keying it would mean reusing the pending gift and sending Stripe an
+`Idempotency-Key`, which replays Stripe's first answer, errors included,
+for 24 hours and refuses a concurrent request; see `docs/api_standards.md`
+section 12.
 
 ```text
 POST /v1/webhooks/giving/stripe

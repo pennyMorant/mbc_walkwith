@@ -73,6 +73,10 @@ App 可以：
 - 使用 external user id 绑定未登录提交。
 - 展示自己提交的基础状态，例如“已收到”“同工将联系你”。
 - 登录后请求把自己的新人记录关联到会员账号。
+- 欢迎表单带一个提交 ID（`clientRequestId`）：失败或没有答复后再次提交沿用它，提交
+  成功后或表单重新打开时才换新的，所以重试不会多建一份新朋友资料。后端以
+  `idempotency_conflict` 拒绝时，表单显示共用的“已送出”提示；App 不显示新朋友列表，
+  `nextAction: refresh` 没有可重新读取的内容。
 
 App 不可以：
 
@@ -110,7 +114,14 @@ Admin Web 不直接决定小组成员关系、课程报名最终状态或成长�
 - 跟进记录和隐私控制。
 - 校验跟进记录时间语义：非 completed 状态必须有 plannedAt，且不能携带 completedAt。
 - 转接到 member、group、course、discipleship 或 care 的受控 intent。
-- 审计。
+- 审计：`newcomer.submit` 审计行由 service 构建（`newcomer_audit.ts`），repository
+  在建资料的同一事务内写入；审计写入失败时资料一起回滚。
+- 提交幂等：访客没有账号，`clientRequestId` 单独唯一（`client_request_id` 的唯一
+  索引，UUID v4 无法猜到），连同全部字段（含安装的 external user id）的哈希存在资料
+  行上。创建事务内先取这个 id 的 advisory lock 再查找已有资料。同一 ID 和内容重发得到第一次的答复（ID、所送姓名、状态 `new`、创建时间），
+  不显示之后的跟进，不建第二份、不再审计；两个同时到达的相同请求只建一份。同一 ID
+  内容不同或来自另一安装返回 `409 idempotency_conflict`（`nextAction: refresh`），
+  不指出已有资料，也不改动任何记录。
 
 ## Side Effects
 
@@ -126,6 +137,7 @@ Admin Web 不直接决定小组成员关系、课程报名最终状态或成长�
 ## Error Model
 
 - `newcomer_not_found`
+- `idempotency_conflict`：这个提交 ID 已用不同内容或从另一安装送出。
 - `newcomer_duplicate_candidate`
 - `newcomer_assignment_required`
 - `newcomer_transition_invalid`
@@ -152,6 +164,10 @@ Admin Web 不直接决定小组成员关系、课程报名最终状态或成长�
 - 状态变更和负责人变更有审计。
 - 内部跟进记录不返回给普通 App。
 - 公开提交响应不返回联系方式、兴趣、external user id 或任何 Admin-only 字段。
+- 同一提交 ID 重发得到第一次的答复（同工改动状态后仍为 `new`），只有一份资料和一条
+  `newcomer.submit` 审计；内容不同或来自另一安装返回 409 且不含资料 ID；两个同时到达的
+  相同请求只建一份；审计写入失败时不留资料（路由测试和 Postgres 集成测试）。App 重试
+  沿用提交 ID，成功后或重新打开表单换新的（App 测试）。
 - PATCH 只写入请求携带字段，不能用先读后整行回写覆盖并发更新。
 - 转接小组、课程、成长路径只提交 intent，不直接写其他 feature 私有状态。
 - 列表筛选草稿不会触发请求，提交筛选、清空和刷新都由 Feature 查询 owner 执行。

@@ -34,6 +34,16 @@ This document covers prayer request submission and prayer request feeds.
 - Member requests require `MemberSession`.
 - Guests may submit prayer requests through `POST /prayer-requests`; members
   pass the bearer token to the same endpoint.
+- Prayer and care submissions carry the request sheet's `SubmissionId` as
+  `clientRequestId`: `PrayerActions.submit` and `CareActions.submit` send the
+  same id for a retry after a failure or no answer and move to the next one
+  after a success, and the sheet makes a new one when it opens. The backend
+  answers a resend with the first request instead of making a second. A
+  refusal that asks to refresh (`ApiError.asksToRefresh`), such as an
+  `idempotency_conflict` (the id sent with other details), makes the action
+  invalidate the prayer feeds (public and the member's) or the member's care
+  requests and rethrow; the sheet shows
+  `submissionAlreadySentError` ([Errors](errors.md)).
 - The backend prayer repository is the source of truth for visibility,
   moderation status, author ownership, and group scope.
 - Member shared group feeds use the backend member profile group. The mobile App

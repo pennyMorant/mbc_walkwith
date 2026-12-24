@@ -149,6 +149,14 @@ Checkout 创建后可能长期 pending，尤其是异步支付方式。Webhook �
   App 应用层按创建 checkout 时返回的 `transactionId` 和发起奉献的会友在 5、15、30 秒轮询后端
   canonical state，该交易不再 pending、该会友不再是当前登录会友（登出或切换账号，不会用另一个账号的交易记录判断这笔奉献）或三次读取用完即停止；离开页面不取消轮询。
 - Stripe session 创建失败时，后端把已创建的 pending gift 转为 failed。
+- 创建 checkout 不带提交 ID（`clientRequestId`），也不向 Stripe 发 `Idempotency-Key`：
+  答复丢失后重试会再建一笔 pending gift 和一个 Stripe session，但不会重复扣款——付款
+  需要会友在 App 打开的托管页面完成，App 只打开收到的那个 session。没人打开的 session
+  在 Stripe 过期，`checkout.session.expired` webhook 把那笔 pending gift 转为 failed。
+  若要做成幂等，需要复用 pending gift 并给 Stripe 发 `Idempotency-Key`；Stripe 会在
+  24 小时内重放第一次的答复（包括错误），并拒绝同 key 的并发请求，首个请求仍在等
+  Stripe 时的重试和 Stripe 失败后的重试都要各自处理，成本与风险不相称。规则见
+  [../api_standards.md](../api_standards.md) 第 12 节。
 - Stripe session 已创建但本地 session id 关联中断时，签名 webhook 使用服务端写入的 transaction id metadata 找回并补齐原交易。
 - webhook 失败可重试。
 - provider event 重放不会重复入账。
