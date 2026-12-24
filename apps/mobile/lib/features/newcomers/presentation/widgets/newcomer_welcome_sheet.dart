@@ -81,7 +81,7 @@ class _NewcomerWelcomeSheetState extends ConsumerState<NewcomerWelcomeSheet> {
           AppFilledTextField(
             controller: _nameController,
             enabled: !_isSubmitting,
-            maxLength: NewcomerForm.maxNameLength,
+            maxLength: newcomerNameLimit.max,
             textInputAction: TextInputAction.next,
             hintText: l10n.newcomerNameLabel,
           ),
@@ -97,7 +97,7 @@ class _NewcomerWelcomeSheetState extends ConsumerState<NewcomerWelcomeSheet> {
           AppFilledTextField(
             controller: _phoneController,
             enabled: !_isSubmitting,
-            maxLength: NewcomerForm.maxPhoneLength,
+            maxLength: newcomerPhoneLimit.max,
             keyboardType: TextInputType.phone,
             textInputAction: TextInputAction.next,
             hintText: l10n.newcomerPhoneLabel,
@@ -106,7 +106,7 @@ class _NewcomerWelcomeSheetState extends ConsumerState<NewcomerWelcomeSheet> {
           AppFilledTextField(
             controller: _interestController,
             enabled: !_isSubmitting,
-            maxLength: NewcomerForm.maxInterestLength,
+            maxLength: newcomerInterestLimit.max,
             minLines: 3,
             maxLines: 5,
             textInputAction: TextInputAction.newline,
@@ -193,14 +193,14 @@ String _formProblemMessage(
 ) => switch (problem) {
   NewcomerFormProblem.nameMissing => l10n.newcomerNameValidationError,
   NewcomerFormProblem.nameTooLong => l10n.newcomerNameTooLongError(
-    NewcomerForm.maxNameLength,
+    newcomerNameLimit.max,
   ),
   NewcomerFormProblem.emailInvalid => l10n.newcomerEmailValidationError,
   NewcomerFormProblem.phoneTooLong => l10n.newcomerPhoneTooLongError(
-    NewcomerForm.maxPhoneLength,
+    newcomerPhoneLimit.max,
   ),
   NewcomerFormProblem.interestTooLong => l10n.newcomerInterestTooLongError(
-    NewcomerForm.maxInterestLength,
+    newcomerInterestLimit.max,
   ),
   NewcomerFormProblem.contactMissing => l10n.newcomerContactValidationError,
 };

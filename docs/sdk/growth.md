@@ -49,8 +49,10 @@ Mobile App repository and surface：
   given (`NewcomerForm` carries zod's pattern: ASCII only, no leading,
   trailing or doubled dots, a top-level domain of two or more letters), a
   phone of at most 60 and an interest of at most 2000 characters, and the
-  installation identity, an email or a phone. Lengths count UTF-16 code units
-  as zod does; the fields also cap their input. The App always sends the
+  installation identity, an email or a phone. The lengths are
+  `RequestTextLimit` constants in `newcomers/domain/newcomer_form.dart`, which
+  count the trimmed text in UTF-16 code units as zod does; the fields also cap
+  their input. The App always sends the
   installation identity, so email and phone are optional; a form the backend
   would refuse throws `NewcomerFormInvalid` with nothing sent. The locale tag
   sent as `preferredLanguage` is dropped when longer than 32 characters, since

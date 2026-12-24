@@ -145,6 +145,38 @@ void main() {
     expect(repository.submitCount, 0);
   });
 
+  testWidgets('a name the field takes but the schema refuses shows the '
+      'schema\'s length and sends nothing', (tester) async {
+    final repository = _PendingNewcomerRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          newcomerRepositoryProvider.overrideWithValue(repository),
+          currentIdentityProvider.overrideWith(
+            (ref) async => const CurrentIdentity(externalUserId: 'ext_test'),
+          ),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: NewcomerWelcomeSheet()),
+        ),
+      ),
+    );
+
+    // 61 emoji are 61 characters for the field's maxLength but 122 UTF-16
+    // code units for zod's `.max(120)`.
+    await tester.enterText(find.byType(TextField).at(0), '😀' * 61);
+    await tester.tap(find.text('Send to church team'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Please use 120 characters or fewer for your name.'),
+      findsOneWidget,
+    );
+    expect(repository.submitCount, 0);
+  });
+
   testWidgets('the backend refusing the form shows the sheet\'s own copy, '
       'not its developer text', (tester) async {
     final repository = _PendingNewcomerRepository();

@@ -89,6 +89,16 @@ void main() {
         problem(interest: 'a' * 2001),
         NewcomerFormProblem.interestTooLong,
       );
+      // zod trims before it counts, as the form does.
+      expect(problem(phone: ' ${'1' * 60} '), isNull);
+      expect(problem(interest: '\n${'a' * 2000}\n'), isNull);
+    });
+
+    test('the limits are the request text limits the form checks', () {
+      expect(newcomerNameLimit.max, 120);
+      expect(newcomerPhoneLimit.max, 60);
+      expect(newcomerInterestLimit.max, 2000);
+      expect(newcomerPreferredLanguageLimit.max, 32);
     });
 
     test('a locale tag longer than the schema accepts is not sent', () {

@@ -1,3 +1,14 @@
+import '../../../shared/domain/request_text_limit.dart';
+
+export '../../../shared/domain/request_text_limit.dart';
+
+/// `displayName`, `phone`, `interest` and `preferredLanguage` in
+/// `newcomerCreateRequestSchema` (`packages/api_contracts`).
+const newcomerNameLimit = RequestTextLimit(120);
+const newcomerPhoneLimit = RequestTextLimit(60);
+const newcomerInterestLimit = RequestTextLimit(2000);
+const newcomerPreferredLanguageLimit = RequestTextLimit(32);
+
 /// Why the backend would refuse a newcomer welcome form.
 enum NewcomerFormProblem {
   nameMissing,
@@ -34,13 +45,6 @@ class NewcomerForm {
        phone = _blankToNull(phone),
        interest = _blankToNull(interest);
 
-  /// The longest values `newcomerCreateRequestSchema` accepts, counted as
-  /// zod counts them (UTF-16 code units, which is Dart's `String.length`).
-  static const maxNameLength = 120;
-  static const maxPhoneLength = 60;
-  static const maxInterestLength = 2000;
-  static const maxPreferredLanguageLength = 32;
-
   final String displayName;
 
   /// The App's locale tag. The member cannot change it, so a tag longer than
@@ -60,17 +64,17 @@ class NewcomerForm {
     if (displayName.isEmpty) {
       return NewcomerFormProblem.nameMissing;
     }
-    if (displayName.length > maxNameLength) {
+    if (!newcomerNameLimit.fits(displayName)) {
       return NewcomerFormProblem.nameTooLong;
     }
     final email = this.email;
     if (email != null && !_zodEmail.hasMatch(email)) {
       return NewcomerFormProblem.emailInvalid;
     }
-    if ((phone?.length ?? 0) > maxPhoneLength) {
+    if (!newcomerPhoneLimit.fits(phone)) {
       return NewcomerFormProblem.phoneTooLong;
     }
-    if ((interest?.length ?? 0) > maxInterestLength) {
+    if (!newcomerInterestLimit.fits(interest)) {
       return NewcomerFormProblem.interestTooLong;
     }
     final hasInstallation = externalUserId?.trim().isNotEmpty ?? false;
@@ -88,9 +92,7 @@ String? _blankToNull(String? value) {
 
 String _languageTag(String value) {
   final trimmed = value.trim();
-  return trimmed.length > NewcomerForm.maxPreferredLanguageLength
-      ? ''
-      : trimmed;
+  return newcomerPreferredLanguageLimit.fits(trimmed) ? trimmed : '';
 }
 
 /// zod 3's `.email()` pattern (`emailRegex` in zod's `v3/types`), the check
