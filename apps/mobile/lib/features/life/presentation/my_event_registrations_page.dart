@@ -11,7 +11,7 @@ import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/life_error_view.dart';
 import '../../../shared/widgets/life_member_sign_in_card.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
-import '../data/my_event_registrations_repository.dart';
+import '../application/my_event_registrations_provider.dart';
 import 'life_post_detail_presentation.dart';
 import 'widgets/life_loading_view.dart';
 import 'widgets/life_post_card.dart';

@@ -14,7 +14,7 @@ import '../../../shared/widgets/app_markdown_body.dart';
 import '../../../shared/widgets/life_error_view.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/life_post_actions.dart';
-import '../data/life_repository.dart';
+import '../application/life_post_providers.dart';
 import '../domain/event_registration_note.dart';
 import '../domain/event_registration_party_choice.dart';
 import '../domain/life_post.dart';

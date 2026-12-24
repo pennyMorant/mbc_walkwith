@@ -7,6 +7,7 @@ import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/life/application/life_post_actions.dart';
+import 'package:mbc_walkwith/features/life/application/my_event_registrations_provider.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/data/my_event_registrations_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';

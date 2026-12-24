@@ -22,7 +22,7 @@ import '../../prayer/data/prayer_repository.dart';
 import '../../prayer/domain/prayer_request.dart';
 import '../../prayer/presentation/widgets/prayer_request_section.dart';
 import '../../prayer/presentation/widgets/prayer_request_sheet.dart';
-import '../data/life_repository.dart';
+import '../application/life_post_providers.dart';
 import '../domain/life_post_classification.dart';
 import '../domain/life_post_list_request.dart';
 import 'widgets/life_dashboard_support_widgets.dart';

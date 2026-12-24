@@ -4,10 +4,11 @@ import '../../../core/api/api_error.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../data/life_repository.dart';
-import '../data/my_event_registrations_repository.dart';
 import '../domain/event_registration_note.dart';
 import '../domain/life_post.dart';
 import 'event_registration_already_exists.dart';
+import 'life_post_providers.dart';
+import 'my_event_registrations_provider.dart';
 
 final lifePostActionsProvider = Provider<LifePostActions>(
   (ref) => LifePostActions(ref),

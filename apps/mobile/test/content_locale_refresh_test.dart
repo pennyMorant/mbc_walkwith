@@ -13,6 +13,7 @@ import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/localization/app_content_locale.dart';
 import 'package:mbc_walkwith/core/providers/provider_retry.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
+import 'package:mbc_walkwith/features/life/application/life_post_providers.dart';
 import 'package:mbc_walkwith/features/life/data/dto/life_post_dto.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/data/remote/life_remote_data_source.dart';

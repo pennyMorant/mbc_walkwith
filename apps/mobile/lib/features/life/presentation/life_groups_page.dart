@@ -15,7 +15,7 @@ import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../groups/data/group_repository.dart';
 import '../../groups/domain/ministry_group.dart';
 import '../../groups/presentation/widgets/ministry_group_section.dart';
-import '../data/life_repository.dart';
+import '../application/life_post_providers.dart';
 import '../domain/life_post_classification.dart';
 import '../domain/life_post_list_request.dart';
 import 'widgets/life_post_feed_sliver.dart';

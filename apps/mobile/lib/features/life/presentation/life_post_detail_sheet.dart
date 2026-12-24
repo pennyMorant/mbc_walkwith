@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/life_error_view.dart';
-import '../data/life_repository.dart';
+import '../application/life_post_providers.dart';
 import 'life_post_detail_page.dart';
 import 'widgets/life_loading_view.dart';
 import 'widgets/life_post_unavailable_view.dart';
