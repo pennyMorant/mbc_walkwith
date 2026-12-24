@@ -19,8 +19,6 @@ describe("admin panel header", () => {
       "../src/features/life-posts/components/LifeEventRegistrationsCard.vue",
       "../src/features/jobs/components/JobQueueCard.vue",
       "../src/features/jobs/components/JobPipelineReadinessCard.vue",
-      "../src/features/media/components/MediaCleanupCard.vue",
-      "../src/features/media/components/MediaLibraryCard.vue",
       "../src/features/content-localization/components/ContentLocalizationCard.vue",
       "../src/features/serving/components/ServingAssignmentsCard.vue",
       "../src/features/serving/components/ServingSetupCard.vue",

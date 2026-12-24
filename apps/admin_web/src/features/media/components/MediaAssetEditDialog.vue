@@ -99,7 +99,6 @@ function save() {
         :title="t('media.editTitle')"
         :subtitle="asset.originalFileName"
         :close-label="t('common.close')"
-        icon="mdi-image-edit-outline"
         :close-disabled="saving"
         @close="close"
       />
@@ -118,13 +117,13 @@ function save() {
           v-model="form.consentStatus"
           :items="optionItems(consentStatuses)"
           :label="t('media.consentStatus')"
-          variant="filled"
+          variant="outlined"
           :disabled="saving"
         />
         <v-text-field
           v-model="form.altText"
           :label="t('media.altText')"
-          variant="filled"
+          variant="outlined"
           maxlength="500"
           counter
           :disabled="saving"
@@ -132,7 +131,7 @@ function save() {
         <v-textarea
           v-model="form.caption"
           :label="t('media.caption')"
-          variant="filled"
+          variant="outlined"
           maxlength="2000"
           counter
           rows="3"
@@ -142,12 +141,13 @@ function save() {
         <v-text-field
           v-model="form.copyrightSource"
           :label="t('media.copyrightSource')"
-          variant="filled"
+          variant="outlined"
           maxlength="500"
           :disabled="saving"
         />
+        <div class="media-form__pair">
         <div>
-          <div class="text-body-2 mb-1">
+          <div class="media-form__label">
             {{ t("media.focalX") }}: {{ form.focalX }}%
           </div>
           <v-slider
@@ -159,7 +159,7 @@ function save() {
           />
         </div>
         <div>
-          <div class="text-body-2 mb-1">
+          <div class="media-form__label">
             {{ t("media.focalY") }}: {{ form.focalY }}%
           </div>
           <v-slider
@@ -170,17 +170,13 @@ function save() {
             :disabled="saving"
           />
         </div>
-        <v-divider class="my-2" />
-        <div class="d-flex align-center justify-space-between ga-3">
+        </div>
+        <div class="d-flex align-center justify-space-between ga-3 mt-2">
           <div>
-            <div class="text-subtitle-2 font-weight-bold">
-              {{ t("media.usagesTitle") }}
-            </div>
-            <div class="text-body-2 text-medium-emphasis">
-              {{ t("media.usagesSubtitle") }}
-            </div>
+            <div class="section-heading">{{ t("media.usagesTitle") }}</div>
+            <div class="media-form__meta">{{ t("media.usagesSubtitle") }}</div>
           </div>
-          <v-chip size="small" variant="tonal">{{ usages.length }}</v-chip>
+          <v-chip size="small" variant="tonal" class="admin-num">{{ usages.length }}</v-chip>
         </div>
         <v-progress-linear v-if="usagesLoading" indeterminate color="primary" />
         <v-alert v-else-if="usagesError" type="error" variant="tonal">
@@ -252,7 +248,22 @@ function save() {
 <style scoped>
 .media-form {
   display: grid;
-  gap: 8px;
+  gap: var(--mbc-space-sm);
+}
+
+.media-form__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--mbc-space-lg);
+}
+
+.media-form__label {
+  font-size: var(--mbc-size-table);
+}
+
+.media-form__meta {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
 }
 
 .media-preview {
@@ -260,12 +271,13 @@ function save() {
   display: grid;
   place-items: center;
   overflow: hidden;
-  border-radius: 8px;
-  background: rgb(var(--v-theme-surface-variant));
+  border-radius: var(--mbc-radius-md);
+  color: var(--mbc-text-3);
+  background: var(--mbc-surface-subtle);
 }
 
 .usage-list {
-  border-radius: 8px;
-  background: rgb(var(--v-theme-surface-variant));
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
 }
 </style>

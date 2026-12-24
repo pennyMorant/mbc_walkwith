@@ -4,6 +4,7 @@ import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import MediaAssetEditDialog from "../components/MediaAssetEditDialog.vue";
 import MediaCleanupCard from "../components/MediaCleanupCard.vue";
 import MediaLibraryCard from "../components/MediaLibraryCard.vue";
+import MediaUploadButton from "../components/MediaUploadButton.vue";
 import { useMediaPageController } from "../composables/use_media_page_controller";
 
 const {
@@ -44,7 +45,11 @@ const {
 
 <template>
   <div>
-    <AdminPageHeader :title="t('media.title')" :subtitle="t('media.subtitle')" />
+    <AdminPageHeader :title="t('media.title')" :subtitle="t('media.subtitle')">
+      <template v-if="canManage" #actions>
+        <MediaUploadButton :loading="uploadMutation.isPending.value" @upload="upload" />
+      </template>
+    </AdminPageHeader>
     <MediaLibraryCard
       v-model:filters="libraryFilters"
       class="mt-6"
@@ -53,12 +58,10 @@ const {
       :pending="assetsQuery.isPending.value"
       :error-message="libraryErrorMessage"
       :refresh-error-message="libraryRefreshErrorMessage"
-      :uploading="uploadMutation.isPending.value"
       :upload-error-message="uploadErrorMessage"
       :filter-state="libraryFilterState"
       @edit="edit"
       @retry="refreshLibrary"
-      @upload="upload"
     />
     <MediaCleanupCard
       v-model:status="cleanupStatus"

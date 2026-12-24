@@ -4,14 +4,17 @@ import type { MediaCleanupStatus, MediaCleanupTask } from "@mbc/api-contracts";
 import { formatAdminDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
-import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
+import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import AdminSection from "@/core/ui/AdminSection.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
 import {
   mediaCleanupStatusItems,
-  mediaCleanupStatusLabel
+  mediaCleanupStatusLabel,
+  mediaCleanupStatusTone
 } from "../media_presenters";
 
 const status = defineModel<MediaCleanupStatus | "">("status", {
@@ -34,34 +37,28 @@ const emit = defineEmits<{
 }>();
 const statuses = ["", "failed", "pending", "succeeded"] as const;
 const { locale, t } = useI18n();
-
-function statusColor(value: MediaCleanupStatus) {
-  if (value === "succeeded") return "success";
-  if (value === "failed") return "error";
-  return "warning";
-}
 </script>
 
 <template>
-  <v-card v-if="canRead" class="mt-6" variant="outlined">
-    <AdminPanelHeader
-      class="pa-5"
-      :title="t('media.cleanupTitle')"
-      :subtitle="t('media.cleanupSubtitle')"
-    >
-      <template #actions>
-        <div class="d-flex align-center ga-2 cleanup-actions">
-          <v-select
-            v-model="status"
-            :items="mediaCleanupStatusItems(t, statuses)"
-            :label="t('Status')"
-            density="compact"
-            variant="outlined"
-            hide-details
-            class="status-filter"
-          />
+  <AdminSection
+    v-if="canRead"
+    :title="t('media.cleanupTitle')"
+    :description="t('media.cleanupSubtitle')"
+  >
+    <v-card>
+      <div class="cleanup-toolbar pa-4">
+        <!-- The list opens on failed tasks; only another choice reads as set. -->
+        <AdminFilterSelect
+          v-model="status"
+          class="cleanup-toolbar__status"
+          :items="mediaCleanupStatusItems(t, statuses)"
+          :label="t('Status')"
+          :set="status !== 'failed'"
+        />
+        <div class="cleanup-toolbar__end">
           <AdminShownCount :count="tasks.length" />
           <v-btn
+            class="cleanup-quiet"
             icon="mdi-refresh"
             size="small"
             variant="text"
@@ -71,138 +68,151 @@ function statusColor(value: MediaCleanupStatus) {
             @click="emit('retryQuery')"
           />
         </div>
-      </template>
-    </AdminPanelHeader>
-    <v-divider />
-    <v-alert
-      v-if="retryErrorMessage"
-      type="error"
-      variant="tonal"
-      class="ma-4 mb-0"
-    >
-      {{ retryErrorMessage }}
-    </v-alert>
-    <AdminRefreshAlert
-      class="ma-4 mb-0"
-      :message="refreshErrorMessage"
-      :retry-label="t('common.refresh')"
-      @retry="emit('retryQuery')"
-    />
-    <AdminDataState
-      :pending="pending"
-      :error-message="errorMessage"
-      :empty="tasks.length === 0"
-      :empty-title="t('media.cleanupEmpty')"
-      empty-icon="mdi-delete-sweep-outline"
-      :retry-label="t('common.refresh')"
-      @retry="emit('retryQuery')"
-    >
-      <AdminResponsiveTable>
-        <template #desktop>
-      <v-table hover>
-        <thead>
-          <tr>
-            <th>{{ t("media.asset") }}</th>
-            <th>{{ t("Reason") }}</th>
-            <th>{{ t("Status") }}</th>
-            <th>{{ t("Attempts") }}</th>
-            <th>{{ t("Updated") }}</th>
-            <th class="text-end">{{ t("common.actions") }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="task in tasks" :key="task.id">
-            <td class="task-id text-caption">
-              {{ task.mediaAssetId }}
-              <div v-if="task.lastError" class="text-error mt-1">
-                {{ task.lastError }}
-              </div>
-            </td>
-            <td>{{ t(task.reason) }}</td>
-            <td>
-              <v-chip
-                size="small"
-                :color="statusColor(task.status)"
-                variant="tonal"
-              >
-                {{ mediaCleanupStatusLabel(t, task.status) }}
-              </v-chip>
-            </td>
-            <td>{{ task.attempts }}</td>
-            <td class="text-no-wrap">
-              {{ formatAdminDateTime(task.updatedAt, locale) }}
-            </td>
-            <td class="text-end">
-              <v-btn
-                v-if="task.retryable"
-                color="primary"
-                variant="tonal"
-                size="small"
-                prepend-icon="mdi-refresh"
-                :disabled="!canRetry || retryingTaskId !== null"
-                :loading="retryingTaskId === task.id"
-                @click="emit('retryTask', task)"
-              >
-                {{ t("Retry") }}
-              </v-btn>
-              <span v-else class="text-medium-emphasis">-</span>
-            </td>
-          </tr>
-        </tbody>
-      </v-table>
-
-        </template>
-        <template #mobile>
-      <div>
-        <div v-for="task in tasks" :key="task.id" class="cleanup-record">
-          <div class="min-width-0">
-            <div class="text-caption font-weight-medium task-id">
-              {{ task.mediaAssetId }}
-            </div>
-            <div class="text-body-2 text-medium-emphasis mt-1">
-              {{ t(task.reason) }} · {{ task.attempts }}
-            </div>
-            <div class="text-caption text-medium-emphasis mt-1">
-              {{ formatAdminDateTime(task.updatedAt, locale) }}
-            </div>
-            <div v-if="task.lastError" class="text-caption text-error mt-1">
-              {{ task.lastError }}
-            </div>
-          </div>
-          <div class="d-flex flex-column align-end ga-2">
-            <v-chip
-              size="small"
-              :color="statusColor(task.status)"
-              variant="tonal"
-            >
-              {{ mediaCleanupStatusLabel(t, task.status) }}
-            </v-chip>
-            <v-btn
-              v-if="task.retryable"
-              icon="mdi-refresh"
-              size="small"
-              variant="text"
-              :aria-label="t('Retry')"
-              :disabled="!canRetry || retryingTaskId !== null"
-              :loading="retryingTaskId === task.id"
-              @click="emit('retryTask', task)"
-            />
-          </div>
-        </div>
       </div>
-        </template>
-      </AdminResponsiveTable>
-    </AdminDataState>
-  </v-card>
+      <v-divider />
+      <v-alert
+        v-if="retryErrorMessage"
+        type="error"
+        variant="tonal"
+        class="ma-4 mb-0"
+      >
+        {{ retryErrorMessage }}
+      </v-alert>
+      <AdminRefreshAlert
+        class="ma-4 mb-0"
+        :message="refreshErrorMessage"
+        :retry-label="t('common.refresh')"
+        @retry="emit('retryQuery')"
+      />
+      <AdminDataState
+        :pending="pending"
+        :error-message="errorMessage"
+        :empty="tasks.length === 0"
+        :empty-title="t('media.cleanupEmpty')"
+        empty-icon="mdi-delete-sweep-outline"
+        :retry-label="t('common.refresh')"
+        @retry="emit('retryQuery')"
+      >
+        <AdminResponsiveTable>
+          <template #desktop>
+            <v-table hover>
+              <thead>
+                <tr>
+                  <th>{{ t("media.asset") }}</th>
+                  <th>{{ t("Reason") }}</th>
+                  <th>{{ t("Status") }}</th>
+                  <th class="text-end">{{ t("Attempts") }}</th>
+                  <th>{{ t("Updated") }}</th>
+                  <th class="text-end">{{ t("common.actions") }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="task in tasks" :key="task.id">
+                  <td class="task-id">
+                    <span class="task-id__code">{{ task.mediaAssetId }}</span>
+                    <div v-if="task.lastError" class="task-id__error text-error mt-1">
+                      {{ task.lastError }}
+                    </div>
+                  </td>
+                  <td>{{ t(task.reason) }}</td>
+                  <td>
+                    <AdminStatusBadge
+                      :label="mediaCleanupStatusLabel(t, task.status)"
+                      :tone="mediaCleanupStatusTone(task.status)"
+                    />
+                  </td>
+                  <td class="admin-num">{{ task.attempts }}</td>
+                  <td class="admin-tabular text-no-wrap">
+                    {{ formatAdminDateTime(task.updatedAt, locale) }}
+                  </td>
+                  <td class="text-end">
+                    <v-btn
+                      v-if="task.retryable"
+                      variant="outlined"
+                      size="small"
+                      prepend-icon="mdi-refresh"
+                      :disabled="!canRetry || retryingTaskId !== null"
+                      :loading="retryingTaskId === task.id"
+                      @click="emit('retryTask', task)"
+                    >
+                      {{ t("Retry") }}
+                    </v-btn>
+                    <span v-else class="cleanup-empty">—</span>
+                  </td>
+                </tr>
+              </tbody>
+            </v-table>
+          </template>
+          <template #mobile>
+            <div>
+              <div v-for="task in tasks" :key="task.id" class="cleanup-record">
+                <div class="min-width-0">
+                  <div class="task-id task-id__code">
+                    {{ task.mediaAssetId }}
+                  </div>
+                  <div class="cleanup-record__meta mt-1">
+                    {{ t(task.reason) }} · {{ task.attempts }} ·
+                    {{ formatAdminDateTime(task.updatedAt, locale) }}
+                  </div>
+                  <div v-if="task.lastError" class="task-id__error text-error mt-1">
+                    {{ task.lastError }}
+                  </div>
+                </div>
+                <div class="d-flex flex-column align-end ga-2">
+                  <AdminStatusBadge
+                    :label="mediaCleanupStatusLabel(t, task.status)"
+                    :tone="mediaCleanupStatusTone(task.status)"
+                  />
+                  <v-btn
+                    v-if="task.retryable"
+                    class="cleanup-quiet"
+                    icon="mdi-refresh"
+                    size="small"
+                    variant="text"
+                    :aria-label="t('Retry')"
+                    :title="t('Retry')"
+                    :disabled="!canRetry || retryingTaskId !== null"
+                    :loading="retryingTaskId === task.id"
+                    @click="emit('retryTask', task)"
+                  />
+                </div>
+              </div>
+            </div>
+          </template>
+        </AdminResponsiveTable>
+      </AdminDataState>
+    </v-card>
+  </AdminSection>
 </template>
 
 <style scoped>
-.cleanup-actions {
-  width: min(100%, 400px);
+.cleanup-toolbar {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mbc-space-sm);
 }
 
-.status-filter {
+.cleanup-toolbar__status {
   min-width: 150px;
+  max-width: 240px;
+  flex: 1 1 160px;
+}
+
+.cleanup-toolbar__end {
+  display: flex;
+  align-items: center;
+  gap: var(--mbc-space-sm);
+}
+
+.cleanup-quiet {
+  color: var(--mbc-text-2);
+}
+
+.cleanup-empty {
+  color: var(--mbc-text-3);
 }
 
 .task-id {
@@ -210,11 +220,25 @@ function statusColor(value: MediaCleanupStatus) {
   overflow-wrap: anywhere;
 }
 
+.task-id__code {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+}
+
+.task-id__error {
+  font-size: var(--mbc-size-caption);
+}
+
 .cleanup-record {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
-  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-  padding: 14px 16px;
+  gap: var(--mbc-space-md);
+  border-top: 1px solid var(--mbc-line);
+  padding: var(--mbc-space-md) var(--mbc-space-lg);
+}
+
+.cleanup-record__meta {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
 }
 </style>

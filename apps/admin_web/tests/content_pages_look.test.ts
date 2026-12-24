@@ -26,7 +26,9 @@ describe("content pages look", () => {
       "life-posts/components/LifeEventRegistrationSettings.vue",
       "life-posts/components/LifePostPublishChecklist.vue",
       "life-posts/components/LifePostNotificationPanel.vue",
-      "bible-knowledge/components/BibleKnowledgeEntityEditor.vue"
+      "bible-knowledge/components/BibleKnowledgeEntityEditor.vue",
+      "media/components/MediaLibraryCard.vue",
+      "media/components/MediaCleanupCard.vue"
     ]) {
       const source = await read(path);
       expect({ path, section: source.includes("<AdminSection") }).toEqual({
@@ -61,7 +63,9 @@ describe("content pages look", () => {
         "bibleKnowledgeStatusTone("
       ],
       ["bible-notes/components/BibleNoteResults.vue", "bibleNoteStatusTone("],
-      ["bible-notes/components/BibleNoteModerationDrawer.vue", "bibleNoteStatusTone("]
+      ["bible-notes/components/BibleNoteModerationDrawer.vue", "bibleNoteStatusTone("],
+      ["media/components/MediaCleanupCard.vue", "mediaCleanupStatusTone("],
+      ["media/components/MediaAssetTable.vue", "mediaConsentTone("]
     ] as const) {
       const source = await read(path);
       expect({ path, badge: source.includes(badgeImport) }).toEqual({ path, badge: true });
@@ -104,6 +108,13 @@ describe("content pages look", () => {
     const notes = await read("bible-notes/components/BibleNoteFilterCard.vue");
     expect(notes.match(/<AdminFilterSelect/g)?.length).toBe(2);
     expect(notes).toContain(':placeholder="t(\'Verse ID\')"');
+
+    // Upload is the media page's one primary action, in the page header.
+    const media = await read("media/pages/MediaPage.vue");
+    expect(media).toMatch(/<AdminPageHeader[\s\S]*?<MediaUploadButton[\s\S]*?<\/AdminPageHeader>/);
+    const mediaCleanup = await read("media/components/MediaCleanupCard.vue");
+    expect(mediaCleanup).toContain(":set=\"status !== 'failed'\"");
+    expect(mediaCleanup).toContain(":title=\"t('common.refresh')\"");
   });
 
   test("the guide list is one card: its filter bar, a hairline, then the rows", async () => {
