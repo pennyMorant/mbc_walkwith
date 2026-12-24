@@ -207,7 +207,8 @@ Surface rule:
   compact columns.
 - The giving page reads top to bottom: a caption saying what the totals count
   (succeeded gifts in the year, and whether the transaction filters narrow
-  them), the backend totals, reconciliation, transactions, funds beside the
+  them), the backend totals, transactions, reconciliation (which also counts
+  refunded gifts and says so on its first figure), funds beside the
   category report, statements beside the generator, then payment provider
   events, described as "payment provider notifications" rather than webhooks.
   Each card has its own filter bar; years are year selects. The gift, fund

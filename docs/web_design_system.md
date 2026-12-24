@@ -101,7 +101,7 @@ its own beyond layout.
 
 - **Shell** (`layouts/AdminShell.vue`). Sidebar (`AdminNavigation`): the
   brand, then the navigation groups (collapsible, remembered; the group that
-  holds the current page always shows), items 14 / 500 with an 18 icon; the
+  holds the current page always shows, and System starts folded), items 14 / 500 with an 18 icon; the
   current item has a surface background, `text` label and accent icon. An
   open group's chevron shows on hover and focus; a folded group keeps it. The
   top strip: where you are (group › page), a "Search…" button that also opens
@@ -130,7 +130,11 @@ its own beyond layout.
   `accent-soft`. The shown-rows count is quiet 13 text, not a chip. Selects apply when chosen, search when typing
   pauses; "Clear filters" appears only while a filter is set; on phones the
   selects fold behind one Filters button. Years are year selects; a field that
-  names a group, fund, sermon or person is a picker of names.
+  names a group, fund, sermon or person is a picker of names. A typed filter
+  reads "Speaker: Type…" in `text-3`, so it does not pass for a select.
+- **Maintenance list** (`useTaskFold`: audio cleanup, media cleanup): folded to
+  its heading and "No failed tasks." with a "View tasks" button; it opens by
+  itself when a task failed or the list cannot load.
 - **Table** (Vuetify tables, styled once in the app CSS): header 13 / 500
   `text-2` on `surface` with a hairline, rows 48 (40 compact), hairlines
   between rows, `surface-hover` on hover, numbers right-aligned tabular. At
@@ -202,11 +206,13 @@ direction, the App, other sections the content has, footer.
   screen and `cream` once the page scrolls. The church mark and short name,
   links to the sections that exist (visit, about, App, contact), the
   language menu and one "I'm new" button. On phones the links fold into a
-  menu; the "I'm new" button stays. It never covers a focused element or the
+  menu; the "I'm new" button joins the bar once the first screen, which has
+  the same button, has scrolled past. It never covers a focused element or the
   text it scrolls to (`scroll-margin-top`).
 - **First screen** (`forest`): the church name, the mission phrases, one
   line of introduction, "I'm new" and a quieter "Service times" action. The
-  logo appears once; ornaments never overlap text.
+  logo appears once; ornaments never overlap text. The mission phrases are
+  plain words, never pills that look pressable.
 - **Visit bar**: the bottom edge of the first screen, inside the
   first view at 390 × 844 and at 1440 × 900: Sunday service time, address
   with a map link, phone or email. Each item shows only when it is set; with
