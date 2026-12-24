@@ -65,7 +65,7 @@ Feature actions（`features/<feature>/application/*_actions.dart`）：
 - 会员会话只由 `memberSessionProvider`（`MemberSessionNotifier`）改变；见 `docs/sdk/auth.md`。
 - 身份在 `core/identity/`：会员会话（`memberSessionProvider`，会话唯一 owner）、当前会员凭据（`currentMemberProvider`）、当前身份（`currentIdentityProvider`：账户分区键、设备外部用户 ID 和可选会员会话）、账户分区键（`localAccountKeyProvider`）和设备外部用户 ID。会员数据 provider 和 action 只从这里解析“当前用户是谁”：会话恢复完成前不请求，不把加载中当作游客；只有 token 或会员变化（登录、登出、切换账户、会话过期）才重新请求，修改资料不会。会话恢复失败是错误，不是游客。各 feature 不依赖 `member_auth`。`member_auth` 只负责登录、注册、第三方登录页面和登出协调。
 - data 层不接受 `WidgetRef`。需要 member 或 guest 身份的动作在 action 里解析身份后显式传给 repository：在用户操作时等待 `currentMemberProvider`（仅会员动作用 `requireCurrentMember`，游客时抛出 `MemberSignInRequired`），不在页面构建时读会话再传进 action。页面只用 `currentMemberProvider` 决定显示游客还是会员控件。
-- 结果只给当前弹窗展示、不影响任何共享缓存的一次性请求（AI 问答）可以留在页面里，但仍经由 repository。这些例外和阅读页的设备偏好列在 `tools/scripts/check_sdk_boundaries.mjs` 的白名单里；其他页面直接读 repository provider 会让 `bun run check:sdk-boundaries` 失败。新朋友登记不是例外：它走 `NewcomerActions.submit`（`life/application/`），由 action 解析身份并按后端规则校验表单。
+- 结果只给当前弹窗展示、不影响任何共享缓存的一次性请求（AI 问答）可以留在页面里，但仍经由 repository。这些例外和阅读页的设备偏好列在 `tools/scripts/check_sdk_boundaries.mjs` 的白名单里；其他页面直接读 repository provider 会让 `bun run check:sdk-boundaries` 失败。新朋友登记不是例外：它走 `NewcomerActions.submit`（`newcomers/application/`），由 action 解析身份并按后端规则校验表单。
 
 长寿命控制器（`features/<feature>/application/`）：
 

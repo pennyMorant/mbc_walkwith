@@ -141,7 +141,7 @@ export const apiRouteContractRegistry = [
     ],
     clientFiles: [
       "apps/admin_web/src/core/api/newcomers.ts",
-      "apps/mobile/lib/features/life/data/newcomer_repository.dart"
+      "apps/mobile/lib/features/newcomers/data/newcomer_repository.dart"
     ],
     routes: [
       "POST /v1/newcomers",

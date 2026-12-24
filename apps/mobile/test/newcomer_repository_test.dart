@@ -3,9 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
-import 'package:mbc_walkwith/features/life/data/dto/newcomer_submission_dto.dart';
-import 'package:mbc_walkwith/features/life/data/newcomer_repository.dart';
-import 'package:mbc_walkwith/features/life/domain/newcomer_submission.dart';
+import 'package:mbc_walkwith/features/newcomers/data/dto/newcomer_submission_dto.dart';
+import 'package:mbc_walkwith/features/newcomers/data/newcomer_repository.dart';
+import 'package:mbc_walkwith/features/newcomers/domain/newcomer_submission.dart';
 
 import 'wire_enum_checks.dart';
 

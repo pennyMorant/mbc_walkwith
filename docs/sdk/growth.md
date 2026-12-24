@@ -33,11 +33,11 @@ Admin Web helper：
 
 Mobile App repository and surface：
 
-- `apps/mobile/lib/features/life/data/newcomer_repository.dart`
-- `apps/mobile/lib/features/life/data/dto/newcomer_submission_dto.dart`
-- `apps/mobile/lib/features/life/domain/newcomer_form.dart`
-- `apps/mobile/lib/features/life/application/newcomer_actions.dart`
-- `apps/mobile/lib/features/life/presentation/widgets/newcomer_welcome_sheet.dart`
+- `apps/mobile/lib/features/newcomers/data/newcomer_repository.dart`
+- `apps/mobile/lib/features/newcomers/data/dto/newcomer_submission_dto.dart`
+- `apps/mobile/lib/features/newcomers/domain/newcomer_form.dart`
+- `apps/mobile/lib/features/newcomers/application/newcomer_actions.dart`
+- `apps/mobile/lib/features/newcomers/presentation/widgets/newcomer_welcome_sheet.dart`
 
 ## Rules
 
