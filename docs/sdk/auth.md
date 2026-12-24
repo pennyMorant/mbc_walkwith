@@ -140,7 +140,7 @@ Current sign-in flow:
 
 Current registration flow:
 
-1. App reads public settings and shows registration only when `member.registrationMode` is `open`. `GET /v1/settings/public` is a backend whitelist for App-safe church, feature, legal, and member registration keys; it must not expose `publicLanding.*` or other Admin-only settings.
+1. App reads public settings and shows registration only when `member.registrationMode` reads as `open` (`MemberRegistrationMode`): like the backend's `getRegistrationSettings`, every value but `closed` and `admin_only` is open. `GET /v1/settings/public` is a backend whitelist for App-safe church, feature, legal, and member registration keys; it must not expose `publicLanding.*` or other Admin-only settings.
 2. `MemberSessionRepository.register()` calls `POST /v1/member/auth/register` with email and password. Display name can be completed later in profile.
 3. If `member.requireEmailVerification` is true, backend returns a code challenge and the sheet continues to code verification.
 4. If email verification is disabled, backend creates the member and password credential immediately, then either returns a signed-in session or a pending-approval profile.

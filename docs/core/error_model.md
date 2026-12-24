@@ -33,7 +33,9 @@ processing runs locally and uploads reviewed packages to the backend.
 `category` 的取值是契约 `packages/api_contracts/src/envelope.ts` 的
 `apiErrorCategories`：`apiErrorSchema` 拒绝其他值，`AppErrorOptions.category`
 （必填）和错误处理器用同一个类型，新类别在 typecheck 时失败。新增类别要先改
-契约和本节。
+契约和本节。App 的 `ApiErrorCategory` 和 `ApiErrorSourceLayer`
+（`api_error.dart`）列出同样的值，`bun run check:mobile-error-codes` 比对；
+运行中遇到 App 不认识的类别读成 `unknown`，辅助方法只看状态码。
 
 App 的 `ApiError` 和 admin Web 的 `ApiRequestError` 用 `isNotFound`、
 `isAuthenticationRequired`、`isPermissionDenied`、`isValidationFailure`、
