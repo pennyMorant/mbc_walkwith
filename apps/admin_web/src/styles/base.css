@@ -1,18 +1,3 @@
-/* Retired names the components still read until they move to --mbc-*. */
-:root {
-  --admin-radius-control: var(--mbc-radius-md);
-  --admin-radius-card: var(--mbc-radius-lg);
-  --admin-radius-dialog: var(--mbc-radius-lg);
-  --admin-ease-standard: var(--mbc-ease-standard);
-  --admin-border-subtle: var(--mbc-line);
-  --admin-border-hover: var(--mbc-line-strong);
-  --admin-row-hover: var(--mbc-surface-hover);
-  --admin-surface-glass: var(--mbc-background);
-  --admin-top-highlight: 0 0 0 transparent;
-  --admin-shimmer-base: var(--mbc-surface-hover);
-  --admin-shimmer-peak: var(--mbc-surface-subtle);
-}
-
 html {
   overflow-y: auto;
   overflow-x: hidden;
