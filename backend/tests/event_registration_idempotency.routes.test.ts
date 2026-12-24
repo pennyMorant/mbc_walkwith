@@ -412,6 +412,56 @@ describe("event registration update retried once the event closed", () => {
   );
 });
 
+// Cancelling is not bound by the deadline (only by the post allowing it), so
+// a member can still free their spots once registration has closed.
+describe("event registration cancel after the deadline", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("cancels a registration once the deadline has passed", async () => {
+    const harness = await buildTestApp();
+    const { app } = harness;
+    const { accessToken } = await login(app);
+    const member = await loginMember(app, {
+      email: "late-cancel-member@example.com",
+      displayName: "Late Cancel Member"
+    });
+    const published = await publishEvent(app, accessToken, {
+      title: "Late Cancel Event",
+      registrationCapacity: 10,
+      registrationMaxPartySize: 3,
+      registrationDeadline: new Date(Date.now() + 60_000).toISOString()
+    });
+    const registered = await register(app, published.id, member.accessToken, 2);
+    expect(registered.statusCode).toBe(200);
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 120_000);
+    const cancelled = await app.inject({
+      method: "POST",
+      url: `/v1/member/life/posts/${published.id}/registration/cancel`,
+      headers: { authorization: `Bearer ${member.accessToken}` }
+    });
+    expect(cancelled.statusCode).toBe(200);
+    expect(
+      expectResponseData(cancelled, publicLifePostSchema, "late cancel")
+        .registrationSummary
+    ).toMatchObject({
+      registeredCount: 0,
+      myRegistrationStatus: null,
+      myPartySize: null
+    });
+    expect(await auditRows(app, accessToken, "member_cancel")).toHaveLength(1);
+
+    const again = await register(app, published.id, member.accessToken, 2);
+    expect(again.statusCode).toBe(409);
+    expect(again.json().error).toMatchObject({ code: "event_not_open" });
+
+    await harness.close();
+  });
+});
+
 /**
  * A rescan after a lost answer can use a code the leader has rotated since,
  * or one that has expired: the member is checked in, so the answer is that
