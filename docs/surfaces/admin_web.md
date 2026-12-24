@@ -226,7 +226,7 @@ Surface rule:
   "As of {time}" under its heading. Recently updated and the right column
   (system status, quick actions) keep their own heights. The header's New
   life post is the page's one filled action; the quick actions (New sermon,
-  Add member, Review prayer, by permission) share one quiet outlined style and
+  Add member, by permission) share one quiet outlined style and
   do not repeat it. New life post and New sermon open their page's create
   drawer.
 - The metric grid puts a card's label beside its icon and gives the value the

@@ -39,8 +39,17 @@ const emit = defineEmits<{
 }>();
 const statuses = ["", "failed", "pending", "succeeded"] as const;
 const { locale, t } = useI18n();
-const open = useTaskFold(() => props.tasks.length > 0 || props.errorMessage !== "");
-const noneFailed = computed(() => !open.value && !props.pending);
+const hasError = computed(() => props.errorMessage !== "" || props.refreshErrorMessage !== "");
+const open = useTaskFold(() => props.tasks.length > 0 || hasError.value);
+// Folded by hand, the heading must not deny tasks the list still holds.
+const noneFailed = computed(
+  () =>
+    !open.value &&
+    !props.pending &&
+    !hasError.value &&
+    status.value === "failed" &&
+    props.tasks.length === 0
+);
 </script>
 
 <template>
@@ -49,14 +58,15 @@ const noneFailed = computed(() => !open.value && !props.pending);
     :title="t('media.cleanupTitle')"
     :description="t(noneFailed ? 'tasks.noneFailed' : 'media.cleanupSubtitle')"
   >
-    <template v-if="!open" #actions>
+    <!-- One button both ways, so the keyboard keeps its place. -->
+    <template #actions>
       <v-btn
         variant="text"
-        append-icon="mdi-chevron-down"
-        aria-expanded="false"
-        @click="open = true"
+        :append-icon="open ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+        :aria-expanded="open ? 'true' : 'false'"
+        @click="open = !open"
       >
-        {{ t("tasks.view") }}
+        {{ t(open ? "tasks.hide" : "tasks.view") }}
       </v-btn>
     </template>
     <v-card v-if="open">

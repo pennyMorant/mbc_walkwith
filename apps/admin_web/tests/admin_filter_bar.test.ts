@@ -292,6 +292,7 @@ describe("filter bar copy", () => {
       "filters.shownMore",
       "filters.toggle",
       "filters.type",
+      "tasks.hide",
       "tasks.noneFailed",
       "tasks.view"
     ]);

@@ -65,7 +65,14 @@ const queryError = computed(() =>
     : ""
 );
 const open = useTaskFold(() => tasks.value.length > 0 || queryError.value !== "");
-const noneFailed = computed(() => !open.value && cleanupQuery.isSuccess.value);
+// Folded by hand, the heading must not deny tasks the list still holds.
+const noneFailed = computed(
+  () =>
+    !open.value &&
+    cleanupQuery.isSuccess.value &&
+    status.value === "failed" &&
+    tasks.value.length === 0
+);
 
 async function retryTask(task: SermonAudioCleanupTask) {
   if (!canRetry.value || retryMutation.isPending.value) {
@@ -87,14 +94,15 @@ async function retryTask(task: SermonAudioCleanupTask) {
     :title="t('sermons.audioCleanupTitle')"
     :description="t(noneFailed ? 'tasks.noneFailed' : 'sermons.audioCleanupSubtitle')"
   >
-    <template v-if="!open" #actions>
+    <!-- One button both ways, so the keyboard keeps its place. -->
+    <template #actions>
       <v-btn
         variant="text"
-        append-icon="mdi-chevron-down"
-        aria-expanded="false"
-        @click="open = true"
+        :append-icon="open ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+        :aria-expanded="open ? 'true' : 'false'"
+        @click="open = !open"
       >
-        {{ t("tasks.view") }}
+        {{ t(open ? "tasks.hide" : "tasks.view") }}
       </v-btn>
     </template>
     <v-card v-if="open">

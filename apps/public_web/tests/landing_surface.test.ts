@@ -56,6 +56,11 @@ describe("page frame", () => {
       nav.indexOf('id="landing-nav-menu"')
     );
     expect(styleOf("nav.css")).toContain("@media (max-width: 767px)");
+    // It waits for the first screen's own button on upright phones only: on
+    // its side a phone does not reach that button.
+    expect(styleOf("nav.css")).toMatch(
+      /\(orientation: portrait\) \{\n  \.landing-nav:not\(\.landing-nav--page\) \.landing-nav__primary/
+    );
   });
 
   test("provides a localized keyboard path to the main content and visible focus", () => {

@@ -19,3 +19,18 @@ describe("maintenance task lists", () => {
     expect(open.value).toBe(true);
   });
 });
+
+describe("the cleanup cards", () => {
+  const read = (path: string) =>
+    Bun.file(new URL(`../src/features/${path}`, import.meta.url)).text();
+
+  test("open for any load or refresh error, and one button folds both ways", async () => {
+    const media = await read("media/components/MediaCleanupCard.vue");
+    const audio = await read("sermons/components/SermonAudioCleanupCard.vue");
+    expect(media).toContain('props.errorMessage !== "" || props.refreshErrorMessage !== ""');
+    for (const card of [media, audio]) {
+      expect(card).toContain('@click="open = !open"');
+      expect(card).toContain('status.value === "failed"');
+    }
+  });
+});

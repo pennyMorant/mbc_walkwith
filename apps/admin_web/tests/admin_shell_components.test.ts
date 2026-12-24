@@ -33,6 +33,10 @@ describe("admin navigation", () => {
     expect(navigation).toContain('const storageKey = "mbc_admin_nav_folded"');
     expect(navigation).toContain("holdsActive");
     expect(navigation).toContain(":aria-expanded");
+    // Until someone chooses, only System is folded.
+    expect(navigation).toContain('const foldedAtFirst = ["system"]');
+    // The open page's group cannot fold, so pressing it saves nothing.
+    expect(navigation).toContain("if (holdsActive(group)) return;");
   });
 });
 

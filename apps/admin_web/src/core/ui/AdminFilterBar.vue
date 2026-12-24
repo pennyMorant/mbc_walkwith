@@ -134,7 +134,7 @@ const clearVisible = computed(() => props.state.hasActiveFilters.value);
   flex: 0 0 auto;
 }
 
-/* A typed filter ("Speaker: Any") is a little wider than its words, so
+/* A typed filter ("Speaker: Type…") is a little wider than its words, so
    there is room to type, and does not stretch across the row. */
 .admin-filter-bar__controls > :deep(.admin-filter-text) {
   min-width: 0;

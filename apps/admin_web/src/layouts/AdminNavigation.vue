@@ -33,12 +33,18 @@ function readFolded(): Set<string> {
   }
 }
 
-function isOpen(group: AdminNavigationGroup) {
-  const holdsActive = props.activeItem !== null && group.items.includes(props.activeItem);
-  return props.rail || holdsActive || !folded.value.has(group.id);
+function holdsActive(group: AdminNavigationGroup) {
+  return props.activeItem !== null && group.items.includes(props.activeItem);
 }
 
+function isOpen(group: AdminNavigationGroup) {
+  return props.rail || holdsActive(group) || !folded.value.has(group.id);
+}
+
+// The open page's group cannot fold, so pressing it changes nothing, now or
+// on the next page.
 function toggle(group: AdminNavigationGroup) {
+  if (holdsActive(group)) return;
   const next = new Set(folded.value);
   if (next.has(group.id)) next.delete(group.id);
   else next.add(group.id);
@@ -60,10 +66,12 @@ function toggle(group: AdminNavigationGroup) {
         class="admin-nav__label"
         :aria-expanded="isOpen(group) ? 'true' : 'false'"
         :aria-controls="`admin-nav-${group.id}`"
+        :aria-disabled="holdsActive(group) ? 'true' : undefined"
         @click="toggle(group)"
       >
         <span>{{ t(group.titleKey) }}</span>
         <v-icon
+          v-if="!holdsActive(group)"
           class="admin-nav__chevron"
           :class="{ 'admin-nav__chevron--open': isOpen(group) }"
           icon="mdi-chevron-down"
@@ -116,6 +124,10 @@ function toggle(group: AdminNavigationGroup) {
   font-size: var(--mbc-size-caption);
   font-weight: 500;
   cursor: pointer;
+}
+
+.admin-nav__label[aria-disabled="true"] {
+  cursor: default;
 }
 
 .admin-nav__chevron {

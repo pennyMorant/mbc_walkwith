@@ -305,9 +305,12 @@
   .landing-nav .landing-nav__primary {
     margin-inline-end: var(--mbc-space-xs);
   }
+}
 
-  /* The first screen has the same button, so on a phone the bar's waits
-     until that screen has scrolled past. */
+/* The first screen has the same button, so on an upright phone the bar's
+   waits until that screen has scrolled past. On its side the phone is too
+   short to show the first screen's button, so the bar keeps its own. */
+@media (max-width: 767px) and (orientation: portrait) {
   .landing-nav:not(.landing-nav--page) .landing-nav__primary {
     display: none;
   }

@@ -133,7 +133,7 @@ its own beyond layout.
   names a group, fund, sermon or person is a picker of names. A typed filter
   reads "Speaker: Type…" in `text-3`, so it does not pass for a select.
 - **Maintenance list** (`useTaskFold`: audio cleanup, media cleanup): folded to
-  its heading and "No failed tasks." with a "View tasks" button; it opens by
+  its heading and "No failed tasks." with a button that shows and hides it; it opens by
   itself when a task failed or the list cannot load.
 - **Table** (Vuetify tables, styled once in the app CSS): header 13 / 500
   `text-2` on `surface` with a hairline, rows 48 (40 compact), hairlines
@@ -207,7 +207,7 @@ direction, the App, other sections the content has, footer.
   links to the sections that exist (visit, about, App, contact), the
   language menu and one "I'm new" button. On phones the links fold into a
   menu; the "I'm new" button joins the bar once the first screen, which has
-  the same button, has scrolled past. It never covers a focused element or the
+  the same button, has scrolled past (upright phones only). It never covers a focused element or the
   text it scrolls to (`scroll-margin-top`).
 - **First screen** (`forest`): the church name, the mission phrases, one
   line of introduction, "I'm new" and a quieter "Service times" action. The
