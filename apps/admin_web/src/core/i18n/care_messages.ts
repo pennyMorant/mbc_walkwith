@@ -47,6 +47,13 @@ export const careMessages: Record<AppLocale, Record<string, string>> = {
     "newcomerLabel.source.app": "App"
   },
   es: {
+    "Conversion": "Paso a miembro",
+    "Interest": "Intereses",
+    "Preferred language": "Idioma preferido",
+    "Not scheduled": "Sin programar",
+    "No newcomer selected.": "No hay ningún nuevo visitante seleccionado.",
+    "No newcomers match the current filters.": "Ningún nuevo visitante coincide con los filtros.",
+    "Newcomer manage access required": "Se necesita permiso para gestionar nuevos visitantes.",
     "newcomers.linkedMember": "Miembro vinculado",
     "prayer.groupNeedsAccess": "Para elegir el grupo se necesita acceso a los grupos. Pide ayuda a un administrador o elige otra visibilidad.",
     "prayerLabel.status.pending": "Pendiente de revisión",
@@ -85,6 +92,7 @@ export const careMessages: Record<AppLocale, Record<string, string>> = {
     "newcomerLabel.source.app": "Aplicación"
   },
   "zh-Hans": {
+    "Newcomer manage access required": "需要管理新朋友的权限。",
     "newcomers.linkedMember": "关联会友",
     "prayer.groupNeedsAccess": "选择小组需要小组查看权限。请联系管理员，或选择其他可见范围。",
     "prayerLabel.status.pending": "待审核",
@@ -123,6 +131,7 @@ export const careMessages: Record<AppLocale, Record<string, string>> = {
     "newcomerLabel.source.app": "App"
   },
   "zh-Hant": {
+    "Newcomer manage access required": "需要管理新朋友的權限。",
     "newcomers.linkedMember": "關聯會友",
     "prayer.groupNeedsAccess": "選擇小組需要小組檢視權限。請聯絡管理員，或選擇其他可見範圍。",
     "prayerLabel.status.pending": "待審核",

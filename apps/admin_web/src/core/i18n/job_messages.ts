@@ -8,6 +8,7 @@ import type { AppLocale } from "./i18n";
  */
 export const jobMessages: Record<AppLocale, Record<string, string>> = {
   en: {
+    "jobs.noJobs": "No jobs match these filters.",
     "jobs.sermonFilter": "Sermon",
     "jobs.checkedAt": "Checked {time}",
     "jobs.allSermons": "All sermons",
@@ -26,6 +27,33 @@ export const jobMessages: Record<AppLocale, Record<string, string>> = {
     "jobLabel.check.blocked": "Blocked"
   },
   es: {
+    "jobs.noJobs": "Ninguna tarea coincide con estos filtros.",
+    "Available": "Disponible desde",
+    "Exhausted": "Sin reintentos",
+    "Failure health": "Estado de los fallos",
+    "Finished": "Terminó",
+    "Local package workflow": "Paquetes preparados en local",
+    "Mark succeeded": "Marcar como hecha",
+    "Needs setup": "Falta configurar",
+    "Next action": "Siguiente paso",
+    "No completed jobs yet.": "Aún no hay tareas terminadas.",
+    "No job selected.": "No hay ninguna tarea seleccionada.",
+    "No recent failures.": "No hay fallos recientes.",
+    "No running jobs.": "No hay tareas en curso.",
+    "Owner layer": "Parte responsable",
+    "Payload": "Datos de la tarea",
+    "Phase": "Fase",
+    "Queued": "En cola",
+    "Recent completed": "Terminadas hace poco",
+    "Recent failures": "Fallos recientes",
+    "Recoverable": "Recuperable",
+    "Resource": "Registro",
+    "Retryable": "Se puede reintentar",
+    "Running now": "En curso ahora",
+    "Sermon text, outline, and Scripture references are prepared locally. The server only stores reviewed packages and historical diagnostics.": "El texto, el bosquejo y las referencias bíblicas del sermón se preparan en local. El servidor solo guarda los paquetes revisados y el historial de diagnóstico.",
+    "Started": "Empezó",
+    "Suggested action": "Acción sugerida",
+    "Timing": "Tiempos",
     "jobs.sermonFilter": "Sermón",
     "jobs.checkedAt": "Comprobado: {time}",
     "jobs.allSermons": "Todos los sermones",
@@ -44,6 +72,7 @@ export const jobMessages: Record<AppLocale, Record<string, string>> = {
     "jobLabel.check.blocked": "Bloqueado"
   },
   "zh-Hans": {
+    "jobs.noJobs": "没有符合筛选条件的任务。",
     "jobs.sermonFilter": "讲道",
     "jobs.checkedAt": "检查时间：{time}",
     "jobs.allSermons": "全部讲道",
@@ -62,6 +91,7 @@ export const jobMessages: Record<AppLocale, Record<string, string>> = {
     "jobLabel.check.blocked": "受阻"
   },
   "zh-Hant": {
+    "jobs.noJobs": "沒有符合篩選條件的任務。",
     "jobs.sermonFilter": "講道",
     "jobs.checkedAt": "檢查時間：{time}",
     "jobs.allSermons": "全部講道",

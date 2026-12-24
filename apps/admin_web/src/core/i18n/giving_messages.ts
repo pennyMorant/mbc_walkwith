@@ -10,6 +10,11 @@ import type { AppLocale } from "./i18n";
  */
 export const givingMessages: Record<AppLocale, Record<string, string>> = {
   en: {
+    "givingCommand.statementYearInvalid": "Statement year is invalid.",
+    "givingCommand.statementNotReady": "Statement is not ready for download.",
+    "givingCommand.fundCodeAndNameRequired": "Fund code and name are required.",
+    "givingCommand.exportNotAllowed": "You do not have permission to export giving data.",
+    "givingCommand.fundsNotAllowed": "You do not have permission to manage giving funds.",
     "givingDrawer.fund.new": "New giving fund",
     "givingDrawer.fund.newSubtitle": "Create a fund for a specific giving purpose.",
     "givingDrawer.fund.code": "Code",
@@ -131,6 +136,11 @@ export const givingMessages: Record<AppLocale, Record<string, string>> = {
     "givingLabel.category.building": "Building"
   },
   es: {
+    "givingCommand.statementYearInvalid": "El año de la constancia no es válido.",
+    "givingCommand.statementNotReady": "La constancia aún no se puede descargar.",
+    "givingCommand.fundCodeAndNameRequired": "Escribe el código y el nombre del fondo.",
+    "givingCommand.exportNotAllowed": "No tienes permiso para exportar datos de ofrendas.",
+    "givingCommand.fundsNotAllowed": "No tienes permiso para gestionar los fondos de ofrendas.",
     "givingDrawer.fund.new": "Nuevo fondo de donación",
     "givingDrawer.fund.newSubtitle": "Crea un fondo para un propósito de donación concreto.",
     "givingDrawer.fund.code": "Código",
@@ -252,6 +262,11 @@ export const givingMessages: Record<AppLocale, Record<string, string>> = {
     "givingLabel.category.building": "Construcción"
   },
   "zh-Hans": {
+    "givingCommand.statementYearInvalid": "证明年份无效。",
+    "givingCommand.statementNotReady": "证明还不能下载。",
+    "givingCommand.fundCodeAndNameRequired": "请填写基金代码和名称。",
+    "givingCommand.exportNotAllowed": "你没有导出奉献数据的权限。",
+    "givingCommand.fundsNotAllowed": "你没有管理奉献基金的权限。",
     "givingDrawer.fund.new": "新建奉献基金",
     "givingDrawer.fund.newSubtitle": "为特定奉献用途创建基金。",
     "givingDrawer.fund.code": "代码",
@@ -373,6 +388,11 @@ export const givingMessages: Record<AppLocale, Record<string, string>> = {
     "givingLabel.category.building": "建堂"
   },
   "zh-Hant": {
+    "givingCommand.statementYearInvalid": "證明年份無效。",
+    "givingCommand.statementNotReady": "證明還不能下載。",
+    "givingCommand.fundCodeAndNameRequired": "請填寫基金代碼和名稱。",
+    "givingCommand.exportNotAllowed": "你沒有匯出奉獻資料的權限。",
+    "givingCommand.fundsNotAllowed": "你沒有管理奉獻基金的權限。",
     "givingDrawer.fund.new": "新建奉獻基金",
     "givingDrawer.fund.newSubtitle": "為特定奉獻用途建立基金。",
     "givingDrawer.fund.code": "代碼",

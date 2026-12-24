@@ -31,6 +31,15 @@ export const memberMessages: Record<AppLocale, Record<string, string>> = {
     "adminUserLabel.status.disabled": "Disabled"
   },
   es: {
+    "App locale": "Idioma de la App",
+    "Fellowship group": "Grupo de comunión",
+    "New member": "Nuevo miembro",
+    "Weekly bulletin": "Boletín semanal",
+    "Sermon published": "Sermones nuevos",
+    "Life post published": "Publicaciones de la iglesia",
+    "Prayer updates": "Novedades de oración",
+    "New password": "Nueva contraseña",
+    "Temporary password": "Contraseña temporal",
     "memberLabel.status.active": "Activo",
     "memberLabel.status.inactive": "Inactivo",
     "memberLabel.status.pending": "Pendiente de aprobación",

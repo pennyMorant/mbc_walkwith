@@ -85,6 +85,8 @@ export const ministryLabelMessages: Record<AppLocale, Record<string, string>> = 
     "courseLabel.enrollmentStatus.completed": "Completed"
   },
   es: {
+    "Teacher": "Maestro",
+    "Schedule": "Horario",
     "discipleshipLabel.journeyStatus.draft": "Borrador",
     "discipleshipLabel.journeyStatus.active": "Activa",
     "discipleshipLabel.journeyStatus.paused": "En pausa",

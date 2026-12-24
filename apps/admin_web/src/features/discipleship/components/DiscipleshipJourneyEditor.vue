@@ -104,7 +104,7 @@ const stageOptions = computed(() => [
     </div>
     <div class="text-body-2 text-medium-emphasis mb-3">
       {{
-        t("Stages are saved by the backend and can be selected when creating tasks.")
+        t("discipleship.stagesHint")
       }}
     </div>
     <v-alert
@@ -193,7 +193,7 @@ const stageOptions = computed(() => [
           v-model="taskForm.stageId"
           :disabled="!canManage || savingTask || Boolean(structureErrorMessage)"
           :items="stageOptions"
-          :label="t('Stage')"
+          :label="t('discipleship.stage')"
           density="compact"
           variant="outlined"
         />

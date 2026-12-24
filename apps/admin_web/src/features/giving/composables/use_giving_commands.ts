@@ -60,7 +60,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
     mutationFn: () => {
       requireCanExport();
       if (!canGenerateStatement.value) {
-        throw new Error(t("Statement year is invalid."));
+        throw new Error(t("givingCommand.statementYearInvalid"));
       }
       return generateGivingStatement(
         statementForm.year,
@@ -98,7 +98,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
     mutationFn: (statement: GivingStatementView) => {
       requireCanExport();
       if (!canDownloadStatement(statement)) {
-        throw new Error(t("Statement is not ready for download."));
+        throw new Error(t("givingCommand.statementNotReady"));
       }
       return downloadGivingStatement(statement.id);
     },
@@ -109,7 +109,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
     mutationFn: () => {
       requireCanManageFunds();
       if (!canSaveFund.value) {
-        throw new Error(t("Fund code and name are required."));
+        throw new Error(t("givingCommand.fundCodeAndNameRequired"));
       }
       return selectedFund.value
         ? updateGivingFund(
@@ -212,13 +212,13 @@ export function useGivingCommands(options: GivingCommandOptions) {
 
   function requireCanExport() {
     if (!canExport.value) {
-      throw new Error(t("You do not have permission to export giving data."));
+      throw new Error(t("givingCommand.exportNotAllowed"));
     }
   }
 
   function requireCanManageFunds() {
     if (!canManageFunds.value) {
-      throw new Error(t("You do not have permission to manage giving funds."));
+      throw new Error(t("givingCommand.fundsNotAllowed"));
     }
   }
 

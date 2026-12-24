@@ -7,6 +7,11 @@ import type { AppLocale } from "./i18n";
  */
 export const growthMessages: Record<AppLocale, Record<string, string>> = {
   en: {
+    "discipleship.taskReference": "Linked content",
+    "discipleship.stagesHint": "Add the stages here, then choose one when adding a task.",
+    "discipleship.noStages": "No stages yet.",
+    "discipleship.task": "Task",
+    "discipleship.stage": "Stage",
     "readingPlans.assignmentsTab": "Assignments",
     "discipleship.assignmentsTab": "Assignments",
     "people.memberShort": "Member {id}",
@@ -24,6 +29,11 @@ export const growthMessages: Record<AppLocale, Record<string, string>> = {
     "readingPlans.installationIdHint": "For people who use the App without signing in."
   },
   es: {
+    "discipleship.taskReference": "Contenido vinculado",
+    "discipleship.stagesHint": "Agrega aquí las etapas y elige una al agregar una tarea.",
+    "discipleship.noStages": "Aún no hay etapas.",
+    "discipleship.task": "Tarea",
+    "discipleship.stage": "Etapa",
     "readingPlans.assignmentsTab": "Asignaciones",
     "discipleship.assignmentsTab": "Asignaciones",
     "people.memberShort": "Miembro {id}",
@@ -41,6 +51,11 @@ export const growthMessages: Record<AppLocale, Record<string, string>> = {
     "readingPlans.installationIdHint": "Para quienes usan la App sin iniciar sesión."
   },
   "zh-Hans": {
+    "discipleship.taskReference": "关联内容",
+    "discipleship.stagesHint": "先在这里添加阶段，添加任务时再选择。",
+    "discipleship.noStages": "还没有阶段。",
+    "discipleship.task": "任务",
+    "discipleship.stage": "阶段",
     "readingPlans.assignmentsTab": "分配记录",
     "discipleship.assignmentsTab": "分配记录",
     "people.memberShort": "会友 {id}",
@@ -58,6 +73,11 @@ export const growthMessages: Record<AppLocale, Record<string, string>> = {
     "readingPlans.installationIdHint": "用于未登录使用 App 的人。"
   },
   "zh-Hant": {
+    "discipleship.taskReference": "關聯內容",
+    "discipleship.stagesHint": "先在這裡新增階段，新增任務時再選擇。",
+    "discipleship.noStages": "還沒有階段。",
+    "discipleship.task": "任務",
+    "discipleship.stage": "階段",
     "readingPlans.assignmentsTab": "分配紀錄",
     "discipleship.assignmentsTab": "分配紀錄",
     "people.memberShort": "會友 {id}",

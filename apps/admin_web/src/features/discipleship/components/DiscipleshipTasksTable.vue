@@ -31,9 +31,9 @@ function stageTitle(stageId: string | null) {
         <thead>
           <tr>
             <th>{{ t("Order") }}</th>
-            <th>{{ t("Task") }}</th>
-            <th>{{ t("Stage") }}</th>
-            <th>{{ t("Reference") }}</th>
+            <th>{{ t("discipleship.task") }}</th>
+            <th>{{ t("discipleship.stage") }}</th>
+            <th>{{ t("discipleship.taskReference") }}</th>
           </tr>
         </thead>
         <tbody>
@@ -67,7 +67,7 @@ function stageTitle(stageId: string | null) {
         <strong>{{ task.position + 1 }}. {{ task.title }}</strong>
         <span>{{ task.description || task.id }}</span>
         <template #meta>
-          <span>{{ t("Stage") }}: {{ stageTitle(task.stageId) }}</span>
+          <span>{{ t("discipleship.stage") }}: {{ stageTitle(task.stageId) }}</span>
           <span>{{ discipleshipLabel(t, "reference", task.referenceType) }} · {{ task.referenceId || t("common.notSet") }}</span>
         </template>
       </AdminMobileDataRow>
