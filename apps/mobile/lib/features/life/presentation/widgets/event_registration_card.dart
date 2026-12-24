@@ -191,7 +191,8 @@ class EventRegistrationCard extends StatelessWidget {
                 ),
                 if (chosenPartySize == null &&
                     canUpdate &&
-                    myPartySize != null) ...[
+                    myPartySize != null &&
+                    post.registrationPartyOverLimit) ...[
                   const SizedBox(height: 8),
                   Text(
                     l10n.eventRegistrationPartyOverLimit(myPartySize),

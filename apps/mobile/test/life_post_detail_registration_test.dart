@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
@@ -49,6 +50,25 @@ void main() {
 
   String noteText(WidgetTester tester) =>
       tester.widget<TextField>(find.byType(TextField)).controller!.text;
+
+  Future<void> choosePartySize(WidgetTester tester, String label) async {
+    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(label).last);
+    await tester.pumpAndSettle();
+  }
+
+  /// The backend now holds [post]; the open detail reads it again.
+  Future<void> refreshTo(
+    WidgetTester tester,
+    _RegistrationRepository repository,
+    LifePost post,
+  ) async {
+    repository._post = post;
+    ProviderScope.containerOf(tester.element(find.byType(LifePostDetailPage)))
+        .invalidate(lifePostByIdProvider('event-1'));
+    await tester.pumpAndSettle();
+  }
 
   testWidgets('saving an unchanged registration keeps its note', (
     tester,
@@ -108,10 +128,7 @@ void main() {
       await tapAction(tester, 'Save changes');
       expect(repository.sent, isEmpty);
 
-      await tester.tap(find.byType(DropdownButtonFormField<int>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('1 person').last);
-      await tester.pumpAndSettle();
+      await choosePartySize(tester, '1 person');
       expect(
         find.textContaining('Your registration is for 3 people'),
         findsNothing,
@@ -122,6 +139,64 @@ void main() {
       expect(reporter.recentReports, isEmpty);
     });
   }
+
+  testWidgets('an unsaved choice the event no longer takes goes back to the '
+      'saved party, which still fits', (tester) async {
+    final repository = _RegistrationRepository(
+      _event(partySize: 1, note: 'Vegetarian meal'),
+    );
+    await pumpDetail(tester, repository);
+    await choosePartySize(tester, '4 people');
+
+    await refreshTo(
+      tester,
+      repository,
+      _event(partySize: 1, note: 'Vegetarian meal', maxPartySize: 2),
+    );
+    expect(find.textContaining('Your registration is for'), findsNothing);
+    await tapAction(tester, 'Save changes');
+
+    expect(repository.sent, [(partySize: 1, note: 'Vegetarian meal')]);
+    expect(reporter.recentReports, isEmpty);
+  });
+
+  testWidgets('a party over the limit can be saved again once it fits', (
+    tester,
+  ) async {
+    final repository = _RegistrationRepository(
+      _event(partySize: 3, note: 'Vegetarian meal', capacity: 10, others: 9),
+    );
+    await pumpDetail(tester, repository);
+    expect(
+      find.textContaining('Your registration is for 3 people'),
+      findsOneWidget,
+    );
+
+    // Someone else cancelled: the member's 3 fit again.
+    await refreshTo(
+      tester,
+      repository,
+      _event(partySize: 3, note: 'Vegetarian meal', capacity: 10, others: 7),
+    );
+    expect(find.textContaining('Your registration is for'), findsNothing);
+    await tapAction(tester, 'Save changes');
+
+    expect(repository.sent, [(partySize: 3, note: 'Vegetarian meal')]);
+    expect(reporter.recentReports, isEmpty);
+  });
+
+  testWidgets('a new registration can be sent once a full event has room '
+      'again', (tester) async {
+    final repository = _RegistrationRepository(_event(capacity: 10, others: 9));
+    await pumpDetail(tester, repository);
+
+    await refreshTo(tester, repository, _event(capacity: 10, others: 10));
+    await refreshTo(tester, repository, _event(capacity: 10, others: 9));
+    await tapAction(tester, 'Register');
+
+    expect(repository.sent, [(partySize: 1, note: '')]);
+    expect(reporter.recentReports, isEmpty);
+  });
 
   testWidgets('a registration that succeeds after the page closed reports '
       'nothing', (tester) async {

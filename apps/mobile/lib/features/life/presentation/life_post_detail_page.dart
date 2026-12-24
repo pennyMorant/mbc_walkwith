@@ -99,14 +99,14 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
         oldWidget.post.registrationSummary?.myNote !=
             widget.post.registrationSummary?.myNote) {
       _syncRegistrationFormFromPost(widget.post);
+      return;
     }
-    // A choice the backend no longer accepts is dropped, never shrunk: the
-    // member chooses again.
-    final partySize = _registrationPartySize;
-    if (partySize != null &&
-        !widget.post.registrationAcceptsPartySize(partySize)) {
-      _registrationPartySize = null;
-    }
+    // The spots or the maximum changed: a choice the backend no longer
+    // accepts goes back to the form's starting party, and no choice takes
+    // it again once it fits.
+    _registrationPartySize = widget.post.registrationFormPartySizeKeeping(
+      _registrationPartySize,
+    );
   }
 
   @override

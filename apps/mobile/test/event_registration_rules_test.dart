@@ -150,6 +150,32 @@ void main() {
       expect(overbooked.registrationAcceptsPartySize(3), isFalse);
     });
 
+    test('a choice the event no longer takes goes back to the starting '
+        'party, and only a party that does not fit is over the limit', () {
+      final fits = _event(
+        capacity: 10,
+        registered: 9,
+        status: EventRegistrationStatus.confirmed,
+        partySize: 3,
+      );
+      expect(fits.registrationPartyOverLimit, isFalse);
+      expect(fits.registrationFormPartySizeKeeping(2), 2);
+      expect(fits.registrationFormPartySizeKeeping(5), 3);
+      expect(fits.registrationFormPartySizeKeeping(null), 3);
+
+      final overbooked = _event(
+        capacity: 10,
+        registered: 12,
+        status: EventRegistrationStatus.confirmed,
+        partySize: 3,
+      );
+      expect(overbooked.registrationPartyOverLimit, isTrue);
+      expect(overbooked.registrationFormPartySizeKeeping(1), 1);
+      expect(overbooked.registrationFormPartySizeKeeping(2), isNull);
+      expect(_event().registrationPartyOverLimit, isFalse);
+      expect(_event().registrationFormPartySizeKeeping(null), 1);
+    });
+
     test('a full event takes no new registration', () {
       final post = _event(capacity: 10, registered: 10);
       expect(post.registrationSummary!.isFull, isTrue);

@@ -106,6 +106,30 @@ void main() {
     expect(cancelled, isFalse);
   });
 
+  testWidgets('without a chosen party size the card explains only a party '
+      'the event cannot take', (tester) async {
+    EventRegistrationSummary confirmed(int registeredCount) =>
+        EventRegistrationSummary(
+          enabled: true,
+          capacity: 10,
+          registeredCount: registeredCount,
+          remainingCount: (10 - registeredCount).clamp(0, 10),
+          myRegistrationStatus: EventRegistrationStatus.confirmed,
+          myPartySize: 3,
+        );
+    const overLimit = 'Your registration is for 3 people';
+
+    await tester.pumpWidget(
+      _cardApp(post: _post(summary: confirmed(12)), partySize: null),
+    );
+    expect(find.textContaining(overLimit), findsOneWidget);
+
+    await tester.pumpWidget(
+      _cardApp(post: _post(summary: confirmed(9)), partySize: null),
+    );
+    expect(find.textContaining(overLimit), findsNothing);
+  });
+
   testWidgets('without a registration summary the card says the status is '
       'unavailable offline instead of inventing spots', (tester) async {
     await tester.pumpWidget(_cardApp(post: _post(summary: null)));
@@ -154,7 +178,11 @@ LifePost _post({required EventRegistrationSummary? summary}) {
   );
 }
 
-Widget _cardApp({required LifePost post, VoidCallback? onCancel}) {
+Widget _cardApp({
+  required LifePost post,
+  VoidCallback? onCancel,
+  int? partySize = 1,
+}) {
   final noteController = TextEditingController();
   return MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -172,7 +200,7 @@ Widget _cardApp({required LifePost post, VoidCallback? onCancel}) {
           onCancel: onCancel ?? _noop,
           onCheckIn: _noop,
           noteController: noteController,
-          partySize: 1,
+          partySize: partySize,
           onPartySizeChanged: _ignorePartySize,
         ),
       ),
