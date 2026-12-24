@@ -211,7 +211,9 @@ Rules:
   also names that member's own backend inbox item (`inboxItemId`, an opaque
   id; never on a guest push), which a tap marks read only when the push was
   sent to the member signed in now, with that member's session; the backend
-  marks only the session member's own items. The App keeps a
+  marks only the session member's own items. A mark that got no answer
+  keeps only that item id and the account key on the device, for at most 30
+  days, and is sent only with that account's session. The App keeps a
   push on the device only under that account and only while the device is
   registered to it. Guests never see a member's pushes, including a member's
   push opened from the system tray after sign-out or an account switch; a

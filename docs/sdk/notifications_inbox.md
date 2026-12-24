@@ -83,11 +83,16 @@ Permission, delivery and Admin rules stay in the
   `PushTapReads.changes` and lays the confirmed reads over the backend inbox
   (`NotificationInboxState.withReadAt`), also over a sync that read the inbox
   before the mark, as a backend read never becomes unread again. A mark that
-  got no answer (`isTransientFailure`) stays queued in memory and is sent
-  again, without another report, before that member's next inbox sync
-  (`sendQueued`); any other failure drops it, and the queue does not outlive
-  the App process. Marks and the overlay belong to one member; a tap for
-  another member starts over.
+  got no answer (`isTransientFailure`) is kept on the device
+  (`PushTapReadQueue`, SharedPreferences key `push_tap_read_queue_v1`) under
+  the account the push was sent to, so it outlives the App process, and is
+  sent again before that member's next inbox sync (`sendQueued`), only with
+  that member's session: another member signing in sends nothing of it. A
+  mark the backend refuses, or whose answer the App cannot read, is dropped,
+  and so is a mark still unsent 30 days after its tap
+  (`PushTapReadQueue.maxAge`). Only a failure in the App is reported
+  (`reportUnlessExpected`). The overlay belongs to one member; marks for
+  another member start it over.
 - Member inbox API envelopes, item fields, string metadata, ISO timestamps,
   unread counts, and mutation counts are parsed strictly. A malformed success
   response remains a contract failure; only local device cache decoding may

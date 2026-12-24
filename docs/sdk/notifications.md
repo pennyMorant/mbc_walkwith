@@ -14,7 +14,7 @@ This document covers system notification permission, device token registration, 
 - Notification center page: `apps/mobile/lib/features/notifications/presentation/notification_center_page.dart`
 - Local inbox repository: `apps/mobile/lib/features/notifications/data/push_notification_inbox_repository.dart`
 - Inbox provider: `apps/mobile/lib/features/notifications/application/notification_inbox_provider.dart` (state in `notification_inbox_state.dart`, the account shown in `notification_inbox_account.dart`)
-- Backend item a member push names, and marking it read on a tap: `apps/mobile/lib/features/notifications/data/push_backend_inbox_item.dart`, `apps/mobile/lib/features/notifications/application/push_tap_reads.dart`
+- Backend item a member push names, and marking it read on a tap: `apps/mobile/lib/features/notifications/data/push_backend_inbox_item.dart`, `apps/mobile/lib/features/notifications/application/push_tap_reads.dart` (marks that got no answer, kept per account until sent: `apps/mobile/lib/features/notifications/data/push_tap_read_queue.dart`)
 - Member session: `apps/mobile/lib/core/identity/member_session_repository.dart`
 
 ## Backend and Contracts

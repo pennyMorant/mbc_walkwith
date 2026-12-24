@@ -268,10 +268,12 @@ runs) or on the banner shown while the App was open, marks that item read
 restored, and only when the push was sent to the member signed in now: another
 account's push marks nothing. The tap opens its screen whatever happens. A
 failure is reported once; a mark that got no answer (no response, a timeout, a
-server failure) stays queued in memory and is sent again before that member's
-next inbox sync, and is lost if the App process ends first. The inbox shows the
-item read as soon as the backend confirms, without a sync, also over an inbox
-read that started before the mark (`PushTapReads`).
+server failure) is kept on the device under that member's account, also across
+App restarts (`PushTapReadQueue`), and sent again with that member's session
+before their next inbox sync. A mark the backend refuses is dropped, and so is
+one still unsent 30 days after the tap. The inbox shows the item read as soon
+as the backend confirms, without a sync, also over an inbox read that started
+before the mark (`PushTapReads`).
 
 Prayer push payloads must remain generic. They may route members to `/life`, but
 must not include private prayer text or pastoral moderation details.
@@ -299,10 +301,11 @@ notification source of truth.
   account switch routes to its screen but is not kept. Guests see only guest
   pushes, and a member's local pushes are deleted when the member signs
   out.
-- A tapped member push whose backend mark got no answer is retried only
-  before that member's next inbox sync in the same App process; if the App
-  is closed first, the item stays unread until it is read in the
-  notification center.
+- A tapped member push whose backend mark got no answer is sent again only
+  before that member's next inbox sync on this device (when the Mine tab or
+  the notification center shows their inbox). Until then the item stays
+  unread on the backend and on the member's other devices, and for good if
+  that member does not sync on this device within 30 days of the tap.
 - APNs credentials are still a manual setup step.
 - `ios/Runner/AppDelegate.swift` does not set
   `UNUserNotificationCenter.current().delegate`, which the

@@ -66,7 +66,10 @@ screen in the mobile App. Permission, delivery and Admin rules stay in the
   restore and marks only when the push's `recipientAccount` is the member
   signed in now; a guest's push names no item, and another account's push
   marks nothing. A failure is reported once (`reportUnlessExpected`, as
-  `marking a tapped notification read on the backend`).
+  `marking a tapped notification read on the backend`). A mark that got no
+  answer is kept on the device under that member's account and sent before
+  their next inbox sync (see the
+  [Notification Inbox SDK](notifications_inbox.md)).
 - The App owns the screen a notification opens
   (`notifications/domain/notification_route.dart`): it builds it from the
   `type` (`NotificationType`, `notificationTypeSchema`) and the ids in the
