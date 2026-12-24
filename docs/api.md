@@ -879,84 +879,18 @@ use is still `member_email_conflict`.
 
 ## 5. Bible and Study API
 
-Public Bible reading endpoints should work without login. Personal notes and highlights require login.
+The App reads and searches Bible text from its local database, and private
+notes, highlights and bookmarks stay on the device; no endpoint returns or
+stores them ([Bible SDK](sdk/bible.md)). The backend serves the published Bible
+knowledge entries (`GET /v1/bible-knowledge`), public verse notes, reading plans
+and AI study help, which refer to verses by ID.
 
-Use `translationId` for Bible text selection. `Accept-Language` and `language` are still useful for UI copy, AI response language, and translated church content, but Bible verse text should come from an explicit translation.
-
-Current public-domain seed translations:
+The bundled public-domain translations:
 
 ```text
 web   World English Bible, en
 cuvs  Chinese Union Version, Simplified, zh-Hans
 cuvt  Chinese Union Version, Traditional, zh-Hant
-```
-
-### 5.1 List Bible Books
-
-```text
-GET /v1/bible/books?translationId=cuvs
-```
-
-Response:
-
-```json
-{
-  "data": [
-    {
-      "id": "rom",
-      "name": "罗马书",
-      "englishName": "Romans",
-      "abbreviation": "罗",
-      "testament": "new",
-      "category": "pauline_letters",
-      "chapterCount": 16,
-      "sortOrder": 45
-    }
-  ],
-  "meta": {}
-}
-```
-
-### 5.2 Get Chapter
-
-```text
-GET /v1/bible/books/:bookId/chapters/:chapter?translationId=cuvs
-```
-
-Response:
-
-```json
-{
-  "data": {
-    "book": {
-      "id": "rom",
-      "name": "罗马书",
-      "englishName": "Romans"
-    },
-    "translation": {
-      "id": "cuvs",
-      "name": "新标点和合本",
-      "abbreviation": "和合本"
-    },
-    "chapter": 8,
-    "verses": [
-      {
-        "id": "rom.8.28",
-        "verse": 28,
-        "text": "我们晓得万事都互相效力，叫爱神的人得益处，就是按他旨意被召的人。",
-        "hasLexicon": true,
-        "hasRelatedSermons": true
-      }
-    ]
-  },
-  "meta": {}
-}
-```
-
-### 5.3 Get Verse
-
-```text
-GET /v1/bible/verses/:verseId?translationId=cuvs
 ```
 
 ### 5.4 Member AI Study Help
@@ -1003,134 +937,6 @@ Response:
   }
 }
 ```
-
-### 5.5 Original-Language Word Insight
-
-```text
-GET /v1/study/words/:wordId?language=zh-Hans
-```
-
-Response:
-
-```json
-{
-  "data": {
-    "id": "agape",
-    "sourceLanguage": "greek",
-    "lemma": "ἀγάπη",
-    "transliteration": "agape",
-    "gloss": "爱",
-    "shortExplanation": "常用于表达出于意志、盟约和舍己性质的爱。",
-    "examples": [
-      {
-        "verseId": "john.3.16",
-        "reference": "约翰福音 3:16"
-      }
-    ]
-  },
-  "meta": {}
-}
-```
-
-### 5.6 Related Sermons for Verse
-
-```text
-GET /v1/study/verses/:verseId/related-sermons?limit=10
-```
-
-### 5.7 Notes, Highlights, and Bookmarks
-
-```text
-GET    /v1/study/annotations?bookId=rom&chapter=8
-PUT    /v1/study/notes/:verseId
-DELETE /v1/study/notes/:verseId
-PUT    /v1/study/bookmarks/:verseId
-DELETE /v1/study/bookmarks/:verseId
-```
-
-Auth: required.
-
-The mobile app stores notes, highlights, and bookmarks locally first, then syncs
-dirty rows through the sync queue. The backend contract should be idempotent by
-`verseId` so repeated mobile retries do not create duplicates.
-
-Get annotations response:
-
-```json
-{
-  "data": [
-    {
-      "verseId": "rom.8.28",
-      "noteText": "这里可以和创世记 50:20 一起读。",
-      "highlightColor": "yellow",
-      "isBookmarked": true,
-      "updatedAt": "2026-05-11T16:20:00Z"
-    }
-  ],
-  "meta": {}
-}
-```
-
-Upsert note/highlight request:
-
-```json
-{
-  "verseId": "rom.8.28",
-  "noteText": "这里可以和创世记 50:20 一起读。",
-  "highlightColor": "yellow"
-}
-```
-
-`highlightColor` may be `null` to remove a highlight. If both `noteText` is
-empty and `highlightColor` is `null`, the backend may treat it as a delete.
-
-### 5.8 Bible Knowledge Entities
-
-The first mobile version ships people and places as local multilingual JSON.
-Backend APIs should use the same conceptual model so the app can later move this
-content into the admin CMS without changing the reader UI.
-
-```text
-GET /v1/study/entities/people?translationId=cuvs&locale=zh-Hans
-GET /v1/study/entities/places?translationId=cuvs&locale=zh-Hans
-GET /v1/study/entities/people/:entityId?locale=zh-Hans
-GET /v1/study/entities/places/:entityId?locale=zh-Hans
-```
-
-List response:
-
-```json
-{
-  "data": [
-    {
-      "id": "bethlehem",
-      "type": "place",
-      "name": "伯利恒",
-      "category": "犹太地区的城镇",
-      "summary": "伯利恒把耶稣的降生与大卫之约的盼望连在一起。",
-      "sections": [
-        {
-          "type": "context",
-          "title": "经文脉络",
-          "body": "伯利恒出现在耶稣降生叙事中时，重点不只是地理位置。"
-        }
-      ],
-      "aliases": ["犹太的伯利恒", "伯利恒"],
-      "verseAliases": {
-        "mat.2.1": ["伯利恒"]
-      }
-    }
-  ],
-  "meta": {
-    "translationId": "cuvs",
-    "locale": "zh-Hans"
-  }
-}
-```
-
-The client detects chapter-level people and places locally by matching
-translation-specific aliases against the current chapter. Repeated names are
-deduplicated to one chapter-level entry to avoid disrupting reading.
 
 ### 5.9 Bible Verse Notes
 
@@ -1407,31 +1213,6 @@ Response:
 ```
 
 For public MP3 files, `expiresAt` can be null. For private files, use short-lived signed URLs.
-
-### 6.5 Get Transcript
-
-```text
-GET /v1/sermons/:sermonId/transcript
-```
-
-Response:
-
-```json
-{
-  "data": {
-    "sermonId": "c17d7bc4-35ec-41fa-a7ff-08103fe1f722",
-    "language": "zh-Hans",
-    "segments": [
-      {
-        "startSeconds": 120,
-        "endSeconds": 180,
-        "text": "今天我们继续看罗马书第八章。"
-      }
-    ]
-  },
-  "meta": {}
-}
-```
 
 ### 6.6 Playback Progress
 
