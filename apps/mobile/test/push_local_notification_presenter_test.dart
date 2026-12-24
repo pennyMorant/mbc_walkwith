@@ -66,11 +66,24 @@ void main() {
     expect(payload.kept, isNull);
   });
 
-  test('a reminder route is no banner payload', () {
+  test('a reminder route is no banner payload, and a damaged banner payload '
+      'is a FormatException', () {
     expect(PushBannerPayload.decode('/mine/reading-plans'), isNull);
-    final damaged = PushBannerPayload.decode('{"route":');
-    expect(damaged!.route, isNull);
-    expect(damaged.kept, isNull);
+    for (final damaged in [
+      '{"route":',
+      '{"route": 5}',
+      '{"itemId": "banner-push"}',
+      '{"itemId": "", "accountKey": "guest"}',
+    ]) {
+      expect(
+        () => PushBannerPayload.decode(damaged),
+        throwsFormatException,
+        reason: damaged,
+      );
+    }
+    final namesNothing = PushBannerPayload.decode('{}')!;
+    expect(namesNothing.route, isNull);
+    expect(namesNothing.kept, isNull);
   });
 }
 

@@ -92,7 +92,15 @@ class NotificationOpener {
   /// ([PushBannerPayload]), or the reading plan reminder, whose payload is
   /// its route.
   void _openTapped(String payload) {
-    final banner = PushBannerPayload.decode(payload);
+    final PushBannerPayload? banner;
+    try {
+      banner = PushBannerPayload.decode(payload);
+    } on FormatException catch (error, stack) {
+      // A banner payload the App wrote and can no longer read: the tap
+      // opens nothing.
+      _reporter.report(error, stack, context: 'opening a tapped notification');
+      return;
+    }
     if (banner == null) {
       open(payload);
       return;

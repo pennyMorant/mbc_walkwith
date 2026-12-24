@@ -240,6 +240,23 @@ void main() {
       });
     });
 
+    test(
+      'a damaged banner payload opens nothing and is reported once',
+      () async {
+        final (:opener, :plugin, :reporter, inbox: _) = await startOpener();
+        final routes = <String>[];
+        await opener.start(routes.add);
+
+        plugin.tap('{"route":');
+        await Future<void>.delayed(Duration.zero);
+
+        expect(routes, isEmpty);
+        expect(reporter.recentReports.map((report) => report.context), [
+          'opening a tapped notification',
+        ]);
+      },
+    );
+
     test('a failed start is reported and the next start runs again', () async {
       final (:opener, :plugin, :reporter, inbox: _) = await startOpener(
         failingInitializations: 1,

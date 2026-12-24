@@ -28,28 +28,28 @@ class PushBannerPayload {
   }
 
   /// The banner [payload] names, or null when it is not a banner's (the
-  /// reading plan reminder's route). A damaged banner payload names nothing.
+  /// reading plan reminder's route). The App writes this payload itself, so
+  /// a damaged one is a bug and throws [FormatException] rather than naming
+  /// nothing, as a banner without a screen or a kept item does.
   static PushBannerPayload? decode(String payload) {
     if (!payload.startsWith('{')) return null;
-    Object? json;
-    try {
-      json = jsonDecode(payload);
-    } on FormatException {
-      return const PushBannerPayload();
+    final json = jsonDecode(payload);
+    if (json is! Map<String, Object?>) {
+      throw const FormatException('A push banner payload is not an object.');
     }
-    if (json is! Map) return const PushBannerPayload();
-    final route = json['route'];
-    final itemId = json['itemId'];
-    final accountKey = json['accountKey'];
     return PushBannerPayload(
-      route: route is String ? route : null,
-      kept:
-          itemId is String &&
-              itemId.isNotEmpty &&
-              accountKey is String &&
-              accountKey.isNotEmpty
-          ? (accountKey: accountKey, itemId: itemId)
-          : null,
+      route: switch (json['route']) {
+        null => null,
+        final String route => route,
+        _ => throw const FormatException('A push banner route is not text.'),
+      },
+      kept: switch ((json['accountKey'], json['itemId'])) {
+        (null, null) => null,
+        (final String accountKey, final String itemId)
+            when accountKey.isNotEmpty && itemId.isNotEmpty =>
+          (accountKey: accountKey, itemId: itemId),
+        _ => throw const FormatException('A push banner kept item is damaged.'),
+      },
     );
   }
 }
