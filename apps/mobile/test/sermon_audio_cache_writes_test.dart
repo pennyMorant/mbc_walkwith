@@ -163,6 +163,103 @@ void main() {
     expect(await entriesAfterRestart(), 0);
   });
 
+  /// A transfer that runs until the member cancels it, then a second one
+  /// that finishes.
+  SermonAudioDownloader cancelledThenFinished(
+    Completer<void> firstEnds,
+    void Function() onCall,
+  ) {
+    var calls = 0;
+    return (
+      url,
+      savePath, {
+      required cancelToken,
+      required onReceiveProgress,
+    }) async {
+      onCall();
+      if (++calls == 1) {
+        await firstEnds.future;
+        throw DioException.requestCancelled(
+          requestOptions: RequestOptions(path: url),
+          reason: 'Cancelled by user',
+        );
+      }
+      await File(savePath).writeAsBytes(List.filled(64, 1), flush: true);
+    };
+  }
+
+  test(
+    'a download tapped again while a cancelled one ends starts again',
+    () async {
+      final sermon = _sermon('tap-again');
+      final firstEnds = Completer<void>();
+      var transfers = 0;
+      final manager = managerWith(
+        cancelledThenFinished(firstEnds, () => transfers++),
+      );
+      await manager.ensureInitialized();
+
+      final first = manager.download(sermon);
+      await pumpEventQueue();
+      manager.cancelDownload(sermon.id);
+      final again = manager.download(sermon);
+      await pumpEventQueue();
+      // The tap shows at once, before the cancelled download has ended.
+      expect(
+        manager.stateFor(sermon.id, expectedUrl: sermon.audioUrl).status,
+        SermonAudioDownloadStatus.downloading,
+      );
+      firstEnds.complete();
+
+      await expectLater(
+        first,
+        throwsA(predicate(isSermonAudioDownloadCancelled)),
+      );
+      expect((await again).existsSync(), isTrue);
+      expect(transfers, 2);
+      expect(
+        manager.stateFor(sermon.id, expectedUrl: sermon.audioUrl).isDownloaded,
+        isTrue,
+      );
+      expect(await entriesAfterRestart(), 1);
+      expect(reporter.recentReports, isEmpty);
+    },
+  );
+
+  test('a download tapped again and cancelled before the cancelled one ends '
+      'never starts', () async {
+    final sermon = _sermon('tap-again-cancel');
+    final firstEnds = Completer<void>();
+    var transfers = 0;
+    final manager = managerWith(
+      cancelledThenFinished(firstEnds, () => transfers++),
+    );
+    await manager.ensureInitialized();
+
+    final first = manager.download(sermon);
+    await pumpEventQueue();
+    manager.cancelDownload(sermon.id);
+    final again = manager.download(sermon);
+    await pumpEventQueue();
+    manager.cancelDownload(sermon.id);
+    firstEnds.complete();
+
+    await expectLater(
+      first,
+      throwsA(predicate(isSermonAudioDownloadCancelled)),
+    );
+    await expectLater(
+      again,
+      throwsA(predicate(isSermonAudioDownloadCancelled)),
+    );
+    expect(transfers, 1);
+    expect(
+      manager.stateFor(sermon.id, expectedUrl: sermon.audioUrl).status,
+      SermonAudioDownloadStatus.notDownloaded,
+    );
+    expect(await entriesAfterRestart(), 0);
+  });
+
   test('a download cancelled while its file is installed never shows as '
       'downloaded', () async {
     final sermon = _sermon('install-cancel');

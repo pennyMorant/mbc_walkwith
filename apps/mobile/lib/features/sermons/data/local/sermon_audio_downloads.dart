@@ -34,6 +34,10 @@ class SermonAudioDownloads {
   final _cancelTokens = <String, CancelToken>{};
   final _inFlight = <String, Future<File>>{};
 
+  /// How often each sermon's download was cancelled, so a call waiting for a
+  /// cancelled download to end knows whether it was cancelled too.
+  final _cancels = <String, int>{};
+
   /// The state of [sermonId]'s download while it runs, is being cancelled
   /// or after it failed; null when there is none.
   SermonAudioDownloadState? stateFor(String sermonId) => _states[sermonId];
@@ -47,18 +51,40 @@ class SermonAudioDownloads {
   }
 
   /// Downloads [audioUrl] into the cache. A call while [sermonId]'s download
-  /// runs joins it.
+  /// runs joins it. A call while a cancelled one ends (its install may be
+  /// undone) shows as downloading and starts again once it has, unless it
+  /// is cancelled meanwhile too.
   Future<File> download(String sermonId, String audioUrl) async {
-    final inFlight = _inFlight[sermonId];
-    if (inFlight != null) {
-      return inFlight;
+    Future<File>? ended;
+    while (true) {
+      final inFlight = _inFlight[sermonId];
+      if (inFlight == null || identical(inFlight, ended)) {
+        break;
+      }
+      if (!isCancelling(sermonId)) {
+        return inFlight;
+      }
+      ended = inFlight;
+      final cancels = _cancels[sermonId] ?? 0;
+      _states[sermonId] = const SermonAudioDownloadState.downloading(0);
+      _onChanged(sermonId);
+      try {
+        await inFlight;
+      } catch (_) {
+        // The cancelled download's own caller has its failure.
+      }
+      if ((_cancels[sermonId] ?? 0) != cancels) {
+        throw _cancelled(audioUrl);
+      }
     }
     final future = _download(sermonId, audioUrl);
     _inFlight[sermonId] = future;
     try {
       return await future;
     } finally {
-      _inFlight.remove(sermonId);
+      if (identical(_inFlight[sermonId], future)) {
+        _inFlight.remove(sermonId);
+      }
     }
   }
 
@@ -67,6 +93,7 @@ class SermonAudioDownloads {
   /// once, also while its install, if it had begun, is being undone; the
   /// download forgets it when it ends. A failed download is forgotten.
   void cancel(String sermonId) {
+    _cancels[sermonId] = (_cancels[sermonId] ?? 0) + 1;
     final token = _cancelTokens[sermonId];
     if (token == null) {
       _states.remove(sermonId);
