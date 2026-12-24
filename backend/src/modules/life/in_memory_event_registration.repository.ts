@@ -7,10 +7,8 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
-import type {
-  AuditLogInput,
-  AuditLogWriter
-} from "../audit/audit.repository.js";
+import type { AuditLogWriter } from "../audit/audit.repository.js";
+import { withDeferredAudit } from "../audit/deferred_audit_writer.js";
 import type {
   EventCheckInCodeCreateInput,
   EventRegistrationAdminUpdateInput,
@@ -131,23 +129,19 @@ export class InMemoryEventRegistrationRepository implements EventRegistrationRep
       this.checkInCodes,
       lifePostId
     );
-    // Like the Postgres transaction: the operation's audit rows are written
-    // only as it commits, and a failed write rolls its changes back.
-    const pendingAudits: AuditLogInput[] = [];
     try {
-      const result = await operation(this, {
-        record: async (input) => {
-          pendingAudits.push(input);
+      return await withDeferredAudit(
+        this.audit,
+        (audit) => operation(this, audit),
+        () => {
+          restoreEventEntries(
+            this.registrations,
+            lifePostId,
+            registrationsBefore
+          );
+          restoreEventEntries(this.checkInCodes, lifePostId, checkInCodesBefore);
         }
-      });
-      for (const input of pendingAudits) {
-        await this.audit.record(input);
-      }
-      return result;
-    } catch (error) {
-      restoreEventEntries(this.registrations, lifePostId, registrationsBefore);
-      restoreEventEntries(this.checkInCodes, lifePostId, checkInCodesBefore);
-      throw error;
+      );
     } finally {
       release!();
       if (this.locks.get(lifePostId) === queued) {
