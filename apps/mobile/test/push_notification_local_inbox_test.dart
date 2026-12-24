@@ -34,8 +34,8 @@ void main() {
       preferences: await SharedPreferences.getInstance(),
     );
     addTearDown(repository.dispose);
-    final recorded = <RecordedPushNotification>[];
-    final subscription = repository.recorded.listen(recorded.add);
+    final changes = <PushInboxChange>[];
+    final subscription = repository.changes.listen(changes.add);
     addTearDown(subscription.cancel);
 
     await repository.saveRegistrationOwner('member:member-1');
@@ -49,7 +49,7 @@ void main() {
     expect(repository.registrationOwner, isNull);
     expect(repository.listItems(accountKey: 'guest'), isEmpty);
     expect(repository.listItems(accountKey: 'member:member-1'), isEmpty);
-    expect(recorded, isEmpty);
+    expect(changes, isEmpty);
   });
 
   test('keeps a push only for the account it was sent to', () async {
@@ -58,8 +58,8 @@ void main() {
       preferences: await SharedPreferences.getInstance(),
     );
     addTearDown(repository.dispose);
-    final recorded = <RecordedPushNotification>[];
-    final subscription = repository.recorded.listen(recorded.add);
+    final changes = <PushInboxChange>[];
+    final subscription = repository.changes.listen(changes.add);
     addTearDown(subscription.cancel);
     await repository.saveRegistrationOwner('guest');
 
@@ -78,7 +78,7 @@ void main() {
     expect(unnamed, isNull);
     expect(repository.listItems(accountKey: 'guest'), isEmpty);
     expect(repository.listItems(accountKey: 'member:member-1'), isEmpty);
-    expect(recorded, isEmpty);
+    expect(changes, isEmpty);
   });
 
   test('announces each saved push with its account', () async {
@@ -87,8 +87,8 @@ void main() {
       preferences: await SharedPreferences.getInstance(),
     );
     addTearDown(repository.dispose);
-    final recorded = <RecordedPushNotification>[];
-    final subscription = repository.recorded.listen(recorded.add);
+    final changes = <PushInboxChange>[];
+    final subscription = repository.changes.listen(changes.add);
     addTearDown(subscription.cancel);
 
     await repository.saveRegistrationOwner('guest');
@@ -98,9 +98,10 @@ void main() {
     );
     await Future<void>.delayed(Duration.zero);
 
-    expect(recorded.single.accountKey, 'guest');
-    expect(recorded.single.item.id, 'guest-push');
-    expect(recorded.single.item.isRead, isTrue);
+    final received = changes.single as PushInboxReceived;
+    expect(received.accountKey, 'guest');
+    expect(received.item.id, 'guest-push');
+    expect(received.item.isRead, isTrue);
   });
 
   test('drops the retired device-wide inbox without showing it', () async {
@@ -144,8 +145,8 @@ void main() {
     expect(_ids(repository.listItems(accountKey: 'guest')), ['guest-push']);
   });
 
-  test('marks a push read once its notification shown while the App was '
-      'open is tapped, and announces it', () async {
+  test('announces each mark and clear as an update to its account, never as '
+      'a new push, and a mark that changes nothing not at all', () async {
     SharedPreferences.setMockInitialValues({});
     final repository = PushNotificationInboxRepository(
       preferences: await SharedPreferences.getInstance(),
@@ -153,19 +154,34 @@ void main() {
     addTearDown(repository.dispose);
     await repository.saveRegistrationOwner('guest');
     await repository.recordRemoteMessage(_push('guest-push', to: 'guest'));
-    final recorded = <RecordedPushNotification>[];
-    final subscription = repository.recorded.listen(recorded.add);
+    await repository.recordRemoteMessage(_push('second-push', to: 'guest'));
+    final changes = <PushInboxChange>[];
+    final subscription = repository.changes.listen(changes.add);
     addTearDown(subscription.cancel);
 
-    await repository.markOpened('guest-push', accountKey: 'guest');
-    // A push no longer kept, for example dropped with its account.
-    await repository.markOpened('gone-push', accountKey: 'member:member-1');
+    await repository.markRead('guest-push', accountKey: 'guest');
+    expect(
+      {
+        for (final item in repository.listItems(accountKey: 'guest'))
+          item.id: item.isRead,
+      },
+      {'guest-push': true, 'second-push': false},
+    );
+    // Already read, and a push no longer kept (dropped with its account).
+    await repository.markRead('guest-push', accountKey: 'guest');
+    await repository.markRead('gone-push', accountKey: 'member:member-1');
+    await repository.markAllRead(accountKey: 'guest');
+    await repository.markAllRead(accountKey: 'guest');
+    await repository.clear(accountKey: 'guest');
+    await repository.clear(accountKey: 'guest');
     await Future<void>.delayed(Duration.zero);
 
-    expect(repository.listItems(accountKey: 'guest').single.isRead, isTrue);
-    expect(recorded.single.accountKey, 'guest');
-    expect(recorded.single.item.id, 'guest-push');
-    expect(recorded.single.item.isRead, isTrue);
+    expect(changes, hasLength(3));
+    for (final change in changes) {
+      expect(change, isA<PushInboxUpdated>());
+      expect(change.accountKey, 'guest');
+    }
+    expect(repository.listItems(accountKey: 'guest'), isEmpty);
   });
 
   test('retains only the given accounts', () async {
@@ -179,8 +195,16 @@ void main() {
       await repository.recordRemoteMessage(_push('$account-push', to: account));
     }
 
-    await repository.retainAccounts({'guest', 'member:member-2'});
+    final changes = <PushInboxChange>[];
+    final subscription = repository.changes.listen(changes.add);
+    addTearDown(subscription.cancel);
 
+    await repository.retainAccounts({'guest', 'member:member-2'});
+    await repository.retainAccounts({'guest', 'member:member-2'});
+    await Future<void>.delayed(Duration.zero);
+
+    expect(changes.single, isA<PushInboxUpdated>());
+    expect(changes.single.accountKey, 'member:member-1');
     expect(repository.listItems(accountKey: 'member:member-1'), isEmpty);
     expect(_ids(repository.listItems(accountKey: 'guest')), ['guest-push']);
     expect(_ids(repository.listItems(accountKey: 'member:member-2')), [

@@ -115,7 +115,7 @@ class NotificationOpener {
 
   Future<void> _markRead(KeptPush kept) async {
     try {
-      await _inbox.markOpened(kept.itemId, accountKey: kept.accountKey);
+      await _inbox.markRead(kept.itemId, accountKey: kept.accountKey);
     } catch (error, stack) {
       _reporter.report(
         error,

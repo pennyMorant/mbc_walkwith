@@ -10,8 +10,10 @@ import '../../../core/storage/shared_preferences_provider.dart';
 import '../domain/push_notification_inbox_item.dart';
 import 'push_notification_inbox_item_dto.dart';
 
-/// The App's one local push inbox: the push platform service records into it
-/// and the inbox notifier listens to [PushNotificationInboxRepository.recorded].
+/// The App's one local push inbox: the push platform service records into
+/// it; the notification opener, the inbox notifier and the push controller
+/// mark, clear or drop its pushes; the inbox notifier listens to
+/// [PushNotificationInboxRepository.changes].
 final pushNotificationInboxRepositoryProvider =
     Provider<PushNotificationInboxRepository>((ref) {
       final repository = PushNotificationInboxRepository(
@@ -26,6 +28,28 @@ typedef RecordedPushNotification = ({
   String accountKey,
   PushNotificationInboxItem item,
 });
+
+/// A change to the pushes kept for [accountKey], on
+/// [PushNotificationInboxRepository.changes].
+sealed class PushInboxChange {
+  const PushInboxChange(this.accountKey);
+
+  final String accountKey;
+}
+
+/// A push was saved: it arrived, or was opened from the system tray.
+final class PushInboxReceived extends PushInboxChange {
+  PushInboxReceived(RecordedPushNotification recorded)
+    : item = recorded.item,
+      super(recorded.accountKey);
+
+  final PushNotificationInboxItem item;
+}
+
+/// Pushes already kept were marked read or removed; no push arrived.
+final class PushInboxUpdated extends PushInboxChange {
+  const PushInboxUpdated(super.accountKey);
+}
 
 /// Pushes received on this device. Each one is kept under the account the
 /// backend sent it to (`guest` or `member:<id>`, the `localAccountKeyFor`
@@ -48,11 +72,12 @@ class PushNotificationInboxRepository {
   static const recipientAccountDataKey = 'recipientAccount';
 
   final SharedPreferences _preferences;
-  final _recorded = StreamController<RecordedPushNotification>.broadcast();
+  final _changes = StreamController<PushInboxChange>.broadcast();
 
-  /// Emits each push once it is saved, and again once [markOpened] marks it
-  /// read.
-  Stream<RecordedPushNotification> get recorded => _recorded.stream;
+  /// Emits after each change to the kept pushes: [PushInboxReceived] once a
+  /// push is saved, and [PushInboxUpdated] for each account whose pushes
+  /// were marked read or removed.
+  Stream<PushInboxChange> get changes => _changes.stream;
 
   /// The account the backend last confirmed this device's push registration
   /// for, or null while none is confirmed: after sign-out, or while the device
@@ -109,26 +134,14 @@ class PushNotificationInboxRepository {
       ...entries.where((entry) => entry.accountKey != accountKey),
     ]);
     final recorded = (accountKey: accountKey, item: item);
-    if (!_recorded.isClosed) {
-      _recorded.add(recorded);
-    }
+    _emit(PushInboxReceived(recorded));
     return recorded;
   }
 
-  /// Marks the push kept as [itemId] for [accountKey] read once its
-  /// notification shown while the App was open is tapped, as a push opened
-  /// from the system tray is kept read, and emits it on [recorded] so the
-  /// inbox shows it read. A push no longer kept changes nothing.
-  Future<void> markOpened(String itemId, {required String accountKey}) async {
-    await markRead(itemId, accountKey: accountKey);
-    final opened = listItems(accountKey: accountKey)
-        .where((item) => item.id == itemId)
-        .firstOrNull;
-    if (opened != null && !_recorded.isClosed) {
-      _recorded.add((accountKey: accountKey, item: opened));
-    }
-  }
-
+  /// Marks the push kept as [itemId] for [accountKey] read: tapped in the
+  /// inbox, or tapped as shown while the App was open, as a push opened from
+  /// the system tray is kept read. A push no longer kept, or already read,
+  /// changes nothing.
   Future<void> markRead(String itemId, {required String accountKey}) async {
     final now = DateTime.now().toUtc();
     await _updateAccount(
@@ -147,10 +160,8 @@ class PushNotificationInboxRepository {
     );
   }
 
-  Future<void> clear({required String accountKey}) async {
-    await _writeEntries(
-      _readEntries().where((entry) => entry.accountKey != accountKey).toList(),
-    );
+  Future<void> clear({required String accountKey}) {
+    return _updateAccount(accountKey, (_) => null);
   }
 
   /// The App is now used by [accountKey]. Until this device registers for
@@ -174,28 +185,52 @@ class PushNotificationInboxRepository {
   /// Deletes the pushes of every account not in [accountKeys].
   Future<void> retainAccounts(Set<String> accountKeys) async {
     final entries = _readEntries();
-    final kept = entries
-        .where((entry) => accountKeys.contains(entry.accountKey))
-        .toList();
-    if (kept.length != entries.length) {
-      await _writeEntries(kept);
+    final dropped = {
+      for (final entry in entries)
+        if (!accountKeys.contains(entry.accountKey)) entry.accountKey,
+    };
+    if (dropped.isEmpty) {
+      return;
     }
+    await _writeEntries([
+      for (final entry in entries)
+        if (accountKeys.contains(entry.accountKey)) entry,
+    ]);
+    dropped.map(PushInboxUpdated.new).forEach(_emit);
   }
 
   void dispose() {
-    unawaited(_recorded.close());
+    unawaited(_changes.close());
   }
 
+  /// Replaces each push kept for [accountKey] with [update] of it (null
+  /// removes it), and announces the change when anything changed.
   Future<void> _updateAccount(
     String accountKey,
-    PushNotificationInboxItem Function(PushNotificationInboxItem) update,
+    PushNotificationInboxItem? Function(PushNotificationInboxItem) update,
   ) async {
-    await _writeEntries([
-      for (final entry in _readEntries())
-        entry.accountKey == accountKey
-            ? (accountKey: accountKey, item: update(entry.item))
-            : entry,
-    ]);
+    var changed = false;
+    final entries = <RecordedPushNotification>[];
+    for (final entry in _readEntries()) {
+      final item = entry.accountKey == accountKey
+          ? update(entry.item)
+          : entry.item;
+      changed |= !identical(item, entry.item);
+      if (item != null) {
+        entries.add((accountKey: entry.accountKey, item: item));
+      }
+    }
+    if (!changed) {
+      return;
+    }
+    await _writeEntries(entries);
+    _emit(PushInboxUpdated(accountKey));
+  }
+
+  void _emit(PushInboxChange change) {
+    if (!_changes.isClosed) {
+      _changes.add(change);
+    }
   }
 
   List<RecordedPushNotification> _readEntries() {

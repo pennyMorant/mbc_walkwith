@@ -22,7 +22,8 @@ final notificationInboxProvider =
 
 /// Guests read the pushes this device received while registered as a guest;
 /// members read the backend inbox. Each push the device records reloads
-/// whichever inbox is showing.
+/// whichever inbox is showing; a kept push marked read elsewhere (a tapped
+/// banner) only updates the device copies shown.
 class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
   static final _guestAccountKey = NotificationInboxAccount.guestKey;
 
@@ -45,11 +46,11 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
     _account.open();
     _refreshQueued = false;
     _reporter = ref.read(appErrorReporterProvider);
-    final recorded = ref
+    final changes = ref
         .watch(pushNotificationInboxRepositoryProvider)
-        .recorded
-        .listen(_onPushRecorded);
-    ref.onDispose(recorded.cancel);
+        .changes
+        .listen(_onPushesChanged);
+    ref.onDispose(changes.cancel);
     listenSelf((_, next) {
       if (_refreshQueued && !next.isSyncing) {
         _refreshQueued = false;
@@ -200,7 +201,7 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
     );
   }
 
-  void _onPushRecorded(RecordedPushNotification recorded) {
+  void _onPushesChanged(PushInboxChange change) {
     // While no screen shows the inbox, a session change may only mark it for
     // rebuild. Reading state rebuilds it, so the account is never the
     // previous one; while the new one loads it is unknown and a late push
@@ -208,12 +209,23 @@ class NotificationInboxNotifier extends Notifier<NotificationInboxState> {
     state;
     final accountKey = _account.key;
     if (accountKey == null) return;
-    if (_account.keeps(recorded.accountKey)) {
-      _refreshWhenIdle();
-    } else {
-      // A member's push that arrived after their session ended, before this
-      // device registered again.
-      _dropOtherMembersPushes(accountKey);
+    switch (change) {
+      case PushInboxReceived() when _account.keeps(change.accountKey):
+        _refreshWhenIdle();
+      case PushInboxReceived():
+        // A member's push that arrived after their session ended, before
+        // this device registered again.
+        _dropOtherMembersPushes(accountKey);
+      case PushInboxUpdated():
+        // No push arrived, so the backend inbox is not synced again: a tap
+        // marks only the device copy read. Device copies shown (a guest's,
+        // a member's read-only fallback) show as they are now; a sync or
+        // mutation under way reads them as it ends.
+        if (change.accountKey == accountKey &&
+            !state.isRemote &&
+            !state.isSyncing) {
+          state = state.copyWith(items: _localItems());
+        }
     }
   }
 

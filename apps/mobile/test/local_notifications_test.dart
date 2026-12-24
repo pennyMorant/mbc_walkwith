@@ -163,7 +163,7 @@ void main() {
           NotificationOpener opener,
           FakeLocalNotificationsPlugin plugin,
           PushNotificationInboxRepository inbox,
-          List<RecordedPushNotification> recorded,
+          List<PushInboxChange> changes,
         })
       >
       withKeptPush({String? launchPayload}) async {
@@ -181,21 +181,16 @@ void main() {
             data: {'type': 'sermon_published', 'recipientAccount': 'guest'},
           ),
         );
-        final recorded = <RecordedPushNotification>[];
-        final subscription = inbox.recorded.listen(recorded.add);
+        final changes = <PushInboxChange>[];
+        final subscription = inbox.changes.listen(changes.add);
         addTearDown(subscription.cancel);
-        return (
-          opener: opener,
-          plugin: plugin,
-          inbox: inbox,
-          recorded: recorded,
-        );
+        return (opener: opener, plugin: plugin, inbox: inbox, changes: changes);
       }
 
       const keptBanner = (accountKey: 'guest', itemId: 'banner-push');
 
       test('marks the item it was kept as read and opens its screen', () async {
-        final (:opener, :plugin, :inbox, :recorded) = await withKeptPush();
+        final (:opener, :plugin, :inbox, :changes) = await withKeptPush();
         final routes = <String>[];
         await opener.start(routes.add);
 
@@ -209,12 +204,19 @@ void main() {
 
         expect(routes, ['/sermons/sermon-1']);
         expect(inbox.listItems(accountKey: 'guest').single.isRead, isTrue);
-        // The inbox shows it read.
-        expect(recorded.single.item.isRead, isTrue);
+        // The inbox shows it read, and does not take it for a new push.
+        expect(
+          changes.single,
+          isA<PushInboxUpdated>().having(
+            (change) => change.accountKey,
+            'accountKey',
+            'guest',
+          ),
+        );
       });
 
       test('that names no screen leaves the screen as it is', () async {
-        final (:opener, :plugin, :inbox, recorded: _) = await withKeptPush();
+        final (:opener, :plugin, :inbox, changes: _) = await withKeptPush();
         final routes = <String>[];
         await opener.start(routes.add);
 
@@ -227,7 +229,7 @@ void main() {
       });
 
       test('marks its item read when its tap launched the App', () async {
-        final (:opener, plugin: _, :inbox, recorded: _) = await withKeptPush(
+        final (:opener, plugin: _, :inbox, changes: _) = await withKeptPush(
           launchPayload: const PushBannerPayload(kept: keptBanner).encode(),
         );
         final routes = <String>[];

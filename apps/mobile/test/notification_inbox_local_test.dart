@@ -239,6 +239,45 @@ void main() {
     expect(routes, ['/life/posts/post-1']);
   });
 
+  test('a tap on a member push shown while the App was open is not taken '
+      'for a new push, so the backend inbox is not synced again', () async {
+    final plugin = FakeLocalNotificationsPlugin();
+    final remote = _CountingPushNotificationRepository();
+    final container = await _container(
+      session: () => _memberSession,
+      remote: remote,
+      overrides: [
+        localNotificationsProvider.overrideWithValue(
+          LocalNotifications(plugin: plugin),
+        ),
+      ],
+    );
+    final inbox = container.read(pushNotificationInboxRepositoryProvider);
+    await inbox.saveRegistrationOwner('member:member-1');
+    container.listen(notificationInboxProvider, (_, _) {});
+    await _waitFor(() => remote.listCalls == 1 && !_state(container).isSyncing);
+    final kept = await inbox.recordRemoteMessage(
+      _push('members-only-push', to: 'member:member-1'),
+    );
+    await _waitFor(() => remote.listCalls == 2 && !_state(container).isSyncing);
+    await container.read(notificationOpenerProvider).start((_) {});
+
+    plugin.tap(
+      PushBannerPayload(
+        kept: (accountKey: kept!.accountKey, itemId: kept.item.id),
+      ).encode(),
+    );
+    await _waitFor(
+      () => inbox.listItems(accountKey: 'member:member-1').single.isRead,
+    );
+    await _settle();
+
+    // Only the device copy is read; the backend inbox stays as synced.
+    expect(remote.listCalls, 2);
+    expect(_state(container).isRemote, isTrue);
+    expect(_ids(_state(container).items), ['remote-2']);
+  });
+
   test('shows no account until the member session resolves', () async {
     final session = Completer<MemberSession?>();
     final container = await _container(session: () => session.future);

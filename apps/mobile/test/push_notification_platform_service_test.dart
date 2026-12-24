@@ -21,7 +21,7 @@ void main() {
   Future<
     ({
       PushNotificationInboxRepository inbox,
-      List<RecordedPushNotification> recorded,
+      List<PushInboxChange> changes,
       List<String?> routes,
     })
   >
@@ -32,8 +32,8 @@ void main() {
     final preferences = await SharedPreferences.getInstance();
     final inbox = PushNotificationInboxRepository(preferences: preferences);
     addTearDown(inbox.dispose);
-    final recorded = <RecordedPushNotification>[];
-    final subscription = inbox.recorded.listen(recorded.add);
+    final changes = <PushInboxChange>[];
+    final subscription = inbox.changes.listen(changes.add);
     addTearDown(subscription.cancel);
     final service = FirebasePushNotificationPlatformService(
       preferences: preferences,
@@ -52,7 +52,7 @@ void main() {
     );
     await Future<void>.delayed(Duration.zero);
     expect(result.supported, isTrue);
-    return (inbox: inbox, recorded: recorded, routes: routes);
+    return (inbox: inbox, changes: changes, routes: routes);
   }
 
   test(
@@ -60,7 +60,7 @@ void main() {
     () async {
       // A registration from an earlier run left the owner; this run starts
       // before the member session is restored.
-      final (:inbox, :recorded, :routes) = await coldStartFromTray(
+      final (:inbox, :changes, :routes) = await coldStartFromTray(
         owner: 'member:member-1',
       );
 
@@ -69,7 +69,14 @@ void main() {
       expect(memberItems.single.id, 'opened-push');
       expect(memberItems.single.isRead, isTrue);
       expect(inbox.listItems(accountKey: 'guest'), isEmpty);
-      expect(recorded.single.accountKey, 'member:member-1');
+      expect(
+        changes.single,
+        isA<PushInboxReceived>().having(
+          (change) => change.accountKey,
+          'accountKey',
+          'member:member-1',
+        ),
+      );
     },
   );
 
@@ -78,14 +85,14 @@ void main() {
     () async {
       // The member signed out, and the device registered as a guest, after
       // the push reached the system tray.
-      final (:inbox, :recorded, :routes) = await coldStartFromTray(
+      final (:inbox, :changes, :routes) = await coldStartFromTray(
         owner: 'guest',
       );
 
       expect(routes, ['/sermons/sermon-1']);
       expect(inbox.listItems(accountKey: 'guest'), isEmpty);
       expect(inbox.listItems(accountKey: 'member:member-1'), isEmpty);
-      expect(recorded, isEmpty);
+      expect(changes, isEmpty);
     },
   );
 

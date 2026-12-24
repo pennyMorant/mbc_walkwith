@@ -59,7 +59,7 @@ This document covers system notification permission, device token registration, 
   tray push open their route when a notification may open it
   (`openableNotificationRoute`), the first tab otherwise: the App was in the
   background. A push shown while the App was open marks its kept item read
-  (`PushNotificationInboxRepository.markOpened`, as a tray push is kept
+  (`PushNotificationInboxRepository.markRead`, as a tray push is kept
   read) and opens only a screen its push names; one that names none leaves
   the screen as it is. An inbox item is marked read and opens its screen
   only when it names one. `WalkWithApp` starts the opener after the first
@@ -251,7 +251,7 @@ This document covers system notification permission, device token registration, 
   Riverpod pauses the inbox while no screen shows it (the Mine tab badge is
   hidden on other tabs), and a watch rebuilds it before it is read, so it
   never shows the previous account's inbox. While the account is loading it
-  shows no account's inbox. Its handler for recorded pushes reads `state`
+  shows no account's inbox. Its handler for inbox changes reads `state`
   first, which rebuilds an inbox a session change marked for rebuild, so it
   never acts for the previous account; while the account is loading it
   does nothing. While no screen shows the inbox, a session change can also
@@ -265,12 +265,12 @@ This document covers system notification permission, device token registration, 
   Items live under `push_notification_inbox_items_v2`; the retired
   device-wide `push_notification_inbox_items_v1` key is deleted without
   migration.
-- One `PushNotificationInboxRepository` from
-  `pushNotificationInboxRepositoryProvider` is injected into the Firebase
-  platform service and read by the inbox notifier. Its `recorded` stream makes
-  the notifier reload the guest list or resync the member backend inbox; a
-  push during a sync queues one more sync instead of starting an overlapping
-  one.
+- One `PushNotificationInboxRepository`: the Firebase platform service saves
+  pushes; `NotificationOpener`, the inbox notifier and the push controller
+  mark, clear or drop them. Each write is on its `changes` stream: a saved
+  push (`PushInboxReceived`) reloads the guest list or resyncs the member
+  backend inbox (queued once during a sync); one marked read or removed
+  (`PushInboxUpdated`) only refreshes the device copies shown.
 - Member inbox API envelopes, item fields, string metadata, ISO timestamps,
   unread counts, and mutation counts are parsed strictly. A malformed success
   response remains a contract failure; only local device cache decoding may
