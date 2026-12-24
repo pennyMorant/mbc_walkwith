@@ -1,6 +1,7 @@
 import { contentStatuses } from "@mbc/shared-types";
 import { z } from "zod";
 import { contentLocaleSchema } from "./content_localization.js";
+import { listCursorSchema } from "./list_cursor.js";
 
 export const sermonStatusSchema = z.enum(contentStatuses);
 export const sermonDateSchema = z.string().date();
@@ -90,9 +91,14 @@ export const sermonSchema = z.object({
   updatedAt: z.string()
 });
 
+/**
+ * A sermon list page, newest sermon date first and, within one date, the
+ * larger id first. `cursor` is the `nextCursor` of the page before, which
+ * names that page's last sermon (`listCursorSchema`).
+ */
 export const sermonListQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(100).default(20),
-  cursor: z.string().optional(),
+  cursor: listCursorSchema.optional(),
   speaker: z.string().optional(),
   series: z.string().optional(),
   topic: z.string().trim().min(1).max(80).optional(),

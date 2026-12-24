@@ -1,0 +1,22 @@
+import { z } from "zod";
+
+/**
+ * A keyset list cursor, `<time>~<id>`: the `nextCursor` of the page before,
+ * naming the last row that page returned by its sort time (ISO 8601 UTC, in
+ * whole milliseconds) and its id. The next page holds the rows after that
+ * one in the list's order, newest time first and, within one time, the
+ * larger id first. Clients pass it back unchanged and never build one.
+ */
+export const listCursorSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z~[A-Za-z0-9_-]{1,128}$/)
+  .refine((value) => isCanonicalIsoTime(value.slice(0, value.indexOf("~"))), {
+    message: "The cursor names a time that does not exist."
+  });
+
+/** Whether [value] is the ISO time `toISOString` writes for it. */
+export function isCanonicalIsoTime(value: string) {
+  const time = new Date(value);
+  return !Number.isNaN(time.valueOf()) && time.toISOString() === value;
+}

@@ -20,6 +20,11 @@ import {
 } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
+import {
+  decodeListCursor,
+  nextListCursor
+} from "../../shared/pagination/list_cursor.js";
 import {
   sermonReferences,
   sermonTopics,
@@ -27,6 +32,10 @@ import {
   sermons
 } from "../../shared/db/schema/sermons.js";
 
+/**
+ * A page of the sermon list, newest sermon date first and, within one date,
+ * the larger id first; `nextCursor` names the page's last sermon.
+ */
 export async function listSermonDiscoveryRows(
   db: AppDb,
   query: SermonListQuery
@@ -44,7 +53,11 @@ export async function listSermonDiscoveryRows(
   const searchPattern = query.query ? containsPattern(query.query) : undefined;
   const filters = [
     query.status ? eq(sermons.status, query.status) : undefined,
-    query.cursor ? lt(sermons.sermonDate, new Date(query.cursor)) : undefined,
+    afterListCursor(
+      sermons.sermonDate,
+      sermons.id,
+      query.cursor ? decodeListCursor(query.cursor) : null
+    ),
     query.from ? gte(sermons.sermonDate, new Date(query.from)) : undefined,
     query.to ? lt(sermons.sermonDate, new Date(query.to)) : undefined,
     query.speaker ? eq(sermons.speaker, query.speaker) : undefined,
@@ -58,14 +71,14 @@ export async function listSermonDiscoveryRows(
     .select()
     .from(sermons)
     .where(filters.length > 0 ? and(...filters) : undefined)
-    .orderBy(desc(sermons.sermonDate))
+    .orderBy(desc(sermons.sermonDate), desc(sermons.id))
     .limit(query.limit + 1);
   return {
     rows: rows.slice(0, query.limit),
-    nextCursor:
-      rows.length > query.limit
-        ? rows[query.limit]?.sermonDate.toISOString() ?? null
-        : null
+    nextCursor: nextListCursor(rows, query.limit, (row) => ({
+      at: row.sermonDate,
+      id: row.id
+    }))
   };
 }
 

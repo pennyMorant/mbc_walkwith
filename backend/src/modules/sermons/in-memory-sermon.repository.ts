@@ -9,6 +9,7 @@ import type {
   ClientRequestResult
 } from "../../shared/idempotency/client_request.js";
 import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
+import { pageAfterListCursor } from "../../shared/pagination/list_cursor.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -70,23 +71,16 @@ export class InMemorySermonRepository implements SermonRepository {
     private readonly audioCleanupRepository?: InMemorySermonAudioCleanupRepository
   ) {}
 
+  // Newest sermon date first, then the larger id, as the Postgres list.
   async list(query: SermonListQuery): Promise<SermonListResult> {
-    const filteredRows = [...this.sermons.values()]
-      .filter((sermon) => matchesSermonQuery(sermon, query))
-      .sort((a, b) => b.sermonDate.localeCompare(a.sermonDate));
-    const cursorDate = query.cursor ? new Date(query.cursor) : null;
-    const rows = cursorDate
-      ? filteredRows.filter((sermon) => new Date(sermon.sermonDate) < cursorDate)
-      : filteredRows;
-    const pageRows = rows.slice(0, query.limit + 1);
-
-    return {
-      sermons: pageRows.slice(0, query.limit),
-      nextCursor:
-        pageRows.length > query.limit
-          ? new Date(pageRows[query.limit]!.sermonDate).toISOString()
-          : null
-    };
+    const page = pageAfterListCursor(
+      [...this.sermons.values()].filter((sermon) =>
+        matchesSermonQuery(sermon, query)
+      ),
+      (sermon) => ({ at: sermon.sermonDate, id: sermon.id }),
+      query
+    );
+    return { sermons: page.items, nextCursor: page.nextCursor };
   }
 
   async countByStatus(status: Sermon["status"]): Promise<number> {

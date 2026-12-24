@@ -1,0 +1,25 @@
+import { and, eq, lt, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
+
+import type { ListCursor } from "../pagination/list_cursor.js";
+
+/**
+ * The rows after [cursor] in a list ordered by [time] descending, then [id]
+ * descending (`shared/pagination/list_cursor.ts`): an earlier time, or the
+ * same time and a smaller id. The id compares as text in byte order, the
+ * order of a uuid column, so a well-formed cursor whose id is no uuid gives
+ * a page instead of failing the query.
+ */
+export function afterListCursor(
+  time: AnyColumn,
+  id: AnyColumn,
+  cursor: ListCursor | null
+): SQL | undefined {
+  if (!cursor) {
+    return undefined;
+  }
+  const at = new Date(cursor.at);
+  return or(
+    lt(time, at),
+    and(eq(time, at), sql`${id}::text collate "C" < ${cursor.id}`)
+  );
+}
