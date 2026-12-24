@@ -20,16 +20,20 @@ defineProps<{
 </template>
 
 <style scoped>
+/* The actions sit at the end of the title row and wrap under the title only
+   when they do not fit, so a small icon action stays beside it on a phone. */
 .admin-panel-header {
   display: flex;
   min-width: 0;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--mbc-space-sm) var(--mbc-space-lg);
 }
 
 .admin-panel-header__copy {
   min-width: 0;
+  flex: 1 1 200px;
 }
 
 .admin-panel-header__title {
@@ -49,20 +53,16 @@ defineProps<{
 .admin-panel-header__actions {
   display: flex;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--mbc-space-sm);
+  margin-inline-start: auto;
 }
 
 @media (max-width: 600px) {
-  .admin-panel-header {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
   .admin-panel-header__actions {
-    width: 100%;
     justify-content: flex-start;
   }
 }

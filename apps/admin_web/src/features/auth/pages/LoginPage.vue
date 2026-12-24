@@ -7,6 +7,7 @@ import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { loginAdmin } from "@/core/api/auth";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { supportedLocales, useI18n } from "@/core/i18n/i18n";
+import AdminPasswordReveal from "@/core/ui/AdminPasswordReveal.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -128,16 +129,11 @@ function submit() {
               :disabled="loginMutation.isPending.value"
             >
               <template #append-inner>
-                <button
-                  type="button"
-                  class="login-reveal"
-                  :aria-label="t('auth.showPassword')"
-                  :aria-pressed="passwordVisible ? 'true' : 'false'"
+                <AdminPasswordReveal
+                  v-model="passwordVisible"
+                  :label="t('auth.showPassword')"
                   :disabled="loginMutation.isPending.value"
-                  @click="passwordVisible = !passwordVisible"
-                >
-                  <v-icon :icon="passwordVisible ? 'mdi-eye-off-outline' : 'mdi-eye-outline'" />
-                </button>
+                />
               </template>
             </v-text-field>
 
@@ -242,26 +238,4 @@ function submit() {
   }
 }
 
-.login-reveal {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  margin-inline-end: -6px;
-  place-items: center;
-  border: 0;
-  border-radius: var(--mbc-radius-sm);
-  color: var(--mbc-text-2);
-  background: transparent;
-  cursor: pointer;
-}
-
-.login-reveal:hover {
-  color: var(--mbc-text);
-  background: var(--mbc-surface-hover);
-}
-
-.login-reveal:focus-visible {
-  outline: 2px solid var(--mbc-accent);
-  outline-offset: 0;
-}
 </style>

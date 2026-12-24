@@ -248,6 +248,12 @@
   color: var(--mbc-text-2);
 }
 
+/* A hint or error that runs to two lines keeps the caption leading instead
+   of Vuetify's 12 px, which overlaps the lines. */
+:is(.v-application, .v-overlay-container) .v-messages__message {
+  line-height: var(--mbc-leading-caption);
+}
+
 /* Chips and tags: small corners, the caption size. */
 :is(.v-application, .v-overlay-container) .v-chip {
   border-radius: var(--mbc-radius-sm);

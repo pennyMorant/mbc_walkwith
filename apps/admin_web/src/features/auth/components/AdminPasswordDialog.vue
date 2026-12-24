@@ -7,6 +7,7 @@ import { changeAdminPassword } from "@/core/api/auth";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDialogActions from "@/core/ui/AdminDialogActions.vue";
 import AdminDialogHeader from "@/core/ui/AdminDialogHeader.vue";
+import AdminPasswordReveal from "@/core/ui/AdminPasswordReveal.vue";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
 
 const props = defineProps<{
@@ -24,11 +25,25 @@ const currentPassword = ref("");
 const newPassword = ref("");
 const confirmPassword = ref("");
 const passwordVisible = ref(false);
+// Save stays enabled: pressing it with a field missing marks that field.
+const submitted = ref(false);
 
 const passwordMismatch = computed(
   () =>
     confirmPassword.value.length > 0 &&
     newPassword.value !== confirmPassword.value
+);
+const currentPasswordError = computed(() =>
+  submitted.value && !currentPassword.value ? [t("auth.passwordRequired")] : []
+);
+const newPasswordError = computed(() =>
+  submitted.value && newPassword.value.length < 8 ? [t("auth.passwordMinimum")] : []
+);
+const confirmPasswordError = computed(() =>
+  passwordMismatch.value ||
+  (submitted.value && newPassword.value.length >= 8 && !confirmPassword.value)
+    ? [t("auth.passwordMismatch")]
+    : []
 );
 const canSubmit = computed(
   () =>
@@ -76,6 +91,7 @@ function handleDialogModelUpdate(open: boolean) {
 }
 
 function submit() {
+  submitted.value = true;
   if (canSubmit.value && !changePasswordMutation.isPending.value) {
     changePasswordMutation.mutate();
   }
@@ -86,6 +102,7 @@ function resetForm() {
   newPassword.value = "";
   confirmPassword.value = "";
   passwordVisible.value = false;
+  submitted.value = false;
   changePasswordMutation.reset();
 }
 </script>
@@ -101,7 +118,6 @@ function resetForm() {
       <AdminDialogHeader
         :title="t('auth.changePassword')"
         :close-label="t('common.close')"
-        icon="mdi-lock-reset"
         :close-disabled="changePasswordMutation.isPending.value"
         @close="close"
       />
@@ -115,8 +131,18 @@ function resetForm() {
             autocomplete="current-password"
             density="comfortable"
             variant="outlined"
+            :error-messages="currentPasswordError"
+            hide-details="auto"
             :disabled="changePasswordMutation.isPending.value"
-          />
+          >
+            <template #append-inner>
+              <AdminPasswordReveal
+                v-model="passwordVisible"
+                :label="t('auth.showPassword')"
+                :disabled="changePasswordMutation.isPending.value"
+              />
+            </template>
+          </v-text-field>
           <v-text-field
             v-model="newPassword"
             :label="t('auth.newPassword')"
@@ -124,10 +150,20 @@ function resetForm() {
             autocomplete="new-password"
             density="comfortable"
             variant="outlined"
+            class="mt-4"
             :hint="t('auth.passwordMinimum')"
             persistent-hint
+            :error-messages="newPasswordError"
             :disabled="changePasswordMutation.isPending.value"
-          />
+          >
+            <template #append-inner>
+              <AdminPasswordReveal
+                v-model="passwordVisible"
+                :label="t('auth.showPassword')"
+                :disabled="changePasswordMutation.isPending.value"
+              />
+            </template>
+          </v-text-field>
           <v-text-field
             v-model="confirmPassword"
             :label="t('auth.confirmPassword')"
@@ -135,18 +171,19 @@ function resetForm() {
             autocomplete="new-password"
             density="comfortable"
             variant="outlined"
-            :error-messages="passwordMismatch ? [t('auth.passwordMismatch')] : []"
+            class="mt-2"
+            :error-messages="confirmPasswordError"
+            hide-details="auto"
             :disabled="changePasswordMutation.isPending.value"
-          />
-
-          <v-checkbox
-            v-model="passwordVisible"
-            :label="t('auth.showPassword')"
-            density="compact"
-            hide-details
-            class="mt-n2"
-            :disabled="changePasswordMutation.isPending.value"
-          />
+          >
+            <template #append-inner>
+              <AdminPasswordReveal
+                v-model="passwordVisible"
+                :label="t('auth.showPassword')"
+                :disabled="changePasswordMutation.isPending.value"
+              />
+            </template>
+          </v-text-field>
         </v-form>
       </v-card-text>
 
@@ -157,7 +194,6 @@ function resetForm() {
         :cancel-label="t('common.cancel')"
         :confirm-label="t('common.save')"
         :loading="changePasswordMutation.isPending.value"
-        :confirm-disabled="!canSubmit"
         @cancel="close"
         @confirm="submit"
       />
@@ -169,11 +205,6 @@ function resetForm() {
 /* The fields share the inset of the dialog's header and actions. */
 .admin-password-dialog__body {
   padding: var(--mbc-space-xl) var(--mbc-space-xl) 0;
-}
-
-/* A hint keeps the caption line height, so it does not crowd the next field. */
-.admin-password-dialog__body :deep(.v-messages__message) {
-  line-height: var(--mbc-leading-caption);
 }
 
 @media (max-width: 420px) {

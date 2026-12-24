@@ -88,8 +88,4 @@ const { t } = useI18n();
   margin-top: var(--mbc-space-lg);
 }
 
-/* The member hint runs to two lines; its lines keep the caption leading. */
-.giving-statement-form :deep(.v-messages__message) {
-  line-height: var(--mbc-leading-caption);
-}
 </style>

@@ -99,7 +99,6 @@ function save() {
         :title="t('media.editTitle')"
         :subtitle="asset.originalFileName"
         :close-label="t('common.close')"
-        icon="mdi-image-edit-outline"
         :close-disabled="saving"
         @close="close"
       />

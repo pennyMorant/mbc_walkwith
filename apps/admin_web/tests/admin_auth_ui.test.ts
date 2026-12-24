@@ -15,7 +15,23 @@ describe("admin authentication UI", () => {
     // Sign in is never pre-disabled; a missing field says so when pressed.
     expect(loginPage).not.toContain(':disabled="!canSubmit"');
     expect(loginPage).toContain("t('auth.passwordRequired')");
-    expect(loginPage).toContain(':aria-pressed="passwordVisible');
+    expect(loginPage).toContain("<AdminPasswordReveal");
+  });
+
+  test("reveals a password from an eye button in the field, in both forms", async () => {
+    const [reveal, dialog] = await Promise.all([
+      Bun.file(new URL("../src/core/ui/AdminPasswordReveal.vue", import.meta.url)).text(),
+      Bun.file(
+        new URL("../src/features/auth/components/AdminPasswordDialog.vue", import.meta.url)
+      ).text()
+    ]);
+    expect(reveal).toContain(':aria-pressed="visible');
+    expect(reveal).toContain('type="button"');
+    expect(dialog).toContain("<AdminPasswordReveal");
+    expect(dialog).not.toContain("<v-checkbox");
+    // Save is never pre-disabled; a missing field says so when pressed.
+    expect(dialog).not.toContain(':confirm-disabled="!canSubmit"');
+    expect(dialog).toContain('t("auth.passwordRequired")');
   });
 
   test("owns password change state outside the application shell", async () => {

@@ -6,14 +6,10 @@ const props = withDefaults(
     title: string;
     closeLabel: string;
     subtitle?: string;
-    icon?: string;
-    iconColor?: string;
     closeDisabled?: boolean;
   }>(),
   {
     subtitle: "",
-    icon: "",
-    iconColor: "primary",
     closeDisabled: false
   }
 );
@@ -25,17 +21,6 @@ const closeButtonDisabled = computed(() => props.closeDisabled ?? false);
 
 <template>
   <header class="admin-dialog-header">
-    <v-avatar
-      v-if="icon"
-      class="admin-dialog-header__icon"
-      :color="iconColor"
-      variant="tonal"
-      rounded="lg"
-      size="42"
-    >
-      <v-icon :icon="icon" size="22" aria-hidden="true" />
-    </v-avatar>
-
     <div class="admin-dialog-header__copy">
       <h2 class="admin-dialog-header__title">{{ title }}</h2>
       <div v-if="subtitle" class="admin-dialog-header__subtitle">
@@ -49,6 +34,7 @@ const closeButtonDisabled = computed(() => props.closeDisabled ?? false);
       variant="text"
       size="small"
       :aria-label="closeLabel"
+      :title="closeLabel"
       :disabled="closeButtonDisabled"
       @click="$emit('close')"
     />
@@ -56,22 +42,18 @@ const closeButtonDisabled = computed(() => props.closeDisabled ?? false);
 </template>
 
 <style scoped>
+/* A dialog opens on its title: no icon tile, the close button at the end. */
 .admin-dialog-header {
   display: grid;
   min-width: 0;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
-  gap: 14px;
+  gap: var(--mbc-space-md);
   padding: 24px 24px 0;
-}
-
-.admin-dialog-header__icon {
-  flex: none;
 }
 
 .admin-dialog-header__copy {
   min-width: 0;
-  align-self: center;
 }
 
 .admin-dialog-header__title {
@@ -83,25 +65,20 @@ const closeButtonDisabled = computed(() => props.closeDisabled ?? false);
 }
 
 .admin-dialog-header__subtitle {
-  margin-top: 3px;
+  margin-top: 2px;
   color: var(--mbc-text-2);
-  font-size: 0.875rem;
-  line-height: 1.45;
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
   overflow-wrap: anywhere;
 }
 
 .admin-dialog-header__close {
-  margin-top: -4px;
+  margin: -4px -8px 0 0;
 }
 
 @media (max-width: 420px) {
   .admin-dialog-header {
-    gap: 12px;
     padding: 20px 20px 0;
-  }
-
-  .admin-dialog-header__icon {
-    display: none;
   }
 }
 </style>

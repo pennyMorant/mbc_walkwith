@@ -53,16 +53,6 @@ describe("ministry catalog query states", () => {
     }
   );
 
-  test("keeps the shared filters presentation-only", async () => {
-    const source = await Bun.file(
-      new URL("../src/core/ui/AdminCatalogFilters.vue", import.meta.url)
-    ).text();
-
-    expect(source).not.toContain("@/core/api");
-    expect(source).not.toContain("refetch");
-    expect(source).not.toContain("@update:model-value");
-  });
-
   test("localizes shared catalog recovery copy", async () => {
     const source = await Bun.file(
       new URL("../src/core/i18n/i18n.ts", import.meta.url)

@@ -10,7 +10,10 @@ describe("admin dialog header", () => {
     expect(component).toContain('<h2 class="admin-dialog-header__title">');
     expect(component).toContain("admin-dialog-header__subtitle");
     expect(component).toContain('icon="mdi-close"');
-    expect(component).toContain('aria-hidden="true"');
+    // A dialog opens on its title: no icon tile beside it.
+    expect(component).not.toContain("v-avatar");
+    expect(component).toContain("grid-template-columns: minmax(0, 1fr) auto");
+    expect(component).toContain(':title="closeLabel"');
     expect(component).toContain("$emit('close')");
     expect(component).toContain("const closeButtonDisabled = computed");
     expect(component).toContain("@media (max-width: 420px)");
@@ -37,6 +40,7 @@ describe("admin dialog header", () => {
       );
       expect(source).toContain("<AdminDialogHeader");
       expect(source).toContain('@close="');
+      expect(source).not.toMatch(/<AdminDialogHeader[^>]*\sicon=/);
     }
   });
 });

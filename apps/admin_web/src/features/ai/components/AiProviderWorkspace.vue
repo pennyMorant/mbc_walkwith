@@ -190,11 +190,6 @@ const canSave = computed(
   grid-column: 1 / -1;
 }
 
-/* A two-line hint keeps the caption line height instead of overlapping. */
-.ai-provider-editor__fields :deep(.v-messages__message) {
-  line-height: var(--mbc-leading-caption);
-}
-
 .ai-provider-editor__actions {
   display: flex;
   flex-wrap: wrap;

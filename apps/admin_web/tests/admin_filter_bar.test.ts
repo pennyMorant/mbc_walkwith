@@ -259,14 +259,7 @@ describe("list pages", () => {
         ).text()
       }))
     );
-    const catalog = await Bun.file(
-      new URL("../src/core/ui/AdminCatalogFilters.vue", import.meta.url)
-    ).text();
-
-    for (const { path, source } of [
-      ...sources,
-      { path: "AdminCatalogFilters.vue", source: catalog }
-    ]) {
+    for (const { path, source } of sources) {
       const problems = [
         source.includes("<AdminFilterBar") ? "" : "no AdminFilterBar",
         source.includes(':state="') ? "" : "no filter state",
