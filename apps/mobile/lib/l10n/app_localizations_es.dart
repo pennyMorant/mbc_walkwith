@@ -2281,6 +2281,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esta función está desactivada en este momento.';
 
   @override
+  String get submissionAlreadySentError =>
+      'Este formulario ya se envió con otros datos y lo recibimos. Para enviar algo nuevo, cierra el formulario y vuelve a abrirlo.';
+
+  @override
   String textTooLongError(int max) {
     return 'Acorta el texto a $max caracteres como máximo. Los emojis y algunos símbolos cuentan como más de un carácter.';
   }

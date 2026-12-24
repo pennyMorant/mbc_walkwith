@@ -383,6 +383,7 @@ async function approvablePrayer({ app, adminToken }: Context) {
       method: "POST",
       url: "/v1/prayer-requests",
       payload: {
+        clientRequestId: randomUUID(),
         title: "Outbox prayer",
         body: "Synthetic prayer request.",
         visibility: "members",

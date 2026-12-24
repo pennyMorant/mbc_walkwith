@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/submission_id.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/care/application/care_actions.dart';
 import 'package:mbc_walkwith/features/care/application/care_requests_provider.dart';
@@ -124,6 +125,7 @@ void _prayerAndCareTests() {
     await container
         .read(prayerActionsProvider)
         .submit(
+          submission: SubmissionId(),
           title: 'Prayer',
           body: 'Please pray.',
           visibility: PrayerVisibility.members,

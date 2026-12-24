@@ -405,6 +405,7 @@ async function approvablePrayer(fixture: Fixture): Promise<Publishable> {
   );
   const request = await service.create(
     {
+      clientRequestId: randomUUID(),
       title: fixture.title,
       body: "Synthetic prayer request.",
       visibility: "public",

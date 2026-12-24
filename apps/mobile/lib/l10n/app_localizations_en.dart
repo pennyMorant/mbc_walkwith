@@ -2281,6 +2281,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get featureTurnedOffError => 'This feature is currently turned off.';
 
   @override
+  String get submissionAlreadySentError =>
+      'This form was already sent with different details, and we received it. To send something new, close the form and open it again.';
+
+  @override
   String textTooLongError(int max) {
     return 'Please shorten this text to $max characters or fewer. Emoji and some symbols count as more than one character.';
   }

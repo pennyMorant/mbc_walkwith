@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   adminNotificationDeliveryListResponseSchema,
   adminPrayerRequestListResponseSchema,
@@ -55,7 +56,8 @@ const auditedChanges: AuditedChange[] = [
     action: "prayer_request.create",
     visibility: "private",
     existsBefore: false,
-    send: ({ app }) => createPrayer(app, "private"),
+    // The retry sends the failed submission again, with its id.
+    send: ({ app }) => createPrayer(app, "private", retriedSubmissionId),
     before: { requests: [], deliveries: 0 },
     after: { requests: ["pending/private"], deliveries: 0 }
   },
@@ -166,11 +168,23 @@ describe("prayer audit atomicity", () => {
   );
 });
 
-function createPrayer(app: TestApp, visibility: "private" | "members") {
+const retriedSubmissionId = randomUUID();
+
+function createPrayer(
+  app: TestApp,
+  visibility: "private" | "members",
+  clientRequestId = randomUUID()
+) {
   return app.inject({
     method: "POST",
     url: "/v1/prayer-requests",
-    payload: { title, body, visibility, submitterName: "Synthetic Member" }
+    payload: {
+      clientRequestId,
+      title,
+      body,
+      visibility,
+      submitterName: "Synthetic Member"
+    }
   });
 }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/submission_id.dart';
 import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../core/identity/current_member.dart';
@@ -31,6 +32,8 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
   final _titleController = TextEditingController();
   final _bodyController = TextEditingController();
   final _nameController = TextEditingController();
+  // This form's submission: kept while it is retried, new when it reopens.
+  final _submission = SubmissionId();
   PrayerVisibility _visibility = PrayerVisibility.private;
   bool _isSubmitting = false;
   String? _error;
@@ -177,6 +180,7 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
       await ref
           .read(prayerActionsProvider)
           .submit(
+            submission: _submission,
             title: title,
             body: body,
             visibility: _visibility,
@@ -205,6 +209,7 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
             fallback: l10n.actionFailedError,
             requestInvalid: l10n.formRequestInvalidError,
             featureDisabled: l10n.featureTurnedOffError,
+            submissionConflict: l10n.submissionAlreadySentError,
           );
         });
       }

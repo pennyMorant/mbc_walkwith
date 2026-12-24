@@ -390,6 +390,7 @@ class FakePrayerRepository implements PrayerRepository {
 
   @override
   Future<PrayerRequest> submitRequest({
+    required String clientRequestId,
     required String title,
     required String body,
     required PrayerVisibility visibility,

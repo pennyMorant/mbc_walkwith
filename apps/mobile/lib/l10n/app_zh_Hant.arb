@@ -1019,6 +1019,7 @@
   },
   "formRequestInvalidError": "有些資料無法提交，請檢查後再試。",
   "featureTurnedOffError": "此功能目前已關閉。",
+  "submissionAlreadySentError": "這份表單已用不同的內容提交過，我們已經收到。如要再提交新的內容，請關閉表單後重新打開。",
   "textTooLongError": "請把文字縮短到 {max} 個字元以內。表情符號和部分符號會佔用不止一個字元。",
   "@textTooLongError": {
     "placeholders": {

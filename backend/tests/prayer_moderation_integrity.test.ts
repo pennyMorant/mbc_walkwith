@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   adminPrayerRequestSchema,
   prayerRequestSchema
@@ -84,6 +85,7 @@ async function createPrivatePrayer(
     method: "POST",
     url: "/v1/prayer-requests",
     payload: {
+      clientRequestId: randomUUID(),
       title: "Family care",
       body: "Please pray for a private family need.",
       visibility: "private",

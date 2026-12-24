@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/submission_id.dart';
 import 'package:mbc_walkwith/core/identity/current_member.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/care/application/care_actions.dart';
@@ -42,6 +43,7 @@ void main() {
     final submit = container
         .read(prayerActionsProvider)
         .submit(
+          submission: SubmissionId(),
           title: 'Prayer',
           body: 'Please pray.',
           visibility: PrayerVisibility.private,
@@ -63,6 +65,7 @@ void main() {
     await container
         .read(prayerActionsProvider)
         .submit(
+          submission: SubmissionId(),
           title: 'Prayer',
           body: 'Please pray.',
           visibility: PrayerVisibility.private,
@@ -152,6 +155,7 @@ class _PrayerRepository extends MockPrayerRepository {
 
   @override
   Future<PrayerRequest> submitRequest({
+    required String clientRequestId,
     required String title,
     required String body,
     required PrayerVisibility visibility,
@@ -161,6 +165,7 @@ class _PrayerRepository extends MockPrayerRepository {
     sent.prayers.add(session?.accessToken);
     sent.prayerNames.add(submitterName);
     return super.submitRequest(
+      clientRequestId: clientRequestId,
       title: title,
       body: body,
       visibility: visibility,

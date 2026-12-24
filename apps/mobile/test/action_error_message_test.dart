@@ -50,6 +50,25 @@ void main() {
     );
   });
 
+  test('a submission already sent with other details shows the form\'s '
+      'copy, not the backend\'s English text', () {
+    const alreadySent = ApiError(
+      message: 'This prayer request form was already sent with other details.',
+      statusCode: 409,
+      code: 'idempotency_conflict',
+      category: ApiErrorCategory.stateConflict,
+      nextAction: 'refresh',
+    );
+    expect(
+      actionErrorMessage(
+        alreadySent,
+        fallback: 'Try again.',
+        submissionConflict: 'Already sent.',
+      ),
+      'Already sent.',
+    );
+  });
+
   test('asks a signed-out person to sign in when the action says so', () {
     expect(
       actionErrorMessage(

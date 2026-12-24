@@ -117,6 +117,16 @@ class ApiError implements Exception {
   /// refusals those are.
   bool get asksToRefresh => nextAction == refreshNextAction;
 
+  /// The [code] the backend gives a form submission sent with the
+  /// `clientRequestId` of an earlier one that had other details
+  /// (`SubmissionId`): the earlier one was received and is unchanged. Its
+  /// message is not localized, so screens show their own copy.
+  static const idempotencyConflictCode = 'idempotency_conflict';
+
+  /// Whether the backend refused a submission as one already sent with
+  /// other details ([idempotencyConflictCode]).
+  bool get isSubmissionConflict => code == idempotencyConflictCode;
+
   bool get _statusIsBackend => code != unexpectedResponseCode;
 
   bool _hasStatus(int status) => _statusIsBackend && statusCode == status;

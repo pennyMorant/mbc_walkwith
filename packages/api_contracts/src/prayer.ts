@@ -59,7 +59,15 @@ export const adminPrayerRequestListQuerySchema = z.object({
   query: z.string().optional()
 });
 
+/**
+ * A prayer request from a member or a guest. `clientRequestId` names this
+ * submission: the client keeps it while retrying the submission and makes a
+ * new one for the next. The same id again from the same submitter returns
+ * the request it created; the same id with other details is refused
+ * (`idempotency_conflict`).
+ */
 const prayerRequestInputSchema = z.object({
+  clientRequestId: z.string().uuid(),
   title: z.string().trim().min(1).max(200),
   body: z.string().trim().min(1).max(5000),
   visibility: prayerVisibilitySchema.default("private"),

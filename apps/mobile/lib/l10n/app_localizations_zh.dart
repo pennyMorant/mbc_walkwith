@@ -2075,6 +2075,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featureTurnedOffError => '此功能目前已关闭。';
 
   @override
+  String get submissionAlreadySentError =>
+      '这份表单已用不同的内容提交过，我们已经收到。如要再提交新的内容，请关闭表单后重新打开。';
+
+  @override
   String textTooLongError(int max) {
     return '请把文字缩短到 $max 个字符以内。表情符号和部分符号会占用不止一个字符。';
   }
@@ -4345,6 +4349,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get featureTurnedOffError => '此功能目前已关闭。';
 
   @override
+  String get submissionAlreadySentError =>
+      '这份表单已用不同的内容提交过，我们已经收到。如要再提交新的内容，请关闭表单后重新打开。';
+
+  @override
   String textTooLongError(int max) {
     return '请把文字缩短到 $max 个字符以内。表情符号和部分符号会占用不止一个字符。';
   }
@@ -6613,6 +6621,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get featureTurnedOffError => '此功能目前已關閉。';
+
+  @override
+  String get submissionAlreadySentError =>
+      '這份表單已用不同的內容提交過，我們已經收到。如要再提交新的內容，請關閉表單後重新打開。';
 
   @override
   String textTooLongError(int max) {

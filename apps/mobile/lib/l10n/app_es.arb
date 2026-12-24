@@ -1019,6 +1019,7 @@
   },
   "formRequestInvalidError": "No pudimos aceptar algunos datos. Revisa el formulario e inténtalo de nuevo.",
   "featureTurnedOffError": "Esta función está desactivada en este momento.",
+  "submissionAlreadySentError": "Este formulario ya se envió con otros datos y lo recibimos. Para enviar algo nuevo, cierra el formulario y vuelve a abrirlo.",
   "textTooLongError": "Acorta el texto a {max} caracteres como máximo. Los emojis y algunos símbolos cuentan como más de un carácter.",
   "@textTooLongError": {
     "placeholders": {

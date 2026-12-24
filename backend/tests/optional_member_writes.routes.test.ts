@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   bibleVerseNoteListResponseSchema,
   bibleVerseNoteSchema,
@@ -282,6 +283,7 @@ describe("optional member routes with a rejected member token", () => {
       ).toBe(240);
 
       const prayer = {
+        clientRequestId: randomUUID(),
         title: "Optional auth prayer",
         body: "Please pray for our family this week.",
         visibility: "members",
@@ -416,6 +418,7 @@ describe("optional member routes when the session store fails", () => {
           url: "/v1/prayer-requests",
           headers: identity(member.accessToken, null),
           payload: {
+            clientRequestId: randomUUID(),
             title: "Outage prayer",
             body: "Please pray for our family this week.",
             visibility: "members",

@@ -22,12 +22,25 @@ type Fixture = {
 
 const body = "Synthetic prayer text that no audit row may hold.";
 
-function create(service: PrayerService, title: string) {
+function create(
+  service: PrayerService,
+  title: string,
+  clientRequestId = randomUUID()
+) {
   return service.create(
-    { title, body, visibility: "private", submitterName: "Synthetic Member" },
+    {
+      clientRequestId,
+      title,
+      body,
+      visibility: "private",
+      submitterName: "Synthetic Member"
+    },
     null
   );
 }
+
+// The retry of a new request sends the failed submission again, with its id.
+const retriedSubmissionId = randomUUID();
 
 /**
  * A prayer change and its audit row commit in one transaction: when the
@@ -46,7 +59,7 @@ const prayerChanges: {
     change: "a new request",
     action: "prayer_request.create",
     existsBefore: false,
-    run: ({ service, title }) => create(service, title),
+    run: ({ service, title }) => create(service, title, retriedSubmissionId),
     before: [],
     after: ["pending/private"]
   },

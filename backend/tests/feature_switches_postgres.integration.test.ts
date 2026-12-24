@@ -44,6 +44,7 @@ describeIfDatabase("feature switches in Postgres", () => {
     const submit = () =>
       prayers.create(
         {
+          clientRequestId: randomUUID(),
           title,
           body: "Synthetic prayer text.",
           visibility: "private",

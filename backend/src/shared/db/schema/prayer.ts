@@ -1,4 +1,11 @@
-import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  index,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid
+} from "drizzle-orm/pg-core";
 
 import { adminUsers } from "./admin.js";
 
@@ -28,6 +35,10 @@ export const prayerRequests = pgTable(
       () => adminUsers.id,
       { onDelete: "set null" }
     ),
+    // The submission's id and the hash of what it asked for: a retry returns
+    // this row, and the same id with other details is refused.
+    clientRequestId: uuid("client_request_id").notNull(),
+    clientRequestHash: text("client_request_hash").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -42,6 +53,11 @@ export const prayerRequests = pgTable(
       table.visibility
     ),
     groupIdx: index("idx_prayer_requests_group").on(table.groupId),
-    createdAtIdx: index("idx_prayer_requests_created_at").on(table.createdAt)
+    createdAtIdx: index("idx_prayer_requests_created_at").on(table.createdAt),
+    // One request per submission id for each member, and one among guests,
+    // who have no account to scope it by (a null author is one scope).
+    clientRequestUnique: unique("uq_prayer_requests_client_request")
+      .on(table.authorUserId, table.clientRequestId)
+      .nullsNotDistinct()
   })
 );

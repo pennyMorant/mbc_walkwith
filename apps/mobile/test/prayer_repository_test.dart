@@ -55,12 +55,14 @@ void main() {
     );
 
     final guestRequest = await repository.submitRequest(
+      clientRequestId: _guestSubmission,
       title: 'Guest prayer',
       body: 'Please pray for my family.',
       visibility: PrayerVisibility.private,
       submitterName: '  Guest  ',
     );
     final memberRequest = await repository.submitRequest(
+      clientRequestId: _memberSubmission,
       title: 'Member prayer',
       body: 'Please pray for ministry.',
       visibility: PrayerVisibility.members,
@@ -76,18 +78,23 @@ void main() {
     expect(dio.requests.first.authorization, isNull);
     expect(dio.requests.last.authorization, 'Bearer member-token');
     expect(dio.requests.first.data, {
+      'clientRequestId': _guestSubmission,
       'title': 'Guest prayer',
       'body': 'Please pray for my family.',
       'visibility': 'private',
       'submitterName': 'Guest',
     });
     expect(dio.requests.last.data, {
+      'clientRequestId': _memberSubmission,
       'title': 'Member prayer',
       'body': 'Please pray for ministry.',
       'visibility': 'members',
     });
   });
 }
+
+const _guestSubmission = '6f1c2b8e-3d4a-4f5b-8c6d-7e8f9a0b1c2d';
+const _memberSubmission = '0a1b2c3d-4e5f-4a6b-9c8d-7e6f5a4b3c2d';
 
 class _PrayerDio {
   _PrayerDio() {

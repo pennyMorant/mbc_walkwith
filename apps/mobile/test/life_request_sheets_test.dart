@@ -410,6 +410,7 @@ class _PendingPrayerRepository implements PrayerRepository {
 
   @override
   Future<PrayerRequest> submitRequest({
+    required String clientRequestId,
     required String title,
     required String body,
     required PrayerVisibility visibility,

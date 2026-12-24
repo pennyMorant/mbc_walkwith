@@ -1,5 +1,6 @@
 import '../../core/api/api_error.dart';
 import '../../core/identity/current_member.dart';
+import 'backend_message.dart';
 
 /// The message for a failed action. [signInRequired] is shown when a
 /// member-only action found nobody signed in ([MemberSignInRequired]) or the
@@ -8,13 +9,16 @@ import '../../core/identity/current_member.dart';
 /// shown for the backend's `validation_failed`: the request schema refused a
 /// form the App's checks let through, and its message is developer text.
 /// [featureDisabled] is shown for `feature_disabled`: an admin turned the
-/// feature off.
+/// feature off. [submissionConflict] is shown for `idempotency_conflict`: the
+/// form was already sent with other details, and that submission was
+/// received. Any other failure reads as [backendMessageOr] words it.
 String actionErrorMessage(
   Object error, {
   required String fallback,
   String? signInRequired,
   String? requestInvalid,
   String? featureDisabled,
+  String? submissionConflict,
 }) {
   if (error is MemberSignInRequired) {
     return signInRequired ?? fallback;
@@ -29,7 +33,9 @@ String actionErrorMessage(
     if (featureDisabled != null && error.isFeatureDisabled) {
       return featureDisabled;
     }
-    return error.userMessage ?? fallback;
+    if (submissionConflict != null && error.isSubmissionConflict) {
+      return submissionConflict;
+    }
   }
-  return fallback;
+  return backendMessageOr(error, fallback: fallback);
 }

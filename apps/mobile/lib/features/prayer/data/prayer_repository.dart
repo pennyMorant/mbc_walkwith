@@ -19,7 +19,11 @@ abstract class PrayerRepository {
 
   Future<List<PrayerRequest>> fetchMemberRequests(MemberSession session);
 
+  /// Sends a prayer request. [clientRequestId] names the submission
+  /// (`SubmissionId`): sent again, the backend answers with the request it
+  /// already made.
   Future<PrayerRequest> submitRequest({
+    required String clientRequestId,
     required String title,
     required String body,
     required PrayerVisibility visibility,
@@ -57,6 +61,7 @@ class ApiPrayerRepository implements PrayerRepository {
 
   @override
   Future<PrayerRequest> submitRequest({
+    required String clientRequestId,
     required String title,
     required String body,
     required PrayerVisibility visibility,
@@ -64,6 +69,7 @@ class ApiPrayerRepository implements PrayerRepository {
     MemberSession? session,
   }) async {
     final payload = {
+      'clientRequestId': clientRequestId,
       'title': title,
       'body': body,
       'visibility': prayerVisibilityWire.wireName(visibility),
@@ -135,6 +141,7 @@ class MockPrayerRepository implements PrayerRepository {
 
   @override
   Future<PrayerRequest> submitRequest({
+    required String clientRequestId,
     required String title,
     required String body,
     required PrayerVisibility visibility,

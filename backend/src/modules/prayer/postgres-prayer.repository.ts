@@ -8,10 +8,12 @@ import type {
   PrayerRequestListQuery,
   PrayerStatus
 } from "@mbc/api-contracts";
-import { and, count, desc, eq, ilike, or } from "drizzle-orm";
+import { and, count, desc, eq, ilike, isNull, or } from "drizzle-orm";
 
-import type { AppDb } from "../../shared/db/client.js";
+import type { AppDb, AppTransaction } from "../../shared/db/client.js";
+import { lockClientRequest } from "../../shared/db/client_request_lock.js";
 import { prayerRequests } from "../../shared/db/schema/prayer.js";
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type { NotificationIntentBuilder } from "../notifications/notification_outbox.js";
@@ -128,28 +130,47 @@ export class PostgresPrayerRepository implements PrayerRepository {
   async create(
     input: PrayerRequestCreateRecord,
     audit: AuditLogBuilder<AdminPrayerRequest>
-  ): Promise<AdminPrayerRequest> {
+  ): Promise<ClientRequestResult<AdminPrayerRequest>> {
     return this.db.transaction(async (transaction) => {
+      // Copies of one submission in flight at once wait here, and each
+      // later one finds the first's request once it commits.
+      await lockClientRequest(
+        transaction,
+        "prayer.request",
+        input.clientRequest.id
+      );
+      const earlier = await findBySubmission(transaction, input);
+      if (earlier) {
+        return {
+          status: "earlier" as const,
+          value: adminPrayerFromRow(earlier),
+          requestHash: earlier.clientRequestHash
+        };
+      }
+      const now = new Date();
       const [row] = await transaction
         .insert(prayerRequests)
         .values({
-          authorUserId: input.authorUserId ?? null,
+          authorUserId: input.authorUserId,
           title: input.title,
           body: input.body,
-          visibility: input.visibility ?? "private",
-          groupId: input.visibility === "group" ? input.groupId ?? null : null,
+          visibility: input.visibility,
+          groupId: input.groupId,
           status: "pending",
-          submitterName: input.submitterName ?? "",
-          submitterEmail: input.submitterEmail ?? null,
-          updatedAt: new Date()
+          submitterName: input.submitterName,
+          submitterEmail: input.submitterEmail,
+          clientRequestId: input.clientRequest.id,
+          clientRequestHash: input.clientRequest.requestHash,
+          createdAt: now,
+          updatedAt: now
         })
         .returning();
       if (!row) {
-        throw new Error("Failed to create prayer request.");
+        throw new Error("Prayer request insert returned no row.");
       }
       const created = adminPrayerFromRow(row);
       await new PostgresAuditRepository(transaction).record(audit(created));
-      return created;
+      return { status: "created" as const, value: created };
     });
   }
 
@@ -290,4 +311,28 @@ function sharedVisibilityFilter(query: MemberSharedPrayerRequestListQuery) {
         eq(prayerRequests.visibility, "public"),
         eq(prayerRequests.visibility, "members")
       );
+}
+
+/**
+ * The request the submitter's (null for guests) earlier submission with the
+ * id made, or null. The unique (author, submission id) treats guests' null
+ * author as one.
+ */
+async function findBySubmission(
+  transaction: AppTransaction,
+  input: PrayerRequestCreateRecord
+) {
+  const [row] = await transaction
+    .select()
+    .from(prayerRequests)
+    .where(
+      and(
+        input.authorUserId === null
+          ? isNull(prayerRequests.authorUserId)
+          : eq(prayerRequests.authorUserId, input.authorUserId),
+        eq(prayerRequests.clientRequestId, input.clientRequest.id)
+      )
+    )
+    .limit(1);
+  return row ?? null;
 }

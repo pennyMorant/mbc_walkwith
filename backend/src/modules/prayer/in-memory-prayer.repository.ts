@@ -9,6 +9,8 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
+import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -29,6 +31,8 @@ export class InMemoryPrayerRepository implements PrayerRepository {
   private requests = new Map<string, AdminPrayerRequest>(
     seedPrayerRequests.map((request) => [request.id, request])
   );
+  // Each created request's submission, by its author ("" for guests).
+  private clientRequests = new InMemoryClientRequests();
 
   constructor(
     private readonly audit: AuditLogWriter,
@@ -124,18 +128,29 @@ export class InMemoryPrayerRepository implements PrayerRepository {
   async create(
     input: PrayerRequestCreateRecord,
     audit: AuditLogBuilder<AdminPrayerRequest>
-  ): Promise<AdminPrayerRequest> {
+  ): Promise<ClientRequestResult<AdminPrayerRequest>> {
+    // The Postgres unique (author, submission id), guests as one author: a
+    // request an admin deleted frees its id.
+    const scope = input.authorUserId ?? "";
+    const earlier = this.clientRequests.earlier(
+      scope,
+      input.clientRequest.id,
+      this.requests
+    );
+    if (earlier) {
+      return earlier;
+    }
     const now = new Date().toISOString();
     const request: AdminPrayerRequest = {
       id: randomUUID(),
-      authorUserId: input.authorUserId ?? null,
+      authorUserId: input.authorUserId,
       title: input.title,
       body: input.body,
-      visibility: input.visibility ?? "private",
-      groupId: input.visibility === "group" ? input.groupId ?? null : null,
+      visibility: input.visibility,
+      groupId: input.groupId,
       status: "pending",
-      submitterName: input.submitterName ?? "",
-      submitterEmail: input.submitterEmail ?? null,
+      submitterName: input.submitterName,
+      submitterEmail: input.submitterEmail,
       moderationNote: "",
       moderatedAt: null,
       moderatedByAdminUserId: null,
@@ -146,7 +161,8 @@ export class InMemoryPrayerRepository implements PrayerRepository {
       this.requests.set(request.id, request);
       return request;
     });
-    return request;
+    this.clientRequests.remember(scope, input.clientRequest, request.id);
+    return { status: "created", value: request };
   }
 
   async updateAdmin(

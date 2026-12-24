@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   adminNotificationDeliveryListResponseSchema,
   adminPrayerRequestListResponseSchema,
@@ -70,6 +71,7 @@ describe("prayer routes", () => {
       method: "POST",
       url: "/v1/prayer-requests",
       payload: {
+        clientRequestId: randomUUID(),
         title: "Sensitive request",
         body: "Private health details should stay out of push payloads.",
         visibility: "members",
@@ -139,6 +141,7 @@ describe("prayer routes", () => {
       method: "POST",
       url: "/v1/prayer-requests",
       payload: {
+        clientRequestId: randomUUID(),
         title: "Private pastoral care",
         body: "This must remain limited to the submitter and pastoral team.",
         visibility: "private",
@@ -213,6 +216,7 @@ describe("prayer routes", () => {
       method: "POST",
       url: "/v1/prayer-requests",
       payload: {
+        clientRequestId: randomUUID(),
         title: "Family care",
         body: "Please pray for family health.",
         visibility: "private",
@@ -522,6 +526,7 @@ describe("prayer routes", () => {
       method: "POST",
       url: "/v1/prayer-requests",
       payload: {
+        clientRequestId: randomUUID(),
         title: "Guest request",
         body: "Please pray for a guest family.",
         visibility: "private",
@@ -542,6 +547,7 @@ describe("prayer routes", () => {
         authorization: `Bearer ${memberAccessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         title: "Member request",
         body: "Please pray for a member need.",
         visibility: "private",

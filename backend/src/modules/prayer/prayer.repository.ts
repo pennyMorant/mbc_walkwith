@@ -10,11 +10,27 @@ import type {
   PrayerStatus
 } from "@mbc/api-contracts";
 
+import type {
+  ClientRequest,
+  ClientRequestResult
+} from "../../shared/idempotency/client_request.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import type { NotificationIntentBuilder } from "../notifications/notification_outbox.js";
 
-export type PrayerRequestCreateRecord = PrayerRequestCreateRequest & {
-  authorUserId?: string | null;
+/**
+ * A new request as it is stored: the submitter (null for a guest), what
+ * they asked for with the defaults applied, and the submission's id with
+ * its hash.
+ */
+export type PrayerRequestCreateRecord = {
+  authorUserId: string | null;
+  title: string;
+  body: string;
+  visibility: PrayerRequestCreateRequest["visibility"];
+  groupId: string | null;
+  submitterName: string;
+  submitterEmail: string | null;
+  clientRequest: ClientRequest;
 };
 
 /** A moderated request as it was when the change locked it, and after. */
@@ -38,11 +54,14 @@ export interface PrayerRepository {
   // create, updateAdmin and delete record the row audit builds in the
   // change's transaction: the change and its audit commit or roll back
   // together. updateAdmin also queues the notification notify builds in that
-  // transaction (the notification outbox).
+  // transaction (the notification outbox). create first looks, under a lock
+  // on the submission id, for the request the submitter's earlier
+  // submission with that id made, and returns it with that submission's
+  // hash, writing and auditing nothing: two at once make one row.
   create(
     input: PrayerRequestCreateRecord,
     audit: AuditLogBuilder<AdminPrayerRequest>
-  ): Promise<AdminPrayerRequest>;
+  ): Promise<ClientRequestResult<AdminPrayerRequest>>;
   updateAdmin(
     id: string,
     input: AdminPrayerRequestUpdateRequest & {

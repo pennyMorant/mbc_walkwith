@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   adminPrayerRequestListResponseSchema,
   adminPrayerRequestSchema,
@@ -94,6 +95,7 @@ describe("feature switches", () => {
         url: "/v1/prayer-requests",
         headers: token ? { authorization: `Bearer ${token}` } : {},
         payload: {
+          clientRequestId: randomUUID(),
           title: `${marker} ${title}`,
           body: "Synthetic prayer request body.",
           visibility: "private",

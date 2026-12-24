@@ -4006,6 +4006,12 @@ abstract class AppLocalizations {
   /// **'此功能目前已关闭。'**
   String get featureTurnedOffError;
 
+  /// No description provided for @submissionAlreadySentError.
+  ///
+  /// In zh, this message translates to:
+  /// **'这份表单已用不同的内容提交过，我们已经收到。如要再提交新的内容，请关闭表单后重新打开。'**
+  String get submissionAlreadySentError;
+
   /// No description provided for @textTooLongError.
   ///
   /// In zh, this message translates to:
