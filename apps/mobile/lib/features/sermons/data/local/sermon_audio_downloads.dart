@@ -34,9 +34,17 @@ class SermonAudioDownloads {
   final _cancelTokens = <String, CancelToken>{};
   final _inFlight = <String, Future<File>>{};
 
-  /// The state of [sermonId]'s download while it runs or after it failed;
-  /// null when there is none.
+  /// The state of [sermonId]'s download while it runs, is being cancelled
+  /// or after it failed; null when there is none.
   SermonAudioDownloadState? stateFor(String sermonId) => _states[sermonId];
+
+  /// Whether [sermonId]'s download was cancelled and has not ended yet. Its
+  /// install may have added it to the index already; it is removed again
+  /// before the download ends, so it is not offered meanwhile.
+  bool isCancelling(String sermonId) {
+    final token = _cancelTokens[sermonId];
+    return token != null && token.isCancelled;
+  }
 
   /// Downloads [audioUrl] into the cache. A call while [sermonId]'s download
   /// runs joins it.
@@ -55,13 +63,19 @@ class SermonAudioDownloads {
   }
 
   /// Stops [sermonId]'s download; it fails with Dio's cancelled-request
-  /// error (`isSermonAudioDownloadCancelled`).
+  /// error (`isSermonAudioDownloadCancelled`). It shows as not downloaded at
+  /// once, also while its install, if it had begun, is being undone; the
+  /// download forgets it when it ends. A failed download is forgotten.
   void cancel(String sermonId) {
-    final token = _cancelTokens.remove(sermonId);
-    if (token != null && !token.isCancelled) {
-      token.cancel('Cancelled by user');
+    final token = _cancelTokens[sermonId];
+    if (token == null) {
+      _states.remove(sermonId);
+    } else {
+      if (!token.isCancelled) {
+        token.cancel('Cancelled by user');
+      }
+      _states[sermonId] = const SermonAudioDownloadState.notDownloaded();
     }
-    _states.remove(sermonId);
     _onChanged(sermonId);
   }
 
@@ -70,7 +84,7 @@ class SermonAudioDownloads {
     for (final sermonId in _cancelTokens.keys.toList(growable: false)) {
       cancel(sermonId);
     }
-    _states.clear();
+    _states.removeWhere((sermonId, _) => !_cancelTokens.containsKey(sermonId));
   }
 
   void dispose() {
@@ -96,6 +110,9 @@ class SermonAudioDownloads {
     try {
       var lastProgress = -1.0;
       void handleProgress(int received, int total) {
+        if (cancelToken.isCancelled) {
+          return;
+        }
         final progress = total > 0 ? (received / total).clamp(0.0, 0.99) : 0.0;
         if ((progress - lastProgress).abs() >= 0.02 || lastProgress < 0) {
           lastProgress = progress;

@@ -76,6 +76,7 @@ class SermonAudioCacheManager {
 
   Future<File?> resolveLocalFile(String sermonId, {String? expectedUrl}) async {
     await ensureInitialized();
+    if (_downloads.isCancelling(sermonId)) return null;
     final entry = _store.matchingEntry(sermonId, expectedUrl: expectedUrl);
     if (entry == null) return null;
     final file = _store.fileFor(entry.fileName);

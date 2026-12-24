@@ -144,6 +144,56 @@ void main() {
     expect(reporter.recentReports, isEmpty);
     expect(await entriesAfterRestart(), 0);
   });
+
+  test('a download cancelled while its file is installed never shows as '
+      'downloaded', () async {
+    final sermon = _sermon('install-cancel');
+    final manager = managerWith((
+      url,
+      savePath, {
+      required cancelToken,
+      required onReceiveProgress,
+    }) async {
+      await File(savePath).writeAsBytes(List.filled(64, 1), flush: true);
+    });
+    await manager.ensureInitialized();
+    final shown = <SermonAudioDownloadStatus>[];
+    File? playable;
+    var cancelled = false;
+    // The member taps cancel once the install has added the sermon to the
+    // index and is saving it.
+    final watcher = Timer.periodic(Duration.zero, (_) {
+      if (cancelled || manager.currentStats.count == 0) return;
+      cancelled = true;
+      manager.cancelDownload(sermon.id);
+      shown.add(
+        manager.stateFor(sermon.id, expectedUrl: sermon.audioUrl).status,
+      );
+      unawaited(
+        manager
+            .resolveLocalFile(sermon.id, expectedUrl: sermon.audioUrl)
+            .then((file) => playable = file),
+      );
+    });
+    addTearDown(watcher.cancel);
+
+    await expectLater(
+      manager.download(sermon),
+      throwsA(predicate(isSermonAudioDownloadCancelled)),
+    );
+    await pumpEventQueue();
+
+    expect(cancelled, isTrue, reason: 'the cancel landed during the install');
+    expect(shown, [SermonAudioDownloadStatus.notDownloaded]);
+    expect(playable, isNull);
+    expect(
+      manager.stateFor(sermon.id, expectedUrl: sermon.audioUrl).status,
+      SermonAudioDownloadStatus.notDownloaded,
+    );
+    expect(manager.currentStats.count, 0);
+    expect(audioFiles(), isEmpty);
+    expect(await entriesAfterRestart(), 0);
+  });
 }
 
 Sermon _sermon(String id) {
