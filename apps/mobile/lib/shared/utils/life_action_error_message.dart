@@ -20,7 +20,7 @@ String lifeActionErrorMessage(
     if (error.isAuthenticationRequired) {
       return signInRequired ?? fallback;
     }
-    if (requestInvalid != null && error.code == 'validation_failed') {
+    if (requestInvalid != null && error.isRequestSchemaRejection) {
       return requestInvalid;
     }
     return error.userMessage ?? fallback;

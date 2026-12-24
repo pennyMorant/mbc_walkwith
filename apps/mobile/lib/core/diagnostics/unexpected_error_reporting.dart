@@ -55,7 +55,7 @@ extension UnexpectedErrorReporting on AppErrorReporter {
     StackTrace stack, {
     required String context,
   }) {
-    if (error is ApiError && error.code == RequestSchemaRejection.code) {
+    if (error is ApiError && error.isRequestSchemaRejection) {
       if (_markReported(this, error)) {
         report(RequestSchemaRejection.from(error), stack, context: context);
       }
@@ -77,7 +77,7 @@ class RequestSchemaRejection implements Exception {
         _ => 0,
       };
 
-  static const code = 'validation_failed';
+  static const code = ApiError.validationFailedCode;
 
   final String? requestId;
 

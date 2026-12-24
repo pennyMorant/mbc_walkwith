@@ -45,7 +45,7 @@ String eventRegistrationErrorMessage(
           ? l10n.eventRegistrationAlreadyRegistered
           : l10n.eventRegistrationAlreadyRegisteredUnchanged,
     'check_in_not_allowed' => l10n.eventRegistrationCheckInLocked,
-    'validation_failed' => l10n.formRequestInvalidError,
+    ApiError.validationFailedCode => l10n.formRequestInvalidError,
     _ => null,
   };
   return message ??

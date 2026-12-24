@@ -445,6 +445,36 @@ void main() {
     expect(missingRoute.isNotFound, isFalse);
   });
 
+  test('only validation_failed is the request schema refusing the request', () {
+    const schemaRejection = ApiError(
+      message: 'Request validation failed.',
+      statusCode: 400,
+      code: 'validation_failed',
+      category: 'validation_error',
+    );
+    // A feature's own 400 is a validation failure the screen explains, not
+    // the App and the contract disagreeing.
+    const featureRefusal = ApiError(
+      message: 'The party size is not allowed.',
+      statusCode: 400,
+      code: 'event_party_size_invalid',
+      category: 'validation_error',
+    );
+    const genericBadRequest = ApiError(
+      message: 'Body cannot be empty when content-type is set',
+      statusCode: 400,
+      code: 'bad_request',
+      category: 'validation_error',
+    );
+
+    expect(schemaRejection.code, ApiError.validationFailedCode);
+    expect(schemaRejection.isRequestSchemaRejection, isTrue);
+    for (final error in [featureRefusal, genericBadRequest]) {
+      expect(error.isValidationFailure, isTrue, reason: error.code);
+      expect(error.isRequestSchemaRejection, isFalse, reason: error.code);
+    }
+  });
+
   test('a 401 page without the backend error body does not reject the '
       'token', () async {
     final dio = Dio(BaseOptions(baseUrl: _testAppConfig.apiBaseUrl));

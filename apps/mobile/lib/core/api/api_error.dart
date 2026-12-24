@@ -54,7 +54,7 @@ class ApiError implements Exception {
   /// (`backend/src/shared/http/error-handler.ts`). Feature codes keep their
   /// messages.
   static const developerTextCodes = {
-    'validation_failed',
+    validationFailedCode,
     routeNotFoundCode,
     'bad_request',
     'auth_required',
@@ -76,6 +76,16 @@ class ApiError implements Exception {
   /// App newer than the backend it reached during a deploy. It is not a
   /// missing resource, so [isNotFound] is false.
   static const routeNotFoundCode = 'route_not_found';
+
+  /// The [code] the backend gives a request its request schema refused
+  /// (`parseRequest`, `backend/src/shared/http/request_validation.ts`). The
+  /// App checks its forms first, so this means the App and the contract
+  /// disagree; its message is developer text.
+  static const validationFailedCode = 'validation_failed';
+
+  /// Whether the backend's request schema refused the request
+  /// ([validationFailedCode]).
+  bool get isRequestSchemaRejection => code == validationFailedCode;
 
   bool get _statusIsBackend => code != unexpectedResponseCode;
 

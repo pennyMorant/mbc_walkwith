@@ -9,7 +9,7 @@ String memberProfileErrorMessage(
   String? requestInvalid,
 }) {
   if (error is ApiError) {
-    if (requestInvalid != null && error.code == 'validation_failed') {
+    if (requestInvalid != null && error.isRequestSchemaRejection) {
       return requestInvalid;
     }
     return error.userMessage ?? fallback;
