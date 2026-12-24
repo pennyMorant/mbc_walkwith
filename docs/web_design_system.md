@@ -42,8 +42,8 @@ Colour roles:
 | `surface-hover` | hovered rows and items |
 | `line`, `line-strong` | hairlines between things; borders of inputs |
 | `text`, `text-2`, `text-3` | body and headings; secondary lines; the quietest text that still meets contrast |
-| `accent` (+ `-hover`, `-soft`, `on-accent`) | the primary button, the current navigation item, links, focus rings, selected filters |
-| `success`, `warning`, `danger`, `info` (+ `-soft`) | status badges and alerts only |
+| `accent` (+ `-hover`, `-soft`, `on-accent`) | the primary button, the current navigation item, links, focus rings, selected filters, the chosen tab and the chosen row of a list |
+| `success`, `warning`, `danger`, `info` (+ `-soft`) | status badges, and error and warning alerts; an info note is neutral |
 
 - One accent, a forest green shared by both apps and the church identity.
   It is not a background for areas, table headers or navigation.
@@ -145,6 +145,16 @@ its own beyond layout.
   `AdminDialogActions`): confirmations and small focused tasks. A dialog
   opens on its title (18 / 600, no icon tile) with the close button at the
   end; a command's error shows in the dialog.
+- **Tabs**: as wide as their words with even gaps, 14 / 500; the others in
+  `text-2`, the chosen one in `text` over a 2 px accent line.
+- **List with a chosen row** (group, course, journey, guide and plan
+  catalogs): the open item sits on `accent-soft`, never a grey slab.
+- **Inline create form** (a form above the list it adds to, such as serving
+  teams, roles and assignments): an inset `surface-subtle` group under a
+  small 13 / 600 `text-2` label for its section; it shows only to people who
+  may create.
+- **Note** (info `v-alert`): `surface-subtle`, `text-2`, a 20 icon in
+  `text-3`. Errors and warnings keep their tone.
 - **Status badge** (`AdminStatusBadge`): a dot and a localized label
   on the tone's soft colour; tones neutral, accent, success, warning, danger,
   info. Presenters map a status to its tone; pages do not pick colours.
@@ -203,7 +213,10 @@ direction, the App, other sections the content has, footer.
   none set the bar is not shown.
 - **Body**: `cream` sections with plenty of space, left-aligned text
   in a readable column, cards only for repeated items. No uppercase English
-  eyebrow over every heading.
+  eyebrow over every heading. Events, people and the gallery share one
+  column grid (300 and up, as many as fit), so their edges line up; a short
+  row keeps card size. On phones the gallery is two photos to a row and a
+  portrait sits beside its name.
 - **The App section** shows real App screenshots or nothing; store buttons
   show only when their links are set.
 - **Footer** (`forest`), the "contact" destination: name, address and map,
