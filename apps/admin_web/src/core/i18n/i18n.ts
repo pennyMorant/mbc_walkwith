@@ -4076,6 +4076,24 @@ Object.assign(messages.es, { "localization.generateMissing": "Generar faltantes"
 Object.assign(messages["zh-Hans"], { "localization.generateMissing": "生成缺失语言", "localization.failed": "失败", "localization.generationFailed": "翻译生成失败，请重试该语言。", "localization.someGenerationFailed": "部分翻译失败，请重试已标记的语言。" });
 Object.assign(messages["zh-Hant"], { "localization.generateMissing": "生成缺失語言", "localization.failed": "失敗", "localization.generationFailed": "翻譯生成失敗，請重試該語言。", "localization.someGenerationFailed": "部分翻譯失敗，請重試已標記的語言。" });
 
+// The life post editor's checks, which show under its fields when Save is
+// pressed and in its publish checklist (en and zh-Hans are in the base copy).
+Object.assign(messages.es, {
+  "Title is required.": "El título es obligatorio.",
+  "Body is required before publishing.": "El contenido es obligatorio antes de publicar.",
+  "Published life posts must be public or members visible.":
+    "Una publicación publicada debe ser pública o visible para miembros.",
+  "Action URL must start with http or https.":
+    "El enlace de la acción debe empezar con http o https."
+});
+Object.assign(messages["zh-Hant"], {
+  "Title is required.": "需要填寫標題。",
+  "Body is required before publishing.": "發布前需要填寫正文。",
+  "Published life posts must be public or members visible.":
+    "已發布內容必須設定為公開或會友可見。",
+  "Action URL must start with http or https.": "行動連結必須以 http 或 https 開頭。"
+});
+
 Object.assign(messages.en, {
   "nav.group.content": "Content",
   "nav.group.ministry": "Ministry",
