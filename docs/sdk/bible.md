@@ -54,8 +54,9 @@ daily reminder) are in [Reading Plans SDK](reading_plans.md).
   App's content locale (Chinese by the script `contentLocaleFor` resolves),
   else the first in that locale's language (a Traditional Chinese App reads
   `cuvs` when only it ships), else English. Its name, abbreviation,
-  language and direction come from the pack descriptor, so a Spanish App
-  reads WEB and is told so. The Study tab, reader, search and settings pass
+  language and direction come from the pack descriptor: a Spanish App reads
+  the Reina-Valera 1909 (`rvr1909`), with Spanish book names and voice.
+  The Study tab, reader, search and settings pass
   `Localizations.localeOf(context)`; none of them maps locales to
   translations. There is no saved translation choice. A pack id the manifest
   does not have fails with `ContentPackException` instead of opening another
@@ -100,6 +101,16 @@ daily reminder) are in [Reading Plans SDK](reading_plans.md).
   request fails with an API/transport error. A successful but malformed
   knowledge envelope or item is a contract failure and must remain visible.
 - Search and chapter navigation should not require network access for packaged translations.
+- Search folds Latin diacritics and case the way the packs' FTS5
+  `unicode61` index does (`normalizeSearchText`,
+  `bible/data/local/bible_search_ranker.dart`, with
+  `latin_diacritic_folding.dart`): "senor" finds "Señor", "fue" finds "fué".
+  The query and the verse text are folded alike for ranking, and letters of
+  every script are kept.
+- People and places come only for translations their data covers
+  (`BibleKnowledgeLanguage.forTranslation`: `web`, `cuvs`, `cuvt`). For any
+  other, such as `rvr1909`, the repositories return none without a request,
+  and the reader highlights none and reports nothing.
 - Backend knowledge APIs can enrich people/place data but should not block reading.
 - Public verse notes are backend-owned and linked by stable `verseId`; do not copy Bible text into note payloads.
 - App note requests should send member `Authorization` when available and always include the core `X-External-User-Id` for low-sensitivity guest ownership.

@@ -13,6 +13,9 @@ from eBible.org:
   World English Bible.
 - Chinese Union Version, Simplified, source ID `cmn-cu89s`, Public Domain.
 - Chinese Union Version, Traditional, source ID `cmn-cu89t`, Public Domain.
+- Santa Biblia, Reina-Valera 1909, source ID `spaRV1909`, Public Domain. The
+  App's copy is moved onto KJV verse ids and the printed all-capital chapter
+  openings are set in ordinary case; no word is changed.
 - Westminster Leningrad Codex (Hebrew Old Testament), source ID `hebwlc`,
   from the Westminster Hebrew Institute, Philadelphia, Public Domain.
 

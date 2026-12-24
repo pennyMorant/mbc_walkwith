@@ -464,7 +464,7 @@ app_location_opening.dart  how a notification or inbox item opens a location
 ai/             member AI request contract, guard and answer, AI locale
 api/            ApiClient, ApiError, wire enum mapping
 config/         AppConfig, App version
-content_packs/  downloadable content pack install and manifest
+content_packs/  bundled content pack install and manifest
 database/       Drift database, tables and connection
 diagnostics/    error reporting and provider failure reporting
 firebase/       Firebase app initialization
@@ -1223,8 +1223,16 @@ Bible content packs:
 - Sermon references, study notes, highlights, bookmarks, AI explanation records, and backend APIs must use the same IDs.
 - Translation language is data, not UI locale; it comes from the pack manifest.
 - Current packaged public-domain packs: `web` (`en`), `cuvs` (`zh-Hans`),
-  `cuvt` (`zh-Hant`), and `hebwlc` (Westminster Leningrad Codex, `hbo`,
-  Old Testament only, right-to-left).
+  `cuvt` (`zh-Hant`), `rvr1909` (Reina-Valera 1909, `es`), and `hebwlc`
+  (Westminster Leningrad Codex, `hbo`, Old Testament only, right-to-left).
+- Every reading pack uses the same verse ids. A source numbered another way
+  is moved onto them when it is normalized, never in the App: `rvr1909`
+  follows the 1909 verse divisions, and the reviewed table
+  `packages/bible_content/sources/rvr1909/versification/kjv_alignment.json`
+  puts it on the KJV ids. Its normalizer and `build_packs.py` fail unless
+  it has all 31,102 KJV verse ids, none empty. It differs from `web` only in
+  Romans: `rom.16.25-27` holds the closing doxology that `web` has as
+  `rom.14.24-26`.
 - The App picks the translation from the packs in the manifest
   (`BibleTranslation.forContentLocale` over `contentLocaleFor`, exposed once
   as `currentBibleTranslationProvider`). Only full, readable packs count
@@ -1236,9 +1244,10 @@ Bible content packs:
   With the current packs:
   - `zh-Hans` or generic mainland-style Chinese -> `cuvs`.
   - `zh-Hant`, `zh-TW`, `zh-HK`, or `zh-MO` -> `cuvt`.
-  - every other App language, Spanish included -> `web`, shown as World
-    English Bible (WEB). A Spanish pack is picked as soon as the manifest
-    ships one; no code lists translations.
+  - Spanish, any region -> `rvr1909`, shown as Reina-Valera 1909 (RVR1909).
+  - every other App language -> `web`, shown as World English Bible (WEB).
+    A pack in another language is picked as soon as the manifest ships one;
+    no code lists translations.
 - A translation id the manifest does not have is an error
   (`ContentPackException`); the repository never opens another pack in its
   place.
@@ -1247,6 +1256,12 @@ Bible knowledge seed:
 
 - Local reading-assist entities live in `apps/mobile/assets/bible_knowledge/`.
 - `people.json` and `places.json` must keep multilingual fields for English, Simplified Chinese, and Traditional Chinese.
+- People and places exist only for `web`, `cuvs`, and `cuvt` (the backend's
+  `bibleTranslationIds`). `BibleKnowledgeLanguage.forTranslation` names the
+  language of the data for each; for any other translation, `rvr1909`
+  included, the repositories return no people or places without asking the
+  backend, and the reader highlights none. Spanish names and aliases are a
+  known gap.
 - Each entity should include stable `id`, localized `name`, localized category/role, summary, detail sections, translation-specific aliases, and optional verse-specific aliases.
 - Import packaged assets into the backend CMS with `bun run db:seed:bible-knowledge`; set `BIBLE_KNOWLEDGE_ASSET_DIR` when assets are not at `apps/mobile/assets/bible_knowledge/`.
 - Reader UI must show people and places as chapter-level entries, deduplicated by first appearance, instead of highlighting every repeated name in the chapter.

@@ -347,8 +347,9 @@ Bible content pack rule:
   `verseId = rom.8.28`.
 - Current packaged public-domain packs: `web` (World English Bible, `en`),
   `cuvs` (Chinese Union Version Simplified, `zh-Hans`), `cuvt` (Chinese Union
-  Version Traditional, `zh-Hant`), and `hebwlc` (Westminster Leningrad Codex,
-  `hbo`, Old Testament only, right-to-left, read-only original-language text).
+  Version Traditional, `zh-Hant`), `rvr1909` (Reina-Valera 1909, `es`, on the
+  KJV verse ids), and `hebwlc` (Westminster Leningrad Codex, `hbo`, Old
+  Testament only, right-to-left, read-only original-language text).
 
 ## 7. Migrations
 

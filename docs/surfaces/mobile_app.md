@@ -92,7 +92,7 @@ Surface rule:
 
 - Locale：App UI 支持 English、Español、简体中文和繁體中文。首次安装默认跟随系统语言；用户在系统设置或 App 语言入口调整后，由 Flutter
   localization 选择最接近的 `en`、`es`、`zh-Hans` 或 `zh-Hant`。App 不把语言偏好复制成多个业务 source of truth。
-- Bible text：界面语言和圣经译本文本是两个边界。当前圣经阅读使用本地 public-domain 或已授权文本；Spanish UI 可先使用现有英文/中文圣经文本，新增西语圣经译本必须先确认版权和数据来源。
+- Bible text：界面语言和圣经译本文本是两个边界。当前圣经阅读使用本地 public-domain 或已授权文本；Spanish UI 读 public-domain 的 Reina-Valera 1909（`rvr1909`，eBible.org，经审核的对照表对齐到 KJV 经节编号）；人物和地名暂无西语数据，西语译本不显示。新增任何圣经译本必须先确认版权和数据来源。
 - AI study：App 传递当前 UI locale 给后端 AI study endpoint，由后端 provider owner 生成对应语言的学习辅助内容；Study/Sermon 共用 Core AI response/locale/request contract，只有用户明确点击才请求，畸形响应显示可恢复错误，Markdown 由共享 renderer 呈现。
 - Bible TTS：App TTS service 是 lifecycle owner。
 - Sermon publishing：App 只读取已发布讲道。
