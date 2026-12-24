@@ -12,13 +12,13 @@ const {
   addSection,
   filterState,
   canManage,
-  canSave,
   commandErrorMessage,
   deleteCurrentEntity,
   deleteMutation,
   drawer,
   entities,
   entitiesQuery,
+  entityErrors,
   filters,
   form,
   initialErrorMessage,
@@ -77,7 +77,7 @@ const {
           v-model="form"
           :selected-entity="selectedEntity"
           :can-manage="canManage"
-          :can-save="canSave"
+          :errors="entityErrors"
           :saving="saveMutation.isPending.value"
           :deleting="deleteMutation.isPending.value"
           :error-message="commandErrorMessage"

@@ -3,6 +3,7 @@ import type { BibleKnowledgeEntity } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminSection from "@/core/ui/AdminSection.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 
 import { bibleKnowledgeLabelItems } from "../bible_knowledge_presenters";
 import type { BibleKnowledgeEditorForm } from "../bible_knowledge_workspace_models";
@@ -11,7 +12,7 @@ const form = defineModel<BibleKnowledgeEditorForm>({ required: true });
 defineProps<{
   selectedEntity: BibleKnowledgeEntity | null;
   canManage: boolean;
-  canSave: boolean;
+  errors: FormErrors<"id" | "name" | "category">;
   saving: boolean;
   deleting: boolean;
   errorMessage: string;
@@ -30,7 +31,7 @@ const { t } = useI18n();
 <template>
   <v-form class="knowledge-editor mt-5" @submit.prevent="$emit('save')">
     <AdminSection :level="3" :title="t('bibleKnowledgePage.group.details')">
-      <v-text-field v-model="form.id" :label="t('ID')" density="comfortable" variant="outlined" :readonly="!!selectedEntity" />
+      <v-text-field v-model="form.id" :label="t('ID')" :error-messages="errors.id" density="comfortable" variant="outlined" :readonly="!!selectedEntity" />
       <v-row dense>
         <v-col cols="12" md="6">
           <v-select v-model="form.type" :label="t('Type')" :items="bibleKnowledgeLabelItems(t, 'type', ['person', 'place'])" density="comfortable" variant="outlined" />
@@ -39,10 +40,10 @@ const { t } = useI18n();
           <v-select v-model="form.status" :label="t('Status')" :items="bibleKnowledgeLabelItems(t, 'status', ['draft', 'processing', 'needs_review', 'published', 'archived', 'failed'])" density="comfortable" variant="outlined" />
         </v-col>
         <v-col cols="12" md="6">
-          <v-text-field v-model="form.name" :label="t('Name')" density="comfortable" variant="outlined" />
+          <v-text-field v-model="form.name" :label="t('Name')" :error-messages="errors.name" density="comfortable" variant="outlined" />
         </v-col>
         <v-col cols="12" md="6">
-          <v-text-field v-model="form.category" :label="t('Category')" density="comfortable" variant="outlined" />
+          <v-text-field v-model="form.category" :label="t('Category')" :error-messages="errors.category" density="comfortable" variant="outlined" />
         </v-col>
       </v-row>
       <v-textarea v-model="form.summary" :label="t('Summary')" rows="3" density="comfortable" variant="outlined" />
@@ -85,7 +86,7 @@ const { t } = useI18n();
         {{ t("Delete") }}
       </v-btn>
       <div v-else />
-      <v-btn type="submit" color="primary" :disabled="!canSave || !canManage || saving || deleting" :loading="saving">
+      <v-btn type="submit" color="primary" :disabled="!canManage || saving || deleting" :loading="saving">
         {{ t("common.save") }}
       </v-btn>
     </div>

@@ -144,16 +144,19 @@ export function moveBibleKnowledgeSection(
   sections[nextIndex] = current;
 }
 
-export function canSubmitBibleKnowledgeEntity(
-  canManage: boolean,
-  form: BibleKnowledgeEditorForm
+/**
+ * What the entity form is missing when Save is pressed (`use_form_check`):
+ * a message per field, or null.
+ */
+export function bibleKnowledgeEntityProblems(
+  form: BibleKnowledgeEditorForm,
+  t: (key: string) => string
 ) {
-  return (
-    canManage &&
-    form.id.trim().length > 0 &&
-    form.name.trim().length > 0 &&
-    form.category.trim().length > 0
-  );
+  return {
+    id: form.id.trim() ? null : t("form.required"),
+    name: form.name.trim() ? null : t("form.required"),
+    category: form.category.trim() ? null : t("form.required")
+  };
 }
 
 export function bibleKnowledgeUpsertPayload(

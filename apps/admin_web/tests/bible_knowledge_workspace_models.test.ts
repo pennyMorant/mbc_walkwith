@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   bibleKnowledgeEditorContext,
+  bibleKnowledgeEntityProblems,
   bibleKnowledgeFilterSnapshot,
   bibleKnowledgeUpsertPayload,
   createBibleKnowledgeEditorForm,
@@ -12,6 +13,17 @@ import {
 } from "../src/features/bible-knowledge/bible_knowledge_workspace_models";
 
 describe("Bible knowledge workspace models", () => {
+  test("names the id, name and category an entity is missing", () => {
+    const form = createBibleKnowledgeEditorForm();
+    form.name = "Paul";
+
+    expect(bibleKnowledgeEntityProblems(form, (key) => key)).toEqual({
+      id: "form.required",
+      name: null,
+      category: "form.required"
+    });
+  });
+
   test("normalizes an immutable applied filter snapshot", () => {
     const filters = createBibleKnowledgeFilterForm();
     filters.query = "  Paul  ";

@@ -15,13 +15,14 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useFormCheck } from "@/core/ui/use_form_check";
 
 import {
   bibleKnowledgeEditorContext,
   bibleKnowledgeEntityKey,
+  bibleKnowledgeEntityProblems,
   bibleKnowledgeUpdatePayload,
   bibleKnowledgeUpsertPayload,
-  canSubmitBibleKnowledgeEntity,
   createBibleKnowledgeEditorForm,
   createBibleKnowledgeSection,
   fillBibleKnowledgeEditorForm,
@@ -65,11 +66,7 @@ export function useBibleKnowledgePage() {
   const commandPending = computed(
     () => saveMutation.isPending.value || deleteMutation.isPending.value
   );
-  const canSave = computed(
-    () =>
-      canSubmitBibleKnowledgeEntity(canManage.value, form) &&
-      !commandPending.value
-  );
+  const entityCheck = useFormCheck(() => bibleKnowledgeEntityProblems(form, t));
 
   const initialErrorMessage = queryErrorMessage(
     query.initialError,
@@ -114,6 +111,7 @@ export function useBibleKnowledgePage() {
         drawer.value = false;
         selectedEntity.value = null;
         resetBibleKnowledgeEditorForm(form);
+        entityCheck.reset();
       }
       await invalidateDirectory();
     },
@@ -152,6 +150,7 @@ export function useBibleKnowledgePage() {
   function openEntity(entity: BibleKnowledgeEntity) {
     commandErrorMessage.value = "";
     selectedEntity.value = entity;
+    entityCheck.reset();
     fillBibleKnowledgeEditorForm(form, entity);
     drawer.value = true;
   }
@@ -160,11 +159,12 @@ export function useBibleKnowledgePage() {
     commandErrorMessage.value = "";
     selectedEntity.value = null;
     resetBibleKnowledgeEditorForm(form);
+    entityCheck.reset();
     drawer.value = true;
   }
 
   function saveEntity() {
-    if (!canSave.value || commandPending.value) return;
+    if (!canManage.value || commandPending.value || !entityCheck.check()) return;
     commandErrorMessage.value = "";
     const context = currentEditorContext();
     try {
@@ -212,13 +212,13 @@ export function useBibleKnowledgePage() {
     addSection: () => form.sections.push(createBibleKnowledgeSection()),
     filterState: query.filterState,
     canManage,
-    canSave,
     commandErrorMessage,
     deleteCurrentEntity,
     deleteMutation,
     drawer,
     entities: query.entities,
     entitiesQuery: query.entitiesQuery,
+    entityErrors: entityCheck.errors,
     filters: query.filters,
     form,
     initialErrorMessage,
