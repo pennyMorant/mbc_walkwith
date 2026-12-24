@@ -1,34 +1,15 @@
 import "@mdi/font/css/materialdesignicons.css";
 import "vuetify/styles";
 
-import { publicPalette } from "@mbc/ui-tokens";
+import { publicVuetifyThemes } from "@mbc/ui-tokens";
 import { createVuetify } from "vuetify";
 
+// Colours come from the shared tokens: forest for the first screen and the
+// footer, cream for the page between (docs/web_design_system.md §2).
 export const vuetify = createVuetify({
   theme: {
-    defaultTheme: "publicDark",
-    themes: {
-      publicDark: {
-        dark: true,
-        colors: {
-          ...publicPalette.dark
-        }
-      },
-      publicLight: {
-        dark: false,
-        colors: {
-          background: "#fbfaf6",
-          surface: "#ffffff",
-          primary: "#315f45",
-          "primary-container": "#d9eadf",
-          secondary: "#6f5b35",
-          "secondary-container": "#f2dfb9",
-          tertiary: "#345d73",
-          "tertiary-container": "#d9e8ef",
-          error: "#ba1a1a"
-        }
-      }
-    }
+    defaultTheme: "publicForest",
+    themes: publicVuetifyThemes
   },
   defaults: {
     VBtn: {

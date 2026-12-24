@@ -1,3 +1,6 @@
+import "@fontsource-variable/inter";
+
+import { adminTokenCss, injectTokenCss } from "@mbc/ui-tokens";
 import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { createPinia } from "pinia";
 import { createApp } from "vue";
@@ -12,7 +15,9 @@ import { useAdminAuthStore } from "./core/auth/auth_store";
 import { createAdminQueryCacheGuard } from "./core/query/admin_query_cache";
 import { vuetify } from "./plugins/vuetify";
 import { router } from "./router";
-import "./styles.css";
+import "./styles/index.css";
+
+injectTokenCss(adminTokenCss());
 
 const pinia = createPinia();
 const app = createApp(App);

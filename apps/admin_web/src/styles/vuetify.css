@@ -1,0 +1,276 @@
+/* Vuetify components in the admin look. Rules carry `.v-application` so they
+   win over component CSS that Vuetify's auto-import loads after this file. */
+
+/* Type: Vuetify's utility classes in the admin scale and family, and quiet
+   text as a colour rather than an opacity. */
+.v-application .text-caption,
+.v-application .text-overline {
+  font-family: inherit;
+  font-size: var(--mbc-size-caption) !important;
+  line-height: var(--mbc-leading-caption);
+  letter-spacing: 0 !important;
+}
+
+.v-application .text-body-2,
+.v-application .text-subtitle-2 {
+  font-family: inherit;
+  font-size: var(--mbc-size-table) !important;
+  line-height: var(--mbc-leading-table);
+  letter-spacing: 0 !important;
+}
+
+.v-application .text-subtitle-2 {
+  font-weight: 600;
+}
+
+.v-application .text-body-1,
+.v-application .text-subtitle-1 {
+  font-family: inherit;
+  font-size: var(--mbc-size-body) !important;
+  line-height: var(--mbc-leading-body);
+  letter-spacing: 0 !important;
+}
+
+.v-application .text-subtitle-1 {
+  font-weight: 600;
+}
+
+.v-application .text-h6,
+.v-application .text-h5,
+.v-application .text-h4 {
+  font-family: inherit;
+  font-size: 18px !important;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em !important;
+}
+
+.v-application .text-h5 {
+  font-size: 20px !important;
+  line-height: 28px;
+}
+
+.v-application .text-h4 {
+  font-size: var(--mbc-size-title) !important;
+  line-height: var(--mbc-leading-title);
+}
+
+.v-application .text-medium-emphasis {
+  color: var(--mbc-text-2) !important;
+}
+
+.v-application .text-disabled {
+  color: var(--mbc-text-3) !important;
+}
+
+.v-application .text-high-emphasis {
+  color: var(--mbc-text) !important;
+}
+
+/* Cards: a hairline, no shadow. A card inside a card reads as an inset group. */
+.v-application .v-card {
+  border: 1px solid var(--mbc-line);
+  border-radius: var(--mbc-radius-lg);
+  background: var(--mbc-surface);
+  color: var(--mbc-text);
+  box-shadow: none;
+  transition: border-color var(--mbc-duration-fast) var(--mbc-ease-standard);
+}
+
+.v-application .v-card .v-card {
+  border-color: transparent;
+  background: var(--mbc-surface-subtle);
+}
+
+@media (hover: hover) {
+  .v-application a.v-card:hover,
+  .v-application .v-card--link:hover {
+    border-color: var(--mbc-line-strong);
+  }
+}
+
+/* Buttons: sentence case, 36 high, 8 corners; pressed buttons give a little. */
+.v-application .v-btn {
+  text-transform: none;
+  letter-spacing: 0;
+  text-indent: 0;
+  font-weight: 500;
+}
+
+.v-application .v-btn--size-default {
+  --v-btn-size: var(--mbc-size-table);
+  --v-btn-height: 36px;
+}
+
+.v-application .v-btn--size-small {
+  --v-btn-size: var(--mbc-size-caption);
+  --v-btn-height: 32px;
+}
+
+.v-application .v-btn:not(.v-btn--icon) {
+  border-radius: var(--mbc-radius-md);
+  transition:
+    transform 120ms var(--mbc-ease-standard),
+    background-color var(--mbc-duration-fast) var(--mbc-ease-standard),
+    border-color var(--mbc-duration-fast) var(--mbc-ease-standard);
+}
+
+.v-application .v-btn--variant-outlined {
+  border-color: color-mix(in srgb, currentColor 30%, var(--mbc-line));
+}
+
+.v-application .v-btn--variant-flat.bg-primary:hover,
+.v-application .v-btn--variant-elevated.bg-primary:hover {
+  background: var(--mbc-accent-hover) !important;
+}
+
+.v-application .v-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Fields: a border that meets 3:1, an accent ring on focus. */
+.v-application .v-field {
+  border-radius: var(--mbc-radius-md);
+  font-size: var(--mbc-size-body);
+  transition: box-shadow var(--mbc-duration-fast) var(--mbc-ease-standard);
+}
+
+.v-application .v-field--variant-outlined:not(.v-field--focused):not(.v-field--error) .v-field__outline {
+  --v-field-border-opacity: 1;
+  color: var(--mbc-line-strong);
+}
+
+@media (hover: hover) {
+  .v-application .v-field--variant-outlined:hover:not(.v-field--focused):not(.v-field--error) .v-field__outline {
+    color: var(--mbc-text-2);
+  }
+}
+
+.v-application .v-field--focused {
+  box-shadow: 0 0 0 3px var(--mbc-accent-soft);
+}
+
+.v-application .v-input--density-compact {
+  --v-input-control-height: 36px;
+}
+
+.v-application .v-input--density-comfortable {
+  --v-input-control-height: 40px;
+}
+
+.v-application .v-label {
+  font-size: var(--mbc-size-table);
+  opacity: 1;
+  color: var(--mbc-text-2);
+}
+
+.v-application .v-messages {
+  font-size: var(--mbc-size-caption);
+  opacity: 1;
+  color: var(--mbc-text-2);
+}
+
+/* Chips and tags: small corners, the caption size. */
+.v-application .v-chip {
+  border-radius: var(--mbc-radius-sm);
+  font-weight: 500;
+}
+
+.v-application .v-chip--size-small {
+  --v-chip-height: 24px;
+  font-size: var(--mbc-size-caption);
+}
+
+.v-application .v-chip--size-x-small {
+  --v-chip-height: 22px;
+  font-size: var(--mbc-size-caption);
+}
+
+/* What floats over the page: menus, lists in overlays, dialogs, tooltips. */
+.v-menu > .v-overlay__content > .v-list,
+.v-menu > .v-overlay__content > .v-card,
+.v-select__content > .v-list,
+.v-autocomplete__content > .v-list,
+.v-combobox__content > .v-list {
+  padding: var(--mbc-space-xs);
+  border: 1px solid var(--mbc-line);
+  border-radius: var(--mbc-radius-lg);
+  background: var(--mbc-surface);
+  box-shadow: var(--mbc-shadow-overlay);
+  overscroll-behavior: contain;
+}
+
+.v-menu > .v-overlay__content > .v-list .v-list-item,
+.v-select__content > .v-list .v-list-item,
+.v-autocomplete__content > .v-list .v-list-item,
+.v-combobox__content > .v-list .v-list-item {
+  min-height: 36px;
+  margin-block: 1px;
+  border-radius: var(--mbc-radius-md);
+}
+
+.v-menu > .v-overlay__content > .v-list .v-list-item--active,
+.v-select__content > .v-list .v-list-item--active,
+.v-autocomplete__content > .v-list .v-list-item--active,
+.v-combobox__content > .v-list .v-list-item--active {
+  background: var(--mbc-accent-soft);
+  color: var(--mbc-accent);
+  font-weight: 600;
+}
+
+.v-dialog > .v-overlay__content > .v-card {
+  border: 1px solid var(--mbc-line);
+  border-radius: var(--mbc-radius-lg);
+  box-shadow: var(--mbc-shadow-overlay);
+}
+
+.v-dialog > .v-overlay__content {
+  overscroll-behavior: contain;
+}
+
+.v-tooltip > .v-overlay__content {
+  padding: var(--mbc-space-xs) var(--mbc-space-sm);
+  border-radius: var(--mbc-radius-sm);
+  background: var(--mbc-text);
+  color: var(--mbc-surface);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+}
+
+.v-application .v-alert {
+  border-radius: var(--mbc-radius-md);
+}
+
+.v-application .v-snackbar__wrapper {
+  border-radius: var(--mbc-radius-md);
+  box-shadow: var(--mbc-shadow-overlay);
+}
+
+.v-application .v-navigation-drawer {
+  border-color: var(--mbc-line);
+}
+
+.v-navigation-drawer--temporary {
+  overscroll-behavior: contain;
+}
+
+.v-application .v-list-item {
+  border-radius: var(--mbc-radius-md);
+}
+
+.v-application .v-divider {
+  border-color: var(--mbc-line);
+  opacity: 1;
+}
+
+@media (max-width: 600px) {
+  .v-navigation-drawer--temporary {
+    max-width: 100vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-application .v-btn:active:not(:disabled) {
+    transform: none;
+  }
+}

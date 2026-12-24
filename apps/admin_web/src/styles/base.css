@@ -1,0 +1,98 @@
+/* Retired names the components still read until they move to --mbc-*. */
+:root {
+  --admin-radius-control: var(--mbc-radius-md);
+  --admin-radius-card: var(--mbc-radius-lg);
+  --admin-radius-dialog: var(--mbc-radius-lg);
+  --admin-ease-standard: var(--mbc-ease-standard);
+  --admin-border-subtle: var(--mbc-line);
+  --admin-border-hover: var(--mbc-line-strong);
+  --admin-row-hover: var(--mbc-surface-hover);
+  --admin-surface-glass: var(--mbc-background);
+  --admin-top-highlight: 0 0 0 transparent;
+  --admin-shimmer-base: var(--mbc-surface-hover);
+  --admin-shimmer-peak: var(--mbc-surface-subtle);
+}
+
+html {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--mbc-background);
+  color: var(--mbc-text);
+  font-family: var(--mbc-font-sans);
+  font-size: var(--mbc-size-body);
+  line-height: var(--mbc-leading-body);
+  text-wrap: pretty;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#app {
+  min-width: 0;
+}
+
+.v-application {
+  background: var(--mbc-background);
+  color: var(--mbc-text);
+  font-family: var(--mbc-font-sans);
+}
+
+h1,
+h2,
+h3,
+.section-heading {
+  text-wrap: balance;
+}
+
+.section-heading {
+  font-size: var(--mbc-size-section);
+  line-height: var(--mbc-leading-section);
+  font-weight: var(--mbc-weight-section);
+}
+
+::selection {
+  background: var(--mbc-accent-soft);
+  color: var(--mbc-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--mbc-accent);
+  outline-offset: 2px;
+}
+
+/* Off screen until focused; then the first thing a keyboard reaches. */
+.admin-skip-link {
+  position: fixed;
+  top: var(--mbc-space-sm);
+  left: var(--mbc-space-sm);
+  z-index: 3000;
+  padding: var(--mbc-space-sm) var(--mbc-space-lg);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-accent);
+  color: var(--mbc-on-accent);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(calc(-100% - 16px));
+  transition: transform var(--mbc-duration-fast) var(--mbc-ease-standard);
+}
+
+.admin-skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

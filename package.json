@@ -52,8 +52,9 @@
     "check:mobile-file-size": "bun tools/scripts/check_mobile_file_size.mjs",
     "check:mobile-sheets": "bun tools/scripts/check_mobile_bottom_sheets.mjs",
     "test:scripts": "bun test tools/scripts/tests",
+    "test:ui-tokens": "cd packages/ui_tokens && bun test",
     "typecheck": "cd packages/shared_types && bun run typecheck && cd ../api_contracts && bun run typecheck && cd ../ui_tokens && bun run typecheck && cd ../../backend && bun run typecheck && cd ../apps/admin_web && bun run typecheck && cd ../public_web && bun run typecheck",
     "typecheck:tests": "cd backend && bun run typecheck:tests",
-    "check": "bun run typecheck && bun run typecheck:tests && bun run check:contracts && bun run check:mobile-contract-limits && bun run check:mobile-error-codes && bun run check:mobile-l10n && bun run check:product-residue && bun run check:public-release && bun run check:sdk-boundaries && bun run check:mobile-imports && bun run check:mobile-file-size && bun run check:mobile-sheets && bun run check:surfaces && bun run check:capabilities && bun run test:scripts && bun run test:backend"
+    "check": "bun run typecheck && bun run typecheck:tests && bun run check:contracts && bun run check:mobile-contract-limits && bun run check:mobile-error-codes && bun run check:mobile-l10n && bun run check:product-residue && bun run check:public-release && bun run check:sdk-boundaries && bun run check:mobile-imports && bun run check:mobile-file-size && bun run check:mobile-sheets && bun run check:surfaces && bun run check:capabilities && bun run test:scripts && bun run test:ui-tokens && bun run test:backend"
   }
 }

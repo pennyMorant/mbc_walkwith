@@ -9,7 +9,8 @@
   },
   "scripts": {
     "build": "echo 'No ui-tokens build step; Bun consumes workspace source directly.'",
-    "typecheck": "bun run tsc --noEmit -p tsconfig.json"
+    "typecheck": "bun run tsc --noEmit -p tsconfig.json",
+    "test": "bun test"
   },
   "devDependencies": {
     "typescript": "^5.9.3"

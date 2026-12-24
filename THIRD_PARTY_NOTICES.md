@@ -29,6 +29,13 @@ Apache-2.0 software license.
 The Web applications depend on `@mdi/font`. Icons remain subject to the license
 distributed with that package.
 
+## Inter
+
+The Web applications depend on `@fontsource-variable/inter`, which bundles the
+Inter typeface by The Inter Project Authors (https://github.com/rsms/inter)
+under the SIL Open Font License 1.1. The font files and their license ship in
+the Web builds unchanged.
+
 ## Contributor Responsibility
 
 Do not add sermon recordings, photographs, fonts, PDFs, transcripts, artwork,

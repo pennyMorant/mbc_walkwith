@@ -1,34 +1,22 @@
 import "@mdi/font/css/materialdesignicons.css";
 import "vuetify/styles";
 
-import { adminPalette } from "@mbc/ui-tokens";
+import { adminVuetifyThemes } from "@mbc/ui-tokens";
 import { createVuetify } from "vuetify";
 
+// Colours come from the shared tokens; corners, borders and type from
+// src/styles (docs/web_design_system.md §2).
 export const vuetify = createVuetify({
   theme: {
     defaultTheme: "walkWithLight",
-    themes: {
-      walkWithLight: {
-        dark: false,
-        colors: { ...adminPalette.light }
-      },
-      walkWithDark: {
-        dark: true,
-        colors: { ...adminPalette.dark }
-      }
-    }
+    themes: adminVuetifyThemes
   },
   defaults: {
     VCard: {
-      elevation: 0,
-      rounded: "xl"
+      elevation: 0
     },
     VBtn: {
-      elevation: 0,
-      rounded: "lg"
-    },
-    VField: {
-      rounded: "lg"
+      elevation: 0
     },
     VTextField: {
       variant: "outlined",
@@ -59,23 +47,14 @@ export const vuetify = createVuetify({
         maxHeight: 320
       }
     },
-    VChip: {
-      rounded: "pill"
-    },
-    VAlert: {
-      rounded: "lg"
-    },
     VDialog: {
-      scrim: "rgba(9, 14, 11, 0.56)"
+      scrim: "rgba(17, 17, 19, 0.48)"
     },
     VMenu: {
       offset: 8
     },
     VTooltip: {
       openDelay: 250
-    },
-    VSnackbar: {
-      rounded: "lg"
     }
   }
 });

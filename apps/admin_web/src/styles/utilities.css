@@ -1,0 +1,74 @@
+.admin-tabular,
+.v-table td,
+.v-data-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-drawer-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-top: var(--mbc-space-md);
+  border-top: 1px solid var(--mbc-line);
+  background: var(--mbc-surface);
+}
+
+.admin-viz-track {
+  position: relative;
+  height: 8px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--mbc-radius-full);
+  background: var(--mbc-surface-hover);
+}
+
+.admin-viz-fill {
+  height: 100%;
+  border-radius: var(--mbc-radius-full);
+  background: var(--mbc-accent);
+  transition: width 360ms var(--mbc-ease-standard);
+}
+
+.admin-viz-stacked {
+  display: flex;
+  height: 10px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--mbc-radius-full);
+  gap: 2px;
+  background: var(--mbc-surface-hover);
+}
+
+.admin-skeleton-bar {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-hover);
+}
+
+.admin-skeleton-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, var(--mbc-surface-subtle) 50%, transparent 100%);
+  transform: translateX(-100%);
+  animation: admin-shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes admin-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-skeleton-bar::after {
+    animation: none;
+    transform: none;
+  }
+}

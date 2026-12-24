@@ -17,11 +17,11 @@ function headerActions(source: string) {
 
 describe("admin page chrome", () => {
   test("buttons read in sentence case in every language", async () => {
-    const styles = await read("styles.css");
-    const rule = styles.match(/\.v-btn\.v-btn \{[^}]*\}/)?.[0] ?? "";
+    const styles = await read("styles/vuetify.css");
+    const rule = styles.match(/\.v-application \.v-btn \{[^}]*\}/)?.[0] ?? "";
 
     expect(rule).toContain("text-transform: none");
-    expect(rule).toContain("letter-spacing: normal");
+    expect(rule).toContain("letter-spacing: 0");
     for (const { source } of await sourcesMatching("**/*.{vue,css}")) {
       expect(source).not.toContain("text-uppercase");
       expect(source).not.toContain("text-transform: uppercase");

@@ -1,3 +1,4 @@
+import { setThemeColor, webPalette } from "@mbc/ui-tokens";
 import { computed, ref, watchEffect } from "vue";
 import { useTheme } from "vuetify";
 
@@ -54,6 +55,7 @@ export function useAdminTheme() {
     if (typeof document !== "undefined") {
       document.documentElement.dataset.theme = resolvedMode.value;
       document.documentElement.style.colorScheme = resolvedMode.value;
+      setThemeColor(webPalette[resolvedMode.value].background);
     }
   });
 
