@@ -88,7 +88,7 @@ hairline and no shadow.
 | 600–1023 | sidebar becomes a drawer behind a menu button | 24 margins |
 | < 600 | full-bleed white page, 16 margins; tables become records | 20 margins; one column |
 
-- Admin (target): the sidebar and the top strip sit on `background`; the
+- Admin: the sidebar and the top strip sit on `background`; the
   page sits in one white main panel with a hairline and radius 12. Inside it,
   page padding is 32 (16 on phones).
 - A form or reading column is at most 720 wide; a list uses the full panel.
@@ -100,16 +100,20 @@ hairline and no shadow.
 Each piece has one owner; a page composes them and adds no visual styling of
 its own beyond layout.
 
-- **Shell** (`layouts/AdminShell.vue`, target). Sidebar: the brand, then the
-  navigation groups (collapsible, remembered), items 14 / 500 with an 18
-  icon; the current item has a surface background, `text` label and accent
-  icon. The top strip: where you are (group › page), a "Search…" button that
-  also opens with ⌘K / Ctrl K, and the account menu, which holds theme,
-  language, table density, password and sign-out.
+- **Shell** (`layouts/AdminShell.vue`). Sidebar (`AdminNavigation`): the
+  brand, then the navigation groups (collapsible, remembered; the group that
+  holds the current page always shows), items 14 / 500 with an 18 icon; the
+  current item has a surface background, `text` label and accent icon. An
+  open group's chevron shows on hover and focus; a folded group keeps it. The
+  top strip: where you are (group › page), a "Search…" button that also opens
+  with ⌘K / Ctrl K (`AdminCommandPalette`), and the account menu
+  (`AdminAccountMenu`), which holds theme, language (each named in itself),
+  compact tables, password and sign-out. Below 1024 the sidebar is a drawer
+  with the search at its top. Pages arrive with a 180 ms fade.
 - **Page header** (`AdminPageHeader`): the title once, one line of
   description, the actions at the end (one filled primary; refresh and export
   are outlined or text), optional tabs under it.
-- **Section** (`AdminSection`, target): a titled part of a page: title,
+- **Section** (`AdminSection`): a titled part of a page: title,
   optional description and actions, then content. It has no border of its
   own; sections are separated by 32 of space. Most page parts are sections.
 - **Card** (`v-card`): a repeated item in a grid, a framed tool, or the
@@ -117,13 +121,14 @@ its own beyond layout.
   inside another card; a group inside a card uses `surface-subtle`.
 - **List panel**: a list page's filter bar and table share one bordered
   surface: filters on top, a hairline, the rows.
-- **Stat group** (`AdminStatGroup`, target, replaces `AdminMetricGrid`): up
+- **Stat group** (`AdminStatGroup`): up
   to six figures in one bordered row divided by hairlines: label 13
   `text-2` above, value 28 tabular. No icons. Two columns on phones. A
   figure with a page behind it is a link.
-- **Filter bar** (`AdminFilterBar` with `AdminFilterSelect`, target): a
-  search field and compact selects that read "Status: All ▾"; a set filter
-  shows on `accent-soft`. Selects apply when chosen, search when typing
+- **Filter bar** (`AdminFilterBar` with `AdminFilterSelect`): a search
+  field and compact selects that read "Status: All ⌄", all 34 high; a select
+  is as wide as its name and choice, and a set filter shows on
+  `accent-soft`. The shown-rows count is quiet 13 text, not a chip. Selects apply when chosen, search when typing
   pauses; "Clear filters" appears only while a filter is set; on phones the
   selects fold behind one Filters button. Years are year selects; a field that
   names a group, fund, sermon or person is a picker of names.
@@ -134,12 +139,13 @@ its own beyond layout.
   name and a quieter second line. Phones use `AdminMobileRecord`.
 - **Drawer** (`AdminResponsiveDrawer`, `AdminDrawerHeader`): create and edit
   forms, 560 wide (full width on phones): title, description, close; fields
-  in titled groups with labels above the field; short fields two to a row;
-  Cancel and the primary action fixed at the bottom.
+  in titled groups; short fields two to a row; Cancel and the primary action
+  fixed at the bottom. Fields keep Vuetify's outlined floating label, which
+  sits in the border once the field has a value, so a drawer stays compact.
 - **Dialog** (`AdminConfirmDialog`, `AdminDialogHeader`,
   `AdminDialogActions`): confirmations and small focused tasks; a command's
   error shows in the dialog.
-- **Status badge** (`AdminStatusBadge`, target): a dot and a localized label
+- **Status badge** (`AdminStatusBadge`): a dot and a localized label
   on the tone's soft colour; tones neutral, accent, success, warning, danger,
   info. Presenters map a status to its tone; pages do not pick colours.
 - **States** (`AdminDataState`, `AdminRetryAlert`, `AdminRefreshAlert`): a
@@ -147,8 +153,11 @@ its own beyond layout.
   still under reduced motion.
 - **Toasts** (`AdminToastHost`): bottom end, one at a time, announced with
   `aria-live="polite"`.
-- Icons: Material Design Icons, outline style, 18 in navigation and buttons,
-  `text-2` unless they mean status.
+- **Menus** (account menu, pickers, row menus): items 14 with an 18 icon in
+  `text-2` and 12 after it; menus, dialogs, tooltips and toasts take the same
+  rules as the page, though Vuetify places them outside the app element.
+- Icons: Material Design Icons, outline style, 18 in navigation, buttons and
+  fields, `text-2` unless they mean status. Selects open with a chevron.
 
 ## 5. Admin Page Rules
 
@@ -237,6 +246,10 @@ direction, the App, other sections the content has, footer.
   `prefers-reduced-motion`, without JavaScript, in print or for a slow
   observer the content simply shows.
 - Drawers, dialogs and menus use `overscroll-behavior: contain`.
+- A submit button is never disabled before it is pressed: pressing it with a
+  field missing marks that field with a message. It shows a spinner while
+  the request runs. A password field reveals its text from an eye button
+  inside the field (`aria-pressed`).
 
 ## 9. Accessibility
 
