@@ -3,8 +3,6 @@ import { describe, expect, it } from "vitest";
 
 import type { AdminAuthRepository } from "../src/modules/admin/auth/admin-auth.repository.js";
 import { AdminAuthService } from "../src/modules/admin/auth/admin-auth.service.js";
-import { AuditService } from "../src/modules/audit/audit.service.js";
-import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import type { MemberAuthRepository } from "../src/modules/members/auth/member-auth.repository.js";
 import { MemberAuthService } from "../src/modules/members/auth/member-auth.service.js";
 import { InMemorySettingsRepository } from "../src/modules/settings/in-memory-settings.repository.js";
@@ -51,8 +49,7 @@ function memberService(repository: Partial<MemberAuthRepository>) {
     repository as MemberAuthRepository,
     new SettingsService(new InMemorySettingsRepository(), {
       assertPublicImageReference: async () => undefined
-    }),
-    new AuditService(new InMemoryAuditRepository())
+    })
   );
 }
 

@@ -1,6 +1,7 @@
 import type { MemberProfile } from "@mbc/api-contracts";
 
 import type { AuditLogInput } from "../audit/audit.repository.js";
+import type { MemberIdentityCreation } from "./auth/member-auth.repository.js";
 import type { MemberUpdateAttempt } from "./member.repository.js";
 
 /**
@@ -55,6 +56,28 @@ export function memberSelfUpdateAudit({
     resourceId: after.id,
     beforeJson: selfProfileSnapshot(before),
     afterJson: selfProfileSnapshot(after)
+  };
+}
+
+/**
+ * The audit row for an external identity's first sign-in, which links the
+ * identity to a member or creates the member with it; written in the
+ * identity's transaction. It records the member, the provider and whether
+ * the member was created, not the email or the provider subject.
+ */
+export function memberIdentityAudit({
+  memberId,
+  provider,
+  memberCreated
+}: MemberIdentityCreation): AuditLogInput {
+  return {
+    actorUserId: memberId,
+    action: memberCreated
+      ? "member.identity.create_with_member"
+      : "member.identity.link",
+    resourceType: "member_external_identity",
+    resourceId: `${memberId}:${provider}`,
+    afterJson: { provider, memberCreated }
   };
 }
 

@@ -16,7 +16,6 @@ import { randomInt, randomUUID } from "node:crypto";
 
 import type { AppConfig } from "../../../config/env.js";
 import type { TokenContext } from "../../admin/auth/admin-auth.service.js";
-import type { AuditService } from "../../audit/audit.service.js";
 import {
   memberAccountInactive,
   memberCredentialsInvalid,
@@ -57,6 +56,7 @@ import {
   registrationMemberInput
 } from "./member_registration_input.js";
 import type { SettingsService } from "../../settings/settings.service.js";
+import { memberIdentityAudit } from "../member_audit.js";
 import {
   hashPassword,
   verifyPassword
@@ -70,7 +70,6 @@ export class MemberAuthService {
     private readonly config: AppConfig,
     private readonly repository: MemberAuthRepository,
     private readonly settingsService: SettingsService,
-    private readonly auditService: AuditService,
     private readonly emailVerificationProvider?: MemberEmailVerificationProvider,
     private readonly firebaseIdentityVerifier?: FirebaseIdentityVerifier
   ) {
@@ -233,31 +232,22 @@ export class MemberAuthService {
             settings.requireAdminApproval
           )
         : null;
-    const resolution = await this.repository.resolveExternalIdentity({
-      provider: identity.provider,
-      providerSubject: identity.providerSubject,
-      email,
-      newMember
-    });
+    // A new identity is audited in its transaction, with the member it
+    // creates or links.
+    const resolution = await this.repository.resolveExternalIdentity(
+      {
+        provider: identity.provider,
+        providerSubject: identity.providerSubject,
+        email,
+        newMember
+      },
+      memberIdentityAudit
+    );
     if (resolution.status === "registration_closed") {
       throw memberRegistrationClosed(settings.mode);
     }
     if (resolution.status === "identity_conflict") {
       throw memberFirebaseIdentityConflict();
-    }
-    if (resolution.identityCreated) {
-      await this.auditService.record({
-        actorUserId: resolution.member.id,
-        action: resolution.memberCreated
-          ? "member.identity.create_with_member"
-          : "member.identity.link",
-        resourceType: "member_external_identity",
-        resourceId: `${resolution.member.id}:${identity.provider}`,
-        afterJson: {
-          provider: identity.provider,
-          memberCreated: resolution.memberCreated
-        }
-      });
     }
     if (resolution.member.status === "pending") {
       return {

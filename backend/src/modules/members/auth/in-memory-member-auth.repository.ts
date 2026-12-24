@@ -1,5 +1,13 @@
 import type { MemberCreateRequest, MemberProfile } from "@mbc/api-contracts";
 
+import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../../audit/deferred_audit_writer.js";
 import type { MemberRepository } from "../member.repository.js";
 import type {
   CreateMemberLoginCodeInput,
@@ -9,6 +17,7 @@ import type {
   CompleteMemberRegistrationInput,
   MemberAuthRepository,
   MemberCredentialCreationResult,
+  MemberIdentityCreation,
   MemberLoginCodeRecord,
   MemberPasswordCredential,
   PasswordResetChallengeResult,
@@ -33,7 +42,10 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
   >();
   private registrationLock = Promise.resolve();
 
-  constructor(private readonly memberRepository: MemberRepository) {}
+  constructor(
+    private readonly memberRepository: MemberRepository,
+    private readonly audit: AuditLogWriter
+  ) {}
 
   findMemberByEmail(email: string): Promise<MemberProfile | null> {
     return this.memberRepository.getByEmail(email);
@@ -63,7 +75,8 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
   }
 
   resolveExternalIdentity(
-    input: ResolveExternalIdentityInput
+    input: ResolveExternalIdentityInput,
+    audit: AuditLogBuilder<MemberIdentityCreation>
   ): Promise<ResolveExternalIdentityResult> {
     return this.withRegistrationLock(async () => {
       const identityKey = `${input.provider}:${input.providerSubject}`;
@@ -80,33 +93,62 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
           : { status: "identity_conflict" };
       }
 
-      let member = await this.memberRepository.getByEmail(input.email);
-      let created = false;
-      if (member) {
+      const existing = await this.memberRepository.getByEmail(input.email);
+      if (existing) {
         const providerAlreadyLinked = [...this.externalIdentities.values()].some(
           (identity) =>
-            identity.userId === member!.id &&
+            identity.userId === existing.id &&
             identity.provider === input.provider
         );
         if (providerAlreadyLinked) {
           return { status: "identity_conflict" };
         }
-      } else {
-        if (!input.newMember) {
-          return { status: "registration_closed" };
-        }
-        member = await this.memberRepository.create(input.newMember);
-        created = true;
+        // Like the Postgres transaction: the link's audit row is written
+        // once the identity is linked, and a failed write unlinks it.
+        return withDeferredAudit(
+          this.audit,
+          async (writer) => {
+            this.linkIdentity(identityKey, existing.id, input);
+            await writer.record(
+              audit({
+                memberId: existing.id,
+                provider: input.provider,
+                memberCreated: false
+              })
+            );
+            return {
+              status: "resolved",
+              member: existing,
+              memberCreated: false,
+              identityCreated: true
+            };
+          },
+          rememberEntries(
+            this.externalIdentities,
+            (_, key) => key === identityKey
+          )
+        );
       }
-      this.externalIdentities.set(identityKey, {
-        userId: member.id,
-        provider: input.provider,
-        providerSubject: input.providerSubject
-      });
+      if (!input.newMember) {
+        return { status: "registration_closed" };
+      }
+      // The member repository writes the identity's audit row with the
+      // member it creates, and a failed write leaves no member; the identity
+      // is linked only once both are in.
+      const member = await this.memberRepository.create(
+        input.newMember,
+        (created) =>
+          audit({
+            memberId: created.id,
+            provider: input.provider,
+            memberCreated: true
+          })
+      );
+      this.linkIdentity(identityKey, member.id, input);
       return {
         status: "resolved",
         member,
-        memberCreated: created,
+        memberCreated: true,
         identityCreated: true
       };
     });
@@ -290,6 +332,18 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
     if (session) {
       session.revokedAt = revokedAt;
     }
+  }
+
+  private linkIdentity(
+    identityKey: string,
+    userId: string,
+    input: ResolveExternalIdentityInput
+  ) {
+    this.externalIdentities.set(identityKey, {
+      userId,
+      provider: input.provider,
+      providerSubject: input.providerSubject
+    });
   }
 
   private async withRegistrationLock<T>(operation: () => Promise<T>): Promise<T> {

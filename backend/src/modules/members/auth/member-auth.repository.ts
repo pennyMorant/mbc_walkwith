@@ -4,6 +4,8 @@ import type {
   MemberProfile
 } from "@mbc/api-contracts";
 
+import type { AuditLogBuilder } from "../../audit/audit.repository.js";
+
 export type MemberLoginCodeRecord = {
   id: string;
   email: string;
@@ -87,6 +89,14 @@ export type ResolveExternalIdentityInput = {
   newMember: MemberCreateRequest | null;
 };
 
+/** An external identity a sign-in links to a member for the first time. */
+export type MemberIdentityCreation = {
+  memberId: string;
+  provider: MemberFederatedAuthProvider;
+  // Whether the sign-in created the member with the identity.
+  memberCreated: boolean;
+};
+
 export type ResolveExternalIdentityResult =
   | {
       status: "resolved";
@@ -104,8 +114,15 @@ export interface MemberAuthRepository {
     email: string
   ): Promise<MemberPasswordCredential | null>;
   createMember(input: MemberCreateRequest): Promise<MemberProfile>;
+  /**
+   * Finds the member an external identity signs in as, first linking the
+   * identity to the member with its email or creating both. A new identity
+   * is audited: the row audit builds commits with the identity and the
+   * member it created, and a failed audit write leaves neither.
+   */
   resolveExternalIdentity(
-    input: ResolveExternalIdentityInput
+    input: ResolveExternalIdentityInput,
+    audit: AuditLogBuilder<MemberIdentityCreation>
   ): Promise<ResolveExternalIdentityResult>;
   createMemberWithPassword(
     input: CreateMemberWithPasswordInput

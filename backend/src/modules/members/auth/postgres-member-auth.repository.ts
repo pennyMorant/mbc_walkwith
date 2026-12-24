@@ -8,6 +8,8 @@ import {
   memberSessions,
   users
 } from "../../../shared/db/schema.js";
+import type { AuditLogBuilder } from "../../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../../audit/postgres-audit.repository.js";
 import type { MemberRepository } from "../member.repository.js";
 import { nextMemberUpdatedAt } from "../member_updated_at.js";
 import { isPostgresMemberEmailConflict } from "../postgres_member_errors.js";
@@ -19,6 +21,7 @@ import type {
   CompleteMemberRegistrationInput,
   MemberAuthRepository,
   MemberCredentialCreationResult,
+  MemberIdentityCreation,
   MemberLoginCodeRecord,
   MemberPasswordCredential,
   PasswordResetChallengeResult,
@@ -76,7 +79,8 @@ export class PostgresMemberAuthRepository implements MemberAuthRepository {
   }
 
   async resolveExternalIdentity(
-    input: ResolveExternalIdentityInput
+    input: ResolveExternalIdentityInput,
+    audit: AuditLogBuilder<MemberIdentityCreation>
   ): Promise<ResolveExternalIdentityResult> {
     const result = await this.db.transaction(async (transaction) => {
       await transaction.execute(
@@ -141,6 +145,13 @@ export class PostgresMemberAuthRepository implements MemberAuthRepository {
         email: input.email,
         updatedAt: new Date()
       });
+      await new PostgresAuditRepository(transaction).record(
+        audit({
+          memberId: userId,
+          provider: input.provider,
+          memberCreated: created
+        })
+      );
       return {
         status: "resolved" as const,
         userId,

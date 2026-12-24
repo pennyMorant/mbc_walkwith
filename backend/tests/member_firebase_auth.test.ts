@@ -9,7 +9,6 @@ import {
   FirebaseIdentityProviderUnavailableError,
   InvalidFirebaseTokenError
 } from "../src/modules/members/auth/firebase-identity.verifier.js";
-import { AuditService } from "../src/modules/audit/audit.service.js";
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemoryMemberAuthRepository } from "../src/modules/members/auth/in-memory-member-auth.repository.js";
 import { MemberAuthService } from "../src/modules/members/auth/member-auth.service.js";
@@ -151,11 +150,10 @@ function createService(
   const members = new InMemoryMemberRepository(auditRepository);
   return new MemberAuthService(
     testConfig,
-    new InMemoryMemberAuthRepository(members),
+    new InMemoryMemberAuthRepository(members, auditRepository),
     new SettingsService(settingsRepository, {
       assertPublicImageReference: async () => undefined
     }),
-    new AuditService(auditRepository),
     undefined,
     verifier
   );

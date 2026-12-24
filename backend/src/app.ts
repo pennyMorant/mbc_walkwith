@@ -416,12 +416,11 @@ export async function buildApp(
   );
   const memberAuthRepository = db
     ? new PostgresMemberAuthRepository(db, memberRepository)
-    : new InMemoryMemberAuthRepository(memberRepository);
+    : new InMemoryMemberAuthRepository(memberRepository, auditRepository);
   const memberAuthService = new MemberAuthService(
     config,
     memberAuthRepository,
     settingsService,
-    auditService,
     createMemberEmailVerificationProvider(config),
     createFirebaseIdentityVerifier(config)
   );

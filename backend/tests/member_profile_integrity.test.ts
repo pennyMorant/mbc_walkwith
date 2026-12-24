@@ -30,8 +30,9 @@ describe("member profile integrity", () => {
   });
 
   it("serializes verification attempts before accepting a valid code", async () => {
-    const members = new InMemoryMemberRepository(new InMemoryAuditRepository());
-    const repository = new InMemoryMemberAuthRepository(members);
+    const audit = new InMemoryAuditRepository();
+    const members = new InMemoryMemberRepository(audit);
+    const repository = new InMemoryMemberAuthRepository(members, audit);
     const challengeId = "parallel-verification-challenge";
     const email = "parallel-verification@example.com";
     await repository.createLoginCode({
