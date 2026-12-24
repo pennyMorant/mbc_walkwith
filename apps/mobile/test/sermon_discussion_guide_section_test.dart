@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/api_error.dart';
+import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/external_user_identity_repository.dart';
+import 'package:mbc_walkwith/core/localization/app_content_locale.dart';
+import 'package:mbc_walkwith/core/providers/provider_retry.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_discussion_guide_repository.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon_discussion_guide.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/widgets/sermon_discussion_guide_section.dart';
@@ -65,6 +69,49 @@ void main() {
     expect(repository.loadCount, 2);
     expect(message, findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('keeps the guide when it cannot load in a new App language', (
+    tester,
+  ) async {
+    final repository = _OfflineAfterFirstGuideRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: appProviderRetry,
+        overrides: [
+          appErrorReporterProvider.overrideWithValue(
+            LocalAppErrorReporter(logToConsole: false),
+          ),
+          sermonDiscussionGuideRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(
+            body: SingleChildScrollView(
+              child: SermonDiscussionGuideSection(sermonId: 'sermon-1'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(_guide.title), findsOneWidget);
+
+    // The device language changes while the App is offline.
+    ProviderScope.containerOf(tester.element(find.byType(Scaffold)))
+        .read(appContentLocaleProvider.notifier)
+        .followDeviceLocales(const [Locale('ja'), Locale('es')]);
+    // The refresh and both automatic retries fail.
+    for (var step = 0; step < 6; step += 1) {
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text(_guide.title), findsOneWidget, reason: 'step $step');
+    }
+    await tester.pumpAndSettle();
+
+    expect(repository.loadCount, 4);
+    expect(find.text(_guide.title), findsOneWidget);
+    expect(find.text('Could not load the discussion guide.'), findsNothing);
   });
 
   testWidgets('stacks guide title and privacy label for larger text', (
@@ -264,6 +311,36 @@ class _RetryDiscussionGuideRepository
       throw const FormatException('Malformed public discussion guide.');
     }
     return null;
+  }
+
+  @override
+  Future<SermonDiscussionResponse> createResponse({
+    required String guideId,
+    required SermonDiscussionIdentity identity,
+    required String content,
+    String? questionId,
+  }) {
+    throw UnimplementedError();
+  }
+}
+
+/// Answers once, then the network is gone.
+class _OfflineAfterFirstGuideRepository
+    implements SermonDiscussionGuideRepository {
+  int loadCount = 0;
+
+  @override
+  Future<SermonDiscussionGuide?> getGuideForSermon(String sermonId) async {
+    loadCount += 1;
+    if (loadCount > 1) {
+      throw const ApiError(
+        message: 'Failed host lookup',
+        code: ApiError.networkRequestFailedCode,
+        category: 'network',
+        retryable: true,
+      );
+    }
+    return _guide;
   }
 
   @override

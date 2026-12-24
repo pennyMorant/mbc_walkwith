@@ -132,43 +132,43 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
               onChanged: (filters) => setState(() => _filters = filters),
             ),
           Expanded(
-            child: sermonsAsync.when(
-              loading: () => const SermonListLoadingView(),
-              error: (error, stackTrace) => SermonErrorView(
+            // Sermons on screen stay while they load again and when that
+            // fails (a new App language while offline, and its automatic
+            // retries, with no cached copy of a search); the error shows only
+            // without them.
+            child: switch (sermonsAsync) {
+              AsyncValue(value: final sermons?) => ListenableBuilder(
+                listenable: playerSession,
+                builder: (context, _) {
+                  final isPlaying = playerSession.isPlaying;
+                  final selectedSermonId = isPlaying
+                      ? (playerSession.currentSermonId ?? recentPlayedSermonId)
+                      : recentPlayedSermonId;
+                  return SermonListContent(
+                    sermons: sermons,
+                    selectedSermonId: selectedSermonId,
+                    isPlayingSelected: isPlaying,
+                    livePositionListenable:
+                        isPlaying && playerSession.currentSermonId != null
+                        ? playerSession.positionNotifier
+                        : null,
+                    onRefresh: () =>
+                        ref.read(sermonListActionsProvider).refresh(request),
+                    onSermonSelected: _openSermonDetail,
+                    emptyActionLabel: canJumpPrevMonth
+                        ? _sermonMonthLabel(context, prevMonth)
+                        : null,
+                    onEmptyAction: canJumpPrevMonth
+                        ? () => _changeMonth(prevMonth)
+                        : null,
+                  );
+                },
+              ),
+              AsyncError() => SermonErrorView(
                 onRetry: () => ref.invalidate(sermonsProvider(request)),
               ),
-              data: (sermons) {
-                return ListenableBuilder(
-                  listenable: playerSession,
-                  builder: (context, _) {
-                    final isPlaying = playerSession.isPlaying;
-                    final selectedSermonId = isPlaying
-                        ? (playerSession.currentSermonId ??
-                              recentPlayedSermonId)
-                        : recentPlayedSermonId;
-                    return SermonListContent(
-                      sermons: sermons,
-                      selectedSermonId: selectedSermonId,
-                      isPlayingSelected: isPlaying,
-                      livePositionListenable:
-                          isPlaying && playerSession.currentSermonId != null
-                          ? playerSession.positionNotifier
-                          : null,
-                      onRefresh: () => ref
-                          .read(sermonListActionsProvider)
-                          .refresh(request),
-                      onSermonSelected: _openSermonDetail,
-                      emptyActionLabel: canJumpPrevMonth
-                          ? _sermonMonthLabel(context, prevMonth)
-                          : null,
-                      onEmptyAction: canJumpPrevMonth
-                          ? () => _changeMonth(prevMonth)
-                          : null,
-                    );
-                  },
-                );
-              },
-            ),
+              _ => const SermonListLoadingView(),
+            },
           ),
         ],
       ),

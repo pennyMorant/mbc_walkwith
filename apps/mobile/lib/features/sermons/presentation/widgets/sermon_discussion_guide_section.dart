@@ -19,25 +19,24 @@ class SermonDiscussionGuideSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final guideAsync = ref.watch(sermonDiscussionGuideProvider(sermonId));
-    return guideAsync.when(
-      loading: () => const SizedBox.shrink(),
-      error: (error, stackTrace) => Padding(
+    // A guide on screen stays while it loads again, through the automatic
+    // retries of a failed refresh (a new App language while offline), and
+    // after they fail. The error shows only without a guide.
+    return switch (guideAsync) {
+      AsyncValue(hasValue: true, value: final guide?) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: _GuideCard(guide: guide),
+      ),
+      AsyncError(hasValue: false) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
         child: SermonDiscussionGuideLoadError(
           onRetry: () =>
               ref.invalidate(sermonDiscussionGuideProvider(sermonId)),
         ),
       ),
-      data: (guide) {
-        if (guide == null) {
-          return const SizedBox.shrink();
-        }
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-          child: _GuideCard(guide: guide),
-        );
-      },
-    );
+      // No guide, or loading the first time.
+      _ => const SizedBox.shrink(),
+    };
   }
 }
 

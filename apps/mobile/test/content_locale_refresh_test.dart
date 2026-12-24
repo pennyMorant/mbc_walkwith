@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_scoped_value.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/localization/app_content_locale.dart';
+import 'package:mbc_walkwith/core/providers/provider_retry.dart';
+import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/life/data/dto/life_post_dto.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/data/remote/life_remote_data_source.dart';
@@ -18,10 +21,16 @@ import 'package:mbc_walkwith/features/life/presentation/life_post_detail_page.da
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_loading_view.dart';
 import 'package:mbc_walkwith/features/sermons/data/dto/sermon_discovery_facets_dto.dart';
 import 'package:mbc_walkwith/features/sermons/data/dto/sermon_dto.dart';
+import 'package:mbc_walkwith/features/sermons/data/local/sermon_audio_cache_manager.dart';
 import 'package:mbc_walkwith/features/sermons/data/local/sermons_local_data_source.dart';
 import 'package:mbc_walkwith/features/sermons/data/remote/sermons_remote_data_source.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermons_repository.dart';
+import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';
+import 'package:mbc_walkwith/features/sermons/domain/sermon_discovery_facets.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon_list_request.dart';
+import 'package:mbc_walkwith/features/sermons/presentation/sermons_tab.dart';
+import 'package:mbc_walkwith/l10n/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'life_test_fakes.dart';
 import 'member_session_repository_fakes.dart' show waitUntil;
@@ -89,6 +98,59 @@ void main() {
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       'Vegetarian meal',
     );
+  });
+
+  testWidgets('the sermon list stays when it cannot load in the new language', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final database = AppDatabase(openTestDatabaseConnection());
+    addTearDown(database.close);
+    final sermons = _OfflineAfterFirstSermons();
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: appProviderRetry,
+        overrides: [
+          appErrorReporterProvider.overrideWithValue(
+            LocalAppErrorReporter(logToConsole: false),
+          ),
+          sharedPreferencesProvider.overrideWithValue(preferences),
+          appDatabaseProvider.overrideWithValue(database),
+          sermonAudioDownloadProvider.overrideWith(
+            (ref, query) =>
+                Stream.value(const SermonAudioDownloadState.notDownloaded()),
+          ),
+          sermonsRepositoryProvider.overrideWithValue(sermons),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const SermonsTab(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(_offlineSermon.title), findsOneWidget);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SermonsTab)),
+    );
+
+    // Offline, and a search result is not cached: nothing stands in.
+    switchTo(container, otherLocale(container));
+    // The refresh and both automatic retries fail.
+    for (var step = 0; step < 6; step += 1) {
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(
+        find.text(_offlineSermon.title),
+        findsOneWidget,
+        reason: 'step $step',
+      );
+    }
+
+    expect(sermons.listLoads, 4);
+    expect(find.text('Sermons could not be loaded'), findsNothing);
   });
 
   test('member posts keep their value while they load again', () async {
@@ -217,6 +279,65 @@ void main() {
 }
 
 const _lifeTitles = {'en': 'Church picnic', 'es': 'Picnic de la iglesia'};
+
+const _offlineSermon = Sermon(
+  id: 's1',
+  title: 'Hope in suffering',
+  speaker: 'Pastor',
+  date: '2026-12-20',
+  series: '',
+  primaryReference: '',
+  duration: Duration(minutes: 30),
+  summary: '',
+  outline: [],
+  references: [],
+);
+
+/// Lists [_offlineSermon] once; then the network is gone and the list has no
+/// cached copy.
+class _OfflineAfterFirstSermons implements SermonsRepository {
+  int listLoads = 0;
+
+  @override
+  Stream<List<Sermon>> watchSermons({
+    SermonListRequest request = const SermonListRequest(),
+  }) async* {
+    listLoads += 1;
+    if (listLoads > 1) {
+      throw const ApiError(
+        message: 'Failed host lookup',
+        code: ApiError.networkRequestFailedCode,
+        category: 'network',
+        retryable: true,
+      );
+    }
+    yield const [_offlineSermon];
+  }
+
+  @override
+  Future<List<Sermon>> getSermons({
+    SermonListRequest request = const SermonListRequest(),
+  }) => throw UnimplementedError();
+
+  @override
+  Future<Sermon?> getSermonById(String sermonId) => throw UnimplementedError();
+
+  @override
+  Stream<Sermon?> watchSermonById(String sermonId) =>
+      throw UnimplementedError();
+
+  @override
+  Future<SermonDiscoveryFacets> getDiscoveryFacets() =>
+      throw UnimplementedError();
+
+  @override
+  Future<List<Sermon>> getRecommendedSermons({
+    required String bookId,
+    required int chapter,
+    String? verseId,
+    int limit = 3,
+  }) => throw UnimplementedError();
+}
 
 Future<void> _settle() =>
     Future<void>.delayed(const Duration(milliseconds: 20));

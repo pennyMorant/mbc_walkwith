@@ -77,17 +77,21 @@ class BibleReaderChapterState {
                 data: (value) => value,
                 orElse: () => const <String, StudyVerseAnnotation>{},
               );
-    final recommendedSermons = ref
-        .watch(
-          recommendedSermonsProvider(
-            SermonRecommendationRequest(
-              bookId: bookId,
-              chapter: chapter,
-              verseId: targetVerseId,
-            ),
-          ),
-        )
-        .maybeWhen(data: (value) => value, orElse: () => const <Sermon>[]);
+    // Sermons shown stay while they load again and when that fails (a new
+    // App language while offline, and its automatic retries).
+    final recommendedSermons =
+        ref
+            .watch(
+              recommendedSermonsProvider(
+                SermonRecommendationRequest(
+                  bookId: bookId,
+                  chapter: chapter,
+                  verseId: targetVerseId,
+                ),
+              ),
+            )
+            .value ??
+        const <Sermon>[];
     final settings = ref.watch(readerAssistSettingsProvider);
     final people = settings.showChapterPeople && !translation.isReferenceOnly
         ? ref
