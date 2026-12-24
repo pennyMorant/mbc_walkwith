@@ -1274,7 +1274,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get lifeTabPrayerDisabled =>
-      'Las solicitudes de oración aún no están activadas en esta compilación.';
+      'Las solicitudes de oración están desactivadas en este momento.';
 
   @override
   String get lifeOpenDetailAction => 'Ver detalles';
@@ -2273,6 +2273,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get formRequestInvalidError =>
       'No pudimos aceptar algunos datos. Revisa el formulario e inténtalo de nuevo.';
+
+  @override
+  String get featureTurnedOffError =>
+      'Esta función está desactivada en este momento.';
 
   @override
   String textTooLongError(int max) {

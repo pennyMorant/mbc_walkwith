@@ -49,12 +49,14 @@ class AppSettings {
         values['legal.termsOfUseUrl'],
         defaults.termsOfUseUrl,
       ),
-      prayerEnabled: _boolValue(
-        values['features.prayerEnabled'],
+      prayerEnabled: _switchValue(
+        values,
+        'features.prayerEnabled',
         defaults.prayerEnabled,
       ),
-      givingEnabled: _boolValue(
-        values['features.givingEnabled'],
+      givingEnabled: _switchValue(
+        values,
+        'features.givingEnabled',
         defaults.givingEnabled,
       ),
       memberRegistrationMode: _stringValue(
@@ -136,4 +138,12 @@ bool _boolValue(Object? value, bool fallback) {
     return value == 'true' || value == '1';
   }
   return fallback;
+}
+
+/// A feature switch reads as the backend's `FeatureSwitches` does: on only
+/// when its value is `true`, so the App never shows an entry point whose
+/// writes the backend refuses. A key the response does not carry keeps
+/// [fallback].
+bool _switchValue(Map<String, Object?> values, String key, bool fallback) {
+  return values.containsKey(key) ? values[key] == true : fallback;
 }

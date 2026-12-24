@@ -1266,7 +1266,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lifeTabPrayerDisabled =>
-      'Prayer requests are not enabled for this build yet.';
+      'Prayer requests are turned off right now.';
 
   @override
   String get lifeOpenDetailAction => 'View details';
@@ -2274,6 +2274,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get formRequestInvalidError =>
       'Some details could not be accepted. Check the form and try again.';
+
+  @override
+  String get featureTurnedOffError => 'This feature is currently turned off.';
 
   @override
   String textTooLongError(int max) {

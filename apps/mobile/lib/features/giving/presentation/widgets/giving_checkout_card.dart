@@ -188,6 +188,7 @@ class _GivingCheckoutCardState extends ConsumerState<GivingCheckoutCard> {
           () => _error = givingErrorMessage(
             error,
             fallback: l10n.givingActionError,
+            featureDisabled: l10n.featureTurnedOffError,
           ),
         );
       }

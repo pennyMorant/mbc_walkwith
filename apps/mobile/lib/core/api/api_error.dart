@@ -90,6 +90,16 @@ class ApiError implements Exception {
   /// ([validationFailedCode]).
   bool get isRequestSchemaRejection => code == validationFailedCode;
 
+  /// The [code] the backend gives a write to a feature an admin turned off
+  /// (`features.prayerEnabled`, `features.givingEnabled`): the App's public
+  /// settings are older than the switch. Its message is not localized, so
+  /// screens show their own copy.
+  static const featureDisabledCode = 'feature_disabled';
+
+  /// Whether the backend refused a write because its feature is turned off
+  /// ([featureDisabledCode]).
+  bool get isFeatureDisabled => code == featureDisabledCode;
+
   bool get _statusIsBackend => code != unexpectedResponseCode;
 
   bool _hasStatus(int status) => _statusIsBackend && statusCode == status;

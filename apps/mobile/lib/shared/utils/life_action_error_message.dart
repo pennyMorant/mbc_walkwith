@@ -7,11 +7,14 @@ import '../../core/identity/current_member.dart';
 /// `authentication_required`); without it, [fallback] is. [requestInvalid] is
 /// shown for the backend's `validation_failed`: the request schema refused a
 /// form the App's checks let through, and its message is developer text.
+/// [featureDisabled] is shown for `feature_disabled`: an admin turned the
+/// feature off.
 String lifeActionErrorMessage(
   Object error, {
   required String fallback,
   String? signInRequired,
   String? requestInvalid,
+  String? featureDisabled,
 }) {
   if (error is MemberSignInRequired) {
     return signInRequired ?? fallback;
@@ -22,6 +25,9 @@ String lifeActionErrorMessage(
     }
     if (requestInvalid != null && error.isRequestSchemaRejection) {
       return requestInvalid;
+    }
+    if (featureDisabled != null && error.isFeatureDisabled) {
+      return featureDisabled;
     }
     return error.userMessage ?? fallback;
   }

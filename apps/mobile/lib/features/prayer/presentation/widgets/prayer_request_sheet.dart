@@ -204,6 +204,7 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
             error,
             fallback: l10n.lifeActionError,
             requestInvalid: l10n.formRequestInvalidError,
+            featureDisabled: l10n.featureTurnedOffError,
           );
         });
       }

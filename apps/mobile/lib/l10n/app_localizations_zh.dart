@@ -1150,7 +1150,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lifeTabMemberSignInBody => '请到“我的”登录后查看会友专属的小组、课程、服事和关怀卡片。';
 
   @override
-  String get lifeTabPrayerDisabled => '当前构建暂未启用代祷请求。';
+  String get lifeTabPrayerDisabled => '代祷请求目前已关闭。';
 
   @override
   String get lifeOpenDetailAction => '查看详情';
@@ -2067,6 +2067,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get formRequestInvalidError => '有些资料无法提交，请检查后再试。';
+
+  @override
+  String get featureTurnedOffError => '此功能目前已关闭。';
 
   @override
   String textTooLongError(int max) {
@@ -3414,7 +3417,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get lifeTabMemberSignInBody => '请到“我的”登录后查看会友专属的小组、课程、服事和关怀卡片。';
 
   @override
-  String get lifeTabPrayerDisabled => '当前构建暂未启用代祷请求。';
+  String get lifeTabPrayerDisabled => '代祷请求目前已关闭。';
 
   @override
   String get lifeOpenDetailAction => '查看详情';
@@ -4331,6 +4334,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get formRequestInvalidError => '有些资料无法提交，请检查后再试。';
+
+  @override
+  String get featureTurnedOffError => '此功能目前已关闭。';
 
   @override
   String textTooLongError(int max) {
@@ -5678,7 +5684,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get lifeTabMemberSignInBody => '請到「我的」登入後查看會友專屬的小組、課程、服事和關懷卡片。';
 
   @override
-  String get lifeTabPrayerDisabled => '目前建置暫未啟用代禱請求。';
+  String get lifeTabPrayerDisabled => '代禱請求目前已關閉。';
 
   @override
   String get lifeOpenDetailAction => '查看詳情';
@@ -6595,6 +6601,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get formRequestInvalidError => '有些資料無法提交，請檢查後再試。';
+
+  @override
+  String get featureTurnedOffError => '此功能目前已關閉。';
 
   @override
   String textTooLongError(int max) {

@@ -556,7 +556,7 @@
   "lifeTabWeekEmpty": "新的教會生活卡片發佈後會顯示在這裡。",
   "lifeTabEventsEmpty": "目前暫無開放的活動卡片。",
   "lifeTabMemberSignInBody": "請到「我的」登入後查看會友專屬的小組、課程、服事和關懷卡片。",
-  "lifeTabPrayerDisabled": "目前建置暫未啟用代禱請求。",
+  "lifeTabPrayerDisabled": "代禱請求目前已關閉。",
   "lifeOpenDetailAction": "查看詳情",
   "lifeUpdatesTitle": "最新動態",
   "lifeParticipationTitle": "我的參與",
@@ -1017,6 +1017,7 @@
     }
   },
   "formRequestInvalidError": "有些資料無法提交，請檢查後再試。",
+  "featureTurnedOffError": "此功能目前已關閉。",
   "textTooLongError": "請把文字縮短到 {max} 個字元以內。表情符號和部分符號會佔用不止一個字元。",
   "@textTooLongError": {
     "placeholders": {

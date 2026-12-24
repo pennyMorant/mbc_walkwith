@@ -2275,7 +2275,7 @@ abstract class AppLocalizations {
   /// No description provided for @lifeTabPrayerDisabled.
   ///
   /// In zh, this message translates to:
-  /// **'当前构建暂未启用代祷请求。'**
+  /// **'代祷请求目前已关闭。'**
   String get lifeTabPrayerDisabled;
 
   /// No description provided for @lifeOpenDetailAction.
@@ -3993,6 +3993,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'有些资料无法提交，请检查后再试。'**
   String get formRequestInvalidError;
+
+  /// No description provided for @featureTurnedOffError.
+  ///
+  /// In zh, this message translates to:
+  /// **'此功能目前已关闭。'**
+  String get featureTurnedOffError;
 
   /// No description provided for @textTooLongError.
   ///

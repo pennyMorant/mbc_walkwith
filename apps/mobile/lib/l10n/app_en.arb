@@ -556,7 +556,7 @@
   "lifeTabWeekEmpty": "New church life cards will appear here when they are published.",
   "lifeTabEventsEmpty": "No open event cards are available right now.",
   "lifeTabMemberSignInBody": "Sign in from Mine to see member-only groups, courses, serving, and care cards.",
-  "lifeTabPrayerDisabled": "Prayer requests are not enabled for this build yet.",
+  "lifeTabPrayerDisabled": "Prayer requests are turned off right now.",
   "lifeOpenDetailAction": "View details",
   "lifeUpdatesTitle": "Latest updates",
   "lifeParticipationTitle": "My participation",
@@ -1017,6 +1017,7 @@
     }
   },
   "formRequestInvalidError": "Some details could not be accepted. Check the form and try again.",
+  "featureTurnedOffError": "This feature is currently turned off.",
   "textTooLongError": "Please shorten this text to {max} characters or fewer. Emoji and some symbols count as more than one character.",
   "@textTooLongError": {
     "placeholders": {

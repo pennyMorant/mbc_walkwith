@@ -556,7 +556,7 @@
   "lifeTabWeekEmpty": "Las nuevas tarjetas de vida de iglesia aparecerán aquí cuando se publiquen.",
   "lifeTabEventsEmpty": "No hay tarjetas de eventos abiertas en este momento.",
   "lifeTabMemberSignInBody": "Inicia sesión desde Mi perfil para ver grupos, cursos, servicio y cuidado para miembros.",
-  "lifeTabPrayerDisabled": "Las solicitudes de oración aún no están activadas en esta compilación.",
+  "lifeTabPrayerDisabled": "Las solicitudes de oración están desactivadas en este momento.",
   "lifeOpenDetailAction": "Ver detalles",
   "lifeUpdatesTitle": "Actualizaciones",
   "lifeParticipationTitle": "Mi participación",
@@ -1017,6 +1017,7 @@
     }
   },
   "formRequestInvalidError": "No pudimos aceptar algunos datos. Revisa el formulario e inténtalo de nuevo.",
+  "featureTurnedOffError": "Esta función está desactivada en este momento.",
   "textTooLongError": "Acorta el texto a {max} caracteres como máximo. Los emojis y algunos símbolos cuentan como más de un carácter.",
   "@textTooLongError": {
     "placeholders": {

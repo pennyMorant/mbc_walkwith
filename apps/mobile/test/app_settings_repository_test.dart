@@ -28,6 +28,26 @@ void main() {
     expect(settings.givingEnabled, isTrue);
   });
 
+  test('a feature switch is on only when its value is true', () {
+    for (final (value, enabled) in [
+      (true, true),
+      (false, false),
+      ('true', false),
+      (1, false),
+      (null, false),
+    ]) {
+      final settings = AppSettings.fromSettingMap({
+        'features.prayerEnabled': value,
+        'features.givingEnabled': value,
+      });
+      expect(settings.prayerEnabled, enabled, reason: '$value');
+      expect(settings.givingEnabled, enabled, reason: '$value');
+    }
+    final missing = AppSettings.fromSettingMap(const {});
+    expect(missing.prayerEnabled, isTrue);
+    expect(missing.givingEnabled, isTrue);
+  });
+
   test('API settings repository rejects malformed envelopes', () async {
     final repository = _repositoryWithResponse({
       'data': {

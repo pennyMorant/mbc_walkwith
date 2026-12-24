@@ -4,6 +4,7 @@ import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../core/platform/external_link_service.dart';
+import '../../../core/settings/feature_switched_write.dart';
 import '../data/giving_repository.dart';
 import '../domain/giving_checkout_return.dart';
 import '../domain/giving_record.dart';
@@ -52,14 +53,17 @@ class GivingCheckoutActions {
     // The backend takes the donor's name and email from the signed-in
     // member's canonical profile; the request carries only credentials.
     final session = await requireCurrentMember(_ref);
-    final checkout = await _ref
-        .read(givingRepositoryProvider)
-        .createCheckoutSession(
-          session: session,
-          amountCents: amountCents,
-          category: fund.code,
-          fundId: fund.id,
-        );
+    // A refusal because giving is turned off refreshes the public settings.
+    final checkout = await _ref.sendFeatureSwitchedWrite(
+      () => _ref
+          .read(givingRepositoryProvider)
+          .createCheckoutSession(
+            session: session,
+            amountCents: amountCents,
+            category: fund.code,
+            fundId: fund.id,
+          ),
+    );
     final opened = await _ref
         .read(externalLinkServiceProvider)
         .openExternalUrl(checkout.checkoutUrl);
