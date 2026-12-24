@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
-import AdminMetricGrid from "@/core/ui/AdminMetricGrid.vue";
+import AdminStatGroup from "@/core/ui/AdminStatGroup.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 
@@ -73,7 +73,7 @@ const {
         class="mb-4"
         @retry="refreshManagement"
       />
-      <AdminMetricGrid :items="overviewMetrics" />
+      <AdminStatGroup class="mt-6" :items="overviewMetrics" />
 
       <v-tabs v-model="activeTab" class="ai-management-tabs mt-6" color="primary" show-arrows>
         <v-tab value="providers" prepend-icon="mdi-connection">{{ t("ai.providers") }}</v-tab>

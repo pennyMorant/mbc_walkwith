@@ -12,6 +12,7 @@ import { useAdminResourceDeepLink } from "@/core/navigation/use_admin_resource_d
 import AdminDeepLinkState from "@/core/ui/AdminDeepLinkState.vue";
 import { useGroupNameOptions } from "@/core/query/use_admin_name_options";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
@@ -259,36 +260,30 @@ watch(drawer, (open) => {
     </AdminPageHeader>
 
     <v-card class="mt-6">
-      <AdminFilterBar class="pa-5" :state="filterState">
+      <AdminFilterBar class="pa-4" :state="filterState">
         <template #search>
           <v-text-field
             v-model="filters.query"
-            :label="t('Search')"
+            :placeholder="t('Search')"
+            :aria-label="t('Search')"
             prepend-inner-icon="mdi-magnify"
             density="compact"
             variant="outlined"
             hide-details
           />
         </template>
-        <v-select
+        <AdminFilterSelect
           v-model="filters.status"
-          class="admin-filter-control"
           :label="t('Status')"
           :items="memberStatusItems(t, t('common.all'))"
-          density="compact"
-          variant="outlined"
-          hide-details
         />
-        <v-autocomplete
+        <AdminFilterSelect
           v-if="canPickGroup"
           v-model="filters.fellowshipGroupId"
-          class="admin-filter-control"
+          picker
           :label="t('Group')"
           :items="[{ title: t('filters.allGroups'), value: '' }, ...groupOptions]"
           :no-data-text="t('filters.noMatches')"
-          density="compact"
-          variant="outlined"
-          hide-details
         />
         <template #meta>
           <AdminShownCount :count="members.length" />

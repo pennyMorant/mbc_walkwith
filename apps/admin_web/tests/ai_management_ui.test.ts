@@ -38,7 +38,8 @@ describe("AI management workspace", () => {
     expect(page).toContain("AdminDataState");
     expect(page).toContain('@retry="refreshManagement"');
     expect(page).toContain(":error-message=\"initialQueryErrorMessage\"");
-    expect(page).toContain("<AdminMetricGrid :items=\"overviewMetrics\"");
+    expect(page).toContain(":items=\"overviewMetrics\"");
+    expect(page).toContain("<AdminStatGroup");
     expect(page).toContain('value="providers"');
     expect(page).toContain('value="policies"');
     expect(page).toContain('value="usage"');

@@ -9,6 +9,7 @@ import type { AppLocale } from "./i18n";
  */
 export const filterMessages: Record<AppLocale, Record<string, string>> = {
   en: {
+    "filters.prefix": "{label}:",
     "filters.allMembers": "All members",
     "filters.personSearch": "Type a name or email",
     "filters.currentNewcomer": "Current newcomer",
@@ -23,6 +24,7 @@ export const filterMessages: Record<AppLocale, Record<string, string>> = {
     "filters.shownMore": "{count} shown · more below"
   },
   es: {
+    "filters.prefix": "{label}:",
     "filters.allMembers": "Todos los miembros",
     "filters.personSearch": "Escribe un nombre o correo",
     "filters.currentNewcomer": "Visitante actual",
@@ -37,6 +39,7 @@ export const filterMessages: Record<AppLocale, Record<string, string>> = {
     "filters.shownMore": "Mostrando {count} · hay más abajo"
   },
   "zh-Hans": {
+    "filters.prefix": "{label}：",
     "filters.allMembers": "全部会友",
     "filters.personSearch": "输入姓名或邮箱",
     "filters.currentNewcomer": "当前新朋友",
@@ -51,6 +54,7 @@ export const filterMessages: Record<AppLocale, Record<string, string>> = {
     "filters.shownMore": "显示 {count} 条 · 下方可加载更多"
   },
   "zh-Hant": {
+    "filters.prefix": "{label}：",
     "filters.allMembers": "全部會友",
     "filters.personSearch": "輸入姓名或電子郵件",
     "filters.currentNewcomer": "目前新朋友",

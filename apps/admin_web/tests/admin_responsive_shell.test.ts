@@ -1,23 +1,44 @@
 import { describe, expect, test } from "bun:test";
 
 describe("admin responsive shell", () => {
-  test("reuses command search in the mobile drawer", async () => {
-    const [shell, commandSearch] = await Promise.all([
+  test("searches from the top strip on wide screens and from the drawer on phones", async () => {
+    const [shell, palette, commandSearch] = await Promise.all([
       Bun.file(new URL("../src/layouts/AdminShell.vue", import.meta.url)).text(),
-      Bun.file(
-        new URL(
-          "../src/core/navigation/AdminCommandSearch.vue",
-          import.meta.url
-        )
-      ).text()
+      Bun.file(new URL("../src/core/navigation/AdminCommandPalette.vue", import.meta.url)).text(),
+      Bun.file(new URL("../src/core/navigation/AdminCommandSearch.vue", import.meta.url)).text()
     ]);
 
-    expect(shell.match(/<AdminCommandSearch/g)?.length).toBe(2);
+    expect(shell.match(/<AdminCommandSearch/g)?.length).toBe(1);
     expect(shell).toContain('v-if="mobile" class="px-4 pb-4"');
-    expect(shell).toContain("fluid");
-    expect(shell).toContain('v-if="!mobile"');
-    expect(commandSearch).toContain("fluid?: boolean");
-    expect(commandSearch).toContain("admin-command-search--fluid");
+    expect(shell).toContain('<AdminCommandPalette v-if="!mobile"');
+    expect(shell).toContain("width.value < 1024");
+    expect(palette).toContain('event.key.toLowerCase() === "k"');
+    expect(palette).toContain("<AdminCommandSearch");
+    expect(commandSearch).not.toContain("keydown");
+  });
+
+  test("the account menu holds theme, language, table density, password and sign-out", async () => {
+    const [shell, menu] = await Promise.all([
+      Bun.file(new URL("../src/layouts/AdminShell.vue", import.meta.url)).text(),
+      Bun.file(new URL("../src/layouts/AdminAccountMenu.vue", import.meta.url)).text()
+    ]);
+
+    expect(shell).toContain("<AdminAccountMenu");
+    expect(shell).not.toContain("mdi-translate");
+    for (const piece of ["setPreference", "setLocale", "setDensity", "changePassword", "logout"]) {
+      expect(menu).toContain(piece);
+    }
+  });
+
+  test("a keyboard reaches the page first through a skip link", async () => {
+    const [shell, base] = await Promise.all([
+      Bun.file(new URL("../src/layouts/AdminShell.vue", import.meta.url)).text(),
+      Bun.file(new URL("../src/styles/base.css", import.meta.url)).text()
+    ]);
+
+    expect(shell).toContain('<a class="admin-skip-link" href="#admin-main">');
+    expect(shell).toContain('id="admin-main"');
+    expect(base).toContain(".admin-skip-link:focus-visible");
   });
 
   test("keeps one recent-content collection with responsive presentations", async () => {

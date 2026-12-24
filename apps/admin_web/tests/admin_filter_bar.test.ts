@@ -292,6 +292,7 @@ describe("filter bar copy", () => {
       "filters.newcomerNeedsAccess",
       "filters.noMatches",
       "filters.personSearch",
+      "filters.prefix",
       "filters.shown",
       "filters.shownMore",
       "filters.toggle"
@@ -300,6 +301,8 @@ describe("filter bar copy", () => {
       expect(Object.keys(filterMessages[locale]).sort()).toEqual(english);
       for (const key of english) {
         expect(filterMessages[locale][key]?.trim()).toBeTruthy();
+        // "{label}:" is punctuation only; Spanish shares the English colon.
+        if (key === "filters.prefix") continue;
         expect(filterMessages[locale][key]).not.toBe(filterMessages.en[key]);
       }
     }

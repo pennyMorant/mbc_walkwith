@@ -34,16 +34,16 @@ defineProps<{
 
 .admin-panel-header__title {
   margin: 0;
-  font-size: 16px;
-  line-height: 1.35;
-  font-weight: 700;
+  font-size: var(--mbc-size-section);
+  line-height: var(--mbc-leading-section);
+  font-weight: var(--mbc-weight-section);
 }
 
 .admin-panel-header__subtitle {
-  margin-top: 3px;
-  color: rgba(var(--v-theme-on-surface), 0.64);
-  font-size: 14px;
-  line-height: 1.45;
+  margin-top: 2px;
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
 }
 
 .admin-panel-header__actions {

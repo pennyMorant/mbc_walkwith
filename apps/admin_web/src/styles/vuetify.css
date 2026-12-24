@@ -237,6 +237,24 @@
   line-height: var(--mbc-leading-caption);
 }
 
+/* Empty states: a line icon in text-3 and one sentence. */
+.v-application .v-empty-state__media .v-icon {
+  color: var(--mbc-text-3);
+  font-size: 40px;
+}
+
+.v-application .v-empty-state__headline,
+.v-application .v-empty-state__title {
+  font-size: var(--mbc-size-body);
+  line-height: var(--mbc-leading-body);
+  font-weight: 500;
+}
+
+.v-application .v-empty-state__text {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-table);
+}
+
 .v-application .v-alert {
   border-radius: var(--mbc-radius-md);
 }

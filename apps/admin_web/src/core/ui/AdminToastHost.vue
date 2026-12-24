@@ -32,13 +32,14 @@ const icon = computed(() => {
   <v-snackbar
     :key="state.id"
     v-model="open"
-    :color="state.tone"
+    color="surface"
     :timeout="state.timeout"
     location="bottom right"
     variant="flat"
+    class="admin-toast"
   >
     <div class="d-flex align-center ga-2" role="status" aria-live="polite">
-      <v-icon :icon="icon" size="18" aria-hidden="true" />
+      <v-icon :icon="icon" :color="state.tone" size="18" aria-hidden="true" />
       <span>{{ state.message }}</span>
     </div>
     <template #actions>
@@ -52,3 +53,11 @@ const icon = computed(() => {
     </template>
   </v-snackbar>
 </template>
+
+<style scoped>
+/* A quiet surface with the tone on its icon, so the message reads first. */
+.admin-toast :deep(.v-snackbar__wrapper) {
+  border: 1px solid var(--mbc-line);
+  color: var(--mbc-text);
+}
+</style>

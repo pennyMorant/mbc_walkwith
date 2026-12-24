@@ -61,7 +61,7 @@ describe("shown rows count", () => {
       // No status tallies over the loaded page.
       expect(source).not.toMatch(/\.filter\([^)]*=>[^)]*status[^)]*\)\s*\.length/);
       expect(source).not.toContain("statusSummary");
-      expect(source).not.toContain("<AdminMetricGrid");
+      expect(source).not.toContain("<AdminStatGroup");
     }
   });
 });

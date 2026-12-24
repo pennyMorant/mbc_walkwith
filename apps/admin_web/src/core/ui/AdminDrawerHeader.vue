@@ -59,17 +59,17 @@ const closeButtonDisabled = computed(() => props.closeDisabled ?? false);
 
 .admin-drawer-header__title {
   margin: 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.35;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
   overflow-wrap: anywhere;
 }
 
 .admin-drawer-header__subtitle {
-  margin-top: 4px;
-  color: rgba(var(--v-theme-on-surface), 0.68);
-  font-size: 0.875rem;
-  line-height: 1.45;
+  margin-top: var(--mbc-space-xs);
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
   overflow-wrap: anywhere;
 }
 

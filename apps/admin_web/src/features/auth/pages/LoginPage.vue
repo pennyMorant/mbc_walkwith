@@ -6,12 +6,16 @@ import { useRoute, useRouter } from "vue-router";
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { loginAdmin } from "@/core/api/auth";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
-import { useI18n } from "@/core/i18n/i18n";
+import { supportedLocales, useI18n } from "@/core/i18n/i18n";
 
 const route = useRoute();
 const router = useRouter();
 const authStore = useAdminAuthStore();
-const { locale, localeOptions, setLocale, t } = useI18n();
+const { locale, setLocale, t } = useI18n();
+// Each language is named in itself, so a reader can find theirs.
+const currentLanguage = computed(
+  () => supportedLocales.find((option) => option.value === locale.value)?.title ?? ""
+);
 
 const email = ref("");
 const password = ref("");
@@ -57,50 +61,54 @@ function submit() {
 <template>
   <v-app>
     <v-main class="login-main">
-      <div class="login-shell">
-        <v-card class="login-card">
-          <div class="login-brand">
-            <div class="d-flex align-center ga-3">
-              <v-avatar color="primary" variant="tonal" rounded="lg" size="44">
-                <v-icon icon="mdi-church" size="24" />
-              </v-avatar>
-              <div>
-                <div class="text-h6 font-weight-bold">{{ t("app.brand") }}</div>
-                <div class="text-caption text-medium-emphasis">
-                  {{ t("auth.subtitle") }}
-                </div>
-              </div>
-            </div>
-            <v-select
-              :model-value="locale"
-              :items="localeOptions"
-              density="compact"
-              variant="outlined"
-              hide-details
-              class="locale-select"
+      <div class="login-top">
+        <v-menu location="bottom end">
+          <template #activator="{ props }">
+            <v-btn
+              v-bind="props"
+              variant="text"
+              size="small"
+              prepend-icon="mdi-translate"
+              append-icon="mdi-chevron-down"
               :aria-label="t('Change language')"
-              @update:model-value="setLocale"
+            >
+              {{ currentLanguage }}
+            </v-btn>
+          </template>
+          <v-list density="compact" min-width="168">
+            <v-list-item
+              v-for="option in supportedLocales"
+              :key="option.value"
+              :title="option.title"
+              :active="locale === option.value"
+              :lang="option.value"
+              @click="setLocale(option.value)"
             />
-          </div>
+          </v-list>
+        </v-menu>
+      </div>
 
-          <div class="mt-8">
-            <h1 class="text-h5 font-weight-bold">{{ t("auth.welcomeTitle") }}</h1>
-            <p class="text-body-2 text-medium-emphasis mt-2 mb-0">
-              {{ t("auth.welcomeBody") }}
-            </p>
+      <div class="login-shell">
+        <div class="login-brand">
+          <div class="login-brand__mark" aria-hidden="true">
+            <v-icon icon="mdi-church" size="20" />
           </div>
+          <div>
+            <div class="login-brand__name">{{ t("app.brand") }}</div>
+            <div class="login-brand__console">{{ t("auth.subtitle") }}</div>
+          </div>
+        </div>
 
-          <v-form
-            class="mt-6"
-            @submit.prevent="submit"
-          >
+        <v-card class="login-card">
+          <h1 class="login-card__title">{{ t("auth.welcomeTitle") }}</h1>
+          <p class="login-card__body">{{ t("auth.welcomeBody") }}</p>
+
+          <v-form class="mt-6" @submit.prevent="submit">
             <v-text-field
               v-model="email"
               :label="t('auth.email')"
               type="email"
               autocomplete="username"
-              variant="outlined"
-              density="comfortable"
               :error-messages="emailTouched && !emailValid ? [t('auth.invalidEmail')] : []"
               :disabled="loginMutation.isPending.value"
               @blur="emailTouched = true"
@@ -110,8 +118,6 @@ function submit() {
               :label="t('auth.password')"
               :type="passwordVisible ? 'text' : 'password'"
               autocomplete="current-password"
-              variant="outlined"
-              density="comfortable"
               class="mt-2"
               :disabled="loginMutation.isPending.value"
             />
@@ -131,9 +137,7 @@ function submit() {
               variant="tonal"
               class="mt-2"
             >
-              {{
-                formatApiErrorMessage(loginMutation.error.value, t)
-              }}
+              {{ formatApiErrorMessage(loginMutation.error.value, t) }}
             </v-alert>
 
             <v-btn
@@ -156,56 +160,76 @@ function submit() {
 
 <style scoped>
 .login-main {
-  background: rgb(var(--v-theme-background));
+  background: var(--mbc-background);
+}
+
+.login-top {
+  position: absolute;
+  top: var(--mbc-space-md);
+  right: var(--mbc-space-lg);
 }
 
 .login-shell {
+  display: grid;
   min-height: 100vh;
   min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-}
-
-.v-card.login-card {
-  width: min(100%, 440px);
-  padding: 32px;
-  box-shadow:
-    0 18px 56px rgba(15, 22, 18, 0.1),
-    var(--admin-top-highlight);
+  align-content: center;
+  justify-items: center;
+  gap: var(--mbc-space-xl);
+  padding: var(--mbc-space-3xl) var(--mbc-space-xl);
 }
 
 .login-brand {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: var(--mbc-space-md);
 }
 
-.locale-select {
-  width: 120px;
-  flex: 0 0 120px;
+.login-brand__mark {
+  display: flex;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-accent);
+  color: var(--mbc-on-accent);
+}
+
+.login-brand__name {
+  font-weight: 600;
+}
+
+.login-brand__console {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+}
+
+.v-card.login-card {
+  width: min(100%, 400px);
+  padding: var(--mbc-space-2xl);
+}
+
+.login-card__title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.login-card__body {
+  margin: var(--mbc-space-xs) 0 0;
+  color: var(--mbc-text-2);
 }
 
 @media (max-width: 420px) {
   .login-shell {
-    align-items: start;
-    padding: 16px;
+    align-content: start;
+    padding: 72px var(--mbc-space-lg) var(--mbc-space-lg);
   }
 
-  .login-card {
-    margin-top: 24px;
-    padding: 24px;
-  }
-
-  .login-brand {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .locale-select {
-    width: 100%;
-    flex-basis: auto;
+  .v-card.login-card {
+    padding: var(--mbc-space-xl);
   }
 }
 </style>

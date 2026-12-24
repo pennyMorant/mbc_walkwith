@@ -19,6 +19,7 @@ import { ministryLabelMessages } from "./ministry_label_messages";
 import { notificationMessages } from "./notification_messages";
 import { resourceMessages } from "./resource_messages";
 import { settingsMessages } from "./settings_messages";
+import { shellMessages } from "./shell_messages";
 
 export type AppLocale = "en" | "es" | "zh-Hans" | "zh-Hant";
 
@@ -3934,6 +3935,10 @@ for (const locale of Object.keys(apiErrorMessages) as AppLocale[]) {
 
 for (const locale of Object.keys(settingsMessages) as AppLocale[]) {
   Object.assign(messages[locale], settingsMessages[locale]);
+}
+
+for (const locale of Object.keys(shellMessages) as AppLocale[]) {
+  Object.assign(messages[locale], shellMessages[locale]);
 }
 
 for (const locale of Object.keys(sermonMessages) as AppLocale[]) {

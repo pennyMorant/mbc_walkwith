@@ -27,17 +27,23 @@ const currentDate = computed(() =>
   <header class="dashboard-header d-flex flex-column flex-md-row align-start align-md-center justify-space-between ga-4">
     <div>
       <h1 ref="titleElement" class="dashboard-header__title">{{ t(greetingKey) }}</h1>
-      <div class="text-body-2 text-medium-emphasis mt-1">{{ currentDate }}</div>
+      <div class="text-medium-emphasis mt-1">{{ currentDate }}</div>
     </div>
     <div class="d-flex align-center ga-2">
       <v-btn v-if="canCreate" color="primary" prepend-icon="mdi-pencil-outline" @click="$emit('create')">
         {{ t("dashboard.newLifePost") }}
       </v-btn>
-      <v-btn icon="mdi-refresh" variant="tonal" color="primary" :loading="fetching" :aria-label="t('common.refresh')" @click="$emit('refresh')" />
+      <v-btn icon="mdi-refresh" variant="text" size="small" :loading="fetching" :aria-label="t('common.refresh')" :title="t('common.refresh')" @click="$emit('refresh')" />
     </div>
   </header>
 </template>
 
 <style scoped>
-.dashboard-header__title { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spacing: 0; }
+.dashboard-header__title {
+  margin: 0;
+  font-size: var(--mbc-size-title);
+  line-height: var(--mbc-leading-title);
+  font-weight: var(--mbc-weight-title);
+  letter-spacing: -0.01em;
+}
 </style>

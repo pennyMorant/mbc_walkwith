@@ -369,8 +369,8 @@ name pickers in `core/query/use_admin_name_options.ts`.
 
 `AdminShownCount` says how many rows a list shows ("50 shown", "50 shown ·
 more below" when another page can load) and hides on an empty list.
-`AdminMetricGrid` shows backend totals as cards, optionally linked; on phones
-it is two compact columns without icons.
+`AdminStatGroup` shows backend totals in one bordered row divided by
+hairlines, a figure optionally linked; on phones it is two columns.
 
 Public Web standard content sections use `LandingSectionHeading` for eyebrow,
 heading hierarchy, optional body copy, and the existing section/gallery style
