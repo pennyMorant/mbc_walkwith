@@ -42,8 +42,10 @@ class BibleBookBentoRow extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
+      // The book being read keeps the row surface: its dot and primary
+      // title mark it, so the continue-reading card stays the one fill.
       child: Material(
-        color: selected ? colorScheme.primaryContainer : backgroundColor,
+        color: backgroundColor,
         borderRadius: rowRadius,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -66,7 +68,7 @@ class BibleBookBentoRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: selected
-                            ? colorScheme.onPrimaryContainer
+                            ? colorScheme.primary
                             : colorScheme.onSurface,
                         fontWeight: selected
                             ? FontWeight.w800
@@ -78,11 +80,7 @@ class BibleBookBentoRow extends StatelessWidget {
                   Text(
                     l10n.bibleChapterCountLabel(book.chapterCount),
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: selected
-                          ? colorScheme.onPrimaryContainer.withValues(
-                              alpha: 0.85,
-                            )
-                          : colorScheme.onSurfaceVariant,
+                      color: colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -90,9 +88,7 @@ class BibleBookBentoRow extends StatelessWidget {
                   Icon(
                     Icons.chevron_right_rounded,
                     size: 24,
-                    color: selected
-                        ? colorScheme.onPrimaryContainer
-                        : colorScheme.onSurfaceVariant,
+                    color: colorScheme.onSurfaceVariant,
                   ),
                 ],
               ),

@@ -134,7 +134,9 @@ class _TestamentSkeleton extends StatelessWidget {
         children: [
           Expanded(
             child: Material(
-              color: colorScheme.primaryContainer.withValues(alpha: 0.6),
+              // The selected testament is a neutral selection, not the
+              // screen's accent fill.
+              color: colorScheme.secondaryContainer.withValues(alpha: 0.6),
               borderRadius: Md3ExpressiveTokens.bentoCellRadius(
                 isTop: true,
                 isBottom: true,

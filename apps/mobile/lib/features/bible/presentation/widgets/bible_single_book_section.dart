@@ -47,10 +47,11 @@ class BibleSingleBookSection extends StatelessWidget {
         child: Semantics(
           selected: selected,
           button: true,
+          // The continue-reading card is the Study home's one filled
+          // emphasis: the book being read keeps the neutral card and is
+          // marked by its dot and a primary title.
           child: Material(
-            color: selected
-                ? colorScheme.primaryContainer.withValues(alpha: 0.72)
-                : colorScheme.tintedCardColor,
+            color: colorScheme.tintedCardColor,
             borderRadius: cardRadius,
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -76,7 +77,7 @@ class BibleSingleBookSection extends StatelessWidget {
                                 book.chapterCount,
                               ),
                               hasCurrentDot: selected && !showDistinctTitle,
-                              selected: selected,
+                              selected: selected && !showDistinctTitle,
                             ),
                             if (showDistinctTitle) ...[
                               const SizedBox(height: 8),
@@ -96,9 +97,11 @@ class BibleSingleBookSection extends StatelessWidget {
                                       style: theme.textTheme.titleMedium
                                           ?.copyWith(
                                             color: selected
-                                                ? colorScheme.onPrimaryContainer
+                                                ? colorScheme.primary
                                                 : colorScheme.onSurface,
-                                            fontWeight: FontWeight.w700,
+                                            fontWeight: selected
+                                                ? FontWeight.w800
+                                                : FontWeight.w700,
                                           ),
                                     ),
                                   ),
@@ -112,9 +115,7 @@ class BibleSingleBookSection extends StatelessWidget {
                       Icon(
                         Icons.chevron_right_rounded,
                         size: 24,
-                        color: selected
-                            ? colorScheme.onPrimaryContainer
-                            : colorScheme.onSurfaceVariant,
+                        color: colorScheme.onSurfaceVariant,
                       ),
                     ],
                   ),

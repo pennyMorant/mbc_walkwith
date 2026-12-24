@@ -58,10 +58,12 @@ class StudyQuickTile extends StatelessWidget {
                     iconSize: 18,
                   ),
                   const Spacer(),
+                  // A neutral pill: the continue-reading card is the Study
+                  // home's one primary-container fill.
                   if (trailingBadge != null)
                     DecoratedBox(
                       decoration: BoxDecoration(
-                        color: colorScheme.primaryContainer,
+                        color: colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Padding(
@@ -72,7 +74,7 @@ class StudyQuickTile extends StatelessWidget {
                         child: Text(
                           trailingBadge!,
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: colorScheme.onPrimaryContainer,
+                            color: colorScheme.onSurface,
                             fontWeight: FontWeight.w800,
                           ),
                         ),

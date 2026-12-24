@@ -15,6 +15,8 @@ class BibleBookCategoryHeaderMeta extends StatelessWidget {
   final String title;
   final String countLabel;
   final bool hasCurrentDot;
+
+  /// Whether the title names the book being read, which colours it primary.
   final bool selected;
 
   @override
@@ -39,16 +41,14 @@ class BibleBookCategoryHeaderMeta extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleLarge?.copyWith(
-                  color: selected
-                      ? colorScheme.onPrimaryContainer
-                      : colorScheme.onSurface,
+                  color: selected ? colorScheme.primary : colorScheme.onSurface,
                   fontWeight: FontWeight.w800,
                 ),
               ),
             ),
           ],
         );
-        final countChip = AppChip(label: countLabel, selected: selected);
+        final countChip = AppChip(label: countLabel);
 
         if (stack) {
           return Column(
