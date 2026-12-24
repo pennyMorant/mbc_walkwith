@@ -7,6 +7,7 @@ import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 import type { AdminNameOption } from "@/core/query/use_admin_name_options";
 import {
   prayerStatusLabel,
@@ -22,7 +23,8 @@ const form = defineModel<PrayerModerationForm>("form", { required: true });
 const props = defineProps<{
   request: AdminPrayerRequest | null;
   canModerate: boolean;
-  canUpdate: boolean;
+  /** What Save or Approve found missing, shown after a press. */
+  errors: FormErrors<"groupId">;
   commandPending: boolean;
   errorMessage: string;
   savePending: boolean;
@@ -115,13 +117,17 @@ function confirmDelete() {
             :label="t('Group')"
             :items="groupOptions"
             :no-data-text="t('filters.noMatches')"
+            :error-messages="errors.groupId"
             density="comfortable"
             variant="outlined"
             :disabled="!canModerate || commandPending"
           />
+          <!-- Without access to groups the group cannot be picked here; a
+               press that needs one turns this note into the field's error. -->
           <p
             v-else-if="form.visibility === 'group'"
-            class="text-body-2 text-medium-emphasis mb-4"
+            class="text-body-2 mb-4"
+            :class="errors.groupId.length ? 'text-error' : 'text-medium-emphasis'"
           >
             {{ t("prayer.groupNeedsAccess") }}
           </p>
@@ -147,7 +153,7 @@ function confirmDelete() {
         <div class="d-flex flex-wrap ga-2 mt-6">
           <v-btn
             variant="outlined"
-            :disabled="!canUpdate || commandPending"
+            :disabled="!canModerate || commandPending"
             :loading="approvePending"
             @click="emit('approve')"
           >
@@ -194,7 +200,7 @@ function confirmDelete() {
           type="submit"
           form="prayer-moderation-form"
           color="primary"
-          :disabled="!canUpdate || commandPending"
+          :disabled="!canModerate || commandPending"
           :loading="savePending"
         >
           {{ t("Save moderation details") }}

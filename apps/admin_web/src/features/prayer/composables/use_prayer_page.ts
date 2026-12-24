@@ -18,6 +18,7 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useGroupNameOptions } from "@/core/query/use_admin_name_options";
+import { useFormCheck } from "@/core/ui/use_form_check";
 import {
   createPrayerModerationForm,
   fillPrayerModerationForm,
@@ -60,12 +61,13 @@ export function usePrayerPage() {
   const canReadGroups = computed(() => authStore.can("groups:read"));
   const { options: groupOptions } = useGroupNameOptions(canReadGroups);
   const canModerate = computed(() => authStore.can("prayer:moderate"));
-  const canUpdate = computed(
-    () =>
-      canModerate.value &&
-      Boolean(selectedRequest.value) &&
-      (form.visibility !== "group" || form.groupId.trim().length > 0)
-  );
+  // Sharing a request with a group needs the group.
+  const moderationCheck = useFormCheck(() => ({
+    groupId:
+      form.visibility !== "group" || form.groupId.trim()
+        ? null
+        : t("form.choose")
+  }));
   const commandPending = computed(
     () =>
       updateMutation.isPending.value ||
@@ -175,10 +177,11 @@ export function usePrayerPage() {
     clearMutationError();
     selectedRequest.value = request;
     fillPrayerModerationForm(form, request);
+    moderationCheck.reset();
     drawer.value = true;
   }
   function save() {
-    if (!canUpdate.value || commandPending.value) return;
+    if (!canSendModeration() || !moderationCheck.check()) return;
     const request = selectedOrThrow();
     updateMutation.mutate({
       requestId: request.id,
@@ -187,7 +190,7 @@ export function usePrayerPage() {
   }
 
   function approve() {
-    if (!canUpdate.value || commandPending.value) return;
+    if (!canSendModeration() || !moderationCheck.check()) return;
     const request = selectedOrThrow();
     approveMutation.mutate({
       requestId: request.id,
@@ -212,6 +215,14 @@ export function usePrayerPage() {
   function deleteSelected() {
     if (!canModerate.value || commandPending.value) return;
     deleteMutation.mutate({ requestId: selectedOrThrow().id });
+  }
+
+  function canSendModeration() {
+    return (
+      canModerate.value &&
+      Boolean(selectedRequest.value) &&
+      !commandPending.value
+    );
   }
 
   function clearMutationError() {
@@ -241,7 +252,6 @@ export function usePrayerPage() {
     archiveMutation,
     canModerate,
     canReadGroups,
-    canUpdate,
     commandPending,
     deleteMutation,
     deleteSelected,
@@ -254,6 +264,7 @@ export function usePrayerPage() {
     hideMutation,
     listErrorMessage,
     listRefreshErrorMessage,
+    moderationErrors: moderationCheck.errors,
     mutationErrorMessage,
     openRequest,
     requests,

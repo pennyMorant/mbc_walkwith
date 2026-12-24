@@ -13,7 +13,6 @@ const {
   archiveMutation,
   canModerate,
   canReadGroups,
-  canUpdate,
   commandPending,
   deleteMutation,
   deleteSelected,
@@ -26,6 +25,7 @@ const {
   hideMutation,
   listErrorMessage,
   listRefreshErrorMessage,
+  moderationErrors,
   mutationErrorMessage,
   openRequest,
   requests,
@@ -69,7 +69,7 @@ const {
       v-model:form="form"
       :request="selectedRequest"
       :can-moderate="canModerate"
-      :can-update="canUpdate"
+      :errors="moderationErrors"
       :command-pending="commandPending"
       :error-message="mutationErrorMessage"
       :save-pending="updateMutation.isPending.value"

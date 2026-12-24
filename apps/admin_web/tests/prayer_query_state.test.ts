@@ -71,5 +71,10 @@ describe("prayer query and command state", () => {
     expect(page).toContain(':error-message="mutationErrorMessage"');
     expect(page).toContain(':command-pending="commandPending"');
     expect(drawer).toContain(":disabled=\"!canModerate || commandPending\"");
+    // Save and Approve stay pressable; a group share without its group is
+    // marked under the group field.
+    expect(controller).toContain("!moderationCheck.check()");
+    expect(drawer).toContain(':error-messages="errors.groupId"');
+    expect(drawer).not.toContain("canUpdate");
   });
 });
