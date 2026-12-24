@@ -10,6 +10,7 @@ import type {
   MemberEventRegistrationListQuery
 } from "@mbc/api-contracts";
 
+import type { ClientRequest } from "../../shared/idempotency/client_request.js";
 import type { AuditLogWriter } from "../audit/audit.repository.js";
 import type { MemberEventRegistrationPage } from "./member_event_registration_page.js";
 
@@ -114,10 +115,7 @@ export type EventRegistrationCreateInput = Omit<
  * An admin's offline registration request: its id, unique per event, and the
  * hash of the details it asked for.
  */
-export type EventRegistrationClientRequest = {
-  id: string;
-  requestHash: string;
-};
+export type EventRegistrationClientRequest = ClientRequest;
 
 export type ClientRequestRegistration = {
   registration: EventRegistration;

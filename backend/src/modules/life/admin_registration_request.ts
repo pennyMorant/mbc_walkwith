@@ -1,6 +1,6 @@
 import type { EventRegistrationAdminCreateRequest } from "@mbc/api-contracts";
-import { createHash } from "node:crypto";
 
+import { clientRequest } from "../../shared/idempotency/client_request.js";
 import type { EventRegistrationClientRequest } from "./event_registration.repository.js";
 
 /** What an admin's offline registration request asks for, as it is stored. */
@@ -32,14 +32,5 @@ export function adminRegistrationClientRequest(
   clientRequestId: string,
   details: AdminRegistrationDetails
 ): EventRegistrationClientRequest {
-  const requested = JSON.stringify([
-    details.attendeeName,
-    details.attendeeEmail,
-    details.partySize,
-    details.note
-  ]);
-  return {
-    id: clientRequestId.toLowerCase(),
-    requestHash: createHash("sha256").update(requested).digest("hex")
-  };
+  return clientRequest(clientRequestId, details);
 }

@@ -1,4 +1,5 @@
 import { appError } from "../../shared/http/app-error.js";
+import { clientRequestConflict } from "../../shared/idempotency/client_request.js";
 
 export function eventNotFound(lifePostId: string) {
   return appError({
@@ -141,18 +142,10 @@ export function adminRegistrationRequestConflict(
   lifePostId: string,
   registrationId: string
 ) {
-  return appError({
-    code: "idempotency_conflict",
-    category: "state_conflict",
-    sourceLayer: "domain",
-    statusCode: 409,
-    message:
-      "This registration form was already submitted with other details, and that registration was added. Refresh the registrations to see it before adding another.",
-    recoverable: true,
-    retryable: false,
-    evidence: { lifePostId, registrationId },
-    nextAction: "refresh"
-  });
+  return clientRequestConflict(
+    "This registration form was already submitted with other details, and that registration was added. Refresh the registrations to see it before adding another.",
+    { lifePostId, registrationId }
+  );
 }
 
 export function checkInNotAllowed(
