@@ -1,0 +1,102 @@
+import type { AppLocale } from "./i18n";
+
+/**
+ * Names for the codes the members and admin accounts APIs return: member
+ * account statuses and church roles, admin account roles and statuses.
+ * Merged into the admin messages by `i18n.ts`; the presenters read them
+ * through `codeLabel` so each list shows one translated set.
+ */
+export const memberMessages: Record<AppLocale, Record<string, string>> = {
+  en: {
+    "memberLabel.status.active": "Active",
+    "memberLabel.status.inactive": "Inactive",
+    "memberLabel.status.pending": "Awaiting approval",
+    "memberLabel.status.blocked": "Blocked",
+    "memberLabel.role.member": "Member",
+    "memberLabel.role.leader": "Leader",
+    "memberLabel.role.pastor": "Pastor",
+    "members.column.member": "Member",
+    "members.column.roles": "Roles",
+    "members.column.group": "Group",
+    "members.column.language": "App language",
+    "members.noGroup": "No group",
+    "members.groupNotListed": "Group not found",
+    "adminUserLabel.role.owner": "Owner",
+    "adminUserLabel.role.admin": "Administrator",
+    "adminUserLabel.role.pastor": "Pastor",
+    "adminUserLabel.role.content_editor": "Content editor",
+    "adminUserLabel.role.finance": "Finance",
+    "adminUserLabel.role.viewer": "Read only",
+    "adminUserLabel.status.active": "Active",
+    "adminUserLabel.status.disabled": "Disabled"
+  },
+  es: {
+    "memberLabel.status.active": "Activo",
+    "memberLabel.status.inactive": "Inactivo",
+    "memberLabel.status.pending": "Pendiente de aprobación",
+    "memberLabel.status.blocked": "Bloqueado",
+    "memberLabel.role.member": "Miembro",
+    "memberLabel.role.leader": "Líder",
+    "memberLabel.role.pastor": "Pastor",
+    "members.column.member": "Miembro",
+    "members.column.roles": "Funciones",
+    "members.column.group": "Grupo",
+    "members.column.language": "Idioma de la app",
+    "members.noGroup": "Sin grupo",
+    "members.groupNotListed": "Grupo no encontrado",
+    "adminUserLabel.role.owner": "Propietario",
+    "adminUserLabel.role.admin": "Administrador",
+    "adminUserLabel.role.pastor": "Pastor",
+    "adminUserLabel.role.content_editor": "Editor de contenido",
+    "adminUserLabel.role.finance": "Finanzas",
+    "adminUserLabel.role.viewer": "Solo lectura",
+    "adminUserLabel.status.active": "Activa",
+    "adminUserLabel.status.disabled": "Desactivada"
+  },
+  "zh-Hans": {
+    "memberLabel.status.active": "正常",
+    "memberLabel.status.inactive": "已停用",
+    "memberLabel.status.pending": "待审核",
+    "memberLabel.status.blocked": "已封锁",
+    "memberLabel.role.member": "会友",
+    "memberLabel.role.leader": "带领人",
+    "memberLabel.role.pastor": "牧者",
+    "members.column.member": "会友",
+    "members.column.roles": "角色",
+    "members.column.group": "小组",
+    "members.column.language": "App 语言",
+    "members.noGroup": "未加入小组",
+    "members.groupNotListed": "未找到该小组",
+    "adminUserLabel.role.owner": "所有者",
+    "adminUserLabel.role.admin": "管理员",
+    "adminUserLabel.role.pastor": "牧者",
+    "adminUserLabel.role.content_editor": "内容编辑",
+    "adminUserLabel.role.finance": "财务",
+    "adminUserLabel.role.viewer": "只读",
+    "adminUserLabel.status.active": "启用",
+    "adminUserLabel.status.disabled": "已停用"
+  },
+  "zh-Hant": {
+    "memberLabel.status.active": "正常",
+    "memberLabel.status.inactive": "已停用",
+    "memberLabel.status.pending": "待審核",
+    "memberLabel.status.blocked": "已封鎖",
+    "memberLabel.role.member": "會友",
+    "memberLabel.role.leader": "帶領人",
+    "memberLabel.role.pastor": "牧者",
+    "members.column.member": "會友",
+    "members.column.roles": "角色",
+    "members.column.group": "小組",
+    "members.column.language": "App 語言",
+    "members.noGroup": "未加入小組",
+    "members.groupNotListed": "找不到該小組",
+    "adminUserLabel.role.owner": "擁有者",
+    "adminUserLabel.role.admin": "管理員",
+    "adminUserLabel.role.pastor": "牧者",
+    "adminUserLabel.role.content_editor": "內容編輯",
+    "adminUserLabel.role.finance": "財務",
+    "adminUserLabel.role.viewer": "唯讀",
+    "adminUserLabel.status.active": "啟用",
+    "adminUserLabel.status.disabled": "已停用"
+  }
+};

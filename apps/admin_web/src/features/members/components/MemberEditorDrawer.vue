@@ -3,6 +3,7 @@ import type { MemberProfile } from "@mbc/api-contracts";
 import { computed, nextTick, watch } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
+import type { AdminNameOption } from "@/core/query/use_admin_name_options";
 import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
@@ -25,6 +26,9 @@ const props = defineProps<{
   canManage: boolean;
   canSave: boolean;
   saving: boolean;
+  /** Group names to pick the fellowship group from; null when the account
+   * cannot read groups, which hides the field. */
+  groupOptions: AdminNameOption[] | null;
 }>();
 
 const emit = defineEmits<{
@@ -95,7 +99,11 @@ function handleDrawerUpdate(open: boolean) {
         class="mt-5"
         @submit.prevent="emit('save')"
       >
-        <MemberProfileFields :form="form" :disabled="editorDisabled" />
+        <MemberProfileFields
+          :form="form"
+          :disabled="editorDisabled"
+          :group-options="groupOptions"
+        />
         <MemberNotificationFields :form="form" :disabled="editorDisabled" />
 
         <v-alert

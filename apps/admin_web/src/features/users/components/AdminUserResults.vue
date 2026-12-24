@@ -7,6 +7,8 @@ import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 
+import { adminRoleLabel, adminUserStatusLabel } from "../admin_user_presenters";
+
 defineProps<{
   users: AdminUser[];
   pending: boolean;
@@ -47,10 +49,10 @@ const { t } = useI18n();
         >
           <td class="font-weight-bold">{{ user.name }}</td>
           <td>{{ user.email }}</td>
-          <td>{{ t(user.role) }}</td>
+          <td>{{ adminRoleLabel(t, user.role) }}</td>
           <td>
             <v-chip size="small" :color="statusColor(user.status)">
-              {{ t(user.status) }}
+              {{ adminUserStatusLabel(t, user.status) }}
             </v-chip>
           </td>
         </AdminTableActionRow>
@@ -67,10 +69,10 @@ const { t } = useI18n();
       >
         <strong>{{ user.name }}</strong>
         <span>{{ user.email }}</span>
-        <span>{{ t(user.role) }}</span>
+        <span>{{ adminRoleLabel(t, user.role) }}</span>
         <template #trailing>
           <v-chip size="small" :color="statusColor(user.status)">
-            {{ t(user.status) }}
+            {{ adminUserStatusLabel(t, user.status) }}
           </v-chip>
         </template>
       </AdminMobileRecord>

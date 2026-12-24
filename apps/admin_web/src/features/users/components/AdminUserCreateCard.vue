@@ -4,6 +4,7 @@ import { computed, ref, watch } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
 
+import { adminRoleSelectItems } from "../admin_user_presenters";
 import {
   isValidAdminEmail,
   passwordsMatch,
@@ -19,7 +20,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{ create: [] }>();
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 const passwordVisible = ref(false);
 const emailTouched = ref(false);
 const emailValid = computed(() => isValidAdminEmail(props.form.email));
@@ -70,7 +71,7 @@ watch(
       <v-select
         v-model="form.role"
         :label="t('Role')"
-        :items="optionItems(roles)"
+        :items="adminRoleSelectItems(t, roles)"
         density="comfortable"
         variant="outlined"
         :disabled="pending"

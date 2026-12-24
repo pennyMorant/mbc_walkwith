@@ -37,7 +37,7 @@ import { useGroupMutationFeedback } from "./use_group_mutation_feedback";
 export function useGroupMinistryPage() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
-  const { optionItems, t } = useI18n();
+  const { t } = useI18n();
   const toast = useAdminToast();
   const selectedGroup = ref<MinistryGroup | null>(null);
   const drawer = ref(false);
@@ -417,7 +417,6 @@ export function useGroupMinistryPage() {
     membershipsQuery,
     membershipsRefreshErrorMessage,
     newGroup,
-    optionItems,
     reviewPending,
     refreshGroups,
     reviewApplication,

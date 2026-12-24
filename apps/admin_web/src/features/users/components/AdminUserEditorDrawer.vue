@@ -7,6 +7,7 @@ import AdminConfirmDialog from "@/core/ui/AdminConfirmDialog.vue";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 
+import { adminRoleSelectItems, adminUserStatusItems } from "../admin_user_presenters";
 import {
   passwordsMatch,
   type AdminUserEditForm
@@ -28,7 +29,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{ save: []; resetPassword: [] }>();
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 const passwordVisible = ref(false);
 const confirmReset = ref(false);
 const busy = computed(() => props.updatePending || props.resetPending);
@@ -96,7 +97,7 @@ function confirmPasswordReset() {
         <v-select
           v-model="form.role"
           :label="t('Role')"
-          :items="optionItems(roles)"
+          :items="adminRoleSelectItems(t, roles)"
           density="comfortable"
           variant="outlined"
           :disabled="editorDisabled"
@@ -104,7 +105,7 @@ function confirmPasswordReset() {
         <v-select
           v-model="form.status"
           :label="t('Status')"
-          :items="optionItems(['active', 'disabled'])"
+          :items="adminUserStatusItems(t)"
           density="comfortable"
           variant="outlined"
           :disabled="editorDisabled"

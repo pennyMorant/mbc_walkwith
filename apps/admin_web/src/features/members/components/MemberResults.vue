@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { MemberListItem, MemberStatus } from "@mbc/api-contracts";
+import type { MemberListItem } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
@@ -8,12 +8,23 @@ import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 
+import {
+  memberGroupLabel,
+  memberLanguageLabel,
+  memberRolesLabel,
+  memberStatusColor,
+  memberStatusLabel
+} from "../member_presenters";
+
 defineProps<{
   members: MemberListItem[];
   pending: boolean;
   errorMessage: string;
   refreshErrorMessage: string;
-  statusColor: (status: MemberStatus) => string;
+  /** Group names by id; null while they load. The group column shows only
+   * when the account can read groups. */
+  groupNames: ReadonlyMap<string, string> | null;
+  showGroup: boolean;
 }>();
 defineEmits<{ open: [member: MemberListItem]; retry: [] }>();
 
@@ -38,56 +49,70 @@ const { t } = useI18n();
   >
     <AdminResponsiveTable>
       <template #desktop>
-    <v-table density="comfortable" hover>
-      <thead>
-        <tr>
-          <th>{{ t("Name") }}</th>
-          <th>{{ t("Email") }}</th>
-          <th>{{ t("Status") }}</th>
-          <th>{{ t("Role") }}</th>
-          <th>{{ t("Group") }}</th>
-          <th>{{ t("Locale") }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <AdminTableActionRow
-          v-for="member in members"
-          :key="member.id"
-          @activate="$emit('open', member)"
-        >
-          <td class="font-weight-bold">{{ member.displayName }}</td>
-          <td>{{ member.email }}</td>
-          <td>
-            <v-chip size="small" :color="statusColor(member.status)">
-              {{ t(member.status) }}
-            </v-chip>
-          </td>
-          <td>{{ member.roles.map((role) => t(role)).join(", ") }}</td>
-          <td>{{ member.fellowshipGroupId || t("common.notSet") }}</td>
-          <td>{{ member.appLocale }}</td>
-        </AdminTableActionRow>
-      </tbody>
-    </v-table>
-
+        <v-table density="comfortable" hover>
+          <thead>
+            <tr>
+              <th>{{ t("members.column.member") }}</th>
+              <th>{{ t("Status") }}</th>
+              <th>{{ t("members.column.roles") }}</th>
+              <th v-if="showGroup">{{ t("members.column.group") }}</th>
+              <th>{{ t("members.column.language") }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <AdminTableActionRow
+              v-for="member in members"
+              :key="member.id"
+              @activate="$emit('open', member)"
+            >
+              <td class="member-results__name">
+                <div class="font-weight-bold">{{ member.displayName }}</div>
+                <div class="text-caption text-medium-emphasis">{{ member.email }}</div>
+              </td>
+              <td>
+                <v-chip size="small" :color="memberStatusColor(member.status)">
+                  {{ memberStatusLabel(t, member.status) }}
+                </v-chip>
+              </td>
+              <td>{{ memberRolesLabel(t, member.roles) }}</td>
+              <td v-if="showGroup">
+                {{ memberGroupLabel(t, member.fellowshipGroupId, groupNames) }}
+              </td>
+              <td>{{ memberLanguageLabel(t, member.appLocale) }}</td>
+            </AdminTableActionRow>
+          </tbody>
+        </v-table>
       </template>
       <template #mobile>
-    <div>
-      <AdminMobileRecord
-        v-for="member in members"
-        :key="member.id"
-        @activate="$emit('open', member)"
-      >
-        <strong>{{ member.displayName }}</strong>
-        <span>{{ member.email }}</span>
-        <span>{{ member.roles.map((role) => t(role)).join(", ") }}</span>
-        <template #trailing>
-          <v-chip size="small" :color="statusColor(member.status)">
-            {{ t(member.status) }}
-          </v-chip>
-        </template>
-      </AdminMobileRecord>
-    </div>
+        <div>
+          <AdminMobileRecord
+            v-for="member in members"
+            :key="member.id"
+            @activate="$emit('open', member)"
+          >
+            <strong>{{ member.displayName }}</strong>
+            <span>{{ member.email }}</span>
+            <span>
+              {{ memberRolesLabel(t, member.roles) }}
+              <template v-if="showGroup && member.fellowshipGroupId">
+                · {{ memberGroupLabel(t, member.fellowshipGroupId, groupNames) }}
+              </template>
+            </span>
+            <template #trailing>
+              <v-chip size="small" :color="memberStatusColor(member.status)">
+                {{ memberStatusLabel(t, member.status) }}
+              </v-chip>
+            </template>
+          </AdminMobileRecord>
+        </div>
       </template>
     </AdminResponsiveTable>
   </AdminDataState>
 </template>
+
+<style scoped>
+.member-results__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+</style>

@@ -14,7 +14,7 @@ import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
-import { formatGroupDateTime } from "../group_presenters";
+import { formatGroupDateTime, groupLabel, groupLabelItems } from "../group_presenters";
 import type { GroupMaterialForm } from "../group_workspace_models";
 import GroupPanelState from "./GroupPanelState.vue";
 
@@ -42,7 +42,7 @@ const emit = defineEmits<{
   updateStatus: [material: GroupMaterialAssignment, status: GroupTaskStatus];
 }>();
 
-const { locale, optionItems, t } = useI18n();
+const { locale, t } = useI18n();
 
 function updateStatus(
   material: GroupMaterialAssignment,
@@ -67,7 +67,7 @@ function updateStatus(
         v-model="materialType"
         class="admin-filter-control"
         :label="t('Material type')"
-        :items="optionItems(['', ...groupMaterialTypeOptions])"
+        :items="groupLabelItems(t, 'materialType', groupMaterialTypeOptions, t('common.all'))"
         density="compact"
         variant="outlined"
         hide-details
@@ -76,7 +76,7 @@ function updateStatus(
         v-model="status"
         class="admin-filter-control"
         :label="t('Status')"
-        :items="optionItems(['', ...groupTaskStatusOptions])"
+        :items="groupLabelItems(t, 'task', groupTaskStatusOptions, t('common.all'))"
         density="compact"
         variant="outlined"
         hide-details
@@ -102,7 +102,7 @@ function updateStatus(
               <td>
                 <div class="font-weight-medium">{{ material.title }}</div>
                 <div class="text-caption text-medium-emphasis">
-                  {{ t(material.materialType) }} · {{ material.materialId }}
+                  {{ groupLabel(t, 'materialType', material.materialType) }} · {{ material.materialId }}
                 </div>
               </td>
               <td class="text-no-wrap">
@@ -115,7 +115,7 @@ function updateStatus(
                 <v-select
                   :aria-label="t('Status')"
                   :model-value="material.status"
-                  :items="optionItems(groupTaskStatusOptions)"
+                  :items="groupLabelItems(t, 'task', groupTaskStatusOptions)"
                   :disabled="!canManage || mutationPending"
                   density="compact"
                   variant="outlined"
@@ -138,7 +138,7 @@ function updateStatus(
           <AdminMobileDataRow v-for="material in materials" :key="material.id">
             <strong>{{ material.title }}</strong>
             <span class="text-caption text-medium-emphasis">
-              {{ t(material.materialType) }} · {{ material.materialId }}
+              {{ groupLabel(t, 'materialType', material.materialType) }} · {{ material.materialId }}
             </span>
             <template #meta>
               <span>
@@ -153,7 +153,7 @@ function updateStatus(
               <v-select
                   :aria-label="t('Status')"
                 :model-value="material.status"
-                :items="optionItems(groupTaskStatusOptions)"
+                :items="groupLabelItems(t, 'task', groupTaskStatusOptions)"
                 :disabled="!canManage || mutationPending"
                 density="compact"
                 variant="outlined"
@@ -185,7 +185,7 @@ function updateStatus(
           v-model="form.materialType"
           :label="t('Material type')"
           :disabled="mutationPending"
-          :items="optionItems(groupMaterialTypeOptions)"
+          :items="groupLabelItems(t, 'materialType', groupMaterialTypeOptions)"
           density="compact"
           variant="outlined"
         />
@@ -204,7 +204,7 @@ function updateStatus(
           v-model="form.status"
           :label="t('Status')"
           :disabled="mutationPending"
-          :items="optionItems(groupTaskStatusOptions)"
+          :items="groupLabelItems(t, 'task', groupTaskStatusOptions)"
           density="compact"
           variant="outlined"
         />

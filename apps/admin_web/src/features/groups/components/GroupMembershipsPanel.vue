@@ -10,7 +10,7 @@ import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
-import { formatGroupDateTime } from "../group_presenters";
+import { formatGroupDateTime, groupLabelItems } from "../group_presenters";
 import GroupPanelState from "./GroupPanelState.vue";
 
 const status = defineModel<GroupMembershipStatus | "">("status", {
@@ -34,7 +34,7 @@ const emit = defineEmits<{
   updateStatus: [membership: GroupMembership, status: GroupMembershipStatus];
 }>();
 
-const { locale, optionItems, t } = useI18n();
+const { locale, t } = useI18n();
 
 function updateStatus(
   membership: GroupMembership,
@@ -69,7 +69,7 @@ function updateStatus(
         v-model="status"
         class="admin-filter-control"
         :label="t('Status')"
-        :items="optionItems(['', ...groupMembershipStatusOptions])"
+        :items="groupLabelItems(t, 'membership', groupMembershipStatusOptions, t('common.all'))"
         density="compact"
         variant="outlined"
         hide-details
@@ -104,7 +104,7 @@ function updateStatus(
                 <v-select
                   :aria-label="t('Status')"
                   :model-value="membership.status"
-                  :items="optionItems(groupMembershipStatusOptions)"
+                  :items="groupLabelItems(t, 'membership', groupMembershipStatusOptions)"
                   :disabled="!canManage || updatePending"
                   density="compact"
                   variant="outlined"
@@ -144,7 +144,7 @@ function updateStatus(
               <v-select
                   :aria-label="t('Status')"
                 :model-value="membership.status"
-                :items="optionItems(groupMembershipStatusOptions)"
+                :items="groupLabelItems(t, 'membership', groupMembershipStatusOptions)"
                 :disabled="!canManage || updatePending"
                 density="compact"
                 variant="outlined"

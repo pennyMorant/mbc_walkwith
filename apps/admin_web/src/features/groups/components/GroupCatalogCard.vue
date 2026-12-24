@@ -5,6 +5,8 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 
+import { groupLabel } from "../group_presenters";
+
 defineProps<{
   canManage: boolean;
   errorMessage: string;
@@ -55,7 +57,7 @@ const { t } = useI18n();
           <template #subtitle>
             <div>{{ group.leaderName || t("common.notSet") }}</div>
             <div class="text-caption text-medium-emphasis">
-              {{ t(group.status) }} · {{ group.memberCount }}/{{
+              {{ groupLabel(t, 'status', group.status) }} · {{ group.memberCount }}/{{
                 group.capacity ?? "∞"
               }}
             </div>

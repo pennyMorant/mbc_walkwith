@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import type { MinistryGroup } from "@mbc/api-contracts";
+import { ministryGroupStatusSchema, type MinistryGroup } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
+
+import { groupLabelItems, groupVisibilityItems } from "../group_presenters";
 import type { GroupEditorForm } from "../group_workspace_models";
 
 const drawer = defineModel<boolean>({ required: true });
@@ -21,7 +23,7 @@ const emit = defineEmits<{
   save: [];
 }>();
 
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 </script>
 
 <template>
@@ -92,7 +94,7 @@ const { optionItems, t } = useI18n();
             <v-select
               v-model="form.status"
               :label="t('Status')"
-              :items="optionItems(['draft', 'active', 'paused', 'archived'])"
+              :items="groupLabelItems(t, 'status', ministryGroupStatusSchema.options)"
               :disabled="!canManage"
               variant="outlined"
               density="comfortable"
@@ -102,7 +104,7 @@ const { optionItems, t } = useI18n();
             <v-select
               v-model="form.visibility"
               :label="t('Visibility')"
-              :items="optionItems(['public', 'members', 'group', 'private'])"
+              :items="groupVisibilityItems(t)"
               :disabled="!canManage"
               variant="outlined"
               density="comfortable"

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ministryGroupStatusSchema } from "@mbc/api-contracts";
+
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminCatalogFilters from "@/core/ui/AdminCatalogFilters.vue";
 
@@ -6,6 +8,7 @@ import GroupCatalogCard from "../components/GroupCatalogCard.vue";
 import GroupEditorDrawer from "../components/GroupEditorDrawer.vue";
 import GroupWorkspaceCard from "../components/GroupWorkspaceCard.vue";
 import { useGroupMinistryPage } from "../composables/use_group_ministry_page";
+import { groupLabelItems, groupVisibilityItems } from "../group_presenters";
 
 const {
   applicationFilterState,
@@ -57,7 +60,6 @@ const {
   membershipsQuery,
   membershipsRefreshErrorMessage,
   newGroup,
-  optionItems,
   reviewPending,
   reviewApplication,
   refreshGroups,
@@ -97,8 +99,8 @@ const {
       v-model:query="filters.query"
       v-model:status="filters.status"
       v-model:visibility="filters.visibility"
-      :status-items="optionItems(['', 'draft', 'active', 'paused', 'archived'])"
-      :visibility-items="optionItems(['', 'public', 'members', 'group', 'private'])"
+      :status-items="groupLabelItems(t, 'status', ministryGroupStatusSchema.options, t('common.all'))"
+      :visibility-items="groupVisibilityItems(t, t('common.all'))"
       :filter-state="groupFilterState"
     />
 

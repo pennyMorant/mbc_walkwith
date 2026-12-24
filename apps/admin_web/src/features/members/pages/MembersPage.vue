@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import type {
-  MemberListItem,
-  MemberProfile,
-  MemberStatus
-} from "@mbc/api-contracts";
+import type { MemberListItem, MemberProfile } from "@mbc/api-contracts";
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref, watch } from "vue";
 
@@ -22,6 +18,7 @@ import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import MemberEditorDrawer from "../components/MemberEditorDrawer.vue";
 import MemberResults from "../components/MemberResults.vue";
 import { useMemberListQuery } from "../composables/use_member_list_query";
+import { memberStatusItems } from "../member_presenters";
 import {
   createMemberEditorForm,
   isValidOptionalYear,
@@ -42,7 +39,7 @@ type MemberSaveIntent =
 
 const queryClient = useQueryClient();
 const authStore = useAdminAuthStore();
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 const toast = useAdminToast();
 const selectedMember = ref<MemberProfile | null>(null);
 const drawer = ref(false);
@@ -66,7 +63,13 @@ const {
   refreshList
 } = useMemberListQuery(queryClient);
 const canPickGroup = computed(() => authStore.can("groups:read"));
-const { options: groupOptions } = useGroupNameOptions(canPickGroup);
+const { options: groupOptions, query: groupNamesQuery } =
+  useGroupNameOptions(canPickGroup);
+const groupNames = computed(() =>
+  groupNamesQuery.data.value
+    ? new Map(groupOptions.value.map((group) => [group.value, group.title]))
+    : null
+);
 
 const saveMutation = useMutation({
   mutationFn: (intent: MemberSaveIntent) =>
@@ -224,16 +227,6 @@ function saveMember() {
   );
 }
 
-function statusColor(status: MemberStatus) {
-  if (status === "active") {
-    return "success";
-  }
-  if (status === "inactive") {
-    return "secondary";
-  }
-  return "error";
-}
-
 watch(drawer, (open) => {
   if (!open) {
     detailRequestVersion += 1;
@@ -280,7 +273,7 @@ watch(drawer, (open) => {
           v-model="filters.status"
           class="admin-filter-control"
           :label="t('Status')"
-          :items="optionItems(['', 'active', 'pending', 'inactive', 'blocked'])"
+          :items="memberStatusItems(t, t('common.all'))"
           density="compact"
           variant="outlined"
           hide-details
@@ -303,7 +296,8 @@ watch(drawer, (open) => {
         :pending="membersQuery.isPending.value"
         :error-message="listErrorMessage"
         :refresh-error-message="refreshErrorMessage"
-        :status-color="statusColor"
+        :group-names="groupNames"
+        :show-group="canPickGroup"
         @open="openMember"
         @retry="refreshList"
       />
@@ -321,6 +315,7 @@ watch(drawer, (open) => {
       :can-manage="canManage"
       :can-save="canSave"
       :saving="saving"
+      :group-options="canPickGroup ? groupOptions : null"
       @retry="retryMemberDetail"
       @save="saveMember"
     />

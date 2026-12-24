@@ -1,12 +1,15 @@
 import { computed, ref, watchEffect } from "vue";
 
 import { apiErrorMessages } from "./api_error_messages";
+import { commonLabelMessages } from "./common_label_messages";
 import { filterMessages } from "./filter_messages";
 import { givingMessages } from "./giving_messages";
 import { bibleContentMessages } from "./bible_content_messages";
 import { dashboardMessages } from "./dashboard_messages";
+import { groupMessages } from "./group_messages";
 import { lifeMessages } from "./life_messages";
 import { mediaMessages } from "./media_messages";
+import { memberMessages } from "./member_messages";
 import { sermonMessages } from "./sermon_messages";
 import { settingsMessages } from "./settings_messages";
 
@@ -3984,6 +3987,17 @@ for (const locale of Object.keys(bibleContentMessages) as AppLocale[]) {
 
 for (const locale of Object.keys(mediaMessages) as AppLocale[]) {
   Object.assign(messages[locale], mediaMessages[locale]);
+}
+
+// Feature code names (statuses, roles, types) under their own prefixes, so
+// one feature's word for "pending" never replaces another's.
+for (const locale of Object.keys(commonLabelMessages) as AppLocale[]) {
+  Object.assign(
+    messages[locale],
+    commonLabelMessages[locale],
+    memberMessages[locale],
+    groupMessages[locale]
+  );
 }
 
 const currentLocale = ref<AppLocale>(readLocale());

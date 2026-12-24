@@ -1,17 +1,31 @@
 <script setup lang="ts">
-import { useI18n } from "@/core/i18n/i18n";
+import { computed } from "vue";
 
+import { useI18n } from "@/core/i18n/i18n";
+import type { AdminNameOption } from "@/core/query/use_admin_name_options";
+
+import {
+  memberGroupItems,
+  memberLanguageItems,
+  memberRoleItems,
+  memberStatusItems
+} from "../member_presenters";
 import {
   isValidOptionalYear,
   type MemberEditorForm
 } from "../member_workspace_models";
 
-defineProps<{
+const props = defineProps<{
   form: MemberEditorForm;
   disabled: boolean;
+  /** null when the account cannot read groups: the field is not offered. */
+  groupOptions: AdminNameOption[] | null;
 }>();
 
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
+const groupItems = computed(() =>
+  memberGroupItems(t, props.groupOptions ?? [], props.form.fellowshipGroupId)
+);
 const yearRules = [
   (value: string) => isValidOptionalYear(value) || t("members.yearInvalid")
 ];
@@ -59,7 +73,7 @@ const yearRules = [
       <v-select
         v-model="form.status"
         :label="t('Status')"
-        :items="optionItems(['active', 'pending', 'inactive', 'blocked'])"
+        :items="memberStatusItems(t)"
         density="comfortable"
         variant="outlined"
         :disabled="disabled"
@@ -69,7 +83,7 @@ const yearRules = [
       <v-select
         v-model="form.roles"
         :label="t('Roles')"
-        :items="optionItems(['member', 'leader', 'pastor'])"
+        :items="memberRoleItems(t)"
         multiple
         chips
         closable-chips
@@ -84,16 +98,18 @@ const yearRules = [
       <v-select
         v-model="form.appLocale"
         :label="t('App locale')"
-        :items="optionItems(['en', 'es', 'zh-Hans', 'zh-Hant'])"
+        :items="memberLanguageItems(t)"
         density="comfortable"
         variant="outlined"
         :disabled="disabled"
       />
     </v-col>
-    <v-col cols="12" md="6">
-      <v-text-field
+    <v-col v-if="groupOptions" cols="12" md="6">
+      <v-autocomplete
         v-model="form.fellowshipGroupId"
         :label="t('Fellowship group')"
+        :items="groupItems"
+        :no-data-text="t('filters.noMatches')"
         density="comfortable"
         variant="outlined"
         :disabled="disabled"

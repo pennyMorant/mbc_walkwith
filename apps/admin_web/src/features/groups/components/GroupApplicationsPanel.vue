@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import type {
-  GroupApplication,
-  GroupApplicationStatus
+import {
+  groupApplicationStatusSchema,
+  type GroupApplication,
+  type GroupApplicationStatus
 } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
+
+import { groupLabel, groupLabelItems } from "../group_presenters";
 import GroupPanelState from "./GroupPanelState.vue";
 
 const status = defineModel<GroupApplicationStatus | "">("status", {
@@ -33,7 +36,7 @@ const emit = defineEmits<{
   ];
 }>();
 
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 </script>
 
 <template>
@@ -60,7 +63,7 @@ const { optionItems, t } = useI18n();
         class="admin-filter-control"
         :label="t('Status')"
         :items="
-          optionItems(['', 'submitted', 'approved', 'declined', 'withdrawn'])
+          groupLabelItems(t, 'application', groupApplicationStatusSchema.options, t('common.all'))
         "
         density="compact"
         variant="outlined"
@@ -86,7 +89,7 @@ const { optionItems, t } = useI18n();
         <template #subtitle>
           <div>{{ application.memberEmail }}</div>
           <div v-if="application.note">{{ application.note }}</div>
-          <div>{{ t(application.status) }}</div>
+          <div>{{ groupLabel(t, 'application', application.status) }}</div>
         </template>
         <template #append>
           <div

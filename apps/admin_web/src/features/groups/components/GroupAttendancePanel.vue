@@ -12,7 +12,7 @@ import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
-import { formatGroupDate } from "../group_presenters";
+import { formatGroupDate, groupLabel, groupLabelItems } from "../group_presenters";
 import type { GroupAttendanceForm } from "../group_workspace_models";
 import GroupPanelState from "./GroupPanelState.vue";
 
@@ -39,7 +39,7 @@ const emit = defineEmits<{
   record: [];
 }>();
 
-const { locale, optionItems, t } = useI18n();
+const { locale, t } = useI18n();
 const memberItems = computed(() =>
   props.memberships
     .filter((membership) => membership.status !== "inactive")
@@ -63,7 +63,7 @@ const memberItems = computed(() =>
         v-model="status"
         class="admin-filter-control"
         :label="t('Status')"
-        :items="optionItems(['', ...groupAttendanceStatusOptions])"
+        :items="groupLabelItems(t, 'attendance', groupAttendanceStatusOptions, t('common.all'))"
         density="compact"
         variant="outlined"
         hide-details
@@ -91,7 +91,7 @@ const memberItems = computed(() =>
                 {{ formatGroupDate(record.meetingDate, locale) }}
               </td>
               <td>{{ record.memberDisplayName }}</td>
-              <td>{{ t(record.status) }}</td>
+              <td>{{ groupLabel(t, 'attendance', record.status) }}</td>
               <td>{{ record.note || t("common.notSet") }}</td>
             </tr>
           </tbody>
@@ -112,7 +112,7 @@ const memberItems = computed(() =>
             </span>
             <template #trailing>
               <v-chip size="small" variant="tonal">
-                {{ t(record.status) }}
+                {{ groupLabel(t, 'attendance', record.status) }}
               </v-chip>
             </template>
             <template #meta>
@@ -153,7 +153,7 @@ const memberItems = computed(() =>
           v-model="form.status"
           :label="t('Status')"
           :disabled="mutationPending"
-          :items="optionItems(groupAttendanceStatusOptions)"
+          :items="groupLabelItems(t, 'attendance', groupAttendanceStatusOptions)"
           density="compact"
           variant="outlined"
         />
