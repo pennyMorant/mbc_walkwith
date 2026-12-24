@@ -2498,6 +2498,13 @@ unreconciled count, finance-review count, dispute count, and payout count.
 `limit` filters so finance/admin users can inspect Stripe webhook delivery and
 processing state.
 
+Fund creation and updates and statement generation write their audit row in
+the same transaction as the change: when the audit write fails, the request
+answers a retryable `500` and nothing changed, and the retry makes the change
+and audits it once. Reads and exports are audited before the answer; a failed
+audit returns no data. Stripe webhook changes are recorded by their provider
+event, marked processed in the same transaction, rather than an audit row.
+
 Annual statement downloads still include CSV for app compatibility and now also
 include `pdfBase64`, a generated PDF giving statement. Gift totals are based on
 the donor's gross succeeded gifts; Stripe fees and net deposits are shown in

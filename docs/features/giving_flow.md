@@ -79,7 +79,10 @@ Stripe 报告的付款人不是捐赠人：配偶用自己的卡奉献、或 Che
 使用：
 
 - payment gateway：Stripe checkout、webhook、refund、dispute、payout event。
-- audit log：财务查看、导出、手动复核。
+- audit log：财务查看、导出、手动复核。基金创建和修改的审计行由 giving service 在
+  改动的同一事务内写入（`giving_audit.ts`），审计写入失败时改动回滚并返回可重试的
+  500；查看、列表和导出的审计由路由在答复前写入。Stripe webhook 驱动的改动不写审计行，
+  以同一事务内标记为 processed 的 provider event（含 event id、类型和 payload）为记录。
 - notification delivery：收据或状态提醒。
 
 ## App Surface Boundary
