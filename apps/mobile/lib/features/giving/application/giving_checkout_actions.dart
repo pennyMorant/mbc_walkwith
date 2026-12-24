@@ -9,6 +9,7 @@ import '../data/giving_repository.dart';
 import '../domain/giving_checkout_return.dart';
 import '../domain/giving_record.dart';
 import 'giving_confirmation_polling.dart';
+import 'giving_providers.dart';
 
 final givingCheckoutActionsProvider = Provider<GivingCheckoutActions>(
   (ref) => GivingCheckoutActions(ref),

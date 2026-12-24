@@ -6,7 +6,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_message_card.dart';
-import '../../data/giving_repository.dart';
+import '../../application/giving_providers.dart';
 import '../giving_error_message.dart';
 
 /// The giving overview could not be loaded.

@@ -6,7 +6,7 @@ import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
 import '../../application/giving_checkout_actions.dart';
-import '../../data/giving_repository.dart';
+import '../../application/giving_providers.dart';
 import '../../domain/giving_checkout_amount.dart';
 import '../../domain/giving_record.dart';
 import '../giving_error_message.dart';

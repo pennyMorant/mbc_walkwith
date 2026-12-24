@@ -8,7 +8,7 @@ import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_message_card.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/giving_checkout_actions.dart';
-import '../data/giving_repository.dart';
+import '../application/giving_providers.dart';
 import '../domain/giving_checkout_return.dart';
 import 'widgets/giving_checkout_card.dart';
 import 'widgets/giving_history_cards.dart';

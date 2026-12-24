@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/features/giving/application/giving_providers.dart';
 import 'package:mbc_walkwith/features/giving/data/giving_repository.dart';
 import 'package:mbc_walkwith/features/giving/domain/giving_record.dart';
 import 'package:mbc_walkwith/features/giving/presentation/annual_statements_page.dart';

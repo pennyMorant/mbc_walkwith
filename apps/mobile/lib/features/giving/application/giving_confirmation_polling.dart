@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/identity/current_member.dart';
-import '../data/giving_repository.dart';
 import '../domain/giving_record.dart';
+import 'giving_providers.dart';
 
 /// Waits between reads of the giving overview after a finished Checkout:
 /// the gift is read again 5, 15 and 30 seconds after the member returns.
