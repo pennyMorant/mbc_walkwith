@@ -87,6 +87,8 @@ void main() {
       '/sermons/..',
       '/sermons/s?autoplay=1',
       '/sermons/s#top',
+      // A percent escape that is not UTF-8: the path cannot be decoded.
+      '/sermons/%E0%A4',
       'https://example.com/sermons/s',
       '//example.com/sermons',
       'sermons/s',

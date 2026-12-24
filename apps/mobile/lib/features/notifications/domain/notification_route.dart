@@ -43,7 +43,8 @@ String openableNotificationRoute(String? route) {
 }
 
 /// [route] when it is a path of one of the screens a notification may open,
-/// with no scheme, host, query or fragment; otherwise null.
+/// with no scheme, host, query or fragment; otherwise null. A path whose
+/// percent escapes are not UTF-8 cannot be decoded, so it is not opened.
 String? openableRouteOrNull(String? route) {
   if (route == null || !route.startsWith('/')) return null;
   final uri = Uri.tryParse(route);
@@ -54,7 +55,12 @@ String? openableRouteOrNull(String? route) {
       uri.hasFragment) {
     return null;
   }
-  final segments = uri.pathSegments;
+  final List<String> segments;
+  try {
+    segments = uri.pathSegments;
+  } on FormatException {
+    return null;
+  }
   for (final pattern in _openablePatterns) {
     if (_matches(pattern, segments)) return route;
   }
