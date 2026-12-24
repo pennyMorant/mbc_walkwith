@@ -488,7 +488,9 @@ describe("care routes", () => {
 
     const followUpAuditResponse = await app.inject({
       method: "GET",
-      url: "/v1/admin/audit-logs?resourceType=care_follow_up&limit=20",
+      // The completed follow-up's own row: both follow-ups can be audited in
+      // the same millisecond, and rows with one time are ordered by id.
+      url: `/v1/admin/audit-logs?resourceType=care_follow_up&resourceId=${followUp.id}&limit=20`,
       headers: {
         authorization: `Bearer ${adminToken}`
       }
