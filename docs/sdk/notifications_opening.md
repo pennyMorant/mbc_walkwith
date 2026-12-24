@@ -62,7 +62,8 @@ screen in the mobile App. Permission, delivery and Admin rules stay in the
   `/life`). The backend's `route` counts only for a type the App has no screen
   for, and only when it matches one of the screens a notification may open
   (the tabs, a sermon, a Life post, the notification center and My reading
-  plans), with no scheme, host, query or fragment (see `NotificationOpener`
+  plans), with no scheme, host, query or fragment and with percent escapes
+  that decode as UTF-8 (`/sermons/%E0%A4` names none; see `NotificationOpener`
   above for a tap that names none). The router sends any location it has
   no route for to the first tab (`onException` in `app_router.dart`).
 
