@@ -31,12 +31,12 @@ const quickActionDefinitions: Array<DashboardQuickAction & { permission: AdminPe
 const quickActions = computed(() => quickActionDefinitions.filter((action) => authStore.can(action.permission)));
 const initialErrorMessage = computed(() =>
   dashboardQuery.error.value && dashboardQuery.data.value === undefined
-    ? formatApiErrorMessage(dashboardQuery.error.value, t("common.error"))
+    ? formatApiErrorMessage(dashboardQuery.error.value, t)
     : ""
 );
 const refreshErrorMessage = computed(() =>
   dashboardQuery.error.value && dashboardQuery.data.value !== undefined
-    ? formatApiErrorMessage(dashboardQuery.error.value, t("common.error"))
+    ? formatApiErrorMessage(dashboardQuery.error.value, t)
     : ""
 );
 async function open(path: string) { await router.push(path); }

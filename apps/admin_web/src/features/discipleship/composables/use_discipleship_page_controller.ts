@@ -239,10 +239,7 @@ export function useDiscipleshipPageController() {
     },
     onError: (error, intent) => {
       if (commandTargetsSelection(intent.journeyId)) {
-        progressCommandError.value = formatApiErrorMessage(
-          error,
-          t("common.error")
-        );
+        progressCommandError.value = formatApiErrorMessage(error, t);
         progressCommandErrorAssignmentId.value = intent.assignmentId;
       }
     }
@@ -251,7 +248,7 @@ export function useDiscipleshipPageController() {
   function queryErrorMessage(error: { value: unknown }, fallbackKey: string) {
     return computed(() =>
       error.value
-        ? formatApiErrorMessage(error.value, t(fallbackKey))
+        ? formatApiErrorMessage(error.value, t, t(fallbackKey))
         : ""
     );
   }
@@ -266,7 +263,7 @@ export function useDiscipleshipPageController() {
   function captureCommandError(target: { value: string }) {
     return (error: unknown, intent: { journeyId: string | null }) => {
       if (commandTargetsSelection(intent.journeyId)) {
-        target.value = formatApiErrorMessage(error, t("common.error"));
+        target.value = formatApiErrorMessage(error, t);
       }
     };
   }

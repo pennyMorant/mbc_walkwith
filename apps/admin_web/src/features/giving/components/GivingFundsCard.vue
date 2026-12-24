@@ -87,7 +87,7 @@ const { optionItems, t } = useI18n();
 
     <v-progress-linear v-if="isPending" class="mt-4" indeterminate />
     <v-alert v-else-if="error" type="error" variant="tonal" class="mt-4">
-      {{ formatApiErrorMessage(error, t("common.error")) }}
+      {{ formatApiErrorMessage(error, t) }}
     </v-alert>
     <template v-else>
       <GivingRefreshError

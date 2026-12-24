@@ -129,16 +129,16 @@ export function useJobsPageController() {
     return null;
   });
   const selectedJobActionErrorMessage = computed(() =>
-    formatApiErrorMessage(selectedCommandError.value, t("common.error"))
+    formatApiErrorMessage(selectedCommandError.value, t)
   );
   const jobsErrorMessage = computed(() =>
-    formatApiErrorMessage(jobsQuery.error.value, t("common.error"))
+    formatApiErrorMessage(jobsQuery.error.value, t)
   );
   const statsErrorMessage = computed(() =>
-    formatApiErrorMessage(statsQuery.error.value, t("common.error"))
+    formatApiErrorMessage(statsQuery.error.value, t)
   );
   const pipelineStatusErrorMessage = computed(() =>
-    formatApiErrorMessage(pipelineStatusQuery.error.value, t("common.error"))
+    formatApiErrorMessage(pipelineStatusQuery.error.value, t)
   );
   const isRefreshing = computed(
     () =>

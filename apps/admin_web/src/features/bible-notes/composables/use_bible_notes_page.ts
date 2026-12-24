@@ -57,10 +57,7 @@ export function useBibleNotesPage() {
     },
     onError: (error, intent) => {
       if (commandTargetsCurrentDrawer(intent.noteId)) {
-        commandErrorMessage.value = formatApiErrorMessage(
-          error,
-          t("common.error")
-        );
+        commandErrorMessage.value = formatApiErrorMessage(error, t);
       }
     }
   });
@@ -112,7 +109,7 @@ export function useBibleNotesPage() {
   ) {
     return computed(() =>
       error.value
-        ? formatApiErrorMessage(error.value, t(fallbackKey))
+        ? formatApiErrorMessage(error.value, t, t(fallbackKey))
         : ""
     );
   }

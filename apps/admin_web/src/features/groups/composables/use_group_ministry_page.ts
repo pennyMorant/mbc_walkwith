@@ -252,12 +252,12 @@ export function useGroupMinistryPage() {
   );
   const listErrorMessage = computed(() =>
     groupsError.value
-      ? formatApiErrorMessage(groupsError.value, t("common.error"))
+      ? formatApiErrorMessage(groupsError.value, t)
       : ""
   );
   const listRefreshErrorMessage = computed(() =>
     groupsRefreshError.value
-      ? formatApiErrorMessage(groupsRefreshError.value, t("common.error"))
+      ? formatApiErrorMessage(groupsRefreshError.value, t)
       : ""
   );
   const applicationsErrorMessage = queryErrorMessage(applicationsQuery, false);
@@ -271,28 +271,16 @@ export function useGroupMinistryPage() {
     true
   );
   const materialsErrorMessage = computed(() =>
-    formatApiErrorMessage(
-      activity.materialsInitialError.value,
-      t("common.error")
-    )
+    formatApiErrorMessage(activity.materialsInitialError.value, t)
   );
   const materialsRefreshErrorMessage = computed(() =>
-    formatApiErrorMessage(
-      activity.materialsRefreshError.value,
-      t("common.error")
-    )
+    formatApiErrorMessage(activity.materialsRefreshError.value, t)
   );
   const attendanceErrorMessage = computed(() =>
-    formatApiErrorMessage(
-      activity.attendanceInitialError.value,
-      t("common.error")
-    )
+    formatApiErrorMessage(activity.attendanceInitialError.value, t)
   );
   const attendanceRefreshErrorMessage = computed(() =>
-    formatApiErrorMessage(
-      activity.attendanceRefreshError.value,
-      t("common.error")
-    )
+    formatApiErrorMessage(activity.attendanceRefreshError.value, t)
   );
 
   function queryErrorMessage(
@@ -302,7 +290,7 @@ export function useGroupMinistryPage() {
     return computed(() => {
       const hasData = query.data.value !== undefined;
       return hasData === forRefresh
-        ? formatApiErrorMessage(query.error.value, t("common.error"))
+        ? formatApiErrorMessage(query.error.value, t)
         : "";
     });
   }

@@ -69,7 +69,7 @@ const retryDueMutation = useMutation({
     await restartList();
   },
   onError: (error) => {
-    retryDueError.value = formatApiErrorMessage(error, t("common.error"));
+    retryDueError.value = formatApiErrorMessage(error, t);
   }
 });
 
@@ -89,10 +89,7 @@ const retryTaskMutation = useMutation({
   },
   onError: (error, _variables, context) => {
     if (isCurrentTaskContext(context)) {
-      taskCommandError.value = formatApiErrorMessage(
-        error,
-        t("common.error")
-      );
+      taskCommandError.value = formatApiErrorMessage(error, t);
     }
   }
 });
@@ -113,10 +110,7 @@ const cancelTaskMutation = useMutation({
   },
   onError: (error, _variables, context) => {
     if (isCurrentTaskContext(context)) {
-      taskCommandError.value = formatApiErrorMessage(
-        error,
-        t("common.error")
-      );
+      taskCommandError.value = formatApiErrorMessage(error, t);
     }
   }
 });
@@ -139,7 +133,7 @@ const canCancelSelectedTask = computed(() => {
 });
 const queryErrorMessage = computed(() =>
   deliveriesQuery.error.value
-    ? formatApiErrorMessage(deliveriesQuery.error.value, t("common.error"))
+    ? formatApiErrorMessage(deliveriesQuery.error.value, t)
     : ""
 );
 const initialQueryError = computed(() =>

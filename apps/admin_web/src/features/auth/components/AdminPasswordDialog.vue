@@ -155,10 +155,7 @@ function resetForm() {
             class="mt-4"
           >
             {{
-              formatApiErrorMessage(
-                changePasswordMutation.error.value,
-                t("common.error")
-              )
+              formatApiErrorMessage(changePasswordMutation.error.value, t)
             }}
           </v-alert>
         </v-form>

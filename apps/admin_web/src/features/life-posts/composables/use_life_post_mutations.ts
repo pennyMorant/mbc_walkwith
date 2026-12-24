@@ -263,10 +263,7 @@ export function useLifePostMutations(input: Input) {
     intent: LifePostCommandIntent
   ) {
     if (isCurrentIntent(intent)) {
-      commandErrorMessage.value = formatApiErrorMessage(
-        error,
-        input.t("common.error")
-      );
+      commandErrorMessage.value = formatApiErrorMessage(error, input.t);
     }
   }
 

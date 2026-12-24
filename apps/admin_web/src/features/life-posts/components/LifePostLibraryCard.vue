@@ -81,7 +81,7 @@ function sortLabel(weight: number) {
     <v-progress-linear v-if="pending" indeterminate color="primary" />
     <AdminRetryAlert
       v-else-if="error"
-      :message="formatApiErrorMessage(error, t('common.error'))"
+      :message="formatApiErrorMessage(error, t)"
       :retry-label="t('Retry')"
       class="ma-4"
       @retry="emit('retry')"
@@ -89,7 +89,7 @@ function sortLabel(weight: number) {
     <template v-else>
       <AdminRetryAlert
         :message="refreshError
-          ? `${t('life.refreshFailed')} ${formatApiErrorMessage(refreshError, t('common.error'))}`
+          ? `${t('life.refreshFailed')} ${formatApiErrorMessage(refreshError, t)}`
           : ''"
         :retry-label="t('Retry')"
         type="warning"

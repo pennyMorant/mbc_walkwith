@@ -196,25 +196,22 @@ export function useNewcomerPage() {
   });
   const listErrorMessage = computed(() =>
     listQuery.initialError.value
-      ? formatApiErrorMessage(listQuery.initialError.value, t("common.error"))
+      ? formatApiErrorMessage(listQuery.initialError.value, t)
       : ""
   );
   const listRefreshErrorMessage = computed(() =>
     listQuery.refreshError.value
-      ? formatApiErrorMessage(
-          listQuery.refreshError.value,
-          t("newcomers.refreshFailed")
-        )
+      ? formatApiErrorMessage(listQuery.refreshError.value, t, t("newcomers.refreshFailed"))
       : ""
   );
   const followUpsInitialErrorMessage = computed(() =>
     followUpsQuery.data.value === undefined && followUpsQuery.error.value
-      ? formatApiErrorMessage(followUpsQuery.error.value, t("common.error"))
+      ? formatApiErrorMessage(followUpsQuery.error.value, t)
       : ""
   );
   const followUpsRefreshErrorMessage = computed(() =>
     followUpsQuery.data.value !== undefined && followUpsQuery.error.value
-      ? formatApiErrorMessage(followUpsQuery.error.value, t("common.error"))
+      ? formatApiErrorMessage(followUpsQuery.error.value, t)
       : ""
   );
 
@@ -278,7 +275,7 @@ export function useNewcomerPage() {
   }
 
   function captureMutationError(error: unknown) {
-    mutationErrorMessage.value = formatApiErrorMessage(error, t("common.error"));
+    mutationErrorMessage.value = formatApiErrorMessage(error, t);
   }
 
   return {

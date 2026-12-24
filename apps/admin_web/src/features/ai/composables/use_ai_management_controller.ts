@@ -154,7 +154,7 @@ export function useAiManagementController() {
   );
 
   const queryErrorMessage = computed(() =>
-    formatApiErrorMessage(managementQuery.error.value, t("common.error"))
+    formatApiErrorMessage(managementQuery.error.value, t)
   );
   const initialQueryErrorMessage = computed(() =>
     managementQuery.data.value ? "" : queryErrorMessage.value
@@ -171,13 +171,13 @@ export function useAiManagementController() {
     const testError = isCurrentProviderTest.value
       ? providerTestMutation.error.value
       : null;
-    return formatApiErrorMessage(saveError || testError, t("common.error"));
+    return formatApiErrorMessage(saveError || testError, t);
   });
   const policyErrorMessage = computed(() =>
-    formatApiErrorMessage(policyMutation.error.value, t("common.error"))
+    formatApiErrorMessage(policyMutation.error.value, t)
   );
   const budgetErrorMessage = computed(() =>
-    formatApiErrorMessage(budgetMutation.error.value, t("common.error"))
+    formatApiErrorMessage(budgetMutation.error.value, t)
   );
   const isCurrentProviderTest = computed(
     () =>

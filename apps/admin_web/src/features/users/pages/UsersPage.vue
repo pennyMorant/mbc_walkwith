@@ -94,10 +94,7 @@ const createMutation = useMutation({
   },
   onError: (error, _variables, context) => {
     if (context?.contextVersion === createContextVersion) {
-      createErrorMessage.value = formatApiErrorMessage(
-        error,
-        t("common.error")
-      );
+      createErrorMessage.value = formatApiErrorMessage(error, t);
     }
   }
 });
@@ -120,10 +117,7 @@ const updateMutation = useMutation({
   },
   onError: (error, _variables, context) => {
     if (isCurrentEditorContext(context)) {
-      updateErrorMessage.value = formatApiErrorMessage(
-        error,
-        t("common.error")
-      );
+      updateErrorMessage.value = formatApiErrorMessage(error, t);
     }
   }
 });
@@ -149,10 +143,7 @@ const resetPasswordMutation = useMutation({
   },
   onError: (error, _variables, context) => {
     if (isCurrentEditorContext(context)) {
-      resetErrorMessage.value = formatApiErrorMessage(
-        error,
-        t("common.error")
-      );
+      resetErrorMessage.value = formatApiErrorMessage(error, t);
     }
   }
 });
@@ -180,7 +171,7 @@ const canResetPassword = computed(
 );
 const listErrorMessage = computed(() =>
   usersQuery.error.value
-    ? formatApiErrorMessage(usersQuery.error.value, t("common.error"))
+    ? formatApiErrorMessage(usersQuery.error.value, t)
     : ""
 );
 

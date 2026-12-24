@@ -31,7 +31,7 @@ const {
 
 const queryError = computed(() =>
   logsQuery.error.value
-    ? formatApiErrorMessage(logsQuery.error.value, t("common.error"))
+    ? formatApiErrorMessage(logsQuery.error.value, t)
     : ""
 );
 const initialQueryError = computed(() =>

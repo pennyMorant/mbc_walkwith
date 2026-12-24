@@ -85,10 +85,7 @@ const updateMutation = useMutation({
   },
   onError: (error, _intent, context) => {
     if (isCurrentEditorContext(context)) {
-      editorCommandError.value = formatApiErrorMessage(
-        error,
-        t("common.error")
-      );
+      editorCommandError.value = formatApiErrorMessage(error, t);
     }
   }
 });
@@ -152,7 +149,7 @@ const errorMessage = computed(
 );
 const queryError = computed(() =>
   settingsQuery.error.value
-    ? formatApiErrorMessage(settingsQuery.error.value, t("common.error"))
+    ? formatApiErrorMessage(settingsQuery.error.value, t)
     : ""
 );
 const initialQueryError = computed(() =>

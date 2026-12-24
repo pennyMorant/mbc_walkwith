@@ -83,7 +83,7 @@ export function useCourseWorkspaceQueries(
     forRefresh: boolean
   ) {
     return (data !== undefined) === forRefresh
-      ? formatApiErrorMessage(error, t("common.error"))
+      ? formatApiErrorMessage(error, t)
       : "";
   }
 

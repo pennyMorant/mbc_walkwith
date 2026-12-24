@@ -6,7 +6,7 @@ import {
   performAdminSessionRefresh
 } from "../auth/admin_session_refresh";
 import { appConfig } from "../config/env";
-import { ApiRequestError, type StructuredApiErrorBody } from "./api_errors";
+import { errorFromResponse, fetchApi, readEnvelope } from "./api_response";
 
 export {
   ApiRequestError,
@@ -141,7 +141,7 @@ export class ApiClient {
       },
       headers
     );
-    return this.parseEnvelopeResponse<T>(response);
+    return readEnvelope<T>(response);
   }
 
   async uploadBinaryData<T>(
@@ -168,7 +168,7 @@ export class ApiClient {
       headers
     );
     if (!response.ok) {
-      throw await this.errorFromResponse(response);
+      throw await errorFromResponse(response);
     }
     return response.blob();
   }
@@ -190,7 +190,7 @@ export class ApiClient {
     }
 
     const response = await this.fetchWithRefresh(path, init, headers);
-    return this.parseEnvelopeResponse<T>(response);
+    return readEnvelope<T>(response);
   }
 
   private parseData<T>(
@@ -230,7 +230,7 @@ export class ApiClient {
     init: RequestInit,
     headers: Record<string, string>
   ) {
-    let response = await fetch(`${this.baseUrl}${path}`, init);
+    let response = await fetchApi(`${this.baseUrl}${path}`, init);
     if (
       response.status === 401 &&
       path !== "/admin/auth/login" &&
@@ -239,53 +239,11 @@ export class ApiClient {
       const refreshed = await this.refreshSession();
       if (refreshed) {
         headers.authorization = `Bearer ${refreshed}`;
-        response = await fetch(`${this.baseUrl}${path}`, init);
+        response = await fetchApi(`${this.baseUrl}${path}`, init);
       }
     }
     return response;
   }
-
-  private async parseEnvelopeResponse<T>(
-    response: Response
-  ): Promise<ApiEnvelope<T>> {
-    const json = (await response.json()) as ApiEnvelope<T> | {
-      error?: StructuredApiErrorBody;
-      requestId?: string;
-    };
-
-    if (!response.ok) {
-      const message =
-        "error" in json && json.error?.message
-          ? json.error.message
-          : "Request failed.";
-      throw new ApiRequestError(
-        message,
-        response.status,
-        "requestId" in json ? json.requestId : undefined,
-        "error" in json ? json.error ?? {} : {}
-      );
-    }
-
-    return json as ApiEnvelope<T>;
-  }
-
-  private async errorFromResponse(response: Response): Promise<Error> {
-    try {
-      const json = (await response.json()) as {
-        error?: StructuredApiErrorBody;
-        requestId?: string;
-      };
-      return new ApiRequestError(
-        json.error?.message ?? "Request failed.",
-        response.status,
-        json.requestId,
-        json.error ?? {}
-      );
-    } catch {
-      return new ApiRequestError("Request failed.", response.status);
-    }
-  }
-
 }
 
 export const apiClient = new ApiClient();

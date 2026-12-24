@@ -106,7 +106,7 @@ const activeFilterCount = computed(() =>
     <v-divider />
     <v-progress-linear v-if="isPending" indeterminate color="primary" />
     <v-alert v-else-if="error" type="error" variant="tonal" class="ma-4">
-      {{ formatApiErrorMessage(error, t("common.error")) }}
+      {{ formatApiErrorMessage(error, t) }}
     </v-alert>
     <template v-else>
       <GivingRefreshError :error="refreshError" @retry="$emit('retry')" />

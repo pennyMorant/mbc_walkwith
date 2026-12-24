@@ -55,10 +55,7 @@ export function useCourseMutationFeedback(
     context: CourseMutationContext | undefined
   ) {
     if (context && isCurrent(context)) {
-      errorMessages[context.scope] = formatApiErrorMessage(
-        error,
-        t("common.error")
-      );
+      errorMessages[context.scope] = formatApiErrorMessage(error, t);
     }
   }
 

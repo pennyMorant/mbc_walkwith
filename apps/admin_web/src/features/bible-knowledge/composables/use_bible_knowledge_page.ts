@@ -97,10 +97,7 @@ export function useBibleKnowledgePage() {
     },
     onError: (error, intent) => {
       if (commandTargetsCurrentEditor(intent.context)) {
-        commandErrorMessage.value = formatApiErrorMessage(
-          error,
-          t("common.error")
-        );
+        commandErrorMessage.value = formatApiErrorMessage(error, t);
       }
     }
   });
@@ -122,10 +119,7 @@ export function useBibleKnowledgePage() {
     },
     onError: (error, intent) => {
       if (commandTargetsCurrentEditor(intent.context)) {
-        commandErrorMessage.value = formatApiErrorMessage(
-          error,
-          t("common.error")
-        );
+        commandErrorMessage.value = formatApiErrorMessage(error, t);
       }
     }
   });
@@ -136,7 +130,7 @@ export function useBibleKnowledgePage() {
   ) {
     return computed(() =>
       error.value
-        ? formatApiErrorMessage(error.value, t(fallbackKey))
+        ? formatApiErrorMessage(error.value, t, t(fallbackKey))
         : ""
     );
   }
@@ -196,10 +190,7 @@ export function useBibleKnowledgePage() {
         )
       });
     } catch (error) {
-      commandErrorMessage.value = formatApiErrorMessage(
-        error,
-        t("common.error")
-      );
+      commandErrorMessage.value = formatApiErrorMessage(error, t);
     }
   }
 

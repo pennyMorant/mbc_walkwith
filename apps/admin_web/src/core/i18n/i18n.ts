@@ -1,5 +1,7 @@
 import { computed, ref, watchEffect } from "vue";
 
+import { apiErrorMessages } from "./api_error_messages";
+
 export type AppLocale = "en" | "es" | "zh-Hans" | "zh-Hant";
 
 const storageKey = "mbc_admin_locale";
@@ -4038,6 +4040,10 @@ Object.assign(messages["zh-Hant"], {
   "Payer (Stripe)": "付款人（Stripe）",
   "Payer email (Stripe)": "付款人郵箱（Stripe）"
 });
+
+for (const locale of Object.keys(apiErrorMessages) as AppLocale[]) {
+  Object.assign(messages[locale], apiErrorMessages[locale]);
+}
 
 const currentLocale = ref<AppLocale>(readLocale());
 

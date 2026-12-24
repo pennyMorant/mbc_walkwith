@@ -84,10 +84,7 @@ export function useMediaPageController() {
           intent.assetId
         )
       ) {
-        updateErrorMessage.value = formatApiErrorMessage(
-          error,
-          t("common.error")
-        );
+        updateErrorMessage.value = formatApiErrorMessage(error, t);
       }
     }
   });
@@ -100,10 +97,7 @@ export function useMediaPageController() {
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["admin-media-assets"] }),
     onError: (error) => {
-      uploadErrorMessage.value = formatApiErrorMessage(
-        error,
-        t("common.error")
-      );
+      uploadErrorMessage.value = formatApiErrorMessage(error, t);
     }
   });
 
@@ -119,10 +113,7 @@ export function useMediaPageController() {
       }),
     onError: (error, taskId) => {
       if (retryingTaskId.value === taskId) {
-        cleanupRetryErrorMessage.value = formatApiErrorMessage(
-          error,
-          t("common.error")
-        );
+        cleanupRetryErrorMessage.value = formatApiErrorMessage(error, t);
       }
     },
     onSettled: (_data, _error, taskId) => {
@@ -148,15 +139,12 @@ export function useMediaPageController() {
   );
   const usagesErrorMessage = computed(() =>
     usageQuery.data.value === undefined && usageQuery.error.value
-      ? formatApiErrorMessage(usageQuery.error.value, t("common.error"))
+      ? formatApiErrorMessage(usageQuery.error.value, t)
       : ""
   );
   const usagesRefreshErrorMessage = computed(() =>
     usageQuery.data.value !== undefined && usageQuery.error.value
-      ? formatApiErrorMessage(
-          usageQuery.error.value,
-          t("media.usagesRefreshFailed")
-        )
+      ? formatApiErrorMessage(usageQuery.error.value, t, t("media.usagesRefreshFailed"))
       : ""
   );
 
@@ -166,7 +154,7 @@ export function useMediaPageController() {
   ) {
     return computed(() =>
       error.value
-        ? formatApiErrorMessage(error.value, t(fallbackKey))
+        ? formatApiErrorMessage(error.value, t, t(fallbackKey))
         : ""
     );
   }

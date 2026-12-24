@@ -176,10 +176,7 @@ export function useReadingPlansPage() {
           intent.planId
         )
       ) {
-        planErrorMessage.value = formatApiErrorMessage(
-          error,
-          t("common.error")
-        );
+        planErrorMessage.value = formatApiErrorMessage(error, t);
       }
     }
   });
@@ -197,7 +194,7 @@ export function useReadingPlansPage() {
     },
     onError: (error, intent) => {
       if (selectedPlan.value?.id === intent.planId) {
-        dayErrorMessage.value = formatApiErrorMessage(error, t("common.error"));
+        dayErrorMessage.value = formatApiErrorMessage(error, t);
       }
     }
   });
@@ -219,10 +216,7 @@ export function useReadingPlansPage() {
     },
     onError: (error, intent) => {
       if (selectedPlan.value?.id === intent.planId) {
-        assignmentErrorMessage.value = formatApiErrorMessage(
-          error,
-          t("common.error")
-        );
+        assignmentErrorMessage.value = formatApiErrorMessage(error, t);
       }
     }
   });
@@ -233,7 +227,7 @@ export function useReadingPlansPage() {
   ) {
     return computed(() =>
       error.value
-        ? formatApiErrorMessage(error.value, t(fallbackKey))
+        ? formatApiErrorMessage(error.value, t, t(fallbackKey))
         : ""
     );
   }

@@ -38,7 +38,7 @@ const { t } = useI18n();
       @update:model-value="emit('importTranscriptFile', $event)"
     />
     <v-alert v-if="importError" type="error" variant="tonal" class="mb-4">
-      {{ formatApiErrorMessage(importError, t("common.error")) }}
+      {{ formatApiErrorMessage(importError, t) }}
     </v-alert>
     <v-text-field
       v-model="editForm.transcriptSource"

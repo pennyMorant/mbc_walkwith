@@ -141,7 +141,7 @@ const statusItems = computed(() =>
         />
 
         <v-alert v-if="error" class="mb-4" type="error" variant="tonal">
-          {{ formatApiErrorMessage(error, t("common.error")) }}
+          {{ formatApiErrorMessage(error, t) }}
         </v-alert>
 
         <v-btn

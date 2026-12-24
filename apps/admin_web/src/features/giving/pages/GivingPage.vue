@@ -138,7 +138,7 @@ const {
 
     <AdminRetryAlert
       :message="fundDirectoryError
-        ? `${t('giving.fundDirectoryFailed')} ${formatApiErrorMessage(fundDirectoryError, t('common.error'))}`
+        ? `${t('giving.fundDirectoryFailed')} ${formatApiErrorMessage(fundDirectoryError, t)}`
         : ''"
       :retry-label="t('Retry')"
       class="mt-6"
@@ -237,7 +237,7 @@ const {
       type="error"
       variant="tonal"
     >
-      {{ formatApiErrorMessage(downloadStatementError, t("common.error")) }}
+      {{ formatApiErrorMessage(downloadStatementError, t) }}
     </v-alert>
 
     <v-alert
@@ -246,7 +246,7 @@ const {
       type="error"
       variant="tonal"
     >
-      {{ formatApiErrorMessage(exportTransactionsError, t("common.error")) }}
+      {{ formatApiErrorMessage(exportTransactionsError, t) }}
     </v-alert>
 
     <v-card v-if="exportedCsv" class="pa-5 mt-6">

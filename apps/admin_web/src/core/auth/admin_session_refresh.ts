@@ -1,12 +1,10 @@
-import {
-  adminRefreshTokenResponseSchema,
-  type ApiEnvelope
-} from "@mbc/api-contracts";
+import { adminRefreshTokenResponseSchema } from "@mbc/api-contracts";
 
 import {
-  ApiRequestError,
-  type StructuredApiErrorBody
-} from "../api/api_errors";
+  errorFromResponse,
+  fetchApi,
+  readEnvelope
+} from "../api/api_response";
 import {
   adminAccessTokenStorageKey,
   adminPermissionsStorageKey,
@@ -51,7 +49,7 @@ export function createSingleFlightSessionRefresh(refresh: RefreshSession) {
 export async function performAdminSessionRefresh(
   baseUrl: string
 ): Promise<string | null> {
-  const response = await fetch(`${baseUrl}/admin/auth/refresh`, {
+  const response = await fetchApi(`${baseUrl}/admin/auth/refresh`, {
     method: "POST",
     credentials: "include",
     headers: {
@@ -68,10 +66,10 @@ export async function performAdminSessionRefresh(
       notifyAdminSessionCleared();
       return null;
     }
-    throw await temporaryRefreshError(response);
+    throw await errorFromResponse(response);
   }
 
-  const json = (await response.json()) as ApiEnvelope<unknown>;
+  const json = await readEnvelope<unknown>(response);
   const session = adminRefreshTokenResponseSchema.parse(json.data);
   localStorage.setItem(adminAccessTokenStorageKey, session.accessToken);
   localStorage.setItem(adminUserStorageKey, JSON.stringify(session.user));
@@ -81,24 +79,4 @@ export async function performAdminSessionRefresh(
   );
   notifyAdminSessionRefreshed();
   return session.accessToken;
-}
-
-async function temporaryRefreshError(response: Response) {
-  try {
-    const json = (await response.json()) as {
-      error?: StructuredApiErrorBody;
-      requestId?: string;
-    };
-    return new ApiRequestError(
-      json.error?.message ?? "Session refresh is temporarily unavailable.",
-      response.status,
-      json.requestId,
-      json.error ?? {}
-    );
-  } catch {
-    return new ApiRequestError(
-      "Session refresh is temporarily unavailable.",
-      response.status
-    );
-  }
 }

@@ -66,7 +66,7 @@ async function translateNotificationTarget(locale: ContentLocale) {
     };
   } catch (error) {
     if (selectedPost.value?.id === postId) {
-      showToast(formatApiErrorMessage(error, t("common.error")), "error");
+      showToast(formatApiErrorMessage(error, t), "error");
     }
   } finally {
     translatingNotificationLocale.value = null;

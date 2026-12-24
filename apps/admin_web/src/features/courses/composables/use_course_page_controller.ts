@@ -201,12 +201,12 @@ export function useCoursePageController() {
 
   const listErrorMessage = computed(() =>
     coursesError.value
-      ? formatApiErrorMessage(coursesError.value, t("common.error"))
+      ? formatApiErrorMessage(coursesError.value, t)
       : ""
   );
   const listRefreshErrorMessage = computed(() =>
     coursesRefreshError.value
-      ? formatApiErrorMessage(coursesRefreshError.value, t("common.error"))
+      ? formatApiErrorMessage(coursesRefreshError.value, t)
       : ""
   );
   function requireManageAccess() {

@@ -229,10 +229,7 @@ export function useLifeEventRegistrationCommands(input: Input) {
 
   function captureCommandError(error: unknown, intent: CommandContext) {
     if (isCurrentIntent(intent)) {
-      commandErrorMessage.value = formatApiErrorMessage(
-        error,
-        input.t("common.error")
-      );
+      commandErrorMessage.value = formatApiErrorMessage(error, input.t);
     }
   }
 

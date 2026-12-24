@@ -132,10 +132,7 @@ function submit() {
               class="mt-2"
             >
               {{
-                formatApiErrorMessage(
-                  loginMutation.error.value,
-                  t("common.error")
-                )
+                formatApiErrorMessage(loginMutation.error.value, t)
               }}
             </v-alert>
 

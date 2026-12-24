@@ -105,10 +105,7 @@ const updateMutation = useMutation({
   },
   onError: (error, _variables, context) => {
     if (isCurrentCareContext(context)) {
-      updateErrorMessage.value = formatApiErrorMessage(
-        error,
-        t("common.error")
-      );
+      updateErrorMessage.value = formatApiErrorMessage(error, t);
     }
   }
 });
@@ -133,10 +130,7 @@ const followUpMutation = useMutation({
   // already added one) reloads the request and its follow-ups.
   onError: async (error, _variables, context) => {
     if (isCurrentCareContext(context)) {
-      followUpErrorMessage.value = formatApiErrorMessage(
-        error,
-        t("common.error")
-      );
+      followUpErrorMessage.value = formatApiErrorMessage(error, t);
     }
     if (isApiRequestError(error) && error.nextAction === "refresh") {
       await queryClient.invalidateQueries({ queryKey: ["care-requests"] });
@@ -197,17 +191,17 @@ const canCreateFollowUp = computed(
 );
 const listErrorMessage = computed(() =>
   requestsQuery.error.value
-    ? formatApiErrorMessage(requestsQuery.error.value, t("common.error"))
+    ? formatApiErrorMessage(requestsQuery.error.value, t)
     : ""
 );
 const assigneesErrorMessage = computed(() =>
   assigneesQuery.error.value
-    ? formatApiErrorMessage(assigneesQuery.error.value, t("common.error"))
+    ? formatApiErrorMessage(assigneesQuery.error.value, t)
     : ""
 );
 const followUpsErrorMessage = computed(() =>
   followUpsQuery.error.value
-    ? formatApiErrorMessage(followUpsQuery.error.value, t("common.error"))
+    ? formatApiErrorMessage(followUpsQuery.error.value, t)
     : ""
 );
 

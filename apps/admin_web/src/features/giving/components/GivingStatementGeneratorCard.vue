@@ -58,7 +58,7 @@ const { t } = useI18n();
         class="mb-4"
       >
         {{
-          formatApiErrorMessage(error, t("common.error"))
+          formatApiErrorMessage(error, t)
         }}
       </v-alert>
       <v-btn

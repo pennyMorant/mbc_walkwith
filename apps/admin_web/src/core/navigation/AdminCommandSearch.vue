@@ -26,7 +26,7 @@ const {
   selectedOption
 } = useAdminSearch(computed(() => props.items), t);
 const errorMessage = computed(() =>
-  error.value ? formatApiErrorMessage(error.value, t("nav.searchFailed")) : ""
+  error.value ? formatApiErrorMessage(error.value, t, t("nav.searchFailed")) : ""
 );
 
 function select(option: AdminSearchOption | null) {

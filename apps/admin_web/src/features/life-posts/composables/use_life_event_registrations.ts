@@ -94,12 +94,12 @@ export function useLifeEventRegistrations(
   );
   const registrationInitialErrorMessage = computed(() =>
     registrationsQuery.data.value === undefined
-      ? formatApiErrorMessage(registrationsQuery.error.value, t("common.error"))
+      ? formatApiErrorMessage(registrationsQuery.error.value, t)
       : ""
   );
   const registrationRefreshErrorMessage = computed(() =>
     registrationsQuery.data.value !== undefined
-      ? formatApiErrorMessage(registrationsQuery.error.value, t("common.error"))
+      ? formatApiErrorMessage(registrationsQuery.error.value, t)
       : ""
   );
   const commands = useLifeEventRegistrationCommands({

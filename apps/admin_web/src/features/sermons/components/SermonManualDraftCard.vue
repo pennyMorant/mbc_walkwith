@@ -112,7 +112,7 @@ const { t } = useI18n();
         @update:model-value="emit('importManuscriptFile', $event)"
       />
       <v-alert v-if="importError" type="error" variant="tonal" class="mb-3">
-        {{ formatApiErrorMessage(importError, t("common.error")) }}
+        {{ formatApiErrorMessage(importError, t) }}
       </v-alert>
       <v-textarea
         v-model="form.transcriptText"
@@ -136,7 +136,7 @@ const { t } = useI18n();
       />
 
       <v-alert v-if="error" type="error" variant="tonal" class="mb-3">
-        {{ formatApiErrorMessage(error, t("common.error")) }}
+        {{ formatApiErrorMessage(error, t) }}
       </v-alert>
 
       <div class="d-flex justify-end ga-2">

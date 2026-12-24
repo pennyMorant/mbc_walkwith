@@ -118,7 +118,7 @@ const { optionItems, t } = useI18n();
     <v-progress-linear v-if="pending" indeterminate color="primary" />
 
     <v-alert v-else-if="error" type="error" variant="tonal" class="ma-4">
-      {{ formatApiErrorMessage(error, t("common.error")) }}
+      {{ formatApiErrorMessage(error, t) }}
     </v-alert>
 
     <v-empty-state

@@ -241,12 +241,12 @@ export function useSermonsPageController() {
   const sermonMutationErrorMessage = useSelectedSermonErrorMessage(
     selectedSermon,
     sermonRecordMutations,
-    t("common.error")
+    t
   );
   const sermonAudioErrorMessage = useSelectedSermonErrorMessage(
     selectedSermon,
     [uploadAudioMutation, loadAudioPreviewMutation, deleteAudioMutation],
-    t("common.error")
+    t
   );
   const {
     sermonPipelineSteps,

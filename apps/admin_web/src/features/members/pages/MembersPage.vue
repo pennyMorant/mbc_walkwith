@@ -104,17 +104,17 @@ const canSave = computed(
 );
 const listErrorMessage = computed(() =>
   initialError.value
-    ? formatApiErrorMessage(initialError.value, t("common.error"))
+    ? formatApiErrorMessage(initialError.value, t)
     : ""
 );
 const refreshErrorMessage = computed(() =>
   refreshError.value
-    ? formatApiErrorMessage(refreshError.value, t("members.refreshFailed"))
+    ? formatApiErrorMessage(refreshError.value, t, t("members.refreshFailed"))
     : ""
 );
 const detailErrorMessage = computed(() =>
   detailError.value
-    ? formatApiErrorMessage(detailError.value, t("common.error"))
+    ? formatApiErrorMessage(detailError.value, t)
     : ""
 );
 const saving = computed(() => saveMutation.isPending.value);
@@ -191,7 +191,7 @@ function beginEditorContext() {
 
 function captureCommandError(error: unknown, contextVersion?: number) {
   if (contextVersion === editorContextVersion) {
-    commandErrorMessage.value = formatApiErrorMessage(error, t("common.error"));
+    commandErrorMessage.value = formatApiErrorMessage(error, t);
   }
 }
 

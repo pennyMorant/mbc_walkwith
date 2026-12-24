@@ -263,7 +263,7 @@ function adminAiErrorMessage(error: unknown, t: Translate) {
     if (error.isValidationFailure) {
       return t("ai.requestInvalid");
     }
-    return formatApiErrorMessage(error, t("ai.requestFailed"));
+    return formatApiErrorMessage(error, t, t("ai.requestFailed"));
   }
   return error instanceof TypeError
     ? t("ai.requestFailed")

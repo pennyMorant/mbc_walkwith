@@ -38,7 +38,7 @@ async function loadAssets() {
   try {
     assets.value = await listMediaImages();
   } catch (cause) {
-    libraryError.value = formatApiErrorMessage(cause, t("common.error"));
+    libraryError.value = formatApiErrorMessage(cause, t);
   } finally {
     libraryLoading.value = false;
   }
@@ -54,7 +54,7 @@ async function onFileChange(event: Event) {
     assets.value = [asset, ...assets.value.filter((item) => item.id !== asset.id)];
     select(asset);
   } catch (cause) {
-    uploadError.value = formatApiErrorMessage(cause, t("common.error"));
+    uploadError.value = formatApiErrorMessage(cause, t);
   } finally {
     uploadLoading.value = false;
     if (input.value) input.value.value = "";

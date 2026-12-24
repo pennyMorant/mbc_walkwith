@@ -12,7 +12,7 @@ const { t } = useI18n();
 <template>
   <AdminRetryAlert
     :message="error
-      ? `${t('giving.refreshFailed')} ${formatApiErrorMessage(error, t('common.error'))}`
+      ? `${t('giving.refreshFailed')} ${formatApiErrorMessage(error, t)}`
       : ''"
     :retry-label="t('Retry')"
     type="warning"

@@ -295,7 +295,7 @@ export function useServingPage() {
         query.error.value != null &&
         (query.data.value !== undefined) === forRefresh
     )?.error.value;
-    return formatApiErrorMessage(error ?? null, t("common.error"));
+    return formatApiErrorMessage(error ?? null, t);
   }
 
   function mutateWhen(allowed: boolean, action: () => void) {

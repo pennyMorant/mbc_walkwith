@@ -121,10 +121,7 @@ export function useSermonDiscussionGuidesPage() {
           intent.guideId
         )
       ) {
-        saveErrorMessage.value = formatApiErrorMessage(
-          error,
-          t("common.error")
-        );
+        saveErrorMessage.value = formatApiErrorMessage(error, t);
       }
     }
   });
@@ -144,10 +141,7 @@ export function useSermonDiscussionGuidesPage() {
     },
     onError: (error, intent) => {
       if (selectedGuide.value?.id === intent.guideId) {
-        hideResponseErrorMessage.value = formatApiErrorMessage(
-          error,
-          t("common.error")
-        );
+        hideResponseErrorMessage.value = formatApiErrorMessage(error, t);
       }
     },
     onSettled: (_data, _error, intent) => {
@@ -163,7 +157,7 @@ export function useSermonDiscussionGuidesPage() {
   ) {
     return computed(() =>
       error.value
-        ? formatApiErrorMessage(error.value, t(fallbackKey))
+        ? formatApiErrorMessage(error.value, t, t(fallbackKey))
         : ""
     );
   }

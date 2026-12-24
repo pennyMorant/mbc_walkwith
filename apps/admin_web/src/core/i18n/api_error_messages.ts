@@ -1,0 +1,94 @@
+import type { AppLocale } from "./i18n";
+
+/**
+ * Copy for a failed request the backend did not explain (offline, a
+ * gateway's HTML page, an empty 5xx, the generic HTTP-layer codes), chosen
+ * by `apiErrorMessageKey` in `core/api/api_errors.ts`. Merged into the
+ * admin messages by `i18n.ts`; kept apart so the API error layer and its
+ * tests can read it without the browser-only i18n state.
+ */
+export type ApiErrorMessageKey =
+  | "apiError.network"
+  | "apiError.sessionExpired"
+  | "apiError.permissionDenied"
+  | "apiError.notFound"
+  | "apiError.conflict"
+  | "apiError.tooLarge"
+  | "apiError.rateLimited"
+  | "apiError.invalidRequest"
+  | "apiError.configurationMissing"
+  | "apiError.serverUnavailable"
+  | "apiError.unexpectedResponse";
+
+export const apiErrorMessages: Record<
+  AppLocale,
+  Record<ApiErrorMessageKey, string>
+> = {
+  en: {
+    "apiError.network":
+      "Can't reach the server. Check your connection and try again.",
+    "apiError.sessionExpired": "Your session has expired. Sign in again.",
+    "apiError.permissionDenied": "You don't have permission to do this.",
+    "apiError.notFound":
+      "It was not found and may have been deleted. Refresh and try again.",
+    "apiError.conflict":
+      "This changed after you opened it. Refresh and try again.",
+    "apiError.tooLarge": "The file or request is too large.",
+    "apiError.rateLimited": "Too many requests. Wait a moment and try again.",
+    "apiError.invalidRequest":
+      "The server did not accept the request. Check the entries and try again.",
+    "apiError.configurationMissing":
+      "A service this needs is not set up on the server. Ask the system administrator.",
+    "apiError.serverUnavailable":
+      "The server is unavailable or could not finish. Try again in a moment.",
+    "apiError.unexpectedResponse":
+      "The server sent an unexpected response. Refresh and try again."
+  },
+  es: {
+    "apiError.network":
+      "No se puede conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.",
+    "apiError.sessionExpired": "Tu sesión ha caducado. Inicia sesión de nuevo.",
+    "apiError.permissionDenied": "No tienes permiso para hacer esto.",
+    "apiError.notFound":
+      "No se encontró; puede que se haya eliminado. Actualiza e inténtalo de nuevo.",
+    "apiError.conflict":
+      "Esto cambió después de que lo abriste. Actualiza e inténtalo de nuevo.",
+    "apiError.tooLarge": "El archivo o la solicitud es demasiado grande.",
+    "apiError.rateLimited":
+      "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
+    "apiError.invalidRequest":
+      "El servidor no aceptó la solicitud. Revisa los datos e inténtalo de nuevo.",
+    "apiError.configurationMissing":
+      "Falta configurar en el servidor un servicio necesario. Consulta al administrador del sistema.",
+    "apiError.serverUnavailable":
+      "El servidor no está disponible o no pudo terminar. Inténtalo de nuevo en un momento.",
+    "apiError.unexpectedResponse":
+      "El servidor envió una respuesta inesperada. Actualiza e inténtalo de nuevo."
+  },
+  "zh-Hans": {
+    "apiError.network": "无法连接服务器。请检查网络后重试。",
+    "apiError.sessionExpired": "登录已过期，请重新登录。",
+    "apiError.permissionDenied": "你没有执行此操作的权限。",
+    "apiError.notFound": "未找到该内容，可能已被删除。请刷新后重试。",
+    "apiError.conflict": "内容在你打开后已被更改。请刷新后重试。",
+    "apiError.tooLarge": "文件或请求内容过大。",
+    "apiError.rateLimited": "请求过于频繁，请稍后再试。",
+    "apiError.invalidRequest": "服务器未接受该请求，请检查填写内容后重试。",
+    "apiError.configurationMissing": "服务器尚未配置所需的服务，请联系系统管理员。",
+    "apiError.serverUnavailable": "服务器暂时不可用或未能完成操作，请稍后重试。",
+    "apiError.unexpectedResponse": "服务器返回了无法识别的响应，请刷新后重试。"
+  },
+  "zh-Hant": {
+    "apiError.network": "無法連線伺服器。請檢查網路後重試。",
+    "apiError.sessionExpired": "登入已過期，請重新登入。",
+    "apiError.permissionDenied": "你沒有執行此操作的權限。",
+    "apiError.notFound": "找不到該內容，可能已被刪除。請重新整理後重試。",
+    "apiError.conflict": "內容在你開啟後已被變更。請重新整理後重試。",
+    "apiError.tooLarge": "檔案或請求內容過大。",
+    "apiError.rateLimited": "請求過於頻繁，請稍後再試。",
+    "apiError.invalidRequest": "伺服器未接受該請求，請檢查填寫內容後重試。",
+    "apiError.configurationMissing": "伺服器尚未設定所需的服務，請聯絡系統管理員。",
+    "apiError.serverUnavailable": "伺服器暫時無法使用或未能完成操作，請稍後重試。",
+    "apiError.unexpectedResponse": "伺服器回傳了無法辨識的回應，請重新整理後重試。"
+  }
+};

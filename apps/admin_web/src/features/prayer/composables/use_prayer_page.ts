@@ -87,15 +87,12 @@ export function usePrayerPage() {
   );
   const listErrorMessage = computed(() =>
     listQuery.initialError.value
-      ? formatApiErrorMessage(listQuery.initialError.value, t("common.error"))
+      ? formatApiErrorMessage(listQuery.initialError.value, t)
       : ""
   );
   const listRefreshErrorMessage = computed(() =>
     listQuery.refreshError.value
-      ? formatApiErrorMessage(
-          listQuery.refreshError.value,
-          t("prayer.refreshFailed")
-        )
+      ? formatApiErrorMessage(listQuery.refreshError.value, t, t("prayer.refreshFailed"))
       : ""
   );
 
@@ -240,10 +237,7 @@ export function usePrayerPage() {
         commandRequestId
       )
     ) {
-      mutationErrorMessage.value = formatApiErrorMessage(
-        error,
-        t("common.error")
-      );
+      mutationErrorMessage.value = formatApiErrorMessage(error, t);
     }
   }
 

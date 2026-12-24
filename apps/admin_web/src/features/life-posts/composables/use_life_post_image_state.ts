@@ -43,7 +43,7 @@ export function useLifePostImageState(input: UseLifePostImageStateInput) {
   const imageUploadErrorMessage = computed(
     () =>
       selectedImageUploadError.value ||
-      formatApiErrorMessage(uploadImageMutation.error.value, t("common.error"))
+      formatApiErrorMessage(uploadImageMutation.error.value, t)
   );
 
   function uploadSelectedImage(files: File | File[] | null) {

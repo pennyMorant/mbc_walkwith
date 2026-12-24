@@ -48,11 +48,11 @@ const retryMutation = useMutation({
 
 const tasks = computed(() => cleanupQuery.data.value ?? []);
 const actionError = computed(() =>
-  formatApiErrorMessage(retryMutation.error.value, t("common.error"))
+  formatApiErrorMessage(retryMutation.error.value, t)
 );
 const queryError = computed(() =>
   cleanupQuery.error.value
-    ? formatApiErrorMessage(cleanupQuery.error.value, t("common.error"))
+    ? formatApiErrorMessage(cleanupQuery.error.value, t)
     : ""
 );
 
