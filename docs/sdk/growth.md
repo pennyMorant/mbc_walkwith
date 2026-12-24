@@ -134,7 +134,7 @@ Mobile App repository and surface：
 - Task progress audit payloads store `hasNote`, not the raw note body.
 - App and Admin clients must parse schemas from `packages/api_contracts/src/discipleship.ts`.
   The App types assignment and task statuses as enums; an unknown value fails
-  the request (see `errors.md`).
+  the request (see `contract_enums.md`).
 - Discipleship stage and task DTOs use ascending `position` for canonical
   journey order. `sort` remains reserved for independent display priority.
 

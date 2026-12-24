@@ -34,7 +34,8 @@ Then read the matching feature doc:
   `docs/sdk/notifications_registration.md`, inbox:
   `docs/sdk/notifications_inbox.md`
 - admin: `docs/sdk/admin.md`
-- errors and transport: `docs/sdk/errors.md`
+- errors and transport: `docs/sdk/errors.md`, closed contract values in the
+  App: `docs/sdk/contract_enums.md`
 
 ## Rules
 

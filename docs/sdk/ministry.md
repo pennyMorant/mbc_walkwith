@@ -73,7 +73,7 @@ This document covers event attendance, group ministry, course learning, and serv
   Malformed backend state fails visibly instead of creating empty ids or local
   fallback timestamps.
 - Assignment, availability, and check-in statuses are domain enums parsed by
-  `WireEnum` (see `errors.md`). Pending and confirmed counts use the
+  `WireEnum` (see `contract_enums.md`). Pending and confirmed counts use the
   `ServingAssignment.isAwaitingResponse` and `isConfirmed` getters; the
   availability and check-in writes serialize from the enum.
 - Shared Admin/Backend serving response schemas enforce the same required-field,

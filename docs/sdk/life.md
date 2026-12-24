@@ -74,7 +74,7 @@ Rules:
   account shows: a failed refresh keeps the member's (or guest's) own, and a
   previous member's never shows after an account switch.
 - App domain types post type, status and visibility, registration status and
-  check-in method (`errors.md`); unknown values, bad dates, negative counts, or
+  check-in method (`contract_enums.md`); unknown values, bad dates, negative counts, or
   inconsistent summaries fail the request. Section classification lives in
   `life/domain/life_post_classification.dart`. Visibility is the shared
   `VisibilityLevel` (`visibilityLevels` in `@mbc/shared-types`), also used by

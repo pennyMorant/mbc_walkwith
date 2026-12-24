@@ -187,7 +187,7 @@ as the member's own (`BibleReadingSource`).
 - Because the current published-plan response has no pagination metadata, the App requests the backend-supported catalog limit and keeps both populated and empty discovery states refreshable.
 - Mine reads active and historical reading-plan assignments by `scope`; completion state, attempt number, snapshots, `completedAt`, and `endedAt` remain backend-owned.
 - Completed and abandoned assignments are immutable. Restarting a plan calls the self-assignment endpoint and receives a new attempt; clients never reset historical progress locally.
-- Assignment `status` is the `ReadingPlanAssignmentStatus` enum (see `errors.md`). Pause and resume follow the `canPause` and `canResume` getters, which match the backend transitions, and the status write serializes from the enum.
+- Assignment `status` is the `ReadingPlanAssignmentStatus` enum (see `contract_enums.md`). Pause and resume follow the `canPause` and `canResume` getters, which match the backend transitions, and the status write serializes from the enum.
 - Plan `status` and `visibility`, day progress `status`, and assignment
   `userType` and `sourceType` are enums too (`reading-plans.ts`).
   `ReadingPlan.isPublished` and `ReadingPlanDayProgress.isCompleted` own those
