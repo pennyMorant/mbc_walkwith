@@ -19,7 +19,8 @@ and cache boundaries.
 Related documents:
 
 - [roadmap.md](roadmap.md): phased implementation plan.
-- [ui_design_system.md](ui_design_system.md): UI system and component rules.
+- [ui_design_system.md](ui_design_system.md): App UI system and component rules.
+- [web_design_system.md](web_design_system.md): admin Web and public Web look, tokens and components.
 - [database.md](database.md): local and backend database plan.
 - [ai_policy.md](ai_policy.md): AI safety and sourcing policy.
 - [privacy_security.md](privacy_security.md): privacy, security, and audit rules.

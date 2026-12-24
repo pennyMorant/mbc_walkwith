@@ -4,7 +4,7 @@ Status: active
 
 The app should feel calm, readable, trustworthy, and practical. It should not feel like a marketing landing page or a social media app. Many members are older readers, and guests use the App without an account.
 
-This document describes how the App should look and behave. When it disagrees with what works better on a device, change the document in the same change as the code, with the reason; do not keep a rule only because it is written here.
+This document describes how the App should look and behave; the admin Web and the public Web follow the [Web Design System](web_design_system.md). When it disagrees with what works better on a device, change the document in the same change as the code, with the reason; do not keep a rule only because it is written here.
 
 ## 1. Design Principles
 
@@ -440,83 +440,8 @@ Rules:
 
 ## 12. Web
 
-The admin Web and the public Web share the colour tokens in `@mbc/ui-tokens`
-and follow the App's principles (§1) where they apply: one emphasis per
-screen, key information never cut off, no control that cannot work, content
-first. Check every changed page at 1440, 1280, 1024 and 390 wide, in light
-and dark, in en, es and zh-Hans.
-
-### Admin Web
-
-Church staff use it between other work, often in Chinese, sometimes on a
-phone. It should read like a calm worksheet, not a dashboard of decorations.
-
-- **One title.** A page says its name once (its page header: title, one line
-  of description, actions). The top bar holds search, tools and the account.
-- **One primary action per page header** (filled). Refresh and export are
-  secondary (tonal or text). Buttons use sentence case in every language,
-  never all capitals.
-- **Words, never codes.** Statuses, types, roles, providers and categories show
-  their localized label; groups, funds and members show their name; languages
-  show their name (简体中文, English); dates and times follow the UI language,
-  and a range on one day names the day once ("5月10日 10:00–11:30"). Nothing an
-  admin reads is a slug, an id, an enum value or an English fallback in another
-  language.
-- **One filter bar.** Every list filters the same way through one shared
-  component: search and typed fields apply once typing pauses, selects apply
-  when chosen, there is no Apply button, and one "Clear filters" action
-  appears only while a filter is set. A filter or form field that names a
-  group, fund, sermon or person is a picker of names, not an id field; an
-  account that cannot read that list sees no picker, or a line saying the
-  access is needed. Years are year selects. On a
-  phone the search stays and the other filters fold behind one Filters button.
-- **Numbers say what they count.** A count is a backend total, captioned
-  when it depends on filters ("Succeeded gifts in 2026"). A list says only how
-  many rows it shows ("50 shown"); it never tallies loaded rows into status
-  cards or charts.
-- **Tables fit.** At 1280 wide a table needs no horizontal scroll and no
-  column breaks a short value into one character per line; secondary facts go
-  on the second line of the first column. Phones show `AdminMobileRecord`
-  cards.
-- **Create and edit in a drawer.** A page shows its list or record; a create
-  form opens from the header's primary action instead of sitting beside the
-  list.
-- **The dashboard leads with work.** Today's work first (what needs a person
-  now), then a few totals; a number does not appear twice, and a zero total is
-  not shown.
-
-### Public Web
-
-Visitors, often on a phone, want to know when and where, and how to start.
-
-- **The first screen answers when and where**: the Sunday service time, the
-  address with a map link, one primary action (I'm new) and a way to contact
-  the church.
-- **Each way in appears once.** The same action is not repeated as a button
-  row, a tile row and a card section.
-- **No action leads nowhere.** A section or action whose content is not set
-  (schedule, people, gallery, contact links, service facts) is hidden, never
-  shown as a heading over nothing or a link to an empty place.
-- **Plain words.** Visitor language, no internal terms (TTS, entrance,
-  module names), natural copy in each language rather than translation.
-- **Restrained motion and ornament.** The logo appears once; ornaments never
-  overlap text; there is no opening animation, and the first screen's fade-in
-  takes under a second and blocks nothing (`docs/surfaces/public_web.md` §5).
-- **Floating controls never cover text**, at any width: the language button
-  scrolls away with the first screen.
-- **Even layouts.** Cards in a row have equal heights and no stepped offsets;
-  a grid shows as many columns as it has cards; buttons use sentence case.
-- **One owner for what shows.** `planLanding` decides which sections and
-  buttons remain (`docs/surfaces/public_web.md` §6); components do not each
-  decide.
-
-### One source for church facts
-
-The church address, map link, phone and email are entered once, in the
-Church profile settings, and both the App's About card and the public site
-read them. Public site settings hold copy, images and page links only; a
-landing action is a page section or a web page, never a phone number or a
-map. The Sunday service time is localized copy ("主日崇拜 10:00", "Sunday
-worship 10:00 AM") written per language in the public site's service times,
-and only there; the weekly schedule lists the other gatherings. The admin
-Settings page shows which facts the public site and the App still lack.
+The admin Web and the public Web have their own document,
+[Web Design System](web_design_system.md): tokens shared through
+`packages/ui_tokens`, layout, components, page rules, the public site's
+structure, copy, motion, accessibility and verification. The principles of
+§1 apply there as well.

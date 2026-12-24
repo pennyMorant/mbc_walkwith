@@ -1,6 +1,9 @@
 # Frontend Workflow
 
-Use this file for mobile App and admin Web UI changes.
+Use this file for mobile App, admin Web and public Web UI changes. The look
+of each surface is owned by its design document: the App by
+[UI Design System](../ui_design_system.md), both Web apps by
+[Web Design System](../web_design_system.md).
 
 ## Mobile App
 
@@ -64,6 +67,21 @@ Rules:
   `error-message`, `useDialogCommandError`), not on the page behind it
   ([Admin SDK](../sdk/admin.md#errors)).
 - Run `bun run typecheck` for admin Web changes.
+
+## Web Look
+
+Both Web apps:
+
+- Take colours, type sizes, spacing, radius, shadows and motion from
+  `packages/ui_tokens` (CSS `--mbc-*` properties and the Vuetify themes);
+  a page or component writes no hex colour, pixel font size or shadow of its
+  own.
+- Compose pages from the shared components the
+  [Web Design System](../web_design_system.md) lists (admin `core/ui`, the
+  public landing sections); a page adds layout, not styling.
+- Run `bun run check:web-style` and `bun run test:ui-tokens`, then look at
+  the changed pages at the widths, themes and languages the design system
+  lists.
 
 ## UI Change Checklist
 

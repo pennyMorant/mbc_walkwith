@@ -11,6 +11,7 @@ Use this file whenever code changes may affect product understanding, operations
 | Feature business chain | matching `docs/features/*.md`, related domain/surface/capability docs |
 | Shared domain rule | matching `docs/domains/*.md`, affected feature docs |
 | Surface entry or page responsibility | matching `docs/surfaces/*.md`, affected feature docs |
+| Web look, tokens or shared Web component | `docs/web_design_system.md`, `packages/ui_tokens` |
 | External capability or side effect | matching `docs/capabilities/*.md`, affected feature docs |
 | API endpoint or payload | `docs/api.md`, `packages/api_contracts` |
 | SDK / DTO / repository / API client | `docs/sdk.md`, matching `docs/sdk/*.md` |
