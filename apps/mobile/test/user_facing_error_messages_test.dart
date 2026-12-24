@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client_support.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/identity/current_member.dart';
+import 'package:mbc_walkwith/features/life/application/event_registration_already_exists.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/presentation/event_check_in_error_message.dart';
 import 'package:mbc_walkwith/features/life/presentation/event_registration_error_message.dart';
@@ -55,8 +56,7 @@ void main() {
           );
       String copy(LifePost post) => eventRegistrationErrorMessage(
         l10n,
-        _alreadyRegistered,
-        current: post,
+        EventRegistrationAlreadyExists(_alreadyRegistered, current: post),
       );
 
       expect(

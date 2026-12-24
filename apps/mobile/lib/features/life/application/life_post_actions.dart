@@ -6,6 +6,7 @@ import '../../../core/identity/member_session_repository.dart';
 import '../data/life_repository.dart';
 import '../domain/event_registration_note.dart';
 import '../domain/life_post.dart';
+import 'event_registration_already_exists.dart';
 
 final lifePostActionsProvider = Provider<LifePostActions>(
   (ref) => LifePostActions(ref),
@@ -20,6 +21,9 @@ final lifePostActionsProvider = Provider<LifePostActions>(
 /// loaded, a registration changed by a leader) also refreshes them, so the
 /// remaining spots and the member's status shown next to the message are the
 /// backend's; the backend, not the App, decides which refusals those are. A
+/// repeat registration the backend refuses (`registration_already_exists`)
+/// is thrown as [EventRegistrationAlreadyExists] with the post as it then
+/// reloads, so the screen's copy follows the backend's registration. A
 /// `retryable` failure (no answer, a gateway or server failure) may still
 /// have taken effect, so the post's detail reloads and the member sees
 /// whether it did before sending it again; offline it shows the member's
@@ -109,7 +113,7 @@ class LifePostActions {
   ) async {
     try {
       return await _asMember(request);
-    } on ApiError catch (error) {
+    } on ApiError catch (error, stack) {
       final refused = error.nextAction == 'refresh';
       if (refused) {
         refreshProjections();
@@ -117,10 +121,33 @@ class LifePostActions {
       if (refused || error.retryable == true) {
         _reloadDetails(postId);
       }
+      if (postId != null &&
+          error.code == EventRegistrationAlreadyExists.errorCode) {
+        Error.throwWithStackTrace(
+          EventRegistrationAlreadyExists(
+            error,
+            current: await _reloadedPost(postId),
+          ),
+          stack,
+        );
+      }
       rethrow;
     } on FormatException {
       _reloadDetails(postId);
       rethrow;
+    }
+  }
+
+  /// The post as the backend now holds it, read again even when the refusal
+  /// did not ask for it; null when it is gone or cannot be read.
+  Future<LifePost?> _reloadedPost(String postId) async {
+    try {
+      return await _ref.refresh(lifePostByIdProvider(postId).future);
+    } catch (_) {
+      // A failed reload is the detail's own failure, which shows on the
+      // screen and is reported once by the provider observer; here it only
+      // leaves the post unknown, which picks the copy without an action.
+      return null;
     }
   }
 

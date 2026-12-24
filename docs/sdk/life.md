@@ -124,19 +124,19 @@ Rules:
 - Checked-in registrations cannot be edited by members.
 - Capacity and deadline enforcement belongs on the backend. A registration
   change or check-in it refuses with `nextAction: refresh` reloads the post's
-  projections (`LifePostActions`), so remaining spots stay current.
-  A member's `event_party_size_invalid` says `refresh` too (an admin's says
-  `review_request`): the post's maximum may have been lowered since it
-  loaded. The App follows `nextAction`. A `retryable` failure (no answer, a gateway or server failure) may
-  have taken effect, so only that post's detail reloads (offline: the
-  member's last copy) and the member sees whether it did before sending
-  again; lists wait for the next answer, as my registrations has no offline
-  copy and would turn into an error. A repeat registration with another
-  party size or note is refused with `registration_already_exists`
-  (`nextAction: refresh`); only `updateEventRegistration` changes a
-  registration. Its copy points to Save changes only while the reloaded
-  registration can still be changed (`canUpdateRegistrationAt`), not once
-  checked in or past the deadline.
+  projections (`LifePostActions`), so remaining spots stay current; the App
+  follows `nextAction` (a member's `event_party_size_invalid` says `refresh`:
+  the post's maximum may have been lowered since it loaded). A `retryable`
+  failure (no answer, a gateway or server failure) may have taken effect, so
+  only that post's detail reloads (offline: the member's last copy) and the
+  member sees whether it did before sending again; lists wait for the next
+  answer, as my registrations has no offline copy and would turn into an
+  error. A repeat registration with another party size or note is refused
+  with `registration_already_exists` (`nextAction: refresh`); only
+  `updateEventRegistration` changes a registration. The action throws it as
+  `EventRegistrationAlreadyExists` with the reloaded post, whose copy points
+  to Save changes only while it can still be changed
+  (`canUpdateRegistrationAt`), not once checked in or past the deadline.
 - Detail fetches must treat backend 404, `event_not_found`, or `life_post_not_found` as authoritative: delete local cached detail and return empty rather than exposing stale hidden or archived content.
 - Network-only detail failures may fall back to cached content after local
   visibility checks; with no copy to stand in, the failure is thrown (the

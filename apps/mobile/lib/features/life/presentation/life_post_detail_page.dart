@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_routes.dart';
-import '../../../core/api/api_error.dart';
 import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
@@ -317,14 +316,12 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
           context: reportContext,
         );
       }
-      final current = await _reloadedPostFor(error);
       if (!mounted) {
         return;
       }
       final message = eventRegistrationErrorMessage(
         AppLocalizations.of(context)!,
         error,
-        current: current,
       );
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
@@ -339,24 +336,6 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
     _partyChoice = EventRegistrationPartyChoice.startingFor(post);
     _savedNote = post.registrationSummary?.myNote ?? '';
     _registrationNoteController.text = _savedNote;
-  }
-
-  /// The post as the reload after a repeat registration shows it, whose
-  /// copy depends on whether the member can still change it; null for any
-  /// other failure or when it cannot be read.
-  Future<LifePost?> _reloadedPostFor(Object error) async {
-    if (!mounted ||
-        error is! ApiError ||
-        error.code != 'registration_already_exists') {
-      return null;
-    }
-    try {
-      return await ref.read(lifePostByIdProvider(widget.post.id).future);
-    } catch (_) {
-      // The detail shows and reports its own failed reload; here it only
-      // leaves the post unknown, which picks the copy without an action.
-      return null;
-    }
   }
 
   void _scheduleMarkRead(bool isSignedIn, LifePost post) {
