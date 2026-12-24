@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { checkMobileErrorCodes } from "../check_mobile_error_codes.mjs";
+import {
+  checkMobileErrorCategories,
+  checkMobileErrorCodes
+} from "../check_mobile_error_codes.mjs";
 import { removeTemporaryTrees, temporaryTree } from "./fixture_tree.mjs";
 
 afterEach(removeTemporaryTrees);
@@ -55,5 +58,68 @@ describe("check_mobile_error_codes", () => {
     const errors = check(["validationFailed", "'route_not_found'", "unknownConstant"]);
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain("entry unknownConstant is not a string");
+  });
+});
+
+function apiErrorEnums(categories, layers) {
+  const arms = (names) => names.map((name) => `      X.${name} => '${name}',`).join("\n");
+  return `String _apiErrorCategoryWireName(ApiErrorCategory category) =>
+    switch (category) {
+${arms(categories)}
+    };
+
+String _apiErrorSourceLayerWireName(ApiErrorSourceLayer layer) =>
+    switch (layer) {
+${arms(layers)}
+    };
+`;
+}
+
+function checkCategories(categories, layers) {
+  const root = temporaryTree("mobile-error-categories", {
+    "apps/mobile/lib/core/api/api_error.dart": apiErrorEnums(categories, layers)
+  });
+  return checkMobileErrorCategories({
+    root,
+    apiErrorCategories: ["not_found", "state_conflict"],
+    sourceLayers: ["feature", "unknown"]
+  });
+}
+
+describe("check_mobile_error_codes categories", () => {
+  test("passes on the App and the contract", () => {
+    expect(checkMobileErrorCategories()).toEqual([]);
+  });
+
+  test("passes with the contract's values and the App's own categories", () => {
+    expect(
+      checkCategories(["not_found", "state_conflict", "network", "unknown"], ["feature", "unknown"])
+    ).toEqual([]);
+  });
+
+  test("fails when the App misses a contract category", () => {
+    const errors = checkCategories(["not_found", "network", "unknown"], ["feature", "unknown"]);
+    expect(errors).toEqual([
+      "apps/mobile/lib/core/api/api_error.dart: _apiErrorCategoryWireName misses state_conflict from apiErrorSchema"
+    ]);
+  });
+
+  test("fails when the App has a source layer the contract does not", () => {
+    const errors = checkCategories(
+      ["not_found", "state_conflict", "network", "unknown"],
+      ["feature", "unknown", "edge"]
+    );
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("_apiErrorSourceLayerWireName has edge");
+  });
+
+  test("fails when a wire name switch is missing", () => {
+    const root = temporaryTree("mobile-error-categories", {
+      "apps/mobile/lib/core/api/api_error.dart": "class ApiError {}\n"
+    });
+    expect(checkMobileErrorCategories({ root })).toEqual([
+      "apps/mobile/lib/core/api/api_error.dart: _apiErrorCategoryWireName not found",
+      "apps/mobile/lib/core/api/api_error.dart: _apiErrorSourceLayerWireName not found"
+    ]);
   });
 });

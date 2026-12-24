@@ -13,7 +13,9 @@ export const responseMetaSchema = z
 
 // The recovery categories the backend sends; docs/core/error_model.md
 // describes each. Features add stable codes, not categories. The AI
-// capability keeps its own provider and budget categories.
+// capability keeps its own provider and budget categories. The App's
+// ApiErrorCategory and ApiErrorSourceLayer name the same values as this
+// list and sourceLayer below (`bun run check:mobile-error-codes`).
 export const apiErrorCategories = [
   "validation_error",
   "authentication_required",
