@@ -2,7 +2,10 @@
 """Compile normalized Bible sources into read-only SQLite .db.gz content packs.
 
 Usage:
-    python3 packages/bible_content/tools/build_packs.py
+    python3 -I packages/bible_content/tools/build_packs.py [--pack PACK_ID ...]
+
+With --pack, only the named packs are built; the manifest keeps the entries of
+the other packs as they are.
 
 Outputs:
     apps/mobile/assets/bible_packs/<pack_id>.db.gz
@@ -11,6 +14,7 @@ Outputs:
 
 from __future__ import annotations
 
+import argparse
 import datetime as dt
 import gzip
 import hashlib
@@ -18,9 +22,14 @@ import json
 import os
 import re
 import sqlite3
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from verse_grid_checks import check_kjv_grid, load_kjv_counts, load_verse_ids  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SOURCES_DIR = REPO_ROOT / "packages" / "bible_content" / "sources"
@@ -56,7 +65,6 @@ PACK_CONFIGS: list[dict[str, Any]] = [
         "scope": "full",
         "versification": "protestant",
         "capabilities": STANDARD_CAPABILITIES,
-        "bundled": True,
         "use_fts5": False,
         "copyright": "Public Domain",
         "source_url": "https://ebible.org/cmn-cu89s/",
@@ -71,7 +79,6 @@ PACK_CONFIGS: list[dict[str, Any]] = [
         "scope": "full",
         "versification": "protestant",
         "capabilities": STANDARD_CAPABILITIES,
-        "bundled": True,
         "use_fts5": False,
         "copyright": "Public Domain",
         "source_url": "https://ebible.org/cmn-cu89t/",
@@ -86,7 +93,6 @@ PACK_CONFIGS: list[dict[str, Any]] = [
         "scope": "full",
         "versification": "protestant",
         "capabilities": STANDARD_CAPABILITIES,
-        "bundled": True,
         "use_fts5": True,
         "copyright": "Public Domain",
         "source_url": "https://ebible.org/eng-web/",
@@ -101,10 +107,15 @@ PACK_CONFIGS: list[dict[str, Any]] = [
         "scope": "full",
         "versification": "protestant",
         "capabilities": STANDARD_CAPABILITIES,
-        "bundled": True,
         "use_fts5": True,
         "copyright": "Public Domain",
         "source_url": "https://ebible.org/spaRV1909/copyright.htm",
+        # The pack must have exactly the KJV verse ids (see
+        # sources/rvr1909/versification/); the build fails otherwise.
+        "kjv_verse_grid": {
+            "counts": "rvr1909/versification/kjv_verse_counts.json",
+            "alignment": "rvr1909/versification/kjv_alignment.json",
+        },
     },
     # Optional original-language reference-only packs (compiled when sources exist):
     {
@@ -117,7 +128,6 @@ PACK_CONFIGS: list[dict[str, Any]] = [
         "scope": "ot",
         "versification": "hebrew_wlc",
         "capabilities": REFERENCE_ONLY_CAPABILITIES,
-        "bundled": True,
         "use_fts5": False,
         "copyright": "Public Domain",
         "source_url": "https://ebible.org/details.php?id=hebwlc",
@@ -189,6 +199,26 @@ def normalize_book_row(raw: dict[str, Any], config: dict[str, Any]) -> tuple[Any
     )
 
 
+def check_verse_grid(config: dict[str, Any], verse_rows: list[tuple[Any, ...]]) -> None:
+    """Fails the build when a pack that must use the KJV verse ids does not."""
+    grid = config.get("kjv_verse_grid")
+    if grid is None:
+        return
+    table = json.loads((SOURCES_DIR / grid["alignment"]).read_text(encoding="utf-8"))
+    differences = table["differencesFromWeb"]
+    problems = check_kjv_grid(
+        [(row[0], row[4]) for row in verse_rows],
+        load_kjv_counts(SOURCES_DIR / grid["counts"]),
+        load_verse_ids(SOURCES_DIR / "web" / "normalized" / "verses.jsonl"),
+        differences["onlyInWeb"],
+        differences["onlyInRvr1909"],
+    )
+    if problems:
+        raise SystemExit(
+            f"[FAIL] {config['pack_id']}: " + "; ".join(problems)
+        )
+
+
 def build_pack(config: dict[str, Any], source_dir: Path, built_at: str) -> dict[str, Any]:
     pack_id = config["pack_id"]
     locale = config["locale"]
@@ -217,6 +247,7 @@ def build_pack(config: dict[str, Any], source_dir: Path, built_at: str) -> dict[
                     spans_json,
                 )
             )
+    check_verse_grid(config, verse_rows)
 
     with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
         tmp_db_path = Path(tmp.name)
@@ -335,10 +366,7 @@ def build_pack(config: dict[str, Any], source_dir: Path, built_at: str) -> dict[
             "scope": config["scope"],
             "versification": config["versification"],
             "capabilities": config["capabilities"],
-            "bundled_asset": f"assets/bible_packs/{pack_id}.db.gz"
-            if config["bundled"]
-            else None,
-            "download_urls": [],
+            "bundled_asset": f"assets/bible_packs/{pack_id}.db.gz",
             "sha256": sha256,
             "compressed_bytes": len(gz_bytes),
             "copyright": config["copyright"],
@@ -350,11 +378,28 @@ def build_pack(config: dict[str, Any], source_dir: Path, built_at: str) -> dict[
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--pack",
+        action="append",
+        choices=[config["pack_id"] for config in PACK_CONFIGS],
+        help="build only this pack (repeatable); the others keep their manifest entry",
+    )
+    selected = set(parser.parse_args().pack or [])
     built_at = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
+    manifest_path = OUTPUT_DIR / "manifest.json"
+    existing: dict[str, dict[str, Any]] = {}
+    if selected and manifest_path.exists():
+        previous = json.loads(manifest_path.read_text(encoding="utf-8"))
+        existing = {pack["pack_id"]: pack for pack in previous["packs"]}
     manifest_packs: list[dict[str, Any]] = []
 
     for config in PACK_CONFIGS:
         pack_id = config["pack_id"]
+        if selected and pack_id not in selected:
+            if pack_id in existing:
+                manifest_packs.append(existing[pack_id])
+            continue
         source_dir = resolve_source_dir(pack_id)
         if source_dir is None:
             print(f"[SKIP] {pack_id}: source files not found in sources/{pack_id}/normalized/")
@@ -367,7 +412,6 @@ def main() -> None:
         "packs": manifest_packs,
     }
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    manifest_path = OUTPUT_DIR / "manifest.json"
     manifest_path.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
