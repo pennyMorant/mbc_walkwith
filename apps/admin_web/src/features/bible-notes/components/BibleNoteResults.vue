@@ -12,6 +12,8 @@ import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 
+import { bibleNoteLabel } from "../bible_note_presenters";
+
 defineProps<{
   notes: AdminBibleVerseNote[];
   pending: boolean;
@@ -51,9 +53,9 @@ const { locale, t } = useI18n();
     <v-table hover>
       <thead>
         <tr>
-          <th>{{ t("Verse") }}</th>
-          <th>{{ t("Author") }}</th>
-          <th>{{ t("Content") }}</th>
+          <th>{{ t("bibleNotes.column.verse") }}</th>
+          <th>{{ t("bibleNotes.column.author") }}</th>
+          <th>{{ t("bibleNotes.column.content") }}</th>
           <th>{{ t("Status") }}</th>
           <th>{{ t("common.updated") }}</th>
         </tr>
@@ -68,13 +70,13 @@ const { locale, t } = useI18n();
           <td>
             <div>{{ note.authorDisplayName }}</div>
             <div class="text-caption text-medium-emphasis">
-              {{ t(note.authorType) }}
+              {{ bibleNoteLabel(t, "authorType", note.authorType) }}
             </div>
           </td>
           <td class="text-truncate note-content">{{ note.content }}</td>
           <td>
             <v-chip size="small" :color="statusColor(note.status)" variant="tonal">
-              {{ t(note.status) }}
+              {{ bibleNoteLabel(t, "status", note.status) }}
             </v-chip>
           </td>
           <td>{{ formatAdminDate(note.updatedAt, locale) }}</td>
@@ -91,11 +93,11 @@ const { locale, t } = useI18n();
         @activate="$emit('open', note)"
       >
         <strong>{{ note.verseId }} · {{ note.authorDisplayName }}</strong>
-        <span>{{ t(note.authorType) }} · {{ formatAdminDate(note.updatedAt, locale) }}</span>
+        <span>{{ bibleNoteLabel(t, "authorType", note.authorType) }} · {{ formatAdminDate(note.updatedAt, locale) }}</span>
         <span class="bible-note-record__content">{{ note.content }}</span>
         <template #trailing>
           <v-chip size="small" :color="statusColor(note.status)" variant="tonal">
-            {{ t(note.status) }}
+            {{ bibleNoteLabel(t, "status", note.status) }}
           </v-chip>
         </template>
       </AdminMobileRecord>

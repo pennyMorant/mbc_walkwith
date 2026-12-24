@@ -3,6 +3,7 @@ import type { BibleKnowledgeEntity } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 
+import { bibleKnowledgeLabelItems } from "../bible_knowledge_presenters";
 import type { BibleKnowledgeEditorForm } from "../bible_knowledge_workspace_models";
 
 const form = defineModel<BibleKnowledgeEditorForm>({ required: true });
@@ -22,7 +23,7 @@ defineEmits<{
   delete: [];
 }>();
 
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 </script>
 
 <template>
@@ -30,10 +31,10 @@ const { optionItems, t } = useI18n();
     <v-text-field v-model="form.id" :label="t('ID')" density="comfortable" variant="outlined" :readonly="!!selectedEntity" />
     <v-row dense>
       <v-col cols="12" md="6">
-        <v-select v-model="form.type" :label="t('Type')" :items="optionItems(['person', 'place'])" density="comfortable" variant="outlined" />
+        <v-select v-model="form.type" :label="t('Type')" :items="bibleKnowledgeLabelItems(t, 'type', ['person', 'place'])" density="comfortable" variant="outlined" />
       </v-col>
       <v-col cols="12" md="6">
-        <v-select v-model="form.status" :label="t('Status')" :items="optionItems(['draft', 'processing', 'needs_review', 'published', 'archived', 'failed'])" density="comfortable" variant="outlined" />
+        <v-select v-model="form.status" :label="t('Status')" :items="bibleKnowledgeLabelItems(t, 'status', ['draft', 'processing', 'needs_review', 'published', 'archived', 'failed'])" density="comfortable" variant="outlined" />
       </v-col>
     </v-row>
     <v-text-field v-model="form.name" :label="t('Name')" density="comfortable" variant="outlined" />

@@ -4,6 +4,7 @@ import type {
   LifePostVisibility
 } from "@mbc/api-contracts";
 
+import { codeLabel, codeLabelItems } from "@/core/i18n/code_labels";
 import {
   formatAdminDateTime,
   formatAdminDateTimeRange
@@ -22,9 +23,7 @@ export type LifeLabelGroup =
 
 /** The name for a code the Life API returns (`lifeLabel.*` in `core/i18n/life_messages.ts`). */
 export function lifeLabel(t: Translate, group: LifeLabelGroup, value: string) {
-  const key = `lifeLabel.${group}.${value}`;
-  const label = t(key);
-  return label === key ? value : label;
+  return codeLabel(t, `lifeLabel.${group}`, value);
 }
 
 /** Select items naming each code; a filter puts "All" (the blank value) first. */
@@ -33,10 +32,7 @@ export function lifeLabelItems<T extends string>(
   group: LifeLabelGroup,
   values: readonly T[]
 ) {
-  return values.map((value) => ({
-    title: value ? lifeLabel(t, group, value) : t("common.all"),
-    value
-  }));
+  return codeLabelItems(t, `lifeLabel.${group}`, values);
 }
 
 export function lifePostPriorityLabel(sort: number, t: Translate) {

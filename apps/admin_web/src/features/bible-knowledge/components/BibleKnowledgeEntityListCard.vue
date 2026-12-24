@@ -10,6 +10,10 @@ import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
+import {
+  bibleKnowledgeLabel,
+  bibleKnowledgeLabelItems
+} from "../bible_knowledge_presenters";
 import type { BibleKnowledgeFilterForm } from "../bible_knowledge_workspace_models";
 
 const filters = defineModel<BibleKnowledgeFilterForm>({ required: true });
@@ -26,7 +30,7 @@ defineEmits<{
   retry: [];
 }>();
 
-const { localeOptions, optionItems, t } = useI18n();
+const { localeOptions, t } = useI18n();
 </script>
 
 <template>
@@ -46,7 +50,7 @@ const { localeOptions, optionItems, t } = useI18n();
         v-model="filters.type"
         class="admin-filter-control"
         :label="t('Type')"
-        :items="optionItems(['', 'person', 'place'])"
+        :items="bibleKnowledgeLabelItems(t, 'type', ['', 'person', 'place'])"
         density="compact"
         variant="outlined"
         hide-details
@@ -55,7 +59,7 @@ const { localeOptions, optionItems, t } = useI18n();
         v-model="filters.status"
         class="admin-filter-control"
         :label="t('Status')"
-        :items="optionItems(['', 'draft', 'processing', 'needs_review', 'published', 'archived', 'failed'])"
+        :items="bibleKnowledgeLabelItems(t, 'status', ['', 'draft', 'processing', 'needs_review', 'published', 'archived', 'failed'])"
         density="compact"
         variant="outlined"
         hide-details
@@ -64,7 +68,7 @@ const { localeOptions, optionItems, t } = useI18n();
         v-model="filters.translationId"
         class="admin-filter-control"
         :label="t('Translation')"
-        :items="optionItems(['web', 'cuvs', 'cuvt'])"
+        :items="bibleKnowledgeLabelItems(t, 'translation', ['web', 'cuvs', 'cuvt'])"
         density="compact"
         variant="outlined"
         hide-details
@@ -119,16 +123,11 @@ const { localeOptions, optionItems, t } = useI18n();
             :key="`${entity.translationId}:${entity.locale}:${entity.id}`"
             @activate="$emit('openEntity', entity)"
           >
-            <td>
-              <div class="font-weight-bold">{{ entity.name }}</div>
-              <div class="text-caption text-medium-emphasis">
-                {{ entity.id }}
-              </div>
-            </td>
-            <td>{{ t(entity.type) }}</td>
+            <td class="font-weight-bold">{{ entity.name }}</td>
+            <td>{{ bibleKnowledgeLabel(t, "type", entity.type) }}</td>
             <td>{{ entity.category }}</td>
             <td>
-              <v-chip size="small">{{ t(entity.status) }}</v-chip>
+              <v-chip size="small">{{ bibleKnowledgeLabel(t, "status", entity.status) }}</v-chip>
             </td>
             <td>{{ entity.aliases.length }}</td>
           </AdminTableActionRow>
@@ -143,10 +142,10 @@ const { localeOptions, optionItems, t } = useI18n();
           @activate="$emit('openEntity', entity)"
         >
           <strong>{{ entity.name }}</strong>
-          <span>{{ t(entity.type) }} · {{ entity.category }}</span>
-          <span>{{ entity.id }} · {{ t("Aliases") }}: {{ entity.aliases.length }}</span>
+          <span>{{ bibleKnowledgeLabel(t, "type", entity.type) }} · {{ entity.category }}</span>
+          <span>{{ t("Aliases") }}: {{ entity.aliases.length }}</span>
           <template #trailing>
-            <v-chip size="small">{{ t(entity.status) }}</v-chip>
+            <v-chip size="small">{{ bibleKnowledgeLabel(t, "status", entity.status) }}</v-chip>
           </template>
         </AdminMobileRecord>
       </div>

@@ -4,6 +4,7 @@ import type { AdminBibleVerseNote, BibleVerseNoteStatus } from "@mbc/api-contrac
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 
+import { bibleNoteLabel } from "../bible_note_presenters";
 import type { BibleNoteModerationForm } from "../bible_note_workspace_models";
 
 const form = defineModel<BibleNoteModerationForm>({ required: true });
@@ -24,13 +25,13 @@ const { t } = useI18n();
   <div class="pa-5">
     <AdminDrawerHeader
       :title="note.verseId"
-      :subtitle="`${note.authorDisplayName} · ${t(note.authorType)}`"
+      :subtitle="`${note.authorDisplayName} · ${bibleNoteLabel(t, 'authorType', note.authorType)}`"
       :close-label="t('common.close')"
       @close="$emit('close')"
     >
       <template #meta>
         <v-chip :color="statusColor(note.status)" variant="tonal">
-          {{ t(note.status) }}
+          {{ bibleNoteLabel(t, "status", note.status) }}
         </v-chip>
       </template>
     </AdminDrawerHeader>
@@ -66,7 +67,7 @@ const { t } = useI18n();
         :loading="restoring"
         @click="$emit('restore')"
       >
-        {{ t("Restore") }}
+        {{ t("bibleNotes.restore") }}
       </v-btn>
       <v-btn
         v-else-if="note.status === 'published'"

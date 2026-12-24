@@ -144,8 +144,11 @@ const { locale, t } = useI18n();
       {{ t("sermons.audioUploadHelp") }}
     </div>
     <div class="d-flex justify-end">
+      <!-- Tonal: the drawer's filled action is Save changes, below every tab. -->
       <v-btn
         color="primary"
+        variant="tonal"
+        prepend-icon="mdi-upload"
         :loading="uploadAudioLoading"
         :disabled="!canUploadAudio"
         @click="emit('uploadAudio')"

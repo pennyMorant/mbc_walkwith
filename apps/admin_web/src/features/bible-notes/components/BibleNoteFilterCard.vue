@@ -4,12 +4,13 @@ import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 
+import { bibleNoteLabelItems } from "../bible_note_presenters";
 import type { BibleNoteFilterForm } from "../bible_note_workspace_models";
 
 const filters = defineModel<BibleNoteFilterForm>({ required: true });
 defineProps<{ filterState: AdminFilterBarState; shownCount: number }>();
 
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 </script>
 
 <template>
@@ -36,7 +37,7 @@ const { optionItems, t } = useI18n();
       v-model="filters.status"
       class="admin-filter-control"
       :label="t('Status')"
-      :items="optionItems(['', 'published', 'hidden', 'deleted'])"
+      :items="bibleNoteLabelItems(t, 'status', ['', 'published', 'hidden', 'deleted'])"
       density="compact"
       variant="outlined"
       hide-details
@@ -44,8 +45,8 @@ const { optionItems, t } = useI18n();
     <v-select
       v-model="filters.authorType"
       class="admin-filter-control"
-      :label="t('Author')"
-      :items="optionItems(['', 'member', 'external'])"
+      :label="t('bibleNotes.column.author')"
+      :items="bibleNoteLabelItems(t, 'authorType', ['', 'member', 'external'])"
       density="compact"
       variant="outlined"
       hide-details

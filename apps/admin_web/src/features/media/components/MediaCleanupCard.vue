@@ -9,6 +9,11 @@ import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 
+import {
+  mediaCleanupStatusItems,
+  mediaCleanupStatusLabel
+} from "../media_presenters";
+
 const status = defineModel<MediaCleanupStatus | "">("status", {
   required: true
 });
@@ -28,7 +33,7 @@ const emit = defineEmits<{
   retryTask: [task: MediaCleanupTask];
 }>();
 const statuses = ["", "failed", "pending", "succeeded"] as const;
-const { locale, optionItems, t } = useI18n();
+const { locale, t } = useI18n();
 
 function statusColor(value: MediaCleanupStatus) {
   if (value === "succeeded") return "success";
@@ -48,7 +53,7 @@ function statusColor(value: MediaCleanupStatus) {
         <div class="d-flex align-center ga-2 cleanup-actions">
           <v-select
             v-model="status"
-            :items="optionItems(statuses)"
+            :items="mediaCleanupStatusItems(t, statuses)"
             :label="t('Status')"
             density="compact"
             variant="outlined"
@@ -120,7 +125,7 @@ function statusColor(value: MediaCleanupStatus) {
                 :color="statusColor(task.status)"
                 variant="tonal"
               >
-                {{ t(task.status) }}
+                {{ mediaCleanupStatusLabel(t, task.status) }}
               </v-chip>
             </td>
             <td>{{ task.attempts }}</td>
@@ -170,7 +175,7 @@ function statusColor(value: MediaCleanupStatus) {
               :color="statusColor(task.status)"
               variant="tonal"
             >
-              {{ t(task.status) }}
+              {{ mediaCleanupStatusLabel(t, task.status) }}
             </v-chip>
             <v-btn
               v-if="task.retryable"

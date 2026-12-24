@@ -3,8 +3,10 @@ import { computed, ref, watchEffect } from "vue";
 import { apiErrorMessages } from "./api_error_messages";
 import { filterMessages } from "./filter_messages";
 import { givingMessages } from "./giving_messages";
+import { bibleContentMessages } from "./bible_content_messages";
 import { dashboardMessages } from "./dashboard_messages";
 import { lifeMessages } from "./life_messages";
+import { mediaMessages } from "./media_messages";
 import { sermonMessages } from "./sermon_messages";
 import { settingsMessages } from "./settings_messages";
 
@@ -3974,6 +3976,14 @@ for (const locale of Object.keys(lifeMessages) as AppLocale[]) {
 
 for (const locale of Object.keys(dashboardMessages) as AppLocale[]) {
   Object.assign(messages[locale], dashboardMessages[locale]);
+}
+
+for (const locale of Object.keys(bibleContentMessages) as AppLocale[]) {
+  Object.assign(messages[locale], bibleContentMessages[locale]);
+}
+
+for (const locale of Object.keys(mediaMessages) as AppLocale[]) {
+  Object.assign(messages[locale], mediaMessages[locale]);
 }
 
 const currentLocale = ref<AppLocale>(readLocale());

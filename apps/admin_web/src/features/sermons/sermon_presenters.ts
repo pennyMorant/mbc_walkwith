@@ -4,6 +4,8 @@ import {
   type SermonAudioCleanupTask
 } from "@mbc/api-contracts";
 
+import { codeLabel } from "@/core/i18n/code_labels";
+
 type Translate = (key: string) => string;
 
 export type SermonLabelGroup =
@@ -19,9 +21,7 @@ export type SermonLabelGroup =
  * imported file's name), so a source without a name shows as written.
  */
 export function sermonLabel(t: Translate, group: SermonLabelGroup, value: string) {
-  const key = `sermonLabel.${group}.${value}`;
-  const label = t(key);
-  return label === key ? value : label;
+  return codeLabel(t, `sermonLabel.${group}`, value);
 }
 
 /** The library's status filter: "All" first, then every sermon status by name. */
