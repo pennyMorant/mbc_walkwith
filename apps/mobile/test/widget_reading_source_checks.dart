@@ -167,7 +167,7 @@ void registerReadingSourceWidgetChecks() {
     final tts = container.read(bibleReaderTtsSessionProvider);
     final router = GoRouter.of(tester.element(continueCard));
     final planBanner = find.text('我的读经计划');
-    final readyTitle = find.text('朗读圣经');
+    final readAloud = find.byTooltip('朗读圣经');
 
     Future<void> pumpUntil(bool Function() done) async {
       for (var i = 0; i < 80 && !done(); i += 1) {
@@ -203,10 +203,12 @@ void registerReadingSourceWidgetChecks() {
       ),
     );
     await pumpUntil(
-      () => planBanner.evaluate().isEmpty && readyTitle.evaluate().isNotEmpty,
+      () => planBanner.evaluate().isEmpty && readAloud.evaluate().isNotEmpty,
     );
-    await tester.tap(find.byIcon(Icons.play_arrow));
+    await tester.tap(readAloud);
     await tester.pump();
+    // The controls slide in at the bottom.
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byIcon(Icons.skip_next));
     await tester.pump();
     expect(isReading(BibleReadingSource.personal), isTrue);
@@ -218,7 +220,8 @@ void registerReadingSourceWidgetChecks() {
     await pumpUntil(() => planBanner.evaluate().isNotEmpty);
     expect(tts.state.status, BibleTtsStatus.speaking);
     expect(isReading(BibleReadingSource.personal), isTrue);
-    expect(readyTitle, findsOneWidget);
+    expect(readAloud, findsOneWidget);
+    expect(find.byType(BibleTtsBar), findsNothing);
     expect(find.textContaining('正在朗读'), findsNothing);
     expect(find.byIcon(Icons.pause), findsNothing);
     expect(
@@ -228,8 +231,8 @@ void registerReadingSourceWidgetChecks() {
       isNull,
     );
 
-    // Its play reads the plan day from its own visible verse instead.
-    await tester.tap(find.byIcon(Icons.play_arrow));
+    // Its Read aloud reads the plan day from its own visible verse instead.
+    await tester.tap(readAloud);
     await tester.pump();
     expect(isReading(BibleReadingSource.readingPlan), isTrue);
     expect(engine.spoken.last, startsWith('1. 起初'));
@@ -295,15 +298,16 @@ void registerReadingSourceWidgetChecks() {
     // The device language changes with the reader open: it shows the
     // English translation, and the Chinese reading is not its own.
     tester.platformDispatcher.localesTestValue = const [Locale('en')];
-    await _pumpUntilFound(tester, find.text('Read aloud'));
+    await _pumpUntilFound(tester, find.byTooltip('Read aloud'));
     expect(tts.state.status, BibleTtsStatus.speaking);
     expect(isReading(testCuvsTranslation.id), isTrue);
     expect(highlightedVerse(), isNull);
+    expect(find.byType(BibleTtsBar), findsNothing);
     expect(find.textContaining('Reading verse'), findsNothing);
     expect(engine.spoken, hasLength(1));
 
-    // Its play starts a new reading in English from its visible verse.
-    await tester.tap(find.byIcon(Icons.play_arrow));
+    // Its Read aloud starts a new reading in English from its visible verse.
+    await tester.tap(find.byTooltip('Read aloud'));
     await tester.pump();
     expect(isReading(testWebTranslation.id), isTrue);
     expect(isReading(testCuvsTranslation.id), isFalse);

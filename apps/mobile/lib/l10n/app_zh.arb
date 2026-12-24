@@ -944,7 +944,7 @@
   "givingStatusSucceededLabel": "成功",
   "givingStatusFailedLabel": "失败",
   "givingStatusRefundedLabel": "已退款",
-  "bibleTtsReadyTitle": "朗读圣经",
+  "bibleTtsReadAloudAction": "朗读圣经",
   "bibleTtsCurrentVerse": "正在朗读第 {verse} 节",
   "@bibleTtsCurrentVerse": {
     "placeholders": {
@@ -970,7 +970,8 @@
       }
     }
   },
-  "bibleTtsPlayTooltip": "朗读",
+  "bibleTtsSpeedTooltip": "朗读速度",
+  "bibleTtsPlayTooltip": "继续朗读",
   "bibleTtsPauseTooltip": "暂停朗读",
   "bibleTtsStopTooltip": "停止朗读",
   "bibleTtsPreviousVerseTooltip": "上一节",

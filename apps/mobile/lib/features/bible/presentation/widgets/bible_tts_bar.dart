@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../../theme/app_theme.dart';
-import '../../domain/bible_tts_rate.dart';
 import '../../domain/bible_tts_state.dart';
+import 'bible_tts_speed_button.dart';
 
+/// Reading aloud's controls, docked at the bottom of the reader above the
+/// system inset while a reading is under way: the verse being read or any
+/// error, then speed, previous verse, play or pause, next verse and stop.
 class BibleTtsBar extends StatelessWidget {
   const BibleTtsBar({
     super.key,
@@ -34,89 +37,43 @@ class BibleTtsBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final isLoading = status == BibleTtsStatus.loading;
     final isSpeaking = status == BibleTtsStatus.speaking;
-    final isActive =
-        status == BibleTtsStatus.loading ||
-        status == BibleTtsStatus.speaking ||
-        status == BibleTtsStatus.paused;
     final canMove = isSpeaking || status == BibleTtsStatus.paused;
     final errorMessage = _errorMessage(l10n);
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colorScheme.secondaryContainer.withValues(alpha: 0.56),
-          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+    return Material(
+      color: colorScheme.surfaceContainerHigh,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppTheme.cardRadius),
         ),
+      ),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: 8),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  Icon(Icons.record_voice_over, color: colorScheme.primary),
-                  const SizedBox(width: 10),
+                  Icon(
+                    Icons.record_voice_over,
+                    size: 20,
+                    color: colorScheme.primary,
+                  ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       _ttsTitle(l10n),
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
-                    ),
-                  ),
-                  Text(
-                    l10n.bibleTtsRateLabel(_rateDisplayValue(rate)),
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: colorScheme.onSecondaryContainer,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  IconButton.filledTonal(
-                    tooltip: l10n.bibleTtsPreviousVerseTooltip,
-                    onPressed: canMove ? onPrevious : null,
-                    icon: const Icon(Icons.skip_previous),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    tooltip: isSpeaking
-                        ? l10n.bibleTtsPauseTooltip
-                        : l10n.bibleTtsPlayTooltip,
-                    onPressed: isLoading
-                        ? null
-                        : isSpeaking
-                        ? onPause
-                        : onPlay,
-                    icon: Icon(isSpeaking ? Icons.pause : Icons.play_arrow),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filledTonal(
-                    tooltip: l10n.bibleTtsNextVerseTooltip,
-                    onPressed: canMove ? onNext : null,
-                    icon: const Icon(Icons.skip_next),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    tooltip: l10n.bibleTtsStopTooltip,
-                    onPressed: isActive ? onStop : null,
-                    icon: const Icon(Icons.stop),
-                  ),
-                  Expanded(
-                    child: Slider(
-                      value: rate,
-                      min: bibleTtsMinRate,
-                      max: bibleTtsMaxRate,
-                      divisions: 8,
-                      label: l10n.bibleTtsRateLabel(_rateDisplayValue(rate)),
-                      onChanged: isLoading ? null : onRateChanged,
                     ),
                   ),
                 ],
@@ -135,7 +92,7 @@ class BibleTtsBar extends StatelessWidget {
                     Expanded(
                       child: Text(
                         errorMessage,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        style: theme.textTheme.bodySmall?.copyWith(
                           color: colorScheme.error,
                         ),
                       ),
@@ -143,6 +100,45 @@ class BibleTtsBar extends StatelessWidget {
                   ],
                 ),
               ],
+              const SizedBox(height: 4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  BibleTtsSpeedButton(
+                    rate: rate,
+                    onRateChanged: isLoading ? null : onRateChanged,
+                  ),
+                  IconButton.filledTonal(
+                    tooltip: l10n.bibleTtsPreviousVerseTooltip,
+                    onPressed: canMove ? onPrevious : null,
+                    icon: const Icon(Icons.skip_previous),
+                  ),
+                  IconButton.filled(
+                    tooltip: isSpeaking
+                        ? l10n.bibleTtsPauseTooltip
+                        : l10n.bibleTtsPlayTooltip,
+                    onPressed: isLoading
+                        ? null
+                        : isSpeaking
+                        ? onPause
+                        : onPlay,
+                    iconSize: 30,
+                    icon: Icon(isSpeaking ? Icons.pause : Icons.play_arrow),
+                  ),
+                  IconButton.filledTonal(
+                    tooltip: l10n.bibleTtsNextVerseTooltip,
+                    onPressed: canMove ? onNext : null,
+                    icon: const Icon(Icons.skip_next),
+                  ),
+                  // Stopping, also after an interruption or error, ends the
+                  // reading and puts the bar away.
+                  IconButton(
+                    tooltip: l10n.bibleTtsStopTooltip,
+                    onPressed: onStop,
+                    icon: const Icon(Icons.stop),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -158,7 +154,7 @@ class BibleTtsBar extends StatelessWidget {
     if (verseNumber != null) {
       return l10n.bibleTtsCurrentVerse(verseNumber);
     }
-    return l10n.bibleTtsReadyTitle;
+    return l10n.bibleTtsReadAloudAction;
   }
 
   String? _errorMessage(AppLocalizations l10n) {
@@ -173,8 +169,4 @@ class BibleTtsBar extends StatelessWidget {
       _ => null,
     };
   }
-}
-
-double _rateDisplayValue(double rate) {
-  return rate / bibleTtsDefaultRate;
 }

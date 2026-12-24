@@ -3814,11 +3814,11 @@ abstract class AppLocalizations {
   /// **'已退款'**
   String get givingStatusRefundedLabel;
 
-  /// No description provided for @bibleTtsReadyTitle.
+  /// No description provided for @bibleTtsReadAloudAction.
   ///
   /// In zh, this message translates to:
   /// **'朗读圣经'**
-  String get bibleTtsReadyTitle;
+  String get bibleTtsReadAloudAction;
 
   /// No description provided for @bibleTtsCurrentVerse.
   ///
@@ -3838,10 +3838,16 @@ abstract class AppLocalizations {
   /// **'{rate}x'**
   String bibleTtsRateLabel(double rate);
 
+  /// No description provided for @bibleTtsSpeedTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'朗读速度'**
+  String get bibleTtsSpeedTooltip;
+
   /// No description provided for @bibleTtsPlayTooltip.
   ///
   /// In zh, this message translates to:
-  /// **'朗读'**
+  /// **'继续朗读'**
   String get bibleTtsPlayTooltip;
 
   /// No description provided for @bibleTtsPauseTooltip.

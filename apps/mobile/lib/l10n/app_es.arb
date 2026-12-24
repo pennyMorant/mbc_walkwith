@@ -944,7 +944,7 @@
   "givingStatusSucceededLabel": "Confirmada",
   "givingStatusFailedLabel": "Fallida",
   "givingStatusRefundedLabel": "Reembolsada",
-  "bibleTtsReadyTitle": "Lectura en voz alta lista",
+  "bibleTtsReadAloudAction": "Leer en voz alta",
   "bibleTtsCurrentVerse": "Leyendo el versículo {verse}",
   "@bibleTtsCurrentVerse": {
     "placeholders": {
@@ -970,7 +970,8 @@
       }
     }
   },
-  "bibleTtsPlayTooltip": "Reproducir lectura",
+  "bibleTtsSpeedTooltip": "Velocidad de lectura",
+  "bibleTtsPlayTooltip": "Reanudar lectura",
   "bibleTtsPauseTooltip": "Pausar lectura",
   "bibleTtsStopTooltip": "Detener lectura",
   "bibleTtsPreviousVerseTooltip": "Versículo anterior",

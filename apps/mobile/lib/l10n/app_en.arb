@@ -944,7 +944,7 @@
   "givingStatusSucceededLabel": "Succeeded",
   "givingStatusFailedLabel": "Failed",
   "givingStatusRefundedLabel": "Refunded",
-  "bibleTtsReadyTitle": "Read aloud",
+  "bibleTtsReadAloudAction": "Read aloud",
   "bibleTtsCurrentVerse": "Reading verse {verse}",
   "@bibleTtsCurrentVerse": {
     "placeholders": {
@@ -970,7 +970,8 @@
       }
     }
   },
-  "bibleTtsPlayTooltip": "Read aloud",
+  "bibleTtsSpeedTooltip": "Reading speed",
+  "bibleTtsPlayTooltip": "Resume reading",
   "bibleTtsPauseTooltip": "Pause reading",
   "bibleTtsStopTooltip": "Stop reading",
   "bibleTtsPreviousVerseTooltip": "Previous verse",

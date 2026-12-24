@@ -69,7 +69,9 @@ import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan_session.
 import 'package:mbc_walkwith/features/reading_plans/presentation/my_reading_plans_page.dart';
 import 'package:mbc_walkwith/features/reading_plans/presentation/reading_plan_reader_route.dart';
 import 'package:mbc_walkwith/features/study/presentation/study_tab.dart';
+import 'package:mbc_walkwith/features/bible/presentation/widgets/bible_tts_bar.dart';
 import 'package:mbc_walkwith/features/bible/presentation/widgets/bible_verse_list.dart';
+import 'package:mbc_walkwith/features/bible/presentation/widgets/chapter_nav_bar.dart';
 import 'package:mbc_walkwith/features/bible/presentation/widgets/reader_settings_sheet.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/shared/utils/date_period.dart';
@@ -96,6 +98,7 @@ part 'widget_reading_source_checks.dart';
 part 'widget_route_checks.dart';
 part 'widget_notification_open_checks.dart';
 part 'widget_locale_change_checks.dart';
+part 'widget_reader_tts_checks.dart';
 
 void main() {
   registerLifeWidgetChecks();
@@ -107,6 +110,7 @@ void main() {
   registerRouteWidgetChecks();
   registerNotificationOpenWidgetChecks();
   registerLocaleChangeWidgetChecks();
+  registerReaderTtsWidgetChecks();
 
   testWidgets('shows the core tabs in default locale', (tester) async {
     final harness = await _testApp();
@@ -312,64 +316,6 @@ void main() {
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.text('我的笔记'), findsOneWidget);
     expect(find.text('教会心得'), findsOneWidget);
-  });
-
-  testWidgets('Bible reader exposes TTS controls without starting playback', (
-    tester,
-  ) async {
-    final harness = await _localizedApp(
-      locale: const Locale('zh'),
-      sharedPreferencesValues: const {'reader_tts_rate': 0.62},
-    );
-    addTearDown(harness.close);
-    await tester.runAsync(
-      () => harness.seedBible(verseTranslationIds: const ['cuvs']),
-    );
-
-    await tester.pumpWidget(harness.widget);
-    await _pumpUntilFound(tester, find.text('读经'));
-
-    await _openBookChapterSheet(
-      tester,
-      loadedLabel: '新约',
-      bookName: '罗马书',
-      chapterCountLabel: '16 章',
-    );
-    await _tapChapterButton(tester, '8');
-    await _pumpUntilFound(tester, find.text('朗读圣经'));
-
-    final initialRate = tester.widget<Slider>(find.byType(Slider)).value;
-    expect(initialRate, 0.62);
-    expect(find.byTooltip('朗读'), findsOneWidget);
-    expect(find.byTooltip('上一节'), findsOneWidget);
-    expect(find.byTooltip('下一节'), findsOneWidget);
-    expect(find.byTooltip('停止朗读'), findsOneWidget);
-    expect(
-      tester
-          .widget<IconButton>(
-            find.widgetWithIcon(IconButton, Icons.skip_previous),
-          )
-          .onPressed,
-      isNull,
-    );
-    expect(
-      tester
-          .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.skip_next))
-          .onPressed,
-      isNull,
-    );
-    expect(
-      tester
-          .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.stop))
-          .onPressed,
-      isNull,
-    );
-
-    await tester.drag(find.byType(Slider), const Offset(-160, 0));
-    await tester.pumpAndSettle();
-    final updatedRate = tester.widget<Slider>(find.byType(Slider)).value;
-    expect(updatedRate, lessThan(initialRate));
-    expect(harness.sharedPreferences.getDouble('reader_tts_rate'), updatedRate);
   });
 
   testWidgets('searches Bible text and opens the selected verse', (

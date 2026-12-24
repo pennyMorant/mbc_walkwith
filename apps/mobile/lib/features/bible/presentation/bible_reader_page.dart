@@ -12,7 +12,10 @@ import '../application/tts/bible_reader_tts_binding.dart';
 import '../application/tts/bible_reader_tts_session.dart';
 import '../application/tts/bible_reader_tts_session_provider.dart';
 import '../data/reader_settings_repository.dart';
+import '../domain/bible_book.dart';
 import '../domain/bible_reading_source.dart';
+import '../domain/bible_translation.dart';
+import '../domain/bible_verse.dart';
 import 'bible_book_display.dart';
 import 'bible_chapter_prefetcher.dart';
 import 'bible_reader_app_bar.dart';
@@ -20,8 +23,10 @@ import 'bible_reader_chapter_state.dart';
 import 'bible_reader_navigation.dart';
 import 'bible_reader_scroll_session.dart';
 import 'bible_reader_sheet_actions.dart';
+import 'bible_reader_tts_actions.dart';
 import 'widgets/bible_reader_content_view.dart';
 import 'widgets/bible_reader_loading_view.dart';
+import 'widgets/bible_reader_tts_dock.dart';
 import 'widgets/reader_load_error.dart';
 import '../../reading_plans/presentation/reading_plan_reader_route.dart';
 import '../../reading_plans/presentation/widgets/reading_plan_day_banner.dart';
@@ -136,6 +141,11 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
     _showTranslation(translation.id);
     final bookAsync = chapterState.book;
     final versesAsync = chapterState.verses;
+    final ttsActions = _ttsActionsFor(
+      translation: translation,
+      book: bookAsync.value,
+      verses: versesAsync.value,
+    );
 
     _scrollSession.syncScrollOffsetKey(
       translationId: translation.id,
@@ -168,6 +178,10 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
           orElse: () => null,
         ),
         onShowReaderSettings: _sheets.showReaderSettings,
+        // While reading aloud is under way its controls are docked below.
+        onReadAloud: ttsActions == null || ttsActions.state.isUnderway
+            ? null
+            : ttsActions.play,
       ),
       body: Column(
         children: [
@@ -239,68 +253,14 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
                         scrollController: _scrollSession.controller,
                         recommendedSermons: chapterState.recommendedSermons,
                         annotations: chapterState.annotations,
-                        ttsState: _ttsSession.stateFor(
-                          translationId: translation.id,
-                          bookId: widget.bookId,
-                          chapter: widget.chapter,
-                          source: widget.readingSource,
-                        ),
+                        currentTtsVerseId: ttsActions?.state.currentVerseId,
                         readerScale: _readerScale,
                         highlightedVerseId: _scrollSession.highlightedVerseId,
-                        currentTtsVerseNumber: _ttsSession.currentVerseNumber(
-                          verses: verses,
-                          translationId: translation.id,
-                          bookId: widget.bookId,
-                          chapter: widget.chapter,
-                          source: widget.readingSource,
-                        ),
                         parallelHebrewByVerseNumber:
                             chapterState.parallelHebrewByVerseNumber,
                         hasHebrewVersificationMismatch:
                             chapterState.hasHebrewVersificationMismatch,
                         verseKey: _scrollSession.verseKey,
-                        onPlayTts: () => _ttsSession.play(
-                          verses: verses,
-                          translation: translation,
-                          bookId: widget.bookId,
-                          bookName: bibleBookDisplayName(
-                            book,
-                            useEnglishNames: translation.usesEnglishNames,
-                          ),
-                          chapter: widget.chapter,
-                          source: widget.readingSource,
-                          firstVisibleVerseIndex: _scrollSession
-                              .firstVisibleVerseIndex(verses),
-                        ),
-                        onPauseTts: _ttsSession.pause,
-                        onStopTts: _ttsSession.stop,
-                        onPreviousTts: () => _ttsSession.moveBy(
-                          delta: -1,
-                          verses: verses,
-                          translation: translation,
-                          bookId: widget.bookId,
-                          bookName: bibleBookDisplayName(
-                            book,
-                            useEnglishNames: translation.usesEnglishNames,
-                          ),
-                          chapter: widget.chapter,
-                          source: widget.readingSource,
-                        ),
-                        onNextTts: () => _ttsSession.moveBy(
-                          delta: 1,
-                          verses: verses,
-                          translation: translation,
-                          bookId: widget.bookId,
-                          bookName: bibleBookDisplayName(
-                            book,
-                            useEnglishNames: translation.usesEnglishNames,
-                          ),
-                          chapter: widget.chapter,
-                          source: widget.readingSource,
-                        ),
-                        onTtsRateChanged: (rate) {
-                          unawaited(_ttsSession.updateRate(rate));
-                        },
                         onOpenVerseTools: (verse) =>
                             _sheets.showVerseAnnotationSheet(
                               verse: verse,
@@ -319,8 +279,37 @@ class _BibleReaderPageState extends ConsumerState<BibleReaderPage> {
               ),
             ),
           ),
+          BibleReaderTtsDock(actions: ttsActions),
         ],
       ),
+    );
+  }
+
+  /// Reading the chapter aloud, once its text is shown and can be read.
+  BibleReaderTtsActions? _ttsActionsFor({
+    required BibleTranslation translation,
+    required BibleBook? book,
+    required List<BibleVerse>? verses,
+  }) {
+    if (book == null ||
+        verses == null ||
+        verses.isEmpty ||
+        translation.isReferenceOnly) {
+      return null;
+    }
+    return BibleReaderTtsActions(
+      session: _ttsSession,
+      translation: translation,
+      bookId: widget.bookId,
+      bookName: bibleBookDisplayName(
+        book,
+        useEnglishNames: translation.usesEnglishNames,
+      ),
+      chapter: widget.chapter,
+      source: widget.readingSource,
+      verses: verses,
+      firstVisibleVerseIndex: () =>
+          _scrollSession.firstVisibleVerseIndex(verses),
     );
   }
 

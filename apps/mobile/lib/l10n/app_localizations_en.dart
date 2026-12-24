@@ -2158,7 +2158,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get givingStatusRefundedLabel => 'Refunded';
 
   @override
-  String get bibleTtsReadyTitle => 'Read aloud';
+  String get bibleTtsReadAloudAction => 'Read aloud';
 
   @override
   String bibleTtsCurrentVerse(int verse) {
@@ -2181,7 +2181,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get bibleTtsPlayTooltip => 'Read aloud';
+  String get bibleTtsSpeedTooltip => 'Reading speed';
+
+  @override
+  String get bibleTtsPlayTooltip => 'Resume reading';
 
   @override
   String get bibleTtsPauseTooltip => 'Pause reading';

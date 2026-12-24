@@ -1962,7 +1962,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get givingStatusRefundedLabel => '已退款';
 
   @override
-  String get bibleTtsReadyTitle => '朗读圣经';
+  String get bibleTtsReadAloudAction => '朗读圣经';
 
   @override
   String bibleTtsCurrentVerse(int verse) {
@@ -1985,7 +1985,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get bibleTtsPlayTooltip => '朗读';
+  String get bibleTtsSpeedTooltip => '朗读速度';
+
+  @override
+  String get bibleTtsPlayTooltip => '继续朗读';
 
   @override
   String get bibleTtsPauseTooltip => '暂停朗读';
@@ -4239,7 +4242,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get givingStatusRefundedLabel => '已退款';
 
   @override
-  String get bibleTtsReadyTitle => '朗读圣经';
+  String get bibleTtsReadAloudAction => '朗读圣经';
 
   @override
   String bibleTtsCurrentVerse(int verse) {
@@ -4262,7 +4265,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get bibleTtsPlayTooltip => '朗读';
+  String get bibleTtsSpeedTooltip => '朗读速度';
+
+  @override
+  String get bibleTtsPlayTooltip => '继续朗读';
 
   @override
   String get bibleTtsPauseTooltip => '暂停朗读';
@@ -6516,7 +6522,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get givingStatusRefundedLabel => '已退款';
 
   @override
-  String get bibleTtsReadyTitle => '朗讀聖經';
+  String get bibleTtsReadAloudAction => '朗讀聖經';
 
   @override
   String bibleTtsCurrentVerse(int verse) {
@@ -6539,7 +6545,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get bibleTtsPlayTooltip => '朗讀';
+  String get bibleTtsSpeedTooltip => '朗讀速度';
+
+  @override
+  String get bibleTtsPlayTooltip => '繼續朗讀';
 
   @override
   String get bibleTtsPauseTooltip => '暫停朗讀';

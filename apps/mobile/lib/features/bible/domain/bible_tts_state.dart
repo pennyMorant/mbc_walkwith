@@ -64,6 +64,19 @@ class BibleTtsState {
   final int? currentVerseIndex;
   final String? errorCode;
 
+  /// Whether a reading aloud is under way: it is starting, reading or
+  /// paused, or it stopped at an interruption or error the member can
+  /// resume or dismiss. Nothing is under way before the first play, after
+  /// the member stops it, or once the chapter has been read to its end.
+  bool get isUnderway => switch (status) {
+    BibleTtsStatus.idle || BibleTtsStatus.stopped => false,
+    BibleTtsStatus.loading ||
+    BibleTtsStatus.speaking ||
+    BibleTtsStatus.paused ||
+    BibleTtsStatus.interrupted ||
+    BibleTtsStatus.error => true,
+  };
+
   BibleTtsState copyWith({
     BibleTtsStatus? status,
     double? rate,

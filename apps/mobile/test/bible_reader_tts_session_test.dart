@@ -1,17 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/media/app_media_session.dart';
 import 'package:mbc_walkwith/features/bible/application/tts/bible_reader_tts_binding.dart';
 import 'package:mbc_walkwith/features/bible/application/tts/bible_reader_tts_session.dart';
 import 'package:mbc_walkwith/features/bible/data/bible_tts_controller.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_reading_source.dart';
-import 'package:mbc_walkwith/features/bible/domain/bible_tts_rate.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_tts_state.dart';
 import 'package:mbc_walkwith/features/bible/domain/bible_verse.dart';
-import 'package:mbc_walkwith/features/bible/presentation/widgets/bible_tts_bar.dart';
-import 'package:mbc_walkwith/l10n/app_localizations.dart';
 
 import 'bible_translation_fixtures.dart';
 
@@ -385,69 +381,6 @@ void main() {
     expect(secondEngine.spokenTexts, ['1. In the beginning', '2. With God']);
     expect(session.state.status, BibleTtsStatus.stopped);
     session.dispose();
-  });
-
-  testWidgets('TTS bar displays a localized recoverable error', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: BibleTtsBar(
-            status: BibleTtsStatus.error,
-            errorCode: BibleTtsErrorCode.ttsLanguageUnavailable,
-            rate: bibleTtsDefaultRate,
-            currentVerseNumber: 2,
-            onPlay: () {},
-            onPause: () {},
-            onStop: () {},
-            onPrevious: () {},
-            onNext: () {},
-            onRateChanged: (_) {},
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('The system voice for this Bible language is not installed.'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('TTS bar blocks duplicate playback intents while loading', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: BibleTtsBar(
-            status: BibleTtsStatus.loading,
-            errorCode: null,
-            rate: bibleTtsDefaultRate,
-            currentVerseNumber: 2,
-            onPlay: () {},
-            onPause: () {},
-            onStop: () {},
-            onPrevious: () {},
-            onNext: () {},
-            onRateChanged: (_) {},
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final buttons = tester.widgetList<IconButton>(find.byType(IconButton));
-    expect(buttons.elementAt(0).onPressed, isNull);
-    expect(buttons.elementAt(1).onPressed, isNull);
-    expect(buttons.elementAt(2).onPressed, isNull);
-    expect(buttons.elementAt(3).onPressed, isNotNull);
-    expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
   });
 }
 

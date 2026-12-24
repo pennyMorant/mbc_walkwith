@@ -2158,7 +2158,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get givingStatusRefundedLabel => 'Reembolsada';
 
   @override
-  String get bibleTtsReadyTitle => 'Lectura en voz alta lista';
+  String get bibleTtsReadAloudAction => 'Leer en voz alta';
 
   @override
   String bibleTtsCurrentVerse(int verse) {
@@ -2181,7 +2181,10 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get bibleTtsPlayTooltip => 'Reproducir lectura';
+  String get bibleTtsSpeedTooltip => 'Velocidad de lectura';
+
+  @override
+  String get bibleTtsPlayTooltip => 'Reanudar lectura';
 
   @override
   String get bibleTtsPauseTooltip => 'Pausar lectura';

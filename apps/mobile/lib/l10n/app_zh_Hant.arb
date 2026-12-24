@@ -944,7 +944,7 @@
   "givingStatusSucceededLabel": "成功",
   "givingStatusFailedLabel": "失敗",
   "givingStatusRefundedLabel": "已退款",
-  "bibleTtsReadyTitle": "朗讀聖經",
+  "bibleTtsReadAloudAction": "朗讀聖經",
   "bibleTtsCurrentVerse": "正在朗讀第 {verse} 節",
   "@bibleTtsCurrentVerse": {
     "placeholders": {
@@ -970,7 +970,8 @@
       }
     }
   },
-  "bibleTtsPlayTooltip": "朗讀",
+  "bibleTtsSpeedTooltip": "朗讀速度",
+  "bibleTtsPlayTooltip": "繼續朗讀",
   "bibleTtsPauseTooltip": "暫停朗讀",
   "bibleTtsStopTooltip": "停止朗讀",
   "bibleTtsPreviousVerseTooltip": "上一節",
