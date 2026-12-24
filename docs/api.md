@@ -93,8 +93,11 @@ projected from the canonical Life post rather than copied into Landing
 settings.
 
 Supported locale values across public resources are `en`, `es`, `zh-Hans`, and
-`zh-Hant`. Client surfaces should default to the browser or device system locale
-and fall back to `zh-Hans` when the system locale is unsupported.
+`zh-Hant`, defined once as `supportedLocales` in `@mbc/shared-types`; the
+contract schemas (`supportedLocaleSchema`, `contentLocaleSchema`,
+`aiLocaleSchema`, a member's `appLocale`) are built from it. Client surfaces
+should default to the browser or device system locale and fall back to
+`zh-Hans` when the system locale is unsupported.
 
 ## 1.2 Route And Contract Coverage
 

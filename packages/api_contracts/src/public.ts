@@ -1,7 +1,10 @@
+import { supportedLocales } from "@mbc/shared-types";
 import { z } from "zod";
 import { sortValueSchema } from "./sort.js";
 
-export const supportedLocales = ["en", "es", "zh-Hans", "zh-Hant"] as const;
+// The four content locales are defined once, in @mbc/shared-types; Web
+// clients that depend only on the contracts import them from here.
+export { supportedLocales, type SupportedLocale } from "@mbc/shared-types";
 
 export const supportedLocaleSchema = z.enum(supportedLocales);
 
@@ -231,7 +234,6 @@ export const publicLandingContentSchema = z.object({
 
 export const publicLandingResponseSchema = publicLandingContentSchema;
 
-export type SupportedLocale = z.infer<typeof supportedLocaleSchema>;
 export type PublicLandingQuery = z.infer<typeof publicLandingQuerySchema>;
 export type PublicLandingActionKind = z.infer<
   typeof publicLandingActionKindSchema

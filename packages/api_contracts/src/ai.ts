@@ -1,3 +1,4 @@
+import { supportedLocales } from "@mbc/shared-types";
 import { z } from "zod";
 
 export const aiProviderSchema = z.enum([
@@ -107,9 +108,7 @@ export const memberAiTaskSchema = z.enum([
 
 export const aiTaskSchema = z.union([adminAiTaskSchema, memberAiTaskSchema]);
 
-export const aiLocaleSchema = z
-  .enum(["zh-Hans", "zh-Hant", "en", "es"])
-  .default("zh-Hans");
+export const aiLocaleSchema = z.enum(supportedLocales).default("zh-Hans");
 
 export const aiTaskInputLimits = {
   title: 200,

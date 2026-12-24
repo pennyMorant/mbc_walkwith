@@ -1,6 +1,7 @@
+import { supportedLocales } from "@mbc/shared-types";
 import { z } from "zod";
 
-export const contentLocaleSchema = z.enum(["en", "es", "zh-Hans", "zh-Hant"]);
+export const contentLocaleSchema = z.enum(supportedLocales);
 export const localizedResourceTypeSchema = z.enum([
   "life_post",
   "sermon",
