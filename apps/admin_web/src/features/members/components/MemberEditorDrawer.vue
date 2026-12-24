@@ -9,8 +9,12 @@ import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
+import type { FormErrors } from "@/core/ui/use_form_check";
 
-import type { MemberEditorForm } from "../member_workspace_models";
+import type {
+  MemberEditorForm,
+  MemberSaveField
+} from "../member_workspace_models";
 import MemberNotificationFields from "./MemberNotificationFields.vue";
 import MemberProfileFields from "./MemberProfileFields.vue";
 
@@ -24,7 +28,7 @@ const props = defineProps<{
   detailErrorMessage: string;
   commandErrorMessage: string;
   canManage: boolean;
-  canSave: boolean;
+  errors: FormErrors<MemberSaveField>;
   saving: boolean;
   /** Group names to pick the fellowship group from; null when the account
    * cannot read groups, which hides the field. */
@@ -110,6 +114,7 @@ function handleDrawerUpdate(open: boolean) {
         >
           <MemberProfileFields
             :form="form"
+            :errors="errors"
             :disabled="editorDisabled"
             :group-options="groupOptions"
           />
@@ -135,7 +140,7 @@ function handleDrawerUpdate(open: boolean) {
           type="submit"
           form="member-editor-form"
           color="primary"
-          :disabled="!canSave || saving"
+          :disabled="saving"
           :loading="saving"
         >
           {{ t("common.save") }}

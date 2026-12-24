@@ -41,6 +41,14 @@ export type MemberEditorForm = {
   prayerUpdates: boolean;
 };
 
+/** The fields Save marks when it is pressed before the member can be saved. */
+export type MemberSaveField =
+  | "email"
+  | "displayName"
+  | "roles"
+  | "faithStartYear"
+  | "baptizedYear";
+
 /** A member's fields as the drawer saves them, without the submission id. */
 export type MemberDetailsPayload = Omit<MemberCreateRequest, "clientRequestId">;
 

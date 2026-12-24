@@ -8,6 +8,7 @@ import { createMember, getMember, updateMember } from "@/core/api/members";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useFormCheck } from "@/core/ui/use_form_check";
 import { useAdminResourceDeepLink } from "@/core/navigation/use_admin_resource_deep_link";
 import AdminDeepLinkState from "@/core/ui/AdminDeepLinkState.vue";
 import { useGroupNameOptions } from "@/core/query/use_admin_name_options";
@@ -28,7 +29,8 @@ import {
   memberCreatePayloadFromForm,
   memberPayloadFromForm,
   resetMemberEditorForm,
-  type MemberDetailsPayload
+  type MemberDetailsPayload,
+  type MemberSaveField
 } from "../member_workspace_models";
 
 type MemberSaveIntent =
@@ -102,14 +104,18 @@ const saveMutation = useMutation({
 });
 
 const canManage = computed(() => authStore.can("users:manage"));
-const canSave = computed(
-  () =>
-    form.email.trim().length > 0 &&
-    form.displayName.trim().length > 0 &&
-    form.roles.length > 0 &&
-    isValidOptionalYear(form.faithStartYear) &&
-    isValidOptionalYear(form.baptizedYear)
-);
+const memberCheck = useFormCheck<MemberSaveField>(() => ({
+  email: form.email.trim() ? null : t("form.required"),
+  displayName: form.displayName.trim() ? null : t("form.required"),
+  roles: form.roles.length > 0 ? null : t("form.choose"),
+  faithStartYear: isValidOptionalYear(form.faithStartYear)
+    ? null
+    : t("members.yearInvalid"),
+  baptizedYear: isValidOptionalYear(form.baptizedYear)
+    ? null
+    : t("members.yearInvalid")
+}));
+const memberErrors = memberCheck.errors;
 const listErrorMessage = computed(() =>
   initialError.value
     ? formatApiErrorMessage(initialError.value, t)
@@ -195,6 +201,7 @@ function beginEditorContext() {
   editorContextVersion += 1;
   commandErrorMessage.value = "";
   saveMutation.reset();
+  memberCheck.reset();
 }
 
 function captureCommandError(error: unknown, contextVersion?: number) {
@@ -206,12 +213,10 @@ function captureCommandError(error: unknown, contextVersion?: number) {
 function saveMember() {
   if (
     !canManage.value ||
-    !canSave.value ||
-    saveMutation.isPending.value
+    saveMutation.isPending.value ||
+    (!selectedMember.value && !isCreating.value) ||
+    !memberCheck.check()
   ) {
-    return;
-  }
-  if (!selectedMember.value && !isCreating.value) {
     return;
   }
   saveMutation.mutate(
@@ -312,7 +317,7 @@ watch(drawer, (open) => {
       :detail-error-message="detailErrorMessage"
       :command-error-message="commandErrorMessage"
       :can-manage="canManage"
-      :can-save="canSave"
+      :errors="memberErrors"
       :saving="saving"
       :group-options="canPickGroup ? groupOptions : null"
       @retry="retryMemberDetail"

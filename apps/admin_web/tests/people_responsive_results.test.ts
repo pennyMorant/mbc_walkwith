@@ -135,6 +135,11 @@ describe("people workspace responsive results", () => {
     expect(notificationFields).toContain('v-model="form.weeklyBulletin"');
     expect(profileFields).not.toContain("@/core/api");
     expect(notificationFields).not.toContain("@/core/api");
+    // Save stays pressable; the page's one rule list marks the fields.
+    expect(page).toContain("useFormCheck<MemberSaveField>");
+    expect(page).toContain("!memberCheck.check()");
+    expect(profileFields).toContain(':error-messages="errors.email"');
+    expect(profileFields).not.toContain(":rules=");
   });
 
   test("keeps care filter, command, and recovery ownership in its page", async () => {
