@@ -43,7 +43,7 @@ type PrayerRequestIntent = { requestId: string };
 export function usePrayerPage() {
   const queryClient = useQueryClient();
   const authStore = useAdminAuthStore();
-  const { optionItems, t } = useI18n();
+  const { t } = useI18n();
   const selectedRequest = ref<AdminPrayerRequest | null>(null);
   const drawer = ref(false);
   const successMessage = ref("");
@@ -256,7 +256,6 @@ export function usePrayerPage() {
     listRefreshErrorMessage,
     mutationErrorMessage,
     openRequest,
-    optionItems,
     requests,
     requestsQuery,
     refreshList,

@@ -1,6 +1,7 @@
 import { computed, ref, watchEffect } from "vue";
 
 import { apiErrorMessages } from "./api_error_messages";
+import { careMessages } from "./care_messages";
 import { commonLabelMessages } from "./common_label_messages";
 import { filterMessages } from "./filter_messages";
 import { givingMessages } from "./giving_messages";
@@ -3996,7 +3997,8 @@ for (const locale of Object.keys(commonLabelMessages) as AppLocale[]) {
     messages[locale],
     commonLabelMessages[locale],
     memberMessages[locale],
-    groupMessages[locale]
+    groupMessages[locale],
+    careMessages[locale]
   );
 }
 

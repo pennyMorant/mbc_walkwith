@@ -13,7 +13,11 @@ import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 import {
   formatPrayerDateTime,
   prayerStatusColor,
-  prayerVisibilityColor
+  prayerStatusItems,
+  prayerStatusLabel,
+  prayerVisibilityColor,
+  prayerVisibilityItems,
+  prayerVisibilityLabel
 } from "../prayer_presenters";
 import type { AdminNameOption } from "@/core/query/use_admin_name_options";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
@@ -36,7 +40,7 @@ const emit = defineEmits<{
   open: [request: AdminPrayerRequest];
   retry: [];
 }>();
-const { locale, optionItems, t } = useI18n();
+const { locale, t } = useI18n();
 </script>
 
 <template>
@@ -56,9 +60,7 @@ const { locale, optionItems, t } = useI18n();
         v-model="filters.status"
         class="admin-filter-control"
         :label="t('Status')"
-        :items="
-          optionItems(['', 'pending', 'approved', 'hidden', 'archived'])
-        "
+        :items="prayerStatusItems(t, t('common.all'))"
         density="compact"
         variant="outlined"
         hide-details
@@ -67,7 +69,7 @@ const { locale, optionItems, t } = useI18n();
         v-model="filters.visibility"
         class="admin-filter-control"
         :label="t('Visibility')"
-        :items="optionItems(['', 'private', 'public', 'group', 'members'])"
+        :items="prayerVisibilityItems(t, t('common.all'))"
         density="compact"
         variant="outlined"
         hide-details
@@ -130,7 +132,7 @@ const { locale, optionItems, t } = useI18n();
             </td>
             <td>
               <v-chip size="small" :color="prayerStatusColor(request.status)">
-                {{ t(request.status) }}
+                {{ prayerStatusLabel(t, request.status) }}
               </v-chip>
             </td>
             <td>
@@ -139,7 +141,7 @@ const { locale, optionItems, t } = useI18n();
                 variant="tonal"
                 :color="prayerVisibilityColor(request.visibility)"
               >
-                {{ t(request.visibility) }}
+                {{ prayerVisibilityLabel(t, request.visibility) }}
               </v-chip>
             </td>
             <td>{{ request.submitterName || t("Anonymous") }}</td>
@@ -162,14 +164,14 @@ const { locale, optionItems, t } = useI18n();
           <template #trailing>
             <div class="d-flex flex-column align-end ga-1">
               <v-chip size="small" :color="prayerStatusColor(request.status)">
-                {{ t(request.status) }}
+                {{ prayerStatusLabel(t, request.status) }}
               </v-chip>
               <v-chip
                 size="small"
                 variant="tonal"
                 :color="prayerVisibilityColor(request.visibility)"
               >
-                {{ t(request.visibility) }}
+                {{ prayerVisibilityLabel(t, request.visibility) }}
               </v-chip>
             </div>
           </template>

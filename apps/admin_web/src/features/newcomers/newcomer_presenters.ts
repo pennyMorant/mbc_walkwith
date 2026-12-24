@@ -1,4 +1,11 @@
-import type { NewcomerProfile, NewcomerStatus } from "@mbc/api-contracts";
+import type {
+  NewcomerConversionStatus,
+  NewcomerFollowUpStatus,
+  NewcomerProfile,
+  NewcomerStatus
+} from "@mbc/api-contracts";
+
+import { codeLabel, codeLabelItems, type Translate } from "@/core/i18n/code_labels";
 
 export const newcomerStatusOptions = [
   "new",
@@ -11,11 +18,6 @@ export const newcomerStatusOptions = [
   "converted_to_member",
   "paused",
   "closed"
-] as const;
-
-export const newcomerFilterStatusOptions = [
-  "",
-  ...newcomerStatusOptions
 ] as const;
 
 export const conversionStatusOptions = [
@@ -31,6 +33,42 @@ export const followUpStatusOptions = [
   "missed",
   "cancelled"
 ] as const;
+
+export function newcomerStatusLabel(t: Translate, status: NewcomerStatus) {
+  return codeLabel(t, "newcomerLabel.status", status);
+}
+
+export function newcomerFollowUpStatusLabel(
+  t: Translate,
+  status: NewcomerFollowUpStatus
+) {
+  return codeLabel(t, "newcomerLabel.followUp", status);
+}
+
+/** Where the newcomer came from; a source the API names without a label reads as a phrase. */
+export function newcomerSourceLabel(t: Translate, source: string) {
+  return source ? codeLabel(t, "newcomerLabel.source", source) : t("common.notSet");
+}
+
+export function newcomerStatusItems(t: Translate, allTitle?: string) {
+  return codeLabelItems(t, "newcomerLabel.status", newcomerStatusOptions, allTitle);
+}
+
+export function newcomerConversionItems(t: Translate) {
+  return codeLabelItems(
+    t,
+    "newcomerLabel.conversion",
+    conversionStatusOptions satisfies readonly NewcomerConversionStatus[]
+  );
+}
+
+export function newcomerFollowUpStatusItems(t: Translate) {
+  return codeLabelItems(
+    t,
+    "newcomerLabel.followUp",
+    followUpStatusOptions satisfies readonly NewcomerFollowUpStatus[]
+  );
+}
 
 export function newcomerStatusColor(status: NewcomerStatus) {
   if (status === "converted_to_member") return "success";

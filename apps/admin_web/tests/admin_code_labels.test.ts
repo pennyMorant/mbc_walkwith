@@ -1,4 +1,11 @@
 import {
+  careFollowUpStatusSchema,
+  carePrivacyLevelSchema,
+  careRequestStatusSchema,
+  newcomerConversionStatusSchema,
+  newcomerFollowUpStatusSchema,
+  newcomerStatusSchema,
+  prayerStatusSchema,
   groupApplicationStatusSchema,
   groupAttendanceStatusSchema,
   groupMaterialTypeSchema,
@@ -12,6 +19,7 @@ import {
 } from "@mbc/api-contracts";
 import { describe, expect, test } from "bun:test";
 
+import { careMessages } from "../src/core/i18n/care_messages";
 import {
   codeLabel,
   codeLabelItems,
@@ -39,7 +47,14 @@ const namedCodes: Array<[string, Messages, string, readonly string[]]> = [
   ["group membership", groupMessages, "groupLabel.membership", groupMembershipStatusSchema.options],
   ["group material type", groupMessages, "groupLabel.materialType", groupMaterialTypeSchema.options],
   ["group material status", groupMessages, "groupLabel.task", groupTaskStatusSchema.options],
-  ["group attendance", groupMessages, "groupLabel.attendance", groupAttendanceStatusSchema.options]
+  ["group attendance", groupMessages, "groupLabel.attendance", groupAttendanceStatusSchema.options],
+  ["prayer status", careMessages, "prayerLabel.status", prayerStatusSchema.options],
+  ["care status", careMessages, "careLabel.status", careRequestStatusSchema.options],
+  ["care privacy", careMessages, "careLabel.privacy", carePrivacyLevelSchema.options],
+  ["care follow-up", careMessages, "careLabel.followUp", careFollowUpStatusSchema.options],
+  ["newcomer status", careMessages, "newcomerLabel.status", newcomerStatusSchema.options],
+  ["newcomer follow-up", careMessages, "newcomerLabel.followUp", newcomerFollowUpStatusSchema.options],
+  ["newcomer conversion", careMessages, "newcomerLabel.conversion", newcomerConversionStatusSchema.options]
 ];
 
 /** Words Spanish writes as English does. */
@@ -96,6 +111,15 @@ describe("admin code labels", () => {
   test("gives members and prayer requests their own word for pending", () => {
     const zh = translator(memberMessages, "zh-Hans");
     expect(codeLabel(zh, "memberLabel.status", "pending")).toBe("待审核");
+    for (const locale of ["zh-Hans", "zh-Hant"] as const) {
+      const prayer = codeLabel(translator(careMessages, locale), "prayerLabel.status", "pending");
+      expect(prayer).toMatch(/^待審核$|^待审核$/);
+      // The attendance word a serving check-in uses, never a prayer's.
+      expect(prayer).not.toMatch(/到岗|到崗/);
+    }
+    expect(codeLabel(translator(careMessages, "en"), "careLabel.status", "resolved")).toBe(
+      "Resolved"
+    );
     expect(codeLabel(translator(memberMessages, "en"), "memberLabel.role", "member")).toBe(
       "Member"
     );

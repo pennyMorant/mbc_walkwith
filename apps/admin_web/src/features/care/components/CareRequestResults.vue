@@ -12,6 +12,8 @@ import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 
+import { carePrivacyLabel, careStatusLabel } from "../care_presenters";
+
 defineProps<{
   requests: CareRequestAdmin[];
   pending: boolean;
@@ -60,12 +62,12 @@ const { locale, t } = useI18n();
           </td>
           <td>
             <v-chip size="small" :color="statusColor(request.status)">
-              {{ t(request.status) }}
+              {{ careStatusLabel(t, request.status) }}
             </v-chip>
           </td>
           <td>
             <v-chip size="small" variant="tonal" :color="privacyColor(request.privacyLevel)">
-              {{ t(request.privacyLevel) }}
+              {{ carePrivacyLabel(t, request.privacyLevel) }}
             </v-chip>
           </td>
           <td>{{ request.assigneeName || t("common.notSet") }}</td>
@@ -88,10 +90,10 @@ const { locale, t } = useI18n();
         <span>{{ formatAdminDateTime(request.updatedAt, locale) }}</span>
         <template #trailing>
           <v-chip size="small" :color="statusColor(request.status)">
-            {{ t(request.status) }}
+            {{ careStatusLabel(t, request.status) }}
           </v-chip>
           <v-chip size="small" variant="tonal" :color="privacyColor(request.privacyLevel)">
-            {{ t(request.privacyLevel) }}
+            {{ carePrivacyLabel(t, request.privacyLevel) }}
           </v-chip>
         </template>
       </AdminMobileRecord>

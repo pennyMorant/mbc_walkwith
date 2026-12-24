@@ -33,6 +33,7 @@ import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 
 import CareRequestDrawer from "../components/CareRequestDrawer.vue";
 import CareRequestResults from "../components/CareRequestResults.vue";
+import { careStatusItems } from "../care_presenters";
 import {
   careFilterSnapshot,
   careFollowUpPayloadFromForm,
@@ -47,7 +48,7 @@ import {
 
 const queryClient = useQueryClient();
 const authStore = useAdminAuthStore();
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 const toast = useAdminToast();
 
 const createCareFilters = (): CareFilterDraft => ({ query: "", status: "" });
@@ -286,16 +287,7 @@ function addCareFollowUp() {
           v-model="filters.status"
           class="admin-filter-control"
           :label="t('Status')"
-          :items="
-            optionItems([
-              '',
-              'submitted',
-              'assigned',
-              'in_progress',
-              'resolved',
-              'archived'
-            ])
-          "
+          :items="careStatusItems(t, t('common.all'))"
           density="compact"
           variant="outlined"
           hide-details

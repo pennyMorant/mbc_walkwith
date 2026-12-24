@@ -15,15 +15,16 @@ import NewcomerFiltersCard from "../components/NewcomerFiltersCard.vue";
 import NewcomerResults from "../components/NewcomerResults.vue";
 import { useNewcomerPage } from "../composables/use_newcomer_page";
 import {
-  conversionStatusOptions,
-  followUpStatusOptions,
   newcomerContactLine,
-  newcomerFilterStatusOptions,
+  newcomerConversionItems,
+  newcomerFollowUpStatusItems,
+  newcomerFollowUpStatusLabel,
   newcomerStatusColor,
-  newcomerStatusOptions
+  newcomerStatusItems,
+  newcomerStatusLabel
 } from "../newcomer_presenters";
 
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 const {
   addFollowUp,
   canCreateFollowUp,
@@ -100,7 +101,7 @@ function handleDrawerUpdate(open: boolean) {
       v-model:status="filters.status"
       class="mt-6"
       :filter-state="filterState"
-      :status-items="optionItems(newcomerFilterStatusOptions)"
+      :status-items="newcomerStatusItems(t, t('common.all'))"
       :shown-count="newcomers.length"
     />
 
@@ -129,7 +130,7 @@ function handleDrawerUpdate(open: boolean) {
                 size="small"
                 :color="newcomerStatusColor(selectedNewcomer.status)"
               >
-                {{ t(selectedNewcomer.status) }}
+                {{ newcomerStatusLabel(t, selectedNewcomer.status) }}
               </v-chip>
               <AdminCopyButton
                 v-if="newcomerContactLine(selectedNewcomer)"
@@ -161,7 +162,7 @@ function handleDrawerUpdate(open: boolean) {
               <v-select
                 v-model="form.status"
                 :label="t('Status')"
-                :items="optionItems(newcomerStatusOptions)"
+                :items="newcomerStatusItems(t)"
                 :disabled="!canManage"
                 density="comfortable"
                 variant="outlined"
@@ -171,7 +172,7 @@ function handleDrawerUpdate(open: boolean) {
               <v-select
                 v-model="form.conversionStatus"
                 :label="t('Conversion')"
-                :items="optionItems(conversionStatusOptions)"
+                :items="newcomerConversionItems(t)"
                 :disabled="!canManage"
                 density="comfortable"
                 variant="outlined"
@@ -248,7 +249,7 @@ function handleDrawerUpdate(open: boolean) {
               <v-select
                 v-model="followUpForm.status"
                 :label="t('Status')"
-                :items="optionItems(followUpStatusOptions)"
+                :items="newcomerFollowUpStatusItems(t)"
                 :disabled="!canManage"
                 density="comfortable"
                 variant="outlined"
@@ -311,7 +312,7 @@ function handleDrawerUpdate(open: boolean) {
           <v-list lines="three">
             <v-list-item v-for="followUp in followUps" :key="followUp.id">
               <v-list-item-title>
-                {{ followUp.authorName || t("Admin") }} · {{ t(followUp.status) }}
+                {{ followUp.authorName || t("Admin") }} · {{ newcomerFollowUpStatusLabel(t, followUp.status) }}
               </v-list-item-title>
               <v-list-item-subtitle>
                 {{ followUp.note }}

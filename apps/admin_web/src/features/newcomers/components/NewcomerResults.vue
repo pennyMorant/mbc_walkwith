@@ -10,6 +10,8 @@ import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 import {
   newcomerContactLine,
+  newcomerSourceLabel,
+  newcomerStatusLabel,
   newcomerStatusColor
 } from "../newcomer_presenters";
 
@@ -66,11 +68,11 @@ const { locale, t } = useI18n();
           </td>
           <td>
             <v-chip size="small" :color="newcomerStatusColor(newcomer.status)">
-              {{ t(newcomer.status) }}
+              {{ newcomerStatusLabel(t, newcomer.status) }}
             </v-chip>
           </td>
           <td>{{ newcomer.assigneeName || t("common.notSet") }}</td>
-          <td>{{ newcomer.source || t("common.notSet") }}</td>
+          <td>{{ newcomerSourceLabel(t, newcomer.source) }}</td>
           <td>
             {{
               newcomer.nextFollowUpAt
@@ -94,7 +96,7 @@ const { locale, t } = useI18n();
         <span>{{ newcomerContactLine(newcomer) || t("common.notSet") }}</span>
         <span>{{ newcomer.assigneeName || t("common.notSet") }}</span>
         <span>
-          {{ newcomer.source || t("common.notSet") }} ·
+          {{ newcomerSourceLabel(t, newcomer.source) }} ·
           {{
             newcomer.nextFollowUpAt
               ? formatAdminDateTime(newcomer.nextFollowUpAt, locale)
@@ -103,7 +105,7 @@ const { locale, t } = useI18n();
         </span>
         <template #trailing>
           <v-chip size="small" :color="newcomerStatusColor(newcomer.status)">
-            {{ t(newcomer.status) }}
+            {{ newcomerStatusLabel(t, newcomer.status) }}
           </v-chip>
         </template>
       </AdminMobileRecord>

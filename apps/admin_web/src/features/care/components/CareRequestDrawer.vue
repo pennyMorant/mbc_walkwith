@@ -14,6 +14,13 @@ import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
 
+import {
+  careFollowUpStatusItems,
+  careFollowUpStatusLabel,
+  carePrivacyItems,
+  carePrivacyLabel,
+  careStatusItems
+} from "../care_presenters";
 import type {
   CareFollowUpEditorForm,
   CareRequestEditorForm
@@ -48,7 +55,7 @@ const emit = defineEmits<{
   retryFollowUps: [];
 }>();
 
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 const editorDisabled = computed(() => !props.canManage || props.updateSaving);
 const followUpDisabled = computed(
   () => !props.canManage || props.followUpSaving
@@ -70,7 +77,7 @@ const followUpDisabled = computed(
             variant="tonal"
             :color="privacyColor(request.privacyLevel)"
           >
-            {{ t(request.privacyLevel) }}
+            {{ carePrivacyLabel(t, request.privacyLevel) }}
           </v-chip>
         </template>
       </AdminDrawerHeader>
@@ -91,15 +98,7 @@ const followUpDisabled = computed(
             <v-select
               v-model="form.status"
               :label="t('Status')"
-              :items="
-                optionItems([
-                  'submitted',
-                  'assigned',
-                  'in_progress',
-                  'resolved',
-                  'archived'
-                ])
-              "
+              :items="careStatusItems(t)"
               :disabled="editorDisabled"
               density="comfortable"
               variant="outlined"
@@ -109,13 +108,7 @@ const followUpDisabled = computed(
             <v-select
               v-model="form.privacyLevel"
               :label="t('Privacy')"
-              :items="
-                optionItems([
-                  'pastoral_only',
-                  'assigned_team',
-                  'admin_restricted'
-                ])
-              "
+              :items="carePrivacyItems(t)"
               :disabled="editorDisabled"
               density="comfortable"
               variant="outlined"
@@ -191,7 +184,7 @@ const followUpDisabled = computed(
         <v-select
           v-model="followUpForm.status"
           :label="t('Status')"
-          :items="optionItems(['completed', 'planned', 'cancelled'])"
+          :items="careFollowUpStatusItems(t)"
           :disabled="followUpDisabled"
           density="comfortable"
           variant="outlined"
@@ -244,7 +237,7 @@ const followUpDisabled = computed(
         <v-list lines="three">
           <v-list-item v-for="followUp in followUps" :key="followUp.id">
             <v-list-item-title>
-              {{ followUp.authorName || t("Admin") }} · {{ t(followUp.status) }}
+              {{ followUp.authorName || t("Admin") }} · {{ careFollowUpStatusLabel(t, followUp.status) }}
             </v-list-item-title>
             <v-list-item-subtitle>
               {{ followUp.note }}

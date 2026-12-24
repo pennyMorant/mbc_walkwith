@@ -9,7 +9,10 @@ import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
 import type { AdminNameOption } from "@/core/query/use_admin_name_options";
 import {
   prayerStatusColor,
-  prayerVisibilityColor
+  prayerStatusLabel,
+  prayerVisibilityColor,
+  prayerVisibilityItems,
+  prayerVisibilityLabel
 } from "../prayer_presenters";
 import type { PrayerModerationForm } from "../prayer_workspace_models";
 
@@ -38,7 +41,7 @@ const emit = defineEmits<{
   delete: [];
 }>();
 const deleteDialog = ref(false);
-const { optionItems, t } = useI18n();
+const { t } = useI18n();
 const requestSubtitle = computed(() => {
   if (!props.request) return "";
   const submitter = props.request.submitterName || t("Anonymous");
@@ -71,14 +74,14 @@ function confirmDelete() {
       >
         <template #meta>
           <v-chip size="small" :color="prayerStatusColor(request.status)">
-            {{ t(request.status) }}
+            {{ prayerStatusLabel(t, request.status) }}
           </v-chip>
           <v-chip
             size="small"
             variant="tonal"
             :color="prayerVisibilityColor(request.visibility)"
           >
-            {{ t(request.visibility) }}
+            {{ prayerVisibilityLabel(t, request.visibility) }}
           </v-chip>
         </template>
       </AdminDrawerHeader>
@@ -101,7 +104,7 @@ function confirmDelete() {
         <v-select
           v-model="form.visibility"
           :label="t('Visibility')"
-          :items="optionItems(['private', 'public', 'group', 'members'])"
+          :items="prayerVisibilityItems(t)"
           density="comfortable"
           variant="outlined"
           :disabled="!canModerate || commandPending"
@@ -116,14 +119,12 @@ function confirmDelete() {
           variant="outlined"
           :disabled="!canModerate || commandPending"
         />
-        <v-text-field
+        <p
           v-else-if="form.visibility === 'group'"
-          v-model="form.groupId"
-          :label="t('Group ID')"
-          density="comfortable"
-          variant="outlined"
-          :disabled="!canModerate || commandPending"
-        />
+          class="text-body-2 text-medium-emphasis mb-4"
+        >
+          {{ t("prayer.groupNeedsAccess") }}
+        </p>
         <v-textarea
           v-model="form.moderationNote"
           :label="t('Moderation note')"
