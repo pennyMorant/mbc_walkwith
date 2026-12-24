@@ -196,7 +196,8 @@ as the member's own (`BibleReadingSource`).
   `ReadingPlan.isPublished` and `ReadingPlanDayProgress.isCompleted` own those
   checks; `updateDayProgress` takes a `ReadingPlanDayProgressStatus`, and the
   published-plan query serializes its status through the wire.
-- Mine consumes `nextCursor` to load older attempts and uses detail
+- Mine consumes `nextCursor` to load older attempts, passing it back unchanged
+  (it names the last plan of the page, not an offset), and uses detail
   `canRestart` instead of assuming every historical template can be restarted.
 - Reading plan response envelopes and DTO fields are parsed strictly. Missing or
   mistyped required fields, unknown enums, invalid dates, and malformed nested

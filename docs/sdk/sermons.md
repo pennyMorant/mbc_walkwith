@@ -64,6 +64,9 @@ Audio playback, playback progress and offline audio are in
 - Network-only detail failures may fall back to cached published sermon data.
 - Successful sermon list/recommendation responses use the shared collection
   envelope `data: { items: [...] }`; sermon lists also include `nextCursor`.
+  The list is ordered by sermon date, then id, newest first; `nextCursor`
+  names the page's last sermon and is sent back unchanged as `cursor` for the
+  next page. Clients never build a cursor from a sermon date.
   Successful detail responses use `data: {}`. Missing or malformed
   `data.items` is a contract failure, not an empty sermon result, and the
   removed array-shaped `data: []` envelope must not be restored.

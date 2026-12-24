@@ -122,7 +122,10 @@ Rules:
   filter. App UI should pass structured
   requests instead of building route query strings in widgets. Month feeds and
   member registration history set `loadAll`, causing the remote data source to
-  request stable offset pages until the backend returns a partial page.
+  request stable offset pages until the backend returns a partial page. The
+  backend orders every page by one total order (ending with the post id), and
+  the member list merges public and members-only posts in that order, so
+  offset pages neither repeat nor skip a post.
 - Only a completed unfiltered `loadAll` response may replace the offline Life
   cache. Bounded and filtered pages are upserted and must not delete older
   cached content, allowing week and month feeds to remain available offline.

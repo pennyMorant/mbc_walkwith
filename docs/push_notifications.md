@@ -235,8 +235,10 @@ Admin-authenticated routes:
 - `POST /v1/admin/notifications/deliveries/:taskId/retry`
 - `POST /v1/admin/notifications/deliveries/:taskId/cancel`
 
-The delivery list cursor is a stable composite cursor. Admin clients pass the
-returned `nextCursor` back unchanged rather than treating it as a date.
+The delivery list cursor is a stable composite cursor naming the page's last
+task by creation time (stored in whole milliseconds) and id. Admin clients
+pass the returned `nextCursor` back unchanged rather than treating it as a
+date.
 
 ## Delivery Trigger
 

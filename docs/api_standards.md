@@ -513,8 +513,46 @@ GET /v1/sermons?limit=20&cursor=<cursor>
 Rules:
 
 - `limit` must be capped.
-- `cursor` must be opaque to the client.
-- Sorting field and cursor encoding must be stable.
+- `cursor` is opaque to the client: it passes the `nextCursor` of the page
+  before back unchanged and never parses, builds, or stores one as a date or
+  offset.
+- The list order is total: the last sort key is the row id, so no two rows
+  tie. Sorting by a time alone (`createdAt`, `sermonDate`) is not enough;
+  rows written together share it.
+- `nextCursor` names the **last row the page returned**, by every sort key
+  (time and id), never the first row of the next page. The next page is the
+  rows strictly after that row in the list order, for example
+  `time < cursor.time OR (time = cursor.time AND id < cursor.id)` for newest
+  first. `nextCursor` is `null` when no row follows.
+- A cursor carries times in whole milliseconds. A sort time the database
+  writes by default (`now()`) is stored as `timestamptz(3)`, so the stored
+  time is the one the cursor carries; times the backend writes from
+  JavaScript dates are already whole milliseconds.
+- The request schema validates the cursor's shape and that its times exist,
+  and refuses a malformed cursor with `400 validation_failed`
+  (`parseRequest`); a repository never receives one it cannot read.
+- Shared shapes: `listCursorSchema` (`<time>~<id>`) and
+  `uuidListCursorSchema` (`<time>~<uuid>`) in
+  `packages/api_contracts/src/list_cursor.ts`; the backend's
+  `shared/pagination/list_cursor.ts` (in-memory pages and page cursors) and
+  `shared/db/list_cursor_filter.ts` (the Postgres condition). A list with
+  more sort keys encodes all of them (`GET /v1/me/reading-plans`).
+- The in-memory repository orders, filters, and encodes exactly as the
+  Postgres one; tests walk every page with `limit` 1 and 2 over rows that
+  share their sort time and check each row appears once, in order.
+- An offset list (`limit` + `offset`, for numbered pages with a `total`) is
+  allowed only where the client needs page numbers. It obeys the same total
+  order, so each page is a slice of one order; a row written while the
+  client pages can still shift the pages after it.
+
+Keyset lists: `GET /v1/sermons`, `GET /v1/admin/sermons` (sermon date, id),
+`GET /v1/admin/jobs`, `GET /v1/admin/audit-logs`,
+`GET /v1/admin/notifications/deliveries` (creation time, id),
+`GET /v1/me/event-registrations` (event start or registration time, id),
+`GET /v1/me/reading-plans` (open first, end time, update time, id). Offset
+lists: `GET /v1/life/posts`, `GET /v1/member/life/posts`,
+`GET /v1/admin/life-posts`, `GET /v1/admin/life-posts/:postId/registrations`.
+Every other list returns one capped page.
 
 ## 12. Idempotency
 

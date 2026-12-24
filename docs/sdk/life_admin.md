@@ -18,6 +18,8 @@ Admin capabilities:
   notes, and check-in state are privacy-sensitive.
 - Registration list responses expose canonical `items`, `total`, `limit`, and
   `offset`; clients page through the API instead of slicing one local response.
+  The backend orders registrations by time, then id, so each numbered page is
+  a slice of one order.
 - Admin filters are draft UI state until applied; changing text must not issue a
   request per keystroke. List and mutation failures remain visible in the
   registration workspace.

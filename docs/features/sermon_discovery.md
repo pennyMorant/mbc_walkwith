@@ -84,6 +84,9 @@ Admin Web 可以：
 - 按状态、关键词、讲员、系列和主题筛选讲道库。
 - 只在管理员提交筛选 intent 时创建不可变查询快照；翻页 cursor 由查询
   lifecycle owner 管理，刷新或筛选切换不能混入旧页、重复页或未提交输入。
+- 讲道列表按 `sermonDate`、id 倒序；`nextCursor` 指向本页最后一篇，下一页
+  从它之后开始，同一天的多篇讲道不会被跳过或重复。cursor 对客户端不透明，
+  原样回传（`docs/api_standards.md` §11）。
 - 在讲道 create/update contract 中维护 series 和 topics。
 - 使用 published facets 作为 topic 编辑建议。
 

@@ -292,11 +292,14 @@ For list responses:
 
 ```json
 {
-  "data": [],
+  "data": {
+    "items": [],
+    "nextCursor": "2026-05-03T00:00:00.000Z~c17d7bc4-35ec-41fa-a7ff-08103fe1f722"
+  },
   "meta": {
     "pagination": {
       "limit": 20,
-      "nextCursor": "eyJpZCI6..."
+      "nextCursor": "2026-05-03T00:00:00.000Z~c17d7bc4-35ec-41fa-a7ff-08103fe1f722"
     }
   }
 }
@@ -353,7 +356,11 @@ internal_error
 
 ### 3.8 Pagination
 
-Cursor pagination should be the default for growing lists.
+Cursor pagination should be the default for growing lists. The rules are in
+[api_standards.md §11](api_standards.md#11-pagination): the list order ends
+with the row id, `nextCursor` names the last row of the page, the next page
+is the rows after it, clients pass the cursor back unchanged, and a
+malformed cursor is `400 validation_failed`.
 
 Request:
 
@@ -1148,7 +1155,10 @@ Auth:
 - Self-assignment, status, and day progress writes that carry a rejected
   member token return `401` (see 3.2) instead of running as the installation.
 - `GET /v1/me/reading-plans` accepts `scope=active|history|all`, `limit`, and
-  cursor offset; the response returns `nextCursor` when another page exists.
+  `cursor`. Open plans come first, then by when they ended, newest first; then
+  by when they last changed and by id, newest first. The response returns
+  `nextCursor`, naming the page's last plan, when another page exists; it is
+  opaque, and a malformed one (an old numeric offset included) is 400.
 - `GET /v1/me/reading-plans/:assignmentId` returns `canRestart`; it is true only
   while the template is published and the user has no open attempt for it.
 - Day progress updates accept only `status` and optional `note`. The backend
@@ -1221,6 +1231,13 @@ optional search filter inside that period.
 transcript, and structured Scripture reference text. `speaker`, `series`, and
 `topic` are exact discovery filters. Public queries always force published
 visibility at the backend repository boundary.
+
+The list is ordered by `sermonDate` then id, both newest first, so sermons
+sharing a date have a fixed order. `nextCursor` names the last sermon of the
+page; passing it back as `cursor` returns the sermons after it, so no sermon
+is skipped or repeated. It is opaque; a malformed one is
+`400 validation_failed`. `GET /v1/admin/sermons` takes the same query and
+cursor.
 
 `GET /v1/sermons/recommendations` accepts `bookId`, optional `chapter`, optional
 `verseId`, and `limit`. When `chapter` is present, results must contain a
@@ -1490,6 +1507,12 @@ GET /v1/member/life/posts?limit=20&offset=0&type=&query=&sort=&from=&to=
 
 `from` and `to` are optional ISO 8601 UTC timestamps. Public and member life
 lists return posts that touch the requested half-open range `[from, to)`.
+
+These are offset lists. The default order is priority (`sort`) descending,
+then start time descending (no start last), then `updatedAt` descending,
+then id; `sort=starts_at_asc` puts the start time first, ascending. The
+member list merges the public and members-only posts in that same order
+before it takes the `offset` page, so each page is a slice of one order.
 The mobile Life tab uses the current natural week for the weekly tab and the
 selected month for the other life tabs.
 
@@ -1671,10 +1694,11 @@ Prayer is sensitive. Default visibility should be `private`.
 ### 8.1 List Prayer Requests
 
 ```text
-GET /v1/prayer-requests?limit=20&cursor=&visibility=
+GET /v1/prayer-requests?limit=20&groupId=
 ```
 
-Auth: public. This route returns approved public prayer requests only. Private,
+Auth: public. One page of the newest `limit` (at most 100) requests; there
+is no cursor. This route returns approved public prayer requests only. Private,
 member-only, and group prayer requests are read through member or admin routes.
 
 ### 8.2 Create Prayer Request
@@ -2464,7 +2488,9 @@ DELETE /v1/admin/life-posts/:postId
 ```
 
 The admin event registration list accepts `status`, `query`, `limit`, and
-`offset`. Its response contains `items`, `total`, `limit`, and `offset`. The CSV
+`offset`. Its response contains `items`, `total`, `limit`, and `offset`. It
+is ordered by registration time, then id, both newest first, so each
+numbered page is a slice of one order. The CSV
 export endpoint always returns the complete canonical registration set and is
 not paginated.
 
@@ -2585,7 +2611,9 @@ POST /v1/admin/notifications/deliveries/:taskId/retry
 POST /v1/admin/notifications/deliveries/:taskId/cancel
 ```
 
-`GET /v1/admin/notifications/deliveries` returns delivery tasks with payload,
+`GET /v1/admin/notifications/deliveries` pages by creation time and id, newest
+first, with `cursor` and `nextCursor` as in 3.8. It returns delivery tasks
+with payload,
 audience, preference key, recipient count, attempts, provider evidence, and retry
 timestamps. `retry-due` sends the currently due tasks, as the retry scheduler
 does: `retrying` tasks whose next attempt is due, and `queued` publish
@@ -2701,8 +2729,20 @@ GET /v1/admin/audit-logs?actorUserId=&action=&resourceType=&resourceId=&limit=50
 
 The response contains `items` and `nextCursor`. Pagination is ordered by
 `createdAt DESC, id DESC`; `cursor` is the opaque composite cursor returned by
-the previous page. Clients must not construct a cursor from a timestamp or
-infer that the first 50 records are the complete audit history.
+the previous page, naming its last record. Clients must not construct a cursor
+from a timestamp or infer that the first 50 records are the complete audit
+history. A malformed cursor, or one naming a time that does not exist, is
+`400 validation_failed`.
+
+### 11.9 Job Diagnostics
+
+```text
+GET /v1/admin/jobs?type=&status=&resourceType=&resourceId=&limit=50&cursor=
+```
+
+Read-only job history for `jobs:read`. Pages are ordered by `createdAt`, then
+id, both newest first; `nextCursor` names the page's last job and is passed
+back unchanged as `cursor`. A malformed cursor is `400 validation_failed`.
 
 Audit log should include:
 

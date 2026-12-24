@@ -24,7 +24,10 @@ Admin capabilities:
   canonical sermon create/update contracts; the browser does not persist a
   second topic catalog.
 - Admin library filtering snapshots normalized criteria only when the operator
-  submits them. Infinite-query page cursors belong to the query lifecycle;
+  submits them. The library pages `GET /v1/admin/sermons` with the backend's
+  opaque `nextCursor`, which names the last sermon of a page (sermon date,
+  then id), so sermons sharing a date are neither skipped nor repeated.
+  Infinite-query page cursors belong to the query lifecycle;
   refreshes and filter changes cannot append responses by reading mutable form
   or cursor state after a request completes.
 - Manual draft creation submits metadata, optional initial transcript, and

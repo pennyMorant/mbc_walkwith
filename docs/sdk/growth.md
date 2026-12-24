@@ -192,7 +192,7 @@ Mobile App repository and surface：
 - The published-plan list currently has no pagination envelope; App clients request the supported maximum catalog size and must keep an empty discovery result refreshable.
 - Reading plan progress updates must not send `completedAt`; the backend sets
   and clears completion time from the submitted status.
-- `GET /v1/me/reading-plans` accepts `scope=active|history|all`, `limit`, and an opaque `cursor`; clients preserve `nextCursor` for pagination.
+- `GET /v1/me/reading-plans` accepts `scope=active|history|all`, `limit`, and an opaque `cursor`; clients preserve `nextCursor` for pagination and pass it back unchanged. It names the page's last plan (open first, then end time, update time and id, newest first), not an offset.
 - `GET /v1/me/reading-plans/:assignmentId` returns `canRestart`; clients show
   restart only when the backend confirms that the template is published and no
   open attempt already exists.

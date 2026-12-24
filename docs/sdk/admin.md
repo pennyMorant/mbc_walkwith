@@ -90,10 +90,14 @@ This document covers admin Web API helper structure and admin-facing SDK rules.
 - Members: `apps/admin_web/src/core/api/members.ts`
 - Users and roles: `apps/admin_web/src/core/api/admin_users.ts`
 - Jobs: `apps/admin_web/src/core/api/jobs.ts`
+  - The job queue pages with the backend's `nextCursor` (creation time and
+    id) through an infinite query and passes it back unchanged.
 - Audit logs: `apps/admin_web/src/core/api/audit_logs.ts`
   - The helper returns the typed audit page (`items` plus `nextCursor`) and
     accepts the backend-issued composite cursor. Callers keep editable filters
     separate from the applied query and must not synthesize older records.
+- Every list cursor is opaque (`docs/api_standards.md` §11): helpers forward
+  `nextCursor` as the next request's `cursor` and never parse or build one.
 - Settings: `apps/admin_web/src/core/api/settings.ts`
   - `public_landing` category owns public website identity, navigation,
     new-friend links, recurring schedules, public people profiles, contact

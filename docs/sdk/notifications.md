@@ -93,9 +93,10 @@ This document covers system notification permission, device token registration, 
 - Delivery target snapshots, pending device ids, and lease ids are backend-only.
   Clients receive task summaries and must not attempt to claim or reconstruct a
   retry target set.
-- Delivery list pagination uses a stable `createdAt + taskId` cursor. Admin
-  clients must pass `nextCursor` through unchanged and must not parse it as a
-  standalone timestamp.
+- Delivery list pagination uses a stable `createdAt + taskId` cursor naming the
+  page's last task; `created_at` is stored in whole milliseconds, the
+  precision the cursor carries. Admin clients must pass `nextCursor` through
+  unchanged and must not parse it as a standalone timestamp.
 - Device-token upsert is idempotent across concurrent startup/token-refresh
   calls. Partial provider success retries only failed devices, while a task
   lease prevents business triggers, the scheduler, and Admin retry from sending
