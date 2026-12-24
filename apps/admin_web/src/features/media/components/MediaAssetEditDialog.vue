@@ -107,6 +107,7 @@ function save() {
         <div class="media-preview">
           <v-img
             v-if="asset.url"
+            class="media-preview__image"
             :src="asset.url"
             :alt="asset.altText"
             aspect-ratio="1.8"
@@ -275,6 +276,11 @@ function save() {
   border-radius: var(--mbc-radius-md);
   color: var(--mbc-text-3);
   background: var(--mbc-surface-subtle);
+}
+
+/* The grid centres the placeholder icon; the image fills the frame. */
+.media-preview__image {
+  width: 100%;
 }
 
 .usage-list {
