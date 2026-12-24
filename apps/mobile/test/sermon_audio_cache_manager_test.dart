@@ -117,6 +117,11 @@ void main() {
     // does: that is not a damaged index.
     Process.runSync('chmod', ['000', index.path]);
     addTearDown(() => Process.runSync('chmod', ['644', index.path]));
+    if (_canRead(index)) {
+      // Root ignores the permission bits, as on some CI runners.
+      markTestSkipped('The index stays readable to this user after chmod.');
+      return;
+    }
 
     final unreadable = SermonAudioCacheManager(
       rootDirectory: tempDir,
@@ -526,4 +531,13 @@ void main() {
     expect(manager.currentStats.count, 0);
     expect(manager.currentStats.totalBytes, 0);
   });
+}
+
+bool _canRead(File file) {
+  try {
+    file.readAsBytesSync();
+    return true;
+  } on FileSystemException {
+    return false;
+  }
 }
