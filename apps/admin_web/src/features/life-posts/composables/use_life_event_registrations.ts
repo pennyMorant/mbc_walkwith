@@ -5,6 +5,7 @@ import { computed, ref, watch, type Ref } from "vue";
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { listEventRegistrations } from "@/core/api/life_posts";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
+import { useFormCheck } from "@/core/ui/use_form_check";
 import {
   eventRegistrationPageCount,
   eventRegistrationPageSize
@@ -12,8 +13,11 @@ import {
 import {
   createLifeEventRegistrationWorkspace,
   createRegistrationFilters,
+  isRegistrationEmailValid,
+  isRegistrationPartySizeValid,
   registrationFilterSnapshot,
-  resetRegistrationCreateForm
+  resetRegistrationCreateForm,
+  type RegistrationFormErrors
 } from "../life_event_registration_workspace";
 import { useLifeEventRegistrationCommands } from "./use_life_event_registration_commands";
 
@@ -115,6 +119,26 @@ export function useLifeEventRegistrations(
       ? formatApiErrorMessage(registrationsQuery.error.value, t)
       : ""
   );
+  // Add needs a name, an email that is an address when one is given and a
+  // party size the event allows; Save in the edit dialog needs the size.
+  const createCheck = useFormCheck(() => ({
+    attendeeName: registrationCreateDialog.attendeeName.trim()
+      ? null
+      : t("form.required"),
+    attendeeEmail: isRegistrationEmailValid(
+      registrationCreateDialog.attendeeEmail
+    )
+      ? null
+      : t("auth.invalidEmail"),
+    partySize: partySizeProblem(registrationCreateDialog.partySize)
+  }));
+  const editCheck = useFormCheck(() => ({
+    partySize: partySizeProblem(registrationEditDialog.partySize)
+  }));
+  const registrationFormErrors = computed<RegistrationFormErrors>(() => ({
+    create: createCheck.errors.value,
+    edit: editCheck.errors.value
+  }));
   const commands = useLifeEventRegistrationCommands({
     selectedPost,
     canManage,
@@ -125,7 +149,9 @@ export function useLifeEventRegistrations(
     showToast,
     nullableTrimmed,
     workspaceSessionId,
-    refreshRegistrationData
+    refreshRegistrationData,
+    checkCreate: createCheck.check,
+    checkEdit: editCheck.check
   });
 
   watch(registrationTotal, () => {
@@ -141,7 +167,15 @@ export function useLifeEventRegistrations(
     );
   }
 
+  function partySizeProblem(partySize: number) {
+    const max = selectedPost.value?.registrationMaxPartySize ?? 1;
+    return isRegistrationPartySizeValid(partySize, max)
+      ? null
+      : t("lifeField.partySizeRange").replace("{max}", String(max));
+  }
+
   function openRegistrationEditor(registration: EventRegistration) {
+    editCheck.reset();
     registrationEditDialog.registrationId = registration.id;
     registrationEditDialog.attendeeName = registration.attendeeName;
     registrationEditDialog.partySize = registration.partySize;
@@ -151,6 +185,7 @@ export function useLifeEventRegistrations(
 
   function openRegistrationCreator() {
     resetRegistrationCreateForm(registrationCreateDialog);
+    createCheck.reset();
     registrationCreateDialog.show = true;
   }
 
@@ -166,6 +201,8 @@ export function useLifeEventRegistrations(
     registrationCreateDialog.show = false;
     checkInCodeDialog.show = false;
     checkInCodeDialog.code = null;
+    createCheck.reset();
+    editCheck.reset();
     commands.reset();
   }
 
@@ -186,6 +223,7 @@ export function useLifeEventRegistrations(
     registrationRefreshErrorMessage,
     registrationCommandErrorMessage: commands.commandErrorMessage,
     registrationDialogErrorMessages: commands.dialogErrorMessages,
+    registrationFormErrors,
     registrationEditDialog,
     registrationCreateDialog,
     checkInCodeDialog,

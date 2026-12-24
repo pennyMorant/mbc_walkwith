@@ -25,7 +25,28 @@ const presentationalSources = [
   )
 );
 
+const registrationDialogSources = [
+  "LifeEventRegistrationCreateDialog.vue",
+  "LifeEventRegistrationEditDialog.vue"
+].map((fileName) =>
+  readFileSync(
+    new URL(`../src/features/life-posts/components/${fileName}`, import.meta.url),
+    "utf8"
+  )
+);
+
 describe("life post editor composition", () => {
+  it("keeps Save and Add pressable and marks what is missing under the fields", () => {
+    expect(pageSource).not.toContain("canSave");
+    expect(pageSource).toContain(':errors="saveErrors"');
+    expect(pageSource).toContain(':form-errors="registrationFormErrors"');
+    expect(registrationQuerySource).toContain("useFormCheck");
+    for (const source of registrationDialogSources) {
+      expect(source).not.toContain("confirm-disabled");
+      expect(source).toContain(':error-messages="errors.partySize"');
+    }
+  });
+
   it("keeps the page responsible for remote operations and permissions", () => {
     expect(pageSource).toContain("useLifePostsPageController");
     expect(pageSource).toContain("translateLifePostNotification");

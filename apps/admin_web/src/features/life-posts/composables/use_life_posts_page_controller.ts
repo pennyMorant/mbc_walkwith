@@ -64,6 +64,7 @@ export function useLifePostsPageController() {
     registrationRefreshErrorMessage,
     registrationCommandErrorMessage,
     registrationDialogErrorMessages,
+    registrationFormErrors,
     registrationEditDialog,
     registrationCreateDialog,
     checkInCodeDialog,
@@ -127,9 +128,7 @@ export function useLifePostsPageController() {
   );
   
   const {
-    canSave,
-    isScheduleValid,
-    isCtaUrlValid,
+    saveCheck,
     publishReadinessChecks,
     isPublishReady,
     statusForSave
@@ -159,7 +158,7 @@ export function useLifePostsPageController() {
     selectedPost,
     form,
     statusForSave: () => statusForSave.value,
-    canSave: () => canSave.value,
+    checkSave: () => saveCheck.check(),
     isPublishReady: () => isPublishReady.value,
     can: (permission) => authStore.can(permission),
     t,
@@ -188,6 +187,7 @@ export function useLifePostsPageController() {
     resetCommandFeedback();
     resetRegistrationWorkspace();
     selectedPost.value = post;
+    saveCheck.reset();
     form.sourceLocale = post.sourceLocale;
     form.type = post.type;
     form.title = post.title;
@@ -226,6 +226,7 @@ export function useLifePostsPageController() {
   
   function resetForm() {
     Object.assign(form, createLifePostEditorForm());
+    saveCheck.reset();
   }
 
   watch(drawer, (isOpen, wasOpen) => {
@@ -290,6 +291,7 @@ export function useLifePostsPageController() {
     registrationRefreshErrorMessage,
     registrationCommandErrorMessage,
     registrationDialogErrorMessages,
+    registrationFormErrors,
     registrationEditDialog,
     registrationCreateDialog,
     checkInCodeDialog,
@@ -311,7 +313,7 @@ export function useLifePostsPageController() {
     registrationCommandPending,
     posts,
     registrations,
-    canSave,
+    saveErrors: saveCheck.errors,
     previewPost,
     imagePreviewUrl,
     uploadImageMutation,
@@ -324,8 +326,6 @@ export function useLifePostsPageController() {
     lifePostAiResource,
     publishReadinessChecks,
     isPublishReady,
-    isScheduleValid,
-    isCtaUrlValid,
     openPost,
     postFilterState,
     refreshPosts,

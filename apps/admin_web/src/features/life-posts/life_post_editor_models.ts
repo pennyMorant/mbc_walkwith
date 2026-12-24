@@ -51,6 +51,14 @@ export function createLifePostEditorForm() {
 
 export type LifePostEditorForm = ReturnType<typeof createLifePostEditorForm>;
 
+/** The fields Save marks when it is pressed before the post can be saved. */
+export type LifePostSaveField =
+  | "title"
+  | "status"
+  | "endsAt"
+  | "ctaLabel"
+  | "ctaUrl";
+
 export type LifePostCommandContext = {
   editorSessionId: number;
   postId: string | null;
@@ -133,13 +141,30 @@ export function isLifePostScheduleValid(form: LifePostEditorForm) {
   return new Date(form.endsAt).getTime() > new Date(form.startsAt).getTime();
 }
 
-export function isLifePostCtaUrlValid(form: LifePostEditorForm) {
+/**
+ * What is wrong with the action, field by field: an action needs both a
+ * label and a URL, and the URL starts with http or https.
+ */
+export function lifePostCtaProblems(form: LifePostEditorForm): {
+  label: "missing" | null;
+  url: "missing" | "notHttp" | null;
+} {
   const label = nullableTrimmed(form.ctaLabel);
   const url = nullableTrimmed(form.ctaUrl);
-  if (Boolean(label) !== Boolean(url)) {
-    return false;
-  }
-  return !url || /^https?:\/\//i.test(url);
+  return {
+    label: url && !label ? "missing" : null,
+    url:
+      label && !url
+        ? "missing"
+        : url && !/^https?:\/\//i.test(url)
+          ? "notHttp"
+          : null
+  };
+}
+
+export function isLifePostCtaUrlValid(form: LifePostEditorForm) {
+  const problems = lifePostCtaProblems(form);
+  return !problems.label && !problems.url;
 }
 
 export function buildLifePostPayload(

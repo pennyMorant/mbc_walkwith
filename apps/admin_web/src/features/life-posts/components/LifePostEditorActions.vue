@@ -7,7 +7,6 @@ defineProps<{
   post: LifePost | null;
   errorMessage: string;
   publishReady: boolean;
-  canSave: boolean;
   canUpdate: boolean;
   canPublish: boolean;
   submitReviewLoading: boolean;
@@ -129,7 +128,6 @@ const { t } = useI18n();
         type="submit"
         color="primary"
         :disabled="
-          !canSave ||
           commandPending ||
           !canUpdate ||
           (post?.status === 'published' && !canPublish)

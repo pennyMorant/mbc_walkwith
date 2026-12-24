@@ -3,7 +3,11 @@ import type { LifePostType } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminSection from "@/core/ui/AdminSection.vue";
-import type { LifePostEditorForm } from "../life_post_editor_models";
+import type { FormErrors } from "@/core/ui/use_form_check";
+import type {
+  LifePostEditorForm,
+  LifePostSaveField
+} from "../life_post_editor_models";
 import { lifeLabelItems } from "../life_post_presenters";
 import LifeEventRegistrationSettings from "./LifeEventRegistrationSettings.vue";
 import LifePostMarkdownEditor from "./LifePostMarkdownEditor.vue";
@@ -16,8 +20,7 @@ defineProps<{
   imagePreviewUrl: string | null;
   imageUploadPending: boolean;
   imageUploadErrorMessage: string;
-  scheduleValid: boolean;
-  ctaUrlValid: boolean;
+  errors: FormErrors<LifePostSaveField>;
 }>();
 defineEmits<{
   uploadImage: [files: File | File[] | null];
@@ -29,7 +32,7 @@ const { t } = useI18n();
 
 <template>
   <AdminSection :level="3" :title="t('lifePage.group.details')">
-    <v-text-field v-model="form.title" :label="t('Title')" variant="outlined" />
+    <v-text-field v-model="form.title" :label="t('Title')" :error-messages="errors.title" variant="outlined" />
     <v-row dense>
       <v-col cols="12" md="6">
         <v-select v-model="form.type" :label="t('lifeField.type')" :items="lifeLabelItems(t, 'type', lifePostTypes)" variant="outlined" />
@@ -38,7 +41,7 @@ const { t } = useI18n();
         <v-select v-model="form.visibility" :label="t('lifeField.visibility')" :items="lifeLabelItems(t, 'visibility', ['public', 'members', 'group', 'private'])" variant="outlined" />
       </v-col>
       <v-col cols="12" md="6">
-        <v-select v-model="form.status" :label="t('lifeField.status')" :items="lifeLabelItems(t, 'status', ['draft', 'needs_review', 'published', 'archived'])" variant="outlined" />
+        <v-select v-model="form.status" :label="t('lifeField.status')" :items="lifeLabelItems(t, 'status', ['draft', 'needs_review', 'published', 'archived'])" :error-messages="errors.status" variant="outlined" />
       </v-col>
       <v-col cols="12" md="6">
         <v-select v-model="form.sort" :label="t('life.sort.label')" :items="sortOptions" variant="outlined" />
@@ -54,18 +57,15 @@ const { t } = useI18n();
         <v-text-field v-model="form.startsAt" :label="t('Starts at')" type="datetime-local" variant="outlined" />
       </v-col>
       <v-col cols="12" md="6">
-        <v-text-field v-model="form.endsAt" :label="t('Ends at')" type="datetime-local" variant="outlined" />
+        <v-text-field v-model="form.endsAt" :label="t('Ends at')" type="datetime-local" :error-messages="errors.endsAt" variant="outlined" />
       </v-col>
       <v-col cols="12" md="5">
-        <v-text-field v-model="form.ctaLabel" :label="t('Action label')" variant="outlined" />
+        <v-text-field v-model="form.ctaLabel" :label="t('Action label')" :error-messages="errors.ctaLabel" variant="outlined" />
       </v-col>
       <v-col cols="12" md="7">
-        <v-text-field v-model="form.ctaUrl" :label="t('Action URL')" :placeholder="t('life.actionUrlPlaceholder')" variant="outlined" />
+        <v-text-field v-model="form.ctaUrl" :label="t('Action URL')" :placeholder="t('life.actionUrlPlaceholder')" :error-messages="errors.ctaUrl" variant="outlined" />
       </v-col>
     </v-row>
-    <v-alert v-if="!scheduleValid || !ctaUrlValid" type="warning" variant="tonal" class="mb-4">
-      {{ !scheduleValid ? t("End time must be after start time.") : t("Action URL must start with http or https.") }}
-    </v-alert>
   </AdminSection>
 
   <AdminSection :level="3" :title="t('lifePage.group.image')">

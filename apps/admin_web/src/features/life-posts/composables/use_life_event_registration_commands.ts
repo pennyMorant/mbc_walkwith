@@ -40,6 +40,9 @@ type Input = {
   nullableTrimmed: (value: string) => string | null;
   workspaceSessionId: Ref<number>;
   refreshRegistrationData: (postId: string) => Promise<void>;
+  /** Mark what the add or edit dialog is missing; false stops the command. */
+  checkCreate: () => boolean;
+  checkEdit: () => boolean;
 };
 
 type CommandContext = {
@@ -173,7 +176,7 @@ export function useLifeEventRegistrationCommands(input: Input) {
 
   function createRegistration() {
     const post = currentManageablePost();
-    if (!post || commandPending.value) return;
+    if (!post || commandPending.value || !input.checkCreate()) return;
     createMutation.mutate({
       ...buildRegistrationCreateIntent(
         post.id,
@@ -201,7 +204,7 @@ export function useLifeEventRegistrationCommands(input: Input) {
 
   function updateRegistration() {
     const post = currentManageablePost();
-    if (!post || commandPending.value) return;
+    if (!post || commandPending.value || !input.checkEdit()) return;
     updateMutation.mutate({
       ...buildRegistrationUpdateIntent(post.id, input.registrationEditDialog),
       workspaceSessionId: input.workspaceSessionId.value

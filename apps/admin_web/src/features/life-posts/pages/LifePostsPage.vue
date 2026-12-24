@@ -98,6 +98,7 @@ const {
   registrationRefreshErrorMessage,
   registrationCommandErrorMessage,
   registrationDialogErrorMessages,
+  registrationFormErrors,
   registrationEditDialog,
   registrationCreateDialog,
   checkInCodeDialog,
@@ -119,7 +120,7 @@ const {
   registrationCommandPending,
   posts,
   registrations,
-  canSave,
+  saveErrors,
   previewPost,
   imagePreviewUrl,
   uploadImageMutation,
@@ -132,8 +133,6 @@ const {
   lifePostAiResource,
   publishReadinessChecks,
   isPublishReady,
-  isScheduleValid,
-  isCtaUrlValid,
   openPost,
   postFilterState,
   refreshPosts,
@@ -242,6 +241,7 @@ useAdminCreateDeepLink(newPost, () => authStore.can("life_posts:update"));
           :refresh-error-message="registrationRefreshErrorMessage"
           :command-error-message="registrationCommandErrorMessage"
           :dialog-error-messages="registrationDialogErrorMessages"
+          :form-errors="registrationFormErrors"
           :edit-dialog="registrationEditDialog"
           :create-dialog="registrationCreateDialog"
           :check-in-code-dialog="checkInCodeDialog"
@@ -279,8 +279,7 @@ useAdminCreateDeepLink(newPost, () => authStore.can("life_posts:update"));
               :image-preview-url="imagePreviewUrl"
               :image-upload-pending="uploadImageMutation.isPending.value"
               :image-upload-error-message="imageUploadErrorMessage"
-              :schedule-valid="isScheduleValid"
-              :cta-url-valid="isCtaUrlValid"
+              :errors="saveErrors"
               @upload-image="uploadSelectedImage"
               @clear-image="clearImage"
             />
@@ -329,7 +328,6 @@ useAdminCreateDeepLink(newPost, () => authStore.can("life_posts:update"));
             :post="selectedPost"
             :error-message="lifePostMutationErrorMessage"
             :publish-ready="isPublishReady"
-            :can-save="canSave"
             :can-update="authStore.can('life_posts:update')"
             :can-publish="authStore.can('life_posts:publish')"
             :submit-review-loading="submitReviewMutation.isPending.value"

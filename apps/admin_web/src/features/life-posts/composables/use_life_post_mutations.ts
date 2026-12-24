@@ -32,7 +32,8 @@ type Input = {
   selectedPost: Ref<LifePost | null>;
   form: LifePostEditorForm;
   statusForSave: () => LifePostStatus | null;
-  canSave: () => boolean;
+  /** Shows what Save is missing under the fields; false stops the save. */
+  checkSave: () => boolean;
   isPublishReady: () => boolean;
   can: (permission: AdminPermission) => boolean;
   t: (key: string) => string;
@@ -129,9 +130,9 @@ export function useLifePostMutations(input: Input) {
     const post = input.selectedPost.value;
     if (
       commandPending.value ||
-      !input.canSave() ||
       !input.can("life_posts:update") ||
-      (post?.status === "published" && !input.can("life_posts:publish"))
+      (post?.status === "published" && !input.can("life_posts:publish")) ||
+      !input.checkSave()
     ) {
       return;
     }

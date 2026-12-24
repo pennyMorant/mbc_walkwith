@@ -1,10 +1,14 @@
 import type { LifePost, LifePostStatus } from "@mbc/api-contracts";
 import { computed, type Ref } from "vue";
 
+import { useFormCheck } from "@/core/ui/use_form_check";
+
 import {
   isLifePostCtaUrlValid,
   isLifePostScheduleValid,
-  type LifePostEditorForm
+  lifePostCtaProblems,
+  type LifePostEditorForm,
+  type LifePostSaveField
 } from "../life_post_editor_models";
 
 export function useLifePostEditorValidation(input: {
@@ -14,14 +18,30 @@ export function useLifePostEditorValidation(input: {
 }) {
   const isScheduleValid = computed(() => isLifePostScheduleValid(input.form));
   const isCtaUrlValid = computed(() => isLifePostCtaUrlValid(input.form));
-  const canSave = computed(
-    () =>
-      input.form.title.trim().length > 0 &&
-      isScheduleValid.value &&
-      isCtaUrlValid.value &&
-      (input.form.status !== "published" ||
-        input.selectedPost.value?.status === "published")
-  );
+  // Save asks for a title, times in order and a complete http(s) action,
+  // and leaves publishing to Publish: a post that is not yet published
+  // cannot be saved as published.
+  const saveCheck = useFormCheck<LifePostSaveField>(() => {
+    const cta = lifePostCtaProblems(input.form);
+    return {
+      title: input.form.title.trim() ? null : input.t("form.required"),
+      status:
+        input.form.status !== "published" ||
+        input.selectedPost.value?.status === "published"
+          ? null
+          : input.t("lifeField.publishWithButton"),
+      endsAt: isScheduleValid.value
+        ? null
+        : input.t("End time must be after start time."),
+      ctaLabel: cta.label ? input.t("form.required") : null,
+      ctaUrl:
+        cta.url === "missing"
+          ? input.t("form.required")
+          : cta.url === "notHttp"
+            ? input.t("Action URL must start with http or https.")
+            : null
+    };
+  });
   const publishReadinessChecks = computed(() => [
     {
       label: input.t("Title"),
@@ -57,9 +77,7 @@ export function useLifePostEditorValidation(input: {
   );
 
   return {
-    canSave,
-    isScheduleValid,
-    isCtaUrlValid,
+    saveCheck,
     publishReadinessChecks,
     isPublishReady,
     statusForSave

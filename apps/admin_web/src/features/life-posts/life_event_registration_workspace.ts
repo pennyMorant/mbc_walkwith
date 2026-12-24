@@ -4,6 +4,8 @@ import type {
 } from "@mbc/api-contracts";
 import { reactive } from "vue";
 
+import type { FormErrors } from "@/core/ui/use_form_check";
+
 export type RegistrationFilters = {
   status: EventRegistrationStatus | "";
   query: string;
@@ -49,6 +51,30 @@ export type CheckInCodeDialog = {
 
 /** The registration dialogs that send commands and show their errors. */
 export type RegistrationDialog = "create" | "edit" | "checkInCode";
+
+/** What the add and edit dialogs show under their fields after a press. */
+export type RegistrationFormErrors = {
+  create: FormErrors<"attendeeName" | "attendeeEmail" | "partySize">;
+  edit: FormErrors<"partySize">;
+};
+
+/** A party is a whole number of people, from one to the event's maximum. */
+export function isRegistrationPartySizeValid(
+  partySize: number,
+  maxPartySize: number
+) {
+  return (
+    Number.isInteger(partySize) &&
+    partySize >= 1 &&
+    partySize <= maxPartySize
+  );
+}
+
+/** An offline registration may leave the email out; one given is an address. */
+export function isRegistrationEmailValid(email: string) {
+  const value = email.trim();
+  return !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
 
 export type RegistrationCreateIntent = {
   postId: string;

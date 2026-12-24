@@ -18,7 +18,8 @@ import type {
   RegistrationCreateDialog,
   RegistrationDialog,
   RegistrationEditDialog,
-  RegistrationFilters
+  RegistrationFilters,
+  RegistrationFormErrors
 } from "../life_event_registration_workspace";
 import LifeEventCheckInCodeDialog from "./LifeEventCheckInCodeDialog.vue";
 import LifeEventRegistrationCreateDialog from "./LifeEventRegistrationCreateDialog.vue";
@@ -39,6 +40,7 @@ defineProps<{
   refreshErrorMessage: string;
   commandErrorMessage: string;
   dialogErrorMessages: Record<RegistrationDialog, string>;
+  formErrors: RegistrationFormErrors;
   editDialog: RegistrationEditDialog;
   createDialog: RegistrationCreateDialog;
   checkInCodeDialog: CheckInCodeDialog;
@@ -192,6 +194,7 @@ const { t } = useI18n();
       :max-party-size="post.registrationMaxPartySize"
       :loading="updateLoading"
       :error-message="dialogErrorMessages.edit"
+      :errors="formErrors.edit"
       @close="emit('closeEdit')"
       @save="emit('saveEdit')"
     />
@@ -200,6 +203,7 @@ const { t } = useI18n();
       :max-party-size="post.registrationMaxPartySize"
       :loading="createLoading"
       :error-message="dialogErrorMessages.create"
+      :errors="formErrors.create"
       @close="emit('closeCreate')"
       @save="emit('saveCreate')"
     />

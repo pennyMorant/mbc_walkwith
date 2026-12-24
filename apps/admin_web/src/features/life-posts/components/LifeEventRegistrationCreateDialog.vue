@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed } from "vue";
-
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDialogActions from "@/core/ui/AdminDialogActions.vue";
 import AdminDialogHeader from "@/core/ui/AdminDialogHeader.vue";
+import type { RegistrationFormErrors } from "../life_event_registration_workspace";
 
 type RegistrationCreateDialog = {
   show: boolean;
@@ -13,11 +12,12 @@ type RegistrationCreateDialog = {
   note: string;
 };
 
-const props = defineProps<{
+defineProps<{
   dialog: RegistrationCreateDialog;
   maxPartySize: number;
   loading: boolean;
   errorMessage: string;
+  errors: RegistrationFormErrors["create"];
 }>();
 
 const emit = defineEmits<{
@@ -26,16 +26,6 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const canSave = computed(() => {
-  const email = props.dialog.attendeeEmail.trim();
-  return (
-    props.dialog.attendeeName.trim().length > 0 &&
-    Number.isInteger(props.dialog.partySize) &&
-    props.dialog.partySize >= 1 &&
-    props.dialog.partySize <= props.maxPartySize &&
-    (!email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-  );
-});
 </script>
 
 <template>
@@ -51,6 +41,7 @@ const canSave = computed(() => {
         <v-text-field
           v-model="dialog.attendeeName"
           :label="t('Name')"
+          :error-messages="errors.attendeeName"
           density="comfortable"
           variant="outlined"
           :disabled="loading"
@@ -59,6 +50,7 @@ const canSave = computed(() => {
           v-model="dialog.attendeeEmail"
           :label="t('Email')"
           type="email"
+          :error-messages="errors.attendeeEmail"
           density="comfortable"
           variant="outlined"
           :disabled="loading"
@@ -68,6 +60,7 @@ const canSave = computed(() => {
           :label="t('Party size')"
           :min="1"
           :max="maxPartySize"
+          :error-messages="errors.partySize"
           density="comfortable"
           variant="outlined"
           :disabled="loading"
@@ -88,7 +81,6 @@ const canSave = computed(() => {
         :confirm-label="t('Add')"
         :loading="loading"
         :error-message="errorMessage"
-        :confirm-disabled="!canSave"
         @cancel="emit('close')"
         @confirm="emit('save')"
       />
