@@ -76,4 +76,16 @@ describe("check_mobile_contract_limits", () => {
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain("prayerRequestCreateRequestSchema.title: RequestTextLimit mirrors z.string().trim().max(n)");
   });
+
+  // zod runs a string's checks in order: z.string().max(3).trim() counts
+  // the text before trimming and refuses "abc  ", which the App would send.
+  test("fails when the schema trims only after its max", () => {
+    const max = prayerTitleField().maxLength;
+    const maxFirst = prayerTitleField().constructor.create().max(max).trim();
+    expect(maxFirst.safeParse(`${"a".repeat(max)}  `).success).toBe(false);
+
+    const { errors } = checkMobileContractLimits({ contracts: contractsWithPrayerTitle(maxFirst) });
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("prayerRequestCreateRequestSchema.title: RequestTextLimit mirrors z.string().trim().max(n)");
+  });
 });

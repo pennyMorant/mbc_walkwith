@@ -131,6 +131,18 @@ export function checkMobileContractLimits({ root = repositoryRoot, contracts = a
     return { label, field };
   }
 
+  // zod runs a string's checks in order, so max counts the trimmed text
+  // only when every max check comes after a trim check:
+  // z.string().max(3).trim() refuses "abc  ".
+  function isTrimmedBeforeMax(field) {
+    if (field._def.typeName !== "ZodString") {
+      return false;
+    }
+    const checks = field._def.checks;
+    const trimAt = checks.findIndex((check) => check.kind === "trim");
+    return trimAt !== -1 && checks.every((check, index) => check.kind !== "max" || index > trimAt);
+  }
+
   function escapeRegExp(text) {
     return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
@@ -151,8 +163,8 @@ export function checkMobileContractLimits({ root = repositoryRoot, contracts = a
       if (!field) {
         continue;
       }
-      if (field._def.typeName !== "ZodString" || !field._def.checks.some((check) => check.kind === "trim")) {
-        errors.push(`${label}: RequestTextLimit mirrors z.string().trim().max(n); ${found.file} uses it for a field that is not a trimmed string`);
+      if (!isTrimmedBeforeMax(field)) {
+        errors.push(`${label}: RequestTextLimit mirrors z.string().trim().max(n); ${found.file} uses it for a field that is not a string trimmed before its max`);
       } else if (field.maxLength !== dartMax) {
         errors.push(`${found.file}: ${limit.name} is ${dartMax}, but ${label} takes at most ${field.maxLength}`);
       }
