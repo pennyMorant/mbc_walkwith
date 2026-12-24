@@ -38,7 +38,9 @@ This document covers sermon listing, details, audio playback, transcripts, progr
   works as empty (sermons stream) and refuses writes. Files live
   under `<support dir>/sermon_audio/`, device-wide, not per account. Every
   write to the folder or the index (installing a finished download, removing
-  one, dropping an entry whose file is gone, clearing all) runs one at a time
+  one, dropping an entry whose file is gone, dropping one whose sermon's
+  audio URL changed together with its file when the sermon is next played or
+  downloaded, clearing all) runs one at a time
   through `SermonAudioCacheStore.inOrder`, so downloads that finish together
   are all kept and clearing waits for an install under way. A download
   cancelled before its install ends (by the member or by clearing all) or
@@ -51,7 +53,8 @@ This document covers sermon listing, details, audio playback, transcripts, progr
   the download state and cache stats providers but never write to the cache
   manager. A cancel (`isSermonAudioDownloadCancelled`) is no failure. The
   cache reports device storage (also a full disk Dio wraps, an index save
-  after a file went missing: the sermon streams), the actions the rest but
+  after a file went missing or the audio URL changed: the sermon streams),
+  the actions the rest but
   the network, once (no audio URL, a failed removal or clear-all); screens say so.
 - Playback session (application layer):
   `apps/mobile/lib/features/sermons/application/player/sermon_player_session.dart`,

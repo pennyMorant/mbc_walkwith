@@ -84,15 +84,18 @@ class SermonAudioCacheManager {
   }
 
   /// [sermonId]'s offline audio, or null when it streams. An entry whose
-  /// file is gone is dropped; when the index cannot be saved then, that is
-  /// reported and the sermon still streams.
+  /// file is gone is dropped, and so is one downloaded from another URL than
+  /// [expectedUrl], with its file: the sermon's audio changed, and the old
+  /// file would stay counted and on disk until Clear all. When the index
+  /// cannot be saved then, that is reported and the sermon still streams.
   Future<File?> resolveLocalFile(String sermonId, {String? expectedUrl}) async {
     await ensureInitialized();
     if (_downloads.isCancelling(sermonId)) return null;
-    final entry = _store.matchingEntry(sermonId, expectedUrl: expectedUrl);
+    final entry = _store.matchingEntry(sermonId);
     if (entry == null) return null;
     final file = _store.fileFor(entry.fileName);
-    if (await file.exists() && await file.length() > 0) {
+    final outdated = !SermonAudioCacheStore.isFrom(entry, expectedUrl);
+    if (!outdated && await file.exists() && await file.length() > 0) {
       return file;
     }
     try {
@@ -101,16 +104,22 @@ class SermonAudioCacheManager {
         if (identical(_store.matchingEntry(sermonId), entry)) {
           _store.remove(sermonId);
           await _store.persist();
+          // After the save: an index that cannot be saved keeps listing the
+          // file, which the next start drops again.
+          if (outdated) await _store.deleteIfExists(file);
         }
       });
     } catch (error, stack) {
       // The device storage failed (a full disk). The entry is already gone
       // from memory, so playback and downloads go ahead; the index on disk
-      // drops it at its next load or save, since its file is gone.
+      // drops it at its next load or save (a missing file), or at the next
+      // play (an outdated one).
       _errorReporter.report(
         error,
         stack,
-        context: 'dropping missing sermon audio',
+        context: outdated
+            ? 'dropping outdated sermon audio'
+            : 'dropping missing sermon audio',
       );
     }
     _emitChange(sermonId);
@@ -158,8 +167,6 @@ class SermonAudioCacheManager {
       expectedUrl: audioUrl,
     );
     if (existingFile != null) {
-      // A failure shown for an earlier try would hide it.
-      _downloads.forgetFailure(sermon.id);
       return existingFile;
     }
 

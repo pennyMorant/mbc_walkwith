@@ -40,15 +40,18 @@ class SermonAudioCacheStore {
   /// file was downloaded from a different URL.
   SermonAudioCacheEntry? matchingEntry(String sermonId, {String? expectedUrl}) {
     final entry = _entries[sermonId];
-    if (entry == null) {
-      return null;
-    }
-    if (expectedUrl != null &&
-        expectedUrl.isNotEmpty &&
-        entry.audioUrl != expectedUrl) {
+    if (entry == null || !isFrom(entry, expectedUrl)) {
       return null;
     }
     return entry;
+  }
+
+  /// Whether [entry] was downloaded from [expectedUrl]; true when no URL is
+  /// given.
+  static bool isFrom(SermonAudioCacheEntry entry, String? expectedUrl) {
+    return expectedUrl == null ||
+        expectedUrl.isEmpty ||
+        entry.audioUrl == expectedUrl;
   }
 
   void put(SermonAudioCacheEntry entry) => _entries[entry.sermonId] = entry;

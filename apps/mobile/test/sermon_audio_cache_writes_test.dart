@@ -444,38 +444,6 @@ void main() {
       'downloading sermon audio',
     ]);
   });
-
-  test('a download that finds the audio on the device forgets an earlier '
-      'failure', () async {
-    Object? failure;
-    final manager = managerWith((
-      url,
-      savePath, {
-      required cancelToken,
-      required onReceiveProgress,
-    }) async {
-      if (failure case final error?) throw error;
-      await File(savePath).writeAsBytes(List.filled(64, 1), flush: true);
-    });
-    final sermon = _sermon('found');
-    await manager.download(sermon);
-
-    // A row with a newer audio URL fails to download it offline...
-    final moved = _sermon('found', audioUrl: 'http://localhost/audio/v2.mp3');
-    failure = DioException.connectionError(
-      requestOptions: RequestOptions(path: moved.audioUrl!),
-      reason: 'offline',
-    );
-    await expectLater(manager.download(moved), throwsA(isA<DioException>()));
-    // ...and the downloaded audio is asked for again.
-    await manager.download(sermon);
-
-    expect(
-      manager.stateFor(sermon.id, expectedUrl: sermon.audioUrl).status,
-      SermonAudioDownloadStatus.downloaded,
-    );
-    expect(reporter.recentReports, isEmpty);
-  });
 }
 
 Sermon _sermon(String id, {String? audioUrl}) {

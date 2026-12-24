@@ -260,13 +260,6 @@ void main() {
     expect(manager.currentStats.count, 1);
     expect(manager.currentStats.totalBytes, 256);
 
-    // URL change invalidates cached resolution.
-    final mismatched = await manager.resolveLocalFile(
-      sermon.id,
-      expectedUrl: 'http://localhost/audio/sermon-1-v2.mp3',
-    );
-    expect(mismatched, isNull);
-
     // Reloading a fresh manager restores the persisted index.
     final reloaded = SermonAudioCacheManager(
       rootDirectory: tempDir,
@@ -282,6 +275,67 @@ void main() {
     await reloaded.delete(sermon.id);
     expect(await file.exists(), isFalse);
     expect(reloaded.currentStats.count, 0);
+  });
+
+  group('a sermon whose audio URL changed', () {
+    const newUrl = 'http://localhost/audio/sermon-1-v2.mp3';
+
+    Future<(SermonAudioCacheManager, File)> downloaded() async {
+      final manager = SermonAudioCacheManager(
+        rootDirectory: tempDir,
+        errorReporter: reporter,
+        downloader:
+            (
+              url,
+              savePath, {
+              required cancelToken,
+              required onReceiveProgress,
+            }) async {
+              await File(savePath).writeAsBytes([5, 5, 5, 5], flush: true);
+            },
+      );
+      addTearDown(manager.dispose);
+      final file = await manager.download(buildSermon());
+      expect(manager.currentStats.count, 1);
+      return (manager, file);
+    }
+
+    test('streams and drops its old download, file and all', () async {
+      final (manager, file) = await downloaded();
+
+      expect(
+        await manager.resolveLocalFile('sermon-1', expectedUrl: newUrl),
+        isNull,
+      );
+      expect(manager.currentStats.count, 0);
+      expect(file.existsSync(), isFalse);
+      expect(reporter.recentReports, isEmpty);
+
+      // The index saved without it: the next start does not count it.
+      final nextStart = SermonAudioCacheManager(
+        rootDirectory: tempDir,
+        errorReporter: reporter,
+      );
+      addTearDown(nextStart.dispose);
+      await nextStart.ensureInitialized();
+      expect(nextStart.currentStats.count, 0);
+    });
+
+    test('reports an index that cannot be saved without it, and still '
+        'streams', () async {
+      final (manager, file) = await downloaded();
+      // A full disk keeps the index from being saved.
+      Directory('${file.parent.path}/index.json.tmp').createSync();
+
+      expect(
+        await manager.resolveLocalFile('sermon-1', expectedUrl: newUrl),
+        isNull,
+      );
+      expect(manager.currentStats.count, 0);
+      expect(reporter.recentReports.map((report) => report.context), [
+        'dropping outdated sermon audio',
+      ]);
+    });
   });
 
   test('cancels in-flight download and cleans up partial file', () async {

@@ -107,15 +107,6 @@ class SermonAudioDownloads {
     _onChanged(sermonId);
   }
 
-  /// Forgets [sermonId]'s failed download, once its audio is found on the
-  /// device after all.
-  void forgetFailure(String sermonId) {
-    if (_states[sermonId]?.status == SermonAudioDownloadStatus.failed) {
-      _states.remove(sermonId);
-      _onChanged(sermonId);
-    }
-  }
-
   /// Cancels every running download and forgets the failed ones.
   void cancelAll() {
     for (final sermonId in _cancelTokens.keys.toList(growable: false)) {
