@@ -1,10 +1,14 @@
 import type {
   ServingAssignment,
+  ServingAssignmentStatus,
+  ServingAvailabilityStatus,
   ServingCheckInRecord,
+  ServingCheckInStatus,
   ServingMemberOption
 } from "@mbc/api-contracts";
 
 import { codeLabel, codeLabelItems, type Translate } from "@/core/i18n/code_labels";
+import type { AdminStatusTone } from "@/core/ui/AdminStatusBadge.vue";
 
 export function servingMemberLabel(member: ServingMemberOption): string {
   return member.displayName
@@ -67,4 +71,31 @@ export function servingLabelItems(
   allTitle?: string
 ) {
   return codeLabelItems(t, `servingLabel.${kind}`, codes, allTitle);
+}
+
+/** A declined slot stands out; a swap request needs a look. */
+export function servingAssignmentStatusTone(
+  status: ServingAssignmentStatus
+): AdminStatusTone {
+  if (status === "confirmed") return "success";
+  if (status === "scheduled") return "info";
+  if (status === "swap_requested") return "warning";
+  if (status === "declined") return "danger";
+  if (status === "covered") return "accent";
+  return "neutral";
+}
+
+export function servingAvailabilityTone(
+  status: ServingAvailabilityStatus
+): AdminStatusTone {
+  if (status === "available") return "success";
+  if (status === "preferred") return "accent";
+  return "warning";
+}
+
+/** A missed arrival stands out; one not yet recorded waits. */
+export function servingCheckInTone(status: ServingCheckInStatus): AdminStatusTone {
+  if (status === "checked_in") return "success";
+  if (status === "missed") return "danger";
+  return "warning";
 }

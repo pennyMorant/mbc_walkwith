@@ -11,6 +11,7 @@ import { computed } from "vue";
 import type { ServingAssignmentFilters } from "@/core/api/serving";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
@@ -66,8 +67,8 @@ const memberItems = computed(() =>
 </script>
 
 <template>
-  <v-card variant="outlined">
-    <div class="pa-5 pb-3">
+  <v-card>
+    <div class="px-4 pt-5 pb-3">
       <AdminPanelHeader :title="t('Assignments')" />
     </div>
     <ServingFeedbackAlerts
@@ -84,106 +85,115 @@ const memberItems = computed(() =>
       :retry-label="t('common.refresh')"
       @retry="emit('retry')"
     >
-      <v-card-text v-if="canManage">
-      <v-row dense>
-        <v-col cols="12" md="6">
-          <v-select
-            v-model="form.teamId"
-            :items="teamItems"
-            :label="t('Team')"
-            variant="outlined"
-            density="compact"
-          />
-        </v-col>
-        <v-col cols="12" md="6">
-          <v-select
-            v-model="form.roleId"
-            :items="roleItems"
-            :label="t('Role')"
-            variant="outlined"
-            density="compact"
-          />
-        </v-col>
-        <v-col cols="12">
-          <v-select
-            v-model="form.userId"
-            :items="memberItems"
-            :label="t('Member')"
-            variant="outlined"
-            density="compact"
-          />
-        </v-col>
-        <v-col cols="12" md="6">
-          <v-text-field
-            v-model="form.title"
-            :label="t('Assignment title')"
-            variant="outlined"
-            density="compact"
-          />
-        </v-col>
-        <v-col cols="12" md="6">
-          <v-text-field
-            v-model="form.location"
-            :label="t('Location')"
-            variant="outlined"
-            density="compact"
-          />
-        </v-col>
-        <v-col cols="12" md="6">
-          <v-text-field
-            v-model="form.startsAt"
-            :label="t('Starts at')"
-            type="datetime-local"
-            variant="outlined"
-            density="compact"
-          />
-        </v-col>
-        <v-col cols="12" md="6">
-          <v-text-field
-            v-model="form.endsAt"
-            :label="t('Ends at')"
-            type="datetime-local"
-            variant="outlined"
-            density="compact"
-          />
-        </v-col>
-        <v-col cols="12">
-          <v-textarea
-            v-model="form.note"
-            :label="t('Note')"
-            rows="2"
-            variant="outlined"
-            density="compact"
-          />
-        </v-col>
-      </v-row>
-      <v-btn
-        color="primary"
-        prepend-icon="mdi-calendar-plus"
-        :disabled="!canCreate || createPending"
-        :loading="createPending"
-        @click="emit('create')"
-      >
-        {{ t("Create assignment") }}
-      </v-btn>
-      </v-card-text>
+      <div v-if="canManage" class="serving-inline-form mx-4 mt-1 mb-4">
+        <v-row dense>
+          <v-col cols="12" md="6">
+            <v-select
+              v-model="form.teamId"
+              :items="teamItems"
+              :label="t('Team')"
+              variant="outlined"
+              hide-details="auto"
+              density="compact"
+            />
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-select
+              v-model="form.roleId"
+              :items="roleItems"
+              :label="t('Role')"
+              variant="outlined"
+              hide-details="auto"
+              density="compact"
+            />
+          </v-col>
+          <v-col cols="12">
+            <v-select
+              v-model="form.userId"
+              :items="memberItems"
+              :label="t('Member')"
+              variant="outlined"
+              hide-details="auto"
+              density="compact"
+            />
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              v-model="form.title"
+              :label="t('Assignment title')"
+              variant="outlined"
+              hide-details="auto"
+              density="compact"
+            />
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              v-model="form.location"
+              :label="t('Location')"
+              variant="outlined"
+              hide-details="auto"
+              density="compact"
+            />
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              v-model="form.startsAt"
+              :label="t('Starts at')"
+              type="datetime-local"
+              variant="outlined"
+              hide-details="auto"
+              density="compact"
+            />
+          </v-col>
+          <v-col cols="12" md="6">
+            <v-text-field
+              v-model="form.endsAt"
+              :label="t('Ends at')"
+              type="datetime-local"
+              variant="outlined"
+              hide-details="auto"
+              density="compact"
+            />
+          </v-col>
+          <v-col cols="12">
+            <v-textarea
+              v-model="form.note"
+              :label="t('Note')"
+              rows="2"
+              variant="outlined"
+              hide-details="auto"
+              density="compact"
+            />
+          </v-col>
+        </v-row>
+        <div class="d-flex justify-end mt-3">
+          <v-btn
+            color="primary"
+            prepend-icon="mdi-calendar-plus"
+            :disabled="!canCreate || createPending"
+            :loading="createPending"
+            @click="emit('create')"
+          >
+            {{ t("Create assignment") }}
+          </v-btn>
+        </div>
+      </div>
 
       <v-divider />
-      <v-card-text>
-      <AdminFilterBar class="mb-3" :state="filterState">
+      <AdminFilterBar class="pa-4" :state="filterState">
         <template #search>
           <v-text-field
             v-model="filters.query"
-            :label="t('Search')"
+            :placeholder="t('Search')"
+            :aria-label="t('Search')"
             prepend-inner-icon="mdi-magnify"
             density="compact"
             variant="outlined"
             hide-details
           />
         </template>
-        <v-select
+        <AdminFilterSelect
           v-model="filters.status"
-          class="admin-filter-control"
           :items="
             servingLabelItems(
               t,
@@ -193,11 +203,9 @@ const memberItems = computed(() =>
             )
           "
           :label="t('Status')"
-          density="compact"
-          variant="outlined"
-          hide-details
         />
       </AdminFilterBar>
+      <v-divider />
       <ServingAssignmentResults
         :assignments="assignments"
         :loading="loading"
@@ -205,7 +213,15 @@ const memberItems = computed(() =>
         :update-pending="updatePending"
         @update-status="(assignment, status) => emit('updateStatus', assignment, status)"
       />
-      </v-card-text>
     </AdminDataState>
   </v-card>
 </template>
+
+<style scoped>
+/* The new-assignment form is an inset group above the list. */
+.serving-inline-form {
+  padding: var(--mbc-space-lg);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
+}
+</style>

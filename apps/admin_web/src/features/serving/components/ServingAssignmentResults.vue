@@ -7,9 +7,10 @@ import type {
 import { useI18n } from "@/core/i18n/i18n";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
 import { formatServingDateTime } from "../serving_presenters";
-import { servingLabel } from "../serving_presenters";
+import { servingAssignmentStatusTone, servingLabel } from "../serving_presenters";
 
 defineProps<{
   assignments: ServingAssignment[];
@@ -31,7 +32,7 @@ const { locale, t } = useI18n();
 <template>
   <AdminResponsiveTable>
     <template #desktop>
-      <v-table density="compact" hover>
+      <v-table density="comfortable">
         <thead>
           <tr>
             <th>{{ t("Assignment") }}</th>
@@ -60,26 +61,41 @@ const { locale, t } = useI18n();
                 {{ assignment.memberEmail }}
               </div>
             </td>
-            <td>{{ formatServingDateTime(assignment.startsAt, locale) }}</td>
-            <td>{{ servingLabel(t, "assignmentStatus", assignment.status) }}</td>
-            <td class="text-right">
+            <td class="text-no-wrap">{{ formatServingDateTime(assignment.startsAt, locale) }}</td>
+            <td>
+              <AdminStatusBadge
+                :label="servingLabel(t, 'assignmentStatus', assignment.status)"
+                :tone="servingAssignmentStatusTone(assignment.status)"
+              />
+            </td>
+            <td class="text-right text-no-wrap">
               <v-btn
                 v-if="canManage && assignment.status !== 'confirmed'"
+                icon
                 size="small"
-                variant="tonal"
+                density="comfortable"
+                variant="text"
+                class="text-medium-emphasis"
+                :aria-label="t('Confirm')"
+                :title="t('Confirm')"
                 :disabled="updatePending"
                 @click="$emit('updateStatus', assignment, 'confirmed')"
               >
-                {{ t("Confirm") }}
+                <v-icon icon="mdi-check-circle-outline" size="18" />
               </v-btn>
               <v-btn
                 v-if="canManage && assignment.status !== 'cancelled'"
+                icon
                 size="small"
+                density="comfortable"
                 variant="text"
+                class="text-medium-emphasis"
+                :aria-label="t('Cancel')"
+                :title="t('Cancel')"
                 :disabled="updatePending"
                 @click="$emit('updateStatus', assignment, 'cancelled')"
               >
-                {{ t("Cancel") }}
+                <v-icon icon="mdi-close-circle-outline" size="18" />
               </v-btn>
             </td>
           </tr>
@@ -87,46 +103,51 @@ const { locale, t } = useI18n();
       </v-table>
     </template>
     <template #mobile>
-      <div v-if="!loading && assignments.length === 0" class="text-medium-emphasis py-6">
-        {{ t("No assignments match the current filters.") }}
+      <div class="px-4">
+        <div v-if="!loading && assignments.length === 0" class="text-medium-emphasis py-6">
+          {{ t("No assignments match the current filters.") }}
+        </div>
+        <AdminMobileDataRow
+          v-for="assignment in assignments"
+          :key="assignment.id"
+        >
+          <span class="font-weight-medium">{{ assignment.title }}</span>
+          <span class="text-caption text-medium-emphasis">{{ assignment.teamName }} · {{ assignment.roleName }}</span>
+          <template #trailing>
+            <AdminStatusBadge
+              :label="servingLabel(t, 'assignmentStatus', assignment.status)"
+              :tone="servingAssignmentStatusTone(assignment.status)"
+            />
+          </template>
+          <template #meta>
+            <span>{{ assignment.memberDisplayName }} · {{ assignment.memberEmail }}</span>
+            <span>{{ formatServingDateTime(assignment.startsAt, locale) }}</span>
+            <span>{{ assignment.location || t("common.notSet") }}</span>
+          </template>
+          <template v-if="canManage" #actions>
+            <div class="d-flex flex-wrap justify-end ga-1">
+              <v-btn
+                v-if="assignment.status !== 'confirmed'"
+                size="small"
+                variant="outlined"
+                :disabled="updatePending"
+                @click="$emit('updateStatus', assignment, 'confirmed')"
+              >
+                {{ t("Confirm") }}
+              </v-btn>
+              <v-btn
+                v-if="assignment.status !== 'cancelled'"
+                size="small"
+                variant="text"
+                :disabled="updatePending"
+                @click="$emit('updateStatus', assignment, 'cancelled')"
+              >
+                {{ t("Cancel") }}
+              </v-btn>
+            </div>
+          </template>
+        </AdminMobileDataRow>
       </div>
-      <AdminMobileDataRow
-        v-for="assignment in assignments"
-        :key="assignment.id"
-      >
-        <strong>{{ assignment.title }}</strong>
-        <span>{{ assignment.teamName }} · {{ assignment.roleName }}</span>
-        <template #trailing>
-          <v-chip size="small">{{ servingLabel(t, "assignmentStatus", assignment.status) }}</v-chip>
-        </template>
-        <template #meta>
-          <span>{{ assignment.memberDisplayName }} · {{ assignment.memberEmail }}</span>
-          <span>{{ formatServingDateTime(assignment.startsAt, locale) }}</span>
-          <span>{{ assignment.location || t("common.notSet") }}</span>
-        </template>
-        <template v-if="canManage" #actions>
-          <div class="d-flex flex-wrap justify-end ga-1">
-            <v-btn
-              v-if="assignment.status !== 'confirmed'"
-              size="small"
-              variant="tonal"
-              :disabled="updatePending"
-              @click="$emit('updateStatus', assignment, 'confirmed')"
-            >
-              {{ t("Confirm") }}
-            </v-btn>
-            <v-btn
-              v-if="assignment.status !== 'cancelled'"
-              size="small"
-              variant="text"
-              :disabled="updatePending"
-              @click="$emit('updateStatus', assignment, 'cancelled')"
-            >
-              {{ t("Cancel") }}
-            </v-btn>
-          </div>
-        </template>
-      </AdminMobileDataRow>
     </template>
   </AdminResponsiveTable>
 </template>

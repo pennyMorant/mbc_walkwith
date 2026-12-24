@@ -58,8 +58,8 @@ function updateRoleStatus(role: ServingRole, status: ServingStatus | null) {
 </script>
 
 <template>
-  <v-card variant="outlined">
-    <div class="pa-5 pb-3">
+  <v-card>
+    <div class="px-4 pt-5 pb-3">
       <AdminPanelHeader :title="t('Teams and roles')" />
     </div>
     <ServingFeedbackAlerts
@@ -76,57 +76,60 @@ function updateRoleStatus(role: ServingRole, status: ServingStatus | null) {
       :retry-label="t('common.refresh')"
       @retry="emit('retry')"
     >
-      <v-card-text>
+      <div class="serving-setup__form">
         <v-text-field
           v-model="teamForm.name"
           :label="t('Team name')"
           :disabled="!canManage"
           variant="outlined"
           density="compact"
+          hide-details="auto"
         />
         <v-textarea
           v-model="teamForm.description"
+          rows="2"
           :label="t('Description')"
           :disabled="!canManage"
-          rows="2"
           variant="outlined"
           density="compact"
+          hide-details="auto"
         />
-        <v-btn
-          block
-          color="primary"
-          :disabled="!canManage || !canCreateTeam || createTeamPending"
-          :loading="createTeamPending"
-          @click="emit('createTeam')"
-        >
-          {{ t("Create team") }}
-        </v-btn>
+        <div class="d-flex justify-end">
+          <v-btn
+            variant="outlined"
+            :disabled="!canManage || !canCreateTeam || createTeamPending"
+            :loading="createTeamPending"
+            @click="emit('createTeam')"
+          >
+            {{ t("Create team") }}
+          </v-btn>
+        </div>
+      </div>
+      <v-divider />
+    <p v-if="!loading && teams.length === 0" class="serving-setup__empty">
+      {{ t("No serving teams yet.") }}
+    </p>
+    <ul v-else class="serving-setup__list">
+      <li v-for="team in teams" :key="team.id" class="serving-setup__row">
+        <div class="serving-setup__copy">
+          <div class="font-weight-medium">{{ team.name }}</div>
+        </div>
+        <v-select
+          :aria-label="t('Status')"
+          :model-value="team.status"
+          :items="statusItems"
+          :disabled="!canManage || updatePending"
+          density="compact"
+          variant="outlined"
+          hide-details
+          class="serving-setup__status"
+          @update:model-value="updateTeamStatus(team, $event)"
+        />
+      </li>
+    </ul>
 
-        <v-list class="mt-3" density="compact">
-          <v-list-item v-if="!loading && teams.length === 0">
-            <v-list-item-title class="text-medium-emphasis">
-              {{ t("No serving teams yet.") }}
-            </v-list-item-title>
-          </v-list-item>
-          <v-list-item v-for="team in teams" :key="team.id" :title="team.name">
-            <template #append>
-              <v-select
-                  :aria-label="t('Status')"
-                :model-value="team.status"
-                :items="statusItems"
-                :disabled="!canManage || updatePending"
-                density="compact"
-                variant="outlined"
-                hide-details
-                style="width: 132px"
-                @update:model-value="updateTeamStatus(team, $event)"
-              />
-            </template>
-          </v-list-item>
-        </v-list>
-
-        <v-divider class="my-5" />
-
+      <v-divider />
+      <div class="serving-setup__form">
         <v-select
           v-model="roleForm.teamId"
           :items="teamItems"
@@ -134,6 +137,7 @@ function updateRoleStatus(role: ServingRole, status: ServingStatus | null) {
           :disabled="!canManage"
           variant="outlined"
           density="compact"
+          hide-details="auto"
         />
         <v-text-field
           v-model="roleForm.name"
@@ -141,53 +145,105 @@ function updateRoleStatus(role: ServingRole, status: ServingStatus | null) {
           :disabled="!canManage"
           variant="outlined"
           density="compact"
+          hide-details="auto"
         />
         <v-textarea
           v-model="roleForm.description"
+          rows="2"
           :label="t('Description')"
           :disabled="!canManage"
-          rows="2"
           variant="outlined"
           density="compact"
+          hide-details="auto"
         />
-        <v-btn
-          block
-          color="primary"
-          :disabled="!canManage || !canCreateRole || createRolePending"
-          :loading="createRolePending"
-          @click="emit('createRole')"
-        >
-          {{ t("Create role") }}
-        </v-btn>
-
-        <v-list class="mt-3" density="compact">
-          <v-list-item v-if="!loading && roles.length === 0">
-            <v-list-item-title class="text-medium-emphasis">
-              {{ t("No serving roles yet.") }}
-            </v-list-item-title>
-          </v-list-item>
-          <v-list-item
-            v-for="role in roles"
-            :key="role.id"
-            :title="role.name"
-            :subtitle="teams.find((team) => team.id === role.teamId)?.name ?? ''"
+        <div class="d-flex justify-end">
+          <v-btn
+            variant="outlined"
+            :disabled="!canManage || !canCreateRole || createRolePending"
+            :loading="createRolePending"
+            @click="emit('createRole')"
           >
-            <template #append>
-              <v-select
-                  :aria-label="t('Status')"
-                :model-value="role.status"
-                :items="statusItems"
-                :disabled="!canManage || updatePending"
-                density="compact"
-                variant="outlined"
-                hide-details
-                style="width: 132px"
-                @update:model-value="updateRoleStatus(role, $event)"
-              />
-            </template>
-          </v-list-item>
-        </v-list>
-      </v-card-text>
+            {{ t("Create role") }}
+          </v-btn>
+        </div>
+      </div>
+      <v-divider />
+    <p v-if="!loading && roles.length === 0" class="serving-setup__empty">
+      {{ t("No serving roles yet.") }}
+    </p>
+    <ul v-else class="serving-setup__list">
+      <li v-for="role in roles" :key="role.id" class="serving-setup__row">
+        <div class="serving-setup__copy">
+          <div class="font-weight-medium">{{ role.name }}</div>
+          <div class="serving-setup__meta">
+            {{ teams.find((team) => team.id === role.teamId)?.name ?? "" }}
+          </div>
+        </div>
+        <v-select
+          :aria-label="t('Status')"
+          :model-value="role.status"
+          :items="statusItems"
+          :disabled="!canManage || updatePending"
+          density="compact"
+          variant="outlined"
+          hide-details
+          class="serving-setup__status"
+          @update:model-value="updateRoleStatus(role, $event)"
+        />
+      </li>
+    </ul>
     </AdminDataState>
   </v-card>
 </template>
+
+<style scoped>
+/* Each create form sits above the list it adds to; rows keep the panel's edge. */
+.serving-setup__form {
+  display: grid;
+  gap: var(--mbc-space-sm);
+  padding: var(--mbc-space-lg);
+}
+
+.serving-setup__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.serving-setup__row {
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mbc-space-md);
+  padding: var(--mbc-space-sm) var(--mbc-space-lg);
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
+}
+
+.serving-setup__row + .serving-setup__row {
+  border-top: 1px solid var(--mbc-line);
+}
+
+.serving-setup__copy {
+  min-width: 0;
+}
+
+.serving-setup__meta {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+}
+
+.serving-setup__status {
+  flex: 0 0 132px;
+}
+
+.serving-setup__empty {
+  margin: 0;
+  padding: var(--mbc-space-md) var(--mbc-space-lg);
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-table);
+}
+</style>

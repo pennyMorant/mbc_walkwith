@@ -2,6 +2,7 @@
 import { ref } from "vue";
 
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
+import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 
 import ServingAssignmentsCard from "../components/ServingAssignmentsCard.vue";
 import ServingAvailabilityPanel from "../components/ServingAvailabilityPanel.vue";
@@ -91,18 +92,12 @@ const {
       :subtitle="t('Manage teams, roles, assignments, availability, and arrival status.')"
     >
       <template #actions>
-        <v-btn
-          variant="tonal"
-          prepend-icon="mdi-refresh"
-          @click="refreshAll"
-        >
-          {{ t("common.refresh") }}
-        </v-btn>
+        <AdminRefreshButton :label="t('common.refresh')" @refresh="refreshAll" />
       </template>
     </AdminPageHeader>
 
-    <v-row class="mt-4" dense>
-      <v-col cols="12" lg="4">
+    <div class="serving-page__layout mt-4">
+      <div class="serving-page__setup">
         <ServingSetupCard
           v-model:team-form="teamForm"
           v-model:role-form="roleForm"
@@ -126,9 +121,9 @@ const {
           @update-role-status="updateRoleStatus"
           @retry="refreshSetup"
         />
-      </v-col>
+      </div>
 
-      <v-col cols="12" lg="8">
+      <div class="serving-page__assignments">
         <ServingAssignmentsCard
           v-model:form="assignmentForm"
           v-model:filters="assignmentFilters"
@@ -154,65 +149,63 @@ const {
           @retry="refreshAssignments"
           @update-status="updateAssignmentStatus"
         />
-      </v-col>
-    </v-row>
+      </div>
+    </div>
 
-    <v-card class="mt-4" variant="outlined">
+    <v-card class="mt-8">
       <v-tabs v-model="workspaceTab" color="primary">
         <v-tab value="availability">{{ t("Availability") }}</v-tab>
         <v-tab value="check-ins">{{ t("Arrival status") }}</v-tab>
       </v-tabs>
       <v-divider />
-      <v-card-text>
-        <v-window v-model="workspaceTab">
-          <v-window-item value="availability">
-            <ServingAvailabilityPanel
-              v-model:form="availabilityForm"
-              v-model:filters="availabilityFilters"
-              :records="availability"
-              :members="members"
-              :selectable-members="activeMembers"
-              :error-message="availabilityErrorMessage"
-              :refresh-error-message="availabilityRefreshErrorMessage"
-              :command-error-message="availabilityCommandErrorMessage"
-              :loading="
-                availabilityQuery.isPending.value || membersQuery.isPending.value
-              "
-              :can-manage="canManage"
-              :can-create="canCreateAvailability"
-              :create-pending="createAvailabilityMutation.isPending.value"
-              @create="createAvailability"
-              :filter-state="availabilityFilterState"
-              @retry="refreshAvailability"
-            />
-          </v-window-item>
-          <v-window-item value="check-ins">
-            <ServingCheckInsPanel
-              v-model:form="checkInForm"
-              v-model:filters="checkInFilters"
-              :records="checkIns"
-              :assignments="assignmentDirectory"
-              :members="members"
-              :error-message="checkInsErrorMessage"
-              :refresh-error-message="checkInsRefreshErrorMessage"
-              :command-error-message="checkInsCommandErrorMessage"
-              :loading="
-                checkInsQuery.isPending.value ||
-                assignmentDirectoryQuery.isPending.value ||
-                checkInDirectoryQuery.isPending.value ||
-                membersQuery.isPending.value
-              "
-              :can-manage="canManage"
-              :can-save="canSaveCheckIn"
-              :needs-reason="checkInNeedsReason"
-              :save-pending="updateCheckInMutation.isPending.value"
-              @save="saveCheckIn"
-              :filter-state="checkInFilterState"
-              @retry="refreshCheckIns"
-            />
-          </v-window-item>
-        </v-window>
-      </v-card-text>
+      <v-window v-model="workspaceTab">
+        <v-window-item value="availability">
+          <ServingAvailabilityPanel
+            v-model:form="availabilityForm"
+            v-model:filters="availabilityFilters"
+            :records="availability"
+            :members="members"
+            :selectable-members="activeMembers"
+            :error-message="availabilityErrorMessage"
+            :refresh-error-message="availabilityRefreshErrorMessage"
+            :command-error-message="availabilityCommandErrorMessage"
+            :loading="
+              availabilityQuery.isPending.value || membersQuery.isPending.value
+            "
+            :can-manage="canManage"
+            :can-create="canCreateAvailability"
+            :create-pending="createAvailabilityMutation.isPending.value"
+            @create="createAvailability"
+            :filter-state="availabilityFilterState"
+            @retry="refreshAvailability"
+          />
+        </v-window-item>
+        <v-window-item value="check-ins">
+          <ServingCheckInsPanel
+            v-model:form="checkInForm"
+            v-model:filters="checkInFilters"
+            :records="checkIns"
+            :assignments="assignmentDirectory"
+            :members="members"
+            :error-message="checkInsErrorMessage"
+            :refresh-error-message="checkInsRefreshErrorMessage"
+            :command-error-message="checkInsCommandErrorMessage"
+            :loading="
+              checkInsQuery.isPending.value ||
+              assignmentDirectoryQuery.isPending.value ||
+              checkInDirectoryQuery.isPending.value ||
+              membersQuery.isPending.value
+            "
+            :can-manage="canManage"
+            :can-save="canSaveCheckIn"
+            :needs-reason="checkInNeedsReason"
+            :save-pending="updateCheckInMutation.isPending.value"
+            @save="saveCheckIn"
+            :filter-state="checkInFilterState"
+            @retry="refreshCheckIns"
+          />
+        </v-window-item>
+      </v-window>
     </v-card>
 
     <v-snackbar v-model="successVisible" color="success" timeout="2600">
@@ -220,3 +213,24 @@ const {
     </v-snackbar>
   </div>
 </template>
+
+<style scoped>
+/* Teams and roles beside the assignments on wide screens, above them on narrow ones. */
+.serving-page__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--mbc-space-2xl) var(--mbc-space-xl);
+}
+
+@media (min-width: 1280px) {
+  .serving-page__layout {
+    grid-template-columns: minmax(320px, 1fr) minmax(0, 2fr);
+  }
+}
+
+.serving-page__setup,
+.serving-page__assignments {
+  min-width: 0;
+}
+</style>

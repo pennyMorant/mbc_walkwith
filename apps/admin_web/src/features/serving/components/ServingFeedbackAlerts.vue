@@ -12,9 +12,10 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <div :class="inset ? 'mx-4' : undefined">
+  <!-- Inset alerts sit inside an unpadded panel, so each keeps the panel's edge. -->
+  <div>
     <AdminRefreshAlert
-      class="mb-3"
+      :class="inset ? 'mx-4 mt-4' : 'mb-3'"
       :message="refreshErrorMessage"
       :retry-label="t('common.retry')"
       @retry="emit('retry')"
@@ -24,7 +25,7 @@ const { t } = useI18n();
       type="error"
       variant="tonal"
       density="compact"
-      class="mb-3"
+      :class="inset ? 'mx-4 mt-4' : 'mb-3'"
     >
       {{ commandErrorMessage }}
     </v-alert>
