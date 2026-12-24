@@ -1,6 +1,11 @@
 import type { Job, JobStatus, JobType } from "@mbc/api-contracts";
 
-import { codeLabel, codeLabelItems, type Translate } from "@/core/i18n/code_labels";
+import {
+  codeLabel,
+  codeLabelItems,
+  codeLabelOrPhrase,
+  type Translate
+} from "@/core/i18n/code_labels";
 
 export function jobTypeLabel(t: Translate, type: JobType) {
   return codeLabel(t, "jobLabel.type", type);
@@ -25,7 +30,7 @@ export function jobCheckLabel(t: Translate, status: string) {
  */
 export function jobResourceLabel(t: Translate, job: Pick<Job, "resourceType">) {
   return job.resourceType
-    ? codeLabel(t, "resourceLabel", job.resourceType)
+    ? codeLabelOrPhrase(t, "resourceLabel", job.resourceType)
     : t("common.notSet");
 }
 

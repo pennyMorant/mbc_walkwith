@@ -1,7 +1,7 @@
 import type { AuditLog } from "@mbc/api-contracts";
 
 import { auditVerbs } from "@/core/i18n/audit_messages";
-import { codeLabel, readableCode, type Translate } from "@/core/i18n/code_labels";
+import { codeLabelOrPhrase, readableCode, type Translate } from "@/core/i18n/code_labels";
 import { resourceMessages } from "@/core/i18n/resource_messages";
 
 /**
@@ -23,7 +23,7 @@ export function auditActionLabel(t: Translate, action: string) {
 }
 
 export function auditRecordTypeLabel(t: Translate, resourceType: string) {
-  return codeLabel(t, "resourceLabel", resourceType);
+  return codeLabelOrPhrase(t, "resourceLabel", resourceType);
 }
 
 // Entries about a whole list or a run, not one record, carry a word in
