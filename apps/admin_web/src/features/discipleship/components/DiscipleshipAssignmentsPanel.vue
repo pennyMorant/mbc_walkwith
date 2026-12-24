@@ -107,6 +107,10 @@ const taskTitles = computed(
 );
 
 // The form holds nullable ids; the pickers hold "" for none.
+// Without access to pick the person, Assign stays off; the picker's note says why.
+const pickersAvailable = computed(() => props.canPickMember &&
+  (props.assignmentForm.sourceType !== "newcomer" || props.canPickNewcomer));
+
 const newcomerId = computed({
   get: () => props.assignmentForm.sourceId ?? "",
   set: (value: string) => {
@@ -257,7 +261,7 @@ function openProgress(assignment: DiscipleshipAssignment) {
             v-if="canManage"
             block
             color="primary"
-            :disabled="!journeyActive || saving"
+            :disabled="!journeyActive || !pickersAvailable || saving"
             :loading="saving"
             @click="$emit('assign')"
           >
