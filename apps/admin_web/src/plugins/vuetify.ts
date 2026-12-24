@@ -26,6 +26,11 @@ export const vuetify = createVuetify({
       variant: "outlined",
       density: "comfortable"
     },
+    // Vuetify sizes the empty-state icon inline (96 by default), past the
+    // stylesheet; the admin empty state is a 40 line icon in text-3.
+    VEmptyState: {
+      size: 40
+    },
     VSelect: {
       variant: "outlined",
       density: "comfortable",

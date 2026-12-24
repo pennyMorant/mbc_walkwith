@@ -324,13 +324,13 @@
 /* Empty states: a line icon in text-3 and one sentence. */
 :is(.v-application, .v-overlay-container) .v-empty-state__media .v-icon {
   color: var(--mbc-text-3);
-  font-size: 40px;
 }
 
 :is(.v-application, .v-overlay-container) .v-empty-state__headline,
 :is(.v-application, .v-overlay-container) .v-empty-state__title {
-  font-size: var(--mbc-size-body);
-  line-height: var(--mbc-leading-body);
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
   font-weight: 500;
 }
 
