@@ -92,6 +92,7 @@ class _LifeGroupsPageState extends ConsumerState<LifeGroupsPage> {
             ref.refresh(lifePostListProvider(monthRequest).future),
           ]);
         },
+        showsContent: groupsAsync.hasValue || groupPostsAsync.hasValue,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [

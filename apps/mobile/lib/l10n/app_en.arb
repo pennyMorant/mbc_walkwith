@@ -1130,5 +1130,6 @@
   "bibleReferenceOnlyBanner": "Original-language reference mode (read-only · Old Testament)",
   "bibleHebrewVersificationNotice": "Hebrew (WLC) verse numbering can differ slightly in Psalms and some Old Testament chapters.",
   "bibleHebrewParallelTitle": "Old Testament Hebrew parallel (WLC)",
-  "bibleHebrewParallelSubtitle": "Show Westminster Leningrad Codex Hebrew text beneath Old Testament verses."
+  "bibleHebrewParallelSubtitle": "Show Westminster Leningrad Codex Hebrew text beneath Old Testament verses.",
+  "refreshFailedShowingEarlierContent": "Couldn't refresh. Showing what was loaded before."
 }

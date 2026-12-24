@@ -2497,4 +2497,8 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get bibleHebrewParallelSubtitle =>
       'Muestra el texto hebreo Westminster Leningrad Codex debajo de los versículos del Antiguo Testamento.';
+
+  @override
+  String get refreshFailedShowingEarlierContent =>
+      'No se pudo actualizar. Se muestra lo que se cargó antes.';
 }

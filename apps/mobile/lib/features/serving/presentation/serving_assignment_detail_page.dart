@@ -93,6 +93,7 @@ class _ServingAssignmentDetailPageState
 
   Widget _buildContent(ServingAssignment assignment, ServingCheckIn? checkIn) {
     return AppRefreshIndicator(
+      showsContent: true,
       onRefresh: () async {
         await Future.wait([
           ref.refresh(servingAssignmentsProvider.future),

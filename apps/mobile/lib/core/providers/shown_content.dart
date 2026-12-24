@@ -6,8 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Riverpod keeps a provider's last value while it loads again (a refresh, a
 /// new App language, the automatic retries of a failed load) and after that
 /// load fails. Content on screen stays through all of these, so a failed
-/// refresh (offline, for example) never replaces it with an error view; pull
-/// to refresh only stops its indicator. A failed load that Riverpod retries
+/// refresh (offline, for example) never replaces it with an error view; a
+/// failed pull to refresh says in a SnackBar that the screen shows what was
+/// loaded before (`AppRefreshIndicator`). A failed load that Riverpod retries
 /// is an `AsyncLoading` holding the error: without content it shows loading
 /// until the retries give up, not the error card.
 ///

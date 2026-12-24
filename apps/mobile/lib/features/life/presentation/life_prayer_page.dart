@@ -111,6 +111,14 @@ class _LifePrayerPageState extends ConsumerState<LifePrayerPage> {
           }
           await Future.wait(futures);
         },
+        // What the segment on screen loaded: care requests, or the posts and
+        // the member's own requests (the wall drops public requests that
+        // failed). A guest's requests are placeholders.
+        showsContent: activeSegment == _LifePrayerSegment.care
+            ? careRequestsAsync.hasValue
+            : prayerEnabled &&
+                  (prayerPostsAsync.hasValue ||
+                      (memberSession != null && memberPrayerAsync.hasValue)),
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [

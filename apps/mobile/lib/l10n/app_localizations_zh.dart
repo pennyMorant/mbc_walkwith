@@ -2264,6 +2264,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get bibleHebrewParallelSubtitle => '在旧约经文下方显示公共领域 WLC 希伯来文原文。';
+
+  @override
+  String get refreshFailedShowingEarlierContent => '暂时无法刷新，显示的是上次加载的内容。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -4525,6 +4528,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get bibleHebrewParallelSubtitle => '在旧约经文下方显示公共领域 WLC 希伯来文原文。';
+
+  @override
+  String get refreshFailedShowingEarlierContent => '暂时无法刷新，显示的是上次加载的内容。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -6786,4 +6792,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get bibleHebrewParallelSubtitle => '在舊約經文下方顯示公共領域 WLC 希伯來文原文。';
+
+  @override
+  String get refreshFailedShowingEarlierContent => '暫時無法重新整理，顯示的是上次載入的內容。';
 }

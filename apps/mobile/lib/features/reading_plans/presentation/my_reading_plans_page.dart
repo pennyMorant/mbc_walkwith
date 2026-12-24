@@ -123,6 +123,7 @@ class _MyReadingPlansPageState extends ConsumerState<MyReadingPlansPage> {
                 onRetry: _invalidateCurrentView,
               ),
               data: (assignments) => AppRefreshIndicator(
+                showsContent: true,
                 onRefresh: _refreshCurrentView,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),

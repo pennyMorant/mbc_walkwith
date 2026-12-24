@@ -62,6 +62,7 @@ class SermonListContent extends ConsumerWidget {
             ));
 
     return AppRefreshIndicator(
+      showsContent: true,
       adaptive: true,
       onRefresh: onRefresh,
       child: CustomScrollView(

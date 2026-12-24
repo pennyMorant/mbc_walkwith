@@ -152,6 +152,8 @@ void main() {
 
     expect(sermons.listLoads, 4);
     expect(find.text('Sermons could not be loaded'), findsNothing);
+    // The App refreshed on its own: only a failed pull says it kept them.
+    expect(find.byType(SnackBar), findsNothing);
   });
 
   test('member posts keep their value while they load again', () async {

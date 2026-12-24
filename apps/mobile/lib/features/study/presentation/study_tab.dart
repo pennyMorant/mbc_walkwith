@@ -131,6 +131,7 @@ class _StudyTabState extends ConsumerState<StudyTab> {
                 .toList();
 
             return AppRefreshIndicator(
+              showsContent: true,
               adaptive: true,
               key: const ValueKey('study-content'),
               onRefresh: () => _refreshStudy(translation.id),

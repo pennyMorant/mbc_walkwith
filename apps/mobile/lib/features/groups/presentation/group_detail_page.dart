@@ -54,6 +54,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
               ? ref.watch(groupMaterialAssignmentsProvider(widget.groupId))
               : const AsyncData<List<GroupMaterialAssignment>>([]);
           return AppRefreshIndicator(
+            showsContent: true,
             onRefresh: () async {
               final groupRefresh = ref.refresh(
                 ministryGroupByIdProvider(widget.groupId).future,

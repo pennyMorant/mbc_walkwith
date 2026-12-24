@@ -71,6 +71,7 @@ class _MyGroupsList extends ConsumerWidget {
         onRetry: () => ref.invalidate(myMinistryGroupsProvider),
       ),
       data: (groups) => AppRefreshIndicator(
+        showsContent: true,
         onRefresh: () => ref.refresh(myMinistryGroupsProvider.future),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),

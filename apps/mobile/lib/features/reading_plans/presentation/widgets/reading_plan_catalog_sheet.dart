@@ -71,6 +71,7 @@ class ReadingPlanCatalogSheet extends ConsumerWidget {
                           .toList(growable: false);
                       if (available.isEmpty) {
                         return AppRefreshIndicator(
+                          showsContent: true,
                           onRefresh: () => _refresh(ref),
                           child: LayoutBuilder(
                             builder: (context, constraints) => ListView(
@@ -102,6 +103,7 @@ class ReadingPlanCatalogSheet extends ConsumerWidget {
                         );
                       }
                       return AppRefreshIndicator(
+                        showsContent: true,
                         onRefresh: () => _refresh(ref),
                         child: ListView.separated(
                           physics: const AlwaysScrollableScrollPhysics(),

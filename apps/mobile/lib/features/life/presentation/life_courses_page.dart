@@ -89,6 +89,7 @@ class _LifeCoursesPageState extends ConsumerState<LifeCoursesPage> {
             ref.refresh(lifePostListProvider(monthRequest).future),
           ]);
         },
+        showsContent: coursesAsync.hasValue || coursePostsAsync.hasValue,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [

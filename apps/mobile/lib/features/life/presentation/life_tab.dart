@@ -108,6 +108,14 @@ class _LifeTabState extends ConsumerState<LifeTab> {
           weekRequest: weekRequest,
           monthRequest: monthRequest,
         ),
+        // The bulletin, or the posts of the tab on screen (events are this
+        // month's posts).
+        showsContent:
+            heroPostAsync.hasValue ||
+            (_selectedTab == LifeDashboardTab.week
+                    ? weekPostsAsync
+                    : monthPostsAsync)
+                .hasValue,
         notificationPredicate: _lifeRefreshNotificationPredicate,
         child: LifeDashboardView(
           weekPostsAsync: weekPostsAsync,

@@ -31,11 +31,16 @@ import 'package:mbc_walkwith/features/serving/domain/serving_assignment.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post_list_request.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_sunday_hero_state_view.dart';
+import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'life_test_fakes.dart';
 import 'member_session_test_support.dart';
 import 'member_switch_test_support.dart';
+
+/// What a failed pull says when it keeps the content on screen.
+final _refreshFailedHint = lookupAppLocalizations(const Locale('en'))
+    .refreshFailedShowingEarlierContent;
 
 /// Life screens read the member's own data only while it is that member's:
 /// after member A signs out and member B signs in, nothing member A had
@@ -186,7 +191,7 @@ void main() {
   });
 
   testWidgets('a pull to refresh that fails keeps the member\'s groups on '
-      'screen', (tester) async {
+      'screen and says so', (tester) async {
     final groups = _OfflineAfterFirstGroups();
     await tester.pumpWidget(
       lifeTestApp(
@@ -217,6 +222,7 @@ void main() {
       find.text('This section could not be loaded. Please try again.'),
       findsNothing,
     );
+    expect(find.widgetWithText(SnackBar, _refreshFailedHint), findsOneWidget);
   });
 
   testWidgets('this week\'s bulletin shows once when the hero cannot load '
@@ -265,6 +271,7 @@ void main() {
       find.text('This section could not be loaded. Please try again.'),
       findsNothing,
     );
+    expect(find.widgetWithText(SnackBar, _refreshFailedHint), findsOneWidget);
   });
 
   for (final screen in _screens) {

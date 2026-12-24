@@ -104,6 +104,7 @@ class _ServingScheduleView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return AppRefreshIndicator(
       onRefresh: () => ref.refresh(servingAssignmentsProvider.future),
+      showsContent: assignmentsAsync.hasValue,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
@@ -134,6 +135,7 @@ class _ServingAvailabilityView extends ConsumerWidget {
         onRetry: () => ref.invalidate(servingAvailabilityProvider),
       ),
       data: (records) => AppRefreshIndicator(
+        showsContent: true,
         onRefresh: () => ref.refresh(servingAvailabilityProvider.future),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),

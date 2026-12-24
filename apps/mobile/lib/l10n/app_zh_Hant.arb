@@ -1130,5 +1130,6 @@
   "bibleReferenceOnlyBanner": "原文對照唯讀模式（舊約 · WLC）",
   "bibleHebrewVersificationNotice": "希伯來文 WLC 詩篇與部分舊約章節的分節編號可能與現代譯本略有差異。",
   "bibleHebrewParallelTitle": "舊約希伯來文逐節對照（WLC）",
-  "bibleHebrewParallelSubtitle": "在舊約經文下方顯示公共領域 WLC 希伯來文原文。"
+  "bibleHebrewParallelSubtitle": "在舊約經文下方顯示公共領域 WLC 希伯來文原文。",
+  "refreshFailedShowingEarlierContent": "暫時無法重新整理，顯示的是上次載入的內容。"
 }

@@ -70,6 +70,7 @@ class _MyCoursesList extends ConsumerWidget {
       error: (error, stackTrace) =>
           LifeErrorView(onRetry: () => ref.invalidate(myCoursesProvider)),
       data: (courses) => AppRefreshIndicator(
+        showsContent: true,
         onRefresh: () => ref.refresh(myCoursesProvider.future),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),

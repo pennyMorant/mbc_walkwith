@@ -4357,6 +4357,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'在旧约经文下方显示公共领域 WLC 希伯来文原文。'**
   String get bibleHebrewParallelSubtitle;
+
+  /// No description provided for @refreshFailedShowingEarlierContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法刷新，显示的是上次加载的内容。'**
+  String get refreshFailedShowingEarlierContent;
 }
 
 class _AppLocalizationsDelegate

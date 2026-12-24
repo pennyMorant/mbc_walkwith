@@ -97,6 +97,9 @@ class _LifeServingPageState extends ConsumerState<LifeServingPage> {
           }
           await Future.wait(futures);
         },
+        // A guest's schedule is a placeholder, not loaded content.
+        showsContent:
+            servingPostsAsync.hasValue || (isSignedIn && servingAsync.hasValue),
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
