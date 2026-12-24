@@ -52,7 +52,7 @@ class _MemberEmailVerificationPageState
             shape: AppButtonShape.stadium,
             minHeight: 52,
             expanded: true,
-            onPressed: () => context.goNamed(AppRouteNames.memberRegister),
+            onPressed: () => context.replaceNamed(AppRouteNames.memberRegister),
           ),
         ],
       );

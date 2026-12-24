@@ -119,17 +119,7 @@ class _MemberLoginEmailPageState extends ConsumerState<MemberLoginEmailPage> {
               label: l10n.memberForgotPasswordAction,
               variant: AppButtonVariant.text,
               minHeight: 40,
-              onPressed: _isLoading
-                  ? null
-                  : () {
-                      final trimmed = _emailController.text
-                          .trim()
-                          .toLowerCase();
-                      context.pushNamed(
-                        AppRouteNames.memberPasswordRecovery,
-                        extra: trimmed.isEmpty ? null : trimmed,
-                      );
-                    },
+              onPressed: _isLoading ? null : _recoverPassword,
             ),
           ),
           const SizedBox(height: 10),
@@ -153,6 +143,22 @@ class _MemberLoginEmailPageState extends ConsumerState<MemberLoginEmailPage> {
     if (_error != null) {
       setState(() => _error = null);
     }
+  }
+
+  /// Opens password recovery. After a reset it returns here with the email
+  /// it reset, to sign in with the new password.
+  Future<void> _recoverPassword() async {
+    final email = _emailController.text.trim().toLowerCase();
+    final resetEmail = await context.pushNamed<String>(
+      AppRouteNames.memberPasswordRecovery,
+      extra: email.isEmpty ? null : email,
+    );
+    if (resetEmail == null || !mounted) {
+      return;
+    }
+    _emailController.text = resetEmail;
+    _passwordController.clear();
+    setState(() => _error = null);
   }
 
   Future<void> _signIn() async {

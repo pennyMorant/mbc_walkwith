@@ -185,6 +185,22 @@ class _MemberPasswordRecoveryPageState
     }
   }
 
+  /// Leaves for the sign-in page with [email] filled in, keeping the screens
+  /// below: back to the sign-in page that opened recovery, which takes the
+  /// email as this route's result, otherwise a sign-in page in its place.
+  void _returnToSignIn(String email) {
+    final matches = GoRouter.of(context)
+        .routerDelegate
+        .currentConfiguration
+        .matches;
+    final below = matches.length < 2 ? null : matches[matches.length - 2].route;
+    if (below is GoRoute && below.name == AppRouteNames.memberLoginEmail) {
+      context.pop(email);
+      return;
+    }
+    context.replaceNamed(AppRouteNames.memberLoginEmail, extra: email);
+  }
+
   Future<void> _confirm(MemberCodeRequestResult request) async {
     final l10n = AppLocalizations.of(context)!;
     final code = _codeController.text.trim();
@@ -214,10 +230,7 @@ class _MemberPasswordRecoveryPageState
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.memberPasswordResetComplete)),
         );
-        context.goNamed(
-          AppRouteNames.memberLoginEmail,
-          extra: _emailController.text.trim().toLowerCase(),
-        );
+        _returnToSignIn(_emailController.text.trim().toLowerCase());
       }
     } on RequestTextTooLong catch (tooLong) {
       if (mounted) setState(() => _error = l10n.textTooLongError(tooLong.max));

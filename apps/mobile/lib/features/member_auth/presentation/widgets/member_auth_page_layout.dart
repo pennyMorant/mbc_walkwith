@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/app_routes.dart';
 import '../../../../shared/widgets/md3_expressive.dart';
 import '../../../../theme/app_colors.dart';
 
@@ -24,7 +26,6 @@ class MemberAuthPageLayout extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final viewInsets = MediaQuery.viewInsetsOf(context);
-    final canPop = Navigator.of(context).canPop();
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
@@ -35,28 +36,24 @@ class MemberAuthPageLayout extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leadingWidth: canPop ? 64 : null,
-        leading: canPop
-            ? Padding(
-                padding: const EdgeInsets.only(left: 16),
-                child: Center(
-                  child: Material(
-                    color: colorScheme.tintedCardColor,
-                    shape: CircleBorder(
-                      side: BorderSide(color: colorScheme.subtleOutline),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: IconButton(
-                      tooltip: MaterialLocalizations.of(
-                        context,
-                      ).backButtonTooltip,
-                      icon: const Icon(Icons.arrow_back_rounded, size: 20),
-                      onPressed: () => Navigator.of(context).maybePop(),
-                    ),
-                  ),
-                ),
-              )
-            : null,
+        leadingWidth: 64,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 16),
+          child: Center(
+            child: Material(
+              color: colorScheme.tintedCardColor,
+              shape: CircleBorder(
+                side: BorderSide(color: colorScheme.subtleOutline),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: IconButton(
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                icon: const Icon(Icons.arrow_back_rounded, size: 20),
+                onPressed: () => _leave(context),
+              ),
+            ),
+          ),
+        ),
         actions: [
           if (stepLabel != null && stepLabel!.isNotEmpty)
             Padding(
@@ -202,6 +199,16 @@ class MemberAuthPageLayout extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// Goes back. A sign-in screen with nothing below it (opened by a link)
+  /// leaves for Mine instead, so a guest is never held on it. While a request
+  /// runs, the page's own `PopScope` keeps it open.
+  Future<void> _leave(BuildContext context) async {
+    final handled = await Navigator.of(context).maybePop();
+    if (!handled && context.mounted) {
+      context.goNamed(AppRouteNames.mine);
+    }
   }
 }
 

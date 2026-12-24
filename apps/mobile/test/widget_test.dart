@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:mbc_walkwith/app/app_router.dart';
 import 'package:mbc_walkwith/app/app_routes.dart';
 import 'package:mbc_walkwith/app/walk_with_app.dart';
+import 'package:mbc_walkwith/core/api/api_client.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/database/app_database.dart';
@@ -38,6 +39,11 @@ import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_v
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_post_card.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_post_image.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_sunday_hero_card.dart';
+import 'package:mbc_walkwith/features/member_auth/presentation/member_email_verification_page.dart';
+import 'package:mbc_walkwith/features/member_auth/presentation/member_login_email_page.dart';
+import 'package:mbc_walkwith/features/member_auth/presentation/member_password_recovery_page.dart';
+import 'package:mbc_walkwith/features/member_auth/presentation/member_registration_page.dart';
+import 'package:mbc_walkwith/features/mine/presentation/mine_about_page.dart';
 import 'package:mbc_walkwith/features/prayer/application/prayer_request_providers.dart';
 import 'package:mbc_walkwith/features/sermons/application/sermon_offline_audio_providers.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';
@@ -85,6 +91,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'bible_translation_fixtures.dart';
 import 'local_notifications_test_support.dart';
+import 'member_session_repository_fakes.dart';
 import 'member_session_test_support.dart';
 import 'notification_permission_test_support.dart';
 import 'test_database.dart';
