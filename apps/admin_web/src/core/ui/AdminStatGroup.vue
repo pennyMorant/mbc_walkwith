@@ -7,6 +7,8 @@ export type AdminStatItem = {
   tone?: "error" | "info" | "primary" | "secondary" | "success" | "warning" | undefined;
   /** A route the figure opens, when the number has a page behind it. */
   to?: string | undefined;
+  /** The value is words, not a figure ("Not set"): body size in text-2. */
+  quiet?: boolean | undefined;
 };
 
 defineProps<{ items: AdminStatItem[] }>();
@@ -33,7 +35,9 @@ const attention = (item: AdminStatItem) => item.tone === "error" || item.tone ==
         />
         {{ item.label }}
       </div>
-      <div class="admin-stat__value">{{ item.value }}</div>
+      <div class="admin-stat__value" :class="{ 'admin-stat__value--quiet': item.quiet }">
+        {{ item.value }}
+      </div>
     </component>
   </div>
 </template>
@@ -82,6 +86,18 @@ const attention = (item: AdminStatItem) => item.tone === "error" || item.tone ==
   font-weight: var(--mbc-weight-stat);
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
+}
+
+/* Words in a figure's place sit on the figure's baseline, at body size. */
+.admin-stat__value--quiet {
+  display: flex;
+  min-height: var(--mbc-leading-stat);
+  align-items: flex-end;
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-body);
+  line-height: var(--mbc-leading-body);
+  font-weight: 500;
+  letter-spacing: 0;
 }
 
 .admin-stat__dot {

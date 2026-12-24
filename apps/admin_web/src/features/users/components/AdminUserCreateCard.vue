@@ -4,6 +4,7 @@ import { computed, ref, watch } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
+import AdminPasswordReveal from "@/core/ui/AdminPasswordReveal.vue";
 
 import { adminRoleSelectItems } from "../admin_user_presenters";
 import {
@@ -82,7 +83,15 @@ watch(
         :hint="t('auth.passwordMinimum')"
         persistent-hint
         :disabled="pending"
-      />
+      >
+        <template #append-inner>
+          <AdminPasswordReveal
+            v-model="passwordVisible"
+            :label="t('auth.showPassword')"
+            :disabled="pending"
+          />
+        </template>
+      </v-text-field>
       <v-text-field
         v-model="form.confirmPassword"
         :label="t('users.confirmPassword')"
@@ -90,17 +99,18 @@ watch(
         autocomplete="new-password"
         density="comfortable"
         variant="outlined"
+        class="mt-2"
         :error-messages="passwordMismatch ? [t('auth.passwordMismatch')] : []"
         :disabled="pending"
-      />
-      <v-checkbox
-        v-model="passwordVisible"
-        :label="t('auth.showPassword')"
-        density="compact"
-        hide-details
-        class="mt-n2 mb-4"
-        :disabled="pending"
-      />
+      >
+        <template #append-inner>
+          <AdminPasswordReveal
+            v-model="passwordVisible"
+            :label="t('auth.showPassword')"
+            :disabled="pending"
+          />
+        </template>
+      </v-text-field>
 
       <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4">
         {{ errorMessage }}

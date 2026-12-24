@@ -9,7 +9,10 @@ defineEmits<{ activate: [] }>();
 <template>
   <button
     class="admin-mobile-record"
-    :class="{ 'admin-mobile-record--wrap': wrap }"
+    :class="{
+      'admin-mobile-record--wrap': wrap,
+      'admin-mobile-record--trailing': $slots.trailing
+    }"
     type="button"
     @click="$emit('activate')"
   >
@@ -99,17 +102,19 @@ defineEmits<{ activate: [] }>();
   color: var(--mbc-text-3);
 }
 
+/* Narrow phones: a record with a trailing column puts it under the main
+   lines; one without keeps a single row, with no empty second row. */
 @media (max-width: 420px) {
   .admin-mobile-record {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .admin-mobile-record__trailing {
+  .admin-mobile-record--trailing .admin-mobile-record__trailing {
     grid-column: 1;
     grid-row: 2;
   }
 
-  .admin-mobile-record__chevron {
+  .admin-mobile-record--trailing .admin-mobile-record__chevron {
     grid-column: 2;
     grid-row: 1 / span 2;
   }

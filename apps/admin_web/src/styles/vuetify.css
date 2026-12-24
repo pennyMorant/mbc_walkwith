@@ -281,6 +281,35 @@
   line-height: var(--mbc-leading-caption);
 }
 
+/* Tabs: as wide as their words, 14 / 500; the others in text-2, the chosen
+   one in text with a 2 px accent line under it, the same on every page
+   whatever colour a tab bar was given. */
+:is(.v-application, .v-overlay-container) .v-tab.v-tab.v-btn {
+  min-width: 0;
+  padding-inline: var(--mbc-space-md);
+  font-size: var(--mbc-size-table);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+:is(.v-application, .v-overlay-container) .v-tab.v-btn:not(.v-tab--selected) {
+  color: var(--mbc-text-2) !important;
+}
+
+:is(.v-application, .v-overlay-container) .v-tab.v-tab--selected {
+  color: var(--mbc-text) !important;
+}
+
+:is(.v-application, .v-overlay-container) .v-tab.v-tab--selected .v-tab__slider {
+  height: 2px;
+  background: var(--mbc-accent);
+  opacity: 1;
+}
+
+:is(.v-application, .v-overlay-container) .v-tab.v-btn > .v-btn__overlay {
+  border-radius: var(--mbc-radius-sm);
+}
+
 /* Chips and tags: small corners, the caption size. */
 :is(.v-application, .v-overlay-container) .v-chip {
   border-radius: var(--mbc-radius-sm);

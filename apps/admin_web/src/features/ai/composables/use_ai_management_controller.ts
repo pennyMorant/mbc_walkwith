@@ -16,6 +16,7 @@ import {
 } from "@/core/api/ai";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import type { AdminStatItem } from "@/core/ui/AdminStatGroup.vue";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
 
 import {
@@ -61,31 +62,28 @@ export function useAiManagementController() {
   });
   const providers = computed(() => managementQuery.data.value?.providers ?? []);
   const canManage = computed(() => authStore.can("ai:manage"));
-  const overviewMetrics = computed(() => [
-    {
-      id: "today",
-      label: t("ai.todayTokens"),
-      value: managementQuery.data.value?.todayTokens ?? 0,
-      icon: "mdi-calendar-today-outline",
-      tone: "primary" as const
-    },
-    {
-      id: "month",
-      label: t("ai.monthTokens"),
-      value: managementQuery.data.value?.monthTokens ?? 0,
-      icon: "mdi-calendar-month-outline",
-      tone: "info" as const
-    },
-    {
-      id: "limit",
-      label: t("ai.monthlyTokenLimit"),
-      value:
-        managementQuery.data.value?.budget.monthlyTokenLimit ??
-        t("ai.notConfigured"),
-      icon: "mdi-speedometer",
-      tone: "secondary" as const
-    }
-  ]);
+  const overviewMetrics = computed<AdminStatItem[]>(() => {
+    const limit = managementQuery.data.value?.budget.monthlyTokenLimit ?? null;
+    return [
+      {
+        id: "today",
+        label: t("ai.todayTokens"),
+        value: managementQuery.data.value?.todayTokens ?? 0
+      },
+      {
+        id: "month",
+        label: t("ai.monthTokens"),
+        value: managementQuery.data.value?.monthTokens ?? 0
+      },
+      {
+        id: "limit",
+        label: t("ai.monthlyTokenLimit"),
+        // Without a limit the cell says so quietly, not at figure size.
+        value: limit ?? t("ai.notConfigured"),
+        quiet: limit === null
+      }
+    ];
+  });
 
   const providerMutation = useMutation({
     mutationFn: (intent: AiProviderSaveIntent) =>
