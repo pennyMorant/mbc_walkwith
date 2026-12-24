@@ -108,14 +108,13 @@ class SermonAudioCacheStore {
 
     final indexFile = File(p.join(dir.path, 'index.json'));
     var dirty = false;
+    var damaged = false;
     if (await indexFile.exists()) {
       // A read the device refuses is not damage: the load fails and the
       // index on disk stays as it is for the next start (see load). So does
       // a check of a listed file that fails.
       final listed = _decodeIndex(await indexFile.readAsBytes());
-      if (listed == null) {
-        dirty = true;
-      }
+      damaged = listed == null;
       for (final entry in listed ?? const <SermonAudioCacheEntry>[]) {
         if (entry.sermonId.isEmpty || entry.fileName.isEmpty) {
           dirty = true;
@@ -130,12 +129,20 @@ class SermonAudioCacheStore {
       }
     }
 
-    if (dirty) {
+    if (damaged || dirty) {
       try {
-        await inOrder(persist);
+        await inOrder(() async {
+          if (damaged) {
+            // The index is the only map from a sermon to its file: the
+            // files it listed could never play or be removed again.
+            await deleteAllFiles();
+          }
+          await persist();
+        });
       } on FileSystemException catch (error, stack) {
         // A full disk: the entries read are right, and the next save drops
         // the others from the index on disk (the next load drops them too).
+        // A damaged index already went with the files.
         _errorReporter.report(
           error,
           stack,
@@ -146,14 +153,16 @@ class SermonAudioCacheStore {
   }
 
   /// The entries the index [bytes] list; null when it is damaged. The App
-  /// wrote this index, so one it cannot decode was damaged: it starts again
-  /// from an empty index, and audio files it listed stay on disk until the
-  /// member clears downloads.
+  /// wrote this index as a list, so one it cannot decode as a list was
+  /// damaged: it is reported, and [_load] removes the audio files with it
+  /// and starts again from an empty index.
   List<SermonAudioCacheEntry>? _decodeIndex(List<int> bytes) {
     try {
       final decoded = jsonDecode(utf8.decode(bytes));
       if (decoded is! List) {
-        return const [];
+        throw const FormatException(
+          'The sermon audio cache index is not a list.',
+        );
       }
       return [
         for (final item in decoded)

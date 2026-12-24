@@ -7,6 +7,7 @@ import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/features/sermons/application/sermon_offline_audio_actions.dart';
 import 'package:mbc_walkwith/features/sermons/data/local/sermon_audio_cache_manager.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';
+import 'package:path/path.dart' as p;
 
 void main() {
   late Directory tempDir;
@@ -70,26 +71,38 @@ void main() {
     expect(reporter.recentReports, isEmpty);
   });
 
-  test('a damaged index is reported and replaced by an empty one', () async {
-    final cacheDir = Directory('${tempDir.path}/sermon_audio')..createSync();
-    File('${cacheDir.path}/sermon-1.mp3').writeAsBytesSync(List.filled(64, 1));
-    File('${cacheDir.path}/index.json').writeAsStringSync('[{"sermonId":');
+  for (final (label, damagedIndex) in [
+    ('cut short', '[{"sermonId":'),
+    ('not a list', '{}'),
+  ]) {
+    test('a damaged index ($label) is reported and replaced by an empty one, '
+        'and the audio files it listed are removed', () async {
+      final cacheDir = Directory('${tempDir.path}/sermon_audio')..createSync();
+      File('${cacheDir.path}/sermon-1.mp3').writeAsBytesSync([1, 1, 1, 1]);
+      File('${cacheDir.path}/sermon-2.m4a').writeAsBytesSync([2, 2, 2, 2]);
+      File('${cacheDir.path}/index.json').writeAsStringSync(damagedIndex);
 
-    final manager = SermonAudioCacheManager(
-      rootDirectory: tempDir,
-      errorReporter: reporter,
-    );
-    addTearDown(manager.dispose);
-    await manager.ensureInitialized();
+      final manager = SermonAudioCacheManager(
+        rootDirectory: tempDir,
+        errorReporter: reporter,
+      );
+      addTearDown(manager.dispose);
+      await manager.ensureInitialized();
 
-    expect(manager.currentStats.count, 0);
-    expect(File('${cacheDir.path}/index.json').readAsStringSync(), '[]');
-    expect(
-      reporter.recentReports.single.context,
-      'reading the sermon audio cache index',
-    );
-    expect(reporter.recentReports.single.errorType, 'FormatException');
-  });
+      expect(manager.currentStats.count, 0);
+      // Nothing maps a sermon to these files any more: none stays behind,
+      // unlisted and out of reach of Clear all.
+      expect(cacheDir.listSync().map((entity) => p.basename(entity.path)), [
+        'index.json',
+      ]);
+      expect(File('${cacheDir.path}/index.json').readAsStringSync(), '[]');
+      expect(
+        reporter.recentReports.single.context,
+        'reading the sermon audio cache index',
+      );
+      expect(reporter.recentReports.single.errorType, 'FormatException');
+    });
+  }
 
   test('an index the device cannot read is kept for the next start', () async {
     final cacheDir = Directory('${tempDir.path}/sermon_audio')..createSync();
