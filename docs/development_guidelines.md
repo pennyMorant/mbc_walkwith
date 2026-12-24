@@ -1356,14 +1356,15 @@ Core tables are defined conceptually in `architecture.md`. Implementation
 should update the Drizzle schema and generate migrations with Drizzle Kit:
 
 ```text
-backend/src/shared/db/schema.ts
+backend/src/shared/db/schema/   one file per domain, index.ts for the client
 backend/migrations/
 ```
 
 Rules:
 
-- Treat `backend/src/shared/db/schema.ts` as the backend database schema source
-  of truth.
+- Treat the domain files under `backend/src/shared/db/schema/` as the backend
+  database schema source of truth. Import a table from its domain file;
+  `schema/index.ts` only collects the tables for the Drizzle client.
 - Use `bun run db:generate` from `backend/` to create normal schema
   migrations.
 - Use hand-written SQL only for complex data repair or backfill migrations, and

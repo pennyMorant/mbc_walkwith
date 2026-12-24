@@ -49,8 +49,14 @@ Migration files live under:
 
 Rules:
 
-- Update `backend/src/shared/db/schema.ts` first for schema changes.
-- Generate normal migrations with `bun run db:generate` from `backend/`.
+- Update the table's domain file under `backend/src/shared/db/schema/` first
+  for schema changes. Each file holds the tables of the module that owns them
+  (`giving.ts`, `life.ts`, ...); enums several domains share live in
+  `enums.ts`, and a foreign key to another domain's table imports that table
+  from its file. Add a new domain file to `schema/index.ts`, which only
+  collects the tables for the Drizzle client.
+- Generate normal migrations with `bun run db:generate` from `backend/`. It
+  runs Drizzle Kit under Bun so the schema files' `.js` imports resolve.
 - Use the next Drizzle Kit migration generated under `backend/migrations/`.
 - Keep each migration to one schema-change theme.
 - Do not add or maintain a custom migration runner.

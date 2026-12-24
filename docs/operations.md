@@ -36,8 +36,8 @@ bun run db:migrate
 ```
 
 Backend migrations are executed by Drizzle Kit using
-`backend/drizzle.config.ts`, `backend/src/shared/db/schema.ts`, and
-`backend/migrations/`.
+`backend/drizzle.config.ts`, the schema folder `backend/src/shared/db/schema/`,
+and `backend/migrations/`.
 
 Import packaged Bible knowledge assets into Postgres:
 

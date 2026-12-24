@@ -364,7 +364,8 @@ Flutter:
 
 Backend:
 
-- `backend/src/shared/db/schema.ts` is the backend schema source of truth.
+- The domain files under `backend/src/shared/db/schema/` are the backend
+  schema source of truth, one per owning module.
 - Every schema change must have a Drizzle Kit migration file under
   `backend/migrations/`.
 - Migrations must be committed with the feature code.
