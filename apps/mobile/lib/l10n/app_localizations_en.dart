@@ -1265,6 +1265,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sign in with your member account to see what\'s here.';
 
   @override
+  String get memberSignInToViewTitle => 'Sign in to view';
+
+  @override
   String get lifeTabPrayerDisabled =>
       'Prayer requests are turned off right now.';
 

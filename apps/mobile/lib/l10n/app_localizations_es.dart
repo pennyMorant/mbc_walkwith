@@ -1273,6 +1273,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Inicia sesión con tu cuenta de miembro para ver este contenido.';
 
   @override
+  String get memberSignInToViewTitle => 'Inicia sesión para ver';
+
+  @override
   String get lifeTabPrayerDisabled =>
       'Las solicitudes de oración están desactivadas en este momento.';
 

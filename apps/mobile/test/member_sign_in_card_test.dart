@@ -25,6 +25,7 @@ import 'member_session_test_support.dart';
 /// every member-only screen sends a guest to Mine. Its copy names no screen,
 /// so it reads the same on each one that shows it.
 void main() {
+  const genericTitle = 'Sign in to view';
   const genericBody = "Sign in with your member account to see what's here.";
 
   testWidgets('the card runs the sign-in its caller gives', (tester) async {
@@ -35,7 +36,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Mine'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
     expect(signIns, 1);
   });
 
@@ -78,8 +79,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.text(genericTitle), findsOneWidget);
       expect(find.text(genericBody), findsOneWidget);
-      final signIn = find.widgetWithText(FilledButton, 'Mine');
+      expect(find.text('Optional sign in'), findsNothing);
+      final signIn = find.widgetWithText(FilledButton, 'Sign in');
       await tester.ensureVisible(signIn);
       await tester.tap(signIn);
       await tester.pumpAndSettle();
@@ -103,7 +106,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text(genericTitle), findsOneWidget);
     expect(find.text(genericBody), findsOneWidget);
+    expect(find.text('Optional sign in'), findsNothing);
   });
 }
 

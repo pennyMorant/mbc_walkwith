@@ -1150,6 +1150,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get memberSignInToViewBody => '登录会员账号后即可查看这里的内容。';
 
   @override
+  String get memberSignInToViewTitle => '登录后查看';
+
+  @override
   String get lifeTabPrayerDisabled => '代祷请求目前已关闭。';
 
   @override
@@ -3417,6 +3420,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get memberSignInToViewBody => '登录会员账号后即可查看这里的内容。';
 
   @override
+  String get memberSignInToViewTitle => '登录后查看';
+
+  @override
   String get lifeTabPrayerDisabled => '代祷请求目前已关闭。';
 
   @override
@@ -5682,6 +5688,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get memberSignInToViewBody => '登入會員帳號後即可查看這裡的內容。';
+
+  @override
+  String get memberSignInToViewTitle => '登入後查看';
 
   @override
   String get lifeTabPrayerDisabled => '代禱請求目前已關閉。';

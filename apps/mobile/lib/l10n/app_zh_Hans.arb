@@ -556,6 +556,7 @@
   "lifeTabWeekEmpty": "新的教会生活卡片发布后会显示在这里。",
   "lifeTabEventsEmpty": "当前暂无开放的活动卡片。",
   "memberSignInToViewBody": "登录会员账号后即可查看这里的内容。",
+  "memberSignInToViewTitle": "登录后查看",
   "lifeTabPrayerDisabled": "代祷请求目前已关闭。",
   "lifeOpenDetailAction": "查看详情",
   "lifeUpdatesTitle": "最新动态",

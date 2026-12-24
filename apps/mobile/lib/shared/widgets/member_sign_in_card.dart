@@ -16,7 +16,7 @@ class MemberSignInCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return AppStateCard(
-      title: l10n.memberOptionalSignInTitle,
+      title: l10n.memberSignInToViewTitle,
       body: l10n.memberSignInToViewBody,
       icon: Icons.person_outline_rounded,
       action: FilledButton.tonal(
@@ -25,7 +25,7 @@ class MemberSignInCard extends StatelessWidget {
           minimumSize: const Size(0, 36),
           padding: const EdgeInsets.symmetric(horizontal: 14),
         ),
-        child: Text(l10n.tabMine),
+        child: Text(l10n.memberSignInAction),
       ),
     );
   }

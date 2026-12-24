@@ -2272,6 +2272,12 @@ abstract class AppLocalizations {
   /// **'登录会员账号后即可查看这里的内容。'**
   String get memberSignInToViewBody;
 
+  /// No description provided for @memberSignInToViewTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后查看'**
+  String get memberSignInToViewTitle;
+
   /// No description provided for @lifeTabPrayerDisabled.
   ///
   /// In zh, this message translates to:

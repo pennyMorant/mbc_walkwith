@@ -56,7 +56,7 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
               constraints: const BoxConstraints(maxWidth: 400),
               child: Md3ExpressiveEmptyCard(
                 icon: Icons.person_outline_rounded,
-                title: l10n.memberOptionalSignInTitle,
+                title: l10n.memberSignInToViewTitle,
                 body: l10n.memberSignInToViewBody,
                 actionLabel: l10n.memberSignInAction,
                 actionIcon: Icons.login_rounded,

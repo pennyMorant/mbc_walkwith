@@ -50,8 +50,10 @@ show the outcome of actions. Repository, DTO and cache rules stay in the
   guest name field and keeps submit disabled; the care form keeps its care
   copy and stays disabled.
 - Shared screen states name no screen, so one copy fits each screen that
-  shows them: `MemberSignInCard` (`memberSignInToViewBody`, also the member
-  profile page's guest card) on the Life groups, courses and serving pages,
+  shows them: `MemberSignInCard` (`memberSignInToViewTitle` and
+  `memberSignInToViewBody`, with a `memberSignInAction` button that sends the
+  guest to Mine; also the member profile page's guest card, which opens the
+  sign-in directly) on the Life groups, courses and serving pages,
   my serving, serving detail and my registrations, and
   `ContentLoadErrorView` (`contentLoadError*`, with its screen's retry) when
   a Life post, my registrations, a course, a group, my groups or courses, or

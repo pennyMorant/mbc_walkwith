@@ -556,6 +556,7 @@
   "lifeTabWeekEmpty": "新的教會生活卡片發佈後會顯示在這裡。",
   "lifeTabEventsEmpty": "目前暫無開放的活動卡片。",
   "memberSignInToViewBody": "登入會員帳號後即可查看這裡的內容。",
+  "memberSignInToViewTitle": "登入後查看",
   "lifeTabPrayerDisabled": "代禱請求目前已關閉。",
   "lifeOpenDetailAction": "查看詳情",
   "lifeUpdatesTitle": "最新動態",
