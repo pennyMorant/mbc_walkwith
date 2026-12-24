@@ -56,7 +56,7 @@ void main() {
           MemberSessionRepository(
             errorReporter: reporter,
             apiClient: apiClient,
-            sessionStore: sessionStore,
+            storage: MemberSessionStorage(sessionStore),
           ),
         ),
       ],

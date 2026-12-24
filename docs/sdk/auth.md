@@ -225,8 +225,8 @@ Rules:
 - A response that answers after a sign-out or account switch does not store
   its session again: it writes (or, for a terminal verification error,
   clears) only while secure storage still holds its token. Every change to
-  the stored session runs in turn (`MemberSessionStorage`), so a sign-out's
-  delete never lands between that check and the write.
+  the stored session runs in turn through one `memberSessionStorageProvider`
+  queue, so a sign-out's delete never lands between that check and the write.
 - Other App data providers use `appProviderRetry` (`core/providers/`): only
   a request that may pass on a second try is retried, twice and quickly.
 - Startup does not wait for the network. `restoreSession()` returns the stored

@@ -116,8 +116,8 @@ class _FlakyRestoreRepository extends MemberSessionRepository {
             useMockRemoteData: false,
           ),
         ),
-        sessionStore: const SecureSessionStore(
-          secureStorage: FlutterSecureStorage(),
+        storage: MemberSessionStorage(
+          const SecureSessionStore(secureStorage: FlutterSecureStorage()),
         ),
       );
 

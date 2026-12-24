@@ -1,9 +1,22 @@
 import 'dart:convert';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../api/api_error.dart';
 import '../storage/session_store.dart';
 import 'member_session_models.dart';
 import 'pending_sign_out.dart';
+
+/// The App's one [MemberSessionStorage]. Every `MemberSessionRepository`
+/// writes through it, so a repository rebuilt (a new API client) while the
+/// previous one's write runs still waits its turn. It depends only on the
+/// secure store and the pending sign-out flag.
+final memberSessionStorageProvider = Provider<MemberSessionStorage>((ref) {
+  return MemberSessionStorage(
+    ref.watch(sessionStoreProvider),
+    ref.watch(pendingSignOutProvider),
+  );
+});
 
 /// The member session stored on this device, and a sign-out this device
 /// could not finish ([PendingSignOut]).
@@ -12,9 +25,10 @@ import 'pending_sign_out.dart';
 /// after the one before it finished. A check-and-write ([saveIfStored],
 /// [clearIfStored]) reads the stored token and writes in two secure storage
 /// calls; in turn, a sign-out's delete cannot land between them and have a
-/// response that answered during the sign-out write the token back.
+/// response that answered during the sign-out write the token back. The turn
+/// belongs to this object, so the App keeps one ([memberSessionStorageProvider]).
 class MemberSessionStorage {
-  MemberSessionStorage(this._store, this._pendingSignOut);
+  MemberSessionStorage(this._store, [this._pendingSignOut]);
 
   final SessionStore _store;
 
@@ -22,6 +36,17 @@ class MemberSessionStorage {
   final PendingSignOut? _pendingSignOut;
 
   Future<void> _last = Future<void>.value();
+
+  /// Whether a sign-out this device could not finish is pending.
+  bool get isSignOutPending => _pendingSignOut?.isPending ?? false;
+
+  /// Reads the stored token and profile JSON, outside the turn: restore
+  /// reads them once at startup. Throws what secure storage throws.
+  Future<({String? accessToken, String? rawProfile})> read() async {
+    final accessToken = await _store.readAccessToken();
+    final rawProfile = await _store.readMemberProfileJson();
+    return (accessToken: accessToken, rawProfile: rawProfile);
+  }
 
   /// Stores a session the backend just issued, which ends a pending
   /// sign-out.

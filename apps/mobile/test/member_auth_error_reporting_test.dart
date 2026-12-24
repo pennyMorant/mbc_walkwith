@@ -263,7 +263,7 @@ class _AuthRepository extends MemberSessionRepository {
     : super(
         errorReporter: LocalAppErrorReporter(logToConsole: false),
         apiClient: ApiClient(config: _config),
-        sessionStore: _Store(),
+        storage: MemberSessionStorage(_Store()),
       );
 
   Object? loginError;

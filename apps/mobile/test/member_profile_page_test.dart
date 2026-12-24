@@ -108,7 +108,7 @@ void main() {
       tester,
       MemberSessionRepository(
         apiClient: apiClient,
-        sessionStore: store,
+        storage: MemberSessionStorage(store),
         errorReporter: reporter,
       ),
       reporter,
@@ -382,7 +382,7 @@ class _CanonicalProfileRepository extends MemberSessionRepository {
     : super(
         errorReporter: LocalAppErrorReporter(logToConsole: false),
         apiClient: ApiClient(config: _config),
-        sessionStore: _MemorySessionStore(),
+        storage: MemberSessionStorage(_MemorySessionStore()),
       );
 
   int updateCount = 0;

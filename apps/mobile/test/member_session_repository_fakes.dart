@@ -210,7 +210,7 @@ MemberSession cachedSession(String accessToken) {
         MemberSessionRepository(
           errorReporter: reporter ?? LocalAppErrorReporter(logToConsole: false),
           apiClient: apiClient,
-          sessionStore: sessionStore,
+          storage: MemberSessionStorage(sessionStore),
         ),
       ),
     ],

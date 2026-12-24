@@ -14,9 +14,11 @@ void main() {
     final repository = MemberSessionRepository(
       errorReporter: LocalAppErrorReporter(logToConsole: false),
       apiClient: ApiClient(config: normalConfig, dio: dio.instance),
-      sessionStore: FakeSessionStore()
-        ..accessToken = 'member-token'
-        ..memberProfileJson = jsonEncode(memberJson),
+      storage: MemberSessionStorage(
+        FakeSessionStore()
+          ..accessToken = 'member-token'
+          ..memberProfileJson = jsonEncode(memberJson),
+      ),
     );
 
     await repository.updateProfile(cachedSession('member-token'), {
@@ -51,7 +53,7 @@ void main() {
           config: normalConfig,
           dio: MemberSessionDio.answer(statusCode: 200, body: body).instance,
         ),
-        sessionStore: sessionStore,
+        storage: MemberSessionStorage(sessionStore),
       );
       final session = cachedSession('member-token');
 

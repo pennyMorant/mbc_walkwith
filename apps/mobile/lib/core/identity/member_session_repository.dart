@@ -7,7 +7,6 @@ import '../api/api_client.dart';
 import '../api/api_error.dart';
 import '../diagnostics/app_error_reporter.dart';
 import '../diagnostics/unexpected_error_reporting.dart';
-import '../storage/session_store.dart';
 import 'member_debug_session.dart';
 import 'member_profile_field.dart';
 import 'member_session_models.dart';
@@ -18,14 +17,14 @@ import 'pending_sign_out.dart';
 export 'member_profile_field.dart';
 export 'member_session_models.dart';
 export 'member_session_notifier.dart';
+export 'member_session_storage.dart' show MemberSessionStorage;
 
 final memberSessionRepositoryProvider = Provider<MemberSessionRepository>((
   ref,
 ) {
   return MemberSessionRepository(
     apiClient: ref.watch(apiClientProvider),
-    sessionStore: ref.watch(sessionStoreProvider),
-    pendingSignOut: ref.watch(pendingSignOutProvider),
+    storage: ref.watch(memberSessionStorageProvider),
     errorReporter: ref.watch(appErrorReporterProvider),
   );
 });
@@ -33,17 +32,15 @@ final memberSessionRepositoryProvider = Provider<MemberSessionRepository>((
 class MemberSessionRepository {
   MemberSessionRepository({
     required this.apiClient,
-    required this.sessionStore,
-    this.pendingSignOut,
+    required MemberSessionStorage storage,
     required this.errorReporter,
-  }) : _storage = MemberSessionStorage(sessionStore, pendingSignOut);
+  }) : _storage = storage;
 
   final ApiClient apiClient;
-  final SessionStore sessionStore;
   final AppErrorReporter errorReporter;
 
-  /// Remembers a sign-out whose stored session could not be deleted.
-  final PendingSignOut? pendingSignOut;
+  /// The stored session, shared by every repository the App builds
+  /// ([memberSessionStorageProvider]).
   final MemberSessionStorage _storage;
   static const _responseParser = MemberSessionResponseParser();
 
@@ -147,8 +144,7 @@ class MemberSessionRepository {
     final String? accessToken;
     final String? rawProfile;
     try {
-      accessToken = await sessionStore.readAccessToken();
-      rawProfile = await sessionStore.readMemberProfileJson();
+      (:accessToken, :rawProfile) = await _storage.read();
     } catch (error, stack) {
       // Keychain reads fail while the device is locked, for example when a
       // push wakes the App in the background. The stored session is kept, so
@@ -161,7 +157,7 @@ class MemberSessionRepository {
       }
       return (session: null, verified: true);
     }
-    if (pendingSignOut?.isPending ?? false) {
+    if (_storage.isSignOutPending) {
       // The member signed out, but the session could not be deleted then.
       // The stored token is disowned, so this is a guest at once: the
       // backend revokes it again in the background, and a session that still

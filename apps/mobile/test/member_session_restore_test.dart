@@ -24,7 +24,7 @@ void main() {
     final repository = MemberSessionRepository(
       errorReporter: LocalAppErrorReporter(logToConsole: false),
       apiClient: ApiClient(config: normalConfig, dio: dio.instance),
-      sessionStore: sessionStore,
+      storage: MemberSessionStorage(sessionStore),
     );
 
     await expectLater(repository.restoreSession(), throwsA(isA<ApiError>()));
@@ -50,7 +50,7 @@ void main() {
             MemberSessionRepository(
               errorReporter: reporter,
               apiClient: apiClient,
-              sessionStore: sessionStore,
+              storage: MemberSessionStorage(sessionStore),
             ),
           ),
         ],
@@ -101,7 +101,7 @@ void main() {
             MemberSessionRepository(
               errorReporter: LocalAppErrorReporter(logToConsole: false),
               apiClient: apiClient,
-              sessionStore: sessionStore,
+              storage: MemberSessionStorage(sessionStore),
             ),
           ),
         ],
@@ -135,7 +135,7 @@ void main() {
             member: {...memberJson, 'displayName': 'Renamed'},
           ).instance,
         ),
-        sessionStore: sessionStore,
+        storage: MemberSessionStorage(sessionStore),
       );
 
       final session = await repository.verifySession(
@@ -157,7 +157,7 @@ void main() {
           config: normalConfig,
           dio: MemberSessionDio.success().instance,
         ),
-        sessionStore: sessionStore,
+        storage: MemberSessionStorage(sessionStore),
       );
 
       await repository.updateProfile(cachedSession('member-token'), {
@@ -182,7 +182,7 @@ void main() {
             category: 'authentication_required',
           ).instance,
         ),
-        sessionStore: sessionStore,
+        storage: MemberSessionStorage(sessionStore),
       );
 
       final session = await repository.verifySession(

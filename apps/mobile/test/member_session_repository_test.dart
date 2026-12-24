@@ -4,8 +4,12 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_client.dart';
+import 'package:mbc_walkwith/core/config/app_config.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/core/storage/session_store.dart';
+import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'member_session_repository_fakes.dart';
 
@@ -15,7 +19,7 @@ void main() {
     final repository = MemberSessionRepository(
       errorReporter: LocalAppErrorReporter(logToConsole: false),
       apiClient: ApiClient(config: debugConfig),
-      sessionStore: sessionStore,
+      storage: MemberSessionStorage(sessionStore),
     );
 
     final session = (await repository.restoreSession()).session;
@@ -33,7 +37,7 @@ void main() {
       final repository = MemberSessionRepository(
         errorReporter: LocalAppErrorReporter(logToConsole: false),
         apiClient: ApiClient(config: normalConfig),
-        sessionStore: sessionStore,
+        storage: MemberSessionStorage(sessionStore),
       );
 
       final session = (await repository.restoreSession()).session;
@@ -47,7 +51,7 @@ void main() {
     final repository = MemberSessionRepository(
       errorReporter: LocalAppErrorReporter(logToConsole: false),
       apiClient: ApiClient(config: normalConfig),
-      sessionStore: sessionStore,
+      storage: MemberSessionStorage(sessionStore),
     );
     const session = MemberSession(
       accessToken: 'member-token',
@@ -75,7 +79,7 @@ void main() {
     final repository = MemberSessionRepository(
       errorReporter: LocalAppErrorReporter(logToConsole: false),
       apiClient: ApiClient(config: normalConfig),
-      sessionStore: sessionStore,
+      storage: MemberSessionStorage(sessionStore),
     );
 
     await repository.clearLocalSession();
@@ -92,7 +96,7 @@ void main() {
     final repository = MemberSessionRepository(
       errorReporter: LocalAppErrorReporter(logToConsole: false),
       apiClient: ApiClient(config: normalConfig, dio: dio.instance),
-      sessionStore: sessionStore,
+      storage: MemberSessionStorage(sessionStore),
     );
 
     final restored = await repository.restoreSession();
@@ -116,7 +120,7 @@ void main() {
       final repository = MemberSessionRepository(
         errorReporter: LocalAppErrorReporter(logToConsole: false),
         apiClient: ApiClient(config: normalConfig, dio: dio.instance),
-        sessionStore: sessionStore,
+        storage: MemberSessionStorage(sessionStore),
       );
 
       final session = await repository.verifySession(
@@ -142,7 +146,7 @@ void main() {
     final repository = MemberSessionRepository(
       errorReporter: LocalAppErrorReporter(logToConsole: false),
       apiClient: ApiClient(config: normalConfig, dio: dio.instance),
-      sessionStore: sessionStore,
+      storage: MemberSessionStorage(sessionStore),
     );
     final cached = cachedSession('member-token');
 
@@ -161,7 +165,7 @@ void main() {
     final repository = MemberSessionRepository(
       errorReporter: LocalAppErrorReporter(logToConsole: false),
       apiClient: ApiClient(config: normalConfig, dio: dio.instance),
-      sessionStore: sessionStore,
+      storage: MemberSessionStorage(sessionStore),
     );
     final cached = cachedSession('member-token');
 
@@ -279,7 +283,7 @@ void main() {
           body: const {'data': <String, Object?>{}},
         ).instance,
       ),
-      sessionStore: sessionStore,
+      storage: MemberSessionStorage(sessionStore),
     );
 
     await expectLater(
@@ -297,7 +301,7 @@ void main() {
       final repository = MemberSessionRepository(
         errorReporter: LocalAppErrorReporter(logToConsole: false),
         apiClient: ApiClient(config: normalConfig, dio: dio.instance),
-        sessionStore: sessionStore,
+        storage: MemberSessionStorage(sessionStore),
       );
 
       final session = (await repository.restoreSession()).session;
@@ -307,13 +311,45 @@ void main() {
     },
   );
 
+  test('a repository rebuilt for a new API client changes the stored '
+      'session in turn with the one before it', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = _GatedWriteStore();
+    final container = ProviderContainer.test(
+      overrides: [
+        appConfigProvider.overrideWithValue(normalConfig),
+        sessionStoreProvider.overrideWithValue(store),
+        sharedPreferencesProvider.overrideWithValue(
+          await SharedPreferences.getInstance(),
+        ),
+      ],
+    );
+    final before = container.read(memberSessionRepositoryProvider);
+    container.invalidate(apiClientProvider);
+    final after = container.read(memberSessionRepositoryProvider);
+    expect(after, isNot(same(before)));
+
+    // A sign-in's write through the old repository is still under way when
+    // a sign-out clears through the new one.
+    final write = Completer<void>();
+    store.writeGate = write;
+    final save = before.persistSession(cachedSession('member-token'));
+    final clear = after.clearLocalSession();
+    await pumpEventQueue();
+    write.complete();
+    await Future.wait([save, clear]);
+
+    expect(store.accessToken, isNull);
+    expect(store.memberProfileJson, isNull);
+  });
+
   test('exchanges a Firebase token for the canonical member session', () async {
     final sessionStore = FakeSessionStore();
     final dio = MemberSessionDio.firebaseSession();
     final repository = MemberSessionRepository(
       errorReporter: LocalAppErrorReporter(logToConsole: false),
       apiClient: ApiClient(config: normalConfig, dio: dio.instance),
-      sessionStore: sessionStore,
+      storage: MemberSessionStorage(sessionStore),
     );
 
     final result = await repository.signInWithFirebase(
@@ -326,4 +362,15 @@ void main() {
     expect(dio.lastPath, '/member/auth/firebase');
     expect(dio.lastData, {'idToken': 'firebase-id-token'});
   });
+}
+
+/// Holds each token write until [writeGate] completes.
+class _GatedWriteStore extends FakeSessionStore {
+  Completer<void>? writeGate;
+
+  @override
+  Future<void> writeAccessToken(String accessToken) async {
+    await writeGate?.future;
+    await super.writeAccessToken(accessToken);
+  }
 }

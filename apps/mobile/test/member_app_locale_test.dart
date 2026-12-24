@@ -280,7 +280,7 @@ ProviderContainer _container(
         MemberSessionRepository(
           errorReporter: reporter ?? LocalAppErrorReporter(logToConsole: false),
           apiClient: apiClient,
-          sessionStore: sessionStore,
+          storage: MemberSessionStorage(sessionStore),
         ),
       ),
     ],
