@@ -83,7 +83,8 @@ describe("member access token verification", () => {
   it.each([
     ["a malformed token", "not-a-jwt"],
     ["an expired token", memberToken({ expiresIn: -60 })],
-    ["a token not valid yet", memberToken({ notBefore: 600 })]
+    ["a token not valid yet", memberToken({ notBefore: 600 })],
+    ["a token whose payload is not JSON", tokenWithNonJsonPayload()]
   ])("still rejects %s with a 401 without touching the store", async (_, token) => {
     const service = memberService({ isSessionActive: rejects });
 
@@ -115,13 +116,23 @@ describe("admin access token verification", () => {
     );
   });
 
-  it("still rejects a malformed token with a 401", async () => {
+  it.each([
+    ["a malformed token", "not-a-jwt"],
+    ["a token whose payload is not JSON", tokenWithNonJsonPayload()]
+  ])("still rejects %s with a 401", async (_, token) => {
     const service = adminService({ isAccessTokenRevoked: rejects });
 
-    await expect(service.verifyAccessToken("not-a-jwt")).rejects.toMatchObject({
+    await expect(service.verifyAccessToken(token)).rejects.toMatchObject({
       statusCode: 401,
       code: "admin_session_invalid",
       evidence: { reason: "jwt_verify_failed" }
     });
   });
 });
+
+// jsonwebtoken parses the payload of a token that declares `typ: JWT` before
+// checking its signature, and throws a plain SyntaxError when it is not JSON.
+function tokenWithNonJsonPayload(): string {
+  const part = (value: string) => Buffer.from(value).toString("base64url");
+  return [part('{"alg":"HS256","typ":"JWT"}'), part("x"), part("sig")].join(".");
+}

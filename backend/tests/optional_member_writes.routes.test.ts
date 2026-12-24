@@ -374,6 +374,30 @@ describe("optional member routes with a rejected member token", () => {
   });
 });
 
+describe("optional member routes with a token that is not a token", () => {
+  it("serve a read as the guest instead of failing", async () => {
+    const harness = await buildTestApp();
+    try {
+      const part = (value: string) => Buffer.from(value).toString("base64url");
+      const nonJsonPayload = [
+        part('{"alg":"HS256","typ":"JWT"}'),
+        part("x"),
+        part("sig")
+      ].join(".");
+      for (const token of ["not-a-jwt", nonJsonPayload]) {
+        const response = await harness.app.inject({
+          method: "GET",
+          url: "/v1/groups",
+          headers: identity(token, null)
+        });
+        expect(response.statusCode).toBe(200);
+      }
+    } finally {
+      await harness.close();
+    }
+  });
+});
+
 describe("optional member routes when the session store fails", () => {
   it("answers a retryable 500, not a 401 that signs the member out", async () => {
     const harness = await buildTestApp();
