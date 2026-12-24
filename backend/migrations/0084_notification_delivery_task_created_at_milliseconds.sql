@@ -1,0 +1,1 @@
+ALTER TABLE "notification_delivery_tasks" ALTER COLUMN "created_at" SET DATA TYPE timestamp (3) with time zone;
