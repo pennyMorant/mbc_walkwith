@@ -63,11 +63,23 @@ Postgres 对同一代祷请求的 moderation 使用行锁事务，避免两名�
 update 互相覆盖。状态、可见性、group scope 或审核备注任一变化，都必须更新
 `moderatedAt` 和 `moderatedByAdminUserId`。
 
+代祷改动的审计行由 prayer service 构建（`prayer_audit.ts`），repository 在改动的
+同一事务内写入：会友提交、审核、批准、隐藏、归档和删除。审计写入失败时改动一起回滚，
+请求返回可重试的 500；重试只改动一次、只审计一次。路由不审计改动，只在返回后台列表
+前写列表查看的审计。
+
 ## Side Effects
 
 - `public` 代祷通知可投递给公开受众，`members` 代祷通知只投递给会友。
 - `private` 和 `group` 在没有解析出明确收件人前不得退化为全体会友广播。
-- 审计审核动作。
+- 审计提交、审核、批准、隐藏、归档和删除，审计行与改动在同一事务内提交。
+- 批准通知在批准和它的审计行提交后由路由发送，provider 调用不进入事务。审计失败而
+  回滚的批准不发送；重试只发送一次。delivery dedupe key
+  `prayer_update_published:{id}:{locale}` 让重复批准不再发送已有任务。
+- 批准的审计行记录通知意图（`requested`、`type`，不可广播时记录 `reason` 和
+  `visibility`），不记录投递结果；投递结果在 notification delivery task 和日志中。
+- 发送失败只记日志，不回滚批准。delivery task 创建前失败或提交后进程中断时，这次批准
+  没有推送；恢复方式是勾选通知再次批准。
 
 ## Lifecycle And Recovery
 
@@ -100,6 +112,8 @@ update 互相覆盖。状态、可见性、group scope 或审核备注任一变�
 - 公开或会友可见前必须审核。
 - 私密内容不进入普通缓存。
 - 审核、隐藏、归档都有审计。
+- 每个代祷改动的审计写入失败时改动回滚并返回可重试的 500，重试只产生一次改动、一条
+  审计和一次批准通知（in-memory 路由测试和 Postgres 集成测试）。
 - 审计和通知 payload 不包含祷告正文、审核备注、提交者姓名或搜索原文。
 - 私密和小组代祷不会创建面向全体会友的通知任务。
 - 筛选草稿不直接触发请求，应用、清空和刷新由代祷列表查询 owner 执行。
