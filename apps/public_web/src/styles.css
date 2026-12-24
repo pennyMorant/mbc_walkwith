@@ -675,6 +675,7 @@ a {
 .service-section--text-only .service-panel {
   width: min(780px, 100%);
   margin-inline: auto;
+  text-align: center;
 }
 
 .service-photo {
@@ -696,9 +697,6 @@ a {
 .service-panel {
   padding: 14px 8px;
 }
-
-
-
 
 .schedule-section,
 .people-section,

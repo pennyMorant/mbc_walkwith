@@ -166,16 +166,16 @@ describe("public landing surface", () => {
     expect(hero).toContain('v-if="kicker"');
   });
 
-  test("keeps the three mission directions separate in every supported language", () => {
+  test("keeps the three mission directions separate, each starting as its own phrase, in every supported language", () => {
     expect(splitMissionPhrases("Make disciples, send workers, lead people to Christ")).toEqual([
       "Make disciples",
-      "send workers",
-      "lead people to Christ"
+      "Send workers",
+      "Lead people to Christ"
     ]);
     expect(splitMissionPhrases("Formar discípulos, enviar obreros y guiar personas a Cristo")).toEqual([
       "Formar discípulos",
-      "enviar obreros",
-      "guiar personas a Cristo"
+      "Enviar obreros",
+      "Guiar personas a Cristo"
     ]);
     expect(splitMissionPhrases("造就门徒，差派工人，领人归主")).toEqual([
       "造就门徒",
