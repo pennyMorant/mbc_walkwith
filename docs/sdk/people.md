@@ -30,6 +30,10 @@ This document covers member profile, notification preference linkage, and pastor
 - Mobile `CareRepository` uses `GET /v1/me/care-requests` and `POST /v1/me/care-requests` with `MemberSession`.
 - Member care list query supports backend-validated `status` and `limit` only; member identity always comes from the bearer session.
 - Mobile `CareRequestDto` maps only member-safe summary fields and ignores admin-only fields.
+- Member care response parsing follows the same strict boundary: malformed
+  envelopes or item shapes, unsupported status/privacy values, invalid ISO
+  timestamps, and timestamps that move backward fail visibly. The App never
+  invents fallback care timestamps or silently drops malformed requests.
 - Care `status` and `privacyLevel` are the `CareRequestStatus` and
   `CarePrivacyLevel` enums (`careRequestStatusSchema`, `carePrivacyLevelSchema`
   in `care.ts`). `CareRequest.isActive` owns the open-request rule, the

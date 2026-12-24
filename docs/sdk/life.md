@@ -104,25 +104,8 @@ Rules:
   an empty list.
 - DTO/envelope contract failures never use offline fallback. A malformed 200
   response must remain visible as a data-contract failure.
-- Member care response parsing follows the same strict boundary: malformed
-  envelopes or item shapes, unsupported status/privacy values, invalid ISO
-  timestamps, and timestamps that move backward fail visibly. The App never
-  invents fallback care timestamps or silently drops malformed requests.
 
 ## Life Publishing SDK
-
-Admin Web notification translation method:
-
-- `translateLifePostNotification`
-
-Rules:
-
-- The request is available only while the Life post is still a pre-publication
-  draft or review item.
-- The Life feature owns the post status check and notification copy; the shared
-  AI capability owns provider selection, Token limits, and audit usage records.
-- Generated notification copy is an editor draft. The admin must still review
-  it before including it in a publish request.
 
 Mobile repository methods should expose published content only:
 

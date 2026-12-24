@@ -45,6 +45,19 @@ Admin capabilities:
 - Public/member Life DTOs omit `revision`. Registration and check-in mutations
   are a separate aggregate and do not increment the life-post revision.
 
+Admin Web notification translation method:
+
+- `translateLifePostNotification`
+
+Rules:
+
+- The request is available only while the Life post is still a pre-publication
+  draft or review item.
+- The Life feature owns the post status check and notification copy; the shared
+  AI capability owns provider selection, Token limits, and audit usage records.
+- Generated notification copy is an editor draft. The admin must still review
+  it before including it in a publish request.
+
 Publish request:
 
 ```json
