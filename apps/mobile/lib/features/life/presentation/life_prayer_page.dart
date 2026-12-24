@@ -18,7 +18,7 @@ import '../../care/data/care_repository.dart';
 import '../../care/domain/care_request.dart';
 import '../../care/presentation/widgets/care_request_section.dart';
 import '../../care/presentation/widgets/care_request_sheet.dart';
-import '../../prayer/data/prayer_repository.dart';
+import '../../prayer/application/prayer_request_providers.dart';
 import '../../prayer/domain/prayer_request.dart';
 import '../../prayer/presentation/widgets/prayer_request_section.dart';
 import '../../prayer/presentation/widgets/prayer_request_sheet.dart';

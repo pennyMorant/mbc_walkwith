@@ -6,7 +6,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../../../shared/widgets/life_empty_tab_card.dart';
-import '../../data/prayer_repository.dart';
+import '../../application/prayer_request_providers.dart';
 import '../../domain/prayer_request.dart';
 import 'prayer_request_card.dart';
 

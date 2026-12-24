@@ -17,7 +17,7 @@ import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post_list_request.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_tab.dart';
-import 'package:mbc_walkwith/features/prayer/data/prayer_repository.dart';
+import 'package:mbc_walkwith/features/prayer/application/prayer_request_providers.dart';
 import 'package:mbc_walkwith/features/prayer/domain/prayer_request.dart';
 import 'package:mbc_walkwith/features/serving/application/serving_providers.dart';
 import 'package:mbc_walkwith/features/serving/domain/serving_assignment.dart';

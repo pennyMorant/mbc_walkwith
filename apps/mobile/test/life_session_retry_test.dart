@@ -34,6 +34,7 @@ import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_t
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_post_feed_sliver.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_sunday_hero_state_view.dart';
 import 'package:mbc_walkwith/features/mine/presentation/widgets/mine_reading_plan_card.dart';
+import 'package:mbc_walkwith/features/prayer/application/prayer_request_providers.dart';
 import 'package:mbc_walkwith/features/prayer/data/prayer_repository.dart';
 import 'package:mbc_walkwith/features/prayer/presentation/widgets/prayer_request_section.dart';
 import 'package:mbc_walkwith/features/reading_plans/data/mock_reading_plan_repository.dart';

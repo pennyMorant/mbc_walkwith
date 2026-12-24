@@ -4,6 +4,7 @@ import '../../../core/identity/current_member.dart';
 import '../../../core/settings/feature_switched_write.dart';
 import '../data/prayer_repository.dart';
 import '../domain/prayer_request.dart';
+import 'prayer_request_providers.dart';
 
 final prayerActionsProvider = Provider<PrayerActions>(
   (ref) => PrayerActions(ref),
