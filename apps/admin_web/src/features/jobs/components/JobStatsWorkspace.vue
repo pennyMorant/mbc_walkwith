@@ -60,7 +60,7 @@ function statusCount(status: JobStatus) {
         >
           <v-card class="pa-4">
             <div class="d-flex align-center justify-space-between">
-              <div class="text-caption text-medium-emphasis text-uppercase">
+              <div class="text-caption text-medium-emphasis">
                 {{ t(status) }}
               </div>
               <v-chip size="x-small" :color="statusColor(status)" />

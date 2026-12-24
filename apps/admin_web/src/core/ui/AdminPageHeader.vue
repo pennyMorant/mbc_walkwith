@@ -1,14 +1,21 @@
 <script setup lang="ts">
+import { ref } from "vue";
+
+import { usePageHeaderVisibility } from "./use_page_header_visibility";
+
 defineProps<{
   subtitle?: string;
   title: string;
 }>();
+
+const titleElement = ref<HTMLElement | null>(null);
+usePageHeaderVisibility(titleElement);
 </script>
 
 <template>
   <header class="admin-page-header">
     <div class="admin-page-header__copy">
-      <h1 class="admin-page-header__title">{{ title }}</h1>
+      <h1 ref="titleElement" class="admin-page-header__title">{{ title }}</h1>
       <p v-if="subtitle" class="admin-page-header__subtitle">
         {{ subtitle }}
       </p>

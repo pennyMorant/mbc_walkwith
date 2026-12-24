@@ -12,6 +12,7 @@ import { adminNavigationGroups } from "@/core/navigation/admin_navigation";
 import AdminThemeMenu from "@/core/theme/AdminThemeMenu.vue";
 import AdminDensityToggle from "@/core/ui/AdminDensityToggle.vue";
 import AdminToastHost from "@/core/ui/AdminToastHost.vue";
+import { pageHeaderInView } from "@/core/ui/use_page_header_visibility";
 import AdminPasswordDialog from "@/features/auth/components/AdminPasswordDialog.vue";
 
 const router = useRouter();
@@ -56,6 +57,11 @@ const currentTitle = computed(() => {
   const active = visibleItems.value.find((item) => item.value === route.path);
   return active ? t(active.titleKey) : t("app.console");
 });
+
+// The page header says the title. On a phone the bar shows it again only once
+// the header has scrolled under the bar; on wider screens the navigation keeps
+// the current page highlighted, so the bar holds search, tools and the account.
+const barTitleVisible = computed(() => mobile.value && !pageHeaderInView.value);
 
 watch(
   mobile,
@@ -164,14 +170,21 @@ async function handlePasswordChanged() {
           @click="toggleRail"
         />
       </template>
-      <v-app-bar-title class="font-weight-bold text-truncate">
+      <v-app-bar-title
+        v-if="mobile"
+        class="admin-app-bar__title font-weight-bold text-truncate"
+        :class="{ 'admin-app-bar__title--visible': barTitleVisible }"
+        :aria-hidden="!barTitleVisible"
+      >
         {{ currentTitle }}
       </v-app-bar-title>
       <AdminCommandSearch
         v-if="!mobile"
+        class="ml-2"
         :items="visibleItems"
         @navigate="navigateTo"
       />
+      <v-spacer v-if="!mobile" />
       <template #append>
         <div class="d-flex align-center ga-1 ga-sm-2 pr-1 pr-sm-3">
           <AdminDensityToggle class="d-none d-md-inline-flex" />
@@ -270,8 +283,14 @@ async function handlePasswordChanged() {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
+.admin-app-bar__title {
+  opacity: 0;
+  transition: opacity 150ms var(--admin-ease-standard);
+}
+.admin-app-bar__title--visible { opacity: 1; }
 .admin-main { background: rgb(var(--v-theme-background)); }
 .admin-shell__content { width: 100%; max-width: 1680px; margin-inline: auto; }
 .admin-account-button { height: 44px; }
 @media (max-width: 600px) { .admin-brand { min-height: 74px; } }
+@media (prefers-reduced-motion: reduce) { .admin-app-bar__title { transition: none; } }
 </style>

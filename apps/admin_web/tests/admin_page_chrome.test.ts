@@ -1,0 +1,73 @@
+import { describe, expect, test } from "bun:test";
+
+const srcRoot = new URL("../src", import.meta.url).pathname;
+const read = (path: string) =>
+  Bun.file(new URL(`../src/${path}`, import.meta.url)).text();
+
+async function sourcesMatching(pattern: string) {
+  const paths = [...new Bun.Glob(pattern).scanSync({ cwd: srcRoot, absolute: true })];
+  return Promise.all(
+    paths.map(async (path) => ({ path, source: await Bun.file(path).text() }))
+  );
+}
+
+function headerActions(source: string) {
+  return source.match(/<AdminPageHeader[\s\S]*?<\/AdminPageHeader>/)?.[0] ?? "";
+}
+
+describe("admin page chrome", () => {
+  test("buttons read in sentence case in every language", async () => {
+    const styles = await read("styles.css");
+    const rule = styles.match(/\.v-btn\.v-btn \{[^}]*\}/)?.[0] ?? "";
+
+    expect(rule).toContain("text-transform: none");
+    expect(rule).toContain("letter-spacing: normal");
+    for (const { source } of await sourcesMatching("**/*.{vue,css}")) {
+      expect(source).not.toContain("text-uppercase");
+      expect(source).not.toContain("text-transform: uppercase");
+    }
+  });
+
+  test("the top bar does not repeat the page title on wide screens", async () => {
+    const shell = await read("layouts/AdminShell.vue");
+    const title = shell.match(/<v-app-bar-title[\s\S]*?<\/v-app-bar-title>/)?.[0] ?? "";
+
+    expect(title).toContain('v-if="mobile"');
+    expect(title).toContain("barTitleVisible");
+    expect(shell).toContain("mobile.value && !pageHeaderInView.value");
+  });
+
+  test("page headers report whether their title is on screen", async () => {
+    const [header, dashboardHeader, visibility] = await Promise.all([
+      read("core/ui/AdminPageHeader.vue"),
+      read("features/dashboard/components/DashboardHeader.vue"),
+      read("core/ui/use_page_header_visibility.ts")
+    ]);
+
+    for (const source of [header, dashboardHeader]) {
+      expect(source).toContain("usePageHeaderVisibility(titleElement)");
+      expect(source).toContain('<h1 ref="titleElement"');
+    }
+    expect(visibility).toContain("rootMargin: `-${density.toolbarHeight}px");
+    expect(visibility).toContain("setPageHeaderInView(true)");
+  });
+
+  test("a page header has at most one filled action and a secondary refresh", async () => {
+    const refresh = await read("core/ui/AdminRefreshButton.vue");
+    expect(refresh).toContain('variant="tonal"');
+
+    for (const { path, source } of await sourcesMatching("features/**/pages/*.vue")) {
+      const header = headerActions(source);
+      const buttons = header.match(/<v-btn[\s\S]*?>/g) ?? [];
+      const filled = buttons.filter(
+        (button) => !/variant="/.test(button) || /variant="(flat|elevated)"/.test(button)
+      );
+      expect({ path, filled: filled.length <= 1 }).toEqual({ path, filled: true });
+      const exports = buttons.filter((button) => button.includes("mdi-download"));
+      for (const button of exports) {
+        expect({ path, secondary: /variant="(tonal|text|outlined)"/.test(button) })
+          .toEqual({ path, secondary: true });
+      }
+    }
+  });
+});

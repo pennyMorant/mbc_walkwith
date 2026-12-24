@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
+import { usePageHeaderVisibility } from "@/core/ui/use_page_header_visibility";
 
 defineProps<{ fetching: boolean; canCreate: boolean }>();
 defineEmits<{ refresh: []; create: [] }>();
 
 const { locale, t } = useI18n();
+const titleElement = ref<HTMLElement | null>(null);
+usePageHeaderVisibility(titleElement);
 const greetingKey = computed(() => {
   const hour = new Date().getHours();
   if (hour < 12) return "dashboard.greeting.morning";
@@ -23,7 +26,7 @@ const currentDate = computed(() =>
 <template>
   <header class="dashboard-header d-flex flex-column flex-md-row align-start align-md-center justify-space-between ga-4">
     <div>
-      <h1 class="dashboard-header__title">{{ t(greetingKey) }}</h1>
+      <h1 ref="titleElement" class="dashboard-header__title">{{ t(greetingKey) }}</h1>
       <div class="text-body-2 text-medium-emphasis mt-1">{{ currentDate }}</div>
     </div>
     <div class="d-flex align-center ga-2">

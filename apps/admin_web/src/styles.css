@@ -100,6 +100,15 @@ h3,
     box-shadow 150ms var(--admin-ease-standard);
 }
 
+/* Buttons and tabs read in sentence case in every language (Vuetify's default
+   is all capitals with wide tracking). Doubled to win over the component CSS,
+   which Vuetify's auto-import may load after this file. */
+.v-btn.v-btn {
+  text-transform: none;
+  letter-spacing: normal;
+  text-indent: 0;
+}
+
 .v-btn:not(.v-btn--icon) {
   border-radius: var(--admin-radius-control);
   transition:

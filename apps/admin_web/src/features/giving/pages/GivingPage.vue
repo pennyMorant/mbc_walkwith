@@ -124,6 +124,7 @@ const {
         />
         <v-btn
           color="primary"
+          variant="tonal"
           prepend-icon="mdi-download"
           :disabled="!canExport"
           :loading="isExportingTransactions"
