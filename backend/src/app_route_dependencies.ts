@@ -31,7 +31,7 @@ import type { registerSettingsRoutes } from "./modules/settings/settings.routes.
 export type AppRouteDependencies = {
   adminAuthService: Parameters<typeof registerAdminAuthRoutes>[1];
   adminAuthRateLimiter: Parameters<typeof registerAdminAuthRoutes>[3];
-  anonymousWriteRateLimiter: Parameters<typeof registerNewcomerRoutes>[3];
+  anonymousWriteRateLimiter: Parameters<typeof registerNewcomerRoutes>[2];
   adminSearchService: Parameters<typeof registerAdminSearchRoutes>[1];
   aiRateLimiter: Parameters<typeof registerAiRoutes>[4];
   aiManagementService: Parameters<typeof registerAiRoutes>[5];

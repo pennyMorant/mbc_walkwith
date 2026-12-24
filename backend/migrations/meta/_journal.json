@@ -561,6 +561,13 @@
       "when": 1798095641767,
       "tag": "0081_care_request_client_request",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1798095793874,
+      "tag": "0082_newcomer_client_request",
+      "breakpoints": true
     }
   ]
 }

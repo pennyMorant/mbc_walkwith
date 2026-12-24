@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   auditLogListResponseSchema,
   newcomerFollowUpListResponseSchema,
@@ -24,6 +25,7 @@ describe("newcomer follow-up routes", () => {
         "x-external-user-id": "ext_installation_1"
       },
       payload: {
+        clientRequestId: randomUUID(),
         externalUserId: "ext_installation_1",
         displayName: "New Friend",
         email: "new.friend@example.com",
@@ -171,6 +173,7 @@ describe("newcomer follow-up routes", () => {
         method: "POST",
         url: "/v1/newcomers",
         payload: {
+          clientRequestId: randomUUID(),
           displayName: "Unreachable New Friend"
         }
       });
@@ -183,6 +186,7 @@ describe("newcomer follow-up routes", () => {
           "x-external-user-id": "ext_installation_header"
         },
         payload: {
+          clientRequestId: randomUUID(),
           externalUserId: "ext_installation_body",
           displayName: "Conflicting Identity",
           email: "conflicting@example.com"
@@ -200,6 +204,7 @@ describe("newcomer follow-up routes", () => {
           "x-external-user-id": "ext_installation_header"
         },
         payload: {
+          clientRequestId: randomUUID(),
           displayName: "Header Identity",
           interest: "Please contact me about a Sunday visit."
         }
@@ -234,7 +239,10 @@ describe("newcomer follow-up routes", () => {
         method: "POST",
         url: "/v1/newcomers",
         headers: { "x-external-user-id": "ext_lifecycle_test" },
-        payload: { displayName: "Lifecycle Test" }
+        payload: {
+          clientRequestId: randomUUID(),
+          displayName: "Lifecycle Test"
+        }
       });
       const newcomer = expectResponseData(
         createResponse,

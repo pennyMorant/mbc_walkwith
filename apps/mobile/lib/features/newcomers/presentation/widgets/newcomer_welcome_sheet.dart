@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/submission_id.dart';
 import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../core/identity/current_member.dart';
@@ -32,6 +33,8 @@ class _NewcomerWelcomeSheetState extends ConsumerState<NewcomerWelcomeSheet> {
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
   final _interestController = TextEditingController();
+  // This form's submission: kept while it is retried, new when it reopens.
+  final _submission = SubmissionId();
   bool _isSubmitting = false;
   String? _error;
 
@@ -159,7 +162,7 @@ class _NewcomerWelcomeSheetState extends ConsumerState<NewcomerWelcomeSheet> {
     final errorReporter = ref.read(appErrorReporterProvider);
     final actions = ref.read(newcomerActionsProvider);
     try {
-      await actions.submit(form);
+      await actions.submit(form, submission: _submission);
       if (mounted) {
         navigator.pop();
         messenger.showSnackBar(
@@ -210,5 +213,6 @@ String _submitErrorMessage(AppLocalizations l10n, Object error) {
     error,
     fallback: l10n.actionFailedError,
     requestInvalid: l10n.formRequestInvalidError,
+    submissionConflict: l10n.submissionAlreadySentError,
   );
 }

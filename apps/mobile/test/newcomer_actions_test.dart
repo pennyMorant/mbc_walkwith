@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/submission_id.dart';
 import 'package:mbc_walkwith/core/identity/current_identity.dart';
 import 'package:mbc_walkwith/features/newcomers/application/newcomer_actions.dart';
 import 'package:mbc_walkwith/features/newcomers/data/newcomer_repository.dart';
@@ -163,6 +164,7 @@ void main() {
             interest: '',
             preferredLanguage: 'es',
           ),
+          submission: SubmissionId(),
         );
     await Future<void>.delayed(Duration.zero);
     expect(repository.calls, isEmpty);
@@ -196,7 +198,10 @@ void main() {
     await expectLater(
       container
           .read(newcomerActionsProvider)
-          .submit(NewcomerForm(displayName: '', preferredLanguage: 'en')),
+          .submit(
+            NewcomerForm(displayName: '', preferredLanguage: 'en'),
+            submission: SubmissionId(),
+          ),
       throwsA(
         isA<NewcomerFormInvalid>().having(
           (error) => error.problem,
@@ -224,6 +229,7 @@ class _RecordingNewcomerRepository implements NewcomerRepository {
   @override
   Future<NewcomerSubmission> submitNewcomer({
     required NewcomerIdentity identity,
+    required String clientRequestId,
     required String displayName,
     required String preferredLanguage,
     String? email,

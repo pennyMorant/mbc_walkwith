@@ -228,6 +228,7 @@ class _PendingNewcomerRepository implements NewcomerRepository {
   @override
   Future<NewcomerSubmission> submitNewcomer({
     required NewcomerIdentity identity,
+    required String clientRequestId,
     required String displayName,
     required String preferredLanguage,
     String? email,

@@ -1,5 +1,4 @@
 import type {
-  NewcomerCreateRequest,
   NewcomerFollowUp,
   NewcomerFollowUpCreateRequest,
   NewcomerListQuery,
@@ -7,10 +6,23 @@ import type {
   NewcomerUpdateRequest
 } from "@mbc/api-contracts";
 
+import type {
+  ClientRequest,
+  ClientRequestResult
+} from "../../shared/idempotency/client_request.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+
 export interface NewcomerRepository {
   list(query: NewcomerListQuery): Promise<NewcomerProfile[]>;
   getById(id: string): Promise<NewcomerProfile | null>;
-  create(input: NewcomerCreateRequest): Promise<NewcomerProfile>;
+  // Records the row audit builds in the create's transaction. First looks,
+  // under a lock on the submission id, for the profile an earlier
+  // submission with that id made, and returns it with that submission's
+  // hash, writing and auditing nothing: two at once make one profile.
+  create(
+    input: NewcomerCreateRecord,
+    audit: AuditLogBuilder<NewcomerProfile>
+  ): Promise<ClientRequestResult<NewcomerProfile>>;
   update(
     id: string,
     input: NewcomerUpdateRequest
@@ -18,6 +30,21 @@ export interface NewcomerRepository {
   listFollowUps(newcomerId: string): Promise<NewcomerFollowUp[]>;
   createFollowUp(input: NewcomerFollowUpCreateInputWithAuthor): Promise<NewcomerFollowUp>;
 }
+
+/**
+ * A guest's newcomer form as it is stored, trimmed, with its submission id
+ * and the hash of what it asks for.
+ */
+export type NewcomerCreateRecord = {
+  externalUserId: string | null;
+  displayName: string;
+  email: string | null;
+  phone: string | null;
+  preferredLanguage: string;
+  source: string;
+  interest: string;
+  clientRequest: ClientRequest;
+};
 
 export type NewcomerFollowUpCreateInputWithAuthor =
   NewcomerFollowUpCreateRequest & {

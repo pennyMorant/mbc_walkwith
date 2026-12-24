@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
@@ -343,6 +343,7 @@ describe("P0 underlying architecture hardening", () => {
             "x-external-user-id": "ext_newcomer_rate_test"
           },
           payload: {
+            clientRequestId: randomUUID(),
             displayName: `Guest ${i + 1}`,
             source: "app"
           }
@@ -357,6 +358,7 @@ describe("P0 underlying architecture hardening", () => {
           "x-external-user-id": "ext_newcomer_rate_test"
         },
         payload: {
+          clientRequestId: randomUUID(),
           displayName: "Guest 3",
           source: "app"
         }

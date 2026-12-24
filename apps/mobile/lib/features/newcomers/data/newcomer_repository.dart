@@ -24,8 +24,12 @@ class NewcomerIdentity {
 }
 
 abstract class NewcomerRepository {
+  /// Sends the welcome form. [clientRequestId] names the submission
+  /// (`SubmissionId`): sent again, the backend gives the first answer
+  /// without making a second profile.
   Future<NewcomerSubmission> submitNewcomer({
     required NewcomerIdentity identity,
+    required String clientRequestId,
     required String displayName,
     required String preferredLanguage,
     String? email,
@@ -42,6 +46,7 @@ class ApiNewcomerRepository implements NewcomerRepository {
   @override
   Future<NewcomerSubmission> submitNewcomer({
     required NewcomerIdentity identity,
+    required String clientRequestId,
     required String displayName,
     required String preferredLanguage,
     String? email,
@@ -49,6 +54,7 @@ class ApiNewcomerRepository implements NewcomerRepository {
     String? interest,
   }) async {
     final payload = {
+      'clientRequestId': clientRequestId,
       'externalUserId': identity.externalUserId,
       'displayName': displayName.trim(),
       'preferredLanguage': preferredLanguage.trim(),
@@ -74,6 +80,7 @@ class MockNewcomerRepository implements NewcomerRepository {
   @override
   Future<NewcomerSubmission> submitNewcomer({
     required NewcomerIdentity identity,
+    required String clientRequestId,
     required String displayName,
     required String preferredLanguage,
     String? email,

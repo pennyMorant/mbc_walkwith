@@ -2,16 +2,22 @@ import type {
   NewcomerCreateRequest,
   NewcomerFollowUpCreateRequest,
   NewcomerListQuery,
-  NewcomerProfile,
   NewcomerSubmission,
   NewcomerUpdateRequest
 } from "@mbc/api-contracts";
 
+import { settleClientRequest } from "../../shared/idempotency/client_request.js";
 import {
   newcomerFollowUpInvalid,
-  newcomerNotFound
+  newcomerNotFound,
+  newcomerSubmissionConflict
 } from "./newcomer-errors.js";
 import type { NewcomerRepository } from "./newcomer.repository.js";
+import { newcomerSubmitAudit } from "./newcomer_audit.js";
+import {
+  newcomerCreateRecord,
+  newcomerSubmissionAsSent
+} from "./newcomer_client_request.js";
 
 export class NewcomerService {
   constructor(private readonly repository: NewcomerRepository) {}
@@ -28,8 +34,22 @@ export class NewcomerService {
     return newcomer;
   }
 
-  create(input: NewcomerCreateRequest) {
-    return this.repository.create(input);
+  /**
+   * A guest's newcomer form, audited in its transaction. Its
+   * clientRequestId makes it idempotent: the same submission again (a retry
+   * after a lost answer, a second tap) writes and audits nothing and gets
+   * the first answer. The same id with other details is refused with
+   * idempotency_conflict.
+   */
+  async create(input: NewcomerCreateRequest): Promise<NewcomerSubmission> {
+    const record = newcomerCreateRecord(input);
+    const result = await this.repository.create(record, newcomerSubmitAudit);
+    const newcomer = settleClientRequest(
+      result,
+      record.clientRequest,
+      newcomerSubmissionConflict
+    );
+    return newcomerSubmissionAsSent(newcomer, record);
   }
 
   async update(id: string, input: NewcomerUpdateRequest) {
@@ -66,17 +86,6 @@ export class NewcomerService {
     }
     return followUp;
   }
-}
-
-export function toNewcomerSubmission(
-  newcomer: NewcomerProfile
-): NewcomerSubmission {
-  return {
-    id: newcomer.id,
-    displayName: newcomer.displayName,
-    status: newcomer.status,
-    createdAt: newcomer.createdAt
-  };
 }
 
 function validateFollowUpLifecycle(

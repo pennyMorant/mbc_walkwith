@@ -11,9 +11,7 @@ import { z } from "zod";
 import { ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
-import {
-  newcomerAuditSnapshot
-} from "../../newcomers/newcomer.routes.js";
+import { newcomerAuditSnapshot } from "../../newcomers/newcomer_audit.js";
 import type { NewcomerService } from "../../newcomers/newcomer.service.js";
 
 type AdminPreHandler = (

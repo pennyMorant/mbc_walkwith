@@ -18,6 +18,7 @@ void main() {
 
     final profile = await repository.submitNewcomer(
       identity: _identity,
+      clientRequestId: _submissionId,
       displayName: 'Grace Visitor',
       preferredLanguage: 'en',
       email: 'grace@example.com',
@@ -35,6 +36,10 @@ void main() {
       containsPair('externalUserId', 'ext_test_user'),
     );
     expect(dio.requests.single.data, containsPair('source', 'app'));
+    expect(
+      dio.requests.single.data,
+      containsPair('clientRequestId', _submissionId),
+    );
   });
 
   test(
@@ -47,6 +52,7 @@ void main() {
 
       await repository.submitNewcomer(
         identity: _guestIdentity,
+        clientRequestId: _submissionId,
         displayName: '  Grace Visitor  ',
         preferredLanguage: ' zh-Hans ',
         email: '',
@@ -109,6 +115,7 @@ void main() {
     await expectLater(
       repository.submitNewcomer(
         identity: _guestIdentity,
+        clientRequestId: _submissionId,
         displayName: 'Grace Visitor',
         preferredLanguage: 'en',
         phone: '626-555-0101',
@@ -172,6 +179,8 @@ const _newcomerSubmissionJson = {
   'status': 'new',
   'createdAt': '2026-06-01T00:00:00.000Z',
 };
+
+const _submissionId = '9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b';
 
 const _identity = NewcomerIdentity(
   externalUserId: 'ext_test_user',

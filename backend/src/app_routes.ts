@@ -125,7 +125,6 @@ export async function registerAppRoutes(
   await registerNewcomerRoutes(
     app,
     dependencies.newcomerService,
-    dependencies.auditService,
     dependencies.anonymousWriteRateLimiter
   );
   await registerDiscipleshipRoutes(

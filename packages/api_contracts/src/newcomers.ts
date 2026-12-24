@@ -53,7 +53,14 @@ export const newcomerSubmissionSchema = newcomerProfileSchema.pick({
   createdAt: true
 });
 
+/**
+ * A newcomer welcome form, sent by guests. `clientRequestId` names this
+ * submission: the client keeps it while retrying the submission and makes a
+ * new one for the next. The same id again returns the first answer; the
+ * same id with other details is refused (`idempotency_conflict`).
+ */
 export const newcomerCreateRequestSchema = z.object({
+  clientRequestId: z.string().uuid(),
   externalUserId: z
     .string()
     .trim()

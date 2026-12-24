@@ -1,4 +1,5 @@
 import { appError } from "../../shared/http/app-error.js";
+import { clientRequestConflict } from "../../shared/idempotency/client_request.js";
 
 export function newcomerNotFound(newcomerId: string) {
   return appError({
@@ -56,4 +57,18 @@ export function newcomerFollowUpInvalid(
     evidence: { newcomerId, reason },
     nextAction: "retry"
   });
+}
+
+/**
+ * A newcomer form sent with the clientRequestId of an earlier submission
+ * that asked for other details (or came from another installation). That
+ * submission made a profile, which this one does not change; a new
+ * submission gets a new id. Nothing names the earlier profile: it may not
+ * be this guest's.
+ */
+export function newcomerSubmissionConflict() {
+  return clientRequestConflict(
+    "This welcome form was already sent with other details, and that form was received. Open the form again to send another.",
+    {}
+  );
 }

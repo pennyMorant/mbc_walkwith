@@ -1,5 +1,4 @@
 import type {
-  NewcomerCreateRequest,
   NewcomerFollowUp,
   NewcomerListQuery,
   NewcomerProfile,
@@ -7,7 +6,18 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
+import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
 import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
+import type {
+  NewcomerCreateRecord,
   NewcomerFollowUpCreateInputWithAuthor,
   NewcomerRepository
 } from "./newcomer.repository.js";
@@ -15,6 +25,10 @@ import type {
 export class InMemoryNewcomerRepository implements NewcomerRepository {
   private newcomers = new Map<string, NewcomerProfile>();
   private followUps = new Map<string, NewcomerFollowUp>();
+  // Each created profile's submission.
+  private clientRequests = new InMemoryClientRequests();
+
+  constructor(private readonly audit: AuditLogWriter) {}
 
   async list(query: NewcomerListQuery): Promise<NewcomerProfile[]> {
     return this.filtered(query).slice(0, query.limit);
@@ -24,18 +38,32 @@ export class InMemoryNewcomerRepository implements NewcomerRepository {
     return this.newcomers.get(id) ?? null;
   }
 
-  async create(input: NewcomerCreateRequest): Promise<NewcomerProfile> {
+  // Like the Postgres transaction: the audit row is written only once the
+  // profile was made, and a failed audit undoes it.
+  async create(
+    input: NewcomerCreateRecord,
+    audit: AuditLogBuilder<NewcomerProfile>
+  ): Promise<ClientRequestResult<NewcomerProfile>> {
+    // The Postgres unique submission id.
+    const earlier = this.clientRequests.earlier(
+      "",
+      input.clientRequest.id,
+      this.newcomers
+    );
+    if (earlier) {
+      return earlier;
+    }
     const now = new Date().toISOString();
     const newcomer: NewcomerProfile = {
       id: randomUUID(),
-      externalUserId: input.externalUserId?.trim() || null,
+      externalUserId: input.externalUserId,
       linkedMemberUserId: null,
-      displayName: input.displayName.trim(),
-      email: input.email?.trim() || null,
-      phone: input.phone?.trim() || null,
-      preferredLanguage: input.preferredLanguage.trim(),
-      source: input.source.trim() || "app",
-      interest: input.interest.trim(),
+      displayName: input.displayName,
+      email: input.email,
+      phone: input.phone,
+      preferredLanguage: input.preferredLanguage,
+      source: input.source,
+      interest: input.interest,
       status: "new",
       assigneeAdminUserId: null,
       assigneeName: "",
@@ -44,9 +72,19 @@ export class InMemoryNewcomerRepository implements NewcomerRepository {
       createdAt: now,
       updatedAt: now
     };
-    this.newcomers.set(newcomer.id, newcomer);
-    return newcomer;
+    await withDeferredAudit(
+      this.audit,
+      async (writer) => {
+        this.newcomers.set(newcomer.id, newcomer);
+        await writer.record(audit(newcomer));
+      },
+      rememberEntries(this.newcomers, (_, id) => id === newcomer.id)
+    );
+    this.clientRequests.remember("", input.clientRequest, newcomer.id);
+    return { status: "created", value: newcomer };
   }
+
+
 
   async update(
     id: string,

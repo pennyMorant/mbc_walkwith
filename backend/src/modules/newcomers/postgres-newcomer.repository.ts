@@ -1,5 +1,4 @@
 import type {
-  NewcomerCreateRequest,
   NewcomerFollowUp,
   NewcomerListQuery,
   NewcomerProfile,
@@ -8,11 +7,16 @@ import type {
 import { and, desc, eq, ilike, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { lockClientRequest } from "../../shared/db/client_request_lock.js";
 import {
   newcomerFollowUps,
   newcomerProfiles
 } from "../../shared/db/schema/newcomers.js";
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
+  NewcomerCreateRecord,
   NewcomerFollowUpCreateInputWithAuthor,
   NewcomerRepository
 } from "./newcomer.repository.js";
@@ -55,24 +59,54 @@ export class PostgresNewcomerRepository implements NewcomerRepository {
     return row ? profileFromRow(row) : null;
   }
 
-  async create(input: NewcomerCreateRequest): Promise<NewcomerProfile> {
-    const [row] = await this.db
-      .insert(newcomerProfiles)
-      .values({
-        externalUserId: input.externalUserId?.trim() || null,
-        displayName: input.displayName.trim(),
-        email: input.email?.trim() || null,
-        phone: input.phone?.trim() || null,
-        preferredLanguage: input.preferredLanguage.trim(),
-        source: input.source.trim() || "app",
-        interest: input.interest.trim(),
-        updatedAt: new Date()
-      })
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create newcomer profile.");
-    }
-    return profileFromRow(row);
+  async create(
+    input: NewcomerCreateRecord,
+    audit: AuditLogBuilder<NewcomerProfile>
+  ): Promise<ClientRequestResult<NewcomerProfile>> {
+    return this.db.transaction(async (transaction) => {
+      // Copies of one submission in flight at once wait here, and each
+      // later one finds the first's profile once it commits.
+      await lockClientRequest(
+        transaction,
+        "newcomer.submit",
+        input.clientRequest.id
+      );
+      const [earlier] = await transaction
+        .select()
+        .from(newcomerProfiles)
+        .where(eq(newcomerProfiles.clientRequestId, input.clientRequest.id))
+        .limit(1);
+      if (earlier) {
+        return {
+          status: "earlier" as const,
+          value: profileFromRow(earlier),
+          requestHash: earlier.clientRequestHash
+        };
+      }
+      const now = new Date();
+      const [row] = await transaction
+        .insert(newcomerProfiles)
+        .values({
+          externalUserId: input.externalUserId,
+          displayName: input.displayName,
+          email: input.email,
+          phone: input.phone,
+          preferredLanguage: input.preferredLanguage,
+          source: input.source,
+          interest: input.interest,
+          clientRequestId: input.clientRequest.id,
+          clientRequestHash: input.clientRequest.requestHash,
+          createdAt: now,
+          updatedAt: now
+        })
+        .returning();
+      if (!row) {
+        throw new Error("Newcomer profile insert returned no row.");
+      }
+      const newcomer = profileFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(newcomer));
+      return { status: "created" as const, value: newcomer };
+    });
   }
 
   async update(

@@ -1,4 +1,11 @@
-import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  index,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid
+} from "drizzle-orm/pg-core";
 
 import { adminUsers } from "./admin.js";
 
@@ -46,6 +53,10 @@ export const newcomerProfiles = pgTable(
     })
       .notNull()
       .default("none"),
+    // The submission's id and the hash of what it asked for: a retry gets
+    // the first answer, and the same id with other details is refused.
+    clientRequestId: uuid("client_request_id").notNull(),
+    clientRequestHash: text("client_request_hash").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -55,6 +66,10 @@ export const newcomerProfiles = pgTable(
   },
   (table) => ({
     statusIdx: index("idx_newcomer_profiles_status").on(table.status),
+    // Guests have no account to scope a submission id by: it is unique.
+    clientRequestIdx: uniqueIndex("uq_newcomer_profiles_client_request").on(
+      table.clientRequestId
+    ),
     assigneeIdx: index("idx_newcomer_profiles_assignee").on(
       table.assigneeAdminUserId
     ),
