@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
+import 'package:mbc_walkwith/features/sermons/application/sermon_offline_audio_actions.dart';
 import 'package:mbc_walkwith/features/sermons/data/local/sermon_audio_cache_manager.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';
 
@@ -49,6 +51,22 @@ void main() {
         .map((file) => file.uri.pathSegments.last)
         .where((name) => !name.startsWith('index.json'))
         .toList();
+  }
+
+  /// What a full disk does to saving the index: its temporary file cannot
+  /// be written.
+  void blockIndexSaves() {
+    Directory('${tempDir.path}/sermon_audio/index.json.tmp')
+        .createSync(recursive: true);
+  }
+
+  Future<void> writeAudio(
+    String url,
+    String savePath, {
+    required CancelToken cancelToken,
+    required void Function(int received, int total) onReceiveProgress,
+  }) async {
+    await File(savePath).writeAsBytes(List.filled(64, 1), flush: true);
   }
 
   test('downloads that finish together are all kept and none is '
@@ -194,9 +212,140 @@ void main() {
     expect(audioFiles(), isEmpty);
     expect(await entriesAfterRestart(), 0);
   });
+
+  test('a download whose index cannot be saved keeps nothing and is '
+      'reported once', () async {
+    final sermon = _sermon('save-fails');
+    final manager = managerWith(writeAudio);
+    final actions = SermonOfflineAudioActions(
+      cache: manager,
+      errorReporter: reporter,
+    );
+    await manager.ensureInitialized();
+    blockIndexSaves();
+
+    expect(await actions.download(sermon), SermonOfflineDownloadResult.failed);
+
+    // It shows as not downloaded and offers the download again.
+    expect(
+      manager.stateFor(sermon.id, expectedUrl: sermon.audioUrl).status,
+      SermonAudioDownloadStatus.failed,
+    );
+    expect(manager.currentStats.count, 0);
+    expect(audioFiles(), isEmpty);
+    expect(
+      await manager.resolveLocalFile(sermon.id, expectedUrl: sermon.audioUrl),
+      isNull,
+    );
+    expect(reporter.recentReports.map((report) => report.context), [
+      'downloading sermon audio',
+    ]);
+  });
+
+  test('a download cancelled while its index save fails ends cancelled and '
+      'keeps nothing', () async {
+    final sermon = _sermon('save-fails-cancel');
+    final manager = managerWith(writeAudio);
+    final actions = SermonOfflineAudioActions(
+      cache: manager,
+      errorReporter: reporter,
+    );
+    await manager.ensureInitialized();
+    blockIndexSaves();
+    final shown = <SermonAudioDownloadStatus>[];
+    var cancelled = false;
+    // The member taps cancel once the install has added the sermon to the
+    // index and is saving it.
+    final watcher = Timer.periodic(Duration.zero, (_) {
+      if (cancelled || manager.currentStats.count == 0) return;
+      cancelled = true;
+      actions.cancelDownload(sermon.id);
+      shown.add(
+        manager.stateFor(sermon.id, expectedUrl: sermon.audioUrl).status,
+      );
+    });
+    addTearDown(watcher.cancel);
+
+    expect(
+      await actions.download(sermon),
+      SermonOfflineDownloadResult.cancelled,
+    );
+
+    expect(cancelled, isTrue, reason: 'the cancel landed during the install');
+    expect(shown, [SermonAudioDownloadStatus.notDownloaded]);
+    expect(
+      manager.stateFor(sermon.id, expectedUrl: sermon.audioUrl).status,
+      SermonAudioDownloadStatus.notDownloaded,
+    );
+    expect(manager.currentStats.count, 0);
+    expect(audioFiles(), isEmpty);
+    expect(
+      await manager.resolveLocalFile(sermon.id, expectedUrl: sermon.audioUrl),
+      isNull,
+    );
+    // The storage failure is still reported, once.
+    expect(reporter.recentReports.map((report) => report.context), [
+      'downloading sermon audio',
+    ]);
+  });
+
+  test('a cache folder a download cannot create again is reported', () async {
+    final sermon = _sermon('no-folder');
+    final manager = managerWith(writeAudio);
+    await manager.ensureInitialized();
+    // The folder is gone and a file is in its place.
+    final folder = Directory('${tempDir.path}/sermon_audio');
+    await folder.delete(recursive: true);
+    File(folder.path).writeAsStringSync('x');
+
+    await expectLater(
+      manager.download(sermon),
+      throwsA(isA<FileSystemException>()),
+    );
+
+    expect(
+      manager.stateFor(sermon.id, expectedUrl: sermon.audioUrl).status,
+      SermonAudioDownloadStatus.failed,
+    );
+    expect(reporter.recentReports.map((report) => report.context), [
+      'downloading sermon audio',
+    ]);
+  });
+
+  test('a download that finds the audio on the device forgets an earlier '
+      'failure', () async {
+    Object? failure;
+    final manager = managerWith((
+      url,
+      savePath, {
+      required cancelToken,
+      required onReceiveProgress,
+    }) async {
+      if (failure case final error?) throw error;
+      await File(savePath).writeAsBytes(List.filled(64, 1), flush: true);
+    });
+    final sermon = _sermon('found');
+    await manager.download(sermon);
+
+    // A row with a newer audio URL fails to download it offline...
+    final moved = _sermon('found', audioUrl: 'http://localhost/audio/v2.mp3');
+    failure = DioException.connectionError(
+      requestOptions: RequestOptions(path: moved.audioUrl!),
+      reason: 'offline',
+    );
+    await expectLater(manager.download(moved), throwsA(isA<DioException>()));
+    // ...and the downloaded audio is asked for again.
+    await manager.download(sermon);
+
+    expect(
+      manager.stateFor(sermon.id, expectedUrl: sermon.audioUrl).status,
+      SermonAudioDownloadStatus.downloaded,
+    );
+    expect(reporter.recentReports, isEmpty);
+  });
 }
 
-Sermon _sermon(String id) {
+Sermon _sermon(String id, {String? audioUrl}) {
   return Sermon(
     id: id,
     title: 'Sermon $id',
@@ -208,6 +357,6 @@ Sermon _sermon(String id) {
     duration: const Duration(minutes: 40),
     outline: const [],
     references: const [],
-    audioUrl: 'http://localhost/audio/$id.mp3',
+    audioUrl: audioUrl ?? 'http://localhost/audio/$id.mp3',
   );
 }

@@ -79,6 +79,15 @@ class SermonAudioDownloads {
     _onChanged(sermonId);
   }
 
+  /// Forgets [sermonId]'s failed download, once its audio is found on the
+  /// device after all.
+  void forgetFailure(String sermonId) {
+    if (_states[sermonId]?.status == SermonAudioDownloadStatus.failed) {
+      _states.remove(sermonId);
+      _onChanged(sermonId);
+    }
+  }
+
   /// Cancels every running download and forgets the failed ones.
   void cancelAll() {
     for (final sermonId in _cancelTokens.keys.toList(growable: false)) {
@@ -97,8 +106,6 @@ class SermonAudioDownloads {
   }
 
   Future<File> _download(String sermonId, String audioUrl) async {
-    await _store.ensureDirectory();
-
     final fileName = _store.fileNameFor(sermonId, audioUrl);
     final targetFile = _store.fileFor(fileName);
     final partFile = File('${targetFile.path}.part');
@@ -108,6 +115,7 @@ class SermonAudioDownloads {
     _onChanged(sermonId);
 
     try {
+      await _store.ensureDirectory();
       var lastProgress = -1.0;
       void handleProgress(int received, int total) {
         if (cancelToken.isCancelled) {
@@ -166,6 +174,13 @@ class SermonAudioDownloads {
       // Not the network: the device storage or the App failed.
       _errorReporter.report(error, stack, context: 'downloading sermon audio');
       await _store.deleteIfExists(partFile);
+      if (cancelToken.isCancelled) {
+        // The member cancelled meanwhile: it ends cancelled, as they asked,
+        // and [_install] kept nothing.
+        _states.remove(sermonId);
+        _onChanged(sermonId);
+        throw _cancelled(audioUrl);
+      }
       _states[sermonId] = SermonAudioDownloadState.failed(error.toString());
       _onChanged(sermonId);
       rethrow;
@@ -178,6 +193,8 @@ class SermonAudioDownloads {
   /// [SermonAudioCacheStore.inOrder]. A download cancelled before its install
   /// ends, by the member or by clearing every download, is not kept: it ends
   /// cancelled, even when the cancel came while its file was being moved in.
+  /// Nor is one whose index save fails (a full disk): its file would play
+  /// this session and lie on disk unlisted after a restart.
   Future<void> _install(
     String sermonId,
     String audioUrl, {
@@ -197,23 +214,34 @@ class SermonAudioDownloads {
     }
 
     await _store.installFile(sermonId, fileName: fileName, partFile: partFile);
-    _store.put(
-      SermonAudioCacheEntry(
-        sermonId: sermonId,
-        audioUrl: audioUrl,
-        fileName: fileName,
-        sizeBytes: length,
-        downloadedAt: DateTime.now().toUtc(),
-      ),
-    );
-    await _store.persist();
+    try {
+      _store.put(
+        SermonAudioCacheEntry(
+          sermonId: sermonId,
+          audioUrl: audioUrl,
+          fileName: fileName,
+          sizeBytes: length,
+          downloadedAt: DateTime.now().toUtc(),
+        ),
+      );
+      await _store.persist();
+    } catch (_) {
+      // Whatever failed the save, the index on disk does not list the file;
+      // the download reports the failure.
+      await _uninstall(sermonId, fileName);
+      rethrow;
+    }
 
     if (cancelToken.isCancelled) {
-      _store.remove(sermonId);
-      await _store.deleteIfExists(_store.fileFor(fileName));
+      await _uninstall(sermonId, fileName);
       await _store.persist();
       throw _cancelled(audioUrl);
     }
+  }
+
+  Future<void> _uninstall(String sermonId, String fileName) async {
+    _store.remove(sermonId);
+    await _store.deleteIfExists(_store.fileFor(fileName));
   }
 
   static DioException _cancelled(String audioUrl) {

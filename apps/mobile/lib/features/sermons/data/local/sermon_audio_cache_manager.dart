@@ -135,6 +135,8 @@ class SermonAudioCacheManager {
       expectedUrl: audioUrl,
     );
     if (existingFile != null) {
+      // A failure shown for an earlier try would hide it.
+      _downloads.forgetFailure(sermon.id);
       return existingFile;
     }
 
