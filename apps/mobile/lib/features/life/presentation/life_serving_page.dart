@@ -150,7 +150,11 @@ class _LifeServingPageState extends ConsumerState<LifeServingPage> {
               showUnreadBadge: isSignedIn,
             ),
             if (isGuest)
-              const SliverToBoxAdapter(child: LifeMemberSignInCard())
+              SliverToBoxAdapter(
+                child: LifeMemberSignInCard(
+                  onSignIn: () => context.goNamed(AppRouteNames.mine),
+                ),
+              )
             else if (isSignedIn)
               SliverToBoxAdapter(
                 child: ServingAssignmentSection(

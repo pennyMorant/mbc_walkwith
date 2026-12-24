@@ -141,7 +141,11 @@ class _LifeCoursesPageState extends ConsumerState<LifeCoursesPage> {
               showUnreadBadge: isSignedIn,
             ),
             if (isGuest)
-              const SliverToBoxAdapter(child: LifeMemberSignInCard()),
+              SliverToBoxAdapter(
+                child: LifeMemberSignInCard(
+                  onSignIn: () => context.goNamed(AppRouteNames.mine),
+                ),
+              ),
             SliverToBoxAdapter(
               child: CourseLearningSection(
                 coursesAsync: filteredCoursesAsync,

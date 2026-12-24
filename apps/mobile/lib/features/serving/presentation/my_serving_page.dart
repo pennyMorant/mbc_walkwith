@@ -39,7 +39,9 @@ class MyServingPage extends ConsumerWidget {
           loading: () => const AppLoadingState(),
           error: (error, stackTrace) => const SessionRestoreErrorView(),
           data: (member) => member == null
-              ? const LifeMemberSignInCard()
+              ? LifeMemberSignInCard(
+                  onSignIn: () => context.goNamed(AppRouteNames.mine),
+                )
               : Column(
                   children: [
                     Padding(

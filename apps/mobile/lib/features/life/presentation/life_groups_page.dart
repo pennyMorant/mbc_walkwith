@@ -129,7 +129,11 @@ class _LifeGroupsPageState extends ConsumerState<LifeGroupsPage> {
               showUnreadBadge: isSignedIn,
             ),
             if (isGuest)
-              const SliverToBoxAdapter(child: LifeMemberSignInCard()),
+              SliverToBoxAdapter(
+                child: LifeMemberSignInCard(
+                  onSignIn: () => context.goNamed(AppRouteNames.mine),
+                ),
+              ),
             SliverToBoxAdapter(
               child: MinistryGroupSection(
                 groupsAsync: filteredGroupsAsync,

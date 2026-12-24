@@ -52,7 +52,11 @@ class _ServingAssignmentDetailPageState
           if (member == null) {
             return ListView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-              children: const [LifeMemberSignInCard()],
+              children: [
+                LifeMemberSignInCard(
+                  onSignIn: () => context.goNamed(AppRouteNames.mine),
+                ),
+              ],
             );
           }
           final assignmentAsync = ref.watch(

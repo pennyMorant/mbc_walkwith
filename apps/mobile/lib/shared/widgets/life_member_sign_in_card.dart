@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../app/app_routes.dart';
 import '../../l10n/app_localizations.dart';
 import 'life_empty_tab_card.dart';
 
+/// Asks a guest to sign in for a member-only list. The caller decides where
+/// signing in happens: [onSignIn] runs when the guest taps the button.
 class LifeMemberSignInCard extends StatelessWidget {
-  const LifeMemberSignInCard({super.key});
+  const LifeMemberSignInCard({super.key, required this.onSignIn});
+
+  final VoidCallback onSignIn;
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +18,7 @@ class LifeMemberSignInCard extends StatelessWidget {
       body: l10n.lifeTabMemberSignInBody,
       icon: Icons.person_outline_rounded,
       action: FilledButton.tonal(
-        onPressed: () => context.goNamed(AppRouteNames.mine),
+        onPressed: onSignIn,
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 36),
           padding: const EdgeInsets.symmetric(horizontal: 14),
