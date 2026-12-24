@@ -28,6 +28,7 @@ import type {
 } from "./sermon.repository.js";
 import { InMemorySermonAudioCleanupRepository } from "./in_memory_sermon_audio_cleanup.repository.js";
 import { newInMemorySermonDraft } from "./in_memory_sermon_draft.js";
+import { matchesSermonQuery } from "./in_memory_sermon_query.js";
 import { emptyAudio, seedSermons } from "./in_memory_sermon_seed.js";
 import { recommendationScore } from "./sermon_recommendation_ranker.js";
 
@@ -62,53 +63,8 @@ export class InMemorySermonRepository implements SermonRepository {
   ) {}
 
   async list(query: SermonListQuery): Promise<SermonListResult> {
-    const normalizedQuery = query.query?.trim().toLowerCase();
     const filteredRows = [...this.sermons.values()]
-      .filter((sermon) => {
-        if (query.status && sermon.status !== query.status) {
-          return false;
-        }
-        if (query.speaker && sermon.speaker !== query.speaker) {
-          return false;
-        }
-        if (query.series && sermon.series !== query.series) {
-          return false;
-        }
-        if (query.topic && !sermon.topics.includes(query.topic)) {
-          return false;
-        }
-        if (!sermonInRange(sermon, query.from, query.to)) {
-          return false;
-        }
-        if (
-          query.bookId &&
-          !sermon.references.some((reference) =>
-            reference.verseId.startsWith(`${query.bookId}.`)
-          )
-        ) {
-          return false;
-        }
-        if (normalizedQuery) {
-          const haystack = [
-            sermon.title,
-            sermon.speaker,
-            sermon.series,
-            ...sermon.topics,
-            sermon.primaryReference,
-            sermon.summary,
-            sermon.transcript?.text,
-            ...sermon.references.flatMap((reference) => [
-              reference.reference,
-              reference.note
-            ])
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase();
-          return haystack.includes(normalizedQuery);
-        }
-        return true;
-      })
+      .filter((sermon) => matchesSermonQuery(sermon, query))
       .sort((a, b) => b.sermonDate.localeCompare(a.sermonDate));
     const cursorDate = query.cursor ? new Date(query.cursor) : null;
     const rows = cursorDate
@@ -456,25 +412,4 @@ function nextPublishedAt(
     return null;
   }
   return existingPublishedAt;
-}
-
-function sermonInRange(
-  sermon: Sermon,
-  from: string | undefined,
-  to: string | undefined
-) {
-  if (!from && !to) {
-    return true;
-  }
-  const sermonDate = new Date(sermon.sermonDate);
-  if (Number.isNaN(sermonDate.valueOf())) {
-    return false;
-  }
-  if (from && sermonDate < new Date(from)) {
-    return false;
-  }
-  if (to && sermonDate >= new Date(to)) {
-    return false;
-  }
-  return true;
 }
