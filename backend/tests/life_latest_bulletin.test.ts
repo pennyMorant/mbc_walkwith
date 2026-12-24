@@ -11,10 +11,8 @@ import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.re
 import { ContentLocalizationService } from "../src/modules/content-localization/content-localization.service.js";
 import { InMemoryContentLocalizationRepository } from "../src/modules/content-localization/in-memory-content-localization.repository.js";
 import { InMemoryLifePostRepository } from "../src/modules/life/in-memory-life-post.repository.js";
-import {
-  LifePostService,
-  selectLatestBulletin
-} from "../src/modules/life/life-post.service.js";
+import { selectLatestBulletin } from "../src/modules/life/life_latest_bulletin.js";
+import { LifePostService } from "../src/modules/life/life-post.service.js";
 import type { MediaService } from "../src/modules/media/media.service.js";
 
 describe("latest life bulletin selection", () => {

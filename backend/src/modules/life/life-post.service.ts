@@ -12,8 +12,7 @@ import type {
   LifePostListQuery,
   LifePostPublishRequest,
   LifePostUpdateRequest,
-  LifePostUpsertRequest,
-  PublicLifePost
+  LifePostUpsertRequest
 } from "@mbc/api-contracts";
 
 import {
@@ -28,6 +27,10 @@ import {
   withLifePostReadState,
   withLifePostReadStates
 } from "./life_post_read_projection.js";
+import {
+  bulletinTypes,
+  selectLatestBulletin
+} from "./life_latest_bulletin.js";
 import { LifePostWriteService } from "./life_post_write.service.js";
 import type { LifePostRepository } from "./life-post.repository.js";
 import type { ContentLocalizationService } from "../content-localization/content-localization.service.js";
@@ -448,33 +451,4 @@ export class LifePostService {
   private async withMediaPost<T extends LifePost>(post: T): Promise<T> {
     return (await this.withMedia([post]))[0]!;
   }
-}
-
-export function selectLatestBulletin<T extends PublicLifePost>(posts: T[]) {
-  return (
-    posts
-      .filter(
-        (post) => post.type === "weekly_bulletin" || post.type === "sunday"
-      )
-      .sort(compareLatestBulletin)[0] ?? null
-  );
-}
-
-const bulletinTypes = ["weekly_bulletin", "sunday"] as const;
-
-function compareLatestBulletin(a: PublicLifePost, b: PublicLifePost) {
-  if (a.sort !== b.sort) {
-    return b.sort - a.sort;
-  }
-  const startsAt = compareOptionalDateDesc(a.startsAt, b.startsAt);
-  return startsAt !== 0
-    ? startsAt
-    : compareOptionalDateDesc(a.updatedAt, b.updatedAt);
-}
-
-function compareOptionalDateDesc(a: string | null, b: string | null) {
-  if (a === b) return 0;
-  if (a === null) return 1;
-  if (b === null) return -1;
-  return b.localeCompare(a);
 }
