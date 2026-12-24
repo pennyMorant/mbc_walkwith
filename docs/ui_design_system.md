@@ -388,3 +388,70 @@ Rules:
 - Text should scale to 2.0 without clipping or overflow; check 1.0, 1.3 and 2.0 and Spanish, the longest locale, for every changed screen.
 - Touch targets should be at least 44x44.
 - Color should not be the only signal for state.
+
+## 12. Web
+
+The admin Web and the public Web share the colour tokens in `@mbc/ui-tokens`
+and follow the App's principles (§1) where they apply: one emphasis per
+screen, key information never cut off, no control that cannot work, content
+first. Check every changed page at 1440, 1280, 1024 and 390 wide, in light
+and dark, in en, es and zh-Hans.
+
+### Admin Web
+
+Church staff use it between other work, often in Chinese, sometimes on a
+phone. It should read like a calm worksheet, not a dashboard of decorations.
+
+- **One title.** A page says its name once (its page header: title, one line
+  of description, actions). The top bar holds search, tools and the account.
+- **One primary action per page header** (filled). Refresh and export are
+  secondary (tonal or text). Buttons use sentence case in every language,
+  never all capitals.
+- **Words, never codes.** Statuses, types, roles, providers and categories show
+  their localized label; groups, funds and members show their name; languages
+  show their name (简体中文, English); dates and times follow the UI language,
+  and a range on one day names the day once ("5月10日 10:00–11:30"). Nothing an
+  admin reads is a slug, an id, an enum value or an English fallback in another
+  language.
+- **One filter bar.** Every list filters the same way through one shared
+  component: search applies as you type, selects apply when chosen, and one
+  "Clear filters" action appears only while a filter is set. A filter that
+  names a group, fund or member is a picker of names, not an id field. On a
+  phone the filters fold behind one Filters button.
+- **Numbers say what they count.** A count is a backend total; a number that
+  only counts the loaded page says so ("this page") or is not shown.
+- **Tables fit.** At 1280 wide a table needs no horizontal scroll and no
+  column breaks a short value into one character per line; secondary facts go
+  on the second line of the first column. Phones show `AdminMobileRecord`
+  cards.
+- **Create and edit in a drawer.** A page shows its list or record; a create
+  form opens from the header's primary action instead of sitting beside the
+  list.
+- **The dashboard leads with work.** Today's work first (what needs a person
+  now), then a few totals; a number does not appear twice.
+
+### Public Web
+
+Visitors, often on a phone, want to know when and where, and how to start.
+
+- **The first screen answers when and where**: the Sunday service time, the
+  address with a map link, one primary action (I'm new) and a way to contact
+  the church.
+- **Each way in appears once.** The same action is not repeated as a button
+  row, a tile row and a card section.
+- **No action leads nowhere.** A section or action whose content is not set
+  (schedule, people, gallery, contact links, service facts) is hidden, never
+  shown as a heading over nothing or a link to an empty place.
+- **Plain words.** Visitor language, no internal terms (TTS, entrance,
+  module names), natural copy in each language rather than translation.
+- **Restrained motion and ornament.** The logo appears once; ornaments never
+  overlap text; an opening animation is brief, never blocks reading and is
+  skipped with reduced motion (`docs/surfaces/public_web.md` §5).
+- **Floating controls never cover text**, at any width.
+
+### One source for church facts
+
+The church address, map link, phone and email are entered once, in the
+Church profile settings, and both the App's About card and the public site
+read them. Public site settings hold copy and images only. The admin
+Settings page shows which facts the public site and the App still lack.
