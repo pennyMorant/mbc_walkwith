@@ -725,63 +725,47 @@ Rules:
 
 Use `go_router` for all app navigation. The current mobile shell uses four primary tabs: Study, Sermons, Life, and Mine.
 
-Recommended dependency:
+The `go_router` version is the one in `apps/mobile/pubspec.yaml`.
 
-```yaml
-dependencies:
-  go_router: ^16.0.0
-```
-
-Initial route map:
+Router layout:
 
 ```text
-/study
-/study/:bookId/:chapter
-/study/verse/:verseId
-
-/sermons
-/sermons/:sermonId
-
-/life
-/life/posts/:postId
-
-/mine
-
-/prayer
-/prayer/new
-
-/giving
-/giving/history
-/giving/statements/:year
-
-/login
+lib/app/app_router.dart   GoRouter, the StatefulShellRoute of the four tabs
+lib/app/app_routes.dart   AppRouteNames and AppRoutePaths
 ```
 
-Recommended router layout:
-
-```text
-lib/app/app_router.dart
-lib/app/app_routes.dart
-```
+Every route and its owning page is listed in the
+[mobile route map](surfaces/mobile_app.md#current-route-map);
+`bun run check:surfaces` keeps that table in step with `app_routes.dart`.
+Add a route to both in the same change.
 
 Rules:
 
 - Use named routes, not raw strings scattered through widgets.
-- Keep bottom tab navigation in a `StatefulShellRoute` when migrating to `go_router`.
+- Keep bottom tab navigation in the `StatefulShellRoute.indexedStack` of `app_router.dart`.
 - Keep route parsing near the router layer.
 - Feature widgets should receive typed IDs or domain objects where possible.
 - Auth redirects belong in router-level redirect logic, not inside every page.
 
-Example route names:
+Excerpt of `lib/app/app_routes.dart`:
 
 ```dart
 class AppRouteNames {
   static const study = 'study';
-  static const studyChapter = 'studyChapter';
-  static const mine = 'mine';
+  static const studyReader = 'studyReader';
   static const sermonDetail = 'sermonDetail';
-  static const lifePost = 'lifePost';
-  static const givingStatement = 'givingStatement';
+  static const lifePostDetail = 'lifePostDetail';
+  static const mine = 'mine';
+  static const annualStatements = 'annualStatements';
+}
+
+class AppRoutePaths {
+  static const study = '/study';
+  static const studyReader = '/study/book/:bookId/:chapter';
+  static const sermonDetail = '/sermons/:sermonId';
+  static const lifePostDetail = '/life/posts/:postId';
+  static const mine = '/mine';
+  static const annualStatements = '/mine/giving/statements';
 }
 ```
 
@@ -1097,17 +1081,20 @@ Rules:
 - Keep dense church operations screens quiet and scannable.
 - Do not put business logic in widgets.
 
-Recommended shared widgets:
+Shared widgets to reach for before writing a new one (all in
+`lib/shared/widgets/`):
 
 ```text
-shared/widgets/app_scaffold.dart
-shared/widgets/app_section_header.dart
-shared/widgets/app_info_pill.dart
-shared/widgets/app_empty_state.dart
-shared/widgets/app_error_state.dart
-shared/widgets/app_loading_state.dart
-shared/widgets/app_list_card.dart
-shared/widgets/app_bottom_sheet.dart
+app_bottom_sheet_scaffold.dart   bottom sheet body: safe area, scrolling, keyboard inset
+app_button.dart                  filled, tonal, outlined and text buttons
+app_chip.dart                    filled, tonal and outlined chips, optionally selected
+app_error_state.dart             failed load with retry
+app_loading_state.dart           loading indicator for a page or section
+app_message_card.dart            message card with an optional title and action
+app_skeleton.dart                skeleton placeholders while content loads
+section_header.dart              section title with an optional action
+secondary_app_bar.dart           app bar of a pushed page
+md3_expressive/                  expressive tab bars, empty card, badges, progress
 ```
 
 Responsive rules:

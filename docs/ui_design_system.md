@@ -222,16 +222,19 @@ Rules:
 
 ## 9. Shared Components
 
-Recommended shared widgets:
+Shared widgets in `apps/mobile/lib/shared/widgets/`:
 
 ```text
-AppSectionHeader
-AppInfoPill
-AppEmptyState
+SectionHeader
+AppButton
+AppChip
+AppMessageCard
 AppErrorState
 AppLoadingState
-AppListCard
+AppSkeletonGroup, AppSkeletonBox
 AppBottomSheetScaffold
+SecondaryAppBar
+Md3ExpressiveEmptyCard and the other md3_expressive/ widgets
 ```
 
 `AppErrorState` owns the shared icon, message, and retry-action layout. Feature
