@@ -22,12 +22,12 @@ Rules:
   registration sends the same value; the backend reads any BCP 47 tag.
 - Content the backend localizes (sermon lists, details and recommendations,
   Life post lists, details and bulletins, discussion guides) follows the
-  App's language while the App runs. `WalkWithApp.didChangeLocales` updates
-  `appContentLocaleProvider` (Android keeps the App running); those providers
-  call `ref.refreshOnContentLocaleChange()` and load again as a refresh, not
-  a reload (no loading view): screens keep their content and state until the
-  new language arrives. An answer to a request sent in the previous locale
-  is not written to the sermon or Life cache.
+  App's language while the App runs (Android keeps it running):
+  `WalkWithApp.didChangeLocales` updates `appContentLocaleProvider`, and those
+  providers refresh (`ref.refreshOnContentLocaleChange()`, no loading view).
+  Screens keep their content and state until the new language arrives; sermon
+  screens keep it when that fails and show an error only without content. The
+  sermon and Life caches never keep a reply to a previous-locale request.
 - JSON object responses are expected for normal API calls. A success that is
   not a JSON object breaks the contract and throws `FormatException`, which is
   reported and not retried.

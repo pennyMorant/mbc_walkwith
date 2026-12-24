@@ -103,6 +103,9 @@ iOS 必须具备：
 - 音频未准备好：App 显示 `sermonAudioPreparing`。
 - 加载中：App 显示 `sermonAudioLoading`。
 - 加载失败或对象缺失：App 显示 `sermonAudioUnavailable` 并允许重试。
+- 离线缓存索引无法加载：上报一次；直到 App 下次启动，离线缓存按空处理，讲道在线播放，
+  下载、移除和清空提示失败，不删除已下载文件。
+- 离线文件已丢失而索引保存失败：上报一次，讲道改为在线播放，可重新下载。
 
 ## Used By
 

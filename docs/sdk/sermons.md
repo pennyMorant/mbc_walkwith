@@ -26,28 +26,28 @@ This document covers sermon listing, details, audio playback, transcripts, progr
 - Offline audio cache: `apps/mobile/lib/features/sermons/data/local/sermon_audio_cache_manager.dart`,
   with `sermon_audio_cache_models.dart`, `sermon_audio_cache_providers.dart`,
   `sermon_audio_cache_store.dart` (folder and `index.json`),
-  `sermon_audio_downloads.dart` (running and failed downloads, cancelling,
-  one request per sermon) and `sermon_audio_transfer.dart` (the fetch)
-  beside it.
+  `sermon_audio_downloads.dart` (running and failed downloads, cancelling, one
+  request per sermon) and `sermon_audio_transfer.dart` (the fetch) beside it.
   `main.dart` creates it with the app support directory and starts loading its
   index (and removing partial downloads) before the first screen; the provider
-  has no default. Files live under `<support dir>/sermon_audio/` and are
-  device-wide, not per account. Everything that writes the folder or the
-  index (installing a finished download, removing one, dropping an entry
-  whose file is gone, clearing all) runs one at a time through
-  `SermonAudioCacheStore.inOrder`, so downloads that finish together are all
-  kept and clearing waits for an install under way. A download cancelled
-  before its install ends, by the member or by clearing all, keeps nothing,
-  ends cancelled, and shows and plays as not downloaded from the tap on.
+  has no default. An index that cannot load is reported once; until the next
+  App start the cache is empty (sermons stream) and refuses writes. Files live
+  under `<support dir>/sermon_audio/`, device-wide, not per account. Every
+  write to the folder or the index (installing a finished download, removing
+  one, dropping an entry whose file is gone, clearing all) runs one at a time
+  through `SermonAudioCacheStore.inOrder`, so downloads that finish together
+  are all kept and clearing waits for an install under way. A download
+  cancelled before its install ends (by the member or by clearing all) or
+  whose index save fails keeps nothing; a cancelled one ends cancelled even
+  if storage failed too, and shows and plays as not downloaded from the tap on.
 - Offline audio actions (download, cancel, remove one, clear all):
   `apps/mobile/lib/features/sermons/application/sermon_offline_audio_actions.dart`.
   The player panel and the Mine settings page call only these; screens watch
   the download state and cache stats providers but never write to the cache
-  manager. Cancelling a download (`isSermonAudioDownloadCancelled`) is not a
-  failure; a download that fails in device storage is reported by the cache
-  (a write Dio wraps in a `DioException`, such as a full disk, included),
-  a removal or clear-all that fails is reported by the actions, and the
-  screen says so.
+  manager. Cancelling (`isSermonAudioDownloadCancelled`) is not a failure. The
+  cache reports what fails in device storage (also a full disk Dio wraps in a
+  `DioException`, or an index save after a file went missing: the sermon
+  streams), the actions a failed removal or clear-all, and the screen says so.
 - Playback session (application layer):
   `apps/mobile/lib/features/sermons/application/player/sermon_player_session.dart`,
   with the sleep timer, progress coordinator, scheduler, shared state
