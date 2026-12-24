@@ -4,6 +4,8 @@ import type {
   SettingSurface
 } from "@mbc/api-contracts";
 
+import type { AdminStatusTone } from "@/core/ui/AdminStatusBadge.vue";
+
 type Translate = (key: string) => string;
 
 /** One row per fact; a per-language fact lists the languages still empty. */
@@ -87,4 +89,9 @@ export function completenessIcon(check: SettingCompletenessCheck) {
   if (check === "church_contact") return "mdi-phone-outline";
   if (check === "church_about") return "mdi-text-box-outline";
   return "mdi-file-document-outline";
+}
+
+/** The panel's badge: a warning while any fact is missing, else success. */
+export function completenessTone(items: SettingCompletenessItem[]): AdminStatusTone {
+  return missingCompletenessRows(items).length > 0 ? "warning" : "success";
 }

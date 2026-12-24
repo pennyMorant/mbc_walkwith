@@ -71,7 +71,7 @@ function select(asset: MediaAsset) {
   <div class="media-picker">
     <div class="media-preview">
       <v-img v-if="previewUrl" :src="previewUrl" cover />
-      <v-icon v-else icon="mdi-image-outline" size="36" />
+      <v-icon v-else class="media-preview__empty" icon="mdi-image-outline" size="24" />
     </div>
     <div class="media-actions">
       <input
@@ -83,8 +83,7 @@ function select(asset: MediaAsset) {
       />
       <v-btn
         prepend-icon="mdi-cloud-upload-outline"
-        color="primary"
-        variant="tonal"
+        variant="outlined"
         :loading="uploadLoading"
         @click="input?.click()"
       >
@@ -101,7 +100,10 @@ function select(asset: MediaAsset) {
         v-if="modelValue"
         icon="mdi-close"
         variant="text"
+        size="small"
+        class="text-medium-emphasis"
         :aria-label="t('settings.landing.removeImage')"
+        :title="t('settings.landing.removeImage')"
         @click="emit('update:modelValue', null)"
       />
     </div>
@@ -120,7 +122,6 @@ function select(asset: MediaAsset) {
       <AdminDialogHeader
         :title="t('settings.landing.mediaLibrary')"
         :close-label="t('common.close')"
-        icon="mdi-image-multiple-outline"
         @close="dialog = false"
       />
       <v-card-text>
@@ -153,8 +154,7 @@ function select(asset: MediaAsset) {
                 v-if="asset.id === modelValue"
                 class="media-option__selected"
                 icon="mdi-check-circle"
-                color="primary"
-                size="24"
+                size="20"
                 aria-hidden="true"
               />
               <span>{{ asset.altText || asset.originalFileName }}</span>
@@ -169,9 +169,10 @@ function select(asset: MediaAsset) {
 <style scoped>
 .media-picker {
   display: grid;
-  gap: 12px;
+  gap: var(--mbc-space-md);
 }
 
+/* The chosen image, or an empty well with a quiet image mark. */
 .media-preview {
   display: grid;
   width: 100%;
@@ -179,8 +180,12 @@ function select(asset: MediaAsset) {
   max-height: 220px;
   overflow: hidden;
   place-items: center;
-  border-radius: 8px;
-  background: rgb(var(--v-theme-surface-variant));
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
+}
+
+.media-preview__empty {
+  color: var(--mbc-text-3);
 }
 
 .media-preview :deep(.v-img) {
@@ -192,54 +197,60 @@ function select(asset: MediaAsset) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--mbc-space-sm);
 }
 
 .media-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 12px;
+  gap: var(--mbc-space-md);
 }
 
 .media-option {
   position: relative;
   padding: 0;
   overflow: hidden;
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  border-radius: 12px;
-  background: rgb(var(--v-theme-surface));
+  border: 1px solid var(--mbc-line);
+  border-radius: var(--mbc-radius-lg);
+  background: var(--mbc-surface);
+  color: var(--mbc-text);
   text-align: left;
   cursor: pointer;
-  transition:
-    border-color 120ms ease,
-    box-shadow 120ms ease;
+  transition: border-color var(--mbc-duration-fast) var(--mbc-ease-standard);
 }
 
-.media-option:hover {
-  border-color: rgba(var(--v-theme-primary), 0.65);
+@media (hover: hover) {
+  .media-option:hover {
+    border-color: var(--mbc-line-strong);
+  }
 }
 
 .media-option:focus-visible {
-  outline: 3px solid rgba(var(--v-theme-primary), 0.28);
+  outline: 2px solid var(--mbc-accent);
   outline-offset: 2px;
 }
 
 .media-option--selected {
-  border-color: rgb(var(--v-theme-primary));
-  box-shadow: 0 0 0 1px rgb(var(--v-theme-primary));
+  border-color: var(--mbc-accent);
+  box-shadow: inset 0 0 0 1px var(--mbc-accent);
 }
 
+/* The selected mark sits on a small surface disc so it reads on any image. */
 .media-option__selected {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  filter: drop-shadow(0 1px 2px rgba(255, 255, 255, 0.85));
+  top: var(--mbc-space-sm);
+  right: var(--mbc-space-sm);
+  border-radius: var(--mbc-radius-full);
+  background: var(--mbc-surface);
+  color: var(--mbc-accent);
 }
 
 .media-option span {
   display: block;
-  padding: 10px 12px;
+  padding: var(--mbc-space-sm) var(--mbc-space-md);
   overflow: hidden;
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

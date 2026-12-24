@@ -46,27 +46,6 @@ export function categoryDescription(category: string, t: Translate) {
   );
 }
 
-export function categoryIcon(category: string) {
-  if (category === "app") return "mdi-cellphone-cog";
-  if (category === "church") return "mdi-church";
-  if (category === "legal") return "mdi-file-document-outline";
-  if (category === "member") return "mdi-account-group";
-  if (category === "public_landing") return "mdi-web";
-  if (category === "features") return "mdi-toggle-switch";
-  if (category === "sermons") return "mdi-microphone";
-  if (category === "ai") return "mdi-robot-outline";
-  return "mdi-cog";
-}
-
-export function categoryColor(category: string) {
-  if (category === "features") return "secondary";
-  if (category === "member") return "warning";
-  if (category === "legal") return "indigo";
-  if (category === "public_landing") return "success";
-  if (category === "sermons") return "info";
-  return "primary";
-}
-
 /**
  * The setting's name in the admin language. The backend label is only a
  * fallback for a key the admin has no copy for yet.

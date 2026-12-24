@@ -27,14 +27,13 @@ function addFact() {
       <strong>{{ t("settings.landing.serviceFacts") }}</strong>
       <v-btn
         prepend-icon="mdi-plus"
-        variant="tonal"
-        color="primary"
+        variant="outlined"
         @click="addFact"
       >
         {{ t("settings.landing.addFact") }}
       </v-btn>
     </div>
-    <p class="text-body-2 text-medium-emphasis mb-3">
+    <p class="text-caption text-medium-emphasis mb-3">
       {{ t("settings.landing.serviceFactsHint") }}
     </p>
     <v-alert v-if="model.facts.length === 0" type="warning" variant="tonal">
@@ -50,8 +49,10 @@ function addFact() {
         <v-btn
           icon="mdi-delete-outline"
           variant="text"
-          color="error"
+          size="small"
+          class="text-medium-emphasis"
           :aria-label="t('settings.landing.removeItem')"
+          :title="t('settings.landing.removeItem')"
           @click="model.facts.splice(index, 1)"
         />
       </div>
@@ -59,19 +60,22 @@ function addFact() {
         <v-text-field
           v-model="fact.label"
           :label="t('settings.landing.factLabel')"
-          variant="filled"
+          variant="outlined"
+          density="comfortable"
         />
         <v-text-field
           v-model="fact.iconName"
           :label="t('settings.landing.iconName')"
-          variant="filled"
+          variant="outlined"
+          density="comfortable"
         />
         <v-text-field
           v-model.number="fact.sort"
           :label="t('common.sort')"
           type="number"
           min="0"
-          variant="filled"
+          variant="outlined"
+          density="comfortable"
         />
       </div>
     </div>
@@ -80,7 +84,7 @@ function addFact() {
 
 <style scoped>
 .fact-list {
-  margin-top: 16px;
+  margin-top: var(--mbc-space-lg);
 }
 
 .editor-heading,
@@ -88,23 +92,23 @@ function addFact() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--mbc-space-md);
 }
 
 .editor-heading,
 .item-toolbar {
-  margin-bottom: 12px;
+  margin-bottom: var(--mbc-space-md);
 }
 
 .item-panel {
-  padding: 16px 0;
-  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  padding: var(--mbc-space-lg) 0;
+  border-top: 1px solid var(--mbc-line);
 }
 
 .fact-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 140px;
-  gap: 12px;
+  gap: var(--mbc-space-md);
 }
 
 @media (max-width: 720px) {
@@ -113,4 +117,6 @@ function addFact() {
     gap: 0;
   }
 }
+.editor-heading strong { font-size: var(--mbc-size-section); line-height: var(--mbc-leading-section); font-weight: var(--mbc-weight-section); }
+.item-toolbar strong { font-size: var(--mbc-size-table); line-height: var(--mbc-leading-table); font-weight: 500; }
 </style>

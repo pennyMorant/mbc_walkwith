@@ -13,7 +13,8 @@ const { t } = useI18n();
   <v-text-field
     v-model="model.emptyText"
     :label="t('settings.landing.emptyText')"
-    variant="filled"
+    variant="outlined"
+    density="comfortable"
   />
   <v-slider
     v-model="model.maxItems"

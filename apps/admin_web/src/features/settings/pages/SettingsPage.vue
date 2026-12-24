@@ -23,15 +23,12 @@ import { useSettingsQuery } from "../composables/use_settings_query";
 import { cloneLandingSettingValue, isPublicLandingStructuredSetting } from "../public_landing_editor";
 import {
   settingEditorType,
-  settingIcon,
   settingPreview,
-  settingPreviewColor
+  settingPreviewTone
 } from "../settings_editor_presenters";
 import {
   baseSettingCategories,
-  categoryColor,
   categoryDescription,
-  categoryIcon,
   categorySort,
   categoryTitle,
   settingDescription,
@@ -341,7 +338,7 @@ watch(drawer, (open) => {
     />
 
     <AdminDataState
-      class="mt-6"
+      class="mt-4"
       :pending="settingsQuery.isPending.value"
       :error-message="initialQueryError"
       :empty="settings.length === 0"
@@ -354,13 +351,10 @@ watch(drawer, (open) => {
         :groups="groupedSettings"
         :category-title="(category) => categoryTitle(category, t)"
         :category-description="(category) => categoryDescription(category, t)"
-        :category-color="categoryColor"
-        :category-icon="categoryIcon"
         :setting-title="(setting) => settingTitle(setting, t)"
         :setting-description="(setting) => settingDescription(setting, t)"
-        :setting-icon="settingIcon"
         :setting-preview="settingPreviewText"
-        :setting-preview-color="settingPreviewColor"
+        :setting-preview-tone="settingPreviewTone"
         :edit-label="t('common.edit')"
         :disabled="updateMutation.isPending.value"
         @open="openSetting"

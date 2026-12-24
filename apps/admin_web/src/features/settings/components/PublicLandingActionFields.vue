@@ -19,18 +19,21 @@ const targets: PublicLandingActionTarget[] = ["same_tab", "new_tab"];
     <v-text-field
       v-model="model.title"
       :label="t('settings.landing.actionTitle')"
-      variant="filled"
+      variant="outlined"
+      density="comfortable"
     />
     <v-text-field
       v-model="model.subtitle"
       :label="t('settings.landing.actionSubtitle')"
-      variant="filled"
+      variant="outlined"
+      density="comfortable"
     />
   </div>
   <v-text-field
     v-model="model.href"
     :label="t('settings.landing.actionHref')"
-    variant="filled"
+    variant="outlined"
+    density="comfortable"
   />
   <div class="action-options">
     <v-select
@@ -42,7 +45,8 @@ const targets: PublicLandingActionTarget[] = ["same_tab", "new_tab"];
         }))
       "
       :label="t('settings.landing.actionKind')"
-      variant="filled"
+      variant="outlined"
+      density="comfortable"
     />
     <v-select
       v-model="model.target"
@@ -53,19 +57,22 @@ const targets: PublicLandingActionTarget[] = ["same_tab", "new_tab"];
         }))
       "
       :label="t('settings.landing.actionTarget')"
-      variant="filled"
+      variant="outlined"
+      density="comfortable"
     />
     <v-text-field
       v-model="model.iconName"
       :label="t('settings.landing.iconName')"
-      variant="filled"
+      variant="outlined"
+      density="comfortable"
     />
     <v-text-field
       v-model.number="model.sort"
       :label="t('common.sort')"
       type="number"
       min="0"
-      variant="filled"
+      variant="outlined"
+      density="comfortable"
     />
   </div>
 </template>
@@ -75,7 +82,7 @@ const targets: PublicLandingActionTarget[] = ["same_tab", "new_tab"];
 .action-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--mbc-space-md);
 }
 
 @media (max-width: 600px) {

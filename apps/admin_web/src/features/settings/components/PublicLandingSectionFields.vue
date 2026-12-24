@@ -16,19 +16,20 @@ const { t } = useI18n();
     <v-text-field
       v-model="model.eyebrow"
       :label="t('settings.landing.eyebrow')"
-      variant="filled"
+      variant="outlined"
       density="comfortable"
     />
     <v-text-field
       v-model="model.title"
       :label="t('settings.landing.sectionTitle')"
-      variant="filled"
+      variant="outlined"
       density="comfortable"
     />
     <v-textarea
       v-model="model.body"
       :label="t('settings.landing.sectionBody')"
-      variant="filled"
+      variant="outlined"
+      density="comfortable"
       rows="2"
       auto-grow
     />
@@ -38,6 +39,6 @@ const { t } = useI18n();
 <style scoped>
 .section-fields {
   display: grid;
-  gap: 4px;
+  gap: var(--mbc-space-xs);
 }
 </style>

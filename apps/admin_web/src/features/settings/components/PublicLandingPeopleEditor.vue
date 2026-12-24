@@ -25,7 +25,7 @@ function addItem() {
   <PublicLandingSectionFields v-model="model" />
   <div class="editor-heading">
     <strong>{{ t("settings.landing.peopleItems") }}</strong>
-    <v-btn prepend-icon="mdi-plus" variant="tonal" color="primary" @click="addItem">
+    <v-btn prepend-icon="mdi-plus" variant="outlined" @click="addItem">
       {{ t("settings.landing.addPerson") }}
     </v-btn>
   </div>
@@ -38,14 +38,16 @@ function addItem() {
       <v-btn
         icon="mdi-delete-outline"
         variant="text"
-        color="error"
+        size="small"
+        class="text-medium-emphasis"
         :aria-label="t('settings.landing.removeItem')"
+        :title="t('settings.landing.removeItem')"
         @click="model.items.splice(index, 1)"
       />
     </div>
     <div class="two-columns">
-      <v-text-field v-model="item.name" :label="t('settings.landing.name')" variant="filled" />
-      <v-text-field v-model="item.role" :label="t('settings.landing.role')" variant="filled" />
+      <v-text-field v-model="item.name" :label="t('settings.landing.name')" variant="outlined" density="comfortable" />
+      <v-text-field v-model="item.role" :label="t('settings.landing.role')" variant="outlined" density="comfortable" />
     </div>
     <MediaImagePicker
       v-model="item.imageMediaId"
@@ -56,18 +58,21 @@ function addItem() {
       :label="t('common.sort')"
       type="number"
       min="0"
-      variant="filled"
+      variant="outlined"
+      density="comfortable"
     />
-    <v-textarea v-model="item.summary" :label="t('settings.landing.summary')" variant="filled" rows="3" auto-grow />
+    <v-textarea v-model="item.summary" :label="t('settings.landing.summary')" variant="outlined" density="comfortable" rows="3" auto-grow />
   </div>
 </template>
 
 <style scoped>
 .editor-heading,
-.item-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.editor-heading { margin: 8px 0 16px; }
-.item-panel { padding: 16px 0; border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); }
-.item-toolbar { margin-bottom: 12px; }
-.two-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.item-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--mbc-space-md); }
+.editor-heading { margin: var(--mbc-space-sm) 0 var(--mbc-space-lg); }
+.item-panel { padding: var(--mbc-space-lg) 0; border-top: 1px solid var(--mbc-line); }
+.item-toolbar { margin-bottom: var(--mbc-space-md); }
+.two-columns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--mbc-space-md); }
 @media (max-width: 600px) { .two-columns { grid-template-columns: 1fr; gap: 0; } }
+.editor-heading strong { font-size: var(--mbc-size-section); line-height: var(--mbc-leading-section); font-weight: var(--mbc-weight-section); }
+.item-toolbar strong { font-size: var(--mbc-size-table); line-height: var(--mbc-leading-table); font-weight: 500; }
 </style>

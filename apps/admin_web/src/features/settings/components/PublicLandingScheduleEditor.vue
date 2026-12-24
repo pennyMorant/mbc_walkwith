@@ -28,8 +28,7 @@ function addItem() {
     <strong>{{ t("settings.landing.scheduleItems") }}</strong>
     <v-btn
       prepend-icon="mdi-plus"
-      variant="tonal"
-      color="primary"
+      variant="outlined"
       @click="addItem"
     >
       {{ t("settings.landing.addSchedule") }}
@@ -44,25 +43,28 @@ function addItem() {
       <v-btn
         icon="mdi-delete-outline"
         variant="text"
-        color="error"
+        size="small"
+        class="text-medium-emphasis"
         :aria-label="t('settings.landing.removeItem')"
+        :title="t('settings.landing.removeItem')"
         @click="model.items.splice(index, 1)"
       />
     </div>
-    <v-text-field v-model="item.title" :label="t('settings.landing.name')" variant="filled" />
+    <v-text-field v-model="item.title" :label="t('settings.landing.name')" variant="outlined" density="comfortable" />
     <div class="two-columns">
-      <v-text-field v-model="item.dayLabel" :label="t('settings.landing.day')" variant="filled" />
-      <v-text-field v-model="item.timeLabel" :label="t('settings.landing.time')" variant="filled" />
+      <v-text-field v-model="item.dayLabel" :label="t('settings.landing.day')" variant="outlined" density="comfortable" />
+      <v-text-field v-model="item.timeLabel" :label="t('settings.landing.time')" variant="outlined" density="comfortable" />
     </div>
-    <v-text-field v-model="item.location" :label="t('settings.landing.location')" variant="filled" />
+    <v-text-field v-model="item.location" :label="t('settings.landing.location')" variant="outlined" density="comfortable" />
     <v-text-field
       v-model.number="item.sort"
       :label="t('common.sort')"
       type="number"
       min="0"
-      variant="filled"
+      variant="outlined"
+      density="comfortable"
     />
-    <v-textarea v-model="item.detail" :label="t('settings.landing.detail')" variant="filled" rows="2" auto-grow />
+    <v-textarea v-model="item.detail" :label="t('settings.landing.detail')" variant="outlined" density="comfortable" rows="2" auto-grow />
   </div>
 </template>
 
@@ -72,11 +74,13 @@ function addItem() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--mbc-space-md);
 }
-.editor-heading { margin: 8px 0 16px; }
-.item-panel { padding: 16px 0; border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); }
-.item-toolbar { margin-bottom: 12px; }
-.two-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.editor-heading { margin: var(--mbc-space-sm) 0 var(--mbc-space-lg); }
+.item-panel { padding: var(--mbc-space-lg) 0; border-top: 1px solid var(--mbc-line); }
+.item-toolbar { margin-bottom: var(--mbc-space-md); }
+.two-columns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--mbc-space-md); }
 @media (max-width: 600px) { .two-columns { grid-template-columns: 1fr; gap: 0; } }
+.editor-heading strong { font-size: var(--mbc-size-section); line-height: var(--mbc-leading-section); font-weight: var(--mbc-weight-section); }
+.item-toolbar strong { font-size: var(--mbc-size-table); line-height: var(--mbc-leading-table); font-weight: 500; }
 </style>

@@ -4,7 +4,7 @@ import { describe, expect, test } from "bun:test";
 import {
   settingEditorType,
   settingPreview,
-  settingPreviewColor
+  settingPreviewTone
 } from "../src/features/settings/settings_editor_presenters";
 
 const baseSetting: AppSetting = {
@@ -45,9 +45,9 @@ describe("settings editor presenters", () => {
     expect(
       settingPreview({ ...baseSetting, value: ["one", "two"] }, previewOptions)
     ).toBe("2 settings.arrayItems");
-    expect(settingPreviewColor({ ...baseSetting, value: true })).toBe(
-      "success"
-    );
-    expect(settingPreviewColor({ ...baseSetting, value: false })).toBe("grey");
+    // On reads as a success badge, off as a neutral one; other values are text.
+    expect(settingPreviewTone({ ...baseSetting, value: true })).toBe("success");
+    expect(settingPreviewTone({ ...baseSetting, value: false })).toBe("neutral");
+    expect(settingPreviewTone({ ...baseSetting, value: "Grace Church" })).toBeNull();
   });
 });

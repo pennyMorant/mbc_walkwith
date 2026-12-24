@@ -32,8 +32,7 @@ function addItem() {
       <strong>{{ title }}</strong>
       <v-btn
         prepend-icon="mdi-plus"
-        variant="tonal"
-        color="primary"
+        variant="outlined"
         @click="addItem"
       >
         {{ t("settings.landing.addAction") }}
@@ -48,8 +47,10 @@ function addItem() {
         <v-btn
           icon="mdi-delete-outline"
           variant="text"
-          color="error"
+          size="small"
+          class="text-medium-emphasis"
           :aria-label="t('settings.landing.removeItem')"
+          :title="t('settings.landing.removeItem')"
           @click="model.splice(index, 1)"
         />
       </div>
@@ -63,7 +64,7 @@ function addItem() {
 
 <style scoped>
 .action-list {
-  margin-top: 8px;
+  margin-top: var(--mbc-space-sm);
 }
 
 .editor-heading,
@@ -71,20 +72,21 @@ function addItem() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--mbc-space-md);
 }
 
 .editor-heading {
-  margin-bottom: 16px;
+  margin-bottom: var(--mbc-space-lg);
 }
 
 .item-panel {
-  padding: 16px 0;
-  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  padding: var(--mbc-space-lg) 0;
+  border-top: 1px solid var(--mbc-line);
 }
 
 .item-toolbar {
-  margin-bottom: 12px;
+  margin-bottom: var(--mbc-space-md);
 }
-
+.editor-heading strong { font-size: var(--mbc-size-section); line-height: var(--mbc-leading-section); font-weight: var(--mbc-weight-section); }
+.item-toolbar strong { font-size: var(--mbc-size-table); line-height: var(--mbc-leading-table); font-weight: 500; }
 </style>

@@ -1,5 +1,7 @@
 import type { AppSetting } from "@mbc/api-contracts";
 
+import type { AdminStatusTone } from "@/core/ui/AdminStatusBadge.vue";
+
 import { isPublicLandingStructuredSetting } from "./public_landing_editor";
 
 export type SettingEditorType =
@@ -38,15 +40,6 @@ export function settingEditorType(setting: AppSetting): SettingEditorType {
   return "json";
 }
 
-export function settingIcon(setting: AppSetting) {
-  const editorType = settingEditorType(setting);
-  if (editorType === "boolean") return "mdi-toggle-switch-outline";
-  if (editorType === "select") return "mdi-format-list-bulleted";
-  if (editorType === "number") return "mdi-numeric";
-  if (editorType === "json") return "mdi-code-json";
-  return "mdi-form-textbox";
-}
-
 export function settingPreview(
   setting: AppSetting,
   options: SettingPreviewOptions
@@ -78,11 +71,15 @@ export function settingPreview(
   return String(setting.value);
 }
 
-export function settingPreviewColor(setting: AppSetting) {
+/**
+ * An on/off setting shows its value as a badge (on reads as success, off as
+ * neutral); any other value is plain text, so null.
+ */
+export function settingPreviewTone(setting: AppSetting): AdminStatusTone | null {
   if (typeof setting.value !== "boolean") {
-    return "primary";
+    return null;
   }
-  return setting.value ? "success" : "grey";
+  return setting.value ? "success" : "neutral";
 }
 
 function previewOptionTitle(value: unknown, items: PreviewOption[]) {

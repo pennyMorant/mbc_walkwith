@@ -43,86 +43,134 @@ const drawerProxy = computed({
 
 <template>
   <AdminResponsiveDrawer v-model="drawerProxy" :desktop-width="560">
-    <div v-if="setting" class="pa-4 pa-sm-5">
-      <AdminDrawerHeader
-        :title="settingTitle(setting)"
-        :subtitle="settingDescription(setting)"
-        :close-label="t('common.close')"
-        :close-disabled="savePending"
-        @close="drawerProxy = false"
-      />
-
-      <div class="d-flex flex-wrap ga-2 mt-4">
-        <v-chip size="small" variant="tonal">{{ categoryTitle(setting.category) }}</v-chip>
-        <v-chip size="small" variant="tonal" color="secondary">
-          {{ t("common.internalKey") }}: {{ setting.key }}
-        </v-chip>
-      </div>
-
-      <v-form class="mt-5" @submit.prevent="$emit('save')">
-        <v-switch
-          v-if="editorType === 'boolean'"
-          v-model="valueBoolean"
-          :label="valueBoolean ? t('settings.featureOn') : t('settings.featureOff')"
-          color="primary"
-          inset
-        />
-        <v-select
-          v-else-if="editorType === 'select'"
-          v-model="valueText"
-          :items="selectItems"
-          :label="t('settings.value')"
-          density="comfortable"
-          variant="outlined"
-        />
-        <v-text-field
-          v-else-if="editorType === 'number'"
-          v-model.number="valueNumber"
-          :label="t('settings.value')"
-          type="number"
-          density="comfortable"
-          variant="outlined"
-        />
-        <v-text-field
-          v-else-if="editorType === 'string'"
-          v-model="valueText"
-          :label="t('settings.value')"
-          density="comfortable"
-          variant="outlined"
-        />
-        <PublicLandingStructuredEditor
-          v-else-if="editorType === 'landing'"
-          v-model="structuredValue"
-          :setting-key="setting.key"
-        />
-        <v-textarea
-          v-else
-          v-model="valueText"
-          :label="t('settings.jsonAdvanced')"
-          rows="10"
-          density="comfortable"
-          variant="outlined"
+    <v-form v-if="setting" class="settings-editor" @submit.prevent="$emit('save')">
+      <div class="settings-editor__body pa-4 pa-sm-5">
+        <AdminDrawerHeader
+          :title="settingTitle(setting)"
+          :subtitle="settingDescription(setting)"
+          :close-label="t('common.close')"
+          :close-disabled="savePending"
+          @close="drawerProxy = false"
         />
 
-        <div class="text-caption text-medium-emphasis mb-4">
+        <div class="settings-editor__meta">
+          <v-chip size="small" variant="tonal">{{ categoryTitle(setting.category) }}</v-chip>
+          <span>{{ t("common.internalKey") }}: <code>{{ setting.key }}</code></span>
+        </div>
+
+        <div class="settings-editor__fields">
+          <v-switch
+            v-if="editorType === 'boolean'"
+            v-model="valueBoolean"
+            :label="valueBoolean ? t('settings.featureOn') : t('settings.featureOff')"
+            color="primary"
+            inset
+          />
+          <v-select
+            v-else-if="editorType === 'select'"
+            v-model="valueText"
+            :items="selectItems"
+            :label="t('settings.value')"
+            density="comfortable"
+            variant="outlined"
+          />
+          <v-text-field
+            v-else-if="editorType === 'number'"
+            v-model.number="valueNumber"
+            :label="t('settings.value')"
+            type="number"
+            density="comfortable"
+            variant="outlined"
+          />
+          <v-text-field
+            v-else-if="editorType === 'string'"
+            v-model="valueText"
+            :label="t('settings.value')"
+            density="comfortable"
+            variant="outlined"
+          />
+          <PublicLandingStructuredEditor
+            v-else-if="editorType === 'landing'"
+            v-model="structuredValue"
+            :setting-key="setting.key"
+          />
+          <v-textarea
+            v-else
+            v-model="valueText"
+            :label="t('settings.jsonAdvanced')"
+            rows="10"
+            density="comfortable"
+            variant="outlined"
+          />
+        </div>
+
+        <div class="settings-editor__updated">
           {{ t("settings.lastUpdated") }}: {{ updatedAt }}
         </div>
-        <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4">
+        <v-alert v-if="errorMessage" type="error" variant="tonal" class="mt-4">
           {{ errorMessage }}
         </v-alert>
-        <div class="d-flex flex-column flex-sm-row justify-end ga-3">
-          <v-btn
-            variant="text"
-            :disabled="savePending"
-            @click="drawerProxy = false"
-          >
-            {{ t("common.cancel") }}
-          </v-btn>
-          <v-btn type="submit" color="primary" :disabled="!canUpdate" :loading="savePending">
-            {{ t("common.save") }}
-          </v-btn>
-        </div>
-      </v-form>
-    </div>
+      </div>
+
+      <div class="admin-drawer-footer settings-editor__footer px-4 px-sm-5 pb-4">
+        <v-btn
+          variant="text"
+          :disabled="savePending"
+          @click="drawerProxy = false"
+        >
+          {{ t("common.cancel") }}
+        </v-btn>
+        <v-btn type="submit" color="primary" :disabled="!canUpdate" :loading="savePending">
+          {{ t("common.save") }}
+        </v-btn>
+      </div>
+    </v-form>
   </AdminResponsiveDrawer>
 </template>
+
+<style scoped>
+/* The drawer fills its height: the value scrolls, Cancel and Save stay in
+   the footer at the bottom. */
+.settings-editor {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+}
+
+.settings-editor__body {
+  flex: 1 1 auto;
+}
+
+.settings-editor__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mbc-space-sm) var(--mbc-space-md);
+  margin-top: var(--mbc-space-lg);
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+}
+
+.settings-editor__meta code {
+  font-size: inherit;
+  overflow-wrap: anywhere;
+}
+
+.settings-editor__fields {
+  margin-top: var(--mbc-space-xl);
+}
+
+.settings-editor__updated {
+  margin-top: var(--mbc-space-lg);
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+}
+
+.settings-editor__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--mbc-space-sm);
+}
+</style>

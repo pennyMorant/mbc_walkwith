@@ -3,8 +3,10 @@ import type { AppSetting, SettingCompletenessItem } from "@mbc/api-contracts";
 import { computed } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
+import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
 import {
   completenessIcon,
@@ -14,6 +16,7 @@ import {
   completenessRowHint,
   completenessRowTitle,
   completenessSurfaceLabels,
+  completenessTone,
   missingCompletenessRows
 } from "../settings_completeness_presenters";
 
@@ -32,48 +35,42 @@ const progressLabel = computed(() => completenessProgress(props.items, t));
 </script>
 
 <template>
-  <v-card class="mt-6 settings-completeness">
-    <div class="pa-4 pa-sm-5">
-      <AdminPanelHeader
-        :title="t('settings.completeness.title')"
-        :subtitle="t('settings.completeness.subtitle')"
-      >
-        <template v-if="items.length" #actions>
-          <v-chip
-            :color="missingRows.length ? 'warning' : 'success'"
-            variant="tonal"
-            size="small"
-          >
-            {{ progressLabel }}
-          </v-chip>
-        </template>
-      </AdminPanelHeader>
+  <v-card class="settings-completeness mt-6">
+    <AdminPanelHeader
+      class="px-4 pt-4"
+      :title="t('settings.completeness.title')"
+      :subtitle="t('settings.completeness.subtitle')"
+    >
+      <template v-if="items.length" #actions>
+        <AdminStatusBadge :label="progressLabel" :tone="completenessTone(items)" />
+      </template>
+    </AdminPanelHeader>
 
-      <AdminRetryAlert
-        class="mt-4"
-        :message="errorMessage"
-        :retry-label="t('common.refresh')"
-        type="warning"
-        button-color="warning"
-        density="compact"
-        @retry="$emit('retry')"
-      />
+    <AdminRetryAlert
+      class="mx-4 mt-4"
+      :message="errorMessage"
+      :retry-label="t('common.refresh')"
+      type="warning"
+      button-color="warning"
+      density="compact"
+      @retry="$emit('retry')"
+    />
 
-      <v-skeleton-loader
-        v-if="pending && !items.length && !errorMessage"
-        class="mt-2"
-        type="list-item-two-line, list-item-two-line"
-      />
-
+    <AdminDataState
+      :pending="pending && !items.length && !errorMessage"
+      error-message=""
+      :empty="false"
+      empty-title=""
+    >
       <div
-        v-else-if="items.length && !missingRows.length"
-        class="settings-completeness__done mt-4"
+        v-if="items.length && !missingRows.length"
+        class="settings-completeness__done"
       >
-        <v-icon icon="mdi-check-circle-outline" color="success" />
+        <v-icon icon="mdi-check-circle-outline" size="18" />
         <span>{{ t("settings.completeness.done") }}</span>
       </div>
 
-      <ul v-else-if="missingRows.length" class="settings-completeness__list mt-4">
+      <ul v-else-if="missingRows.length" class="settings-completeness__list">
         <li
           v-for="row in missingRows"
           :key="row.check"
@@ -82,101 +79,126 @@ const progressLabel = computed(() => completenessProgress(props.items, t));
           <v-icon
             class="settings-completeness__icon"
             :icon="completenessIcon(row.check)"
-            color="warning"
-            size="20"
+            size="18"
           />
           <div class="settings-completeness__copy">
             <div class="settings-completeness__heading">
-              <span class="font-weight-bold">
+              <span class="settings-completeness__title">
                 {{ completenessRowTitle(row, t) }}
               </span>
-              <span class="settings-completeness__surfaces">
-                <v-chip
-                  v-for="surface in completenessSurfaceLabels(row, t)"
-                  :key="surface"
-                  size="x-small"
-                  variant="outlined"
-                >
-                  {{ surface }}
-                </v-chip>
-              </span>
+              <v-chip
+                v-for="surface in completenessSurfaceLabels(row, t)"
+                :key="surface"
+                size="x-small"
+                variant="tonal"
+              >
+                {{ surface }}
+              </v-chip>
             </div>
-            <div class="text-body-2 text-medium-emphasis">
+            <div class="settings-completeness__hint">
               {{ completenessRowHint(row, t) }}
             </div>
-            <div class="settings-completeness__actions">
-              <v-btn
-                v-for="item in row.missing"
-                :key="item.setting.key"
-                color="primary"
-                variant="tonal"
-                size="small"
-                :aria-label="completenessItemLabel(item, t)"
-                :disabled="disabled"
-                @click="$emit('open', item.setting)"
-              >
-                {{ completenessItemAction(item, t) }}
-              </v-btn>
-            </div>
+          </div>
+          <div class="settings-completeness__actions">
+            <v-btn
+              v-for="item in row.missing"
+              :key="item.setting.key"
+              variant="outlined"
+              size="small"
+              :aria-label="completenessItemLabel(item, t)"
+              :disabled="disabled"
+              @click="$emit('open', item.setting)"
+            >
+              {{ completenessItemAction(item, t) }}
+            </v-btn>
           </div>
         </li>
       </ul>
-    </div>
+    </AdminDataState>
   </v-card>
 </template>
 
 <style scoped>
+/* One hairline row per missing fact: its mark, what is missing and where it
+   shows, then the buttons that open each setting at the row end. */
 .settings-completeness__list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
-  gap: 12px;
-  margin: 0;
+  margin: var(--mbc-space-lg) 0 0;
   padding: 0;
   list-style: none;
+  border-top: 1px solid var(--mbc-line);
 }
 
 .settings-completeness__item {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  border-radius: 12px;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--mbc-space-md);
+  min-height: 48px;
+  padding: var(--mbc-space-md) var(--mbc-space-lg);
+}
+
+.settings-completeness__item + .settings-completeness__item {
+  border-top: 1px solid var(--mbc-line);
 }
 
 .settings-completeness__icon {
-  margin-top: 2px;
+  color: var(--mbc-warning);
 }
 
 .settings-completeness__copy {
   display: grid;
   min-width: 0;
-  gap: 4px;
+  gap: 2px;
 }
 
 .settings-completeness__heading {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: var(--mbc-space-xs) var(--mbc-space-sm);
 }
 
-.settings-completeness__surfaces {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px;
+.settings-completeness__title {
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
+  font-weight: 500;
+}
+
+.settings-completeness__hint {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
 }
 
 .settings-completeness__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
+  justify-content: flex-end;
+  gap: var(--mbc-space-sm);
 }
 
 .settings-completeness__done {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--mbc-space-sm);
+  padding: var(--mbc-space-md) var(--mbc-space-lg) var(--mbc-space-lg);
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-table);
+}
+
+.settings-completeness__done .v-icon {
+  color: var(--mbc-success);
+}
+
+@media (max-width: 959px) {
+  .settings-completeness__item {
+    grid-template-columns: 18px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .settings-completeness__actions {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
 }
 </style>
