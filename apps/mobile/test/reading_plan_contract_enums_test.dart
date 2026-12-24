@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/study/data/dto/reading_plan_assignment_dto.dart';
-import 'package:mbc_walkwith/features/study/data/dto/reading_plan_dto.dart';
-import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
+import 'package:mbc_walkwith/features/reading_plans/data/dto/reading_plan_assignment_dto.dart';
+import 'package:mbc_walkwith/features/reading_plans/data/dto/reading_plan_dto.dart';
+import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan.dart';
 
 import 'wire_enum_checks.dart';
 

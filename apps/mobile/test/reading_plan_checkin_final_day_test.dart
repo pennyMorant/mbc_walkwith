@@ -5,12 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/identity/local_account_key.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
-import 'package:mbc_walkwith/features/study/application/reading_plan_actions.dart';
-import 'package:mbc_walkwith/features/study/application/reading_plan_checkin_notice.dart';
-import 'package:mbc_walkwith/features/study/application/reading_plan_checkin_sync.dart';
-import 'package:mbc_walkwith/features/study/data/reading_plan_checkin_queue.dart';
-import 'package:mbc_walkwith/features/study/data/reading_plan_repository.dart';
-import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
+import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_actions.dart';
+import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_checkin_notice.dart';
+import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_checkin_sync.dart';
+import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_checkin_queue.dart';
+import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_repository.dart';
+import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'member_session_test_support.dart';

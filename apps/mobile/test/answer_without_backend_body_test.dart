@@ -10,9 +10,9 @@ import 'package:mbc_walkwith/features/sermons/data/dto/sermon_dto.dart';
 import 'package:mbc_walkwith/features/sermons/data/local/sermons_local_data_source.dart';
 import 'package:mbc_walkwith/features/sermons/data/remote/sermons_remote_data_source.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon_list_request.dart';
-import 'package:mbc_walkwith/features/study/data/reading_plan_checkin_queue.dart';
-import 'package:mbc_walkwith/features/study/data/reading_plan_repository_contract.dart';
-import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
+import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_checkin_queue.dart';
+import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_repository_contract.dart';
+import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'test_database.dart';

@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
-import 'package:mbc_walkwith/features/study/data/reading_plan_checkin_queue.dart';
-import 'package:mbc_walkwith/features/study/data/reading_plan_repository_contract.dart';
-import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
-import 'package:mbc_walkwith/features/study/domain/reading_plan_session.dart';
+import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_checkin_queue.dart';
+import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_repository_contract.dart';
+import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan.dart';
+import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan_session.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeReadingPlanRepo implements ReadingPlanRepository {

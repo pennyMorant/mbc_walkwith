@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/md3_expressive.dart';
-import '../../application/reading_plan_progress.dart';
+import '../../../reading_plans/application/reading_plan_progress.dart';
 import '../../application/study_reading_plans_provider.dart';
-import '../../data/reading_plan_repository.dart';
+import '../../../reading_plans/data/reading_plan_repository.dart';
 import 'study_quick_tile.dart';
 
 /// The Study home's reading plan tile: the first plan in progress and how

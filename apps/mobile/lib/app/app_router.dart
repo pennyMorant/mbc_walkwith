@@ -33,10 +33,10 @@ import '../features/sermons/presentation/sermon_detail_page.dart';
 import '../features/sermons/presentation/sermons_tab.dart';
 import '../features/shell/shell_page.dart';
 import '../features/study/domain/bible_reading_source.dart';
-import '../features/study/domain/reading_plan_session.dart';
+import '../features/reading_plans/domain/reading_plan_session.dart';
 import '../features/study/presentation/bible_reader_page.dart';
 import '../features/study/presentation/bible_search_page.dart';
-import '../features/study/presentation/my_reading_plans_page.dart';
+import '../features/reading_plans/presentation/my_reading_plans_page.dart';
 import '../features/study/presentation/study_tab.dart';
 import 'app_routes.dart';
 

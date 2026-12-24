@@ -13,12 +13,12 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   `apps/mobile/lib/features/study/application/study_annotation_actions.dart`
 - Reading plan actions (start, status, day check-in with offline queue, queue
   flush, history paging):
-  `apps/mobile/lib/features/study/application/reading_plan_actions.dart`
+  `apps/mobile/lib/features/reading_plans/application/reading_plan_actions.dart`
 - Reading plan check-in queue:
-  `apps/mobile/lib/features/study/data/reading_plan_checkin_queue.dart`; its
+  `apps/mobile/lib/features/reading_plans/data/reading_plan_checkin_queue.dart`; its
   final-rejection and already-recorded rules (a completed assignment has the
   day) in
-  `apps/mobile/lib/features/study/data/reading_plan_checkin_outcome.dart`.
+  `apps/mobile/lib/features/reading_plans/data/reading_plan_checkin_outcome.dart`.
   `ReadingPlanActions.flushPendingCheckins` runs one flush per account at a
   time; a call with the same identity joins it. A call after the member
   signed in again (a new token) waits for that flush, whose token may be
@@ -26,22 +26,22 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   a day for the account of the identity it sent the day with.
 - Plan progress every screen shows (Study bento, plan detail and history,
   My reading plans, Mine, the Bible reader banner):
-  `apps/mobile/lib/features/study/application/reading_plan_progress.dart`.
+  `apps/mobile/lib/features/reading_plans/application/reading_plan_progress.dart`.
   `queuedReadingPlanDaysProvider` follows the queue's `changes` stream for
   the settled account; `readingPlanProgressProvider` adds those days to the
   server's; `readingPlanDayStateProvider` gives the reader's day state.
 - Queued check-in sending at App start, account change and foreground:
-  `apps/mobile/lib/features/study/application/reading_plan_checkin_sync.dart`
+  `apps/mobile/lib/features/reading_plans/application/reading_plan_checkin_sync.dart`
 - Rejected check-in notice (per account, shown once by the reading plans page):
-  `apps/mobile/lib/features/study/application/reading_plan_checkin_notice.dart`
+  `apps/mobile/lib/features/reading_plans/application/reading_plan_checkin_notice.dart`
 - Daily reading plan reminder: state and scheduling in
-  `apps/mobile/lib/features/study/application/reading_plan_reminder_controller.dart`,
+  `apps/mobile/lib/features/reading_plans/application/reading_plan_reminder_controller.dart`,
   the device preference keys in
-  `apps/mobile/lib/features/study/data/reading_plan_reminder_repository.dart`,
+  `apps/mobile/lib/features/reading_plans/data/reading_plan_reminder_repository.dart`,
   the local notification scheduler in
-  `apps/mobile/lib/features/study/data/reading_plan_reminder_service.dart`, and
+  `apps/mobile/lib/features/reading_plans/data/reading_plan_reminder_service.dart`, and
   the settings model in
-  `apps/mobile/lib/features/study/domain/reading_plan_reminder_settings.dart`.
+  `apps/mobile/lib/features/reading_plans/domain/reading_plan_reminder_settings.dart`.
   The reminder is a device setting, not per account.
   - The scheduler calls `zonedSchedule` with `DateTimeComponents.time` at the
     next chosen hour:minute in the device's IANA time zone (today while still
@@ -109,11 +109,11 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
     reminder controller listens to the permission, so notifications allowed
     on any screen or in the system settings schedule a reminder that is on.
 - Bible verse note DTOs: `apps/mobile/lib/features/study/data/dto/bible_verse_note_dto.dart`
-- Reading plan repository: `apps/mobile/lib/features/study/data/reading_plan_repository.dart`
-- Reading plan DTOs: `apps/mobile/lib/features/study/data/dto/reading_plan_dto.dart`
-- Reading plan assignments DTOs: `apps/mobile/lib/features/study/data/dto/reading_plan_assignment_dto.dart`
-- Reading plan envelope parser: `apps/mobile/lib/features/study/data/dto/reading_plan_envelope.dart`
-- Reading plan JSON contract reader: `apps/mobile/lib/features/study/data/dto/reading_plan_json_reader.dart`
+- Reading plan repository: `apps/mobile/lib/features/reading_plans/data/reading_plan_repository.dart`
+- Reading plan DTOs: `apps/mobile/lib/features/reading_plans/data/dto/reading_plan_dto.dart`
+- Reading plan assignments DTOs: `apps/mobile/lib/features/reading_plans/data/dto/reading_plan_assignment_dto.dart`
+- Reading plan envelope parser: `apps/mobile/lib/features/reading_plans/data/dto/reading_plan_envelope.dart`
+- Reading plan JSON contract reader: `apps/mobile/lib/features/reading_plans/data/dto/reading_plan_json_reader.dart`
 - External user identity: `apps/mobile/lib/core/identity/external_user_identity_repository.dart`
 - Bible text packs: `apps/mobile/lib/core/content_packs/content_pack_manager.dart`
 - App support directory for installed packs: `apps/mobile/lib/core/storage/application_directories.dart` (resolved in `main.dart`, passed in by override)
@@ -125,7 +125,7 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
   in the Study bento, over `studyReadingPlansProvider` (`application/study_reading_plans_provider.dart`):
   `not_started`/`active` assignments only, and a failed load shows a retry, never "Find plans".
 - Reading plan Mine summary: `apps/mobile/lib/features/mine/presentation/widgets/mine_reading_plan_card.dart`
-- Reading plan current/history page: `apps/mobile/lib/features/study/presentation/my_reading_plans_page.dart`
+- Reading plan current/history page: `apps/mobile/lib/features/reading_plans/presentation/my_reading_plans_page.dart`
 - Reader settings storage: `apps/mobile/lib/features/study/data/reader_settings_repository.dart`
   owns every reader preference key (study aids, speech rate, per-chapter
   scroll offset). These are device preferences, not per-account data.

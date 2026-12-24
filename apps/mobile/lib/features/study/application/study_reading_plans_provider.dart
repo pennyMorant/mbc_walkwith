@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../data/reading_plan_repository.dart';
-import '../domain/reading_plan.dart';
+import '../../reading_plans/data/reading_plan_repository.dart';
+import '../../reading_plans/domain/reading_plan.dart';
 
 /// The reading plans the Study home shows: the member's open assignments
 /// that are in progress (`not_started` or `active`), in the server's order.

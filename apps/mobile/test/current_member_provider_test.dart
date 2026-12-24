@@ -14,8 +14,8 @@ import 'package:mbc_walkwith/features/life/domain/course_learning.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post_list_request.dart';
 import 'package:mbc_walkwith/features/life/domain/ministry_group.dart';
-import 'package:mbc_walkwith/features/study/data/reading_plan_repository.dart';
-import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
+import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_repository.dart';
+import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan.dart';
 
 void main() {
   late Completer<MemberSession?> restore;

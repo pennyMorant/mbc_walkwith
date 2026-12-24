@@ -7,9 +7,9 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_chip.dart';
-import '../../../study/application/reading_plan_progress.dart';
-import '../../../study/data/reading_plan_repository.dart';
-import '../../../study/domain/reading_plan.dart';
+import '../../../reading_plans/application/reading_plan_progress.dart';
+import '../../../reading_plans/data/reading_plan_repository.dart';
+import '../../../reading_plans/domain/reading_plan.dart';
 
 class MineReadingPlanCard extends ConsumerWidget {
   const MineReadingPlanCard({super.key});

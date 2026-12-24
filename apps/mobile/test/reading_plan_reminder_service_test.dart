@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/platform/device_time_zone.dart';
-import 'package:mbc_walkwith/features/study/data/reading_plan_reminder_service.dart';
+import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_reminder_service.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 

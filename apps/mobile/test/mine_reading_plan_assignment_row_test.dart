@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/features/mine/presentation/widgets/mine_reading_plan_card.dart';
-import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
+import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/shared/widgets/app_chip.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';

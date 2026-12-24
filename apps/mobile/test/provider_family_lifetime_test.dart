@@ -13,7 +13,7 @@ import 'package:mbc_walkwith/features/life/domain/ministry_group.dart';
 import 'package:mbc_walkwith/features/sermons/data/local/sermon_audio_cache_manager.dart';
 import 'package:mbc_walkwith/features/study/data/bible_people_repository.dart';
 import 'package:mbc_walkwith/features/study/data/bible_places_repository.dart';
-import 'package:mbc_walkwith/features/study/data/reading_plan_repository.dart';
+import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_repository.dart';
 import 'package:mbc_walkwith/features/study/data/study_repository.dart';
 import 'package:mbc_walkwith/features/study/domain/bible_verse.dart';
 

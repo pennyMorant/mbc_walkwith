@@ -6,14 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/current_bible_translation_provider.dart';
-import '../application/reading_plan_progress.dart';
+import '../../reading_plans/application/reading_plan_progress.dart';
 import '../application/bible_reading_progress_recorder.dart';
 import '../application/tts/bible_reader_tts_session.dart';
 import '../application/tts/bible_reader_tts_session_provider.dart';
 import '../data/reader_settings_repository.dart';
 import '../data/study_repository.dart';
 import '../domain/bible_reading_source.dart';
-import '../domain/reading_plan_session.dart';
+import '../../reading_plans/domain/reading_plan_session.dart';
 import 'bible_book_display.dart';
 import 'bible_chapter_prefetcher.dart';
 import 'bible_reader_app_bar.dart';
@@ -25,7 +25,7 @@ import 'bible_reader_sheet_actions.dart';
 import 'widgets/bible_reader_content_view.dart';
 import 'widgets/bible_reader_loading_view.dart';
 import 'widgets/reader_load_error.dart';
-import 'widgets/reading_plan_session_banner.dart';
+import '../../reading_plans/presentation/widgets/reading_plan_session_banner.dart';
 
 class BibleReaderPage extends ConsumerStatefulWidget {
   const BibleReaderPage({

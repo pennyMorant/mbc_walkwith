@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mbc_walkwith/features/study/data/reading_plan_repository.dart';
-import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
-import 'package:mbc_walkwith/features/study/presentation/widgets/reading_plan_history_sheet.dart';
+import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_repository.dart';
+import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan.dart';
+import 'package:mbc_walkwith/features/reading_plans/presentation/widgets/reading_plan_history_sheet.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
 

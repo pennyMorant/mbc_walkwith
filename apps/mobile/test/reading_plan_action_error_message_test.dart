@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
-import 'package:mbc_walkwith/features/study/presentation/reading_plan_action_error_message.dart';
+import 'package:mbc_walkwith/features/reading_plans/presentation/reading_plan_action_error_message.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 
 void main() {

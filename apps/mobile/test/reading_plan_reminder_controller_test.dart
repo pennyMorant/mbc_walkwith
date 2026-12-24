@@ -9,10 +9,10 @@ import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/notifications/application/notification_permission_controller.dart';
 import 'package:mbc_walkwith/features/notifications/data/system_notification_permission_service.dart';
 import 'package:mbc_walkwith/features/notifications/domain/push_device.dart';
-import 'package:mbc_walkwith/features/study/application/reading_plan_reminder_controller.dart';
-import 'package:mbc_walkwith/features/study/data/reading_plan_reminder_repository.dart';
-import 'package:mbc_walkwith/features/study/data/reading_plan_reminder_service.dart';
-import 'package:mbc_walkwith/features/study/domain/reading_plan_reminder_settings.dart';
+import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_reminder_controller.dart';
+import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_reminder_repository.dart';
+import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_reminder_service.dart';
+import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan_reminder_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'notification_permission_test_support.dart';

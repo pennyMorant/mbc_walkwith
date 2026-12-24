@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../l10n/app_localizations.dart';
-import '../application/reading_plan_actions.dart';
-import '../application/reading_plan_progress.dart';
-import '../domain/reading_plan_session.dart';
-import 'reading_plan_action_error_message.dart';
+import '../../reading_plans/application/reading_plan_actions.dart';
+import '../../reading_plans/application/reading_plan_progress.dart';
+import '../../reading_plans/domain/reading_plan_session.dart';
+import '../../reading_plans/presentation/reading_plan_action_error_message.dart';
 
 /// Check-in for the reading-plan day a Bible reader session belongs to.
 class BibleReaderPlanDayActions {

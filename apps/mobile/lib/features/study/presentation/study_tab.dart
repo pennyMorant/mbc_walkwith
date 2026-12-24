@@ -11,7 +11,7 @@ import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../shell/widgets/shell_app_bar.dart';
 import '../application/current_bible_translation_provider.dart';
-import '../data/reading_plan_repository.dart';
+import '../../reading_plans/data/reading_plan_repository.dart';
 import '../data/study_repository.dart';
 import '../domain/bible_book.dart';
 import 'widgets/bible_book_section.dart';

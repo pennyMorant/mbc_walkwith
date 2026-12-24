@@ -43,7 +43,7 @@ This document covers system notification permission, device token registration, 
   at App start, whether or not Firebase is configured; it owns the tap
   stream and reads the notification that launched the App
   (`getNotificationAppLaunchDetails`, a cold start). The daily reading plan
-  reminder (`apps/mobile/lib/features/study/data/reading_plan_reminder_service.dart`,
+  reminder (`apps/mobile/lib/features/reading_plans/data/reading_plan_reminder_service.dart`,
   see `docs/sdk/bible.md`) and pushes shown while the App is open
   (`PushLocalNotificationPresenter`, which creates its channel when the push
   service starts) only schedule or show, naming their own Android icon and

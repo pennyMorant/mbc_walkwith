@@ -17,8 +17,8 @@ import 'package:mbc_walkwith/features/life/domain/ministry_group.dart';
 import 'package:mbc_walkwith/features/life/domain/serving_assignment.dart';
 import 'package:mbc_walkwith/features/mine/presentation/mine_tab.dart';
 import 'package:mbc_walkwith/features/mine/presentation/widgets/member_profile_summary_card.dart';
-import 'package:mbc_walkwith/features/study/data/mock_reading_plan_repository.dart';
-import 'package:mbc_walkwith/features/study/data/reading_plan_repository.dart';
+import 'package:mbc_walkwith/features/reading_plans/data/mock_reading_plan_repository.dart';
+import 'package:mbc_walkwith/features/reading_plans/data/reading_plan_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'life_test_fakes.dart';

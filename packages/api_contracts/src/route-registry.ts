@@ -195,8 +195,8 @@ export const apiRouteContractRegistry = [
       "backend/src/modules/admin/reading-plans/admin-reading-plan.routes.ts"
     ],
     clientFiles: [
-      "apps/mobile/lib/features/study/data/reading_plan_repository.dart",
-      "apps/mobile/lib/features/study/presentation/my_reading_plans_page.dart",
+      "apps/mobile/lib/features/reading_plans/data/reading_plan_repository.dart",
+      "apps/mobile/lib/features/reading_plans/presentation/my_reading_plans_page.dart",
       "apps/admin_web/src/core/api/reading_plans.ts"
     ],
     routes: [

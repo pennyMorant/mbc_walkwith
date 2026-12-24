@@ -7,10 +7,10 @@ import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/diagnostics/unexpected_error_reporting.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
-import 'package:mbc_walkwith/features/study/application/reading_plan_actions.dart';
+import 'package:mbc_walkwith/features/reading_plans/application/reading_plan_actions.dart';
 import 'package:mbc_walkwith/features/study/application/study_annotation_actions.dart';
 import 'package:mbc_walkwith/features/study/data/study_repository.dart';
-import 'package:mbc_walkwith/features/study/domain/reading_plan.dart';
+import 'package:mbc_walkwith/features/reading_plans/domain/reading_plan.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'member_session_repository_fakes.dart';

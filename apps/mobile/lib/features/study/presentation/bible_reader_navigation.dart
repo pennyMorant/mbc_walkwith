@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/app_routes.dart';
 import '../../../features/sermons/domain/sermon.dart';
 import '../domain/bible_reading_source.dart';
-import '../domain/reading_plan_session.dart';
+import '../../reading_plans/domain/reading_plan_session.dart';
 
 /// Route changes made from the Bible reader: another chapter, a sermon
 /// reference, the next reading-plan passage, and leaving the reader.

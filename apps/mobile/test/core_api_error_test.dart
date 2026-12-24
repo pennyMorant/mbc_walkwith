@@ -10,7 +10,7 @@ import 'package:mbc_walkwith/features/life/presentation/life_action_error_messag
 import 'package:mbc_walkwith/features/member_auth/presentation/member_auth_error_message.dart';
 import 'package:mbc_walkwith/features/mine/presentation/member_profile_error_message.dart';
 import 'package:mbc_walkwith/features/notifications/presentation/notification_error_message.dart';
-import 'package:mbc_walkwith/features/study/presentation/reading_plan_action_error_message.dart';
+import 'package:mbc_walkwith/features/reading_plans/presentation/reading_plan_action_error_message.dart';
 import 'package:mbc_walkwith/l10n/app_localizations_en.dart';
 import 'package:mbc_walkwith/shared/utils/ai_error_messages.dart';
 
