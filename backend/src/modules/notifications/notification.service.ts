@@ -14,7 +14,6 @@ import type {
 import { memberNotFound } from "../members/member-errors.js";
 import type { MemberService } from "../members/member.service.js";
 import type { ContentLocalizationService } from "../content-localization/content-localization.service.js";
-import { contentLocaleFromTag } from "../content-localization/content_locale.js";
 import type {
   NotificationDeliveryClaim,
   NotificationDeliveryRepository
@@ -46,6 +45,11 @@ import {
   sendResultFromTask,
   skippedResult
 } from "./notification_send_results.js";
+import {
+  contentLocaleForDevice,
+  groupTargetsByLocale,
+  preferredLocalesByMember
+} from "./notification_target_locales.js";
 import type {
   PushMessage,
   PushProvider,
@@ -450,34 +454,6 @@ export function mergeNotificationSettings(
       updates.lifePostPublished ?? existing.lifePostPublished,
     prayerUpdates: updates.prayerUpdates ?? existing.prayerUpdates
   };
-}
-
-function groupTargetsByLocale(targets: Awaited<ReturnType<PushRepository["listActiveTargets"]>>) {
-  const groups = new Map<ContentLocale, typeof targets>();
-  for (const target of targets) {
-    const locale = contentLocaleForDevice(target.device.locale);
-    groups.set(locale, [...(groups.get(locale) ?? []), target]);
-  }
-  return groups;
-}
-
-function preferredLocalesByMember(targets: Awaited<ReturnType<PushRepository["listActiveTargets"]>>) {
-  const latest = new Map<string, { locale: ContentLocale; lastSeenAt: string }>();
-  for (const target of targets) {
-    if (!target.userId) continue;
-    const existing = latest.get(target.userId);
-    if (!existing || target.device.lastSeenAt > existing.lastSeenAt) {
-      latest.set(target.userId, {
-        locale: contentLocaleForDevice(target.device.locale),
-        lastSeenAt: target.device.lastSeenAt
-      });
-    }
-  }
-  return new Map([...latest.entries()].map(([userId, value]) => [userId, value.locale]));
-}
-
-function contentLocaleForDevice(locale: string): ContentLocale {
-  return contentLocaleFromTag(locale) ?? "en";
 }
 
 function isLocalizedResource(value: string): value is "life_post" | "sermon" {
