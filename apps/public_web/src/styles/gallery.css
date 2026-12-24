@@ -53,6 +53,24 @@
   line-height: var(--mbc-public-leading-caption);
 }
 
+/* Phones: two photos to a row, so six moments are three short rows and
+   not a column of full-width pictures. */
+@media (max-width: 599px) {
+  .gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--mbc-space-lg) var(--mbc-space-md);
+  }
+
+  .gallery-item {
+    gap: var(--mbc-space-sm);
+  }
+
+  .gallery-item__caption strong {
+    font-size: var(--mbc-public-size-caption);
+    line-height: var(--mbc-public-leading-caption);
+  }
+}
+
 @media (hover: hover) {
   .gallery-item:hover .gallery-item__frame .landing-media-image {
     transform: scale(1.02);
