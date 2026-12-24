@@ -68,6 +68,47 @@ void main() {
     }
   });
 
+  test('a member field of the wrong type is a FormatException, never a '
+      'TypeError', () {
+    for (final (field, value) in <(String, Object)>[
+      ('phone', 5),
+      ('address', 5),
+      ('faithStartYear', '2001'),
+      ('baptizedYear', 2001.5),
+      ('joinedChurchAt', 20200105),
+      ('emergencyContactName', 7),
+      ('emergencyContactPhone', 7),
+      ('fellowshipGroupId', 7),
+    ]) {
+      expect(
+        () => parser.memberFromEnvelope({
+          'data': {
+            'member': {..._memberJson, field: value},
+          },
+        }),
+        throwsFormatException,
+        reason: field,
+      );
+    }
+    for (final (field, value) in <(String, Object)>[
+      ('maskedEmail', 5),
+      ('devCode', 123456),
+    ]) {
+      expect(
+        () => parser.codeRequestFromEnvelope({
+          'data': {
+            'challengeId': 'challenge-1',
+            'expiresInSeconds': 600,
+            'resendAfterSeconds': 60,
+            field: value,
+          },
+        }),
+        throwsFormatException,
+        reason: field,
+      );
+    }
+  });
+
   test('rejects an unknown registration state', () {
     expect(
       () => parser.registrationFromEnvelope({

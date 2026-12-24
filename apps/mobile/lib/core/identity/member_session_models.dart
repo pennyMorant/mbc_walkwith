@@ -142,13 +142,13 @@ class MemberProfile {
       id: _requiredString(json, 'id'),
       email: _requiredString(json, 'email'),
       displayName: _requiredString(json, 'displayName'),
-      phone: json['phone'] as String?,
-      address: json['address'] as String?,
-      faithStartYear: json['faithStartYear'] as int?,
-      baptizedYear: json['baptizedYear'] as int?,
-      joinedChurchAt: json['joinedChurchAt'] as String?,
-      emergencyContactName: json['emergencyContactName'] as String?,
-      emergencyContactPhone: json['emergencyContactPhone'] as String?,
+      phone: _optional<String>(json, 'phone'),
+      address: _optional<String>(json, 'address'),
+      faithStartYear: _optional<int>(json, 'faithStartYear'),
+      baptizedYear: _optional<int>(json, 'baptizedYear'),
+      joinedChurchAt: _optional<String>(json, 'joinedChurchAt'),
+      emergencyContactName: _optional<String>(json, 'emergencyContactName'),
+      emergencyContactPhone: _optional<String>(json, 'emergencyContactPhone'),
       status: _requiredMemberEnum(json, 'status', _memberStatuses),
       roles: roles
           .map((role) {
@@ -159,7 +159,7 @@ class MemberProfile {
           })
           .toList(growable: false),
       appLocale: _requiredString(json, 'appLocale'),
-      fellowshipGroupId: json['fellowshipGroupId'] as String?,
+      fellowshipGroupId: _optional<String>(json, 'fellowshipGroupId'),
       notificationSettings: MemberNotificationSettings.fromJson(
         notificationSettings,
       ),
@@ -208,6 +208,16 @@ String _requiredString(Map<String, Object?> json, String key) {
     return value;
   }
   throw FormatException('Member field is missing: $key');
+}
+
+/// [key]'s value, or null when it is missing or null; a value of another
+/// type is a malformed answer, not a `TypeError`.
+T? _optional<T extends Object>(Map<String, Object?> json, String key) {
+  return switch (json[key]) {
+    null => null,
+    final T value => value,
+    _ => throw FormatException('Member field has the wrong type: $key'),
+  };
 }
 
 bool _requiredBool(Map<String, Object?> json, String key) {

@@ -81,9 +81,9 @@ class MemberSessionResponseParser {
     return MemberCodeRequestResult(
       challengeId: _requiredString(data, 'challengeId'),
       expiresInSeconds: _requiredInt(data, 'expiresInSeconds'),
-      maskedEmail: data['maskedEmail'] as String?,
+      maskedEmail: _optionalString(data, 'maskedEmail'),
       resendAfterSeconds: _requiredInt(data, 'resendAfterSeconds'),
-      devCode: data['devCode'] as String?,
+      devCode: _optionalString(data, 'devCode'),
     );
   }
 }
@@ -106,6 +106,14 @@ String _requiredString(Map<String, Object?> json, String key) {
     return value;
   }
   throw FormatException('Missing member response text: $key');
+}
+
+String? _optionalString(Map<String, Object?> json, String key) {
+  return switch (json[key]) {
+    null => null,
+    final String value => value,
+    _ => throw FormatException('Member response text has the wrong type: $key'),
+  };
 }
 
 int _requiredInt(Map<String, Object?> json, String key) {
