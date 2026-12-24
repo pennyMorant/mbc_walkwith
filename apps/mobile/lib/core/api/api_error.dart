@@ -1,3 +1,5 @@
+import 'wire_enum.dart';
+
 class ApiError implements Exception {
   const ApiError({
     required this.message,
@@ -17,8 +19,13 @@ class ApiError implements Exception {
   final int? statusCode;
   final String? requestId;
   final String? code;
-  final String? category;
-  final String? sourceLayer;
+
+  /// The backend's recovery category; for a failure without the backend's
+  /// error body, the App's own [ApiErrorCategory.network] or
+  /// [ApiErrorCategory.requestFailed]. Null when the backend's error body
+  /// has none.
+  final ApiErrorCategory? category;
+  final ApiErrorSourceLayer? sourceLayer;
   final bool? recoverable;
   final bool? retryable;
   final Map<String, Object?> evidence;
@@ -105,23 +112,27 @@ class ApiError implements Exception {
   bool _hasStatus(int status) => _statusIsBackend && statusCode == status;
 
   bool get isNotFound =>
-      code != routeNotFoundCode && (category == 'not_found' || _hasStatus(404));
+      code != routeNotFoundCode &&
+      (category == ApiErrorCategory.notFound || _hasStatus(404));
 
   bool get isAuthenticationRequired =>
-      category == 'authentication_required' || _hasStatus(401);
+      category == ApiErrorCategory.authenticationRequired || _hasStatus(401);
 
   bool get isPermissionDenied =>
-      category == 'permission_denied' || _hasStatus(403);
+      category == ApiErrorCategory.permissionDenied || _hasStatus(403);
 
   bool get isValidationFailure =>
-      category == 'validation_error' || _hasStatus(400);
+      category == ApiErrorCategory.validationError || _hasStatus(400);
 
-  bool get isStateConflict => category == 'state_conflict' || _hasStatus(409);
+  bool get isStateConflict =>
+      category == ApiErrorCategory.stateConflict || _hasStatus(409);
 
-  bool get isConfigurationMissing => category == 'configuration_missing';
+  bool get isConfigurationMissing =>
+      category == ApiErrorCategory.configurationMissing;
 
   bool get isCapabilityFailure =>
-      sourceLayer == 'capability' || category == 'external_dependency_failed';
+      sourceLayer == ApiErrorSourceLayer.capability ||
+      category == ApiErrorCategory.externalDependencyFailed;
 
   bool hasCode(Iterable<String> codes) {
     final value = code;
@@ -136,3 +147,108 @@ class ApiError implements Exception {
     return 'ApiError$status$apiCode: $message$id';
   }
 }
+
+/// The recovery category of a failed request: `apiErrorCategories`
+/// (`apiErrorCategorySchema`) in `packages/api_contracts/src/envelope.ts`,
+/// plus the App's own [network] and [unknown]. `docs/core/error_model.md`
+/// describes each.
+enum ApiErrorCategory {
+  validationError,
+  authenticationRequired,
+  permissionDenied,
+  notFound,
+  stateConflict,
+  rateLimited,
+  externalDependencyFailed,
+  configurationMissing,
+  internalError,
+  requestFailed,
+  providerDisabled,
+  providerMisconfigured,
+  providerRequestFailed,
+  providerTimeout,
+  providerNetworkFailed,
+  providerResponseInvalid,
+  aiBudget,
+
+  /// Set by the App, never sent by the backend: a request that got no
+  /// answer, or an answer without the backend's error body that may pass on
+  /// a second try.
+  network,
+
+  /// A category the App does not know, from a backend newer than the App.
+  /// No helper of [ApiError] matches it; they decide on the status code.
+  unknown,
+}
+
+/// Where the backend's failure started: `apiErrorSchema`'s `sourceLayer` in
+/// `packages/api_contracts/src/envelope.ts`. A layer the App does not know
+/// reads as the contract's own [unknown].
+enum ApiErrorSourceLayer {
+  surface,
+  feature,
+  domain,
+  capability,
+  repository,
+  external,
+  unknown,
+}
+
+const apiErrorCategoryWire = WireEnum(
+  ApiErrorCategory.values,
+  _apiErrorCategoryWireName,
+);
+
+String _apiErrorCategoryWireName(ApiErrorCategory category) =>
+    switch (category) {
+      ApiErrorCategory.validationError => 'validation_error',
+      ApiErrorCategory.authenticationRequired => 'authentication_required',
+      ApiErrorCategory.permissionDenied => 'permission_denied',
+      ApiErrorCategory.notFound => 'not_found',
+      ApiErrorCategory.stateConflict => 'state_conflict',
+      ApiErrorCategory.rateLimited => 'rate_limited',
+      ApiErrorCategory.externalDependencyFailed => 'external_dependency_failed',
+      ApiErrorCategory.configurationMissing => 'configuration_missing',
+      ApiErrorCategory.internalError => 'internal_error',
+      ApiErrorCategory.requestFailed => 'request_failed',
+      ApiErrorCategory.providerDisabled => 'provider_disabled',
+      ApiErrorCategory.providerMisconfigured => 'provider_misconfigured',
+      ApiErrorCategory.providerRequestFailed => 'provider_request_failed',
+      ApiErrorCategory.providerTimeout => 'provider_timeout',
+      ApiErrorCategory.providerNetworkFailed => 'provider_network_failed',
+      ApiErrorCategory.providerResponseInvalid => 'provider_response_invalid',
+      ApiErrorCategory.aiBudget => 'ai_budget',
+      ApiErrorCategory.network => 'network',
+      ApiErrorCategory.unknown => 'unknown',
+    };
+
+const apiErrorSourceLayerWire = WireEnum(
+  ApiErrorSourceLayer.values,
+  _apiErrorSourceLayerWireName,
+);
+
+String _apiErrorSourceLayerWireName(ApiErrorSourceLayer layer) =>
+    switch (layer) {
+      ApiErrorSourceLayer.surface => 'surface',
+      ApiErrorSourceLayer.feature => 'feature',
+      ApiErrorSourceLayer.domain => 'domain',
+      ApiErrorSourceLayer.capability => 'capability',
+      ApiErrorSourceLayer.repository => 'repository',
+      ApiErrorSourceLayer.external => 'external',
+      ApiErrorSourceLayer.unknown => 'unknown',
+    };
+
+/// The category of a backend error body: null when it sends none, and
+/// [ApiErrorCategory.unknown] for one the App does not know. Unlike a DTO
+/// field, an unknown value must not fail: the error body is read from every
+/// failed request, and the failure must still reach the screen.
+ApiErrorCategory? apiErrorCategoryFromWire(String? value) => value == null
+    ? null
+    : apiErrorCategoryWire.tryParse(value) ?? ApiErrorCategory.unknown;
+
+/// The source layer of a backend error body: null when it sends none, and
+/// [ApiErrorSourceLayer.unknown] for one the App does not know, as
+/// [apiErrorCategoryFromWire] reads the category.
+ApiErrorSourceLayer? apiErrorSourceLayerFromWire(String? value) => value == null
+    ? null
+    : apiErrorSourceLayerWire.tryParse(value) ?? ApiErrorSourceLayer.unknown;

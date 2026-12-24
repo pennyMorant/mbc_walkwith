@@ -216,9 +216,9 @@ void main() {
         final repository = _FakeReadingPlanRepo(
           failDayIds: const {'offline'},
           errorsByDayId: {
-            'gone': _apiError(404, 'not_found'),
-            'closed': _apiError(409, 'state_conflict'),
-            'down': _apiError(503, 'external_dependency_failed'),
+            'gone': _apiError(404, ApiErrorCategory.notFound),
+            'closed': _apiError(409, ApiErrorCategory.stateConflict),
+            'down': _apiError(503, ApiErrorCategory.externalDependencyFailed),
           },
         );
 
@@ -292,41 +292,48 @@ void main() {
     final finalRejections = <String, Object>{
       'assignment not found': _apiError(
         404,
-        'not_found',
+        ApiErrorCategory.notFound,
         code: 'reading_plan_assignment_not_found',
       ),
       'day not found': _apiError(
         404,
-        'not_found',
+        ApiErrorCategory.notFound,
         code: 'reading_plan_day_not_found',
       ),
-      'invalid request': _apiError(400, 'validation_error'),
-      'permission denied': _apiError(403, 'permission_denied'),
+      'invalid request': _apiError(400, ApiErrorCategory.validationError),
+      'permission denied': _apiError(403, ApiErrorCategory.permissionDenied),
       'progress closed': _apiError(
         409,
-        'state_conflict',
+        ApiErrorCategory.stateConflict,
         code: 'reading_plan_progress_closed',
       ),
     };
     final transientFailures = <String, Object>{
       'no response': const ApiError(
         message: 'Network request failed',
-        category: 'network',
+        category: ApiErrorCategory.network,
         retryable: true,
       ),
-      'server error': _apiError(500, 'internal_error'),
-      'unavailable': _apiError(503, 'external_dependency_failed'),
-      'timeout': _apiError(408, 'timeout'),
-      'rate limited': _apiError(429, 'rate_limited', retryable: true),
+      'server error': _apiError(500, ApiErrorCategory.internalError),
+      'unavailable': _apiError(503, ApiErrorCategory.externalDependencyFailed),
+      'timeout': _apiError(408, ApiErrorCategory.unknown),
+      'rate limited': _apiError(
+        429,
+        ApiErrorCategory.rateLimited,
+        retryable: true,
+      ),
       'conflict marked retryable': _apiError(
         409,
-        'state_conflict',
+        ApiErrorCategory.stateConflict,
         retryable: true,
       ),
-      'expired sign-in': _apiError(401, 'authentication_required'),
+      'expired sign-in': _apiError(
+        401,
+        ApiErrorCategory.authenticationRequired,
+      ),
       'request without identity': _apiError(
         400,
-        'validation_error',
+        ApiErrorCategory.validationError,
         code: 'reading_plan_user_required',
       ),
       'not an ApiError': Exception('offline'),
@@ -349,7 +356,7 @@ void main() {
     ApiError progressClosed(String assignmentStatus) => ApiError(
       message: 'Reading plan progress is not open for updates.',
       statusCode: 409,
-      category: 'state_conflict',
+      category: ApiErrorCategory.stateConflict,
       code: 'reading_plan_progress_closed',
       retryable: false,
       evidence: {
@@ -377,13 +384,17 @@ void main() {
         ReadingPlanDayProgressStatus.missed,
       ),
       'a conflict without the assignment status': (
-        _apiError(409, 'state_conflict', code: 'reading_plan_progress_closed'),
+        _apiError(
+          409,
+          ApiErrorCategory.stateConflict,
+          code: 'reading_plan_progress_closed',
+        ),
         completed,
       ),
       'another conflict': (
         _apiError(
           409,
-          'state_conflict',
+          ApiErrorCategory.stateConflict,
           code: 'reading_plan_transition_invalid',
         ),
         completed,
@@ -444,7 +455,7 @@ const _guestIdentity = ReadingPlanIdentity(session: null, externalUserId: 'u1');
 const _offline = ApiError(
   message: 'Network request failed',
   code: 'network_request_failed',
-  category: 'network',
+  category: ApiErrorCategory.network,
   retryable: true,
 );
 
@@ -460,12 +471,12 @@ ReadingPlanCheckinQueue _queue(
 
 ApiError _apiError(
   int statusCode,
-  String category, {
+  ApiErrorCategory category, {
   String? code,
   bool retryable = false,
 }) {
   return ApiError(
-    message: 'Synthetic $category',
+    message: 'Synthetic ${category.name}',
     statusCode: statusCode,
     category: category,
     code: code,

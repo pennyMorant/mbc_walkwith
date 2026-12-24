@@ -313,7 +313,7 @@ void main() {
     const noAnswer = ApiError(
       message: 'Network request failed',
       code: ApiError.networkRequestFailedCode,
-      category: 'network',
+      category: ApiErrorCategory.network,
       retryable: true,
     );
     final reporter = LocalAppErrorReporter(logToConsole: false);

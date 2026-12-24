@@ -20,7 +20,7 @@ void main() {
       message: 'Request validation failed.',
       statusCode: 400,
       code: 'validation_failed',
-      category: 'validation_error',
+      category: ApiErrorCategory.validationError,
     );
 
     expect(

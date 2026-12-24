@@ -438,7 +438,7 @@ const _capacityFull = ApiError(
   message: 'Event registration is full.',
   statusCode: 409,
   code: 'event_capacity_full',
-  category: 'state_conflict',
+  category: ApiErrorCategory.stateConflict,
   retryable: false,
   nextAction: 'refresh',
 );
@@ -449,7 +449,7 @@ const _alreadyRegistered = ApiError(
       'to update the party size or note.',
   statusCode: 409,
   code: 'registration_already_exists',
-  category: 'state_conflict',
+  category: ApiErrorCategory.stateConflict,
   retryable: false,
   nextAction: 'refresh',
 );
@@ -458,7 +458,7 @@ const _eventNotFound = ApiError(
   message: 'Event not found.',
   statusCode: 404,
   code: 'event_not_found',
-  category: 'not_found',
+  category: ApiErrorCategory.notFound,
   retryable: false,
   nextAction: 'refresh',
 );

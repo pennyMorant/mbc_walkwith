@@ -32,7 +32,7 @@ void main() {
         const ApiError(
           message: 'The connection errored: Connection refused',
           code: ApiError.networkRequestFailedCode,
-          category: 'network',
+          category: ApiErrorCategory.network,
         ),
         fallback: 'Try again.',
       ),

@@ -34,6 +34,13 @@ void main() {
     );
   });
 
+  test('tries a wire name without throwing for another value', () {
+    expect(_colorWire.tryParse('light_blue'), _Color.lightBlue);
+    expect(_colorWire.tryParse('red'), _Color.red);
+    expect(_colorWire.tryParse('lightBlue'), isNull);
+    expect(_colorWire.tryParse(''), isNull);
+  });
+
   test('reads a missing or null optional value as null', () {
     expect(_colorWire.readNullable(const {}, 'color'), isNull);
     expect(_colorWire.readNullable({'color': null}, 'color'), isNull);

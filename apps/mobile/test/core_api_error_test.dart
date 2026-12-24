@@ -106,8 +106,16 @@ void main() {
       throwsA(
         isA<ApiError>()
             .having((error) => error.code, 'code', 'event_capacity_full')
-            .having((error) => error.category, 'category', 'state_conflict')
-            .having((error) => error.sourceLayer, 'sourceLayer', 'feature')
+            .having(
+              (error) => error.category,
+              'category',
+              ApiErrorCategory.stateConflict,
+            )
+            .having(
+              (error) => error.sourceLayer,
+              'sourceLayer',
+              ApiErrorSourceLayer.feature,
+            )
             .having((error) => error.recoverable, 'recoverable', isTrue)
             .having((error) => error.retryable, 'retryable', isFalse)
             .having((error) => error.nextAction, 'nextAction', 'refresh')
@@ -198,17 +206,17 @@ void main() {
       message: 'Missing',
       statusCode: 404,
       code: 'life_post_not_found',
-      category: 'not_found',
+      category: ApiErrorCategory.notFound,
     );
     const auth = ApiError(
       message: 'Sign in',
       statusCode: 401,
-      category: 'authentication_required',
+      category: ApiErrorCategory.authenticationRequired,
     );
     const capability = ApiError(
       message: 'Provider failed',
-      category: 'external_dependency_failed',
-      sourceLayer: 'capability',
+      category: ApiErrorCategory.externalDependencyFailed,
+      sourceLayer: ApiErrorSourceLayer.capability,
     );
 
     expect(missing.isNotFound, isTrue);
@@ -295,7 +303,7 @@ void main() {
           message: 'Internal server error.',
           statusCode: 500,
           code: 'internal_error',
-          category: 'internal_error',
+          category: ApiErrorCategory.internalError,
         ),
       ),
       l10n.aiStudyProviderFailed,
@@ -450,7 +458,7 @@ void main() {
       message: 'Request validation failed.',
       statusCode: 400,
       code: 'validation_failed',
-      category: 'validation_error',
+      category: ApiErrorCategory.validationError,
     );
     // A feature's own 400 is a validation failure the screen explains, not
     // the App and the contract disagreeing.
@@ -458,13 +466,13 @@ void main() {
       message: 'The party size is not allowed.',
       statusCode: 400,
       code: 'event_party_size_invalid',
-      category: 'validation_error',
+      category: ApiErrorCategory.validationError,
     );
     const genericBadRequest = ApiError(
       message: 'Body cannot be empty when content-type is set',
       statusCode: 400,
       code: 'bad_request',
-      category: 'validation_error',
+      category: ApiErrorCategory.validationError,
     );
 
     expect(schemaRejection.code, ApiError.validationFailedCode);

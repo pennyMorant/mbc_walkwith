@@ -154,7 +154,7 @@ class _RecordingServer implements ReadingPlanRepository {
       throw const ApiError(
         message: 'Network request failed',
         code: 'network_request_failed',
-        category: 'network',
+        category: ApiErrorCategory.network,
         retryable: true,
       );
     }

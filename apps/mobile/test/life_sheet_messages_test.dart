@@ -260,7 +260,7 @@ const _capacityFull = ApiError(
   message: 'Event registration is full.',
   statusCode: 409,
   code: 'event_capacity_full',
-  category: 'state_conflict',
+  category: ApiErrorCategory.stateConflict,
   retryable: false,
   nextAction: 'refresh',
 );
@@ -269,7 +269,7 @@ const _eventNotFound = ApiError(
   message: 'Event not found.',
   statusCode: 404,
   code: 'event_not_found',
-  category: 'not_found',
+  category: ApiErrorCategory.notFound,
   retryable: false,
   nextAction: 'refresh',
 );
@@ -278,7 +278,7 @@ const _sessionEnded = ApiError(
   message: 'Member session is invalid.',
   statusCode: 401,
   code: 'member_session_invalid',
-  category: 'authentication_required',
+  category: ApiErrorCategory.authenticationRequired,
   retryable: false,
   nextAction: 'sign_in',
 );

@@ -189,8 +189,8 @@ ApiError _featureDisabled(String feature, String settingKey) => ApiError(
   message: 'This feature is turned off.',
   statusCode: 409,
   code: ApiError.featureDisabledCode,
-  category: 'state_conflict',
-  sourceLayer: 'feature',
+  category: ApiErrorCategory.stateConflict,
+  sourceLayer: ApiErrorSourceLayer.feature,
   recoverable: true,
   retryable: false,
   evidence: {'feature': feature, 'settingKey': settingKey},
@@ -204,7 +204,7 @@ const _otherRefusal = ApiError(
   message: 'Prayer request not found.',
   statusCode: 404,
   code: 'prayer_request_not_found',
-  category: 'not_found',
+  category: ApiErrorCategory.notFound,
   nextAction: 'refresh',
 );
 

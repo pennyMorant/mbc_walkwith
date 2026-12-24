@@ -96,7 +96,7 @@ void main() {
         message: 'Reading plan progress is not open for updates.',
         statusCode: 409,
         code: 'reading_plan_progress_closed',
-        category: 'state_conflict',
+        category: ApiErrorCategory.stateConflict,
         retryable: false,
         evidence: {'assignmentStatus': 'paused'},
         nextAction: 'refresh',

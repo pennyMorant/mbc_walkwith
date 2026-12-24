@@ -30,7 +30,7 @@ void main() {
       message: 'Request validation failed.',
       statusCode: 400,
       code: 'validation_failed',
-      category: 'validation_error',
+      category: ApiErrorCategory.validationError,
     );
     expect(
       lifeActionErrorMessage(
@@ -74,7 +74,7 @@ void main() {
       message: 'Member session has expired.',
       statusCode: 401,
       code: 'member_session_invalid',
-      category: 'authentication_required',
+      category: ApiErrorCategory.authenticationRequired,
       nextAction: 'sign_in',
     );
     expect(

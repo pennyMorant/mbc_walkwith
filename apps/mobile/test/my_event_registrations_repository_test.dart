@@ -114,7 +114,7 @@ void main() {
         message: 'Event registration is full.',
         statusCode: 409,
         code: 'event_capacity_full',
-        category: 'state_conflict',
+        category: ApiErrorCategory.stateConflict,
         nextAction: 'refresh',
       );
       final actions = container.read(lifePostActionsProvider);

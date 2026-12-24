@@ -118,7 +118,7 @@ class _RepeatRegistrationRepository extends FakeLifeRepository {
     message: 'You are already registered for this event.',
     statusCode: 409,
     code: 'registration_already_exists',
-    category: 'state_conflict',
+    category: ApiErrorCategory.stateConflict,
     retryable: false,
     nextAction: 'refresh',
   );

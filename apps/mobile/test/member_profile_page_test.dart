@@ -81,7 +81,7 @@ void main() {
       statusCode: 400,
       requestId: 'req-profile-1',
       code: 'validation_failed',
-      category: 'validation_error',
+      category: ApiErrorCategory.validationError,
       details: {
         'formErrors': ['Unrecognized key(s) in object: \'Synthetic Way\''],
         'fieldErrors': {
@@ -106,7 +106,7 @@ void main() {
       message: 'Too many requests.',
       statusCode: 429,
       code: 'rate_limited',
-      category: 'rate_limited',
+      category: ApiErrorCategory.rateLimited,
     );
     await _tapSave(tester, l10n);
     expect(reporter.recentReports, hasLength(1));

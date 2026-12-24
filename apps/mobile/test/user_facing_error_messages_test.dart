@@ -237,10 +237,10 @@ void main() {
 
   test('an AI provider that failed to answer shows the provider copy', () {
     for (final category in [
-      'provider_request_failed',
-      'provider_timeout',
-      'provider_network_failed',
-      'provider_response_invalid',
+      ApiErrorCategory.providerRequestFailed,
+      ApiErrorCategory.providerTimeout,
+      ApiErrorCategory.providerNetworkFailed,
+      ApiErrorCategory.providerResponseInvalid,
     ]) {
       expect(
         aiUserFacingErrorMessage(
@@ -250,7 +250,7 @@ void main() {
             statusCode: 502,
             code: 'ai_provider_request_failed',
             category: category,
-            sourceLayer: 'external',
+            sourceLayer: ApiErrorSourceLayer.external,
           ),
         ),
         l10n.aiStudyProviderFailed,

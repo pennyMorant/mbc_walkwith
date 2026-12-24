@@ -50,7 +50,7 @@ void registerCheckinNoticeChecks() {
     await harness.queue('d1');
     harness.repository.error = const ApiError(
       message: 'Network request failed',
-      category: 'network',
+      category: ApiErrorCategory.network,
       retryable: true,
     );
 
@@ -133,7 +133,7 @@ class _RejectingReadingPlanRepository extends MockReadingPlanRepository {
     message: 'Reading plan assignment not found.',
     statusCode: 404,
     code: 'reading_plan_assignment_not_found',
-    category: 'not_found',
+    category: ApiErrorCategory.notFound,
     retryable: false,
   );
   final List<String> attempts = [];

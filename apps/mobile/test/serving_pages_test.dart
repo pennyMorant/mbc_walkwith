@@ -281,7 +281,7 @@ void main() {
       writeError: const ApiError(
         message: 'Network request failed',
         code: ApiError.networkRequestFailedCode,
-        category: 'network',
+        category: ApiErrorCategory.network,
         retryable: true,
       ),
     );
@@ -334,7 +334,7 @@ class _ScheduleServingRepository extends FakeServingRepository {
 ApiError _servingRefusal(
   int status,
   String code,
-  String category,
+  ApiErrorCategory category,
   String message,
   String nextAction,
 ) => ApiError(
@@ -349,21 +349,21 @@ ApiError _servingRefusal(
 final _assignmentNotFound = _servingRefusal(
   404,
   'serving_assignment_not_found',
-  'not_found',
+  ApiErrorCategory.notFound,
   'Serving assignment not found.',
   'refresh',
 );
 final _reassigned = _servingRefusal(
   403,
   'serving_permission_denied',
-  'permission_denied',
+  ApiErrorCategory.permissionDenied,
   'You cannot update this serving assignment.',
   'refresh',
 );
 final _cannotCheckIn = _servingRefusal(
   409,
   'serving_check_in_invalid',
-  'state_conflict',
+  ApiErrorCategory.stateConflict,
   'This serving assignment cannot be checked in.',
   'refresh',
 );

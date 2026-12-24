@@ -232,7 +232,7 @@ class _PlanServer implements ReadingPlanRepository {
         message: 'Reading plan progress is not open for updates.',
         statusCode: 409,
         code: 'reading_plan_progress_closed',
-        category: 'state_conflict',
+        category: ApiErrorCategory.stateConflict,
         retryable: false,
         evidence: {
           'requestId': 'req-1',
@@ -252,7 +252,7 @@ class _PlanServer implements ReadingPlanRepository {
       throw const ApiError(
         message: 'Connection closed before full header was received',
         code: 'network_request_failed',
-        category: 'network',
+        category: ApiErrorCategory.network,
         retryable: true,
       );
     }

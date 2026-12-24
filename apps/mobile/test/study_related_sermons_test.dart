@@ -139,7 +139,7 @@ class _OfflineAfterFirstSermons implements SermonsRepository {
       throw const ApiError(
         message: 'Failed host lookup',
         code: ApiError.networkRequestFailedCode,
-        category: 'network',
+        category: ApiErrorCategory.network,
         retryable: true,
       );
     }

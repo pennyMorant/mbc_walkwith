@@ -343,7 +343,7 @@ const _loadFailure = ApiError(
   message: 'Synthetic server failure',
   statusCode: 500,
   code: 'internal_error',
-  category: 'server',
+  category: ApiErrorCategory.internalError,
   retryable: true,
 );
 

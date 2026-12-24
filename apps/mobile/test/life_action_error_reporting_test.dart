@@ -357,7 +357,7 @@ const _schemaRefusal = ApiError(
   statusCode: 400,
   requestId: 'req-42',
   code: 'validation_failed',
-  category: 'validation_error',
+  category: ApiErrorCategory.validationError,
   nextAction: 'review_request',
   details: {
     'formErrors': ["Unrecognized key(s) in object: 'Pray for Grace Chen'"],
@@ -367,6 +367,7 @@ const _schemaRefusal = ApiError(
     },
   },
 );
+
 /// The fakes fail every write with an answer the App cannot read, which the
 /// backend may have committed: the registration copy says it could not be
 /// confirmed rather than that it failed.

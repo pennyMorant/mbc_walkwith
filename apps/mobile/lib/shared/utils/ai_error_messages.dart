@@ -24,8 +24,8 @@ String aiUserFacingErrorMessage(AppLocalizations l10n, Object error) {
 /// The AI provider failed to answer (`sourceLayer: external`, so not a
 /// capability failure); the backend's message for these is developer text.
 const _providerFailureCategories = {
-  'provider_request_failed',
-  'provider_timeout',
-  'provider_network_failed',
-  'provider_response_invalid',
+  ApiErrorCategory.providerRequestFailed,
+  ApiErrorCategory.providerTimeout,
+  ApiErrorCategory.providerNetworkFailed,
+  ApiErrorCategory.providerResponseInvalid,
 };

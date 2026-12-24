@@ -124,7 +124,7 @@ void main() {
       message: 'Party size exceeds the event limit.',
       statusCode: 400,
       code: 'event_party_size_invalid',
-      category: 'validation_error',
+      category: ApiErrorCategory.validationError,
       nextAction: 'refresh',
     );
     expect(
@@ -205,7 +205,7 @@ void main() {
       message: 'Request validation failed.',
       statusCode: 400,
       code: 'validation_failed',
-      category: 'validation_error',
+      category: ApiErrorCategory.validationError,
       nextAction: 'review_request',
     );
     expect(

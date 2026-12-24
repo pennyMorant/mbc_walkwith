@@ -130,7 +130,10 @@ void main() {
       }
       await queueOffline('d1');
       final listsBefore = repository.activeListCalls;
-      repository.errorsByDayId['d1'] = _apiError(404, 'not_found');
+      repository.errorsByDayId['d1'] = _apiError(
+        404,
+        ApiErrorCategory.notFound,
+      );
 
       final flushed = await actions().flushPendingCheckins();
       await container.read(activeReadingPlanAssignmentsProvider.future);
@@ -161,7 +164,7 @@ void main() {
     final listsBefore = repository.activeListCalls;
     repository.errorsByDayId['d1'] = _apiError(
       503,
-      'external_dependency_failed',
+      ApiErrorCategory.externalDependencyFailed,
     );
 
     final flushed = await actions().flushPendingCheckins();
@@ -177,10 +180,13 @@ void main() {
     for (final dayId in ['d1', 'd2', 'd3']) {
       await queueOffline(dayId);
     }
-    repository.errorsByDayId['d2'] = _apiError(409, 'state_conflict');
+    repository.errorsByDayId['d2'] = _apiError(
+      409,
+      ApiErrorCategory.stateConflict,
+    );
     repository.errorsByDayId['d3'] = _apiError(
       429,
-      'rate_limited',
+      ApiErrorCategory.rateLimited,
       retryable: true,
     );
 
@@ -199,7 +205,10 @@ void main() {
     'the notice belongs to the account whose check-in was rejected',
     () async {
       await queueOffline('d1');
-      repository.errorsByDayId['d1'] = _apiError(404, 'not_found');
+      repository.errorsByDayId['d1'] = _apiError(
+        404,
+        ApiErrorCategory.notFound,
+      );
       await actions().flushPendingCheckins();
       expect(hasNotice(), isTrue);
 
@@ -219,7 +228,7 @@ void main() {
 
   test('a loading account neither sees nor clears the guest notice', () async {
     await queueOffline('d1');
-    repository.errorsByDayId['d1'] = _apiError(404, 'not_found');
+    repository.errorsByDayId['d1'] = _apiError(404, ApiErrorCategory.notFound);
     await actions().flushPendingCheckins();
     container.listen(localAccountKeyProvider, (_, _) {});
     final signingIn = Completer<MemberSession?>();
@@ -307,7 +316,7 @@ void main() {
       message: 'Reading plan assignment status transition is invalid.',
       statusCode: 409,
       code: 'reading_plan_assignment_transition_invalid',
-      category: 'state_conflict',
+      category: ApiErrorCategory.stateConflict,
       retryable: false,
       nextAction: 'refresh',
     );
@@ -343,7 +352,10 @@ void main() {
 
   test('a day the server rejects for good is not queued', () async {
     final listsBefore = repository.activeListCalls;
-    repository.errorsByDayId['d1'] = _apiError(409, 'state_conflict');
+    repository.errorsByDayId['d1'] = _apiError(
+      409,
+      ApiErrorCategory.stateConflict,
+    );
 
     await expectLater(
       actions().completeDay(assignmentId: 'a1', dayId: 'd1'),
@@ -376,9 +388,13 @@ const _memberSession = MemberSession(
   ),
 );
 
-ApiError _apiError(int statusCode, String category, {bool retryable = false}) {
+ApiError _apiError(
+  int statusCode,
+  ApiErrorCategory category, {
+  bool retryable = false,
+}) {
   return ApiError(
-    message: 'Synthetic $category',
+    message: 'Synthetic ${category.name}',
     statusCode: statusCode,
     category: category,
     retryable: retryable,
@@ -429,7 +445,7 @@ class _FakeReadingPlanRepository implements ReadingPlanRepository {
       throw const ApiError(
         message: 'Network request failed',
         code: 'network_request_failed',
-        category: 'network',
+        category: ApiErrorCategory.network,
         retryable: true,
       );
     }

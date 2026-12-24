@@ -13,12 +13,21 @@ class WireEnum<T extends Enum> {
   final String Function(T value) wireName;
 
   T parse(String value, {required String field}) {
+    return tryParse(value) ??
+        (throw FormatException('$field has an unsupported value.'));
+  }
+
+  /// The member of [values] whose wire name is [value], or null for any
+  /// other value. Only a reader that must accept values the App does not
+  /// know uses it, such as `ApiError`'s category; DTOs use [parse] and
+  /// [read].
+  T? tryParse(String value) {
     for (final candidate in values) {
       if (wireName(candidate) == value) {
         return candidate;
       }
     }
-    throw FormatException('$field has an unsupported value.');
+    return null;
   }
 
   /// Reads the required [key] of [json] as one of [values].
