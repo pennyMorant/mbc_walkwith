@@ -150,6 +150,9 @@ void main() {
 
       expect(find.text(l10n.textTooLongError(12)), findsOneWidget);
       expect(reporter.recentReports, isEmpty);
+      // The code field caps its length without a counter: "6/12" would read
+      // as a code of 12 characters.
+      expect(find.text('6/12'), findsNothing);
     });
   }
 

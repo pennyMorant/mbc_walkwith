@@ -79,6 +79,7 @@ class _MemberEmailVerificationPageState
             controller: _codeController,
             enabled: !_loading,
             maxLength: memberAuthCodeLimit.max,
+            showsCounter: false,
             autofocus: true,
             autofillHints: const [AutofillHints.oneTimeCode],
             keyboardType: TextInputType.number,

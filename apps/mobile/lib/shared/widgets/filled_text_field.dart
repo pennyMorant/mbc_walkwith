@@ -19,6 +19,7 @@ class AppFilledTextField extends StatelessWidget {
     this.maxLines = 1,
     this.minLines,
     this.maxLength,
+    this.showsCounter = true,
     this.onChanged,
     this.onSubmitted,
     this.autofillHints,
@@ -39,6 +40,11 @@ class AppFilledTextField extends StatelessWidget {
   final int? maxLines;
   final int? minLines;
   final int? maxLength;
+
+  /// Whether a field with [maxLength] shows its "n/max" counter. A field
+  /// whose value has a set length of its own, such as a sign-in code, hides
+  /// it: the counter would read as that length.
+  final bool showsCounter;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final Iterable<String>? autofillHints;
@@ -58,6 +64,7 @@ class AppFilledTextField extends StatelessWidget {
       minLines: obscureText ? 1 : minLines,
       maxLines: obscureText ? 1 : maxLines,
       maxLength: maxLength,
+      buildCounter: showsCounter ? null : _noCounter,
       decoration: appFilledInputDecoration(
         context,
         hintText: hintText,
@@ -72,6 +79,13 @@ class AppFilledTextField extends StatelessWidget {
     );
   }
 }
+
+Widget? _noCounter(
+  BuildContext context, {
+  required int currentLength,
+  required int? maxLength,
+  required bool isFocused,
+}) => null;
 
 InputDecoration appFilledInputDecoration(
   BuildContext context, {
