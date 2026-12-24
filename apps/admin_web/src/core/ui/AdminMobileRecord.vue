@@ -34,7 +34,7 @@ defineEmits<{ activate: [] }>();
   align-items: center;
   gap: 12px;
   border: 0;
-  border-top: 1px solid rgba(var(--v-theme-outline-variant), 0.48);
+  border-top: 1px solid var(--mbc-line);
   padding: 16px;
   color: inherit;
   background: transparent;
@@ -48,15 +48,15 @@ defineEmits<{ activate: [] }>();
 }
 
 .admin-mobile-record:hover {
-  background: rgba(var(--v-theme-primary), 0.04);
+  background: var(--mbc-surface-hover);
 }
 
 .admin-mobile-record:active {
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: var(--mbc-accent-soft);
 }
 
 .admin-mobile-record:focus-visible {
-  outline: 2px solid rgb(var(--v-theme-primary));
+  outline: 2px solid var(--mbc-accent);
   outline-offset: -2px;
 }
 
@@ -73,8 +73,8 @@ defineEmits<{ activate: [] }>();
 .admin-mobile-record__trailing :slotted(span) {
   max-width: 100%;
   overflow: hidden;
-  color: rgba(var(--v-theme-on-surface), 0.62);
-  font-size: 12px;
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -98,8 +98,8 @@ defineEmits<{ activate: [] }>();
   height: 32px;
   place-items: center;
   border-radius: 10px;
-  color: rgba(var(--v-theme-on-surface), 0.68);
-  background: rgba(var(--v-theme-surface-variant), 0.58);
+  color: var(--mbc-text-2);
+  background: var(--mbc-surface-subtle);
 }
 
 @media (max-width: 420px) {

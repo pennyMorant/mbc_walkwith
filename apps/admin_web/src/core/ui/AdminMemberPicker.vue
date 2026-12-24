@@ -132,6 +132,6 @@ function choose(value: string | null) {
 <style scoped>
 .admin-member-picker__note {
   margin: 0 0 16px;
-  color: rgb(var(--v-theme-on-surface-variant));
+  color: var(--mbc-text-2);
 }
 </style>

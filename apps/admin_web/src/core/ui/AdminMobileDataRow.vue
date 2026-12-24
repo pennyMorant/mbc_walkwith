@@ -23,7 +23,7 @@
   min-width: 0;
   flex-direction: column;
   gap: 10px;
-  border-top: 1px solid rgba(var(--v-theme-outline-variant), 0.48);
+  border-top: 1px solid var(--mbc-line);
   padding: 16px 0;
 }
 
@@ -54,9 +54,9 @@
 }
 
 .admin-mobile-data-row__meta {
-  color: rgba(var(--v-theme-on-surface), 0.62);
-  font-size: 12px;
-  line-height: 1.45;
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
 }
 
 .admin-mobile-data-row__actions {

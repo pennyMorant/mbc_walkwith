@@ -76,15 +76,15 @@ const closeButtonDisabled = computed(() => props.closeDisabled ?? false);
 
 .admin-dialog-header__title {
   margin: 0;
-  font-size: 1.125rem;
-  font-weight: 700;
-  line-height: 1.35;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
   overflow-wrap: anywhere;
 }
 
 .admin-dialog-header__subtitle {
   margin-top: 3px;
-  color: rgba(var(--v-theme-on-surface), 0.68);
+  color: var(--mbc-text-2);
   font-size: 0.875rem;
   line-height: 1.45;
   overflow-wrap: anywhere;

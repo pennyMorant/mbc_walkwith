@@ -9,6 +9,7 @@
   font-size: var(--mbc-size-caption) !important;
   line-height: var(--mbc-leading-caption);
   letter-spacing: 0 !important;
+  text-transform: none !important;
 }
 
 .v-application .text-body-2,

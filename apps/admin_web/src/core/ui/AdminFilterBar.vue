@@ -136,10 +136,10 @@ const clearVisible = computed(() => props.state.hasActiveFilters.value);
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  color: rgb(var(--v-theme-on-primary));
-  background: rgb(var(--v-theme-primary));
-  font-size: 12px;
-  font-weight: 700;
+  color: var(--mbc-on-accent);
+  background: var(--mbc-accent);
+  font-size: var(--mbc-size-caption);
+  font-weight: 600;
 }
 
 /* Phone: the search stays, the other filters fold behind one button. */

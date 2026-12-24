@@ -108,15 +108,15 @@ function confirm() {
 
 .admin-confirm-dialog__title {
   min-width: 0;
-  font-size: 1.125rem;
-  font-weight: 700;
-  line-height: 1.35;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
   overflow-wrap: anywhere;
 }
 
 .admin-confirm-dialog__message {
   padding: 18px 24px 8px;
-  color: rgba(var(--v-theme-on-surface), 0.72);
+  color: var(--mbc-text-2);
   line-height: 1.55;
   overflow-wrap: anywhere;
 }

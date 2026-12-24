@@ -22,7 +22,7 @@ const props = withDefaults(defineProps<{ desktopWidth?: number }>(), {
 <style scoped>
 .v-navigation-drawer.admin-responsive-drawer {
   max-width: 100vw;
-  border-inline-start: 1px solid var(--admin-border-subtle);
+  border-inline-start: 1px solid var(--mbc-line);
 }
 
 .admin-responsive-drawer :deep(.v-navigation-drawer__content) {

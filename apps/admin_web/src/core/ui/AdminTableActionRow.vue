@@ -21,11 +21,11 @@ defineEmits<{ activate: [] }>();
 }
 
 .admin-table-action-row:hover {
-  background: rgba(var(--v-theme-primary), 0.04);
+  background: var(--mbc-surface-hover);
 }
 
 .admin-table-action-row:focus-visible {
-  outline: 2px solid rgb(var(--v-theme-primary));
+  outline: 2px solid var(--mbc-accent);
   outline-offset: -2px;
 }
 </style>
