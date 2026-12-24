@@ -1,12 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_button.dart';
-import '../../../care/presentation/widgets/care_request_sheet.dart';
 import '../../../newcomers/presentation/widgets/newcomer_welcome_sheet.dart';
-import '../../../prayer/presentation/widgets/prayer_request_sheet.dart';
 import '../../domain/life_post.dart';
 import '../life_post_detail_presentation.dart';
 import 'life_post_card.dart';
@@ -126,44 +122,6 @@ class LifePostSliverList extends ConsumerWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class LifePrayerActionCard extends StatelessWidget {
-  const LifePrayerActionCard({super.key, required this.memberSession});
-
-  final MemberSession? memberSession;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              AppButton(
-                label: l10n.prayerSubmitAction,
-                icon: Icons.add,
-                variant: AppButtonVariant.filled,
-                onPressed: () => PrayerRequestSheet.show(context),
-              ),
-              if (memberSession != null)
-                AppButton(
-                  label: l10n.careSubmitAction,
-                  icon: Icons.volunteer_activism_outlined,
-                  variant: AppButtonVariant.outlined,
-                  onPressed: () => CareRequestSheet.show(context),
-                ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

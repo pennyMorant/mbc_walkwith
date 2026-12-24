@@ -1,33 +1,28 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/features/groups/data/group_repository.dart';
 import 'package:mbc_walkwith/features/groups/domain/ministry_group.dart';
-import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_tab_views.dart';
-import 'package:mbc_walkwith/l10n/app_localizations.dart';
-import 'package:mbc_walkwith/theme/app_theme.dart';
+import 'package:mbc_walkwith/features/life/data/life_repository.dart';
+import 'package:mbc_walkwith/features/life/domain/life_post.dart';
+import 'package:mbc_walkwith/features/life/presentation/life_groups_page.dart';
+
+import 'life_test_fakes.dart';
+import 'member_session_test_support.dart';
 
 void main() {
-  testWidgets('guest group tab keeps the public catalog visible', (
+  testWidgets('the groups page keeps the public catalog visible to a guest', (
     tester,
   ) async {
     await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: AppTheme.build(null, Brightness.light),
-          home: const Scaffold(
-            body: LifeGroupsTabView(
-              postsAsync: AsyncData([]),
-              onRetryPosts: _noop,
-              groupsAsync: AsyncData([_publicGroup]),
-              signedIn: false,
-              showMemberSignInCard: true,
-              showUnreadBadges: false,
-            ),
+      lifeTestApp(
+        overrides: [
+          memberSessionOverride(null),
+          ministryGroupsProvider.overrideWith((ref) async => [_publicGroup]),
+          lifePostListProvider.overrideWith(
+            (ref, request) async => const <LifePost>[],
           ),
-        ),
+        ],
+        home: const LifeGroupsPage(),
       ),
     );
     await tester.pumpAndSettle();
@@ -40,8 +35,6 @@ void main() {
     expect(applyButton.onPressed, isNull);
   });
 }
-
-void _noop() {}
 
 const _publicGroup = MinistryGroup(
   id: 'public-fellowship',

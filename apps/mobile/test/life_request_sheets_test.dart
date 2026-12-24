@@ -5,10 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
+import 'package:mbc_walkwith/core/settings/app_settings.dart';
+import 'package:mbc_walkwith/core/settings/app_settings_repository.dart';
 import 'package:mbc_walkwith/features/care/data/care_repository.dart';
 import 'package:mbc_walkwith/features/care/domain/care_request.dart';
 import 'package:mbc_walkwith/features/care/presentation/widgets/care_request_sheet.dart';
-import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_support_widgets.dart';
+import 'package:mbc_walkwith/features/life/data/life_repository.dart';
+import 'package:mbc_walkwith/features/life/presentation/life_prayer_page.dart';
 import 'package:mbc_walkwith/features/prayer/data/prayer_repository.dart';
 import 'package:mbc_walkwith/features/prayer/domain/prayer_request.dart';
 import 'package:mbc_walkwith/features/prayer/presentation/widgets/prayer_request_sheet.dart';
@@ -344,15 +347,23 @@ void main() {
       _testApp(
         locale: const Locale('es'),
         textScaler: const TextScaler.linear(1.3),
-        child: const SingleChildScrollView(
-          child: LifePrayerActionCard(memberSession: _memberSession),
-        ),
+        overrides: [
+          memberSessionOverride(_memberSession),
+          appSettingsProvider.overrideWith((ref) async => AppSettings.defaults),
+          lifeRepositoryProvider.overrideWithValue(FakeLifeRepository()),
+          prayerRepositoryProvider.overrideWithValue(FakePrayerRepository()),
+          careRepositoryProvider.overrideWithValue(FakeCareRepository()),
+        ],
+        child: const LifePrayerPage(),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(AppButton), findsNWidgets(2));
-    expect(find.text('Enviar solicitud'), findsNWidgets(2));
+    // The prayer and care requests, both "Enviar solicitud" in Spanish.
+    expect(
+      find.widgetWithText(AppButton, 'Enviar solicitud'),
+      findsNWidgets(2),
+    );
     expect(tester.takeException(), isNull);
   });
 }

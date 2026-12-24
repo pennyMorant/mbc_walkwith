@@ -1,29 +1,28 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/features/courses/data/course_repository.dart';
 import 'package:mbc_walkwith/features/courses/domain/course_learning.dart';
-import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_tab_views.dart';
-import 'package:mbc_walkwith/l10n/app_localizations.dart';
-import 'package:mbc_walkwith/theme/app_theme.dart';
+import 'package:mbc_walkwith/features/life/data/life_repository.dart';
+import 'package:mbc_walkwith/features/life/domain/life_post.dart';
+import 'package:mbc_walkwith/features/life/presentation/life_courses_page.dart';
+
+import 'life_test_fakes.dart';
+import 'member_session_test_support.dart';
 
 void main() {
-  testWidgets('guest course tab keeps public catalog visible', (tester) async {
+  testWidgets('the courses page keeps the public catalog visible to a guest', (
+    tester,
+  ) async {
     await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: AppTheme.build(null, Brightness.light),
-        home: const Scaffold(
-          body: LifeCoursesTabView(
-            postsAsync: AsyncData([]),
-            onRetryPosts: _noop,
-            coursesAsync: AsyncData([_publicCourse]),
-            signedIn: false,
-            showMemberSignInCard: true,
-            showUnreadBadges: false,
+      lifeTestApp(
+        overrides: [
+          memberSessionOverride(null),
+          coursesProvider.overrideWith((ref) async => [_publicCourse]),
+          lifePostListProvider.overrideWith(
+            (ref, request) async => const <LifePost>[],
           ),
-        ),
+        ],
+        home: const LifeCoursesPage(),
       ),
     );
     await tester.pumpAndSettle();
@@ -36,8 +35,6 @@ void main() {
     expect(enrollButton.onPressed, isNull);
   });
 }
-
-void _noop() {}
 
 const _publicCourse = CourseLearning(
   id: 'public-foundations',
