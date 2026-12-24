@@ -87,12 +87,13 @@ live once in the church profile settings (`church.address`, `church.mapUrl`,
 reads. The landing response derives from them, with labels in the requested
 locale:
 
-- `service.facts`: the stored, localized service-time facts, then the address
-  (`id: "church-address"`) when it is set.
-- `service.actions`: the map link (`id: "church-map"`, `kind: "map"`) when it
-  is set.
+Each fact has exactly one field:
+
+- `service.facts`: only the stored, localized service-time facts.
+- `service.actions`: the map link (`id: "church-map"`, `kind: "map"`, subtitle
+  the address) when it is set.
 - `contact.address`: the plain address, or `""`.
-- `contact.links`: the map, phone (`tel:`) and email (`mailto:`) links, in that
+- `contact.links`: the phone (`tel:`) and email (`mailto:`) links, in that
   order and only those set, followed by the stored contact links (social
   media, App stores).
 

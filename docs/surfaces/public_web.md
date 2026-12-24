@@ -48,9 +48,9 @@ Public Web does not own:
 - `public_landing` 分类下的 `app_settings` 是官网文案、图片和页面链接的后端 source of truth。
 - 教会地址、地图链接、电话和邮箱只在“教会资料”（`church.address`、`church.mapUrl`、
   `church.contactPhone`、`church.contactEmail`）中填写一次，App 的“关于教会”卡片读取同一组设置。
-  Landing 响应据此生成地址信息（`service.facts` 末项）、地图链接（`service.actions`）、
-  页脚地址（`contact.address`）以及地图、电话、邮箱联系链接（`contact.links` 前部）；
-  Landing 设置不再保存这些事实，后端拒绝在 Landing 设置中保存地图、电话或邮箱类型的行动。
+  Landing 响应据此生成地图链接（`service.actions`）、地址（`contact.address`）以及电话、
+  邮箱联系链接（`contact.links` 前部），每个事实只出现在一个字段里；Landing 设置不再保存
+  这些事实，后端拒绝在 Landing 设置中保存地图、电话或邮箱类型的行动。
 - 主日聚会时间是按语言填写的文案，只保存在 `publicLanding.<locale>.service.facts`；
   固定日程只列一周中的其他聚会，不重复主日时间。
 - 所有重复展示资源使用统一 `sort` 字段，由后端按数值降序聚合；官网只按返回顺序渲染，不在组件内重复排序。
@@ -85,9 +85,9 @@ Public Web does not own:
 - 其他语言使用 locale setting key，例如 `publicLanding.en.hero`、
   `publicLanding.es.hero` 和 `publicLanding.zh-Hant.hero`。
 - Public Web 只负责选择 locale 和展示后端返回内容，不在前端维护另一份翻译资源真相。
-- 页面提供独立的悬浮语言入口，不依赖持久 AppBar；切换语言期间保留当前内容，
-  新语言加载失败时显示可重试提示，不用空白页替换已成功加载的内容。
-- 页面加载并结束开场后提供四语“跳到主要内容”入口；自定义行动链接、入口卡片、
+- 页面右上角提供独立的语言入口，不依赖持久 AppBar；它随首屏滚走，不悬浮遮挡下方文字。
+  切换语言期间保留当前内容，新语言加载失败时显示可重试提示，不用空白页替换已成功加载的内容。
+- 页面加载后提供四语“跳到主要内容”入口；自定义行动链接、入口卡片、
   照片墙和页脚链接必须保留清楚的键盘焦点状态。
 - 图片使用后端媒体投影中的公开 URL；生产 URL 直接指向 R2 自定义媒体域名，Public Web
   不拼接 bucket、object key 或签名规则。
@@ -143,24 +143,18 @@ Public Web 可以使用 JS 动画库，但动效必须服务信息路径。
 
 第一版使用 `motion-v`：
 
-- 首次进入播放 opening intro：光线、教会 logo、十字架、圣经意象和使命宣告。
-- 使命三句话在 opening intro 中分别从左上、上方、右上进入，在中心汇聚后触发光圈和文字光扫，表达所有使命方向归向基督中心。
-- opening intro 使用后端返回的 `identity.logoUrl`、`hero.imageUrl` 和
-  `hero.mission`，不在前端硬编码教会资源。
-- opening intro 必须作为 Hero 上方的透明覆盖层，Hero 背景在底层持续渲染；不能在动画结束时卸载一整张开场页再切换到 Hero。
-- 同一浏览器会话只完整播放一次，避免访客反复进入时被动画打扰。
-- 开场后的首屏沿用中心 logo、十字架、圣经意象和使命汇聚布局，避免开场动画与正式页面产生体验断层。
+- 没有开场动画：页面加载后直接显示首屏，不让访客等待，也不需要按会话记住是否播放过。
+- 首屏元素以不到一秒的错落淡入出现，不遮挡、不阻止点击；宗旨 pill 的一次性光扫在一秒内开始。
 - 首屏宗旨视觉只展示三枚 pill，不重复展示完整宗旨文字；完整宗旨可作为语义文本保留给辅助技术。
 - 主要 CTA、次要 CTA 和页脚行动使用 pill 或圆润胶囊形态；普通内容卡片不跟随变成胶囊。
-- Landing 不依赖持久顶部 AppBar；首屏通过 Hero CTA 和快捷入口承接主要动作，避免导航与 Hero 行动重复。
+- Landing 不依赖持久顶部 AppBar；首屏通过一个主要按钮和“时间与地点”信息条承接主要动作，不再有重复 Hero 按钮的快捷入口。
 - Hero 下方 body 区域延续深绿光场、玻璃材质、圆润入口和柔和高光；不能突然回到普通白底官网卡片风格。
-- 首屏文字和快捷入口分层进入。
-- 宗旨三段、聚会信息、教会入口、App 引导滚动进入。
+- 首屏文字和“时间与地点”信息条分层进入。
+- 第一次来访、宗旨三段、“下一步”和 App 引导滚动进入。
 - 按钮和卡片只做轻微 hover / press 反馈。
 - 手机端减少复杂动效。
 - 手机端使命卡和 App 预览应随真实内容收缩，不能沿用桌面固定展示高度制造大段空白；
   桌面端仍可保留稳定的视觉构图高度。
-- `prefers-reduced-motion` 生效时，opening intro 应立即让出内容，不能保留长时间遮罩。
 - Public Web 根层使用 `motion-v` 的 `MotionConfig reducedMotion=user`，统一约束 Hero、
   滚动入场和照片墙等 JS 位移/缩放；CSS media query 同时关闭非 motion-v 动画和过渡。
 
@@ -170,7 +164,23 @@ Public Web 可以使用 JS 动画库，但动效必须服务信息路径。
 - 不因动画阻塞首屏阅读。
 - 不用动效表达业务状态，业务状态必须来自 API。
 
-## 6. Related Docs
+## 6. First Screen And Sections
+
+访客多用手机，最先想知道什么时候、在哪里、怎么开始：
+
+- 首屏依次是 logo（只出现一次，无装饰叠在上面）、kicker（与标题相同时不显示）、教会名称、
+  宗旨三枚 pill、简介、一个主要按钮（“我是新朋友”，指向第一次来访区块），以及“时间与地点”
+  信息条：聚会时间、地址和查看地图、电话和邮箱。390 宽时这些都在第一屏内。
+- 第一次来访区块（`#service`）紧跟首屏，只放欢迎文案和照片；聚会时间不在页面上重复。
+- 没有内容的区块不渲染：没有条目的固定日程、近期活动、照片墙和人员，没有 pillar 的宗旨，
+  没有按钮的“下一步”。指向被隐藏区块的按钮不显示；同一目的地只保留一个按钮。
+  这些规则由 `planLanding`（`src/core/landing_sections.ts`）统一决定，组件不各自判断。
+- 页脚显示教会名称、宗旨、地址、社交媒体等其他链接、版权和“回到顶部”；电话和邮箱已在首屏，
+  不在页脚重复。
+- 按钮文字按原样大小写（sentence case），不全部大写。
+- 宗旨卡片等高并排，不做阶梯错位；“下一步”卡片按实际数量居中排列，不留空位。
+
+## 7. Related Docs
 
 - [../product_vision_zh.md](../product_vision_zh.md)
 - [../architecture.md](../architecture.md)

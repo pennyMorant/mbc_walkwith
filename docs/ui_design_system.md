@@ -449,9 +449,15 @@ Visitors, often on a phone, want to know when and where, and how to start.
 - **Plain words.** Visitor language, no internal terms (TTS, entrance,
   module names), natural copy in each language rather than translation.
 - **Restrained motion and ornament.** The logo appears once; ornaments never
-  overlap text; an opening animation is brief, never blocks reading and is
-  skipped with reduced motion (`docs/surfaces/public_web.md` §5).
-- **Floating controls never cover text**, at any width.
+  overlap text; there is no opening animation, and the first screen's fade-in
+  takes under a second and blocks nothing (`docs/surfaces/public_web.md` §5).
+- **Floating controls never cover text**, at any width: the language button
+  scrolls away with the first screen.
+- **Even layouts.** Cards in a row have equal heights and no stepped offsets;
+  a grid shows as many columns as it has cards; buttons use sentence case.
+- **One owner for what shows.** `planLanding` decides which sections and
+  buttons remain (`docs/surfaces/public_web.md` §6); components do not each
+  decide.
 
 ### One source for church facts
 

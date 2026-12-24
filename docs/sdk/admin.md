@@ -100,7 +100,7 @@ This document covers admin Web API helper structure and admin-facing SDK rules.
   `nextCursor` as the next request's `cursor` and never parse or build one.
 - Settings: `apps/admin_web/src/core/api/settings.ts`
   - `public_landing` category owns public website identity, hero and footer
-    actions, new-friend links, service times, recurring schedules, public people
+    actions, next-step links, service times, recurring schedules, public people
     profiles, social media, App download actions, and events section copy.
     Event records remain owned by the Life feature. The church address, map
     link, phone and email are `church` settings the App and the public site
