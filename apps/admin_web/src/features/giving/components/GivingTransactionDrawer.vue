@@ -48,7 +48,7 @@ const { t } = useI18n();
         </div>
       </div>
 
-      <v-list class="mt-4" density="compact">
+      <v-list class="detail-list mt-4" density="compact">
         <v-list-item
           :title="t('givingDrawer.transaction.donor')"
           :subtitle="transaction.donorName || t('givingDrawer.transaction.anonymous')"
@@ -142,6 +142,41 @@ const { t } = useI18n();
 </template>
 
 <style scoped>
+/* Details read as a label in the caption size over its value, with a
+   hairline between rows. */
+.detail-list {
+  padding: 0;
+  background: transparent;
+}
+
+.detail-list :deep(.v-list-item) {
+  min-height: 0;
+  padding: var(--mbc-space-sm) 0;
+  border-radius: 0;
+}
+
+.detail-list :deep(.v-list-item + .v-list-item) {
+  border-top: 1px solid var(--mbc-line);
+}
+
+.detail-list :deep(.v-list-item-title) {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+  font-weight: 500;
+}
+
+.detail-list :deep(.v-list-item-subtitle) {
+  margin-top: 2px;
+  color: var(--mbc-text);
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
+  opacity: 1;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-line-clamp: unset;
+}
+
 /* The gift's amount on an inset group above its details. */
 .giving-drawer-figure {
   padding: var(--mbc-space-md) var(--mbc-space-lg);

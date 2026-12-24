@@ -4,7 +4,8 @@ import {
   formatAdminCalendarDate,
   formatAdminDate,
   formatAdminDateTime,
-  formatAdminDateTimeRange
+  formatAdminDateTimeRange,
+  formatAdminShortDateTime
 } from "../src/core/i18n/date_time";
 
 describe("admin date and time formatting", () => {
@@ -19,6 +20,22 @@ describe("admin date and time formatting", () => {
   it("includes time and preserves invalid source values", () => {
     expect(formatAdminDateTime("2026-10-20T19:30:00.000Z", "en")).toMatch(/2026/);
     expect(formatAdminDateTime("not-a-date", "en")).toBe("not-a-date");
+  });
+
+  it("shortens a table moment and names the year only when it is not this year", () => {
+    const zone = process.env.TZ;
+    process.env.TZ = "UTC";
+    try {
+      const now = new Date("2026-12-24T12:00:00.000Z");
+      const value = "2026-05-10T11:30:00.000Z";
+      expect(formatAdminShortDateTime(value, "en", now)).toMatch(/^May 10\b.*11:30/);
+      expect(formatAdminShortDateTime(value, "en", now)).not.toContain("2026");
+      expect(formatAdminShortDateTime(value, "zh-Hans", now)).not.toContain("2026");
+      expect(formatAdminShortDateTime("2025-05-10T11:30:00.000Z", "en", now)).toContain("2025");
+      expect(formatAdminShortDateTime("not-a-date", "en", now)).toBe("not-a-date");
+    } finally {
+      process.env.TZ = zone ?? "UTC";
+    }
   });
 
   it("names a calendar day as that day in any time zone", () => {

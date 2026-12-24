@@ -16,6 +16,29 @@ export function formatAdminDateTime(value: string, locale: AppLocale): string {
 }
 
 /**
+ * A moment in a table cell: the day and time, with the year only when it is
+ * not this year ("Dec 24, 8:34 AM", "2025年5月10日 11:30"). Drawers keep
+ * the full form.
+ */
+export function formatAdminShortDateTime(
+  value: string,
+  locale: AppLocale,
+  now: Date = new Date()
+): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  return format(value, locale, {
+    ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit"
+  });
+}
+
+/**
  * A calendar day without a time ("2026-05-03", a sermon date). It names that
  * day in every time zone; reading it as a moment would show the day before
  * west of UTC.

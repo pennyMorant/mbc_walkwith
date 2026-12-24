@@ -4,7 +4,7 @@ import AdminCopyButton from "@/core/ui/AdminCopyButton.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
-import AdminSection from "@/core/ui/AdminSection.vue";
+import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 
 import GivingCategoryReportCard from "../components/GivingCategoryReportCard.vue";
 import GivingFundDrawer from "../components/GivingFundDrawer.vue";
@@ -82,6 +82,7 @@ const {
   selectedProviderEvent,
   selectedFund,
   selectedTransaction,
+  shortDateTime,
   statementFilterState,
   statementFilters,
   statementForm,
@@ -166,7 +167,7 @@ const {
       :error="transactionsError"
       :refresh-error="transactionsRefreshError"
       :dollars="dollars"
-      :date-time="dateTime"
+      :date-time="shortDateTime"
       :fund-name="fundName"
       :label="label"
       @open="openTransaction"
@@ -182,27 +183,27 @@ const {
       {{ formatApiErrorMessage(exportTransactionsError, t) }}
     </v-alert>
 
-    <AdminSection
-      v-if="exportedCsv"
-      class="mt-8"
-      :title="exportedFilename || t('Latest CSV export')"
-    >
-      <template #actions>
-        <AdminCopyButton :value="exportedCsv" show-text size="small" />
-      </template>
+    <v-card v-if="exportedCsv" class="pa-4 mt-8">
+      <AdminPanelHeader :title="exportedFilename || t('Latest CSV export')">
+        <template #actions>
+          <AdminCopyButton :value="exportedCsv" show-text size="small" />
+        </template>
+      </AdminPanelHeader>
       <v-textarea
         v-model="exportedCsv"
+        class="mt-4"
         rows="8"
         readonly
         density="comfortable"
         variant="outlined"
         hide-details
       />
-    </AdminSection>
+    </v-card>
 
     <v-row class="mt-5">
       <v-col cols="12" md="7">
         <GivingFundsCard
+          class="h-100"
           :filters="fundFilters"
           :filter-state="fundFilterState"
           :funds="funds"
@@ -219,6 +220,7 @@ const {
       </v-col>
       <v-col cols="12" md="5">
         <GivingCategoryReportCard
+          class="h-100"
           :summary="summary"
           :dollars="dollars"
           :label="label"
@@ -229,6 +231,7 @@ const {
     <v-row class="mt-5">
       <v-col cols="12" md="8">
         <GivingStatementsCard
+          class="h-100"
           :filters="statementFilters"
           :filter-state="statementFilterState"
           :year-items="yearItems"
@@ -247,6 +250,7 @@ const {
       </v-col>
       <v-col cols="12" md="4">
         <GivingStatementGeneratorCard
+          class="h-100"
           :can-export="canExport"
           :can-generate="canGenerateStatement"
           :can-pick-member="canPickMember"
@@ -272,7 +276,7 @@ const {
       :filters="providerEventFilters"
       :filter-state="providerEventFilterState"
       :events="providerEvents"
-      :date-time="dateTime"
+      :date-time="shortDateTime"
       :is-pending="providerEventsPending"
       :error="providerEventsError"
       :refresh-error="providerEventsRefreshError"

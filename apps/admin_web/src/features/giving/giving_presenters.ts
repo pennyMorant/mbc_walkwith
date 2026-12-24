@@ -6,6 +6,8 @@ import type {
   PaymentProviderEventStatus
 } from "@mbc/api-contracts";
 
+import { formatAdminShortDateTime } from "@/core/i18n/date_time";
+import type { AppLocale } from "@/core/i18n/i18n";
 import type { AdminStatusTone } from "@/core/ui/AdminStatusBadge.vue";
 
 export function formatGivingCurrency(
@@ -35,6 +37,14 @@ export function formatGivingDateTime(
     dateStyle: "medium",
     timeStyle: "short"
   }).format(date);
+}
+
+/** A moment in a table cell, short; "—" when there is none. */
+export function formatGivingShortDateTime(
+  value: string | null | undefined,
+  locale: AppLocale
+) {
+  return value ? formatAdminShortDateTime(value, locale) : "—";
 }
 
 /** The giving codes the page names: statuses, the provider and categories. */

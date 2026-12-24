@@ -3,7 +3,7 @@ import type { GivingSummary } from "@mbc/api-contracts";
 import { computed } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
-import AdminSection from "@/core/ui/AdminSection.vue";
+import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 
 import { givingGiftCount } from "../giving_presenters";
 
@@ -26,47 +26,80 @@ const rows = computed(() => {
 </script>
 
 <template>
-  <AdminSection :title="t('givingPage.categories.title')">
-    <div v-if="rows.length > 0" class="giving-category-bars">
-      <div
-        v-for="row in rows"
-        :key="row.category"
-        class="giving-category-bars__row"
-      >
-        <div class="d-flex align-baseline justify-space-between ga-2">
-          <span class="text-body-2 font-weight-medium text-truncate">
+  <v-card class="giving-categories">
+    <AdminPanelHeader :title="t('givingPage.categories.title')" />
+    <div v-if="rows.length > 0" class="giving-categories__rows">
+      <div v-for="row in rows" :key="row.category" class="giving-categories__row">
+        <div class="giving-categories__line">
+          <span class="giving-categories__name text-truncate">
             {{ label("category", row.category) }}
           </span>
-          <span class="text-body-2 font-weight-semibold admin-tabular text-no-wrap">
+          <span class="giving-categories__amount admin-tabular">
             {{ dollars(row.amountCents) }}
           </span>
         </div>
-        <div class="admin-viz-track mt-1" role="presentation">
+        <div class="admin-viz-track" role="presentation">
           <div
             class="admin-viz-fill"
             :style="{ width: `${Math.max(row.sharePct, row.amountCents > 0 ? 3 : 0)}%` }"
           />
         </div>
-        <div class="d-flex justify-space-between text-caption text-medium-emphasis admin-tabular mt-1">
+        <div class="giving-categories__line giving-categories__meta admin-tabular">
           <span>{{ givingGiftCount(t, row.count) }}</span>
           <span>{{ row.sharePct }}%</span>
         </div>
       </div>
     </div>
-    <div v-else class="text-body-2 text-medium-emphasis">
+    <p v-else class="giving-categories__empty">
       {{ t("givingPage.categories.empty") }}
-    </div>
-  </AdminSection>
+    </p>
+  </v-card>
 </template>
 
 <style scoped>
-.giving-category-bars {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mbc-space-lg);
+.giving-categories {
+  padding: var(--mbc-space-lg);
 }
 
-.giving-category-bars__row {
+.giving-categories__rows {
+  display: grid;
+  gap: var(--mbc-space-lg);
+  margin-top: var(--mbc-space-lg);
+}
+
+.giving-categories__row {
+  display: grid;
   min-width: 0;
+  gap: var(--mbc-space-xs);
+}
+
+.giving-categories__line {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mbc-space-sm);
+}
+
+.giving-categories__name,
+.giving-categories__amount {
+  font-size: var(--mbc-size-table);
+  line-height: var(--mbc-leading-table);
+  font-weight: 500;
+}
+
+.giving-categories__amount {
+  white-space: nowrap;
+}
+
+.giving-categories__meta,
+.giving-categories__empty {
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-caption);
+  line-height: var(--mbc-leading-caption);
+}
+
+.giving-categories__empty {
+  margin: var(--mbc-space-lg) 0 0;
 }
 </style>

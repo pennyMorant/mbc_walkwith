@@ -4,11 +4,12 @@ import { computed } from "vue";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { useI18n } from "@/core/i18n/i18n";
+import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
+import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
-import AdminSection from "@/core/ui/AdminSection.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import AdminTableActionRow from "@/core/ui/AdminTableActionRow.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
@@ -61,142 +62,139 @@ function reference(transaction: GivingTransaction) {
 </script>
 
 <template>
-  <AdminSection
-    :title="t('givingPage.transactions.title')"
-    :description="t('givingPage.transactions.subtitle')"
-  >
-    <v-card class="giving-transactions">
-      <AdminFilterBar class="pa-4" :state="filterState">
-        <template #search>
-          <v-text-field
-            v-model="filters.query"
-            :placeholder="t('Search')"
-            :aria-label="t('Search')"
-            prepend-inner-icon="mdi-magnify"
-            density="compact"
-            variant="outlined"
-            hide-details
-          />
-        </template>
-        <AdminFilterSelect
-          v-model="filters.year"
-          :label="t('givingPage.year')"
-          :items="yearItems"
-          :set="filters.year !== yearItems[0]?.value"
-        />
-        <AdminFilterSelect
-          v-model="filters.status"
-          :label="t('givingPage.transactions.status')"
-          :items="statusItems"
-        />
-        <AdminFilterSelect
-          v-model="filters.fundId"
-          picker
-          :label="t('givingPage.transactions.fund')"
-          :items="fundItems"
-          :no-data-text="t('filters.noMatches')"
-        />
+  <v-card class="giving-transactions">
+    <AdminPanelHeader
+      class="px-4 pt-4"
+      :title="t('givingPage.transactions.title')"
+      :subtitle="t('givingPage.transactions.subtitle')"
+    />
+    <AdminFilterBar class="pa-4" :state="filterState">
+      <template #search>
         <v-text-field
-          v-model="filters.category"
-          class="admin-filter-control"
-          :placeholder="t('givingPage.transactions.category')"
-          :aria-label="t('givingPage.transactions.category')"
+          v-model="filters.query"
+          :placeholder="t('Search')"
+          :aria-label="t('Search')"
+          prepend-inner-icon="mdi-magnify"
           density="compact"
           variant="outlined"
           hide-details
         />
-      </AdminFilterBar>
-      <v-divider />
-      <v-progress-linear v-if="isPending" indeterminate color="primary" />
-      <v-alert v-else-if="error" type="error" variant="tonal" class="ma-4">
-        {{ formatApiErrorMessage(error, t) }}
-      </v-alert>
-      <template v-else>
-        <GivingRefreshError :error="refreshError" @retry="$emit('retry')" />
-        <AdminResponsiveTable>
-          <template #desktop>
-            <v-table hover class="giving-transactions__table">
-              <thead>
-                <tr>
-                  <th>{{ t("givingPage.transactions.donor") }}</th>
-                  <th class="text-right">{{ t("givingPage.transactions.amount") }}</th>
-                  <th>{{ t("givingPage.transactions.fund") }}</th>
-                  <th>{{ t("givingPage.transactions.category") }}</th>
-                  <th>{{ t("givingPage.transactions.status") }}</th>
-                  <th class="giving-transactions__payment">
-                    {{ t("givingPage.transactions.provider") }}
-                  </th>
-                  <th>{{ t("givingPage.transactions.given") }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-if="transactions.length === 0">
-                  <td colspan="7" class="text-center text-medium-emphasis py-8">
-                    {{ t("givingPage.transactions.empty") }}
-                  </td>
-                </tr>
-                <AdminTableActionRow
-                  v-for="transaction in transactions"
-                  :key="transaction.id"
-                  @activate="$emit('open', transaction)"
-                >
-                  <td class="giving-transactions__donor">
-                    <div class="font-weight-semibold text-truncate">
-                      {{ transaction.donorName || t("Anonymous") }}
-                    </div>
-                    <div class="text-caption text-medium-emphasis text-truncate">
-                      {{ transaction.donorEmail || transaction.userId || t("No ID") }}
-                    </div>
-                  </td>
-                  <td class="admin-num font-weight-semibold text-no-wrap">
-                    {{ dollars(transaction.amountCents) }}
-                  </td>
-                  <td class="giving-transactions__fund">{{ fundName(transaction.fundId) }}</td>
-                  <td class="text-no-wrap">{{ label("category", transaction.category) }}</td>
-                  <td class="text-no-wrap">
-                    <AdminStatusBadge
-                      :label="label('transactionStatus', transaction.status)"
-                      :tone="givingStatusTone(transaction.status)"
-                    />
-                  </td>
-                  <td class="giving-transactions__payment">
-                    <div class="text-no-wrap">{{ label("provider", transaction.provider) }}</div>
-                    <div
-                      v-if="reference(transaction)"
-                      class="giving-transactions__reference text-caption text-medium-emphasis"
-                    >
-                      {{ reference(transaction) }}
-                    </div>
-                  </td>
-                  <td class="text-no-wrap">{{ dateTime(transaction.givenAt) }}</td>
-                </AdminTableActionRow>
-              </tbody>
-            </v-table>
-          </template>
-          <template #mobile>
-            <div v-if="transactions.length === 0" class="text-center text-medium-emphasis py-8 px-4">
-              {{ t("givingPage.transactions.empty") }}
-            </div>
-            <AdminMobileRecord
-              v-for="transaction in transactions"
-              :key="transaction.id"
-              @activate="$emit('open', transaction)"
-            >
-              <strong>{{ transaction.donorName || t("Anonymous") }}</strong>
-              <span>{{ dollars(transaction.amountCents) }} · {{ fundName(transaction.fundId) }}</span>
-              <span>{{ label("category", transaction.category) }} · {{ dateTime(transaction.givenAt) }}</span>
-              <template #trailing>
-                <AdminStatusBadge
-                  :label="label('transactionStatus', transaction.status)"
-                  :tone="givingStatusTone(transaction.status)"
-                />
-              </template>
-            </AdminMobileRecord>
-          </template>
-        </AdminResponsiveTable>
       </template>
-    </v-card>
-  </AdminSection>
+      <AdminFilterSelect
+        v-model="filters.year"
+        :label="t('givingPage.year')"
+        :items="yearItems"
+        :set="filters.year !== yearItems[0]?.value"
+      />
+      <AdminFilterSelect
+        v-model="filters.status"
+        :label="t('givingPage.transactions.status')"
+        :items="statusItems"
+      />
+      <AdminFilterSelect
+        v-model="filters.fundId"
+        picker
+        :label="t('givingPage.transactions.fund')"
+        :items="fundItems"
+        :no-data-text="t('filters.noMatches')"
+      />
+      <v-text-field
+        v-model="filters.category"
+        class="admin-filter-control"
+        :placeholder="t('givingPage.transactions.category')"
+        :aria-label="t('givingPage.transactions.category')"
+        density="compact"
+        variant="outlined"
+        hide-details
+      />
+    </AdminFilterBar>
+    <v-divider />
+    <GivingRefreshError :error="refreshError" @retry="$emit('retry')" />
+    <AdminDataState
+      :pending="isPending"
+      :error-message="error ? formatApiErrorMessage(error, t) : ''"
+      :empty="transactions.length === 0"
+      :empty-title="t('givingPage.transactions.empty')"
+      empty-icon="mdi-hand-heart-outline"
+    >
+      <AdminResponsiveTable>
+        <template #desktop>
+          <v-table hover class="giving-transactions__table">
+            <thead>
+              <tr>
+                <th>{{ t("givingPage.transactions.donor") }}</th>
+                <th class="text-right">{{ t("givingPage.transactions.amount") }}</th>
+                <th>{{ t("givingPage.transactions.fund") }}</th>
+                <th>{{ t("givingPage.transactions.category") }}</th>
+                <th>{{ t("givingPage.transactions.status") }}</th>
+                <th class="giving-transactions__payment">
+                  {{ t("givingPage.transactions.provider") }}
+                </th>
+                <th>{{ t("givingPage.transactions.given") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <AdminTableActionRow
+                v-for="transaction in transactions"
+                :key="transaction.id"
+                @activate="$emit('open', transaction)"
+              >
+                <td class="giving-transactions__donor">
+                  <div class="font-weight-medium text-truncate">
+                    {{ transaction.donorName || t("Anonymous") }}
+                  </div>
+                  <div class="text-caption text-medium-emphasis text-truncate">
+                    {{ transaction.donorEmail || transaction.userId || t("No ID") }}
+                  </div>
+                </td>
+                <td class="admin-num font-weight-medium text-no-wrap">
+                  {{ dollars(transaction.amountCents) }}
+                </td>
+                <td class="giving-transactions__fund">
+                  <template v-if="transaction.fundId">{{ fundName(transaction.fundId) }}</template>
+                  <span v-else class="giving-transactions__empty">—</span>
+                </td>
+                <td class="text-no-wrap">{{ label("category", transaction.category) }}</td>
+                <td class="text-no-wrap">
+                  <AdminStatusBadge
+                    :label="label('transactionStatus', transaction.status)"
+                    :tone="givingStatusTone(transaction.status)"
+                  />
+                </td>
+                <td class="giving-transactions__payment">
+                  <div class="text-no-wrap">{{ label("provider", transaction.provider) }}</div>
+                  <div
+                    v-if="reference(transaction)"
+                    class="giving-transactions__reference text-caption text-medium-emphasis"
+                  >
+                    {{ reference(transaction) }}
+                  </div>
+                </td>
+                <td class="text-no-wrap">{{ dateTime(transaction.givenAt) }}</td>
+              </AdminTableActionRow>
+            </tbody>
+          </v-table>
+        </template>
+        <template #mobile>
+          <AdminMobileRecord
+            v-for="transaction in transactions"
+            :key="transaction.id"
+            @activate="$emit('open', transaction)"
+          >
+            <strong>{{ transaction.donorName || t("Anonymous") }}</strong>
+            <span>{{ dollars(transaction.amountCents) }} · {{ fundName(transaction.fundId) }}</span>
+            <span>{{ label("category", transaction.category) }} · {{ dateTime(transaction.givenAt) }}</span>
+            <template #trailing>
+              <AdminStatusBadge
+                :label="label('transactionStatus', transaction.status)"
+                :tone="givingStatusTone(transaction.status)"
+              />
+            </template>
+          </AdminMobileRecord>
+        </template>
+      </AdminResponsiveTable>
+    </AdminDataState>
+  </v-card>
 </template>
 
 <style scoped>
@@ -213,6 +211,10 @@ function reference(transaction: GivingTransaction) {
 
 .giving-transactions__fund {
   min-width: 96px;
+}
+
+.giving-transactions__empty {
+  color: var(--mbc-text-3);
 }
 
 .giving-transactions__reference {

@@ -9,6 +9,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import {
   formatGivingCurrency,
   formatGivingDateTime,
+  formatGivingShortDateTime,
   givingFundFilterItems as buildGivingFundFilterItems,
   givingFundName as resolveGivingFundName,
   givingFundProgress,
@@ -158,6 +159,10 @@ export function useGivingPageController() {
     return formatGivingDateTime(value, locale.value);
   }
 
+  function shortDateTime(value: string | null | undefined) {
+    return formatGivingShortDateTime(value, locale.value);
+  }
+
   function fundName(fundId: string | null) {
     return resolveGivingFundName(
       fundDirectory.value,
@@ -217,6 +222,7 @@ export function useGivingPageController() {
     refreshTransactions,
     selectedProviderEvent,
     selectedTransaction,
+    shortDateTime,
     statementFilterState,
     statementFilters,
     statements,
