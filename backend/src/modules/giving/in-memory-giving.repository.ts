@@ -302,7 +302,7 @@ export class InMemoryGivingRepository implements GivingRepository {
         input.providerTransactionId ?? transaction.providerTransactionId,
       billingName: input.billingName ?? transaction.billingName,
       billingEmail: input.billingEmail ?? transaction.billingEmail,
-      ...financeUpdate(input),
+      ...financeUpdate(transaction, input),
       givenAt: input.givenAt?.toISOString() ?? transaction.givenAt
     };
     this.transactions.set(id, updated);
@@ -346,7 +346,7 @@ export class InMemoryGivingRepository implements GivingRepository {
       status: input.status,
       billingName: input.billingName ?? transaction.billingName,
       billingEmail: input.billingEmail ?? transaction.billingEmail,
-      ...financeUpdate(input),
+      ...financeUpdate(transaction, input),
       givenAt: input.givenAt?.toISOString() ?? transaction.givenAt
     };
     this.transactions.set(updated.id, updated);
@@ -429,12 +429,13 @@ export class InMemoryGivingRepository implements GivingRepository {
   private snapshot(): () => void {
     const funds = cloneMapRecords(this.funds);
     const transactions = cloneMapRecords(this.transactions);
+    const transactionStore = this.transactionStore.copy(transactions);
     const statements = this.statements.snapshot();
     const providerEvents = this.providerEvents.snapshot();
     return () => {
       this.funds = funds;
       this.transactions = transactions;
-      this.transactionStore = new InMemoryGivingTransactionStore(transactions);
+      this.transactionStore = transactionStore;
       statements();
       this.providerEvents.restore(providerEvents);
     };

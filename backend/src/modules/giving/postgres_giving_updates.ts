@@ -1,8 +1,15 @@
+import { sql } from "drizzle-orm";
+
+import { givingTransactions } from "../../shared/db/schema/giving.js";
 import type {
   GivingTransactionFinanceUpdateInput,
   GivingTransactionStatusUpdateInput
 } from "./giving.repository.js";
 
+/**
+ * The refunded amount is cumulative and Stripe delivers events in any order,
+ * so an older event never lowers it.
+ */
 export function financeUpdateSet(
   input: GivingTransactionStatusUpdateInput | GivingTransactionFinanceUpdateInput
 ) {
@@ -12,7 +19,9 @@ export function financeUpdateSet(
       ? { netAmountCents: input.netAmountCents }
       : {}),
     ...(input.refundedAmountCents !== undefined
-      ? { refundedAmountCents: input.refundedAmountCents }
+      ? {
+          refundedAmountCents: sql`greatest(${givingTransactions.refundedAmountCents}, ${input.refundedAmountCents})`
+        }
       : {}),
     ...(input.reconciliationStatus !== undefined
       ? { reconciliationStatus: input.reconciliationStatus }

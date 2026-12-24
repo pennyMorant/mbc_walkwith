@@ -95,7 +95,8 @@ This document covers giving, funds, transaction history, annual statements, PDF 
   reported (null until it does), for reconciliation only; the admin
   transaction drawer shows both. The App's `GivingTransactionDto` and
   `GivingSummaryDto` parse the member view and require every field.
-- Partial refunds remain confirmed gifts with a cumulative refund amount; full
+- Partial refunds remain confirmed gifts with a cumulative refund amount,
+  which an older event arriving late never lowers; full
   refunds move to `refunded`. Both require backend finance review.
 - Active giving funds come from the backend; clients must not hardcode fund ids.
 - Fund allocation is chosen before checkout and confirmed by the backend webhook flow.

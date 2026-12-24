@@ -51,6 +51,8 @@ export class InMemoryGivingProviderEvents {
     return { duplicate: false };
   }
 
+  // A failed delivery never replaces the result of another delivery of the
+  // same event that finished first.
   async mark(
     provider: string,
     providerEventId: string,
@@ -58,7 +60,9 @@ export class InMemoryGivingProviderEvents {
   ): Promise<void> {
     const key = providerEventKey(provider, providerEventId);
     const existing = this.providerEvents.get(key);
-    if (existing) {
+    const finished =
+      existing?.status === "processed" || existing?.status === "ignored";
+    if (existing && !(input.status === "failed" && finished)) {
       this.providerEvents.set(key, {
         ...existing,
         status: input.status,

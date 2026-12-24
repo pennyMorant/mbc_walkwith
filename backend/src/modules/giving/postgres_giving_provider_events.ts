@@ -2,7 +2,7 @@ import type {
   PaymentProviderEvent,
   PaymentProviderEventListQuery
 } from "@mbc/api-contracts";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, notInArray } from "drizzle-orm";
 
 import type { AppDbOrTransaction } from "../../shared/db/client.js";
 import { paymentProviderEvents } from "../../shared/db/schema/giving.js";
@@ -52,6 +52,8 @@ export class PostgresGivingProviderEvents {
     return { duplicate: true, status: existing.status };
   }
 
+  // A failed delivery never replaces the result of another delivery of the
+  // same event that finished first.
   async mark(
     provider: string,
     providerEventId: string,
@@ -67,7 +69,10 @@ export class PostgresGivingProviderEvents {
       .where(
         and(
           eq(paymentProviderEvents.provider, provider),
-          eq(paymentProviderEvents.providerEventId, providerEventId)
+          eq(paymentProviderEvents.providerEventId, providerEventId),
+          input.status === "failed"
+            ? notInArray(paymentProviderEvents.status, ["processed", "ignored"])
+            : undefined
         )
       );
   }

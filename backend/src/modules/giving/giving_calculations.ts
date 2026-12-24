@@ -113,7 +113,12 @@ export function summarizeReconciliationTransactions(
   };
 }
 
+/**
+ * The refunded amount is cumulative and Stripe delivers events in any order,
+ * so an older event never lowers it.
+ */
 export function financeUpdate(
+  current: GivingTransaction,
   input: GivingTransactionStatusUpdateInput | GivingTransactionFinanceUpdateInput
 ): Partial<GivingTransaction> {
   return {
@@ -122,7 +127,12 @@ export function financeUpdate(
       ? { netAmountCents: input.netAmountCents }
       : {}),
     ...(input.refundedAmountCents !== undefined
-      ? { refundedAmountCents: input.refundedAmountCents }
+      ? {
+          refundedAmountCents: Math.max(
+            current.refundedAmountCents,
+            input.refundedAmountCents
+          )
+        }
       : {}),
     ...(input.reconciliationStatus !== undefined
       ? { reconciliationStatus: input.reconciliationStatus }

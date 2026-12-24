@@ -8,9 +8,18 @@ import type {
 import { financeUpdate } from "./giving_calculations.js";
 
 export class InMemoryGivingTransactionStore {
-  private readonly providerChargeTransactionIds = new Map<string, string>();
+  constructor(
+    private readonly transactions: Map<string, GivingTransaction>,
+    private readonly providerChargeTransactionIds = new Map<string, string>()
+  ) {}
 
-  constructor(private readonly transactions: Map<string, GivingTransaction>) {}
+  /** A copy whose records later changes to this store do not touch. */
+  copy(transactions: Map<string, GivingTransaction>) {
+    return new InMemoryGivingTransactionStore(
+      transactions,
+      new Map(this.providerChargeTransactionIds)
+    );
+  }
 
   create(input: GivingTransactionCreateInput): GivingTransaction {
     const transaction: GivingTransaction = {
@@ -115,7 +124,7 @@ export class InMemoryGivingTransactionStore {
     transaction: GivingTransaction,
     input: GivingTransactionFinanceUpdateInput
   ) {
-    const updated = { ...transaction, ...financeUpdate(input) };
+    const updated = { ...transaction, ...financeUpdate(transaction, input) };
     this.transactions.set(updated.id, updated);
     return updated;
   }

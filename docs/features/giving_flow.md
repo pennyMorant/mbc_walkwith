@@ -164,14 +164,14 @@ Checkout 创建后可能长期 pending，尤其是异步支付方式。Webhook �
   [../api_standards.md](../api_standards.md) 第 12 节。
 - Stripe session 已创建但本地 session id 关联中断时，签名 webhook 使用服务端写入的 transaction id metadata 找回并补齐原交易。
 - webhook 失败可重试。
-- provider event 重放不会重复入账。
+- provider event 重放不会重复入账。同一 event 同时投递两次、其中一次已处理完时，另一次失败不会把它改回 `failed`。
 - 只有 `processed`/`ignored` event 可直接确认重复；停留在 `received` 或 `failed` 的 event 必须允许幂等重放恢复。
 - 交易状态按后端单向状态机推进；迟到的 pending/failed/succeeded 事件不能覆盖已成功或已退款状态。
 - checkout 成功和异步结果必须与本地 transaction 的 session identity、金额和币种一致，否则 event 进入 failed 并要求财务复核。
 - 未匹配到本地交易的 provider event 必须标记 failed，不能记为 processed。
 - 已失败的 provider event 在本地交易状态补齐后允许同 event id 重放恢复。
 - 财务对账异常进入 `needs_review`。
-- `charge.refunded` 的 `amount_refunded` 是累计退款额；部分退款保留 `succeeded`，只有全额退款进入 `refunded`，退款发生后先进入 `needs_review`。
+- `charge.refunded` 的 `amount_refunded` 是累计退款额；部分退款保留 `succeeded`，只有全额退款进入 `refunded`，退款发生后先进入 `needs_review`。Stripe 不保证事件顺序，迟到的较小累计额不会调低已保存的退款额。
 - charge webhook 先保存 Stripe charge id；收到 `payout.reconciliation_completed` 后，adapter 按 payout 分页读取 balance transactions，giving service 再用 charge id 关联并标记 `reconciled`。
 - `payout.failed` 使已经关联该 payout 的交易回到 `needs_review`；未匹配 payout 事件保持 failed，允许调查后重放。
 
