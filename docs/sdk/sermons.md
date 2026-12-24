@@ -30,8 +30,9 @@ This document covers sermon listing, details, audio playback, transcripts, progr
   request per sermon) and `sermon_audio_transfer.dart` (the fetch) beside it.
   `main.dart` creates it with the app support directory and starts loading its
   index (and removing partial downloads) before the first screen; the provider
-  has no default. An index that cannot load is reported once; until the next
-  App start the cache is empty (sermons stream) and refuses writes. Files live
+  has no default. An index that cannot load (unread, or damaged and emptied)
+  is reported once; an unread one stays on disk, and until the next App start
+  the cache is empty (sermons stream) and refuses writes. Files live
   under `<support dir>/sermon_audio/`, device-wide, not per account. Every
   write to the folder or the index (installing a finished download, removing
   one, dropping an entry whose file is gone, clearing all) runs one at a time

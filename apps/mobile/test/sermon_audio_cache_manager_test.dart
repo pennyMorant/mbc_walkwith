@@ -91,6 +91,46 @@ void main() {
     expect(reporter.recentReports.single.errorType, 'FormatException');
   });
 
+  test('an index the device cannot read is kept for the next start', () async {
+    final cacheDir = Directory('${tempDir.path}/sermon_audio')..createSync();
+    File('${cacheDir.path}/sermon-1.mp3').writeAsBytesSync(List.filled(64, 1));
+    final index = File('${cacheDir.path}/index.json')
+      ..writeAsStringSync(
+        '[{"sermonId":"sermon-1","audioUrl":"http://localhost/audio/sermon-1.mp3",'
+        '"fileName":"sermon-1.mp3","sizeBytes":64,'
+        '"downloadedAt":"2026-12-20T00:00:00Z"}]',
+      );
+    // The device refuses the read, as storage that is briefly unavailable
+    // does: that is not a damaged index.
+    Process.runSync('chmod', ['000', index.path]);
+    addTearDown(() => Process.runSync('chmod', ['644', index.path]));
+
+    final unreadable = SermonAudioCacheManager(
+      rootDirectory: tempDir,
+      errorReporter: reporter,
+    );
+    addTearDown(unreadable.dispose);
+    // Works as nothing downloaded this run, as any cache that cannot load.
+    await unreadable.ensureInitialized();
+    expect(
+      await unreadable.resolveLocalFile(
+        'sermon-1',
+        expectedUrl: 'http://localhost/audio/sermon-1.mp3',
+      ),
+      isNull,
+    );
+    expect(reporter.recentReports, hasLength(1));
+
+    Process.runSync('chmod', ['644', index.path]);
+    final nextStart = SermonAudioCacheManager(
+      rootDirectory: tempDir,
+      errorReporter: reporter,
+    );
+    addTearDown(nextStart.dispose);
+    await nextStart.ensureInitialized();
+    expect(nextStart.currentStats.count, 1);
+  }, testOn: 'mac-os || linux');
+
   test('a cache that cannot be loaded is reported once and works as empty '
       'until the App starts again', () async {
     // A file where the root directory should be makes the load fail.

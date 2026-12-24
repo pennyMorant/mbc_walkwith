@@ -109,38 +109,24 @@ class SermonAudioCacheStore {
     final indexFile = File(p.join(dir.path, 'index.json'));
     var dirty = false;
     if (await indexFile.exists()) {
-      try {
-        final raw = await indexFile.readAsString();
-        final decoded = jsonDecode(raw);
-        if (decoded is List) {
-          for (final item in decoded) {
-            if (item is Map) {
-              final entry = SermonAudioCacheEntry.fromJson(
-                item.map((k, v) => MapEntry(k.toString(), v)),
-              );
-              if (entry.sermonId.isEmpty || entry.fileName.isEmpty) {
-                dirty = true;
-                continue;
-              }
-              final file = File(p.join(dir.path, entry.fileName));
-              if (await file.exists() && await file.length() > 0) {
-                _entries[entry.sermonId] = entry;
-              } else {
-                dirty = true;
-              }
-            }
-          }
-        }
-      } catch (error, stack) {
-        // The App wrote this index, so one it cannot read means the file was
-        // damaged. Start from an empty index; audio files it listed stay on
-        // disk until the member clears downloads.
-        _errorReporter.report(
-          error,
-          stack,
-          context: 'reading the sermon audio cache index',
-        );
+      // A read the device refuses is not damage: the load fails and the
+      // index on disk stays as it is for the next start (see load). So does
+      // a check of a listed file that fails.
+      final listed = _decodeIndex(await indexFile.readAsBytes());
+      if (listed == null) {
         dirty = true;
+      }
+      for (final entry in listed ?? const <SermonAudioCacheEntry>[]) {
+        if (entry.sermonId.isEmpty || entry.fileName.isEmpty) {
+          dirty = true;
+          continue;
+        }
+        final file = File(p.join(dir.path, entry.fileName));
+        if (await file.exists() && await file.length() > 0) {
+          _entries[entry.sermonId] = entry;
+        } else {
+          dirty = true;
+        }
       }
     }
 
@@ -156,6 +142,33 @@ class SermonAudioCacheStore {
           context: 'saving the sermon audio cache index',
         );
       }
+    }
+  }
+
+  /// The entries the index [bytes] list; null when it is damaged. The App
+  /// wrote this index, so one it cannot decode was damaged: it starts again
+  /// from an empty index, and audio files it listed stay on disk until the
+  /// member clears downloads.
+  List<SermonAudioCacheEntry>? _decodeIndex(List<int> bytes) {
+    try {
+      final decoded = jsonDecode(utf8.decode(bytes));
+      if (decoded is! List) {
+        return const [];
+      }
+      return [
+        for (final item in decoded)
+          if (item is Map)
+            SermonAudioCacheEntry.fromJson(
+              item.map((k, v) => MapEntry(k.toString(), v)),
+            ),
+      ];
+    } catch (error, stack) {
+      _errorReporter.report(
+        error,
+        stack,
+        context: 'reading the sermon audio cache index',
+      );
+      return null;
     }
   }
 
