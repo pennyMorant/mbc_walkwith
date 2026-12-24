@@ -54,7 +54,9 @@ show the outcome of actions. Repository, DTO and cache rules stay in the
   opened or has closed. No answer (`network_request_failed`), an answer
   without the backend's error body (`unexpected_response`) or a `retryable`
   failure asks to try again; `validation_failed` shows the form's own copy
-  (`formRequestInvalidError`), never the backend's developer text; any other
+  (`formRequestInvalidError`), never the backend's developer text, and the
+  registration, prayer, care, serving availability and newcomer forms report
+  it once with `reportFormSubmitFailure` (`errors.md`); any other
   backend failure shows `ApiError.userMessage`, and a failure in the App
   shows generic copy. A scan whose answer the App cannot read
   (`FormatException`) may have been recorded: it says the check-in could not

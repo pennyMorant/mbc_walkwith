@@ -143,13 +143,13 @@ Rules:
 - A screen that shows a failure message for any error still reports the
   unexpected ones with `reportUnlessExpected` (`unexpected_error_reporting.dart`).
   It skips `ApiError` (the backend's answer, or a request that never reached it)
-  and `MemberSignInRequired`, which the screen already explains, judged by the
-  failure a `ProviderException` wraps. It reports an error object once to
-  each reporter, so a failed session restore, which its owner reports, is not
-  reported again by each screen or provider that waits on the session. The
-  rule is per reporter instance: a test's new reporter starts over, and code
-  that must report a repeating failure only once (a camera frame error) keeps
-  its own guard rather than relying on the same error object.
+  and `MemberSignInRequired`, judged by the failure a `ProviderException`
+  wraps, and reports an error object once per reporter (a failed session
+  restore is not reported again by each waiter; a repeating failure such as a
+  camera frame error keeps its own guard). A form's submit uses
+  `reportFormSubmitFailure`, which also reports `validation_failed` (App and
+  contract disagree) as a `RequestSchemaRejection`: code, request id and
+  field names, never the details' messages or values.
 - A failed pull to refresh goes through `reportUnlessExpected` as well
   (`AppRefreshIndicator`): a provider failure the observer below already
   reported is the same error object and is not reported again.

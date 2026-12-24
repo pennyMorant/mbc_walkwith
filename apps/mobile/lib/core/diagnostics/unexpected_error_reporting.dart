@@ -44,7 +44,69 @@ extension UnexpectedErrorReporting on AppErrorReporter {
     }
     report(cause, causeStack, context: context);
   }
+
+  /// [reportUnlessExpected] for a failed form submit, which also reports
+  /// the backend's `validation_failed`: its request schema refused what the
+  /// form's own checks let through, so the App and the contract disagree.
+  /// The report is a [RequestSchemaRejection], never the [ApiError] and its
+  /// details, which can repeat what the member typed.
+  void reportFormSubmitFailure(
+    Object error,
+    StackTrace stack, {
+    required String context,
+  }) {
+    if (error is ApiError && error.code == RequestSchemaRejection.code) {
+      if (_markReported(this, error)) {
+        report(RequestSchemaRejection.from(error), stack, context: context);
+      }
+      return;
+    }
+    reportUnlessExpected(error, stack, context: context);
+  }
 }
+
+/// The backend's request schema refused a form: only the code, the request
+/// id and the paths of the refused fields. The schema's messages and the
+/// form's values stay out (a zod message can quote the value it refused).
+class RequestSchemaRejection implements Exception {
+  RequestSchemaRejection.from(ApiError error)
+    : requestId = error.requestId ?? _string(error.evidence['requestId']),
+      fields = _fieldPaths(error.details['fieldErrors']),
+      formErrorCount = switch (error.details['formErrors']) {
+        final List<Object?> errors => errors.length,
+        _ => 0,
+      };
+
+  static const code = 'validation_failed';
+
+  final String? requestId;
+
+  /// The refused fields' names, as the backend's `error.flatten()` keys
+  /// them; a key that is not a plain field name is left out.
+  final List<String> fields;
+
+  /// Refusals of the request as a whole, counted, not quoted.
+  final int formErrorCount;
+
+  @override
+  String toString() =>
+      'RequestSchemaRejection: $code requestId=${requestId ?? '-'} '
+      'fields=[${fields.join(', ')}] formErrors=$formErrorCount';
+}
+
+String? _string(Object? value) => value is String ? value : null;
+
+List<String> _fieldPaths(Object? fieldErrors) {
+  if (fieldErrors is! Map) {
+    return const [];
+  }
+  return [
+    for (final key in fieldErrors.keys)
+      if (key is String && _fieldName.hasMatch(key)) key,
+  ].take(20).toList(growable: false);
+}
+
+final _fieldName = RegExp(r'^[A-Za-z_][A-Za-z0-9_]{0,63}$');
 
 /// The errors each reporter has reported, keyed by the reporter so one
 /// reporter's errors never silence another's.

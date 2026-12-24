@@ -198,7 +198,7 @@ class _ServingAvailabilitySheetState
         });
       }
     } catch (error, stack) {
-      errorReporter.reportUnlessExpected(
+      errorReporter.reportFormSubmitFailure(
         error,
         stack,
         context: 'adding serving availability',

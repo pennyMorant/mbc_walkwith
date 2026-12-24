@@ -193,7 +193,7 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
         setState(() => _error = l10n.textTooLongError(tooLong.max));
       }
     } catch (error, stack) {
-      errorReporter.reportUnlessExpected(
+      errorReporter.reportFormSubmitFailure(
         error,
         stack,
         context: 'submitting a prayer request',

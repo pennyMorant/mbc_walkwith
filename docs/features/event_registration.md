@@ -271,7 +271,8 @@ tap register
 - 失败错误有 next action。
 - App 按稳定错误码显示本地化报名/签到提示，登录缺失或失效按 category
   `authentication_required` 提示登录；无响应、非后端错误体或 `retryable` 失败提示重试；
-  `validation_failed` 显示表单自己的提示；其他后端错误显示后端 message
+  `validation_failed` 显示表单自己的提示，并上报一次（只含错误码、请求 ID 和字段名，
+  不含会友填写的内容）；其他后端错误显示后端 message
   （`ApiError.userMessage`）；App 自身错误只显示通用提示，不显示异常文本。
 - 备注发送前按契约检查：去掉首尾空白后最多 500 个 UTF-16 单位（zod 的计法，表情符号
   占两个以上）；超出时不发送，提示会友缩短。

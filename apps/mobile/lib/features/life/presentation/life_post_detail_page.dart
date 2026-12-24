@@ -304,7 +304,7 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
     } catch (error, stack) {
       // A note too long to send is the member's to shorten, not a failure.
       if (error is! RequestTextTooLong) {
-        errorReporter.reportUnlessExpected(
+        errorReporter.reportFormSubmitFailure(
           error,
           stack,
           context: reportContext,

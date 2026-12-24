@@ -189,7 +189,8 @@ This document covers event attendance, group ministry, course learning, and serv
   availability note is checked against the contract's 500 before sending
   (`ServingAvailabilityDraft.noteLimit`, counting as zod does, see
   `life_screens.md`); a longer one sends nothing and the sheet asks to
-  shorten it, and a `validation_failed` answer shows the sheet's own copy.
+  shorten it, and a `validation_failed` answer shows the sheet's own copy
+  and is reported once without the note (`reportFormSubmitFailure`).
 - App display converts canonical UTC timestamps to the device timezone. The
   availability editor uses local system date/time pickers and the repository
   performs the UTC serialization at the transport boundary.

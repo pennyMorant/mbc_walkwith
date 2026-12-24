@@ -176,7 +176,7 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
         setState(() => _error = l10n.textTooLongError(tooLong.max));
       }
     } catch (error, stack) {
-      errorReporter.reportUnlessExpected(
+      errorReporter.reportFormSubmitFailure(
         error,
         stack,
         context: 'submitting a care request',

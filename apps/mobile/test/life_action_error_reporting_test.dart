@@ -277,6 +277,53 @@ void main() {
     ]);
   });
 
+  testWidgets('a form the request schema refused is reported once, without '
+      'what the member typed', (tester) async {
+    await pump(tester, const Scaffold(body: PrayerRequestSheet()), [
+      prayerRepositoryProvider.overrideWithValue(
+        FakePrayerRepository(writeError: _schemaRefusal),
+      ),
+    ]);
+    await tester.enterText(find.byType(TextField).at(0), 'Pray for Grace Chen');
+    await tester.enterText(find.byType(TextField).at(1), 'Surgery on Friday.');
+    await tester.tap(find.text('Submit'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(_formRequestInvalid), findsOneWidget);
+    expect(contexts(), ['submitting a prayer request']);
+    final report = reporter.recentReports.single;
+    expect(report.errorType, 'RequestSchemaRejection');
+    expect(report.description, contains('validation_failed'));
+    expect(report.description, contains('req-42'));
+    expect(report.description, contains('fields=[title]'));
+    for (final typed in ['Grace', 'Chen', 'Surgery', 'Friday']) {
+      expect(report.toLogString(), isNot(contains(typed)), reason: typed);
+    }
+  });
+
+  testWidgets('an event registration the request schema refused is reported '
+      'once', (tester) async {
+    await pump(tester, const LifePostDetailPage(postId: 'event-1'), [
+      lifeRepositoryProvider.overrideWithValue(
+        FakeLifeRepository(
+          posts: [lifeEventPost()],
+          writeError: _schemaRefusal,
+        ),
+      ),
+    ]);
+    await tester.enterText(find.byType(TextField), 'Pray for Grace Chen');
+    await tester.ensureVisible(find.text('Register'));
+    await tester.tap(find.text('Register'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(_formRequestInvalid), findsOneWidget);
+    expect(contexts(), ['registering for an event']);
+    expect(
+      reporter.recentReports.single.toLogString(),
+      isNot(contains('Grace')),
+    );
+  });
+
   testWidgets('a backend refusal is shown but not reported', (tester) async {
     await pump(tester, const Scaffold(body: CareRequestSheet()), [
       careRepositoryProvider.overrideWithValue(
@@ -300,5 +347,25 @@ void main() {
 
 const _lifeActionError =
     'This action could not be completed. Please try again.';
+const _formRequestInvalid =
+    'Some details could not be accepted. Check the form and try again.';
+
+/// `validation_failed` as `request_validation.ts` sends it: zod's flattened
+/// errors, whose messages and keys can repeat what was sent.
+const _schemaRefusal = ApiError(
+  message: 'Request validation failed.',
+  statusCode: 400,
+  requestId: 'req-42',
+  code: 'validation_failed',
+  category: 'validation_error',
+  nextAction: 'review_request',
+  details: {
+    'formErrors': ["Unrecognized key(s) in object: 'Pray for Grace Chen'"],
+    'fieldErrors': {
+      'title': ['Invalid input: "Pray for Grace Chen"'],
+      'Surgery on Friday.': ['Unexpected key'],
+    },
+  },
+);
 const _registrationFailed =
     'Your registration could not be completed. Please try again.';

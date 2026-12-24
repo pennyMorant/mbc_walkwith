@@ -171,7 +171,7 @@ class _NewcomerWelcomeSheetState extends ConsumerState<NewcomerWelcomeSheet> {
         setState(() => _error = _formProblemMessage(l10n, invalid.problem));
       }
     } catch (error, stack) {
-      errorReporter.reportUnlessExpected(
+      errorReporter.reportFormSubmitFailure(
         error,
         stack,
         context: 'submitting a newcomer welcome form',
