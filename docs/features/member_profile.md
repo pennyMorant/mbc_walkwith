@@ -53,6 +53,11 @@ surface 使用本地化标签展示。内部值（如 `active`、`member`）只�
 
 后端负责身份、注册策略、角色、设备 token、通知偏好、权限和审计。`users` 与 `member_profiles` 的创建和更新必须在同一事务中完成，不能留下半份会员资料。
 
+管理员创建会员、修改会员（含状态变更）和会友自助资料更新的审计行由 member service
+构建（`member_audit.ts`），repository 在改动的同一事务中写入：修改的 before 快照取自
+持有 `users` 行锁后读到的会员。审计写入失败时改动回滚，请求返回可重试的 500；路由不再
+写这些审计，只写列表和详情读取审计。
+
 验证码注册的 HMAC 比较、失败次数检查/递增、challenge 锁定、账号与 password credential
 创建以及 challenge 消费必须由 `MemberAuthRepository.completeRegistration` 在同一事务中完成。
 Service 不得先在事务外判断验证码正确后再提交建号。管理员创建会员或修改邮箱时，repository
@@ -115,7 +120,7 @@ SQL 错误。
 - 自助资料更新不能修改角色、状态、奉献权限或小组归属。
 - 设备 token 登出后注销。
 - 通知偏好影响后续投递。
-- 高风险资料变更有审计。
+- 高风险资料变更有审计，审计行与变更在同一事务中提交。
 - 自助资料审计只保存字段是否存在，不保存地址、紧急联系人、信仰/受洗年份或加入教会日期原值。
 - 注册、password credential 和验证码消费不存在半成功状态。
 - 验证码尝试上限在 repository 事务内执行；并发管理员邮箱冲突返回稳定业务错误。

@@ -51,6 +51,7 @@ App Life 在会友登录后提供提交关怀请求和查看自己的请求状�
 - 负责人 ID 必须是有效 Admin UUID，显示名称不能代替权限判断。
 - `planned` 跟进必须提供 `plannedAt`；非 `completed` 跟进不得提供 `completedAt`。
 - 完成跟进推动请求进入 `in_progress` 的决定属于 care service；repository 只原子执行 service 给出的写入意图。
+- 请求提交、后台更新和跟进创建的审计行由 care service 构建（`care_audit.ts`），repository 在改动的同一事务中写入；完成跟进推动请求状态时，跟进行和状态变更行一起写入，要么都写入要么都不写。审计写入失败时改动回滚，请求返回可重试的 500。
 
 后台关怀读取不是单纯的页面权限：
 
@@ -100,6 +101,7 @@ App Life 在会友登录后提供提交关怀请求和查看自己的请求状�
 - 审计 payload 只记录 `hasBody`、`hasInternalNote`、`hasNote` 等元数据，不记录关怀正文、内部备注或跟进正文。
 - 列表审计不记录管理员原始搜索词或被筛选会员 ID，只记录存在性和长度。
 - 更新审计保留脱敏 before/after；跟进推动主请求状态时另记主请求状态审计。
+- 审计写入失败时请求返回 500，状态不变；重试只做一次改动并只审计一次。
 - 负责人提醒接入后可重试。
 
 ## Related Docs
