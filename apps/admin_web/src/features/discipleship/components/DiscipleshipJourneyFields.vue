@@ -24,6 +24,7 @@ const { t } = useI18n();
         :label="t('Title')"
         density="compact"
         variant="outlined"
+        hide-details="auto"
       />
     </v-col>
     <v-col cols="12" md="4">
@@ -34,6 +35,7 @@ const { t } = useI18n();
         :label="t('Status')"
         density="compact"
         variant="outlined"
+        hide-details="auto"
       />
     </v-col>
     <v-col cols="12">
@@ -44,10 +46,11 @@ const { t } = useI18n();
         density="compact"
         rows="3"
         variant="outlined"
+        hide-details="auto"
       />
     </v-col>
   </v-row>
-  <div class="d-flex justify-end">
+  <div class="d-flex justify-end mt-3">
     <v-btn
       v-if="canManage"
       color="primary"

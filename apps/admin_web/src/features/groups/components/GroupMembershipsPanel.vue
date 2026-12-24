@@ -76,7 +76,7 @@ function updateStatus(
     <v-divider />
     <AdminResponsiveTable>
       <template #desktop>
-        <v-table density="compact" hover>
+        <v-table density="comfortable">
           <thead>
             <tr>
               <th>{{ t("Member") }}</th>

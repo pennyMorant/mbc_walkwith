@@ -25,23 +25,22 @@ function stageTitle(stageId: string | null) {
 </script>
 
 <template>
-  <AdminResponsiveTable class="mt-3">
+  <AdminResponsiveTable class="mt-4 mx-n4">
     <template #desktop>
-      <v-table density="compact" hover>
+      <v-table density="comfortable">
         <thead>
           <tr>
-            <th>{{ t("Order") }}</th>
             <th>{{ t("discipleship.task") }}</th>
             <th>{{ t("discipleship.stage") }}</th>
             <th>{{ t("discipleship.taskReference") }}</th>
+            <th class="text-right">{{ t("Order") }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="tasks.length === 0">
-            <td colspan="4">{{ t("No tasks yet.") }}</td>
+            <td colspan="4" class="text-medium-emphasis">{{ t("No tasks yet.") }}</td>
           </tr>
           <tr v-for="task in tasks" :key="task.id">
-            <td>{{ task.position + 1 }}</td>
             <td>
               <div class="font-weight-medium">{{ task.title }}</div>
               <div class="text-caption text-medium-emphasis">
@@ -55,22 +54,25 @@ function stageTitle(stageId: string | null) {
                 {{ task.referenceId || t("common.notSet") }}
               </div>
             </td>
+            <td class="text-right admin-tabular">{{ task.position + 1 }}</td>
           </tr>
         </tbody>
       </v-table>
     </template>
     <template #mobile>
-      <div v-if="tasks.length === 0" class="text-medium-emphasis py-4">
-        {{ t("No tasks yet.") }}
+      <div class="px-4">
+        <div v-if="tasks.length === 0" class="text-medium-emphasis py-4">
+          {{ t("No tasks yet.") }}
+        </div>
+        <AdminMobileDataRow v-for="task in tasks" :key="task.id">
+          <span class="font-weight-medium">{{ task.position + 1 }}. {{ task.title }}</span>
+          <span class="text-caption text-medium-emphasis">{{ task.description || task.id }}</span>
+          <template #meta>
+            <span>{{ t("discipleship.stage") }}: {{ stageTitle(task.stageId) }}</span>
+            <span>{{ discipleshipLabel(t, "reference", task.referenceType) }} · {{ task.referenceId || t("common.notSet") }}</span>
+          </template>
+        </AdminMobileDataRow>
       </div>
-      <AdminMobileDataRow v-for="task in tasks" :key="task.id">
-        <strong>{{ task.position + 1 }}. {{ task.title }}</strong>
-        <span>{{ task.description || task.id }}</span>
-        <template #meta>
-          <span>{{ t("discipleship.stage") }}: {{ stageTitle(task.stageId) }}</span>
-          <span>{{ discipleshipLabel(t, "reference", task.referenceType) }} · {{ task.referenceId || t("common.notSet") }}</span>
-        </template>
-      </AdminMobileDataRow>
     </template>
   </AdminResponsiveTable>
 </template>

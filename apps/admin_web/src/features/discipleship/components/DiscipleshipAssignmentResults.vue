@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import type {
-  DiscipleshipAssignment,
-  DiscipleshipAssignmentStatus
-} from "@mbc/api-contracts";
+import type { DiscipleshipAssignment } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import { personNameOrShort } from "@/core/query/use_admin_name_options";
 
-import { discipleshipLabel } from "../discipleship_presenters";
+import {
+  discipleshipAssignmentStatusTone,
+  discipleshipLabel
+} from "../discipleship_presenters";
 
 defineProps<{
   assignments: DiscipleshipAssignment[];
@@ -23,23 +24,12 @@ defineProps<{
 defineEmits<{ manageProgress: [assignment: DiscipleshipAssignment] }>();
 
 const { t } = useI18n();
-
-function assignmentStatusColor(status: DiscipleshipAssignmentStatus) {
-  return {
-    not_started: "grey",
-    in_progress: "info",
-    blocked: "warning",
-    completed: "success",
-    paused: "secondary",
-    cancelled: "error"
-  }[status];
-}
 </script>
 
 <template>
-  <AdminResponsiveTable class="mt-4">
+  <AdminResponsiveTable class="mt-4 mx-n4">
     <template #desktop>
-      <v-table hover>
+      <v-table density="comfortable">
         <thead>
           <tr>
             <th>{{ t("User") }}</th>
@@ -47,12 +37,12 @@ function assignmentStatusColor(status: DiscipleshipAssignmentStatus) {
             <th>{{ t("Assignee") }}</th>
             <th>{{ t("Status") }}</th>
             <th>{{ t("Progress") }}</th>
-            <th>{{ t("Actions") }}</th>
+            <th class="text-right">{{ t("Actions") }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="assignments.length === 0">
-            <td colspan="6">{{ t("No journey assignments yet.") }}</td>
+            <td colspan="6" class="text-medium-emphasis">{{ t("No journey assignments yet.") }}</td>
           </tr>
           <tr v-for="assignment in assignments" :key="assignment.id">
             <td>
@@ -64,35 +54,35 @@ function assignmentStatusColor(status: DiscipleshipAssignmentStatus) {
               </div>
             </td>
             <td>{{ discipleshipLabel(t, "source", assignment.sourceType) }}</td>
-            <td>{{ assignment.assigneeName || t("common.notSet") }}</td>
             <td>
-              <v-chip
-                size="small"
-                variant="tonal"
-                :color="assignmentStatusColor(assignment.status)"
-              >
-                {{ discipleshipLabel(t, "assignmentStatus", assignment.status) }}
-              </v-chip>
+              <template v-if="assignment.assigneeName">{{ assignment.assigneeName }}</template>
+              <span v-else class="text-disabled" :title="t('common.notSet')">—</span>
             </td>
             <td>
-              <div class="font-weight-medium">
+              <AdminStatusBadge
+                :label="discipleshipLabel(t, 'assignmentStatus', assignment.status)"
+                :tone="discipleshipAssignmentStatusTone(assignment.status)"
+              />
+            </td>
+            <td>
+              <div class="font-weight-medium admin-tabular">
                 {{ assignment.completedTaskCount }}/{{ assignment.taskTotalCount }}
               </div>
-              <div v-if="assignment.progress.length === 0">
+              <div v-if="assignment.progress.length === 0" class="text-caption text-medium-emphasis">
                 {{ t("No progress yet.") }}
               </div>
               <div
                 v-for="progress in assignment.progress"
                 :key="progress.id"
-                class="text-caption"
+                class="text-caption text-medium-emphasis"
               >
                 {{ taskTitles.get(progress.taskId) ?? t("discipleship.taskNotListed") }} · {{ discipleshipLabel(t, "taskStatus", progress.status) }}
               </div>
             </td>
-            <td>
+            <td class="text-right">
               <v-btn
                 size="small"
-                variant="tonal"
+                variant="outlined"
                 :disabled="!hasTasks"
                 @click="$emit('manageProgress', assignment)"
               >
@@ -104,47 +94,46 @@ function assignmentStatusColor(status: DiscipleshipAssignmentStatus) {
       </v-table>
     </template>
     <template #mobile>
-      <div v-if="assignments.length === 0" class="text-medium-emphasis py-4">
-        {{ t("No journey assignments yet.") }}
-      </div>
-      <AdminMobileDataRow
-        v-for="assignment in assignments"
-        :key="assignment.id"
-      >
-        <strong>{{ personNameOrShort(t, memberNames, assignment.userId) }}</strong>
-        <span>
-          {{ discipleshipLabel(t, "source", assignment.sourceType) }}<template v-if="assignment.sourceId">
-            · {{ personNameOrShort(t, newcomerNames, assignment.sourceId, "newcomer") }}</template>
-        </span>
-        <template #trailing>
-          <v-chip
-            size="small"
-            variant="tonal"
-            :color="assignmentStatusColor(assignment.status)"
-          >
-            {{ discipleshipLabel(t, "assignmentStatus", assignment.status) }}
-          </v-chip>
-        </template>
-        <template #meta>
-          <span>{{ t("Assignee") }}: {{ assignment.assigneeName || t("common.notSet") }}</span>
-          <span>{{ t("Progress") }}: {{ assignment.completedTaskCount }}/{{ assignment.taskTotalCount }}</span>
-          <span v-if="assignment.progress.length === 0">{{ t("No progress yet.") }}</span>
-          <span v-for="progress in assignment.progress" :key="progress.id">
-            {{ taskTitles.get(progress.taskId) ?? t("discipleship.taskNotListed") }} · {{ discipleshipLabel(t, "taskStatus", progress.status) }}
+      <div class="px-4">
+        <div v-if="assignments.length === 0" class="text-medium-emphasis py-4">
+          {{ t("No journey assignments yet.") }}
+        </div>
+        <AdminMobileDataRow
+          v-for="assignment in assignments"
+          :key="assignment.id"
+        >
+          <span class="font-weight-medium">{{ personNameOrShort(t, memberNames, assignment.userId) }}</span>
+          <span class="text-caption text-medium-emphasis">
+            {{ discipleshipLabel(t, "source", assignment.sourceType) }}<template v-if="assignment.sourceId">
+              · {{ personNameOrShort(t, newcomerNames, assignment.sourceId, "newcomer") }}</template>
           </span>
-        </template>
-        <template #actions>
-          <v-btn
-            block
-            size="small"
-            variant="tonal"
-            :disabled="!hasTasks"
-            @click="$emit('manageProgress', assignment)"
-          >
-            {{ t("Manage progress") }}
-          </v-btn>
-        </template>
-      </AdminMobileDataRow>
+          <template #trailing>
+            <AdminStatusBadge
+              :label="discipleshipLabel(t, 'assignmentStatus', assignment.status)"
+              :tone="discipleshipAssignmentStatusTone(assignment.status)"
+            />
+          </template>
+          <template #meta>
+            <span>{{ t("Assignee") }}: {{ assignment.assigneeName || t("common.notSet") }}</span>
+            <span>{{ t("Progress") }}: {{ assignment.completedTaskCount }}/{{ assignment.taskTotalCount }}</span>
+            <span v-if="assignment.progress.length === 0">{{ t("No progress yet.") }}</span>
+            <span v-for="progress in assignment.progress" :key="progress.id">
+              {{ taskTitles.get(progress.taskId) ?? t("discipleship.taskNotListed") }} · {{ discipleshipLabel(t, "taskStatus", progress.status) }}
+            </span>
+          </template>
+          <template #actions>
+            <v-btn
+              block
+              size="small"
+              variant="outlined"
+              :disabled="!hasTasks"
+              @click="$emit('manageProgress', assignment)"
+            >
+              {{ t("Manage progress") }}
+            </v-btn>
+          </template>
+        </AdminMobileDataRow>
+      </div>
     </template>
   </AdminResponsiveTable>
 </template>

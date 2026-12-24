@@ -109,7 +109,7 @@ const { t } = useI18n();
     <v-progress-linear v-if="pending" indeterminate color="primary" />
     <AdminResponsiveTable v-if="!errorMessage">
       <template #desktop>
-        <v-table density="compact" hover>
+        <v-table density="comfortable">
           <thead>
             <tr>
               <th>{{ t("Member") }}</th>

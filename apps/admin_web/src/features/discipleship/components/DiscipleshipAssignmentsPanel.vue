@@ -15,6 +15,7 @@ import {
   type AdminNameOption
 } from "@/core/query/use_admin_name_options";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminMemberPicker from "@/core/ui/AdminMemberPicker.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
 import DiscipleshipAssignmentResults from "./DiscipleshipAssignmentResults.vue";
@@ -127,21 +128,15 @@ function openProgress(assignment: DiscipleshipAssignment) {
   <div>
     <AdminFilterBar :state="filterState">
       <template #heading>
-        <div class="text-subtitle-2 font-weight-bold">
-          {{ t("Journey assignments") }}
-        </div>
-        <div class="text-body-2 text-medium-emphasis">
+        <h3 class="section-heading ma-0">{{ t("Journey assignments") }}</h3>
+        <p class="text-caption text-medium-emphasis ma-0">
           {{ t("Assignments connect a member or newcomer to the selected journey.") }}
-        </div>
+        </p>
       </template>
-      <v-select
+      <AdminFilterSelect
         v-model="assignmentFilters.status"
-        class="admin-filter-control"
         :items="assignmentStatusItems"
         :label="t('Status')"
-        density="compact"
-        hide-details
-        variant="outlined"
       />
       <AdminMemberPicker
         v-model="assignmentFilters.userId"
@@ -191,78 +186,81 @@ function openProgress(assignment: DiscipleshipAssignment) {
       @manage-progress="openProgress"
     />
 
-    <v-divider class="my-5" />
-
-    <v-row dense>
-      <v-col cols="12" md="3">
-        <v-select
-          v-model="assignmentForm.sourceType"
-          :disabled="!canManage || !hasSelectedJourney || saving"
-          :items="assignmentSourceTypeItems"
-          :label="t('Source type')"
-          density="compact"
-          variant="outlined"
-        />
-      </v-col>
-      <v-col v-if="assignmentForm.sourceType === 'newcomer'" cols="12" md="4">
-        <AdminMemberPicker
-          v-model="newcomerId"
-          source="newcomers"
-          :enabled="canPickNewcomer"
-          :disabled="!canManage || !hasSelectedJourney || saving"
-          :label="t('discipleship.assignNewcomer')"
-          explain-when-hidden
-        />
-      </v-col>
-      <v-col cols="12" :md="assignmentForm.sourceType === 'newcomer' ? 5 : 9">
-        <AdminMemberPicker
-          v-model="assignmentForm.userId"
-          :enabled="canPickMember"
-          :disabled="!canManage || !hasSelectedJourney || saving"
-          :label="
-            t(
-              assignmentForm.sourceType === 'newcomer'
-                ? 'discipleship.newcomerAccount'
-                : 'discipleship.assignMember'
-            )
-          "
-          explain-when-hidden
-        />
-      </v-col>
-      <v-col cols="12" md="4">
-        <v-text-field
-          v-model="assignmentForm.assigneeName"
-          :disabled="!canManage || !hasSelectedJourney || saving"
-          :label="t('Assignee')"
-          density="compact"
-          variant="outlined"
-        />
-      </v-col>
-      <v-col v-if="assigneeOptions" cols="12" md="5">
-        <v-autocomplete
-          v-model="assigneeAccountId"
-          :disabled="!canManage || !hasSelectedJourney || saving"
-          :items="assigneeOptions"
-          :label="t('discipleship.assigneeAccount')"
-          :no-data-text="t('filters.noMatches')"
-          clearable
-          density="compact"
-          variant="outlined"
-        />
-      </v-col>
-      <v-col cols="12" md="3">
-        <v-btn
-          v-if="canManage"
-          block
-          color="primary"
-          :disabled="!canCreateAssignment || saving"
-          :loading="saving"
-          @click="$emit('assign')"
-        >
-          {{ t("Assign") }}
-        </v-btn>
-      </v-col>
-    </v-row>
+    <div class="journey-assign-form mt-6">
+      <v-row dense>
+        <v-col cols="12" md="3">
+          <v-select
+            v-model="assignmentForm.sourceType"
+            :disabled="!canManage || !hasSelectedJourney || saving"
+            :items="assignmentSourceTypeItems"
+            :label="t('Source type')"
+            density="compact"
+            variant="outlined"
+            hide-details="auto"
+          />
+        </v-col>
+        <v-col v-if="assignmentForm.sourceType === 'newcomer'" cols="12" md="4">
+          <AdminMemberPicker
+            v-model="newcomerId"
+            source="newcomers"
+            :enabled="canPickNewcomer"
+            :disabled="!canManage || !hasSelectedJourney || saving"
+            :label="t('discipleship.assignNewcomer')"
+            explain-when-hidden
+          />
+        </v-col>
+        <v-col cols="12" :md="assignmentForm.sourceType === 'newcomer' ? 5 : 9">
+          <AdminMemberPicker
+            v-model="assignmentForm.userId"
+            :enabled="canPickMember"
+            :disabled="!canManage || !hasSelectedJourney || saving"
+            :label="
+              t(
+                assignmentForm.sourceType === 'newcomer'
+                  ? 'discipleship.newcomerAccount'
+                  : 'discipleship.assignMember'
+              )
+            "
+            explain-when-hidden
+          />
+        </v-col>
+        <v-col cols="12" md="4">
+          <v-text-field
+            v-model="assignmentForm.assigneeName"
+            :disabled="!canManage || !hasSelectedJourney || saving"
+            :label="t('Assignee')"
+            density="compact"
+            variant="outlined"
+            hide-details="auto"
+          />
+        </v-col>
+        <v-col v-if="assigneeOptions" cols="12" md="5">
+          <v-autocomplete
+            v-model="assigneeAccountId"
+            :disabled="!canManage || !hasSelectedJourney || saving"
+            :items="assigneeOptions"
+            :label="t('discipleship.assigneeAccount')"
+            :no-data-text="t('filters.noMatches')"
+            clearable
+            density="compact"
+            variant="outlined"
+            hide-details="auto"
+          />
+        </v-col>
+        <v-col cols="12" md="3">
+          <v-btn
+            v-if="canManage"
+            block
+            color="primary"
+            :disabled="!canCreateAssignment || saving"
+            :loading="saving"
+            @click="$emit('assign')"
+          >
+            {{ t("Assign") }}
+          </v-btn>
+        </v-col>
+      </v-row>
+    </div>
 
     <DiscipleshipProgressDrawer
       v-model="progressDrawer"
@@ -281,3 +279,12 @@ function openProgress(assignment: DiscipleshipAssignment) {
     />
   </div>
 </template>
+
+<style scoped>
+/* The new-assignment form is an inset group under the list. */
+.journey-assign-form {
+  padding: var(--mbc-space-lg);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
+}
+</style>

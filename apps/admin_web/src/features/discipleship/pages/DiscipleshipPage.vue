@@ -88,14 +88,14 @@ const {
       </template>
     </AdminPageHeader>
 
-    <DiscipleshipFiltersCard
-      v-model="filters"
-      :status-items="journeyFilterStatusItems"
-      :filter-state="journeyFilterState"
-    />
-
-    <v-row class="mt-2" dense>
-      <v-col cols="12" lg="4">
+    <div class="discipleship-page__layout mt-4">
+      <v-card class="discipleship-page__catalog">
+        <DiscipleshipFiltersCard
+          v-model="filters"
+          :status-items="journeyFilterStatusItems"
+          :filter-state="journeyFilterState"
+        />
+        <v-divider />
         <DiscipleshipJourneyCatalogCard
           :error-message="listErrorMessage"
           :fetching="journeysFetching"
@@ -106,90 +106,104 @@ const {
           @retry="refreshJourneys"
           @select="selectJourney"
         />
-      </v-col>
+      </v-card>
 
-      <v-col cols="12" lg="8">
-        <v-card variant="outlined">
-          <div class="pa-5 pb-3">
-            <AdminPanelHeader
-              :title="selectedJourney?.title || t('Discipleship journey')"
-              :subtitle="
-                selectedJourney?.id ||
-                t('Create a journey before adding stages, tasks, or assignments.')
-              "
-            />
-          </div>
-          <v-card-text>
-            <v-btn-toggle
-              v-model="activePanel"
-              class="mb-5"
-              density="comfortable"
-              mandatory
-            >
-              <v-btn value="journey">{{ t("Journey") }}</v-btn>
-              <v-btn value="assignments">{{ t("discipleship.assignmentsTab") }}</v-btn>
-            </v-btn-toggle>
+      <v-card class="discipleship-page__workspace">
+        <div class="px-4 pt-5 pb-3">
+          <AdminPanelHeader
+            :title="selectedJourney?.title || t('Discipleship journey')"
+            :subtitle="
+              selectedJourney?.id ||
+              t('Create a journey before adding stages, tasks, or assignments.')
+            "
+          />
+        </div>
+        <v-tabs v-model="activePanel" color="primary" mandatory>
+          <v-tab value="journey">{{ t("Journey") }}</v-tab>
+          <v-tab value="assignments">{{ t("discipleship.assignmentsTab") }}</v-tab>
+        </v-tabs>
+        <v-divider />
+        <div class="pa-4">
+          <DiscipleshipJourneyEditor
+            v-if="activePanel === 'journey'"
+            :can-add-stage="canAddStage"
+            :can-add-task="canAddTask"
+            :can-manage="canManage"
+            :can-save-journey="canSaveJourney"
+            :journey-command-error="journeyCommandError"
+            :journey-form="journeyForm"
+            :journey-status-items="journeyStatusItems"
+            :last-created-stage-id="lastCreatedStageId"
+            :saving-journey="savingJourney"
+            :saving-stage="savingStage"
+            :saving-task="savingTask"
+            :stage-form="stageForm"
+            :stages="stages"
+            :structure-command-error="structureCommandError"
+            :structure-error-message="structureErrorMessage"
+            :task-form="taskForm"
+            :structure-refresh-error-message="structureRefreshErrorMessage"
+            :task-reference-type-items="taskReferenceTypeItems"
+            :tasks="tasks"
+            :structure-pending="structurePending"
+            @add-stage="addStage"
+            @add-task="addTask"
+            @retry-structure="refreshStructure"
+            @save-journey="saveJourney"
+          />
 
-            <DiscipleshipJourneyEditor
-              v-if="activePanel === 'journey'"
-              :can-add-stage="canAddStage"
-              :can-add-task="canAddTask"
-              :can-manage="canManage"
-              :can-save-journey="canSaveJourney"
-              :journey-command-error="journeyCommandError"
-              :journey-form="journeyForm"
-              :journey-status-items="journeyStatusItems"
-              :last-created-stage-id="lastCreatedStageId"
-              :saving-journey="savingJourney"
-              :saving-stage="savingStage"
-              :saving-task="savingTask"
-              :stage-form="stageForm"
-              :stages="stages"
-              :structure-command-error="structureCommandError"
-              :structure-error-message="structureErrorMessage"
-              :task-form="taskForm"
-              :structure-refresh-error-message="structureRefreshErrorMessage"
-              :task-reference-type-items="taskReferenceTypeItems"
-              :tasks="tasks"
-              :structure-pending="structurePending"
-              @add-stage="addStage"
-              @add-task="addTask"
-              @retry-structure="refreshStructure"
-              @save-journey="saveJourney"
-            />
-
-            <DiscipleshipAssignmentsPanel
-              v-else
-              :assignment-filters="assignmentFilters"
-              :assignment-form="assignmentForm"
-              :assignments="assignments"
-              :assignment-source-type-items="assignmentSourceTypeItems"
-              :assignment-status-items="assignmentStatusItems"
-              :can-create-assignment="canCreateAssignment"
-              :can-manage="canManage"
-              :can-pick-member="canPickMember"
-              :can-pick-newcomer="canPickNewcomer"
-              :assignee-options="assigneeOptions"
-              :command-error-message="assignmentCommandError"
-              :error-message="assignmentsErrorMessage"
-              :has-selected-journey="hasSelectedJourney"
-              :pending="assignmentsPending"
-              :progress-error-message="progressCommandError"
-              :progress-error-assignment-id="progressCommandErrorAssignmentId"
-              :progress-saving="progressSaving"
-              :saving="savingAssignment"
-              :stages="stages"
-              :refresh-error-message="assignmentsRefreshErrorMessage"
-              :task-status-items="taskStatusItems"
-              :tasks="tasks"
-              :filter-state="assignmentFilterState"
-              @assign="assignJourney"
-              @retry="refreshAssignments"
-              @update-progress="updateProgress"
-            />
-          </v-card-text>
-        </v-card>
-      </v-col>
-    </v-row>
+          <DiscipleshipAssignmentsPanel
+            v-else
+            :assignment-filters="assignmentFilters"
+            :assignment-form="assignmentForm"
+            :assignments="assignments"
+            :assignment-source-type-items="assignmentSourceTypeItems"
+            :assignment-status-items="assignmentStatusItems"
+            :can-create-assignment="canCreateAssignment"
+            :can-manage="canManage"
+            :can-pick-member="canPickMember"
+            :can-pick-newcomer="canPickNewcomer"
+            :assignee-options="assigneeOptions"
+            :command-error-message="assignmentCommandError"
+            :error-message="assignmentsErrorMessage"
+            :has-selected-journey="hasSelectedJourney"
+            :pending="assignmentsPending"
+            :progress-error-message="progressCommandError"
+            :progress-error-assignment-id="progressCommandErrorAssignmentId"
+            :progress-saving="progressSaving"
+            :saving="savingAssignment"
+            :stages="stages"
+            :refresh-error-message="assignmentsRefreshErrorMessage"
+            :task-status-items="taskStatusItems"
+            :tasks="tasks"
+            :filter-state="assignmentFilterState"
+            @assign="assignJourney"
+            @retry="refreshAssignments"
+            @update-progress="updateProgress"
+          />
+        </div>
+      </v-card>
+    </div>
   </div>
 </template>
+
+<style scoped>
+/* The catalog beside the workspace on wide screens, above it on narrow ones. */
+.discipleship-page__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--mbc-space-2xl) var(--mbc-space-xl);
+}
+
+@media (min-width: 1280px) {
+  .discipleship-page__layout {
+    grid-template-columns: minmax(320px, 1fr) minmax(0, 2fr);
+  }
+}
+
+.discipleship-page__catalog,
+.discipleship-page__workspace {
+  min-width: 0;
+}
+</style>

@@ -184,14 +184,3 @@ export function buildDiscipleshipProgressPayload(input: {
 export function normalizeDiscipleshipPosition(value: number) {
   return Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0;
 }
-
-export function discipleshipJourneyStatusColor(
-  status: DiscipleshipJourneyStatus
-) {
-  return {
-    draft: "grey",
-    active: "success",
-    paused: "warning",
-    archived: "secondary"
-  }[status];
-}
