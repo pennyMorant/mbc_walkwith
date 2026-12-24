@@ -1159,6 +1159,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lifeOpenDetailAction => '查看详情';
 
   @override
+  String get lifeCheckInAction => '签到';
+
+  @override
   String get lifeUpdatesTitle => '最新动态';
 
   @override
@@ -3433,6 +3436,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get lifeOpenDetailAction => '查看详情';
 
   @override
+  String get lifeCheckInAction => '签到';
+
+  @override
   String get lifeUpdatesTitle => '最新动态';
 
   @override
@@ -5705,6 +5711,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get lifeOpenDetailAction => '查看詳情';
+
+  @override
+  String get lifeCheckInAction => '簽到';
 
   @override
   String get lifeUpdatesTitle => '最新動態';

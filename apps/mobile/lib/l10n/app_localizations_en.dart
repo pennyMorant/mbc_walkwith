@@ -1275,6 +1275,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lifeOpenDetailAction => 'View details';
 
   @override
+  String get lifeCheckInAction => 'Check in';
+
+  @override
   String get lifeUpdatesTitle => 'Latest updates';
 
   @override

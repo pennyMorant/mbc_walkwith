@@ -1283,6 +1283,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get lifeOpenDetailAction => 'Ver detalles';
 
   @override
+  String get lifeCheckInAction => 'Asistencia';
+
+  @override
   String get lifeUpdatesTitle => 'Actualizaciones';
 
   @override
@@ -1667,7 +1670,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get eventRegistrationCheckInAction => 'Registrar llegada';
 
   @override
-  String get eventCheckInScanAction => 'Escanear codigo';
+  String get eventCheckInScanAction => 'Escanear código';
 
   @override
   String get eventCheckInScanTitle => 'Registro presencial';

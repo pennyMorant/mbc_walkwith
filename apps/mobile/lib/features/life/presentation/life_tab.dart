@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../app/app_routes.dart';
 import '../../../core/identity/current_member.dart';
@@ -12,9 +11,7 @@ import '../../../core/settings/app_settings_repository.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
 import '../../../shared/utils/session_retry.dart';
-import '../../../shared/widgets/app_chip.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
-import '../../../shared/widgets/period_picker_button.dart';
 import '../../care/application/care_requests_provider.dart';
 import '../../courses/application/course_providers.dart';
 import '../../groups/application/group_providers.dart';
@@ -24,6 +21,7 @@ import '../../shell/widgets/shell_app_bar.dart';
 import '../application/life_post_providers.dart';
 import '../application/member_participation_provider.dart';
 import '../domain/life_post_list_request.dart';
+import 'widgets/life_app_bar_actions.dart';
 import 'widgets/life_dashboard_tab_bar.dart';
 import 'widgets/life_dashboard_view.dart';
 
@@ -40,10 +38,6 @@ class _LifeTabState extends ConsumerState<LifeTab> {
 
   LifePostListRequest get _monthRequest => _requestForPeriod(_monthPeriod);
 
-  LifePostListRequest get _weekRequest {
-    return _requestForPeriod(DatePeriod.current(DatePeriodMode.week));
-  }
-
   LifePostListRequest _requestForPeriod(DatePeriod period) {
     return LifePostListRequest(
       limit: 80,
@@ -56,7 +50,9 @@ class _LifeTabState extends ConsumerState<LifeTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final weekRequest = _weekRequest;
+    // One week for the request and the app bar's dates.
+    final week = DatePeriod.current(DatePeriodMode.week);
+    final weekRequest = _requestForPeriod(week);
     final monthRequest = _monthRequest;
     // The member's own posts and bulletin (read and registration state):
     // kept through a refresh that fails, nothing of a previous member's
@@ -83,71 +79,72 @@ class _LifeTabState extends ConsumerState<LifeTab> {
           orElse: () => AppSettings.unavailable,
         );
 
-    return Scaffold(
-      appBar: ShellAppBar(
-        title: l10n.lifeTitle,
-        actions: [
-          IconButton(
-            tooltip: l10n.eventCheckInScanAction,
-            onPressed: () => context.pushNamed(AppRouteNames.lifeCheckInScan),
-            icon: const Icon(Icons.qr_code_scanner_outlined),
-          ),
-          _selectedTab == LifeDashboardTab.week
-              ? AppChip(label: l10n.lifeTabWeek, variant: AppChipVariant.filled)
-              : PeriodPickerButton(
-                  period: _monthPeriod,
-                  onChanged: _changeMonth,
-                  labelBuilder: _lifeMonthLabel,
-                ),
-        ],
-      ),
-      body: AppRefreshIndicator(
-        triggerMode: RefreshIndicatorTriggerMode.onEdge,
-        onRefresh: () => _refreshLife(
-          ref,
-          weekRequest: weekRequest,
-          monthRequest: monthRequest,
+    return LayoutBuilder(
+      builder: (context, constraints) => Scaffold(
+        appBar: ShellAppBar(
+          title: l10n.lifeTitle,
+          actions: [
+            LifeAppBarActions(
+              barWidth: constraints.maxWidth,
+              title: l10n.lifeTitle,
+              selectedTab: _selectedTab,
+              week: week,
+              month: _monthPeriod,
+              onMonthChanged: _changeMonth,
+              onCheckIn: () => context.pushNamed(AppRouteNames.lifeCheckInScan),
+            ),
+          ],
         ),
-        // The bulletin, or the posts of the tab on screen (events are this
-        // month's posts).
-        showsContent:
-            heroPostAsync.hasValue ||
-            (_selectedTab == LifeDashboardTab.week
-                    ? weekPostsAsync
-                    : monthPostsAsync)
-                .hasValue,
-        notificationPredicate: _lifeRefreshNotificationPredicate,
-        child: LifeDashboardView(
-          weekPostsAsync: weekPostsAsync,
-          monthPostsAsync: monthPostsAsync,
-          heroPostAsync: heroPostAsync,
-          selectedTab: _selectedTab,
-          onTabChanged: _changeTab,
-          onRetryWeekPosts: () =>
-              retryAfterSessionError(ref, lifePostListProvider(weekRequest)),
-          onRetryMonthPosts: () =>
-              retryAfterSessionError(ref, lifePostListProvider(monthRequest)),
-          onRetryHero: () => retryAfterSessionError(
+        body: AppRefreshIndicator(
+          triggerMode: RefreshIndicatorTriggerMode.onEdge,
+          onRefresh: () => _refreshLife(
             ref,
-            latestLifeBulletinProvider(weekRequest),
+            weekRequest: weekRequest,
+            monthRequest: monthRequest,
           ),
-          prayerEnabled: settings.prayerEnabled,
-          publicPrayerRequestsAsync: const AsyncData([]),
-          memberPrayerRequestsAsync: const AsyncData([]),
-          memberSession: memberSession,
-          // The member's own counts come from the same participation as
-          // Mine. Open counts reuse the group and course catalogs only after
-          // their subpage loaded them; the Life landing never fetches those
-          // catalogs or care requests itself.
-          participation: memberSession != null
-              ? ref.watch(memberParticipationProvider(memberSession.member.id))
-              : null,
-          groupsAsync: _watchIfLoaded(ministryGroupsProvider, account),
-          coursesAsync: _watchIfLoaded(coursesProvider, account),
-          careRequestsAsync: memberSession != null
-              ? _watchIfLoaded(careRequestsProvider, account)
-              : const AsyncData([]),
-          memberSessionResolved: member.hasValue,
+          // The bulletin, or the posts of the tab on screen (events are this
+          // month's posts).
+          showsContent:
+              heroPostAsync.hasValue ||
+              (_selectedTab == LifeDashboardTab.week
+                      ? weekPostsAsync
+                      : monthPostsAsync)
+                  .hasValue,
+          notificationPredicate: _lifeRefreshNotificationPredicate,
+          child: LifeDashboardView(
+            weekPostsAsync: weekPostsAsync,
+            monthPostsAsync: monthPostsAsync,
+            heroPostAsync: heroPostAsync,
+            selectedTab: _selectedTab,
+            onTabChanged: _changeTab,
+            onRetryWeekPosts: () =>
+                retryAfterSessionError(ref, lifePostListProvider(weekRequest)),
+            onRetryMonthPosts: () =>
+                retryAfterSessionError(ref, lifePostListProvider(monthRequest)),
+            onRetryHero: () => retryAfterSessionError(
+              ref,
+              latestLifeBulletinProvider(weekRequest),
+            ),
+            prayerEnabled: settings.prayerEnabled,
+            publicPrayerRequestsAsync: const AsyncData([]),
+            memberPrayerRequestsAsync: const AsyncData([]),
+            memberSession: memberSession,
+            // The member's own counts come from the same participation as
+            // Mine. Open counts reuse the group and course catalogs only after
+            // their subpage loaded them; the Life landing never fetches those
+            // catalogs or care requests itself.
+            participation: memberSession != null
+                ? ref.watch(
+                    memberParticipationProvider(memberSession.member.id),
+                  )
+                : null,
+            groupsAsync: _watchIfLoaded(ministryGroupsProvider, account),
+            coursesAsync: _watchIfLoaded(coursesProvider, account),
+            careRequestsAsync: memberSession != null
+                ? _watchIfLoaded(careRequestsProvider, account)
+                : const AsyncData([]),
+            memberSessionResolved: member.hasValue,
+          ),
         ),
       ),
     );
@@ -228,7 +225,3 @@ bool _lifeRefreshNotificationPredicate(ScrollNotification notification) {
 }
 
 const _refreshTopEdgeTolerance = 24.0;
-String _lifeMonthLabel(BuildContext context, DatePeriod period) {
-  final locale = Localizations.localeOf(context).toLanguageTag();
-  return DateFormat.MMM(locale).format(period.start);
-}

@@ -2290,6 +2290,12 @@ abstract class AppLocalizations {
   /// **'查看详情'**
   String get lifeOpenDetailAction;
 
+  /// No description provided for @lifeCheckInAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'签到'**
+  String get lifeCheckInAction;
+
   /// No description provided for @lifeUpdatesTitle.
   ///
   /// In zh, this message translates to:
