@@ -37,7 +37,7 @@ FlutterFire 客户端配置不存在时不显示联合登录入口，密码登�
 - 注册是否开放、邮箱验证和管理员审核只由后端 settings 决定。
 - Firebase Admin credential 是后端 capability 配置，不进入 App、数据库或 API response。
 - `member_external_identities` 只保存外部身份映射；`users`、`member_profiles` 和 `member_sessions` 仍是业务身份事实来源。
-- 首次创建或关联外部身份必须写脱敏审计，只记录会员、provider 和创建/关联结果。
+- 首次创建或关联外部身份必须写脱敏审计，只记录会员、provider 和创建/关联结果。审计行由 repository 在外部身份的同一事务内写入（首次登录新建的会员也在该事务内）；审计写入失败时身份和新会员一起回滚，请求返回可重试的 500，重试只关联并审计一次。
 - 邮件是 capability，投递失败必须使对应 challenge 失效。
 
 ## Verification
@@ -48,3 +48,4 @@ FlutterFire 客户端配置不存在时不显示联合登录入口，密码登�
 - 未知邮箱请求与有效邮箱请求返回相同公开形状。
 - Google/Apple token 必须验证签名、撤销状态、provider 与 verified email。
 - 首次联合登录、已有账号关联、关闭注册、待审批和身份冲突均有目标测试。
+- 外部身份审计写入失败时不留下身份或新会员，重试只写一行审计（in-memory 路由测试与 Postgres 集成测试）。
