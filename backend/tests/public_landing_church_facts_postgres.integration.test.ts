@@ -67,16 +67,12 @@ describeIfDatabase("public landing church facts in Postgres", () => {
       ).rejects.toMatchObject({ code: "setting_value_invalid" });
 
       const landing = await getPublicLandingContent(settings, noMedia, "zh-Hans");
-      expect(landing.service.facts.at(-1)).toMatchObject({
-        id: "church-address",
-        label: "Example Hall"
-      });
+      expect(landing.service.facts).toEqual([]);
       expect(landing.service.actions.map((action) => action.title)).toEqual([
         "查看地图"
       ]);
       expect(landing.contact.address).toBe("Example Hall");
       expect(landing.contact.links.map((link) => link.id)).toEqual([
-        "church-map",
         "church-email"
       ]);
     } finally {

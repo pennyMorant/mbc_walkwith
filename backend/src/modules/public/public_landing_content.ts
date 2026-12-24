@@ -210,9 +210,9 @@ const landingChurchSettingKeys = new Set([
 ]);
 
 /**
- * Places the church profile facts after the stored, ordered content: the
- * address follows the service-time facts, and the map, phone and email
- * links come before the stored contact links.
+ * Places the church profile facts in the stored, ordered content: the map
+ * link beside the service times, the address in the contact section, and
+ * the phone and email before the stored contact links.
  */
 function withChurchFacts(
   content: ReturnType<typeof orderLandingContent>,
@@ -222,9 +222,6 @@ function withChurchFacts(
     ...content,
     service: {
       ...content.service,
-      facts: facts.addressFact
-        ? [...content.service.facts, facts.addressFact]
-        : content.service.facts,
       actions: facts.serviceActions
     },
     contact: {

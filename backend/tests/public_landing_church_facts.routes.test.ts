@@ -75,15 +75,8 @@ describe("public landing church facts", () => {
     expect(serviceResponse.statusCode).toBe(200);
 
     const english = await landing(app, "en");
-    expect(english.service.facts).toEqual([
-      serviceTime,
-      {
-        id: "church-address",
-        label: facts["church.address"],
-        iconName: "mdi-map-marker-outline",
-        sort: 0
-      }
-    ]);
+    // Each fact has one place: the service time stays alone in the facts.
+    expect(english.service.facts).toEqual([serviceTime]);
     expect(english.service.actions).toEqual([
       expect.objectContaining({
         id: "church-map",
@@ -95,11 +88,10 @@ describe("public landing church facts", () => {
     ]);
     expect(english.contact.address).toBe(facts["church.address"]);
     expect(english.contact.links.map((link) => link.kind)).toEqual([
-      "map",
       "phone",
       "email"
     ]);
-    const [, phone, email] = english.contact.links;
+    const [phone, email] = english.contact.links;
     expect(phone).toMatchObject({ title: "(555) 010-0100", subtitle: "Call" });
     expect(phone?.href.startsWith("tel:")).toBe(true);
     expect(phone?.href.slice("tel:".length)).toBe("5550100100");
@@ -111,19 +103,19 @@ describe("public landing church facts", () => {
 
     // Every locale reads the same facts with its own labels.
     const chinese = await landing(app, "zh-Hans");
-    expect(chinese.service.facts.at(-1)?.label).toBe(facts["church.address"]);
-    expect(chinese.service.actions[0]?.title).toBe("查看地图");
+    expect(chinese.service.actions[0]).toMatchObject({
+      title: "查看地图",
+      subtitle: facts["church.address"]
+    });
+    expect(chinese.contact.address).toBe(facts["church.address"]);
     expect(chinese.contact.links.map((link) => link.subtitle)).toEqual([
-      facts["church.address"],
       "打电话",
       "发邮件"
     ]);
     const spanish = await landing(app, "es");
     expect(spanish.service.actions[0]?.title).toBe("Cómo llegar");
     // The service time is localized copy: only English has one.
-    expect(spanish.service.facts.map((fact) => fact.id)).toEqual([
-      "church-address"
-    ]);
+    expect(spanish.service.facts).toEqual([]);
 
     // The App reads the very same settings.
     const appSettings = expectResponseData(

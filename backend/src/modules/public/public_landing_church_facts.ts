@@ -1,7 +1,6 @@
 import type {
   AppSetting,
   PublicLandingAction,
-  PublicLandingFact,
   SupportedLocale
 } from "@mbc/api-contracts";
 
@@ -19,12 +18,13 @@ export type ChurchFacts = {
   email: string;
 };
 
+/**
+ * Each fact has one place in the response: the address in contact.address,
+ * the map link in service.actions (next to the service time), and the
+ * phone and email in contact.links, before the stored social links.
+ */
 export type LandingChurchFacts = {
-  /** The address as a service fact, after the stored service-time facts. */
-  addressFact: PublicLandingFact | null;
-  /** The map link beside the service facts. */
   serviceActions: PublicLandingAction[];
-  /** Map, phone and email, before the stored contact links. */
   contactLinks: PublicLandingAction[];
   address: string;
 };
@@ -93,16 +93,8 @@ export function landingChurchFacts(
     : null;
 
   return {
-    addressFact: facts.address
-      ? {
-          id: "church-address",
-          label: facts.address,
-          iconName: "mdi-map-marker-outline",
-          sort: 0
-        }
-      : null,
     serviceActions: mapAction ? [mapAction] : [],
-    contactLinks: [mapAction, phoneAction, emailAction].filter(
+    contactLinks: [phoneAction, emailAction].filter(
       (action): action is PublicLandingAction => action !== null
     ),
     address: facts.address
