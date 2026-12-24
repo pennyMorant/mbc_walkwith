@@ -68,7 +68,10 @@ names. Permission, delivery and Admin rules stay in the
 - Every push names the account it was sent to: the backend's FCM provider
   adds `recipientAccount` (`guest` or `member:<userId>`, the
   `localAccountKeyFor` format) to each device's data, after the message data
-  so no business key can override it.
+  so no business key can override it. A member device's data also names that
+  member's backend inbox item for the event (`inboxItemId`), which a tap
+  marks read (see the [Notification Opening SDK](notifications_opening.md));
+  a guest's never does, and message data cannot supply one.
 
 ## Documentation Linkage
 

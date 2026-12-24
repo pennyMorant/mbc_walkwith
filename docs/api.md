@@ -752,7 +752,11 @@ Single item mutations return `{ "item": ... }`. `read-all` returns
 Each FCM push carries `type`, optional `route`, the message data keys, and
 `recipientAccount`: `guest` for a guest registration or `member:<userId>` for
 that member's own device (`pushDeliveryDataSchema` in `push.ts`). The App keeps
-a push in its local inbox only for that account.
+a push in its local inbox only for that account. A member's push also carries
+`inboxItemId` (`pushInboxItemIdDataKey`), the `id` of that member's item for
+the event in this inbox; a guest's push never does. A tap on a member's push
+sends `PATCH /v1/member/notifications/:notificationId/read` with it, only when
+the push was sent to the member signed in now.
 
 ### 4.9 Admin Member Profiles
 

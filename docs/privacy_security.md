@@ -202,7 +202,11 @@ Rules:
   in-flight responses from a previous account cannot populate the current App
   inbox.
 - Every push names the account it was sent to (`recipientAccount`: `guest`
-  or `member:<userId>`, an opaque id, never profile data). The App keeps a
+  or `member:<userId>`, an opaque id, never profile data). A member's push
+  also names that member's own backend inbox item (`inboxItemId`, an opaque
+  id; never on a guest push), which a tap marks read only when the push was
+  sent to the member signed in now, with that member's session; the backend
+  marks only the session member's own items. The App keeps a
   push on the device only under that account and only while the device is
   registered to it. Guests never see a member's pushes, including a member's
   push opened from the system tray after sign-out or an account switch; a

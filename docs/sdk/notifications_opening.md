@@ -12,6 +12,9 @@ screen in the mobile App. Permission, delivery and Admin rules stay in the
 - Banner payload of a push shown while the App is open:
   `apps/mobile/lib/features/notifications/data/push_banner_payload.dart`
 - Banner presenter: `apps/mobile/lib/features/notifications/data/push_local_notification_presenter.dart`
+- A member push's backend inbox item and its read mark on a tap:
+  `apps/mobile/lib/features/notifications/data/push_backend_inbox_item.dart`,
+  `apps/mobile/lib/features/notifications/application/push_tap_reads.dart`
 - Screens a notification may open:
   `apps/mobile/lib/features/notifications/domain/notification_route.dart`
 - Screen of a push from its FCM data:
@@ -33,13 +36,15 @@ screen in the mobile App. Permission, delivery and Admin rules stay in the
   service starts) only schedule or show, naming their own Android icon (see
   Android in `docs/push_notifications.md`) and iOS presentation. The
   reminder's payload is its route; a push's is a `PushBannerPayload` (JSON):
-  the screen its push names, if any, and the inbox item and account it was
-  kept as, if kept. A damaged one is reported and its tap opens nothing.
+  the screen its push names, if any, the inbox item and account it was
+  kept as, if kept, and the member's backend inbox item and account the push
+  names, if any. A damaged one is reported and its tap opens nothing.
 - Every tapped notification goes through `NotificationOpener`
   (`notifications/application/notification_opener.dart`): local
   notification taps, the one that launched the App, pushes Firebase opens
   from the system tray (and the cold-start initial message), which the push
-  controller hands it, and notification center items. The reminder and a
+  controller hands it (`openPush`, with the backend item the push names),
+  and notification center items. The reminder and a
   tray push open their route when a notification may open it, the first
   tab otherwise (`open`): the App was in the background. A tap in the App
   opens only a screen it names (`openNamed`), else leaves the screen as it
@@ -54,6 +59,14 @@ screen in the mobile App. Permission, delivery and Admin rules stay in the
   never pushed a second time, which by design closes the screens pushed
   over the tabs (a half-filled form, the Bible reader); any other screen is
   pushed over the current one, so back returns to it.
+- A tap on a member's push, from the system tray or on its banner, also
+  marks the backend inbox item it names (`inboxItemId`,
+  `backendInboxItemOfPush`) read through `PushTapReads.markTapped`, never
+  awaited: the screen opens whatever happens. It waits for the session
+  restore and marks only when the push's `recipientAccount` is the member
+  signed in now; a guest's push names no item, and another account's push
+  marks nothing. A failure is reported once (`reportUnlessExpected`, as
+  `marking a tapped notification read on the backend`).
 - The App owns the screen a notification opens
   (`notifications/domain/notification_route.dart`): it builds it from the
   `type` (`NotificationType`, `notificationTypeSchema`) and the ids in the

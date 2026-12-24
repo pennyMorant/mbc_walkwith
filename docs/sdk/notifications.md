@@ -14,12 +14,14 @@ This document covers system notification permission, device token registration, 
 - Notification center page: `apps/mobile/lib/features/notifications/presentation/notification_center_page.dart`
 - Local inbox repository: `apps/mobile/lib/features/notifications/data/push_notification_inbox_repository.dart`
 - Inbox provider: `apps/mobile/lib/features/notifications/application/notification_inbox_provider.dart` (state in `notification_inbox_state.dart`, the account shown in `notification_inbox_account.dart`)
+- Backend item a member push names, and marking it read on a tap: `apps/mobile/lib/features/notifications/data/push_backend_inbox_item.dart`, `apps/mobile/lib/features/notifications/application/push_tap_reads.dart`
 - Member session: `apps/mobile/lib/core/identity/member_session_repository.dart`
 
 ## Backend and Contracts
 
 - Contracts: `packages/api_contracts/src/push.ts` (the FCM data payload:
-  `pushRecipientAccountDataKey`, `pushDeliveryDataSchema`; the notification
+  `pushRecipientAccountDataKey`, `pushInboxItemIdDataKey`,
+  `pushDeliveryDataSchema`; the notification
   types the backend sends: `notificationTypeSchema`)
 - Member notification settings: `packages/api_contracts/src/members.ts`
 - Backend module: `backend/src/modules/notifications/`

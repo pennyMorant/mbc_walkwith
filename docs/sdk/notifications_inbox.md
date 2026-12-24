@@ -15,9 +15,11 @@ Permission, delivery and Admin rules stay in the
   inbox arrives: if that sync fails, the member's local pushes show with the
   error, and the next successful sync replaces them. That fallback is
   read-only (`NotificationInboxState.readOnly`): a member's read and cleared
-  state lives on the backend, and the device copies carry no backend ids, so
-  mark-read, mark-all-read and clear change neither copy (the header disables
-  them) until a sync brings the backend inbox back. Tapping a notification
+  state lives on the backend, and the device copies are the pushes, not the
+  backend items (a copy's data may name its item, `inboxItemId`, but the
+  fallback does not mark through it), so mark-read, mark-all-read and clear
+  change neither copy (the header disables them) until a sync brings the
+  backend inbox back. Tapping a notification
   still opens its screen. Guests change their device inbox at any time.
 - Inbox mutations run one at a time through `NotificationInboxNotifier`'s
   `_mutate`, on the inbox of the account shown
@@ -75,6 +77,17 @@ Permission, delivery and Admin rules stay in the
   push (`PushInboxReceived`) reloads the guest list or resyncs the member
   backend inbox (queued once during a sync); one marked read or removed
   (`PushInboxUpdated`) only refreshes the device copies shown.
+- A tapped member push's backend item (`PushTapReads`, see the
+  [Notification Opening SDK](notifications_opening.md)) shows read as soon as
+  the backend confirms the mark: the inbox notifier listens to
+  `PushTapReads.changes` and lays the confirmed reads over the backend inbox
+  (`NotificationInboxState.withReadAt`), also over a sync that read the inbox
+  before the mark, as a backend read never becomes unread again. A mark that
+  got no answer (`isTransientFailure`) stays queued in memory and is sent
+  again, without another report, before that member's next inbox sync
+  (`sendQueued`); any other failure drops it, and the queue does not outlive
+  the App process. Marks and the overlay belong to one member; a tap for
+  another member starts over.
 - Member inbox API envelopes, item fields, string metadata, ISO timestamps,
   unread counts, and mutation counts are parsed strictly. A malformed success
   response remains a contract failure; only local device cache decoding may

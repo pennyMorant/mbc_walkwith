@@ -251,6 +251,28 @@ device, after the message data, so no business key can override it
 `packages/api_contracts/src/push.ts`). The App keeps a push in its local inbox
 only for that account.
 
+A member's push also carries `inboxItemId`: the id of that member's backend
+inbox item for the event (`pushInboxItemIdDataKey`). A guest's push never
+carries one (`pushDeliveryDataSchema` refuses it), and the provider drops the
+key from message data, so only the delivery names an item. The backend writes
+every locale's inbox message and member items before it sends any push, and
+looks the item up at each delivery, a retry included, across every locale's
+message of the event: a member's one item lives in the message of their inbox
+locale, which can differ from a device's push locale. Members get pushes only
+when their inbox item is created (same active and preference filter), so every
+member push names one.
+
+A tap on a member's push, from the system tray (a cold start or while the App
+runs) or on the banner shown while the App was open, marks that item read
+(`PATCH /v1/member/notifications/:notificationId/read`) once the session is
+restored, and only when the push was sent to the member signed in now: another
+account's push marks nothing. The tap opens its screen whatever happens. A
+failure is reported once; a mark that got no answer (no response, a timeout, a
+server failure) stays queued in memory and is sent again before that member's
+next inbox sync, and is lost if the App process ends first. The inbox shows the
+item read as soon as the backend confirms, without a sync, also over an inbox
+read that started before the mark (`PushTapReads`).
+
 Prayer push payloads must remain generic. They may route members to `/life`, but
 must not include private prayer text or pastoral moderation details.
 
@@ -277,9 +299,9 @@ notification source of truth.
   account switch routes to its screen but is not kept. Guests see only guest
   pushes, and a member's local pushes are deleted when the member signs
   out.
-- Tapping a member's push, from the system tray or as shown while the App
-  was open, marks only the device copy read: the push carries no backend
-  inbox item id, so the backend item stays unread until it is read in the
+- A tapped member push whose backend mark got no answer is retried only
+  before that member's next inbox sync in the same App process; if the App
+  is closed first, the item stays unread until it is read in the
   notification center.
 - APNs credentials are still a manual setup step.
 - `ios/Runner/AppDelegate.swift` does not set
