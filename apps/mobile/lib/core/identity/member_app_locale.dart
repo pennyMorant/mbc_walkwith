@@ -77,8 +77,8 @@ class MemberAppLocaleSync {
 
 extension MemberAppLocaleUpdate on MemberSessionRepository {
   /// Saves [appLocale] as [session]'s member language and returns the
-  /// session with the backend's profile. A response that answers after a
-  /// sign-out does not store its session again.
+  /// session with the backend's profile, for the session owner to adopt and
+  /// store.
   Future<MemberSession> updateAppLocale(
     MemberSession session,
     String appLocale,
@@ -86,11 +86,9 @@ extension MemberAppLocaleUpdate on MemberSessionRepository {
     final response = await apiClient.patchJsonMapWithBearer('/member/profile', {
       'appLocale': appLocale,
     }, session.accessToken);
-    final updated = MemberSession(
+    return MemberSession(
       accessToken: session.accessToken,
       member: const MemberSessionResponseParser().memberFromEnvelope(response),
     );
-    await saveSessionIfStored(updated);
-    return updated;
   }
 }

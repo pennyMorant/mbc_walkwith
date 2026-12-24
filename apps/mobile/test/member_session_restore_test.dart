@@ -139,7 +139,8 @@ void main() {
         cached: cachedSession('member-token'),
       );
 
-      expect(session, isNull);
+      // Only the session owner stores the answer, when it adopts it.
+      expect(session?.member.displayName, 'Renamed');
       expect(sessionStore.accessToken, isNull);
       expect(sessionStore.memberProfileJson, isNull);
     });

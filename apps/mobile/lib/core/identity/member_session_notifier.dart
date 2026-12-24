@@ -29,6 +29,11 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
   MemberSessionRepository get _repository =>
       ref.read(memberSessionRepositoryProvider);
 
+  /// Profile and language saves sent, and the latest of them whose answer
+  /// was applied ([_adoptSaved]).
+  int _savesSent = 0;
+  int _latestSaveApplied = 0;
+
   @override
   FutureOr<MemberSession?> build() async {
     // `ref` is the element's current one: after the await below a newer
@@ -66,7 +71,9 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
 
   /// Startup shows the cached session without waiting for the network. This
   /// confirms it with the backend afterwards, and adopts the canonical
-  /// profile or the backend's sign-out.
+  /// profile or the backend's sign-out. The profile is adopted, and stored,
+  /// only while the session is still the restored one: a profile or
+  /// language save applied meanwhile is newer than this check's answer.
   Future<void> _verifyRestored(
     Ref buildRef,
     MemberSessionRepository repository,
@@ -93,12 +100,28 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
       );
       return;
     }
-    if (!buildRef.mounted ||
-        identical(verified, cached) ||
-        state.value?.accessToken != cached.accessToken) {
+    if (!buildRef.mounted || identical(verified, cached)) {
       return;
     }
-    state = AsyncData(verified);
+    if (verified == null) {
+      if (state.value?.accessToken == cached.accessToken) {
+        state = const AsyncData(null);
+      }
+      return;
+    }
+    if (!identical(state.value, cached)) {
+      return;
+    }
+    _adopt(verified);
+    try {
+      await repository.saveSessionIfStored(verified);
+    } catch (error, stack) {
+      errorReporter.report(
+        error,
+        stack,
+        context: 'verifying the restored member session',
+      );
+    }
   }
 
   Future<MemberSession> login({
@@ -171,10 +194,9 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
     MemberSession session,
     Map<MemberProfileField, Object?> changes,
   ) async {
+    final sent = ++_savesSent;
     final updated = await _repository.updateProfile(session, changes);
-    if (state.value?.accessToken == session.accessToken) {
-      _adopt(updated);
-    }
+    await _adoptSaved(session, updated, sent);
     return updated;
   }
 
@@ -232,10 +254,28 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
 
   /// Saves [appLocale] as the member's language (`MemberAppLocaleSync`).
   Future<void> updateAppLocale(MemberSession session, String appLocale) async {
+    final sent = ++_savesSent;
     final updated = await _repository.updateAppLocale(session, appLocale);
-    if (state.value?.accessToken == session.accessToken) {
-      _adopt(updated);
+    await _adoptSaved(session, updated, sent);
+  }
+
+  /// Adopts and stores [updated], the answer to save number [sent] for
+  /// [session], while [session]'s token is current (not after a sign-out or
+  /// an account switch). Profile and language saves both answer with the
+  /// whole profile, so the answer to a save sent before one already applied
+  /// is dropped: it would bring back the fields the later save changed.
+  Future<void> _adoptSaved(
+    MemberSession session,
+    MemberSession updated,
+    int sent,
+  ) async {
+    if (state.value?.accessToken != session.accessToken ||
+        sent < _latestSaveApplied) {
+      return;
     }
+    _latestSaveApplied = sent;
+    _adopt(updated);
+    await _repository.saveSessionIfStored(updated);
   }
 
   void _adopt(MemberSession session) {

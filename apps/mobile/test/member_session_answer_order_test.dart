@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -13,7 +14,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'member_session_repository_fakes.dart';
 
 /// Answers that arrive while the session changes: a profile or language save
-/// answered during a sign-out never stores the signed-out member again.
+/// answered during a sign-out never stores the signed-out member again, and
+/// an answer older than one already applied never reverts it.
 void main() {
   late SharedPreferences preferences;
   setUp(() async {
@@ -71,24 +73,106 @@ void main() {
       expect(store.memberProfileJson, isNull);
     });
   }
+
+  String? storedName(FakeSessionStore store) =>
+      (jsonDecode(store.memberProfileJson!) as Map)['displayName'] as String?;
+
+  test('a slow startup check does not revert a profile saved '
+      'meanwhile', () async {
+    final backend = _Backend()
+      ..meGate = Completer<void>()
+      ..meMember = {...memberJson, 'displayName': 'Read before the save'};
+    final store = FakeSessionStore()
+      ..accessToken = 'token-a'
+      ..memberProfileJson = jsonEncode(memberJson);
+    final container = containerFor(backend, store);
+    final session = (await container.read(memberSessionProvider.future))!;
+
+    await container.read(memberSessionProvider.notifier).updateProfile(
+      session,
+      {MemberProfileField.displayName: 'Renamed'},
+    );
+    backend.meGate!.complete();
+    await _settle();
+
+    expect(backend.paths, contains('/member/auth/me'));
+    final current = container.read(memberSessionProvider).value;
+    expect(current?.member.displayName, 'Renamed');
+    expect(storedName(store), 'Renamed');
+  });
+
+  test('a startup check answered first is adopted and stored', () async {
+    final backend = _Backend()
+      ..meMember = {...memberJson, 'displayName': 'Renamed elsewhere'};
+    final store = FakeSessionStore()
+      ..accessToken = 'token-a'
+      ..memberProfileJson = jsonEncode(memberJson);
+    final container = containerFor(backend, store);
+
+    await container.read(memberSessionProvider.future);
+    await _settle();
+
+    final current = container.read(memberSessionProvider).value;
+    expect(current?.member.displayName, 'Renamed elsewhere');
+    expect(storedName(store), 'Renamed elsewhere');
+  });
+
+  test('a save answered after a later save is not applied', () async {
+    final backend = _Backend();
+    final store = FakeSessionStore()
+      ..accessToken = 'token-a'
+      ..memberProfileJson = jsonEncode(memberJson);
+    final container = containerFor(backend, store);
+    final session = (await container.read(memberSessionProvider.future))!;
+    await _settle();
+    final owner = container.read(memberSessionProvider.notifier);
+    final first = Completer<void>();
+    final second = Completer<void>();
+    backend.profileGates.addAll([first, second]);
+
+    final firstSave = owner.updateProfile(session, {
+      MemberProfileField.displayName: 'First',
+    });
+    final secondSave = owner.updateProfile(session, {
+      MemberProfileField.displayName: 'Second',
+    });
+    await _settle();
+    second.complete();
+    await secondSave;
+    first.complete();
+    await firstSave;
+    await _settle();
+
+    final current = container.read(memberSessionProvider).value;
+    expect(current?.member.displayName, 'Second');
+    expect(storedName(store), 'Second');
+  });
 }
 
 Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 5));
 
-/// A backend that answers a profile save with the profile it saved.
+/// A backend that answers a profile save with the profile it saved, and
+/// the session check with [meMember].
 class _Backend {
   _Backend() {
     dio.interceptors.add(
       InterceptorsWrapper(
-        onRequest: (options, handler) {
+        onRequest: (options, handler) async {
           paths.add(options.path);
-          final member = switch (options.path) {
-            '/member/profile' => {
-              ...memberJson,
-              ...options.data as Map<String, Object?>,
-            },
-            _ => memberJson,
-          };
+          final Map<String, Object?> member;
+          switch (options.path) {
+            case '/member/auth/me':
+              await meGate?.future;
+              member = meMember;
+            case '/member/profile':
+              final gate = profileGates.isEmpty
+                  ? null
+                  : profileGates.removeAt(0);
+              await gate?.future;
+              member = {...memberJson, ...options.data as Map<String, Object?>};
+            default:
+              member = memberJson;
+          }
           handler.resolve(
             Response<Object?>(
               requestOptions: options,
@@ -105,6 +189,13 @@ class _Backend {
 
   final Dio dio = Dio(BaseOptions(baseUrl: normalConfig.apiBaseUrl));
   final List<String> paths = [];
+
+  /// Holds the session check's answer, the profile it reads.
+  Completer<void>? meGate;
+  Map<String, Object?> meMember = memberJson;
+
+  /// Each profile save waits for the next gate, in the order sent.
+  final List<Completer<void>> profileGates = [];
 }
 
 /// Secure storage whose next token read is slow enough for

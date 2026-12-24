@@ -172,7 +172,10 @@ class MemberSessionRepository {
 
     final cachedProfile = await _readCachedProfile(rawProfile);
     if (cachedProfile == null) {
-      return (session: await verifySession(accessToken), verified: true);
+      final session = await verifySession(accessToken);
+      // Signed out or switched accounts while this was checked.
+      final stored = session != null && await _storage.saveIfStored(session);
+      return (session: stored ? session : null, verified: true);
     }
     return (
       session: MemberSession(accessToken: accessToken, member: cachedProfile),
@@ -180,7 +183,10 @@ class MemberSessionRepository {
     );
   }
 
-  /// Checks [accessToken] with the backend and saves the canonical profile.
+  /// Checks [accessToken] with the backend and returns the canonical
+  /// session, which the caller stores when it adopts it
+  /// ([saveSessionIfStored]): a profile saved while this was checked is
+  /// newer than the answer.
   ///
   /// Returns null and clears this device when the backend ended the session,
   /// and [cached] when the backend could not be reached; without [cached], the
@@ -203,15 +209,7 @@ class MemberSessionRepository {
               jsonEncode(freshProfile.toJson())) {
         return cached;
       }
-      final session = MemberSession(
-        accessToken: accessToken,
-        member: freshProfile,
-      );
-      // Signed out or switched accounts while this was checked.
-      if (!await _storage.saveIfStored(session)) {
-        return null;
-      }
-      return session;
+      return MemberSession(accessToken: accessToken, member: freshProfile);
     } on ApiError catch (error) {
       if (isTerminalMemberSessionError(error)) {
         await _storage.clearIfStored(accessToken);
@@ -272,7 +270,8 @@ class MemberSessionRepository {
   Future<void> _saveSession(MemberSession session) => _storage.save(session);
 
   /// Sends only [changes], the fields the member changed; the backend keeps
-  /// every other field (see [MemberProfileField]).
+  /// every other field (see [MemberProfileField]). Returns the session with
+  /// the backend's profile, for the session owner to adopt and store.
   Future<MemberSession> updateProfile(
     MemberSession session,
     Map<MemberProfileField, Object?> changes,
@@ -282,17 +281,15 @@ class MemberSessionRepository {
       memberProfileChangesRequest(changes),
       session.accessToken,
     );
-    final updated = MemberSession(
+    return MemberSession(
       accessToken: session.accessToken,
       member: _responseParser.memberFromEnvelope(response),
     );
-    // A sign-out while the profile was saved keeps the member signed out.
-    await _storage.saveIfStored(updated);
-    return updated;
   }
 
   /// Stores [session], a response's, while this device still stores its
   /// token (see [MemberSessionStorage.saveIfStored]); returns whether it did.
+  /// A sign-out while the response was awaited keeps the member signed out.
   Future<bool> saveSessionIfStored(MemberSession session) =>
       _storage.saveIfStored(session);
 }

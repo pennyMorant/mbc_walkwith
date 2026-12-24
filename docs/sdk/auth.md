@@ -237,9 +237,11 @@ Rules:
   cannot be reached.
 - `verifySession()` clears token and profile for authentication, permission,
   invalid-session, or inactive-member errors, and the notifier falls back to
-  guest. A transient API failure keeps the cached session. An unchanged
-  canonical profile returns the cached session itself, so the notifier does
-  not rebuild member-scoped providers for nothing.
+  guest. A transient API failure keeps the cached session, and an unchanged
+  profile returns the cached session itself (no rebuild). The notifier adopts
+  and stores a changed profile only while the session is still the restored
+  one, and a profile or language save's answer only for the current token
+  and unless the answer to a save sent after it was already applied.
 - Missing or malformed required response fields are contract failures, not empty successful sessions.
 - Guest mode must remain possible for public content.
 - Member-only SDK calls should accept `MemberSession` explicitly.
