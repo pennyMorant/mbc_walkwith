@@ -16,7 +16,7 @@ export function splitMissionPhrases(value: string) {
 }
 
 /**
- * Each phrase stands alone as a pill, so a phrase that was the middle of a
+ * Each phrase stands alone, so a phrase that was the middle of a
  * sentence ("send workers") starts with a capital like the first one. Scripts
  * without case are left as they are.
  */

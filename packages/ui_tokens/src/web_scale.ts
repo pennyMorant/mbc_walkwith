@@ -70,7 +70,6 @@ export const motionTokens = {
   easeEditorial: "cubic-bezier(0.22, 1, 0.36, 1)",
   durationFastMs: 150,
   durationBaseMs: 240,
-  durationRevealMs: 540,
   staggerStepMs: 45,
   staggerCapMs: 220,
   spinnerDelayMs: 180
