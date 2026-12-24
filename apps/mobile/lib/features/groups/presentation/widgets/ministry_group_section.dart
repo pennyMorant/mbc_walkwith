@@ -48,7 +48,7 @@ class _MinistryGroupSectionState extends ConsumerState<MinistryGroupSection> {
     if (widget.groupsAsync.hasError) {
       return AppStateCard(
         title: l10n.groupsTitle,
-        body: l10n.lifeSectionLoadError,
+        body: l10n.sectionLoadError,
         action: TextButton.icon(
           onPressed: () => retryAfterSessionError(ref, ministryGroupsProvider),
           icon: const Icon(Icons.refresh),
@@ -59,10 +59,7 @@ class _MinistryGroupSectionState extends ConsumerState<MinistryGroupSection> {
 
     final groups = widget.groupsAsync.value ?? const <MinistryGroup>[];
     if (groups.isEmpty) {
-      return AppStateCard(
-        title: l10n.groupsTitle,
-        body: l10n.groupsEmptyBody,
-      );
+      return AppStateCard(title: l10n.groupsTitle, body: l10n.groupsEmptyBody);
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
@@ -120,7 +117,7 @@ class _MinistryGroupSectionState extends ConsumerState<MinistryGroupSection> {
           content: Text(
             actionErrorMessage(
               error,
-              fallback: AppLocalizations.of(context)!.lifeActionError,
+              fallback: AppLocalizations.of(context)!.actionFailedError,
               signInRequired: AppLocalizations.of(context)!.groupSignInRequired,
             ),
           ),
@@ -165,7 +162,7 @@ class _MinistryGroupSectionState extends ConsumerState<MinistryGroupSection> {
           content: Text(
             actionErrorMessage(
               error,
-              fallback: AppLocalizations.of(context)!.lifeActionError,
+              fallback: AppLocalizations.of(context)!.actionFailedError,
               signInRequired: AppLocalizations.of(context)!.groupSignInRequired,
             ),
           ),

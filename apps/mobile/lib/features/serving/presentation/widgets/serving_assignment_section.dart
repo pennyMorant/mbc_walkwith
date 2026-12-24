@@ -45,7 +45,7 @@ class _ServingAssignmentSectionState
     if (widget.assignmentsAsync.hasError) {
       return AppStateCard(
         title: l10n.servingTitle,
-        body: l10n.lifeSectionLoadError,
+        body: l10n.sectionLoadError,
         action: TextButton.icon(
           onPressed: () =>
               retryAfterSessionError(ref, servingAssignmentsProvider),

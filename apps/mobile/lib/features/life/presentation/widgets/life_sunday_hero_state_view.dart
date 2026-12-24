@@ -100,7 +100,7 @@ class _SundayHeroErrorCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    l10n.lifeSectionLoadError,
+                    l10n.sectionLoadError,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),

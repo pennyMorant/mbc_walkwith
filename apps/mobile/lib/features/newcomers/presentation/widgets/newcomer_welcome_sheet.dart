@@ -208,7 +208,7 @@ String _formProblemMessage(
 String _submitErrorMessage(AppLocalizations l10n, Object error) {
   return actionErrorMessage(
     error,
-    fallback: l10n.lifeActionError,
+    fallback: l10n.actionFailedError,
     requestInvalid: l10n.formRequestInvalidError,
   );
 }

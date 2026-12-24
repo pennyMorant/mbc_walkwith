@@ -81,7 +81,7 @@ class _CourseDetailPageState extends ConsumerState<CourseDetailPage> {
             content: Text(
               actionErrorMessage(
                 error,
-                fallback: l10n.lifeActionError,
+                fallback: l10n.actionFailedError,
                 signInRequired: l10n.courseSignInToEnrollBody,
               ),
             ),

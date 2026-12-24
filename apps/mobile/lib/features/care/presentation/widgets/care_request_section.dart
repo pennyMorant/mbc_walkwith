@@ -32,7 +32,7 @@ class CareRequestSection extends ConsumerWidget {
     if (requests.isEmpty && requestsAsync.hasError) {
       return AppStateCard(
         title: l10n.careTitle,
-        body: l10n.lifeSectionLoadError,
+        body: l10n.sectionLoadError,
         action: TextButton.icon(
           onPressed: () => retryAfterSessionError(ref, careRequestsProvider),
           icon: const Icon(Icons.refresh),

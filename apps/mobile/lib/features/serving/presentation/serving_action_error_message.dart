@@ -12,7 +12,7 @@ String servingActionErrorMessage(AppLocalizations l10n, Object error) {
   }
   return actionErrorMessage(
     error,
-    fallback: l10n.lifeActionError,
+    fallback: l10n.actionFailedError,
     signInRequired: l10n.servingSignInRequired,
   );
 }

@@ -1180,10 +1180,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lifePostUnavailableBody => '它可能已被移除，或已不再向你开放。';
 
   @override
-  String get lifeSectionLoadError => '此区域暂时无法加载，请重试。';
+  String get sectionLoadError => '此区域暂时无法加载，请重试。';
 
   @override
-  String get lifeActionError => '此操作暂时无法完成，请重试。';
+  String get actionFailedError => '此操作暂时无法完成，请重试。';
 
   @override
   String get lifeEmptyTitle => '暂无教会生活内容';
@@ -3447,10 +3447,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get lifePostUnavailableBody => '它可能已被移除，或已不再向你开放。';
 
   @override
-  String get lifeSectionLoadError => '此区域暂时无法加载，请重试。';
+  String get sectionLoadError => '此区域暂时无法加载，请重试。';
 
   @override
-  String get lifeActionError => '此操作暂时无法完成，请重试。';
+  String get actionFailedError => '此操作暂时无法完成，请重试。';
 
   @override
   String get lifeEmptyTitle => '暂无教会生活内容';
@@ -5714,10 +5714,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get lifePostUnavailableBody => '它可能已被移除，或已不再向你開放。';
 
   @override
-  String get lifeSectionLoadError => '此區域暫時無法載入，請重試。';
+  String get sectionLoadError => '此區域暫時無法載入，請重試。';
 
   @override
-  String get lifeActionError => '此操作暫時無法完成，請重試。';
+  String get actionFailedError => '此操作暫時無法完成，請重試。';
 
   @override
   String get lifeEmptyTitle => '暫無教會生活內容';

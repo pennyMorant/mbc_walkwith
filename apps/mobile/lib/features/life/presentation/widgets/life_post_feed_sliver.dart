@@ -45,7 +45,7 @@ class LifePostFeedSliver extends StatelessWidget {
       ),
       error: (error, stackTrace) => SliverToBoxAdapter(
         child: AppStateCard(
-          body: l10n.lifeSectionLoadError,
+          body: l10n.sectionLoadError,
           icon: Icons.cloud_off_outlined,
           compact: true,
           action: FilledButton.tonal(

@@ -48,7 +48,7 @@ class _CourseLearningSectionState extends ConsumerState<CourseLearningSection> {
     if (widget.coursesAsync.hasError) {
       return AppStateCard(
         title: l10n.coursesTitle,
-        body: l10n.lifeSectionLoadError,
+        body: l10n.sectionLoadError,
         action: TextButton.icon(
           onPressed: () => retryAfterSessionError(ref, coursesProvider),
           icon: const Icon(Icons.refresh),
@@ -117,7 +117,7 @@ class _CourseLearningSectionState extends ConsumerState<CourseLearningSection> {
           content: Text(
             actionErrorMessage(
               error,
-              fallback: AppLocalizations.of(context)!.lifeActionError,
+              fallback: AppLocalizations.of(context)!.actionFailedError,
               signInRequired: AppLocalizations.of(context)!
                   .courseSignInToEnrollBody,
             ),

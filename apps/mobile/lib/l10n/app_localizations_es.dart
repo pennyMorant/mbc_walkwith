@@ -1308,11 +1308,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Puede que la hayan quitado o que ya no se comparta contigo.';
 
   @override
-  String get lifeSectionLoadError =>
+  String get sectionLoadError =>
       'No se pudo cargar esta sección. Inténtalo de nuevo.';
 
   @override
-  String get lifeActionError =>
+  String get actionFailedError =>
       'No se pudo completar esta acción. Inténtalo de nuevo.';
 
   @override

@@ -152,7 +152,7 @@ class _GroupDetailPageState extends ConsumerState<GroupDetailPage> {
             content: Text(
               actionErrorMessage(
                 error,
-                fallback: AppLocalizations.of(context)!.lifeActionError,
+                fallback: AppLocalizations.of(context)!.actionFailedError,
                 signInRequired: AppLocalizations.of(context)!
                     .groupSignInRequired,
               ),
@@ -198,7 +198,7 @@ class _GroupMaterialsSection extends StatelessWidget {
             const SizedBox(height: 10),
             materialsAsync.when(
               loading: () => const LinearProgressIndicator(),
-              error: (error, stackTrace) => Text(l10n.lifeSectionLoadError),
+              error: (error, stackTrace) => Text(l10n.sectionLoadError),
               data: (materials) => materials.isEmpty
                   ? Text(l10n.groupMaterialsEmpty)
                   : Column(

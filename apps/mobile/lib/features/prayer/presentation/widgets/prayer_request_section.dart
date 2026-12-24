@@ -55,7 +55,7 @@ class PrayerRequestSection extends ConsumerWidget {
     if (dedupedRequests.isEmpty && hasPartialError) {
       return AppStateCard(
         title: l10n.prayerTitle,
-        body: l10n.lifeSectionLoadError,
+        body: l10n.sectionLoadError,
         action: TextButton.icon(
           onPressed: () => _retry(ref),
           icon: const Icon(Icons.refresh),
@@ -121,7 +121,7 @@ class _PrayerPartialErrorNotice extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                l10n.lifeSectionLoadError,
+                l10n.sectionLoadError,
                 style: TextStyle(color: colorScheme.onErrorContainer),
               ),
             ),

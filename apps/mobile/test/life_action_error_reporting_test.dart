@@ -61,7 +61,7 @@ void main() {
     await tester.ensureVisible(find.text(label));
     await tester.tap(find.text(label));
     await tester.pumpAndSettle();
-    expect(find.text(_lifeActionError), findsWidgets);
+    expect(find.text(_actionFailedError), findsWidgets);
     ScaffoldMessenger.maybeOf(tester.element(find.text(label)))
         ?.hideCurrentSnackBar();
     await tester.pumpAndSettle();
@@ -254,7 +254,7 @@ void main() {
       }
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
-      expect(find.text(_lifeActionError), findsOneWidget);
+      expect(find.text(_actionFailedError), findsOneWidget);
     }
 
     await submit(const CareRequestSheet(), [
@@ -345,7 +345,7 @@ void main() {
   });
 }
 
-const _lifeActionError =
+const _actionFailedError =
     'This action could not be completed. Please try again.';
 const _formRequestInvalid =
     'Some details could not be accepted. Check the form and try again.';

@@ -209,7 +209,7 @@ class _ServingAvailabilitySheetState
           _isSubmitting = false;
           _error = actionErrorMessage(
             error,
-            fallback: l10n.lifeActionError,
+            fallback: l10n.actionFailedError,
             signInRequired: l10n.servingSignInRequired,
             requestInvalid: l10n.formRequestInvalidError,
           );

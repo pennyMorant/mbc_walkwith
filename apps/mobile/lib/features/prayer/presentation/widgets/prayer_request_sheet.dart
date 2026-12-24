@@ -202,7 +202,7 @@ class _PrayerRequestSheetState extends ConsumerState<PrayerRequestSheet> {
         setState(() {
           _error = actionErrorMessage(
             error,
-            fallback: l10n.lifeActionError,
+            fallback: l10n.actionFailedError,
             requestInvalid: l10n.formRequestInvalidError,
             featureDisabled: l10n.featureTurnedOffError,
           );

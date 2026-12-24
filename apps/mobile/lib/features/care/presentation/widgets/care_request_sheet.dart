@@ -185,7 +185,7 @@ class _CareRequestSheetState extends ConsumerState<CareRequestSheet> {
         setState(
           () => _error = actionErrorMessage(
             error,
-            fallback: l10n.lifeActionError,
+            fallback: l10n.actionFailedError,
             signInRequired: l10n.careSignInRequired,
             requestInvalid: l10n.formRequestInvalidError,
           ),

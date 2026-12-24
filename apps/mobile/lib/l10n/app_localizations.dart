@@ -2332,17 +2332,17 @@ abstract class AppLocalizations {
   /// **'它可能已被移除，或已不再向你开放。'**
   String get lifePostUnavailableBody;
 
-  /// No description provided for @lifeSectionLoadError.
+  /// No description provided for @sectionLoadError.
   ///
   /// In zh, this message translates to:
   /// **'此区域暂时无法加载，请重试。'**
-  String get lifeSectionLoadError;
+  String get sectionLoadError;
 
-  /// No description provided for @lifeActionError.
+  /// No description provided for @actionFailedError.
   ///
   /// In zh, this message translates to:
   /// **'此操作暂时无法完成，请重试。'**
-  String get lifeActionError;
+  String get actionFailedError;
 
   /// No description provided for @lifeEmptyTitle.
   ///

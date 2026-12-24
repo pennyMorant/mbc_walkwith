@@ -1300,11 +1300,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'It may have been removed, or it is no longer shared with you.';
 
   @override
-  String get lifeSectionLoadError =>
+  String get sectionLoadError =>
       'This section could not be loaded. Please try again.';
 
   @override
-  String get lifeActionError =>
+  String get actionFailedError =>
       'This action could not be completed. Please try again.';
 
   @override
