@@ -135,11 +135,12 @@ class _BentoTabSegment<T> extends StatelessWidget {
           Icon(item.icon, size: 17, color: foreground),
           const SizedBox(width: 6),
         ],
+        // A label is the only way to tell the segments apart, so it wraps
+        // with large text or long words instead of being cut; the bar keeps
+        // its segments one height.
         Flexible(
           child: Text(
             item.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: theme.textTheme.labelLarge?.copyWith(
               color: foreground,

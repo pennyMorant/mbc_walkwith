@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/shared/widgets/app_unread_count_badge.dart';
 import 'package:mbc_walkwith/shared/widgets/md3_expressive.dart';
@@ -43,6 +44,45 @@ void main() {
       );
     });
   }
+
+  testWidgets('long labels wrap at twice the text size instead of being cut, '
+      'and the segments keep one height', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(null, Brightness.light),
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: Scaffold(
+            body: Md3ExpressiveBentoTabBar<int>(
+              selectedValue: 0,
+              onChanged: (_) {},
+              items: const [
+                Md3ExpressiveBentoTabItem(
+                  value: 0,
+                  label: 'Antiguo Testamento',
+                ),
+                Md3ExpressiveBentoTabItem(value: 1, label: 'Nuevo Testamento'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    for (final label in ['Antiguo Testamento', 'Nuevo Testamento']) {
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(label));
+      expect(paragraph.didExceedMaxLines, isFalse, reason: label);
+    }
+    final segments = find.byType(InkWell);
+    expect(
+      tester.getSize(segments.first).height,
+      tester.getSize(segments.last).height,
+    );
+  });
 
   testWidgets('selection is not shown by colour alone', (tester) async {
     final semantics = tester.ensureSemantics();
