@@ -8,7 +8,6 @@ import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/app_formatters.dart';
-import '../../../shared/utils/life_action_error_message.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_chip.dart';
 import '../../../shared/widgets/app_error_state.dart';
@@ -22,6 +21,7 @@ import '../application/serving_actions.dart';
 import '../data/serving_repository.dart';
 import '../domain/serving_assignment.dart';
 import '../domain/serving_check_in.dart';
+import 'serving_action_error_message.dart';
 import 'serving_presenters.dart';
 import 'widgets/serving_assignment_card.dart';
 
@@ -205,18 +205,12 @@ class _ServingAssignmentDetailPageState
 
   void _showError(Object error) {
     if (mounted) {
-      final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            lifeActionErrorMessage(
-              error,
-              fallback: l10n.lifeActionError,
-              signInRequired: l10n.servingSignInRequired,
-            ),
-          ),
-        ),
+      final message = servingActionErrorMessage(
+        AppLocalizations.of(context)!,
+        error,
       );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
     }
   }
 

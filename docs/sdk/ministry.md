@@ -178,6 +178,12 @@ This document covers event attendance, group ministry, course learning, and serv
   members cannot overwrite an admin-owned `missed` state.
 - Assignment and availability conflict responses are canonical backend errors;
   clients surface the error and refresh instead of reproducing overlap rules.
+  In the App, a confirm, leave or check-in refused because the assignment
+  changed (`nextAction: refresh`, such as `serving_assignment_not_found`,
+  `serving_assignment_conflict` or `serving_check_in_invalid`, or any
+  not-found or permission refusal, such as `serving_permission_denied` after
+  a reassignment) reloads the schedule and check-ins (`ServingActions`) and
+  shows `servingAssignmentChangedError`, not the backend's English text.
 - Availability mutation timestamps are serialized as UTC ISO values; check-in
   mutation sends only `checked_in` and a trimmed optional note. The
   availability note is checked against the contract's 500 before sending

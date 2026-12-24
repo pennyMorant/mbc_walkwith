@@ -1634,6 +1634,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'It may have been removed or changed. Reload to see your latest schedule.';
 
   @override
+  String get servingAssignmentChangedError =>
+      'This assignment has changed or was removed, so nothing was updated. Your schedule now shows the latest.';
+
+  @override
   String get servingSignInRequired =>
       'Sign in as a member to update your serving schedule.';
 

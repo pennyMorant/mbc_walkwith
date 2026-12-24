@@ -709,6 +709,7 @@
   "servingResponseNoteTitle": "我的回覆",
   "servingAssignmentUnavailableTitle": "這項服事已不在你的安排中",
   "servingAssignmentUnavailableBody": "它可能已被移除或調整。重新載入以查看最新安排。",
+  "servingAssignmentChangedError": "這項服事已有變動或已被移除，所以沒有更新。你的安排現在顯示的是最新狀態。",
   "servingSignInRequired": "請先以會友身份登入後再更新服事安排。",
   "eventRegistrationTitle": "活動報名",
   "eventRegistrationRegisterAction": "報名",

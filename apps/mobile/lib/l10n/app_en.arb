@@ -709,6 +709,7 @@
   "servingResponseNoteTitle": "My response",
   "servingAssignmentUnavailableTitle": "This assignment is no longer on your schedule",
   "servingAssignmentUnavailableBody": "It may have been removed or changed. Reload to see your latest schedule.",
+  "servingAssignmentChangedError": "This assignment has changed or was removed, so nothing was updated. Your schedule now shows the latest.",
   "servingSignInRequired": "Sign in as a member to update your serving schedule.",
   "eventRegistrationTitle": "Event registration",
   "eventRegistrationRegisterAction": "Register",

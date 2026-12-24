@@ -180,24 +180,196 @@ void main() {
     expect(find.text('Church life could not be loaded'), findsNothing);
     expect(reporter.recentReports, isEmpty);
   });
+  testWidgets('a response refused because the assignment was removed '
+      'reloads the schedule and says it is no longer there', (tester) async {
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    final repository = _ScheduleServingRepository([
+      [lifeTestAssignment],
+      <ServingAssignment>[],
+    ], writeError: _assignmentNotFound);
+    await tester.pumpWidget(
+      lifeTestApp(
+        overrides: [
+          appErrorReporterProvider.overrideWithValue(reporter),
+          memberSessionOverride(lifeTestMember),
+          servingRepositoryProvider.overrideWithValue(repository),
+        ],
+        home: const ServingAssignmentDetailPage(assignmentId: 'assignment-1'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+
+    expect(repository.loads, 2);
+    expect(
+      find.text('This assignment is no longer on your schedule'),
+      findsOneWidget,
+    );
+    expect(find.text(_assignmentChanged), findsOneWidget);
+    expect(find.text('Serving assignment not found.'), findsNothing);
+    expect(reporter.recentReports, isEmpty);
+  });
+
+  testWidgets('a response refused because the assignment went to someone '
+      'else reloads the schedule and shows the App\'s copy', (tester) async {
+    final repository = _ScheduleServingRepository([
+      [lifeTestAssignment],
+      <ServingAssignment>[],
+    ], writeError: _reassigned);
+    await tester.pumpWidget(
+      lifeTestApp(
+        overrides: [
+          memberSessionOverride(lifeTestMember),
+          servingRepositoryProvider.overrideWithValue(repository),
+        ],
+        home: const MyServingPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+
+    expect(repository.loads, 2);
+    expect(find.text(_assignmentChanged), findsOneWidget);
+    expect(
+      find.text('You cannot update this serving assignment.'),
+      findsNothing,
+    );
+    expect(find.text('Sunday worship usher'), findsNothing);
+  });
+
+  testWidgets('a check-in refused because the assignment changed reloads '
+      'the schedule and check-ins', (tester) async {
+    final repository = _ScheduleServingRepository([
+      [lifeTestAssignment],
+    ], writeError: _cannotCheckIn);
+    await tester.pumpWidget(
+      lifeTestApp(
+        overrides: [
+          memberSessionOverride(lifeTestMember),
+          servingRepositoryProvider.overrideWithValue(repository),
+        ],
+        home: const ServingAssignmentDetailPage(assignmentId: 'assignment-1'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      (loads: repository.loads, checkIns: repository.checkInLoads),
+      (loads: 1, checkIns: 1),
+    );
+
+    await tester.tap(find.text('Confirm arrival'));
+    await tester.pumpAndSettle();
+
+    expect(
+      (loads: repository.loads, checkIns: repository.checkInLoads),
+      (loads: 2, checkIns: 2),
+    );
+    expect(find.text(_assignmentChanged), findsOneWidget);
+  });
+
+  testWidgets('a response that got no answer does not reload the schedule', (
+    tester,
+  ) async {
+    final repository = _ScheduleServingRepository(
+      [
+        [lifeTestAssignment],
+      ],
+      writeError: const ApiError(
+        message: 'Network request failed',
+        code: ApiError.networkRequestFailedCode,
+        category: 'network',
+        retryable: true,
+      ),
+    );
+    await tester.pumpWidget(
+      lifeTestApp(
+        overrides: [
+          memberSessionOverride(lifeTestMember),
+          servingRepositoryProvider.overrideWithValue(repository),
+        ],
+        home: const ServingAssignmentDetailPage(assignmentId: 'assignment-1'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+
+    expect(repository.loads, 1);
+    expect(find.text(_assignmentChanged), findsNothing);
+  });
 }
 
-/// Answers each schedule load with the next entry; null fails offline.
+/// Answers each schedule load with the next entry (the last one once they
+/// run out); null fails offline. Responses fail with [writeError].
 class _ScheduleServingRepository extends FakeServingRepository {
-  _ScheduleServingRepository(this._schedules);
+  _ScheduleServingRepository(this._schedules, {super.writeError});
 
   final List<List<ServingAssignment>?> _schedules;
   int loads = 0;
+  int checkInLoads = 0;
 
   @override
   Future<List<ServingAssignment>> getAssignments(MemberSession session) async {
-    final schedule = _schedules[loads++];
+    final schedule = _schedules[loads.clamp(0, _schedules.length - 1)];
+    loads += 1;
     if (schedule == null) {
       throw const ApiError(message: 'Network request failed');
     }
     return schedule;
   }
+
+  @override
+  Future<List<ServingCheckIn>> getCheckIns(MemberSession session) {
+    checkInLoads += 1;
+    return super.getCheckIns(session);
+  }
 }
+
+/// A refusal as `backend/src/modules/serving/serving-errors.ts` sends it.
+ApiError _servingRefusal(
+  int status,
+  String code,
+  String category,
+  String message,
+  String nextAction,
+) => ApiError(
+  message: message,
+  statusCode: status,
+  code: code,
+  category: category,
+  retryable: false,
+  nextAction: nextAction,
+);
+
+final _assignmentNotFound = _servingRefusal(
+  404,
+  'serving_assignment_not_found',
+  'not_found',
+  'Serving assignment not found.',
+  'refresh',
+);
+final _reassigned = _servingRefusal(
+  403,
+  'serving_permission_denied',
+  'permission_denied',
+  'You cannot update this serving assignment.',
+  'request_permission',
+);
+final _cannotCheckIn = _servingRefusal(
+  409,
+  'serving_check_in_invalid',
+  'state_conflict',
+  'This serving assignment cannot be checked in.',
+  'refresh',
+);
+const _assignmentChanged =
+    'This assignment has changed or was removed, so nothing was updated. '
+    'Your schedule now shows the latest.';
 
 class _TestServingRepository implements ServingRepository {
   _TestServingRepository({List<ServingAvailability>? availability})

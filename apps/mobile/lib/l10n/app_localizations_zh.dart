@@ -1487,6 +1487,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get servingAssignmentUnavailableBody => '它可能已被移除或调整。重新加载以查看最新安排。';
 
   @override
+  String get servingAssignmentChangedError =>
+      '这项服事已有变动或已被移除，所以没有更新。你的安排现在显示的是最新状态。';
+
+  @override
   String get servingSignInRequired => '请先以会友身份登录后再更新服事安排。';
 
   @override
@@ -3739,6 +3743,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get servingAssignmentUnavailableBody => '它可能已被移除或调整。重新加载以查看最新安排。';
 
   @override
+  String get servingAssignmentChangedError =>
+      '这项服事已有变动或已被移除，所以没有更新。你的安排现在显示的是最新状态。';
+
+  @override
   String get servingSignInRequired => '请先以会友身份登录后再更新服事安排。';
 
   @override
@@ -5989,6 +5997,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get servingAssignmentUnavailableBody => '它可能已被移除或調整。重新載入以查看最新安排。';
+
+  @override
+  String get servingAssignmentChangedError =>
+      '這項服事已有變動或已被移除，所以沒有更新。你的安排現在顯示的是最新狀態。';
 
   @override
   String get servingSignInRequired => '請先以會友身份登入後再更新服事安排。';
