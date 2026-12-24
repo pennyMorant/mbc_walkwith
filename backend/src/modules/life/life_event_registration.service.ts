@@ -314,6 +314,14 @@ export class LifeEventRegistrationService {
             requestedPartySize: input.partySize
           });
         }
+        // The same party size and note again (a retry after a lost answer, a
+        // second tap) changes nothing, so it writes and audits nothing.
+        if (
+          existing.partySize === input.partySize &&
+          existing.note === (input.note?.trim() ?? "")
+        ) {
+          return withEventRegistrationSummary(store, post, existing);
+        }
         const registration = await store.updateRegistrationForUser(
           lifePostId,
           userId,

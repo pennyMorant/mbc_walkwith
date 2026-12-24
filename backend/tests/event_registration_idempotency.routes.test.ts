@@ -11,13 +11,15 @@ import {
   type IntentContext,
   publishEvent,
   register,
+  registrationRows,
   scan
 } from "./event_registration_route_helpers.js";
 import { buildTestApp, login, loginMember } from "./route_test_harness.js";
 
 /**
- * Registering and cancelling are idempotent: a repeated intent (a retry
- * after a lost answer, a second tap) returns the member's current state.
+ * Registering, updating and cancelling are idempotent: a repeated intent (a
+ * retry after a lost answer, a second tap) returns the member's current
+ * state.
  */
 describe("event registration idempotency routes", () => {
   it("returns the member's registration when they register again after the deadline", async () => {
@@ -171,6 +173,55 @@ describe("event registration idempotency routes", () => {
     }
 
     expect(await auditRows(app, accessToken, "member_cancel")).toHaveLength(1);
+
+    await harness.close();
+  });
+
+  it("answers an update that changes nothing without writing or auditing it", async () => {
+    const harness = await buildTestApp();
+    const { app } = harness;
+    const { accessToken } = await login(app);
+    const member = await loginMember(app, {
+      email: "repeat-update-member@example.com",
+      displayName: "Repeat Update Member"
+    });
+    const published = await publishEvent(app, accessToken, {
+      title: "Repeat Update Event",
+      registrationCapacity: 10,
+      registrationMaxPartySize: 3
+    });
+    const registered = await register(app, published.id, member.accessToken, 1, {
+      note: "Vegetarian meal"
+    });
+    expect(registered.statusCode).toBe(200);
+    const update = (note: string) =>
+      app.inject({
+        method: "PATCH",
+        url: `/v1/member/life/posts/${published.id}/registration`,
+        headers: { authorization: `Bearer ${member.accessToken}` },
+        payload: { partySize: 2, note }
+      });
+
+    expect((await update("Vegetarian meal")).statusCode).toBe(200);
+    const [updated] = await registrationRows(app, accessToken, published.id);
+
+    for (const note of ["Vegetarian meal", "  Vegetarian meal  "]) {
+      const repeated = await update(note);
+      expect(repeated.statusCode).toBe(200);
+      expect(
+        expectResponseData(repeated, publicLifePostSchema, "repeated update")
+          .registrationSummary
+      ).toMatchObject({
+        registeredCount: 2,
+        myPartySize: 2,
+        myNote: "Vegetarian meal"
+      });
+    }
+
+    expect(await registrationRows(app, accessToken, published.id)).toEqual([
+      updated
+    ]);
+    expect(await auditRows(app, accessToken, "member_update")).toHaveLength(1);
 
     await harness.close();
   });
