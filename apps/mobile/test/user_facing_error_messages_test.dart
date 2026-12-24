@@ -342,7 +342,7 @@ final _partySizeInvalid = _backend(
   code: 'event_party_size_invalid',
   category: 'validation_error',
   message: 'Party size exceeds the event limit.',
-  nextAction: 'review_request',
+  nextAction: 'refresh',
 );
 final _registrationNotFound = _backend(
   sourceLayer: 'feature',

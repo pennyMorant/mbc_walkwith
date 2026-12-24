@@ -28,9 +28,34 @@ export function eventNotOpen(message: string, lifePostId: string) {
   });
 }
 
+/**
+ * A party size over the event's maximum, which an admin typed: the request is
+ * reviewed. A member's party is refused with
+ * {@link eventPartySizeInvalidForMember} instead.
+ */
 export function eventPartySizeInvalid(
   lifePostId: string,
   maxPartySize: number
+) {
+  return partySizeInvalid(lifePostId, maxPartySize, "review_request");
+}
+
+/**
+ * A member's party over the event's maximum. The App offers only the sizes
+ * the post it shows allows, so the post is out of date (an admin lowered the
+ * maximum since it loaded): the member reloads it and sees the new maximum.
+ */
+export function eventPartySizeInvalidForMember(
+  lifePostId: string,
+  maxPartySize: number
+) {
+  return partySizeInvalid(lifePostId, maxPartySize, "refresh");
+}
+
+function partySizeInvalid(
+  lifePostId: string,
+  maxPartySize: number,
+  nextAction: "refresh" | "review_request"
 ) {
   return appError({
     code: "event_party_size_invalid",
@@ -41,7 +66,7 @@ export function eventPartySizeInvalid(
     recoverable: true,
     retryable: false,
     evidence: { lifePostId, maxPartySize },
-    nextAction: "review_request"
+    nextAction
   });
 }
 

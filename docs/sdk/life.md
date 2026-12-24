@@ -125,9 +125,9 @@ Rules:
 - Capacity and deadline enforcement belongs on the backend. A registration
   change or check-in it refuses with `nextAction: refresh` reloads the post's
   projections (`LifePostActions`), so remaining spots stay current.
-  `event_party_size_invalid` (`nextAction: review_request`) reloads them too:
-  the maximum it was checked against may have been lowered since the post
-  loaded. A `retryable` failure (no answer, a gateway or server failure) may
+  A member's `event_party_size_invalid` says `refresh` too (an admin's says
+  `review_request`): the post's maximum may have been lowered since it
+  loaded. The App follows `nextAction`. A `retryable` failure (no answer, a gateway or server failure) may
   have taken effect, so only that post's detail reloads (offline: the
   member's last copy) and the member sees whether it did before sending
   again; lists wait for the next answer, as my registrations has no offline

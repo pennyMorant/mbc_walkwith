@@ -116,14 +116,15 @@ void main() {
 
   test('a party size over a maximum changed since loading refreshes the '
       'post', () async {
-    // The backend asks to review the request, but the maximum it checked is
-    // the post's, which the detail may show from before an admin lowered it.
+    // The maximum the backend checked is the post's, which the detail may
+    // show from before an admin lowered it, so it asks the member to reload
+    // (`event_registration_errors.ts`); the App follows its nextAction.
     const partySizeInvalid = ApiError(
       message: 'Party size exceeds the event limit.',
       statusCode: 400,
       code: 'event_party_size_invalid',
       category: 'validation_error',
-      nextAction: 'review_request',
+      nextAction: 'refresh',
     );
     expect(
       await reloadsAfter(

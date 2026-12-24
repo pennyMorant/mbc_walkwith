@@ -116,8 +116,9 @@ App 只缓存后端返回的 canonical 报名摘要。会员专属状态按会�
   显示“离线时无法查看名额和你的报名状态”，不提供报名操作。
 
 即使 App 显示可操作，后端仍可能拒绝（名额刚被占满、设备时钟偏差）；这时显示后端
-错误并按 `nextAction: refresh` 重新读取。`event_party_size_invalid` 虽然是
-`review_request`，App 也重新读取活动，因为校验用的人数上限可能在页面加载后被调低。
+错误并按 `nextAction: refresh` 重新读取。哪些拒绝需要重新读取由后端决定，App 不另加特例：
+会友的 `event_party_size_invalid` 是 `refresh`，因为校验用的人数上限可能在页面加载后被调低；
+管理员录入的人数超过上限仍是 `review_request`。
 报名、修改或取消没有得到答复（`network_request_failed`）或遇到网关、服务器失败
 （`retryable`）时，请求可能已经生效，App 重新读取这个活动的详情，会友再次提交前先
 看到真实状态；仍然离线时详情显示会友上次看到的这份。列表（包括“我的报名”）这时不
@@ -238,7 +239,8 @@ Event service 负责：
 - `event_not_found`
 - `event_not_open`
 - `event_capacity_full`
-- `event_party_size_invalid`
+- `event_party_size_invalid`：会友报名或修改为 `nextAction: refresh`，管理员录入为
+  `review_request`。
 - `registration_not_found`
 - `registration_already_exists`：会友已有 active 报名，再次报名的人数或备注与它不同。
 - `check_in_not_allowed`：已签到的报名不能由会友修改或取消；会友签到在签到窗口外时

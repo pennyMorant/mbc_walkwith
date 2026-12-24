@@ -348,4 +348,89 @@ describe("event registration failure routes", () => {
 
     await harness.close();
   });
+
+  // A member picks a party size from the sizes the post they see allows, so
+  // a party over the maximum means that post is out of date: they reload it.
+  // An admin typed the size and reviews it.
+  it("refuses a party over the maximum with refresh for a member and review_request for an admin", async () => {
+    const harness = await buildTestApp();
+    const { app } = harness;
+    const { accessToken } = await login(app);
+    const member = await loginMember(app, {
+      email: "party-size-member@example.com",
+      displayName: "Party Size Member"
+    });
+    const admin = { authorization: `Bearer ${accessToken}` };
+    const created = expectResponseData(
+      await app.inject({
+        method: "POST",
+        url: "/v1/admin/life-posts",
+        headers: admin,
+        payload: {
+          type: "fellowship",
+          title: "Party Size Event",
+          body: "At most two people per registration.",
+          iconName: "event",
+          startsAt: "2030-09-01T18:00:00.000Z",
+          visibility: "private",
+          registrationEnabled: true,
+          registrationCapacity: 10,
+          registrationMaxPartySize: 2
+        }
+      }),
+      lifePostSchema,
+      "party size event create"
+    );
+    const postId = created.id;
+    const published = await app.inject({
+      method: "POST",
+      url: `/v1/admin/life-posts/${postId}/publish`,
+      headers: { ...admin, "x-life-post-revision": String(created.revision) },
+      payload: { visibility: "members" }
+    });
+    expect(published.statusCode).toBe(200);
+    const memberHeaders = { authorization: `Bearer ${member.accessToken}` };
+    const refusal = (nextAction: string) => ({
+      code: "event_party_size_invalid",
+      category: "validation_error",
+      evidence: { lifePostId: postId, maxPartySize: 2 },
+      nextAction
+    });
+
+    const register = await app.inject({
+      method: "POST",
+      url: `/v1/member/life/posts/${postId}/register`,
+      headers: memberHeaders,
+      payload: { partySize: 3 }
+    });
+    expect(register.statusCode).toBe(400);
+    expect(register.json().error).toMatchObject(refusal("refresh"));
+
+    const registered = await app.inject({
+      method: "POST",
+      url: `/v1/member/life/posts/${postId}/register`,
+      headers: memberHeaders,
+      payload: { partySize: 1 }
+    });
+    expect(registered.statusCode).toBe(200);
+    const update = await app.inject({
+      method: "PATCH",
+      url: `/v1/member/life/posts/${postId}/registration`,
+      headers: memberHeaders,
+      payload: { partySize: 3 }
+    });
+    expect(update.statusCode).toBe(400);
+    expect(update.json().error).toMatchObject(refusal("refresh"));
+
+    const adminCreate = await app.inject({
+      method: "POST",
+      url: `/v1/admin/life-posts/${postId}/registrations`,
+      headers: admin,
+      payload: { attendeeName: "Walk-in Guest", partySize: 3 }
+    });
+    expect(adminCreate.statusCode).toBe(400);
+    expect(adminCreate.json().error).toMatchObject(refusal("review_request"));
+
+    await harness.close();
+  });
 });

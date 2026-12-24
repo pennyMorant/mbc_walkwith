@@ -15,6 +15,7 @@ import {
   eventNotFound,
   eventNotOpen,
   eventPartySizeInvalid,
+  eventPartySizeInvalidForMember,
   registrationAlreadyExists,
   registrationNotFound
 } from "./event_registration_errors.js";
@@ -115,7 +116,7 @@ export class LifeEventRegistrationService {
           throw eventNotOpen("Registration deadline has passed.", lifePostId);
         }
         if (partySize > post.registrationMaxPartySize) {
-          throw eventPartySizeInvalid(
+          throw eventPartySizeInvalidForMember(
             lifePostId,
             post.registrationMaxPartySize
           );
@@ -286,7 +287,7 @@ export class LifeEventRegistrationService {
           throw eventNotOpen("Registration deadline has passed.", lifePostId);
         }
         if (input.partySize > post.registrationMaxPartySize) {
-          throw eventPartySizeInvalid(
+          throw eventPartySizeInvalidForMember(
             lifePostId,
             post.registrationMaxPartySize
           );

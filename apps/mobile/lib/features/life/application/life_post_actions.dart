@@ -16,11 +16,10 @@ final lifePostActionsProvider = Provider<LifePostActions>(
 /// sends the request and then refreshes every visible projection of the
 /// post, even if the screen that started it has already closed. A
 /// registration change the backend refuses with `nextAction: refresh`
-/// (registration full or closed, a registration changed by a leader) also
-/// refreshes them, so the remaining spots and the member's status shown next
-/// to the message are the backend's. So does `event_party_size_invalid`:
-/// it asks to review the request, but the maximum it was checked against is
-/// the post's, which an admin may have lowered since the post loaded. A
+/// (registration full or closed, a maximum party size lowered since the post
+/// loaded, a registration changed by a leader) also refreshes them, so the
+/// remaining spots and the member's status shown next to the message are the
+/// backend's; the backend, not the App, decides which refusals those are. A
 /// `retryable` failure (no answer, a gateway or server failure) may still
 /// have taken effect, so the post's detail reloads and the member sees
 /// whether it did before sending it again; offline it shows the member's
@@ -111,9 +110,7 @@ class LifePostActions {
     try {
       return await _asMember(request);
     } on ApiError catch (error) {
-      final refused =
-          error.nextAction == 'refresh' ||
-          error.code == 'event_party_size_invalid';
+      final refused = error.nextAction == 'refresh';
       if (refused) {
         refreshProjections();
       }
