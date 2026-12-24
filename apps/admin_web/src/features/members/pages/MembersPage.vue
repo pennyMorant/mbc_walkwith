@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import type {
-  MemberCreateRequest,
   MemberListItem,
   MemberProfile,
-  MemberStatus,
-  MemberUpdateRequest
+  MemberStatus
 } from "@mbc/api-contracts";
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref, watch } from "vue";
 
-import { formatApiErrorMessage } from "@/core/api/api_errors";
+import { formatApiErrorMessage, isApiRequestError } from "@/core/api/api_errors";
 import { createMember, getMember, updateMember } from "@/core/api/members";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
@@ -27,15 +25,19 @@ import {
   createMemberEditorForm,
   isValidOptionalYear,
   loadMemberEditorForm,
+  memberCreatePayloadFromForm,
   memberPayloadFromForm,
-  resetMemberEditorForm
+  resetMemberEditorForm,
+  type MemberDetailsPayload
 } from "../member_workspace_models";
 
-type MemberSaveIntent = {
-  contextVersion: number;
-  memberId: string | null;
-  payload: MemberCreateRequest & MemberUpdateRequest;
-};
+type MemberSaveIntent =
+  | { contextVersion: number; memberId: string; payload: MemberDetailsPayload }
+  | {
+      contextVersion: number;
+      memberId: null;
+      payload: ReturnType<typeof memberCreatePayloadFromForm>;
+    };
 
 const queryClient = useQueryClient();
 const authStore = useAdminAuthStore();
@@ -65,9 +67,9 @@ const {
 
 const saveMutation = useMutation({
   mutationFn: (intent: MemberSaveIntent) =>
-    intent.memberId
-      ? updateMember(intent.memberId, intent.payload)
-      : createMember(intent.payload),
+    intent.memberId === null
+      ? createMember(intent.payload)
+      : updateMember(intent.memberId, intent.payload),
   onMutate: (intent) => {
     if (intent.contextVersion === editorContextVersion) {
       commandErrorMessage.value = "";
@@ -80,8 +82,14 @@ const saveMutation = useMutation({
     }
     await queryClient.invalidateQueries({ queryKey: ["members"] });
   },
-  onError: (error, intent) => {
+  // A create keeps its submission id, so saving again cannot add a second
+  // member. A refusal that says the list is out of date (this submission
+  // already added a member) reloads it behind the drawer.
+  onError: async (error, intent) => {
     captureCommandError(error, intent.contextVersion);
+    if (isApiRequestError(error) && error.nextAction === "refresh") {
+      await queryClient.invalidateQueries({ queryKey: ["members"] });
+    }
   }
 });
 
@@ -198,11 +206,19 @@ function saveMember() {
   if (!selectedMember.value && !isCreating.value) {
     return;
   }
-  saveMutation.mutate({
-    contextVersion: editorContextVersion,
-    memberId: selectedMember.value?.id ?? null,
-    payload: memberPayloadFromForm(form)
-  });
+  saveMutation.mutate(
+    selectedMember.value
+      ? {
+          contextVersion: editorContextVersion,
+          memberId: selectedMember.value.id,
+          payload: memberPayloadFromForm(form)
+        }
+      : {
+          contextVersion: editorContextVersion,
+          memberId: null,
+          payload: memberCreatePayloadFromForm(form)
+        }
+  );
 }
 
 function statusColor(status: MemberStatus) {

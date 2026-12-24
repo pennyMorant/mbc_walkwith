@@ -519,6 +519,13 @@
       "when": 1798087778888,
       "tag": "0075_event_registration_client_request",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1798093739764,
+      "tag": "0076_member_client_request",
+      "breakpoints": true
     }
   ]
 }

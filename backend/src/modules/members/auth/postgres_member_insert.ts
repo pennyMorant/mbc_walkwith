@@ -1,11 +1,10 @@
-import type { MemberCreateRequest } from "@mbc/api-contracts";
-
 import type { AppTransaction } from "../../../shared/db/client.js";
 import { memberProfiles, users } from "../../../shared/db/schema/members.js";
+import type { MemberCreateInput } from "../member.repository.js";
 
 export async function insertMemberWithPassword(
   transaction: AppTransaction,
-  input: MemberCreateRequest,
+  input: MemberCreateInput,
   passwordHash: string,
   updatedAt: Date
 ): Promise<string> {
@@ -17,7 +16,7 @@ export async function insertMemberWithPassword(
 
 export async function insertMember(
   transaction: AppTransaction,
-  input: MemberCreateRequest,
+  input: MemberCreateInput,
   credential?: { passwordHash: string; passwordUpdatedAt: Date }
 ): Promise<string> {
   const [user] = await transaction

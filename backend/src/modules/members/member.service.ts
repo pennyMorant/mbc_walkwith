@@ -5,8 +5,11 @@ import type {
   MemberUpdateRequest
 } from "@mbc/api-contracts";
 
+import { settleClientRequest } from "../../shared/idempotency/client_request.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { adminMemberCreateRequest } from "./admin_member_request.js";
 import { memberEmailConflict } from "./auth/member-auth-errors.js";
+import { memberCreateRequestConflict } from "./member-errors.js";
 import {
   memberCreateAudit,
   memberSelfUpdateAudit,
@@ -29,18 +32,27 @@ export class MemberService {
     return this.repository.getById(id);
   }
 
-  /** An admin's create, audited in its transaction. */
+  /**
+   * An admin's create, audited in its transaction. Its clientRequestId makes
+   * it idempotent: the same request again (a retry after a lost answer, a
+   * second click) returns the member the first one created, as it is now,
+   * without checking the email again, writing or auditing; so the retry
+   * succeeds although that member now has the email. The same id with
+   * another member is refused with idempotency_conflict.
+   */
   async createForAdmin(
     input: MemberCreateRequest,
     actorAdminUserId: string | null
   ) {
-    const existing = await this.repository.getByEmail(input.email);
-    if (existing) {
-      throw memberEmailConflict(input.email);
-    }
+    const { member, clientRequest } = adminMemberCreateRequest(input);
     try {
-      return await this.repository.create(input, (member) =>
-        memberCreateAudit(actorAdminUserId, member)
+      const result = await this.repository.createForClientRequest(
+        member,
+        clientRequest,
+        (created) => memberCreateAudit(actorAdminUserId, created)
+      );
+      return settleClientRequest(result, clientRequest, (earlier) =>
+        memberCreateRequestConflict(earlier.id)
       );
     } catch (error) {
       if (error instanceof MemberEmailConflictRepositoryError) {

@@ -4,11 +4,14 @@ import {
   createMemberEditorForm,
   isValidOptionalYear,
   loadMemberEditorForm,
+  memberCreatePayloadFromForm,
   memberFilterSnapshot,
   memberPayloadFromForm,
   resetMemberEditorForm,
   sameMemberFilters
 } from "../src/features/members/member_workspace_models";
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 describe("member workspace models", () => {
   test("snapshots trimmed filters only when the page applies them", () => {
@@ -101,6 +104,41 @@ describe("member workspace models", () => {
     expect(form.emergencyContactPhone).toBe("555-0100");
   });
 
+  test("keeps one create submission id through retries and makes a new one for the next submission", () => {
+    const form = createMemberEditorForm();
+    form.email = "new.member@example.com";
+    form.displayName = "New Member";
+
+    // Saving again after a failure or a lost answer sends the same id, even
+    // if the admin corrected the form meanwhile: the backend then refuses
+    // instead of adding a second member.
+    const sent = memberCreatePayloadFromForm(form);
+    form.displayName = "New Member Corrected";
+    const retried = memberCreatePayloadFromForm(form);
+    expect(sent.clientRequestId).toMatch(uuid);
+    expect(retried.clientRequestId).toBe(sent.clientRequestId);
+    expect(retried.displayName).toBe("New Member Corrected");
+    // An update sends no submission id.
+    expect(memberPayloadFromForm(form)).not.toHaveProperty("clientRequestId");
+
+    // The create that succeeded loads its member into the form.
+    loadMemberEditorForm(form, {
+      ...memberProfile(),
+      email: "new.member@example.com"
+    });
+    const afterSuccess = form.clientRequestId;
+    expect(afterSuccess).toMatch(uuid);
+    expect(afterSuccess).not.toBe(sent.clientRequestId);
+
+    // Opening the drawer for a new member resets the form.
+    resetMemberEditorForm(form);
+    expect(form.clientRequestId).toMatch(uuid);
+    expect(form.clientRequestId).not.toBe(afterSuccess);
+    expect(createMemberEditorForm().clientRequestId).not.toBe(
+      form.clientRequestId
+    );
+  });
+
   test("validates optional four-digit profile years", () => {
     expect(isValidOptionalYear("")).toBe(true);
     expect(isValidOptionalYear("2004")).toBe(true);
@@ -119,3 +157,30 @@ describe("member workspace models", () => {
     expect(sameMemberFilters(filters, { ...filters, query: "hope" })).toBe(false);
   });
 });
+
+function memberProfile() {
+  return {
+    id: "member-1",
+    email: "member@example.com",
+    displayName: "Member",
+    phone: null,
+    address: null,
+    faithStartYear: null,
+    baptizedYear: null,
+    joinedChurchAt: null,
+    emergencyContactName: null,
+    emergencyContactPhone: null,
+    status: "active" as const,
+    roles: ["member" as const],
+    appLocale: "en" as const,
+    fellowshipGroupId: null,
+    notificationSettings: {
+      weeklyBulletin: true,
+      sermonPublished: true,
+      lifePostPublished: true,
+      prayerUpdates: false
+    },
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z"
+  };
+}

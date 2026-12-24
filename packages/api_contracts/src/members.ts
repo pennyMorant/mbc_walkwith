@@ -43,7 +43,13 @@ export const memberListQuerySchema = z.object({
   query: z.string().trim().min(1).max(120).optional()
 });
 
+/**
+ * A member an admin adds. `clientRequestId` names the form submission: the
+ * same id again with the same member returns the member it created, and
+ * with another member is refused (`idempotency_conflict`).
+ */
 export const memberCreateRequestSchema = z.object({
+  clientRequestId: z.string().uuid(),
   email: z.string().trim().email(),
   displayName: z.string().trim().min(1).max(120),
   phone: z.string().trim().max(40).nullable().optional(),
@@ -60,7 +66,9 @@ export const memberCreateRequestSchema = z.object({
   notificationSettings: memberNotificationSettingsSchema.default({})
 });
 
-export const memberUpdateRequestSchema = memberCreateRequestSchema.partial();
+export const memberUpdateRequestSchema = memberCreateRequestSchema
+  .omit({ clientRequestId: true })
+  .partial();
 
 export const memberSelfUpdateRequestSchema = z.object({
   displayName: z.string().trim().min(1).max(120).optional(),

@@ -82,7 +82,7 @@ describeIfDatabase("member identity audits in Postgres", () => {
       );
       const existing = existingMember
         ? await members.create(
-            memberCreateRequestSchema.parse({
+            memberCreateRequestSchema.omit({ clientRequestId: true }).parse({
               email,
               displayName: "Synthetic Existing Member"
             })

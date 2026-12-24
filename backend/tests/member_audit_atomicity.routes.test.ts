@@ -4,6 +4,7 @@ import {
   memberProfileSchema,
   type AuditLog
 } from "@mbc/api-contracts";
+import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
@@ -34,6 +35,7 @@ type AuditedChange = {
 };
 
 const createdEmail = "audit-created-member@example.com";
+const createRequestId = randomUUID();
 const syntheticPhone = "+1 555 0177";
 const syntheticAddress = "Synthetic audit address";
 
@@ -52,6 +54,8 @@ const auditedChanges: AuditedChange[] = [
         url: "/v1/admin/members",
         headers: authorization(adminToken),
         payload: {
+          // One submission: the retry after the failed audit sends it again.
+          clientRequestId: createRequestId,
           email: createdEmail,
           displayName: "Audit Created Member",
           phone: syntheticPhone,

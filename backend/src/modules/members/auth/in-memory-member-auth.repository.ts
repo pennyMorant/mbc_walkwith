@@ -1,4 +1,4 @@
-import type { MemberCreateRequest, MemberProfile } from "@mbc/api-contracts";
+import type { MemberProfile } from "@mbc/api-contracts";
 
 import type {
   AuditLogBuilder,
@@ -8,7 +8,10 @@ import {
   rememberEntries,
   withDeferredAudit
 } from "../../audit/deferred_audit_writer.js";
-import type { MemberRepository } from "../member.repository.js";
+import type {
+  MemberCreateInput,
+  MemberRepository
+} from "../member.repository.js";
 import type {
   CreateMemberLoginCodeInput,
   CreateMemberSessionInput,
@@ -70,7 +73,7 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
     };
   }
 
-  createMember(input: MemberCreateRequest): Promise<MemberProfile> {
+  createMember(input: MemberCreateInput): Promise<MemberProfile> {
     return this.memberRepository.create(input);
   }
 

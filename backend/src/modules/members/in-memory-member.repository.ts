@@ -1,5 +1,4 @@
 import type {
-  MemberCreateRequest,
   MemberListItem,
   MemberListQuery,
   MemberNotificationSettings,
@@ -8,6 +7,11 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import type {
+  ClientRequest,
+  ClientRequestResult
+} from "../../shared/idempotency/client_request.js";
+import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -18,6 +22,7 @@ import {
 } from "../audit/deferred_audit_writer.js";
 import {
   MemberEmailConflictRepositoryError,
+  type MemberCreateInput,
   type MemberRepository,
   type MemberUpdateAttempt
 } from "./member.repository.js";
@@ -27,6 +32,7 @@ export class InMemoryMemberRepository implements MemberRepository {
   private members = new Map<string, MemberProfile>(
     seedMembers.map((member) => [member.id, member])
   );
+  private clientRequests = new InMemoryClientRequests();
 
   constructor(private readonly audit: AuditLogWriter) {}
 
@@ -85,7 +91,7 @@ export class InMemoryMemberRepository implements MemberRepository {
   }
 
   async create(
-    input: MemberCreateRequest,
+    input: MemberCreateInput,
     audit?: AuditLogBuilder<MemberProfile>
   ): Promise<MemberProfile> {
     const id = randomUUID();
@@ -95,6 +101,29 @@ export class InMemoryMemberRepository implements MemberRepository {
         await writer.record(audit(member));
       }
       return member;
+    });
+  }
+
+  async createForClientRequest(
+    input: MemberCreateInput,
+    clientRequest: ClientRequest,
+    audit: AuditLogBuilder<MemberProfile>
+  ): Promise<ClientRequestResult<MemberProfile>> {
+    const id = randomUUID();
+    return this.auditedChange(id, async (writer) => {
+      const earlier = this.clientRequests.find("", clientRequest.id);
+      const earlierMember = earlier && this.members.get(earlier.recordId);
+      if (earlier && earlierMember) {
+        return {
+          status: "earlier",
+          value: earlierMember,
+          requestHash: earlier.requestHash
+        };
+      }
+      const member = this.insert(id, input);
+      this.clientRequests.remember("", clientRequest, member.id);
+      await writer.record(audit(member));
+      return { status: "created", value: member };
     });
   }
 
@@ -119,14 +148,16 @@ export class InMemoryMemberRepository implements MemberRepository {
     id: string,
     change: (writer: AuditLogWriter) => Promise<T>
   ): Promise<T> {
-    return withDeferredAudit(
-      this.audit,
-      change,
-      rememberEntries(this.members, (_, key) => key === id)
+    const rollbacks = [
+      rememberEntries(this.members, (_, key) => key === id),
+      this.clientRequests.snapshot()
+    ];
+    return withDeferredAudit(this.audit, change, () =>
+      rollbacks.forEach((rollback) => rollback())
     );
   }
 
-  private insert(id: string, input: MemberCreateRequest): MemberProfile {
+  private insert(id: string, input: MemberCreateInput): MemberProfile {
     const normalizedEmail = input.email.trim().toLowerCase();
     if (
       [...this.members.values()].some(

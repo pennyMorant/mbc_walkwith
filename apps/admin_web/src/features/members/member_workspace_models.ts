@@ -2,8 +2,7 @@ import type {
   MemberCreateRequest,
   MemberProfile,
   MemberRole,
-  MemberStatus,
-  MemberUpdateRequest
+  MemberStatus
 } from "@mbc/api-contracts";
 
 import type { MemberListFilters } from "@/core/api/members";
@@ -14,7 +13,15 @@ export type MemberFilterDraft = {
   fellowshipGroupId: string;
 };
 
+/**
+ * The member drawer's form. `clientRequestId` names one create submission:
+ * it stays while the admin retries a failed or unanswered save, so the
+ * backend returns the member a lost answer already created, and a new one
+ * comes whenever the form is reset (a new member) or loaded with a member
+ * (opening one, or the create that succeeded).
+ */
 export type MemberEditorForm = {
+  clientRequestId: string;
   email: string;
   displayName: string;
   phone: string;
@@ -34,8 +41,12 @@ export type MemberEditorForm = {
   prayerUpdates: boolean;
 };
 
+/** A member's fields as the drawer saves them, without the submission id. */
+export type MemberDetailsPayload = Omit<MemberCreateRequest, "clientRequestId">;
+
 export function createMemberEditorForm(): MemberEditorForm {
   return {
+    clientRequestId: crypto.randomUUID(),
     email: "",
     displayName: "",
     phone: "",
@@ -65,6 +76,7 @@ export function loadMemberEditorForm(
   member: MemberProfile
 ) {
   Object.assign(form, {
+    clientRequestId: crypto.randomUUID(),
     email: member.email,
     displayName: member.displayName,
     phone: member.phone ?? "",
@@ -87,7 +99,7 @@ export function loadMemberEditorForm(
 
 export function memberPayloadFromForm(
   form: MemberEditorForm
-): MemberCreateRequest & MemberUpdateRequest {
+): MemberDetailsPayload {
   return {
     email: form.email.trim(),
     displayName: form.displayName.trim(),
@@ -108,6 +120,16 @@ export function memberPayloadFromForm(
       lifePostPublished: form.lifePostPublished,
       prayerUpdates: form.prayerUpdates
     }
+  };
+}
+
+/** The create request for the form's submission. */
+export function memberCreatePayloadFromForm(
+  form: MemberEditorForm
+): MemberCreateRequest {
+  return {
+    clientRequestId: form.clientRequestId,
+    ...memberPayloadFromForm(form)
   };
 }
 

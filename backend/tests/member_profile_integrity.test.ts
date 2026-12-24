@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
@@ -76,14 +77,13 @@ describe("member profile integrity", () => {
     const service = new MemberService(
       new InMemoryMemberRepository(new InMemoryAuditRepository())
     );
-    const input = memberInput(
-      "parallel-admin-create@example.com",
-      "Parallel Admin Create"
-    );
+    // Two submissions (each its own clientRequestId) for one email.
+    const submission = () =>
+      memberInput("parallel-admin-create@example.com", "Parallel Admin Create");
 
     const results = await Promise.allSettled([
-      service.createForAdmin(input, null),
-      service.createForAdmin(input, null)
+      service.createForAdmin(submission(), null),
+      service.createForAdmin(submission(), null)
     ]);
 
     expect(
@@ -135,6 +135,7 @@ describe("member profile integrity", () => {
 
 function memberInput(email: string, displayName: string) {
   return {
+    clientRequestId: randomUUID(),
     email,
     displayName,
     status: "active" as const,

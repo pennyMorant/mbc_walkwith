@@ -1,4 +1,6 @@
+import { sql } from "drizzle-orm";
 import {
+  check,
   index,
   integer,
   jsonb,
@@ -26,6 +28,11 @@ export const users = pgTable(
     })
       .notNull()
       .default("active"),
+    // A member an admin added: the form submission's id and the hash of the
+    // member it asked for, so a retry returns this member and the same id
+    // with another member is refused. Null for members created otherwise.
+    clientRequestId: uuid("client_request_id"),
+    clientRequestHash: text("client_request_hash"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -35,7 +42,14 @@ export const users = pgTable(
   },
   (table) => ({
     emailIdx: index("idx_users_email").on(table.email),
-    statusIdx: index("idx_users_status").on(table.status)
+    statusIdx: index("idx_users_status").on(table.status),
+    clientRequestIdx: uniqueIndex("uq_users_client_request").on(
+      table.clientRequestId
+    ),
+    clientRequestCheck: check(
+      "users_client_request_check",
+      sql`(${table.clientRequestId} is null) = (${table.clientRequestHash} is null)`
+    )
   })
 );
 

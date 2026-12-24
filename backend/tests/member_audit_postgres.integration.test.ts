@@ -18,8 +18,10 @@ type Fixture = {
   adminId: string;
   // An existing member the updates change.
   memberId: string;
-  // The email an admin create uses.
+  // The email an admin create uses, and its submission's id: the retry
+  // after the failed audit sends the same submission again.
   newEmail: string;
+  createRequestId: string;
 };
 
 type MemberState = {
@@ -44,9 +46,10 @@ const memberChanges: {
   {
     change: "an admin create",
     action: "member.create",
-    run: ({ service, adminId, newEmail }) =>
+    run: ({ service, adminId, newEmail, createRequestId }) =>
       service.createForAdmin(
         memberCreateRequestSchema.parse({
+          clientRequestId: createRequestId,
           email: newEmail,
           displayName: "Synthetic Created Member"
         }),
@@ -96,7 +99,7 @@ describeIfDatabase("member audits in Postgres", () => {
       const db = createDbFromConnectionString(testDatabaseUrl!);
       const members = new PostgresMemberRepository(db);
       const existing = await members.create(
-        memberCreateRequestSchema.parse({
+        memberCreateRequestSchema.omit({ clientRequestId: true }).parse({
           email: `audit-existing-${randomUUID()}@example.com`,
           displayName: "Synthetic Existing Member"
         })
@@ -105,7 +108,8 @@ describeIfDatabase("member audits in Postgres", () => {
         service: new MemberService(members),
         adminId: randomUUID(),
         memberId: existing.id,
-        newEmail: `audit-created-${randomUUID()}@example.com`
+        newEmail: `audit-created-${randomUUID()}@example.com`,
+        createRequestId: randomUUID()
       };
       const state = async (): Promise<MemberState> => {
         const member = await members.getById(existing.id);

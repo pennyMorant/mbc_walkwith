@@ -1,6 +1,5 @@
 import {
   memberNotificationSettingsSchema,
-  type MemberCreateRequest,
   type MemberListItem,
   type MemberListQuery,
   type MemberNotificationSettings,
@@ -11,12 +10,18 @@ import {
 import { supportedLocales, type SupportedLocale } from "@mbc/shared-types";
 import { and, desc, eq, ilike, inArray, or } from "drizzle-orm";
 
-import type { AppDb } from "../../shared/db/client.js";
+import type { AppDb, AppTransaction } from "../../shared/db/client.js";
+import { lockClientRequest } from "../../shared/db/client_request_lock.js";
 import { memberProfiles, users } from "../../shared/db/schema/members.js";
+import type {
+  ClientRequest,
+  ClientRequestResult
+} from "../../shared/idempotency/client_request.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import {
   MemberEmailConflictRepositoryError,
+  type MemberCreateInput,
   type MemberRepository,
   type MemberUpdateAttempt
 } from "./member.repository.js";
@@ -118,46 +123,46 @@ export class PostgresMemberRepository implements MemberRepository {
   }
 
   async create(
-    input: MemberCreateRequest,
+    input: MemberCreateInput,
     audit?: AuditLogBuilder<MemberProfile>
   ): Promise<MemberProfile> {
-    const now = new Date();
-    try {
-      return await this.db.transaction(async (transaction) => {
-        const [userRow] = await transaction
-          .insert(users)
-          .values({
-            email: input.email.trim().toLowerCase(),
-            displayName: input.displayName,
-            phone: input.phone ?? null,
-            role: (input.roles ?? ["member"]).join(","),
-            status: input.status ?? "active",
-            updatedAt: now
-          })
-          .returning();
-        if (!userRow) {
-          throw new Error("Failed to create member.");
-        }
-
-        const [profileRow] = await transaction
-          .insert(memberProfiles)
-          .values(profileValues(userRow.id, input))
-          .returning();
-        if (!profileRow) {
-          throw new Error("Failed to create member profile.");
-        }
-        const member = memberFromRows(userRow, profileRow);
+    return withMemberEmailConflict(input, () =>
+      this.db.transaction(async (transaction) => {
+        const member = await insertMember(transaction, input);
         if (audit) {
           await new PostgresAuditRepository(transaction).record(audit(member));
         }
         return member;
-      });
-    } catch (error) {
-      if (isPostgresMemberEmailConflict(error)) {
-        throw new MemberEmailConflictRepositoryError(input.email);
-      }
-      throw error;
-    }
+      })
+    );
+  }
+
+  async createForClientRequest(
+    input: MemberCreateInput,
+    clientRequest: ClientRequest,
+    audit: AuditLogBuilder<MemberProfile>
+  ): Promise<ClientRequestResult<MemberProfile>> {
+    return withMemberEmailConflict(input, () =>
+      this.db.transaction(async (transaction) => {
+        await lockClientRequest(transaction, "member.create", clientRequest.id);
+        const [earlier] = await transaction
+          .select()
+          .from(users)
+          .leftJoin(memberProfiles, eq(memberProfiles.userId, users.id))
+          .where(eq(users.clientRequestId, clientRequest.id))
+          .limit(1);
+        if (earlier?.users.clientRequestHash) {
+          return {
+            status: "earlier" as const,
+            value: memberFromJoinedRow(earlier),
+            requestHash: earlier.users.clientRequestHash
+          };
+        }
+        const member = await insertMember(transaction, input, clientRequest);
+        await new PostgresAuditRepository(transaction).record(audit(member));
+        return { status: "created" as const, value: member };
+      })
+    );
   }
 
   async update(
@@ -296,7 +301,53 @@ function normalizeNotifications(
   return memberNotificationSettingsSchema.parse(settings ?? {});
 }
 
-function profileValues(userId: string, input: MemberCreateRequest) {
+async function insertMember(
+  transaction: AppTransaction,
+  input: MemberCreateInput,
+  clientRequest?: ClientRequest
+): Promise<MemberProfile> {
+  const [userRow] = await transaction
+    .insert(users)
+    .values({
+      email: input.email.trim().toLowerCase(),
+      displayName: input.displayName,
+      phone: input.phone ?? null,
+      role: (input.roles ?? ["member"]).join(","),
+      status: input.status ?? "active",
+      clientRequestId: clientRequest?.id ?? null,
+      clientRequestHash: clientRequest?.requestHash ?? null,
+      updatedAt: new Date()
+    })
+    .returning();
+  if (!userRow) {
+    throw new Error("Failed to create member.");
+  }
+  const [profileRow] = await transaction
+    .insert(memberProfiles)
+    .values(profileValues(userRow.id, input))
+    .returning();
+  if (!profileRow) {
+    throw new Error("Failed to create member profile.");
+  }
+  return memberFromRows(userRow, profileRow);
+}
+
+/** Runs a create, reporting a taken email as the repository's conflict. */
+async function withMemberEmailConflict<T>(
+  input: MemberCreateInput,
+  create: () => Promise<T>
+): Promise<T> {
+  try {
+    return await create();
+  } catch (error) {
+    if (isPostgresMemberEmailConflict(error)) {
+      throw new MemberEmailConflictRepositoryError(input.email);
+    }
+    throw error;
+  }
+}
+
+function profileValues(userId: string, input: MemberCreateInput) {
   return {
     userId,
     address: input.address ?? null,

@@ -1,4 +1,4 @@
-import type { MemberCreateRequest, MemberProfile } from "@mbc/api-contracts";
+import type { MemberProfile } from "@mbc/api-contracts";
 import { and, eq, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../../shared/db/client.js";
@@ -10,7 +10,10 @@ import {
 } from "../../../shared/db/schema/members.js";
 import type { AuditLogBuilder } from "../../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../../audit/postgres-audit.repository.js";
-import type { MemberRepository } from "../member.repository.js";
+import type {
+  MemberCreateInput,
+  MemberRepository
+} from "../member.repository.js";
 import { nextMemberUpdatedAt } from "../member_updated_at.js";
 import { isPostgresMemberEmailConflict } from "../postgres_member_errors.js";
 import type {
@@ -74,7 +77,7 @@ export class PostgresMemberAuthRepository implements MemberAuthRepository {
     return row ?? null;
   }
 
-  createMember(input: MemberCreateRequest): Promise<MemberProfile> {
+  createMember(input: MemberCreateInput): Promise<MemberProfile> {
     return this.memberRepository.create(input);
   }
 

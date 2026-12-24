@@ -1,10 +1,10 @@
 import type {
-  MemberCreateRequest,
   MemberFederatedAuthProvider,
   MemberProfile
 } from "@mbc/api-contracts";
 
 import type { AuditLogBuilder } from "../../audit/audit.repository.js";
+import type { MemberCreateInput } from "../member.repository.js";
 
 export type MemberLoginCodeRecord = {
   id: string;
@@ -45,7 +45,7 @@ export type CreateMemberSessionInput = {
 };
 
 export type CreateMemberWithPasswordInput = {
-  member: MemberCreateRequest;
+  member: MemberCreateInput;
   passwordHash: string;
   passwordUpdatedAt: Date;
 };
@@ -55,7 +55,7 @@ export type CompleteMemberRegistrationInput = {
   completedAt: Date;
   codeHash: string;
   maxFailedAttempts: number;
-  member: MemberCreateRequest;
+  member: MemberCreateInput;
 };
 
 export type CompleteMemberPasswordResetInput = {
@@ -86,7 +86,7 @@ export type ResolveExternalIdentityInput = {
   provider: MemberFederatedAuthProvider;
   providerSubject: string;
   email: string;
-  newMember: MemberCreateRequest | null;
+  newMember: MemberCreateInput | null;
 };
 
 /** An external identity a sign-in links to a member for the first time. */
@@ -113,7 +113,7 @@ export interface MemberAuthRepository {
   findPasswordCredentialByEmail(
     email: string
   ): Promise<MemberPasswordCredential | null>;
-  createMember(input: MemberCreateRequest): Promise<MemberProfile>;
+  createMember(input: MemberCreateInput): Promise<MemberProfile>;
   /**
    * Finds the member an external identity signs in as, first linking the
    * identity to the member with its email or creating both. A new identity

@@ -8,6 +8,7 @@ import {
   memberAuthSessionSchema,
   memberProfileSchema
 } from "@mbc/api-contracts";
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { expectResponseData } from "./contract_assertions.js";
@@ -26,6 +27,7 @@ describe("member profile and settings routes", () => {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         email: "member-new@example.com",
         displayName: "New Member",
         phone: "+1 555 0199",
@@ -95,6 +97,7 @@ describe("member profile and settings routes", () => {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         email: "member-new@example.com",
         displayName: "Duplicate Member",
         roles: ["member"],
