@@ -12,12 +12,17 @@ import {
 } from "@/core/query/use_admin_name_options";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
+import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
 import AdminMemberPicker from "@/core/ui/AdminMemberPicker.vue";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
+import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
-import { readingPlanLabel } from "../reading_plan_presenters";
+import {
+  readingPlanAssignmentStatusTone,
+  readingPlanLabel
+} from "../reading_plan_presenters";
 
 type AssignmentFilters = {
   status: ReadingPlanAssignmentStatus | "";
@@ -71,19 +76,12 @@ function assignedPerson(assignment: ReadingPlanAssignment) {
 </script>
 
 <template>
-  <div class="mt-4">
+  <div>
     <AdminFilterBar class="mb-3" :state="filterState">
-      <template #heading>
-        <div class="text-subtitle-2">{{ t("readingPlans.assignmentsTab") }}</div>
-      </template>
-      <v-select
+      <AdminFilterSelect
         v-model="assignmentFilters.status"
-        class="admin-filter-control"
         :items="assignmentStatusItems"
         :label="t('Status')"
-        density="compact"
-        variant="outlined"
-        hide-details
       />
     </AdminFilterBar>
 
@@ -123,18 +121,23 @@ function assignedPerson(assignment: ReadingPlanAssignment) {
             </thead>
             <tbody>
               <tr v-if="!loading && assignments.length === 0">
-                <td colspan="3">{{ t("No assignments yet.") }}</td>
+                <td colspan="3" class="plan-assignments__empty">{{ t("No assignments yet.") }}</td>
               </tr>
               <tr v-for="assignment in assignments" :key="assignment.id">
-                <td>{{ assignedPerson(assignment) }}</td>
+                <td class="font-weight-medium">{{ assignedPerson(assignment) }}</td>
                 <td>{{ readingPlanLabel(t, "source", assignment.sourceType) }}</td>
-                <td>{{ readingPlanLabel(t, "assignmentStatus", assignment.status) }}</td>
+                <td>
+                  <AdminStatusBadge
+                    :label="readingPlanLabel(t, 'assignmentStatus', assignment.status)"
+                    :tone="readingPlanAssignmentStatusTone(assignment.status)"
+                  />
+                </td>
               </tr>
             </tbody>
           </v-table>
         </template>
         <template #mobile>
-          <div v-if="!loading && assignments.length === 0" class="text-medium-emphasis py-4">
+          <div v-if="!loading && assignments.length === 0" class="plan-assignments__empty py-4">
             {{ t("No assignments yet.") }}
           </div>
           <AdminMobileDataRow
@@ -144,14 +147,20 @@ function assignedPerson(assignment: ReadingPlanAssignment) {
             <strong>{{ assignedPerson(assignment) }}</strong>
             <span>{{ readingPlanLabel(t, "source", assignment.sourceType) }}</span>
             <template #trailing>
-              <v-chip size="small">{{ readingPlanLabel(t, "assignmentStatus", assignment.status) }}</v-chip>
+              <div>
+                <AdminStatusBadge
+                  :label="readingPlanLabel(t, 'assignmentStatus', assignment.status)"
+                  :tone="readingPlanAssignmentStatusTone(assignment.status)"
+                />
+              </div>
             </template>
           </AdminMobileDataRow>
         </template>
       </AdminResponsiveTable>
 
-      <v-row v-if="canManage && hasSelectedPlan" class="mt-4" dense>
-      <v-col cols="12" md="3">
+      <div v-if="canManage && hasSelectedPlan" class="plan-assignments__form mt-4">
+      <v-row dense>
+      <v-col cols="12" md="4">
         <v-select
           v-model="assignmentForm.userType"
           :label="t('User type')"
@@ -161,7 +170,7 @@ function assignedPerson(assignment: ReadingPlanAssignment) {
           variant="outlined"
         />
       </v-col>
-      <v-col cols="12" md="4">
+      <v-col cols="12" md="8">
         <AdminMemberPicker
           v-if="assignmentForm.userType === 'member'"
           v-model="assignmentForm.userId"
@@ -180,7 +189,7 @@ function assignedPerson(assignment: ReadingPlanAssignment) {
           variant="outlined"
         />
       </v-col>
-      <v-col cols="12" md="3">
+      <v-col cols="12" md="8">
         <v-select
           v-model="assignmentForm.sourceType"
           :label="t('Source')"
@@ -190,10 +199,10 @@ function assignedPerson(assignment: ReadingPlanAssignment) {
           variant="outlined"
         />
       </v-col>
-      <v-col cols="12" md="2">
+      <v-col cols="12" md="4">
         <v-btn
           block
-          color="primary"
+          variant="outlined"
           :disabled="!canCreateAssignment || saving"
           :loading="saving"
           @click="$emit('assign')"
@@ -202,6 +211,20 @@ function assignedPerson(assignment: ReadingPlanAssignment) {
         </v-btn>
       </v-col>
       </v-row>
+      </div>
     </AdminDataState>
   </div>
 </template>
+
+<style scoped>
+.plan-assignments__empty {
+  color: var(--mbc-text-2);
+}
+
+/* The new-assignment fields are an inset group under the table. */
+.plan-assignments__form {
+  padding: var(--mbc-space-lg) var(--mbc-space-lg) var(--mbc-space-xs);
+  border-radius: var(--mbc-radius-md);
+  background: var(--mbc-surface-subtle);
+}
+</style>

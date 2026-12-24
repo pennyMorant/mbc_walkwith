@@ -65,7 +65,13 @@ describe("content pages look", () => {
       ["bible-notes/components/BibleNoteResults.vue", "bibleNoteStatusTone("],
       ["bible-notes/components/BibleNoteModerationDrawer.vue", "bibleNoteStatusTone("],
       ["media/components/MediaCleanupCard.vue", "mediaCleanupStatusTone("],
-      ["media/components/MediaAssetTable.vue", "mediaConsentTone("]
+      ["media/components/MediaAssetTable.vue", "mediaConsentTone("],
+      ["reading-plans/components/ReadingPlanLibraryPanel.vue", "readingPlanStatusTone("],
+      ["reading-plans/pages/ReadingPlansPage.vue", "readingPlanStatusTone("],
+      [
+        "reading-plans/components/ReadingPlanAssignmentsPanel.vue",
+        "readingPlanAssignmentStatusTone("
+      ]
     ] as const) {
       const source = await read(path);
       expect({ path, badge: source.includes(badgeImport) }).toEqual({ path, badge: true });
@@ -129,6 +135,18 @@ describe("content pages look", () => {
     const filters = await read("sermon-discussion-guides/components/SermonDiscussionGuideFiltersCard.vue");
     expect(filters).not.toContain("<v-card");
     expect(filters.match(/<AdminFilterSelect/g)?.length).toBe(3);
+  });
+
+  test("the reading plan list is one card: its filter bar, a hairline, then the rows", async () => {
+    const page = await read("reading-plans/pages/ReadingPlansPage.vue");
+    const list = page.slice(page.indexOf('<v-card class="plans-layout__list">'));
+    expect(list.indexOf("<ReadingPlanFiltersCard")).toBeLessThan(list.indexOf("<v-divider />"));
+    expect(list.indexOf("<v-divider />")).toBeLessThan(list.indexOf("<ReadingPlanLibraryPanel"));
+    const filters = await read("reading-plans/components/ReadingPlanFiltersCard.vue");
+    expect(filters).not.toContain("<v-card");
+    expect(filters.match(/<AdminFilterSelect/g)?.length).toBe(3);
+    const library = await read("reading-plans/components/ReadingPlanLibraryPanel.vue");
+    expect(library).not.toContain("<v-card");
   });
 
   test("a create drawer keeps Cancel and its primary action in the sticky footer", async () => {
