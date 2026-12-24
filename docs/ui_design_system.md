@@ -1,19 +1,26 @@
 # MBC WalkWith UI Design System
 
-Status: draft
+Status: active
 
-The app should feel calm, readable, trustworthy, and practical. It should not feel like a marketing landing page or a social media app.
+The app should feel calm, readable, trustworthy, and practical. It should not feel like a marketing landing page or a social media app. Many members are older readers, and guests use the App without an account.
+
+This document describes how the App should look and behave. When it disagrees with what works better on a device, change the document in the same change as the code, with the reason; do not keep a rule only because it is written here.
 
 ## 1. Design Principles
 
-- Use Material Design 3 as the UI foundation.
-- Use dynamic color where available.
-- Keep layouts quiet and readable.
+1. **One focus per screen.** Each main screen has at most one focal card: real content the user can act on (continue reading, the current sermon, this week's bulletin), never decoration. It takes at most a third of the screen height at the default text size and scrolls with the content.
+2. **One accent fill per screen.** The `primaryContainer` fill is used once per screen, for the focal card. Selected segments, the book being read, tiles and secondary cards use neutral surfaces; selection uses `secondaryContainer` with a bold label (§9).
+3. **Key information is never cut off.** Dates, durations, speakers, names and counts wrap to another line instead of ending in an ellipsis. Only long free text (summaries, bodies) may be clamped, and the full text is one tap away.
+4. **Controls that cannot work are not shown.** A sermon with no audio shows one line saying so, not a disabled player. Show a disabled control only when the user can make it work on the same screen.
+5. **Content first.** A screen opens on content (the recent sermons, the bulletin, the book being read), not on an empty filter result. Filters and pickers narrow content; they do not decide whether the screen has any.
+6. **Readable and reachable for older members.** Less familiar actions get an icon and a text label (an icon alone only for universal actions such as back, search, close); touch targets are at least 44x44; text scaling to 2.0 must not clip or overflow (§11).
+
+Foundation:
+
+- Use Material Design 3 as the UI foundation, with dynamic color where available.
 - Prioritize text clarity for Bible reading, sermon notes, and bulletins.
 - Use cards for repeated items and framed tools, not for every page section.
 - Follow the app Material 3 shape scale: cards use 24dp corners; modal bottom sheets use 28dp top corners.
-- Use icons for common actions.
-- Support text scaling and accessibility.
 
 ## 2. Theme
 
@@ -38,7 +45,7 @@ Theme rules:
 - Use `AppColorSchemeX` for semantic dynamic surfaces. `scaffoldBg` maps to `surface` and `insetSurfaceColor` to `surfaceContainerHighest`. In light mode, `tintedCardColor` maps to `surfaceContainerLow` and `navigationBg` to `surfaceContainer`; in dark mode they map to `surfaceContainer` and `surfaceContainerHigh` so cards and persistent navigation remain distinct from the base surface. Do not blend `primary` into these surfaces; Android and Material already own the dynamic palette.
 - Persist user-selected light/dark/system mode through `themeModeProvider`.
 - Avoid one-note color palettes.
-- Avoid decorative gradients, blobs, and oversized hero treatments.
+- Avoid decorative gradients, blobs, and decorative shapes. A focal card (§1) is content, not a banner: no illustration, no gradient, no full-bleed image.
 
 Fallback seed:
 
@@ -84,17 +91,18 @@ Reader text:
 Main navigation:
 
 ```text
-Tab 1: Study
-Tab 2: Sermons
-Tab 3: Life
-Tab 4: Mine
+Tab 1: Bible    (zh 读经, es Biblia)   route and code name: study
+Tab 2: Sermons  (zh 讲道, es Sermones)
+Tab 3: Life     (zh 生活, es Vida)
+Tab 4: Mine     (zh 我的, es Mi perfil)
 ```
 
-Use Material 3 `NavigationBar`.
+Use Material 3 `NavigationBar`, with a label on every destination.
 
 Rules:
 
-- Keep the four main tabs focused on primary app areas: Study, Sermons, Life, and Mine.
+- A tab's label and its screen title say the same thing in every locale.
+- Keep the four main tabs focused on primary app areas: the Bible, Sermons, Life, and Mine.
 - Use detail routes for deeper screens.
 - Preserve tab state when switching tabs.
 - Avoid global drawers unless admin/member tools require them later.
@@ -104,8 +112,9 @@ Rules:
 Study screen structure:
 
 ```text
-Large app bar
-Continue reading card
+Large app bar (title matches the tab label)
+Continue reading card            focal card
+Search Scripture / My reading plans tiles
 Testament segmented control
 Book category cards
 Chapter picker bottom sheet
@@ -120,13 +129,22 @@ Book library rules:
 - Wrap each category group in one Material 3 card surface.
 - Keep individual book tiles compact and scannable.
 - Use 24dp corners for category cards and book tiles.
+- The continue-reading card is the screen's one accent fill. The book being read is marked inside its category with a dot and a bolder title on the neutral surface, not with a filled card.
+- A category of a single book (for example Acts in History) opens its chapters directly and shows its chapter count; other categories show their book count.
+- Quick tiles (Search Scripture, My reading plans) give their subtitle two lines and keep equal heights.
 
 Chapter picker rules:
 
-- Open chapter selection in a modal bottom sheet.
-- Limit the sheet height to 50% of the viewport.
+- Open chapter selection in a modal bottom sheet, at most about 80% of the viewport high: Psalms has 150 chapters and a half-height sheet hides most of them.
 - Keep the sheet header fixed and make the chapter grid scroll internally.
 - Use 28dp top corners for the sheet shape.
+
+Reader rules:
+
+- Each verse is its own tap target (tap: tools, long press: explanation), so verses stay separate tiles; there is no continuous-paragraph layout.
+- Space between verses is small (about 4-6 per side) so the chapter reads as text, not as a list; the line height stays 1.6-1.8 (RTL Hebrew a little more).
+- The parallel Hebrew line, the annotation indicators (bookmark, note, highlight) and highlighted backgrounds stay visibly separate from the next verse.
+- Read aloud stays out of the text while idle: the reader app bar offers Read aloud; while reading or paused, a compact bar docked at the bottom holds play/pause, previous/next verse, stop and speed, and the list leaves room so the last verse is never covered. Stopping hides the bar.
 
 Verse tile rules:
 
@@ -146,14 +164,32 @@ Explanation sheet rules:
 
 ## 6. Sermon UI
 
-Sermon screen structure:
+Sermons tab structure:
 
 ```text
-Large app bar
-Current player panel
-Outline
-Cited Scripture
-Recent sermons
+Large app bar, with the period button (Recent, or the chosen month)
+Focus card                       focal card, Recent mode only
+The 4 most recent sermons
+See earlier sermons              opens the month picker
+```
+
+Sermons tab rules:
+
+- The tab opens on the 4 most recent sermons, newest first (about a month of Sundays), so it is never empty because a month has just begun.
+- The period button reads "Recent". Choosing a month shows that month's sermons; the month picker's first option, and a clear action on the chosen month, return to Recent in one step. Search and filters ignore the period.
+- A chosen month with no sermons says so and offers Back to recent sermons. With no sermons at all, the empty state names no month.
+- The focus card shows, in order: the sermon loaded in the player (Pause / Resume), else the sermon with unfinished saved progress (Continue), else the newest sermon (Play, or Play again when it was finished). A sermon without audio shows "Audio not uploaded yet" and Read notes instead. Its main button keeps one place and size in every state; tapping the card opens the sermon. It is hidden when a month, a search or a filter is active.
+- Playing from the focus card uses the same player session as the detail page; it never starts on its own.
+- The list always shows the 4 sermons, the focus card's sermon included; a card marks the sermon in the player (Playing / Paused) and saved progress (Listened 15 min).
+- Sermon card metadata takes two lines (date and duration; speaker, and series when shown) and is never cut off.
+
+Sermon detail structure:
+
+```text
+Secondary app bar
+Header card: reference, series, date, duration, title, speaker
+Player
+Notes | Scripture | Text
 ```
 
 Player rules:
@@ -162,6 +198,7 @@ Player rules:
 - Secondary actions are skip back, skip forward, speed.
 - Use a stable control layout so buttons do not jump.
 - Keep metadata visible: speaker, date, series, primary reference.
+- A sermon without audio shows one line in place of the player ("Audio not uploaded yet"; the notes and scripture are below). A load error keeps the player with its retry; loading keeps its progress state.
 
 Outline rules:
 
@@ -178,18 +215,25 @@ Cited Scripture rules:
 Life screen structure:
 
 ```text
-Large app bar
-Weekly summary
-Bulletin feed
-Giving entry
+Large app bar: title, Check in (icon and label), the week's dates or the month picker
+Weekly bulletin                  focal card
+Church ministry hub: Groups, Courses, Serving, Prayer
+This week | Events
+  This week: New here? card, this week's posts
+  Events: the chosen month's events
 ```
 
 Rules:
 
+- The weekly bulletin is the one focal card. Its empty state is neutral and its text wraps in full.
+- The four ministry tiles are equal: neutral surfaces, each with its own coloured icon badge; a locked tile (members only) shows a lock, an unread count shows a badge.
+- The New here? card uses a neutral surface; its filled button carries the emphasis.
+- On This week the app bar shows the week's dates (for example Dec 21-27), not a label repeating the tab; on Events it shows the month picker.
+- Check in has an icon and a label; it falls back to the icon with its tooltip only when the label does not fit (large text, long locales).
 - Treat bulletin items as structured cards, not embedded PDFs.
 - Keep privacy-aware content clearly marked.
 - Prayer content should not appear on public surfaces.
-- Giving card should look serious and quiet, not promotional.
+- Giving lives in Mine, not in the Life feed; when it appears it looks serious and quiet, not promotional.
 
 ## 8. Mine UI
 
@@ -197,15 +241,16 @@ Mine screen structure:
 
 ```text
 Default app bar
-Member profile card
-Preferences card
-Giving and annual statement entry
+Guest: Optional sign in card     focal card for a guest
+Member: Member profile card
+My reading plans
+Recent notifications, Giving and annual statements, Preferences, About
 Account detail route
-About/version card
 ```
 
 Rules:
 
+- A guest sees Optional sign in first: the App works without an account, and signing in is offered, not required. Member-only screens elsewhere show the shared member sign-in card (Sign in to view).
 - The profile card shows member identity first, then group/fellowship chips when
   available.
 - Detailed profile editing belongs on a secondary route with filled input
@@ -284,6 +329,15 @@ Public Web standard content sections use `LandingSectionHeading` for eyebrow,
 heading hierarchy, optional body copy, and the existing section/gallery style
 variants. Hero and compound content layouts keep their own heading structure.
 
+`Md3ExpressiveBentoTabBar` and `Md3ExpressiveBentoTabControllerBar` are the
+segmented tab bars (testament, This week | Events, and others). The selected
+item uses `secondaryContainer` with a bold label and `Semantics(selected:)`; it
+is never the screen's accent fill (§1).
+
+`MemberSignInCard` (Sign in to view) and `ContentLoadErrorView` (This content
+could not be loaded) name no screen, so they read the same wherever they are
+shown.
+
 Shared component rules:
 
 - Generic components go under `shared/widgets/`.
@@ -314,6 +368,11 @@ Empty states:
 
 - Explain what is missing.
 - Offer the next useful action.
+- Prefer a default that has content (§1 Content first) over an empty state the user must leave.
+
+Refresh failures:
+
+- When a pull to refresh fails and content stays on screen, `AppRefreshIndicator` says so once with a light hint; the content is not replaced by an error.
 
 Offline states:
 
@@ -324,8 +383,8 @@ Offline states:
 
 Rules:
 
-- All icon-only buttons need tooltips.
+- All icon-only buttons need tooltips; less familiar actions get a text label as well (§1).
 - Important controls need semantic labels where default semantics are insufficient.
-- Text should scale without clipping.
+- Text should scale to 2.0 without clipping or overflow; check 1.0, 1.3 and 2.0 and Spanish, the longest locale, for every changed screen.
 - Touch targets should be at least 44x44.
 - Color should not be the only signal for state.
