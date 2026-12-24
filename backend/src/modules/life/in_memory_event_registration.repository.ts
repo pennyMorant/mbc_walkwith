@@ -3,7 +3,8 @@ import type {
   EventRegistration,
   EventRegistrationListQuery,
   EventRegistrationMemberUpdateRequest,
-  LifePost
+  LifePost,
+  MemberEventRegistrationListQuery
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
@@ -22,6 +23,11 @@ import type {
   EventRegistrationRepository
 } from "./event_registration.repository.js";
 import { normalizeEventCheckInCode } from "./event_check_in_rules.js";
+import {
+  isMemberReadablePost,
+  type MemberEventRegistrationPage,
+  pageMemberEventRegistrations
+} from "./member_event_registration_page.js";
 
 export class InMemoryEventRegistrationRepository implements EventRegistrationRepository {
   private readonly registrations = new Map<string, EventRegistration>();
@@ -116,6 +122,23 @@ export class InMemoryEventRegistrationRepository implements EventRegistrationRep
           isActiveRegistration(registration)
       ) ?? null
     );
+  }
+
+  async listActiveRegistrationsForUser(
+    userId: string,
+    query: MemberEventRegistrationListQuery
+  ): Promise<MemberEventRegistrationPage> {
+    const entries = [];
+    for (const registration of this.registrations.values()) {
+      if (registration.userId !== userId || !isActiveRegistration(registration)) {
+        continue;
+      }
+      const post = await this.getLifePostById(registration.lifePostId);
+      if (post && isMemberReadablePost(post)) {
+        entries.push({ post, registration });
+      }
+    }
+    return pageMemberEventRegistrations(entries, query);
   }
 
   async getRegistrationByClientRequest(

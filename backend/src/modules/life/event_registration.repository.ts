@@ -6,10 +6,12 @@ import type {
   EventRegistrationMemberUpdateRequest,
   EventRegistrationRequest,
   EventRegistrationUpdateRequest,
-  LifePost
+  LifePost,
+  MemberEventRegistrationListQuery
 } from "@mbc/api-contracts";
 
 import type { AuditLogWriter } from "../audit/audit.repository.js";
+import type { MemberEventRegistrationPage } from "./member_event_registration_page.js";
 
 export interface EventRegistrationStore {
   getById(id: string): Promise<LifePost | null>;
@@ -66,6 +68,15 @@ export interface EventRegistrationStore {
 }
 
 export interface EventRegistrationRepository extends EventRegistrationStore {
+  /**
+   * A page of the member's active registrations (confirmed, checked in) on
+   * posts members read (published, public or members-only), in the order of
+   * `memberEventRegistrationSortAt`, newest first.
+   */
+  listActiveRegistrationsForUser(
+    userId: string,
+    query: MemberEventRegistrationListQuery
+  ): Promise<MemberEventRegistrationPage>;
   /**
    * Runs operation in one transaction that holds the event's lock. The store
    * and the audit writer both belong to that transaction: an audit row commits

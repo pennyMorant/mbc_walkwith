@@ -7,7 +7,8 @@ import type {
   LifePostListQuery,
   LifePostStatus,
   LifePostUpdateRequest,
-  LifePostUpsertRequest
+  LifePostUpsertRequest,
+  MemberEventRegistrationListQuery
 } from "@mbc/api-contracts";
 import {
   and,
@@ -40,6 +41,7 @@ import type {
   EventRegistrationLockOperation
 } from "./event_registration.repository.js";
 import type { LifePostRepository } from "./life-post.repository.js";
+import type { MemberEventRegistrationPage } from "./member_event_registration_page.js";
 import type {
   LifePostSummary,
   LifePostMutationOptions,
@@ -334,6 +336,13 @@ export class PostgresLifePostRepository implements LifePostRepository {
       lifePostId,
       userId
     );
+  }
+
+  async listActiveRegistrationsForUser(
+    userId: string,
+    query: MemberEventRegistrationListQuery
+  ): Promise<MemberEventRegistrationPage> {
+    return this.eventRegistrations.listActiveRegistrationsForUser(userId, query);
   }
 
   async getRegistrationByClientRequest(

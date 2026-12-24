@@ -3,7 +3,8 @@ import type {
   EventRegistration,
   EventRegistrationListQuery,
   EventRegistrationMemberUpdateRequest,
-  LifePost
+  LifePost,
+  MemberEventRegistrationListQuery
 } from "@mbc/api-contracts";
 import { and, desc, eq, gt, ilike, inArray, or, sql } from "drizzle-orm";
 
@@ -25,6 +26,11 @@ import type {
   EventRegistrationStore
 } from "./event_registration.repository.js";
 import { normalizeEventCheckInCode } from "./event_check_in_rules.js";
+import {
+  decodeMemberEventRegistrationCursor,
+  encodeMemberEventRegistrationCursor,
+  type MemberEventRegistrationPage
+} from "./member_event_registration_page.js";
 import {
   checkInCodeFromRow,
   dateFromIso,
@@ -373,6 +379,51 @@ export class PostgresEventRegistrationRepository
 {
   constructor(private readonly rootDb: AppDb) {
     super(rootDb);
+  }
+
+  async listActiveRegistrationsForUser(
+    userId: string,
+    query: MemberEventRegistrationListQuery
+  ): Promise<MemberEventRegistrationPage> {
+    // Whole milliseconds, as the cursor carries them: a microsecond default
+    // creation time would otherwise sort between two cursor values.
+    const sortAt = sql`date_trunc('milliseconds', coalesce(${publicPosts.startsAt}, ${eventRegistrations.createdAt}))`;
+    const cursor = query.cursor
+      ? decodeMemberEventRegistrationCursor(query.cursor)
+      : null;
+    const rows = await this.rootDb
+      .select({
+        registration: eventRegistrations,
+        post: publicPosts,
+        sortAt: sql<string>`to_char(${sortAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`
+      })
+      .from(eventRegistrations)
+      .innerJoin(publicPosts, eq(publicPosts.id, eventRegistrations.lifePostId))
+      .where(
+        and(
+          eq(eventRegistrations.userId, userId),
+          inArray(eventRegistrations.status, ["confirmed", "checked_in"]),
+          eq(publicPosts.status, "published"),
+          inArray(publicPosts.visibility, ["public", "members"]),
+          cursor
+            ? sql`(${sortAt}, ${eventRegistrations.id}) < (${cursor.sortAt}::timestamptz, ${cursor.registrationId}::uuid)`
+            : undefined
+        )
+      )
+      .orderBy(desc(sortAt), desc(eventRegistrations.id))
+      .limit(query.limit + 1);
+    const page = rows.slice(0, query.limit);
+    const last = page.at(-1);
+    return {
+      items: page.map((row) => ({
+        post: postFromRow(row.post),
+        registration: registrationFromRow(row.registration)
+      })),
+      nextCursor:
+        rows.length > query.limit && last
+          ? encodeMemberEventRegistrationCursor(last.sortAt, last.registration.id)
+          : null
+    };
   }
 
   async withEventRegistrationLock<T>(

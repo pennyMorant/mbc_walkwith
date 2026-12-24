@@ -7,7 +7,8 @@ import type {
   LifePostListQuery,
   LifePostStatus,
   LifePostUpdateRequest,
-  LifePostUpsertRequest
+  LifePostUpsertRequest,
+  MemberEventRegistrationListQuery
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
@@ -23,6 +24,7 @@ import type {
 import { InMemoryEventRegistrationRepository } from "./in_memory_event_registration.repository.js";
 import { seedLifePosts } from "./in_memory_life_post_seed.js";
 import type { LifePostRepository } from "./life-post.repository.js";
+import type { MemberEventRegistrationPage } from "./member_event_registration_page.js";
 import type {
   LifePostSummary,
   LifePostMutationOptions,
@@ -254,6 +256,13 @@ export class InMemoryLifePostRepository implements LifePostRepository {
       lifePostId,
       userId
     );
+  }
+
+  async listActiveRegistrationsForUser(
+    userId: string,
+    query: MemberEventRegistrationListQuery
+  ): Promise<MemberEventRegistrationPage> {
+    return this.eventRegistrations.listActiveRegistrationsForUser(userId, query);
   }
 
   async getRegistrationByClientRequest(

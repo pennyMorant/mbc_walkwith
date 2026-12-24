@@ -315,6 +315,7 @@ export const apiRouteContractRegistry = [
       "PATCH /v1/member/life/posts/:postId/registration",
       "POST /v1/member/life/check-in-code",
       "POST /v1/member/life/posts/:postId/registration/check-in",
+      "GET /v1/me/event-registrations",
       "GET /v1/admin/life-posts",
       "GET /v1/admin/life-posts/:postId",
       "POST /v1/admin/life-posts/images",

@@ -259,6 +259,32 @@ export const lifePostListResponseSchema = z.object({
   items: z.array(lifePostSchema)
 });
 
+/**
+ * The member's own event registrations (`GET /v1/me/event-registrations`):
+ * a keyset page by the event's start time (or, without one, when the member
+ * registered) and registration id, newest first. `cursor` is the
+ * `nextCursor` of the page before.
+ */
+export const memberEventRegistrationListQuerySchema = z.object({
+  cursor: z
+    .string()
+    .trim()
+    .regex(
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z~[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    )
+    .optional(),
+  limit: z.coerce.number().int().positive().max(100).default(50)
+});
+
+/**
+ * Each item is the post as the member reads it, in the request's content
+ * locale, with their active registration in `registrationSummary`.
+ */
+export const memberEventRegistrationListResponseSchema = z.object({
+  items: z.array(publicLifePostSchema),
+  nextCursor: z.string().nullable().default(null)
+});
+
 export const lifeImageUploadResponseSchema = z.object({
   mediaId: z.string().uuid(),
   imageUrl: z.string()
@@ -307,6 +333,12 @@ export type LifePostPublishRequest = z.infer<
   typeof lifePostPublishRequestSchema
 >;
 export type LifePostListResponse = z.infer<typeof lifePostListResponseSchema>;
+export type MemberEventRegistrationListQuery = z.infer<
+  typeof memberEventRegistrationListQuerySchema
+>;
+export type MemberEventRegistrationListResponse = z.infer<
+  typeof memberEventRegistrationListResponseSchema
+>;
 export type LifeImageUploadResponse = z.infer<
   typeof lifeImageUploadResponseSchema
 >;

@@ -12,7 +12,8 @@ import type {
   LifePostListQuery,
   LifePostPublishRequest,
   LifePostUpdateRequest,
-  LifePostUpsertRequest
+  LifePostUpsertRequest,
+  MemberEventRegistrationListQuery
 } from "@mbc/api-contracts";
 
 import {
@@ -99,6 +100,36 @@ export class LifePostService {
       await this.forReaders(await this.listMemberPosts(query, userId), locale),
       userId
     );
+  }
+
+  /**
+   * The member's active event registrations, newest event first, each as the
+   * post the member reads in [locale] with their registration in its
+   * summary. Only posts members read are listed: a registration on a post
+   * since hidden or archived is not.
+   */
+  async listEventRegistrationsForMember(
+    userId: string,
+    query: MemberEventRegistrationListQuery,
+    locale: ContentLocale
+  ) {
+    const page = await this.repository.listActiveRegistrationsForUser(
+      userId,
+      query
+    );
+    const posts = await Promise.all(
+      page.items.map(({ post, registration }) =>
+        withEventRegistrationSummary(this.repository, post, registration)
+      )
+    );
+    return {
+      items: await withLifePostReadStates(
+        this.repository,
+        await this.forReaders(await this.withMedia(posts), locale),
+        userId
+      ),
+      nextCursor: page.nextCursor
+    };
   }
 
   async latestBulletinPublic(

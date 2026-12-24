@@ -3,12 +3,13 @@ import {
   eventRegistrationMemberUpdateRequestSchema,
   eventRegistrationRequestSchema,
   lifeLatestBulletinQuerySchema,
-  lifePostListQuerySchema
+  lifePostListQuerySchema,
+  memberEventRegistrationListQuerySchema
 } from "@mbc/api-contracts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../shared/http/api-response.js";
+import { listMeta, ok } from "../../shared/http/api-response.js";
 import { parseRequest } from "../../shared/http/request_validation.js";
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
 import { requireMember } from "../members/auth/member-auth.middleware.js";
@@ -103,6 +104,25 @@ export async function registerLifeRoutes(
         throw lifePostNotFound(params.postId);
       }
       return ok(post);
+    }
+  );
+
+  // The member's own registrations, so the App does not read every post to
+  // find them; each item is the post as the member reads it.
+  app.get(
+    "/v1/me/event-registrations",
+    { preHandler: memberPreHandler },
+    async (request) => {
+      const query = parseRequest(
+        memberEventRegistrationListQuerySchema,
+        request.query
+      );
+      const page = await service.listEventRegistrationsForMember(
+        request.member!.id,
+        query,
+        requestLocale(request)
+      );
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 
