@@ -2,6 +2,8 @@
 import type { AiModelPolicy, AiProviderConfig } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
+import AdminSection from "@/core/ui/AdminSection.vue";
 
 const policies = defineModel<AiModelPolicy[]>("policies", { required: true });
 const props = defineProps<{
@@ -28,116 +30,112 @@ function capabilityLabel(capability: AiModelPolicy["capability"]) {
 </script>
 
 <template>
-  <div>
-    <div class="ai-policy-heading">
-      <div>
-        <div class="section-heading">{{ t("ai.taskPolicies") }}</div>
-        <div class="text-body-2 text-medium-emphasis mt-1">
-          {{ t("ai.policyHelp") }}
-        </div>
-      </div>
-    </div>
+  <AdminSection :title="t('ai.taskPolicies')" :description="t('ai.policyHelp')">
+    <v-alert v-if="errorMessage" type="error" variant="tonal" class="mb-4">
+      {{ errorMessage }}
+    </v-alert>
 
-    <v-row v-if="policies.length > 0" class="mt-1">
-      <v-col v-if="errorMessage" cols="12">
-        <v-alert type="error" variant="tonal">{{ errorMessage }}</v-alert>
-      </v-col>
-      <v-col
-        v-for="policy in policies"
-        :key="policy.capability"
-        cols="12"
-        xl="6"
-      >
-        <v-card class="ai-policy-card h-100">
-          <div class="ai-policy-card__heading">
-            <div>
-              <div class="text-subtitle-1 font-weight-bold">
-                {{ capabilityLabel(policy.capability) }}
-              </div>
-              <div class="text-caption text-medium-emphasis">
-                {{ policy.capability }}
-              </div>
-            </div>
+    <div v-if="policies.length > 0" class="ai-policies">
+      <v-card v-for="policy in policies" :key="policy.capability" class="ai-policy">
+        <AdminPanelHeader :title="capabilityLabel(policy.capability)" :subtitle="policy.capability">
+          <template #actions>
             <v-btn
-              icon="mdi-content-save-outline"
-              variant="tonal"
-              color="primary"
-              :aria-label="t('common.save')"
+              variant="outlined"
+              size="small"
               :disabled="!canManage || commandBusy"
               :loading="savingCapability === policy.capability"
               @click="$emit('save', policy)"
-            />
-          </div>
+            >
+              {{ t("common.save") }}
+            </v-btn>
+          </template>
+        </AdminPanelHeader>
 
-          <v-card-text class="pt-2">
-            <v-row>
-              <v-col cols="12" sm="6">
-                <v-select
-                  v-model="policy.providerId"
-                  :items="providerItems()"
-                  :label="t('ai.provider')"
-                  :disabled="!canManage"
-                />
-              </v-col>
-              <v-col cols="12" sm="6">
-                <v-text-field
-                  v-model="policy.model"
-                  :label="t('ai.model')"
-                  :disabled="!canManage"
-                />
-              </v-col>
-              <v-col cols="12" sm="6">
-                <v-select
-                  v-model="policy.fallbackProviderId"
-                  :items="[
-                    { title: t('common.notSet'), value: null },
-                    ...providerItems(policy.providerId)
-                  ]"
-                  :label="t('ai.fallbackProvider')"
-                  :disabled="!canManage"
-                />
-              </v-col>
-              <v-col cols="12" sm="6">
-                <v-text-field
-                  v-model="policy.fallbackModel"
-                  :label="t('ai.fallbackModel')"
-                  :disabled="!canManage || !policy.fallbackProviderId"
-                />
-              </v-col>
-              <v-col cols="12" sm="6">
-                <v-text-field
-                  v-model.number="policy.timeoutMs"
-                  type="number"
-                  min="1"
-                  :label="t('ai.timeout')"
-                  :disabled="!canManage"
-                />
-              </v-col>
-              <v-col cols="12" sm="6">
-                <v-text-field
-                  v-model.number="policy.maxOutputTokens"
-                  type="number"
-                  min="1"
-                  :label="t('ai.maxOutput')"
-                  :disabled="!canManage"
-                />
-              </v-col>
-            </v-row>
-          </v-card-text>
-        </v-card>
-      </v-col>
-    </v-row>
+        <!-- Short fields two to a row: who answers, then who answers when it cannot, then limits. -->
+        <div class="ai-policy__fields">
+          <v-select
+            v-model="policy.providerId"
+            :items="providerItems()"
+            :label="t('ai.provider')"
+            :disabled="!canManage"
+          />
+          <v-text-field
+            v-model="policy.model"
+            :label="t('ai.model')"
+            :disabled="!canManage"
+          />
+          <v-select
+            v-model="policy.fallbackProviderId"
+            :items="[
+              { title: t('common.notSet'), value: null },
+              ...providerItems(policy.providerId)
+            ]"
+            :label="t('ai.fallbackProvider')"
+            :disabled="!canManage"
+          />
+          <v-text-field
+            v-model="policy.fallbackModel"
+            :label="t('ai.fallbackModel')"
+            :disabled="!canManage || !policy.fallbackProviderId"
+          />
+          <v-text-field
+            v-model.number="policy.timeoutMs"
+            type="number"
+            min="1"
+            :label="t('ai.timeout')"
+            :disabled="!canManage"
+          />
+          <v-text-field
+            v-model.number="policy.maxOutputTokens"
+            type="number"
+            min="1"
+            :label="t('ai.maxOutput')"
+            :disabled="!canManage"
+          />
+        </div>
+      </v-card>
+    </div>
 
-    <v-card v-else class="ai-policy-empty mt-4">
-      <v-icon icon="mdi-tune-variant" color="secondary" />
-      <span>{{ t("ai.notConfigured") }}</span>
+    <v-card v-else class="ai-policy-empty">
+      {{ t("ai.notConfigured") }}
     </v-card>
-  </div>
+  </AdminSection>
 </template>
 
 <style scoped>
-.ai-policy-heading { display: flex; min-height: 56px; align-items: center; padding: 4px 2px 8px; }
-.ai-policy-card { border: 1px solid rgba(var(--v-theme-on-surface), 0.07); }
-.ai-policy-card__heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 18px 8px; }
-.ai-policy-empty { display: flex; min-height: 120px; align-items: center; justify-content: center; gap: 10px; color: rgba(var(--v-theme-on-surface), 0.62); }
+.ai-policies {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mbc-space-lg);
+}
+
+.ai-policy {
+  padding: var(--mbc-space-lg);
+}
+
+.ai-policy__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--mbc-space-md);
+  margin-top: var(--mbc-space-lg);
+}
+
+.ai-policy-empty {
+  padding: var(--mbc-space-xl) var(--mbc-space-lg);
+  color: var(--mbc-text-2);
+  font-size: var(--mbc-size-table);
+  text-align: center;
+}
+
+@media (max-width: 1279px) {
+  .ai-policies {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 599px) {
+  .ai-policy__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>
