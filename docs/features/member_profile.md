@@ -85,7 +85,7 @@ SQL 错误。
 
 登录链：会友输入邮箱和密码 -> App repository 调用 `POST /v1/member/auth/login` -> 后端验证 password hash 和会员状态 -> App 保存 session -> 设备 token 同步。
 
-资料链：会友登录 -> 后端返回 profile -> App Mine 展示资料、身份 chips 和入口 -> 会友更新允许字段（App 只发送会友改过的字段；表单没有未保存修改时随最新 canonical profile 刷新）-> 后端保存 canonical profile -> 审计记录变更 -> App 刷新 session profile。资料页按会友所在小组显示小组名称，不显示 `fellowshipGroupId`。
+资料链：会友登录 -> 后端返回 profile -> App Mine 展示资料、身份 chips 和入口 -> 会友更新允许字段（App 只发送会友改过的字段；表单没有未保存修改时随最新 canonical profile 刷新；文字字段按 `memberSelfUpdateRequestSchema` 的长度上限计数，超长时不发送并提示本地化文案）-> 后端保存 canonical profile -> 审计记录变更 -> App 刷新 session profile（设备 secure storage 写入失败时保存仍算成功，只报告一次，下次启动的 session 校验写回）。资料页按会友所在小组显示小组名称，不显示 `fellowshipGroupId`。
 
 后台读取链：管理员读取最小会员列表 -> 选择一名会员 -> 单条详情接口重新校验 `users:read` -> 返回完整资料 -> 两次读取分别写入不含原始个人资料的审计记录。
 
@@ -104,7 +104,7 @@ SQL 错误。
 - 公开注册冲突和密码登录失败不得通过错误 evidence、邮箱正文或“账号没有密码”等专用错误暴露邮箱是否存在。
 - 生产环境未配置邮件 provider 时，开启邮箱验证的注册请求返回 `member_email_verification_unavailable`，不会创建待验证注册。
 - 邮件 provider 发送失败后 challenge 必须失效，不能留下可被验证的未投递验证码。
-- App 收到终止性 session 错误时清空 secure storage；暂时性 provider/network 失败可以显示安全缓存，但缓存不成为 source of truth。
+- App 收到终止性 session 错误时清空 secure storage；删除失败时记住待完成的登出（`PendingSignOut`），此设备按访客继续，下次启动再删除。暂时性 provider/network 失败可以显示安全缓存，但缓存不成为 source of truth。
 - 后台不能通过硬删除绕过停用、封锁、关联历史和保留规则。
 - 会员列表不能为了通知偏好筛选而退回完整 profile；通知收件人使用 repository 专用 eligibility 查询。
 

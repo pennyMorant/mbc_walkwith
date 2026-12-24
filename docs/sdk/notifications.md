@@ -50,7 +50,7 @@ This document covers system notification permission, device token registration, 
   Android in `docs/push_notifications.md`) and iOS presentation. The
   reminder's payload is its route; a push's is a `PushBannerPayload` (JSON):
   the screen its push names, if any, and the inbox item and account it was
-  kept as, if kept.
+  kept as, if kept. A damaged one is reported and its tap opens nothing.
 - Every tapped notification goes through `NotificationOpener`
   (`notifications/application/notification_opener.dart`): local
   notification taps, the one that launched the App, pushes Firebase opens
@@ -229,14 +229,14 @@ This document covers system notification permission, device token registration, 
   another account (`PushNotificationInboxRepository.switchAccount`, before
   the queued registration runs, and even when notifications are off so no
   registration follows), and clears it when it revokes the member device on
-  sign-out. A foreground or opened push,
-  including the cold-start initial message, is kept under its
-  `recipientAccount` only when that equals the saved owner. So a cold-start
-  message is kept before the session is restored, while a member's push
-  left in the system tray and opened after sign-out or an account switch is
-  not kept (it still routes). A push that names no account, or arrives while
-  no owner is confirmed, is not kept either; there is no fallback for
-  payloads without a recipient.
+  sign-out. A foreground or opened push, including the cold-start initial
+  message, is kept under its `recipientAccount` only when that equals the
+  saved owner. So a cold-start message is kept before the session is
+  restored, while a member's push left in the system tray and opened after
+  sign-out or an account switch is not kept (it still routes). A push that
+  names no account, or arrives while no owner is confirmed, is not kept
+  either; there is no fallback for payloads without a recipient. A failed
+  local write is reported; the push still shows or routes, not kept.
 - Guests see only guest pushes. A device keeps no other member's
   local pushes (members read the backend inbox):
   `PushNotificationInboxRepository.dropOtherMembersPushes` keeps guest pushes

@@ -180,7 +180,7 @@ Self profile updates:
 
 - `PATCH /v1/member/profile` has two App SDK owners on `MemberSessionRepository`: `updateProfile()` for the profile form
   and `MemberAppLocaleUpdate.updateAppLocale` (`core/identity/member_app_locale.dart`) for `appLocale` alone.
-- The App may update display name (required: the form refuses a blank one before sending), phone, address, faith/baptism years, joined-church date, and emergency contact name and phone (`MemberProfileField`). The language (`appLocale`) is not a profile form field; it follows the App (see below).
+- The App may update display name (required: the form refuses a blank one before sending), phone, address, faith/baptism years, joined-church date, and emergency contact name and phone (`MemberProfileField`). A text longer than the contract takes (`memberProfileTextLimit`, `features/mine/domain/`) is refused before sending. The language (`appLocale`) is not a profile form field; it follows the App (see below).
 - A profile save sends only the fields the member changed
   (`Map<MemberProfileField, Object?>`, `core/identity/member_profile_field.dart`);
   the request is partial, so the backend keeps every other field and a save
@@ -215,13 +215,13 @@ Rules:
   `TypeError`. Transport and secure persistence remain owned by
   `MemberSessionRepository`.
 - Do not store member profile JSON in SharedPreferences. The cached profile lives in secure storage next to the token.
-- Sign-out revokes the token on the backend when it can and then deletes the
-  stored session. When secure storage fails to delete it (for example while
-  the keychain is locked), the token may still be valid (a sign-out while
-  offline), so the repository remembers the sign-out (`PendingSignOut`, a
-  SharedPreferences flag that holds no token): the next restore is a guest at
-  once, deletes the session again and revokes the token in the background; a
-  delete that fails again stays pending. A later sign-in ends it.
+- Sign-out (after revoking the token when it can) and a session the backend
+  ended delete the stored session. When secure storage cannot (a locked
+  keychain), the token may be valid (a sign-out offline), so the repository
+  remembers the sign-out (`PendingSignOut`, a SharedPreferences flag without
+  the token), reported once: the next restore is a guest at once, deletes
+  the session again and revokes the token in the background; a delete that
+  fails again stays pending. A later sign-in ends it.
 - A response that answers after a sign-out or account switch does not store
   its session again: it writes (or, for a terminal verification error,
   clears) only while secure storage still holds its token. Every change to
@@ -236,12 +236,12 @@ Rules:
   startup continues, and restore fails with the `ApiError` when the backend
   cannot be reached.
 - `verifySession()` clears token and profile for authentication, permission,
-  invalid-session, or inactive-member errors, and the notifier falls back to
+  invalid-session, or inactive-member errors; the notifier falls back to
   guest. A transient API failure keeps the cached session, and an unchanged
   profile returns the cached session itself (no rebuild). The notifier adopts
   and stores a changed profile only while the session is still the restored
-  one, and a profile or language save's answer only for the current token
-  and unless the answer to a save sent after it was already applied.
+  one, a save's answer only for the current token unless a later save's was
+  applied. A save stands when the device fails to store it (reported).
 - Missing or malformed required response fields are contract failures, not empty successful sessions.
 - Guest mode must remain possible for public content.
 - Member-only SDK calls should accept `MemberSession` explicitly.
