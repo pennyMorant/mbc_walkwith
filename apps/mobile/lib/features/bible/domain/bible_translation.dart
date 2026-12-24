@@ -57,8 +57,8 @@ class BibleTranslation {
   /// language, else English. Reference-only and partial packs, such as the
   /// Hebrew Old Testament, are never chosen. Null when no pack fits.
   ///
-  /// A language with no pack of its own (Spanish until a Spanish pack ships)
-  /// reads the English pack under that pack's own name.
+  /// A language with no pack of its own reads the English pack under that
+  /// pack's own name.
   static BibleTranslation? forContentLocale(
     String contentLocale,
     List<BibleTranslation> installed,
