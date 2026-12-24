@@ -30,8 +30,9 @@ Session owner:
   sign-in does not trigger a second `/member/auth/me` restore.
 - `ApiClient.rejectedAccessTokens` reports any bearer token the backend
   rejected with `401`. When it is the current token, the notifier clears the
-  stored session and the App falls back to guest state; member pages switch
-  to their sign-in view. A rejection for an earlier token is ignored.
+  stored session while it holds that token (a sign-in may have stored a newer
+  one) and the App falls back to guest; member pages show their sign-in view.
+  A rejection for an earlier token is ignored.
   Credential failures without a bearer token and `403` permission decisions
   never sign the member out, and neither does a `401` or `403` page without
   the backend's error body (a proxy, firewall or captive portal; see
@@ -89,8 +90,7 @@ Current user:
   `currentMemberProvider` and throws `MemberSignInRequired` for a guest
   (care requests, life post read and event actions, group applications,
   course enrollment, serving responses, giving checkout, annual statement
-  export). Actions
-  that also serve guests await `currentMemberProvider` or
+  export). Actions that also serve guests await `currentMemberProvider` or
   `currentIdentityProvider` themselves (prayer requests, reading plans,
   sermon discussion responses). Screens watch `currentMemberProvider` only
   to choose guest or member controls, show a loading or disabled state

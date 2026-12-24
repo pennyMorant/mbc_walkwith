@@ -243,6 +243,11 @@ class MemberSessionRepository {
 
   Future<void> clearLocalSession() => _clearSession();
 
+  /// Clears the stored session while it still holds [accessToken], as
+  /// [clearLocalSession] does; a newer session stored meanwhile is kept.
+  Future<void> clearLocalSessionIfStored(String accessToken) =>
+      _storage.clearIfStored(accessToken);
+
   Future<void> persistSession(MemberSession session) => _saveSession(session);
 
   Future<void> _revoke(String accessToken) async {

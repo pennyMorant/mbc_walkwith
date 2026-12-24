@@ -215,13 +215,15 @@ class MemberSessionNotifier extends AsyncNotifier<MemberSession?> {
   /// Signs out locally when the backend rejected the current access token.
   ///
   /// A token from an earlier session is ignored, so a late failure from a
-  /// previous account cannot sign out a member who has since signed in.
+  /// previous account cannot sign out a member who has since signed in. The
+  /// stored session is cleared only while it still holds [accessToken]: a
+  /// sign-in may have stored its own before it is adopted here.
   Future<void> expireRejectedSession(String accessToken) async {
     if (state.value?.accessToken != accessToken) {
       return;
     }
     await _clearStoredSession(
-      _repository.clearLocalSession,
+      () => _repository.clearLocalSessionIfStored(accessToken),
       context: 'clearing a rejected member session',
     );
     if (state.value?.accessToken == accessToken) {

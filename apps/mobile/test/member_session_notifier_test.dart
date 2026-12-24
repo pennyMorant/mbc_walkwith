@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -80,6 +81,31 @@ void main() {
 
     expect(container.read(memberSessionProvider).value?.accessToken, 'token-a');
     expect(store.accessToken, 'token-a');
+  });
+
+  test('a late rejection of the token being replaced keeps the newer '
+      'stored session', () async {
+    final backend = _FakeMemberBackend()..validTokens.add('token-old');
+    final store = _MemorySessionStore()
+      ..accessToken = 'token-old'
+      ..memberProfileJson = jsonEncode(_memberJson);
+    final container = _container(backend, store);
+    await container.read(memberSessionProvider.future);
+    await _settle();
+    final owner = container.read(memberSessionProvider.notifier);
+    // token-old is rejected while a sign-in stores token-a, before the owner
+    // adopts it: the current session is still token-old.
+    store.onWriteProfile = () {
+      store.onWriteProfile = null;
+      unawaited(owner.expireRejectedSession('token-old'));
+    };
+
+    await owner.login(email: 'member@example.com', password: 'secret');
+    await _settle();
+
+    expect(container.read(memberSessionProvider).value?.accessToken, 'token-a');
+    expect(store.accessToken, 'token-a');
+    expect(store.memberProfileJson, isNotNull);
   });
 
   test('sign-out ends the backend session and clears local state', () async {
@@ -437,6 +463,9 @@ class _MemorySessionStore implements SessionStore {
   /// Makes clearing fail, as secure storage can while the device is locked.
   bool clearFails = false;
 
+  /// Runs once a profile is written.
+  void Function()? onWriteProfile;
+
   @override
   Future<String?> readAccessToken() async => accessToken;
 
@@ -456,6 +485,7 @@ class _MemorySessionStore implements SessionStore {
   @override
   Future<void> writeMemberProfileJson(String profileJson) async {
     memberProfileJson = profileJson;
+    onWriteProfile?.call();
   }
 
   @override
