@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+/** A cursor's time: ISO 8601 UTC in whole milliseconds. */
+export const listCursorTimePattern =
+  "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z";
+
+/** A cursor's row id: a uuid, or an in-memory id. */
+export const listCursorIdPattern = "[A-Za-z0-9_-]{1,128}";
+
 /**
  * A keyset list cursor, `<time>~<id>`: the `nextCursor` of the page before,
  * naming the last row that page returned by its sort time (ISO 8601 UTC, in
@@ -10,7 +17,7 @@ import { z } from "zod";
 export const listCursorSchema = z
   .string()
   .trim()
-  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z~[A-Za-z0-9_-]{1,128}$/)
+  .regex(new RegExp(`^${listCursorTimePattern}~${listCursorIdPattern}$`))
   .refine((value) => isCanonicalIsoTime(value.slice(0, value.indexOf("~"))), {
     message: "The cursor names a time that does not exist."
   });

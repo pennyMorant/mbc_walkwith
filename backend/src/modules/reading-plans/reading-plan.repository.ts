@@ -3,7 +3,6 @@ import type {
   ReadingPlanAssignment,
   ReadingPlanAssignmentCreateRequest,
   ReadingPlanAssignmentListQuery,
-  ReadingPlanAssignmentScope,
   ReadingPlanAssignmentStatus,
   ReadingPlanCreateRequest,
   ReadingPlanDay,
@@ -11,6 +10,7 @@ import type {
   ReadingPlanDayProgressUpdateRequest,
   ReadingPlanDayUpsertRequest,
   ReadingPlanListQuery,
+  ReadingPlanMyAssignmentListQuery,
   ReadingPlanUpdateRequest,
   ReadingPlanUserType
 } from "@mbc/api-contracts";
@@ -55,7 +55,7 @@ export interface ReadingPlanRepository {
   ): Promise<ReadingPlanAssignment[]>;
   listAssignmentsForViewer(
     viewer: ReadingPlanViewer,
-    input: { scope: ReadingPlanAssignmentScope; limit: number; cursor: number }
+    query: ReadingPlanMyAssignmentListQuery
   ): Promise<ReadingPlanAssignmentPage>;
   hasAssignments(planId: string): Promise<boolean>;
   getAssignmentById(id: string): Promise<ReadingPlanAssignment | null>;

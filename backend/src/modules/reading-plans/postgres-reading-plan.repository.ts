@@ -2,13 +2,13 @@ import type {
   ReadingPlan,
   ReadingPlanAssignment,
   ReadingPlanAssignmentListQuery,
-  ReadingPlanAssignmentScope,
   ReadingPlanAssignmentStatus,
   ReadingPlanCreateRequest,
   ReadingPlanDay,
   ReadingPlanDayProgressUpdateRequest,
   ReadingPlanDayUpsertRequest,
   ReadingPlanListQuery,
+  ReadingPlanMyAssignmentListQuery,
   ReadingPlanUpdateRequest
 } from "@mbc/api-contracts";
 import { and, desc, eq, ilike, or } from "drizzle-orm";
@@ -173,13 +173,9 @@ export class PostgresReadingPlanRepository
 
   listAssignmentsForViewer(
     viewer: ReadingPlanViewer,
-    input: {
-      scope: ReadingPlanAssignmentScope;
-      limit: number;
-      cursor: number;
-    }
+    query: ReadingPlanMyAssignmentListQuery
   ): Promise<ReadingPlanAssignmentPage> {
-    return this.assignments.listAssignmentsForViewer(viewer, input);
+    return this.assignments.listAssignmentsForViewer(viewer, query);
   }
 
   getAssignmentById(id: string): Promise<ReadingPlanAssignment | null> {

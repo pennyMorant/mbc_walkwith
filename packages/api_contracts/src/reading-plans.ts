@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+import {
+  isCanonicalIsoTime,
+  listCursorIdPattern,
+  listCursorTimePattern
+} from "./list_cursor.js";
+
 export const readingPlanStatusSchema = z.enum([
   "draft",
   "published",
@@ -156,10 +162,36 @@ export const readingPlanAssignmentListQuerySchema = z.object({
   status: readingPlanAssignmentStatusSchema.optional()
 });
 
+/**
+ * A page of the viewer's reading plans (`GET /v1/me/reading-plans`): open
+ * plans first, then by when they ended, newest first; then by when they
+ * last changed, newest first, and the larger id. `cursor` is the
+ * `nextCursor` of the page before, which names that page's last plan as
+ * `<ended time, or "open">~<updated time>~<id>`; clients pass it back
+ * unchanged.
+ */
 export const readingPlanMyAssignmentListQuerySchema = z.object({
   scope: readingPlanAssignmentScopeSchema.default("all"),
   limit: z.coerce.number().int().positive().max(100).default(20),
-  cursor: z.coerce.number().int().nonnegative().default(0)
+  cursor: z
+    .string()
+    .trim()
+    .regex(
+      new RegExp(
+        `^(open|${listCursorTimePattern})~${listCursorTimePattern}~${listCursorIdPattern}$`
+      )
+    )
+    .refine(
+      (value) => {
+        const [endedAt, updatedAt] = value.split("~");
+        return (
+          (endedAt === "open" || isCanonicalIsoTime(endedAt!)) &&
+          isCanonicalIsoTime(updatedAt!)
+        );
+      },
+      { message: "The cursor names a time that does not exist." }
+    )
+    .optional()
 });
 
 export const readingPlanListResponseSchema = z.object({

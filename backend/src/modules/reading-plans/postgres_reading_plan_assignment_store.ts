@@ -1,11 +1,23 @@
 import type {
   ReadingPlanAssignment,
   ReadingPlanAssignmentListQuery,
-  ReadingPlanAssignmentScope,
   ReadingPlanAssignmentStatus,
-  ReadingPlanDayProgressUpdateRequest
+  ReadingPlanDayProgressUpdateRequest,
+  ReadingPlanMyAssignmentListQuery
 } from "@mbc/api-contracts";
-import { and, desc, eq, inArray, max, notInArray } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  max,
+  notInArray,
+  or,
+  sql
+} from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
 import {
@@ -20,6 +32,12 @@ import type {
   ReadingPlanViewer
 } from "./reading-plan.repository.js";
 import { progressFromRow } from "./postgres_reading_plan_mappers.js";
+import {
+  decodeReadingPlanAssignmentCursor,
+  encodeReadingPlanAssignmentCursor,
+  readingPlanAssignmentKey,
+  type ReadingPlanAssignmentKey
+} from "./reading_plan_assignment_page.js";
 import {
   isReadingPlanProgressWritable,
   resolveReadingPlanAssignmentStateAfterProgress
@@ -54,13 +72,9 @@ export class PostgresReadingPlanAssignmentStore {
 
   listAssignmentsForViewer(
     viewer: ReadingPlanViewer,
-    input: {
-      scope: ReadingPlanAssignmentScope;
-      limit: number;
-      cursor: number;
-    }
+    query: ReadingPlanMyAssignmentListQuery
   ): Promise<ReadingPlanAssignmentPage> {
-    return this.listAssignmentPageForViewer(viewer, input);
+    return this.listAssignmentPageForViewer(viewer, query);
   }
 
   async getAssignmentById(
@@ -302,13 +316,11 @@ export class PostgresReadingPlanAssignmentStore {
     };
   }
 
+  // Open plans first, then by end time, update time and id, all newest
+  // first (reading_plan_assignment_page.ts); the cursor names the last plan.
   private async listAssignmentPageForViewer(
     viewer: ReadingPlanViewer,
-    input: {
-      scope: ReadingPlanAssignmentScope;
-      limit: number;
-      cursor: number;
-    }
+    input: ReadingPlanMyAssignmentListQuery
   ): Promise<ReadingPlanAssignmentPage> {
     const openStatuses: ReadingPlanAssignmentStatus[] = [
       "not_started",
@@ -328,22 +340,30 @@ export class PostgresReadingPlanAssignmentStore {
         and(
           eq(readingPlanAssignments.userType, viewer.userType),
           eq(readingPlanAssignments.userId, viewer.userId),
-          scopeFilter
+          scopeFilter,
+          input.cursor
+            ? afterAssignmentCursor(
+                decodeReadingPlanAssignmentCursor(input.cursor)
+              )
+            : undefined
         )
       )
       .orderBy(
-        desc(readingPlanAssignments.endedAt),
-        desc(readingPlanAssignments.updatedAt)
+        sql`${readingPlanAssignments.endedAt} desc nulls first`,
+        desc(readingPlanAssignments.updatedAt),
+        desc(readingPlanAssignments.id)
       )
-      .limit(input.limit + 1)
-      .offset(input.cursor);
-    const hasMore = rows.length > input.limit;
-    const pageRows = hasMore ? rows.slice(0, input.limit) : rows;
+      .limit(input.limit + 1);
+    const pageRows = rows.slice(0, input.limit);
+    const last = pageRows.at(-1);
     return {
       items: await Promise.all(
         pageRows.map((row) => this.assignmentFromRow(row))
       ),
-      nextCursor: hasMore ? String(input.cursor + input.limit) : null
+      nextCursor:
+        rows.length > input.limit && last
+          ? encodeReadingPlanAssignmentCursor(readingPlanAssignmentKey(last))
+          : null
     };
   }
 
@@ -354,4 +374,33 @@ export class PostgresReadingPlanAssignmentStore {
       .where(eq(readingPlanDayProgress.assignmentId, assignmentId));
     return rows.map(progressFromRow);
   }
+}
+
+/**
+ * The plans after [cursor] in the viewer's list: after an open plan, the
+ * open plans changed earlier (or at once with a smaller id) and every ended
+ * plan; after an ended plan, the plans that ended earlier, or at once and
+ * changed earlier, or at once with a smaller id. The id compares as text in
+ * byte order, the uuid column's order.
+ */
+function afterAssignmentCursor(cursor: ReadingPlanAssignmentKey) {
+  const updatedAt = new Date(cursor.updatedAt);
+  const changedBefore = or(
+    lt(readingPlanAssignments.updatedAt, updatedAt),
+    and(
+      eq(readingPlanAssignments.updatedAt, updatedAt),
+      sql`${readingPlanAssignments.id}::text collate "C" < ${cursor.id}`
+    )
+  );
+  if (cursor.endedAt === null) {
+    return or(
+      and(isNull(readingPlanAssignments.endedAt), changedBefore),
+      isNotNull(readingPlanAssignments.endedAt)
+    );
+  }
+  const endedAt = new Date(cursor.endedAt);
+  return or(
+    lt(readingPlanAssignments.endedAt, endedAt),
+    and(eq(readingPlanAssignments.endedAt, endedAt), changedBefore)
+  );
 }

@@ -10,6 +10,7 @@ import type {
   ReadingPlanDayProgressUpdateRequest,
   ReadingPlanDayUpsertRequest,
   ReadingPlanListQuery,
+  ReadingPlanMyAssignmentListQuery,
   ReadingPlanUpdateRequest
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
@@ -21,6 +22,7 @@ import type {
   ReadingPlanRepository,
   ReadingPlanViewer
 } from "./reading-plan.repository.js";
+import { pageReadingPlanAssignments } from "./reading_plan_assignment_page.js";
 import {
   isReadingPlanProgressWritable,
   resolveReadingPlanAssignmentStateAfterProgress
@@ -159,28 +161,19 @@ export class InMemoryReadingPlanRepository
 
   async listAssignmentsForViewer(
     viewer: ReadingPlanViewer,
-    input: {
-      scope: ReadingPlanAssignmentScope;
-      limit: number;
-      cursor: number;
-    }
+    query: ReadingPlanMyAssignmentListQuery
   ): Promise<ReadingPlanAssignmentPage> {
-    const assignments = [...this.assignments.values()]
-      .filter(
-        (assignment) =>
-          assignment.userType === viewer.userType &&
-          assignment.userId === viewer.userId &&
-          matchesScope(assignment.status, input.scope)
-      )
-      .map((assignment) => this.withProgress(assignment))
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    const items = assignments.slice(input.cursor, input.cursor + input.limit);
-    const nextOffset = input.cursor + items.length;
-    return {
-      items,
-      nextCursor:
-        nextOffset < assignments.length ? String(nextOffset) : null
-    };
+    return pageReadingPlanAssignments(
+      [...this.assignments.values()]
+        .filter(
+          (assignment) =>
+            assignment.userType === viewer.userType &&
+            assignment.userId === viewer.userId &&
+            matchesScope(assignment.status, query.scope)
+        )
+        .map((assignment) => this.withProgress(assignment)),
+      query
+    );
   }
 
   async getAssignmentById(
