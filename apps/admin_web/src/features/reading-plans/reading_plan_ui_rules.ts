@@ -36,6 +36,21 @@ export function readingPlanVisibilityAllowsUserType(
   return visibility !== "members" || userType === "member";
 }
 
+/**
+ * What a count field (a duration, a chapter, a verse) says when Save is
+ * pressed: nothing at 1 or more, else that it is empty or too small. The
+ * field's `v-model.number` leaves an empty field as "".
+ */
+export function readingPlanCountMessage(
+  t: (key: string) => string,
+  value: number
+): string | null {
+  if (value > 0) return null;
+  return String(value).trim() === ""
+    ? t("form.required")
+    : t("readingPlans.atLeastOne");
+}
+
 export function nextReadingPlanDayNumber(
   days: Pick<ReadingPlanDay, "dayNumber">[],
   durationDays: number

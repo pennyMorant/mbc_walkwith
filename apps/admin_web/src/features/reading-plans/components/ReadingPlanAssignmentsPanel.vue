@@ -19,6 +19,7 @@ import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import type { AdminFilterBarState } from "@/core/ui/use_admin_filters";
+import type { FormErrors } from "@/core/ui/use_form_check";
 import {
   readingPlanAssignmentStatusTone,
   readingPlanLabel
@@ -40,7 +41,9 @@ const props = defineProps<{
   assignmentUserTypeItems: unknown[];
   commandErrorMessage: string;
   errorMessage: string;
-  canCreateAssignment: boolean;
+  errors: FormErrors<"userType" | "userId">;
+  /** Only a published plan can be assigned. */
+  planAssignable: boolean;
   canManage: boolean;
   /** `users:read`: members are picked by name; without it they cannot be picked. */
   canPickMember: boolean;
@@ -165,6 +168,7 @@ function assignedPerson(assignment: ReadingPlanAssignment) {
           v-model="assignmentForm.userType"
           :label="t('User type')"
           :items="assignmentUserTypeItems"
+          :error-messages="errors.userType"
           :disabled="saving"
           density="compact"
           variant="outlined"
@@ -176,6 +180,7 @@ function assignedPerson(assignment: ReadingPlanAssignment) {
           v-model="assignmentForm.userId"
           :enabled="canPickMember"
           :label="t('readingPlans.assignMember')"
+          :error-messages="errors.userId"
           :disabled="saving"
           explain-when-hidden
         />
@@ -184,6 +189,7 @@ function assignedPerson(assignment: ReadingPlanAssignment) {
           v-model="assignmentForm.userId"
           :label="t('readingPlans.installationId')"
           :hint="t('readingPlans.installationIdHint')"
+          :error-messages="errors.userId"
           :disabled="saving"
           density="compact"
           variant="outlined"
@@ -203,7 +209,7 @@ function assignedPerson(assignment: ReadingPlanAssignment) {
         <v-btn
           block
           variant="outlined"
-          :disabled="!canCreateAssignment || saving"
+          :disabled="!planAssignable || saving"
           :loading="saving"
           @click="$emit('assign')"
         >

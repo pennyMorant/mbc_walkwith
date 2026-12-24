@@ -5,8 +5,12 @@ import { nextTick, ref } from "vue";
 import { useReadingPlanDayForm } from "../src/features/reading-plans/composables/use_reading_plan_day_form";
 import {
   nextReadingPlanDayNumber,
+  readingPlanCountMessage,
   readingPlanVisibilityAllowsUserType
 } from "../src/features/reading-plans/reading_plan_ui_rules";
+
+// Messages read as their keys, so a test can name the rule it expects.
+const t = (key: string) => key;
 
 describe("reading plan admin UI rules", () => {
   it("selects the first missing day instead of using list length", () => {
@@ -39,7 +43,7 @@ describe("reading plan admin UI rules", () => {
     const firstPlan = plan("plan_1", 4);
     const selectedPlan = ref<ReadingPlan | null>(firstPlan);
     const loadedDays = ref<ReadingPlanDay[] | undefined>();
-    const state = useReadingPlanDayForm(selectedPlan, loadedDays);
+    const state = useReadingPlanDayForm(selectedPlan, loadedDays, t);
 
     loadedDays.value = [day("plan_1", 1), day("plan_1", 3)];
     await nextTick();
@@ -51,6 +55,33 @@ describe("reading plan admin UI rules", () => {
     state.resetForPlan(secondPlan);
     expect(state.dayForm.bookId).toBe("");
     expect(state.dayForm.dayNumber).toBe(1);
+  });
+
+  it("says why a count field is not ready", () => {
+    expect(readingPlanCountMessage(t, 3)).toBeNull();
+    expect(readingPlanCountMessage(t, 0)).toBe("readingPlans.atLeastOne");
+    expect(readingPlanCountMessage(t, "" as unknown as number)).toBe(
+      "form.required"
+    );
+  });
+
+  it("marks the day fields only after Save is pressed, and clears on a new plan", () => {
+    const selectedPlan = ref<ReadingPlan | null>(plan("plan_1", 3));
+    const state = useReadingPlanDayForm(selectedPlan, ref(undefined), t);
+    Object.assign(state.dayForm, { dayNumber: 4, startVerse: 5, endVerse: 2 });
+
+    expect(state.dayCheck.errors.value.bookId).toEqual([]);
+    expect(state.dayCheck.check()).toBe(false);
+    expect(state.dayCheck.errors.value).toEqual({
+      dayNumber: ["readingPlans.dayPastPlanEnd"],
+      bookId: ["form.required"],
+      chapter: [],
+      startVerse: [],
+      endVerse: ["readingPlans.endVerseBeforeStart"]
+    });
+
+    state.resetForNewPlan();
+    expect(state.dayCheck.errors.value.bookId).toEqual([]);
   });
 });
 

@@ -23,6 +23,7 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useFormCheck } from "@/core/ui/use_form_check";
 
 import {
   readingPlanAssignmentPayload,
@@ -34,6 +35,7 @@ import { readingPlanLabelItems } from "../reading_plan_presenters";
 import {
   allowedReadingPlanStatuses,
   readingPlanContentIsLocked,
+  readingPlanCountMessage,
   readingPlanDayIsEditable,
   readingPlanVisibilityAllowsUserType
 } from "../reading_plan_ui_rules";
@@ -85,15 +87,17 @@ export function useReadingPlansPage() {
   const queries = useReadingPlanQueries(selectedPlan);
   const {
     clearTextAfterSave,
+    dayCheck,
     dayForm,
     resetForNewPlan: resetDayFormForNewPlan,
     resetForPlan: resetDayFormForPlan
-  } = useReadingPlanDayForm(selectedPlan, queries.daysQuery.data);
+  } = useReadingPlanDayForm(selectedPlan, queries.daysQuery.data, t);
 
   const canManage = computed(() => authStore.can("reading_plans:manage"));
-  const canSavePlan = computed(
-    () => planForm.title.trim().length > 0 && planForm.durationDays > 0
-  );
+  const planCheck = useFormCheck(() => ({
+    title: planForm.title.trim() ? null : t("form.required"),
+    durationDays: readingPlanCountMessage(t, planForm.durationDays)
+  }));
   const planContentLocked = computed(() =>
     readingPlanContentIsLocked(selectedPlan.value?.status)
   );
@@ -106,29 +110,29 @@ export function useReadingPlansPage() {
       (!queries.assignmentPresenceQuery.isSuccess.value ||
         (queries.assignmentPresenceQuery.data.value?.length ?? 0) > 0)
   );
-  const canUpsertDay = computed(
+  // The plan's state, not its fields, decides whether days can change and
+  // whether it can be assigned; those buttons stay greyed while the plan
+  // does not allow them, since no field the admin fills in can change that.
+  const daysEditable = computed(
     () =>
       Boolean(selectedPlan.value) &&
       !planStructureLocked.value &&
-      readingPlanDayIsEditable(selectedPlan.value?.status) &&
-      dayForm.dayNumber <= (selectedPlan.value?.durationDays ?? 0) &&
-      dayForm.bookId.trim().length > 0 &&
-      dayForm.chapter > 0 &&
-      dayForm.startVerse > 0 &&
-      dayForm.endVerse >= dayForm.startVerse
+      readingPlanDayIsEditable(selectedPlan.value?.status)
   );
-  const canCreateAssignment = computed(
-    () =>
-      Boolean(
-        selectedPlan.value &&
-          selectedPlan.value.status === "published" &&
-          assignmentForm.userId.trim().length > 0 &&
-          readingPlanVisibilityAllowsUserType(
-            selectedPlan.value.visibility,
-            assignmentForm.userType
-          )
-      )
+  const planAssignable = computed(
+    () => selectedPlan.value?.status === "published"
   );
+  const assignmentCheck = useFormCheck(() => ({
+    userType: readingPlanVisibilityAllowsUserType(
+      selectedPlan.value?.visibility,
+      assignmentForm.userType
+    )
+      ? null
+      : t("readingPlans.membersOnly"),
+    userId: assignmentForm.userId.trim()
+      ? null
+      : t(assignmentForm.userType === "member" ? "form.choose" : "form.required")
+  }));
   const localeItems = computed(() => [
     { title: t("locale.zh-Hans"), value: "zh-Hans" },
     { title: t("locale.zh-Hant"), value: "zh-Hant" },
@@ -215,6 +219,7 @@ export function useReadingPlansPage() {
       toast.success(t("action.saved"));
       if (selectedPlan.value?.id === intent.planId) {
         resetReadingPlanAssignmentTarget(assignmentForm, intent.planId);
+        assignmentCheck.reset();
       }
       await queryClient.invalidateQueries({
         queryKey: ["reading-plan-assignments", intent.planId]
@@ -245,7 +250,9 @@ export function useReadingPlansPage() {
     clearCommandErrors();
     selectedPlan.value = plan;
     fillReadingPlanForm(planForm, plan);
+    planCheck.reset();
     resetReadingPlanAssignmentTarget(assignmentForm, plan.id);
+    assignmentCheck.reset();
     resetDayFormForPlan(plan);
   }
 
@@ -254,12 +261,18 @@ export function useReadingPlansPage() {
     selectedPlan.value = null;
     activePanel.value = "days";
     resetReadingPlanForm(planForm);
+    planCheck.reset();
     resetReadingPlanAssignmentTarget(assignmentForm, "");
+    assignmentCheck.reset();
     resetDayFormForNewPlan();
   }
 
   function savePlan() {
-    if (!canManage.value || !canSavePlan.value || savePlanMutation.isPending.value) {
+    if (
+      !canManage.value ||
+      savePlanMutation.isPending.value ||
+      !planCheck.check()
+    ) {
       return;
     }
     planErrorMessage.value = "";
@@ -282,9 +295,10 @@ export function useReadingPlansPage() {
   function saveDay() {
     if (
       !canManage.value ||
-      !canUpsertDay.value ||
+      !selectedPlan.value ||
+      !daysEditable.value ||
       upsertDayMutation.isPending.value ||
-      !selectedPlan.value
+      !dayCheck.check()
     ) {
       return;
     }
@@ -298,9 +312,10 @@ export function useReadingPlansPage() {
   function assignPlan() {
     if (
       !canManage.value ||
-      !canCreateAssignment.value ||
+      !selectedPlan.value ||
+      !planAssignable.value ||
       createAssignmentMutation.isPending.value ||
-      !selectedPlan.value
+      !assignmentCheck.check()
     ) {
       return;
     }
@@ -327,6 +342,7 @@ export function useReadingPlansPage() {
     planFilterState: queries.planFilterState,
     assignPlan,
     assignmentErrorMessage,
+    assignmentErrors: assignmentCheck.errors,
     assignmentFilters: queries.assignmentFilters,
     assignmentForm,
     assignments: queries.assignments,
@@ -342,14 +358,13 @@ export function useReadingPlansPage() {
     assignmentUserTypeItems: computed(() =>
       readingPlanLabelItems(t, "userType", readingPlanUserTypeOptions)
     ),
-    canCreateAssignment,
     canPickMember: computed(() => authStore.can("users:read")),
     canManage,
-    canSavePlan,
-    canUpsertDay,
     createAssignmentMutation,
     dayErrorMessage,
+    dayErrors: dayCheck.errors,
     dayForm,
+    daysEditable,
     days: queries.days,
     daysErrorMessage,
     daysQuery: queries.daysQuery,
@@ -357,8 +372,10 @@ export function useReadingPlansPage() {
     filters: queries.filters,
     localeItems,
     newPlan,
+    planAssignable,
     planContentLocked,
     planErrorMessage,
+    planErrors: planCheck.errors,
     planForm,
     plans: queries.plans,
     plansErrorMessage,

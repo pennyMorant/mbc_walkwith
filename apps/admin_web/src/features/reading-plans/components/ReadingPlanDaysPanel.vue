@@ -4,6 +4,7 @@ import type { ReadingPlanDay } from "@mbc/api-contracts";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 
 type DayForm = {
   dayNumber: number;
@@ -18,7 +19,11 @@ type DayForm = {
 
 defineProps<{
   canManage: boolean;
-  canUpsertDay: boolean;
+  /** The plan is a draft or paused and nobody is assigned to it yet. */
+  daysEditable: boolean;
+  errors: FormErrors<
+    "dayNumber" | "bookId" | "chapter" | "startVerse" | "endVerse"
+  >;
   commandErrorMessage: string;
   days: ReadingPlanDay[];
   dayForm: DayForm;
@@ -95,6 +100,7 @@ const { t } = useI18n();
         <v-text-field
           v-model.number="dayForm.dayNumber"
           :label="t('Day')"
+          :error-messages="errors.dayNumber"
           :disabled="saving"
           type="number"
           density="compact"
@@ -114,6 +120,7 @@ const { t } = useI18n();
         <v-text-field
           v-model="dayForm.bookId"
           :label="t('Book ID')"
+          :error-messages="errors.bookId"
           :disabled="saving"
           density="compact"
           variant="outlined"
@@ -123,6 +130,7 @@ const { t } = useI18n();
         <v-text-field
           v-model.number="dayForm.chapter"
           :label="t('Chapter')"
+          :error-messages="errors.chapter"
           :disabled="saving"
           type="number"
           density="compact"
@@ -133,6 +141,7 @@ const { t } = useI18n();
         <v-text-field
           v-model.number="dayForm.startVerse"
           :label="t('Start verse')"
+          :error-messages="errors.startVerse"
           :disabled="saving"
           type="number"
           density="compact"
@@ -143,6 +152,7 @@ const { t } = useI18n();
         <v-text-field
           v-model.number="dayForm.endVerse"
           :label="t('End verse')"
+          :error-messages="errors.endVerse"
           :disabled="saving"
           type="number"
           density="compact"
@@ -162,7 +172,7 @@ const { t } = useI18n();
         <v-btn
           block
           variant="outlined"
-          :disabled="!canUpsertDay || saving"
+          :disabled="!daysEditable || saving"
           :loading="saving"
           @click="$emit('saveDay')"
         >

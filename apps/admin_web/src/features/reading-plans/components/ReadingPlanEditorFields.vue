@@ -2,6 +2,7 @@
 import type { ReadingPlanCreateRequest } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import type { FormErrors } from "@/core/ui/use_form_check";
 
 const form = defineModel<ReadingPlanCreateRequest>({ required: true });
 defineProps<{
@@ -9,7 +10,7 @@ defineProps<{
   visibilityItems: unknown[];
   localeItems: Array<{ title: string; value: string }>;
   canManage: boolean;
-  canSave: boolean;
+  errors: FormErrors<"title" | "durationDays">;
   contentLocked: boolean;
   structureLocked: boolean;
   saving: boolean;
@@ -22,7 +23,7 @@ const { t } = useI18n();
 <template>
   <v-row dense>
     <v-col cols="12" md="6">
-      <v-text-field v-model="form.title" :label="t('Title')" :disabled="!canManage || contentLocked || saving" density="compact" variant="outlined" />
+      <v-text-field v-model="form.title" :label="t('Title')" :error-messages="errors.title" :disabled="!canManage || contentLocked || saving" density="compact" variant="outlined" />
     </v-col>
     <v-col cols="12" md="3">
       <v-select v-model="form.status" :label="t('Status')" :items="statusItems" :disabled="!canManage || saving" density="compact" variant="outlined" />
@@ -34,14 +35,14 @@ const { t } = useI18n();
       <v-select v-model="form.locale" :label="t('Locale')" :items="localeItems" :disabled="!canManage || contentLocked || structureLocked || saving" density="compact" variant="outlined" />
     </v-col>
     <v-col cols="12" md="3">
-      <v-text-field v-model.number="form.durationDays" :label="t('Duration days')" :disabled="!canManage || contentLocked || structureLocked || saving" type="number" density="compact" variant="outlined" />
+      <v-text-field v-model.number="form.durationDays" :label="t('Duration days')" :error-messages="errors.durationDays" :disabled="!canManage || contentLocked || structureLocked || saving" type="number" density="compact" variant="outlined" />
     </v-col>
     <v-col cols="12" md="6">
       <v-textarea v-model="form.description" :label="t('Description')" :disabled="!canManage || contentLocked || saving" rows="2" density="compact" variant="outlined" />
     </v-col>
   </v-row>
   <div v-if="canManage" class="d-flex justify-end">
-    <v-btn color="primary" :disabled="!canSave || saving" :loading="saving" @click="$emit('save')">
+    <v-btn color="primary" :disabled="saving" :loading="saving" @click="$emit('save')">
       {{ t("common.save") }}
     </v-btn>
   </div>

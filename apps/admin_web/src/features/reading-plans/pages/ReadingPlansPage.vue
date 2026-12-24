@@ -22,6 +22,7 @@ const {
   planFilterState,
   assignPlan,
   assignmentErrorMessage,
+  assignmentErrors,
   assignmentFilters,
   assignmentForm,
   assignments,
@@ -31,14 +32,13 @@ const {
   assignmentSourceTypeItems,
   assignmentStatusItems,
   assignmentUserTypeItems,
-  canCreateAssignment,
   canPickMember,
   canManage,
-  canSavePlan,
-  canUpsertDay,
   createAssignmentMutation,
   dayErrorMessage,
+  dayErrors,
   dayForm,
+  daysEditable,
   days,
   daysErrorMessage,
   daysQuery,
@@ -46,8 +46,10 @@ const {
   filters,
   localeItems,
   newPlan,
+  planAssignable,
   planContentLocked,
   planErrorMessage,
+  planErrors,
   planForm,
   plans,
   plansErrorMessage,
@@ -137,7 +139,7 @@ const {
             :visibility-items="readingPlanLabelItems(t, 'visibility', readingPlanVisibilityOptions)"
             :locale-items="localeItems"
             :can-manage="canManage"
-            :can-save="canSavePlan"
+            :errors="planErrors"
             :content-locked="planContentLocked"
             :structure-locked="planStructureLocked"
             :saving="savePlanMutation.isPending.value"
@@ -155,7 +157,8 @@ const {
           <ReadingPlanDaysPanel
             v-if="activePanel === 'days'"
             :can-manage="canManage"
-            :can-upsert-day="canUpsertDay"
+            :days-editable="daysEditable"
+            :errors="dayErrors"
             :command-error-message="dayErrorMessage"
             :days="days"
             :day-form="dayForm"
@@ -180,7 +183,8 @@ const {
             :command-error-message="assignmentErrorMessage"
             :error-message="assignmentsErrorMessage"
             :refresh-error-message="assignmentsRefreshErrorMessage"
-            :can-create-assignment="canCreateAssignment"
+            :errors="assignmentErrors"
+            :plan-assignable="planAssignable"
             :can-pick-member="canPickMember"
             :can-manage="canManage"
             :has-selected-plan="Boolean(selectedPlan)"

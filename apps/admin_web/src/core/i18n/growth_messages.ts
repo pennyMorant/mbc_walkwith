@@ -2,8 +2,9 @@ import type { AppLocale } from "./i18n";
 
 /**
  * Copy for assigning people on the discipleship and reading plan pages:
- * the people pickers and what each picked person means. Merged into the
- * admin messages by `i18n.ts`.
+ * the people pickers and what each picked person means, and what a reading
+ * plan form says under a field when Save is pressed before it is ready.
+ * Merged into the admin messages by `i18n.ts`.
  */
 export const growthMessages: Record<AppLocale, Record<string, string>> = {
   en: {
@@ -26,7 +27,11 @@ export const growthMessages: Record<AppLocale, Record<string, string>> = {
     "discipleship.assigneeAccount": "Assignee account",
     "readingPlans.assignMember": "Member",
     "readingPlans.installationId": "App installation ID",
-    "readingPlans.installationIdHint": "For people who use the App without signing in."
+    "readingPlans.installationIdHint": "For people who use the App without signing in.",
+    "readingPlans.atLeastOne": "Enter a number of 1 or more.",
+    "readingPlans.dayPastPlanEnd": "This plan does not have that many days.",
+    "readingPlans.endVerseBeforeStart": "The end verse cannot come before the start verse.",
+    "readingPlans.membersOnly": "This plan is for members only."
   },
   es: {
     "discipleship.taskReference": "Contenido vinculado",
@@ -48,7 +53,11 @@ export const growthMessages: Record<AppLocale, Record<string, string>> = {
     "discipleship.assigneeAccount": "Cuenta del responsable",
     "readingPlans.assignMember": "Miembro",
     "readingPlans.installationId": "ID de instalación de la App",
-    "readingPlans.installationIdHint": "Para quienes usan la App sin iniciar sesión."
+    "readingPlans.installationIdHint": "Para quienes usan la App sin iniciar sesión.",
+    "readingPlans.atLeastOne": "Escribe un número igual o mayor que 1.",
+    "readingPlans.dayPastPlanEnd": "Este plan no tiene tantos días.",
+    "readingPlans.endVerseBeforeStart": "El versículo final no puede ir antes del inicial.",
+    "readingPlans.membersOnly": "Este plan es solo para miembros."
   },
   "zh-Hans": {
     "discipleship.taskReference": "关联内容",
@@ -70,7 +79,11 @@ export const growthMessages: Record<AppLocale, Record<string, string>> = {
     "discipleship.assigneeAccount": "负责人账号",
     "readingPlans.assignMember": "会友",
     "readingPlans.installationId": "App 安装 ID",
-    "readingPlans.installationIdHint": "用于未登录使用 App 的人。"
+    "readingPlans.installationIdHint": "用于未登录使用 App 的人。",
+    "readingPlans.atLeastOne": "请输入 1 或以上的数字。",
+    "readingPlans.dayPastPlanEnd": "这个计划没有这么多天。",
+    "readingPlans.endVerseBeforeStart": "结束节不能在开始节之前。",
+    "readingPlans.membersOnly": "这个计划仅限会友。"
   },
   "zh-Hant": {
     "discipleship.taskReference": "關聯內容",
@@ -92,6 +105,10 @@ export const growthMessages: Record<AppLocale, Record<string, string>> = {
     "discipleship.assigneeAccount": "負責人帳號",
     "readingPlans.assignMember": "會友",
     "readingPlans.installationId": "App 安裝 ID",
-    "readingPlans.installationIdHint": "用於未登入使用 App 的人。"
+    "readingPlans.installationIdHint": "用於未登入使用 App 的人。",
+    "readingPlans.atLeastOne": "請輸入 1 或以上的數字。",
+    "readingPlans.dayPastPlanEnd": "這個計劃沒有這麼多天。",
+    "readingPlans.endVerseBeforeStart": "結束節不能在開始節之前。",
+    "readingPlans.membersOnly": "這個計劃僅限會友。"
   }
 };
