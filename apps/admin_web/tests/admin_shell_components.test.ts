@@ -51,6 +51,18 @@ describe("admin compact controls", () => {
     expect(select).toContain("VAutocomplete");
   });
 
+  test("the input of a focused picker keeps its width, so typed text shows", async () => {
+    const select = await read("core/ui/AdminFilterSelect.vue");
+    const zeroWidth = [...select.matchAll(/([^{}]+)\{\s*width: 0;/g)].flatMap((rule) =>
+      rule[1]!.replace(/\/\*[\s\S]*?\*\//g, "").split(",").map((part) => part.trim())
+    );
+
+    expect(zeroWidth.length).toBeGreaterThan(0);
+    for (const selector of zeroWidth) {
+      expect(selector).toMatch(/\.v-select\b|\.v-field:not\(\.v-field--focused\)/);
+    }
+  });
+
   test("a status badge takes a tone, not a colour", async () => {
     const badge = await read("core/ui/AdminStatusBadge.vue");
 

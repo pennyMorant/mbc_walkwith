@@ -80,10 +80,17 @@ function valueIsSet(value: unknown) {
   grid-template-columns: min-content minmax(max-content, 1fr) min-content min-content;
 }
 
-/* The control is as wide as its choice: the hidden input takes no room. */
-.admin-filter-select.admin-filter-control :deep(.v-field .v-field__input > input) {
+/* The control is as wide as its choice: the hidden input takes no room. In a
+   focused picker the input is what the admin types into, so it shows there. */
+.admin-filter-select.admin-filter-control.v-select :deep(.v-field__input > input),
+.admin-filter-select.admin-filter-control :deep(.v-field:not(.v-field--focused) .v-field__input > input) {
   width: 0;
   min-width: 0;
+}
+
+/* Room to type, also after a short choice such as "All". */
+.admin-filter-select.admin-filter-control.v-autocomplete :deep(.v-field--focused .v-field__input) {
+  min-width: 120px;
 }
 
 /* The choice is measured to the pixel; rounding must not turn a short name
