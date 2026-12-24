@@ -1,11 +1,11 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 // Import directions for apps/mobile/lib, from docs/development_guidelines.md
 // §3.2 and §3.5. Every relative and package:mbc_walkwith/ import or export is
 // resolved to its file under lib/ before the rules below are applied.
 const root = path.resolve(import.meta.dirname, "../..");
-const lib = path.join(root, "apps/mobile/lib");
 const packagePrefix = "package:mbc_walkwith/";
 
 // The route names and paths: string constants with no imports. Any layer may
@@ -49,9 +49,6 @@ const featureEdges = [
 // folders (`features/shell/`) are UI.
 const layers = ["domain", "data", "application", "presentation"];
 
-const errors = [];
-const warnings = [];
-
 function walk(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const fullPath = path.join(dir, entry.name);
@@ -66,7 +63,7 @@ function toPosix(filePath) {
   return filePath.split(path.sep).join("/");
 }
 
-function importsOf(file) {
+function importsOf(lib, file) {
   const source = readFileSync(path.join(lib, file), "utf8");
   const targets = [];
   for (const match of source.matchAll(/^(?:import|export|part)\s+['"]([^'"]+)['"]/gm)) {
@@ -90,74 +87,85 @@ function layerOf(file) {
   return layers.includes(layer) ? layer : "presentation";
 }
 
-const usedEdges = new Set();
+// Checks every import under lib (apps/mobile/lib unless given) and
+// returns the errors, the warnings, the file count and the edges used.
+export function checkMobileImportGraph(lib = path.join(root, "apps/mobile/lib")) {
+  const errors = [];
+  const warnings = [];
+  const usedEdges = new Set();
 
-function checkImport(file, target) {
-  const top = file.split("/")[0];
-  const targetTop = target.split("/")[0];
-  const feature = featureOf(file);
-  const targetFeature = featureOf(target);
+  function checkImport(file, target) {
+    const top = file.split("/")[0];
+    const targetTop = target.split("/")[0];
+    const feature = featureOf(file);
+    const targetFeature = featureOf(target);
 
-  if (targetTop === "app" && top === "core") {
-    errors.push(`${file} imports ${target}: core/ imports no app/ file`);
-  } else if (targetTop === "app" && target !== routeTable && top !== "app" && top !== "main.dart") {
-    errors.push(`${file} imports ${target}: only app/ and main.dart import app/ files other than ${routeTable}`);
-  }
-  if (targetFeature !== null && ["core", "shared", "theme"].includes(top)) {
-    errors.push(`${file} imports ${target}: ${top}/ imports no feature folder`);
-  }
-  if (feature === null || targetFeature === null) {
-    return;
-  }
+    if (targetTop === "app" && top === "core") {
+      errors.push(`${file} imports ${target}: core/ imports no app/ file`);
+    } else if (targetTop === "app" && target !== routeTable && top !== "app" && top !== "main.dart") {
+      errors.push(`${file} imports ${target}: only app/ and main.dart import app/ files other than ${routeTable}`);
+    }
+    if (targetFeature !== null && ["core", "shared", "theme"].includes(top)) {
+      errors.push(`${file} imports ${target}: ${top}/ imports no feature folder`);
+    }
+    if (feature === null || targetFeature === null) {
+      return;
+    }
 
-  const layer = layerOf(file);
-  const targetLayer = layerOf(target);
-  if (layers.indexOf(targetLayer) > layers.indexOf(layer)) {
-    errors.push(`${file} imports ${target}: ${layer}/ does not import ${targetLayer}/`);
-  }
-  if (feature === targetFeature) {
-    return;
-  }
-  const edge = featureEdges.find(
-    (entry) => entry.from === feature && `${target}/`.startsWith(`features/${entry.to}/`)
-  );
-  if (edge) {
-    usedEdges.add(edge);
-  } else {
-    errors.push(
-      `${file} imports ${target}: features/${feature} does not import features/${targetFeature}; ` +
-        "move the shared type to shared/ or list the edge in development_guidelines.md §3.2 and this script"
+    const layer = layerOf(file);
+    const targetLayer = layerOf(target);
+    if (layers.indexOf(targetLayer) > layers.indexOf(layer)) {
+      errors.push(`${file} imports ${target}: ${layer}/ does not import ${targetLayer}/`);
+    }
+    if (feature === targetFeature) {
+      return;
+    }
+    const edge = featureEdges.find(
+      (entry) => entry.from === feature && `${target}/`.startsWith(`features/${entry.to}/`)
     );
+    if (edge) {
+      usedEdges.add(edge);
+    } else {
+      errors.push(
+        `${file} imports ${target}: features/${feature} does not import features/${targetFeature}; ` +
+          "move the shared type to shared/ or list the edge in development_guidelines.md §3.2 and this script"
+      );
+    }
   }
-}
 
-const files = walk(lib).map((file) => toPosix(path.relative(lib, file)));
+  const files = walk(lib).map((file) => toPosix(path.relative(lib, file)));
 
-for (const file of files) {
-  const targets = importsOf(file);
-  if (file === routeTable && targets.length > 0) {
-    errors.push(`${routeTable} imports ${targets.join(", ")}: the route table imports nothing, so domain and shared code may use it`);
+  for (const file of files) {
+    const targets = importsOf(lib, file);
+    if (file === routeTable && targets.length > 0) {
+      errors.push(`${routeTable} imports ${targets.join(", ")}: the route table imports nothing, so domain and shared code may use it`);
+    }
+    for (const target of targets) {
+      checkImport(file, target);
+    }
   }
-  for (const target of targets) {
-    checkImport(file, target);
+
+  for (const edge of featureEdges) {
+    if (!usedEdges.has(edge)) {
+      warnings.push(`allowed edge features/${edge.from} -> features/${edge.to} is not used; remove it here and in development_guidelines.md §3.2`);
+    }
   }
+
+  return { errors, warnings, fileCount: files.length, usedEdgeCount: usedEdges.size };
 }
 
-for (const edge of featureEdges) {
-  if (!usedEdges.has(edge)) {
-    warnings.push(`allowed edge features/${edge.from} -> features/${edge.to} is not used; remove it here and in development_guidelines.md §3.2`);
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { errors, warnings, fileCount, usedEdgeCount } = checkMobileImportGraph();
+  if (warnings.length > 0) {
+    console.warn(warnings.map((warning) => `warning: ${warning}`).join("\n"));
   }
-}
 
-if (warnings.length > 0) {
-  console.warn(warnings.map((warning) => `warning: ${warning}`).join("\n"));
-}
+  if (errors.length > 0) {
+    console.error(errors.map((error) => `error: ${error}`).join("\n"));
+    process.exit(1);
+  }
 
-if (errors.length > 0) {
-  console.error(errors.map((error) => `error: ${error}`).join("\n"));
-  process.exit(1);
+  console.log(
+    `Mobile import graph ok: ${fileCount} files; core/, shared/ and theme/ import no feature, features import each other along ${usedEdgeCount} listed edges.`
+  );
 }
-
-console.log(
-  `Mobile import graph ok: ${files.length} files; core/, shared/ and theme/ import no feature, features import each other along ${usedEdges.size} listed edges.`
-);
