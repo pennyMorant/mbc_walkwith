@@ -37,8 +37,18 @@
 - dispute id/status/amount。
 - provider event id。
 - reconciliation state。
+- 捐赠人（donor of record）：创建 checkout 时取自已登录会友的 canonical profile，
+  之后不再改变。
+- Stripe 付款人（`billingName`/`billingEmail`）：Stripe Checkout 收集的付款人姓名和
+  邮箱，只供财务对账。
 
 Stripe webhook 是最终交易事件来源。后端记录是产品内 canonical state。
+
+Stripe 报告的付款人不是捐赠人：配偶用自己的卡奉献、或 Checkout 没有姓名时，webhook
+只记录付款人，不改写 `donorName`/`donorEmail`；空白的付款人姓名或邮箱不记录，后到的
+事件没有付款人信息时保留之前记录的值。年度证明按捐赠人选取和署名奉献，不受付款人影响。
+奉献只能由已登录会友发起，没有访客奉献，所以不存在需要用 Stripe 姓名补全捐赠人的情况；
+将来如加入访客奉献，捐赠人应在创建 checkout 时记录，而不是取自 Stripe 付款人。
 
 ## State Model
 
@@ -92,7 +102,7 @@ App 不可以：
 
 管理 Web 可以：
 
-- 查看交易。
+- 查看交易，包括捐赠人和 Stripe 付款人（交易详情）。
 - 查看手续费、净额、退款、争议、payout。
 - 用 `giving:manage` 维护奉献基金。
 - 标记复核状态。
@@ -182,6 +192,7 @@ App requests checkout
 - 用户取消 checkout。
 - 异步支付 pending。
 - webhook 重放。
+- 付款人与捐赠人不同，或 Stripe 未提供付款人姓名/邮箱。
 - webhook 乱序或未匹配本地交易。
 - provider event 缺少稳定 event id、checkout session id，或金额/币种与本地交易不一致。
 - webhook 签名失败。

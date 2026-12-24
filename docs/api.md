@@ -1888,6 +1888,10 @@ events idempotently, and prevents late events from reversing terminal state.
 It records provider events idempotently and handles:
 
 - `checkout.session.completed`: marks a transaction succeeded only when `payment_status` is `paid`; otherwise it remains pending.
+- Checkout events record the payer Stripe collected (`customer_details` name
+  and email) as `billingName`/`billingEmail` in the admin finance view. They
+  never change `donorName`/`donorEmail`, the member recorded when the checkout
+  was created, which annual statements use.
 - `checkout.session.async_payment_succeeded`: marks ACH or other asynchronous payments succeeded.
 - `checkout.session.async_payment_failed` and `checkout.session.expired`: marks the pending transaction failed.
 - `charge.succeeded` and `charge.updated`: records Stripe fees, net amount, payout id, available date, and reconciliation status when balance transaction data is available.

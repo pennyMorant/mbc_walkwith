@@ -155,6 +155,10 @@ Rules:
 - Webhook signatures must be verified.
 - Webhook processing must be idempotent.
 - Financial data requires finance role.
+- The donor of a gift is the member who started the checkout; the payer
+  name and email Stripe reports are stored separately for finance
+  reconciliation, shown only in the admin finance view, and never replace
+  the donor.
 - Statement PDFs use private storage and signed URLs.
 - The App keeps a statement PDF only in its temporary directory while the
   member previews, opens or shares it; the next export and sign-out delete

@@ -81,7 +81,12 @@ This document covers giving, funds, transaction history, annual statements, PDF 
   summary only `year`, `totalAmountCents`, `transactionCount`, and `currency`.
   Both schemas are strict. Donor identity, fees, net, payouts, disputes,
   reconciliation, and provider ids stay in the admin finance view
-  (`givingTransactionSchema`). The App's `GivingTransactionDto` and
+  (`givingTransactionSchema`).
+- In the admin finance view, `donorName`/`donorEmail` are the donor of
+  record, taken from the member when the checkout was created; Stripe never
+  changes them. `billingName`/`billingEmail` are the payer Stripe Checkout
+  reported (null until it does), for reconciliation only; the admin
+  transaction drawer shows both. The App's `GivingTransactionDto` and
   `GivingSummaryDto` parse the member view and require every field.
 - Partial refunds remain confirmed gifts with a cumulative refund amount; full
   refunds move to `refunded`. Both require backend finance review.

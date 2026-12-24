@@ -96,6 +96,7 @@ Statement service 负责：
 
 - 根据 confirmed gifts 汇总总额。
 - 使用 statement 的 user id、精确邮箱或精确姓名查询全部交易，不复用分页/模糊后台列表。
+  姓名和邮箱是交易的捐赠人（创建 checkout 时的会友），不是 Stripe 付款人。
 - 使用 gross amount。
 - 生成 statement payload。
 - 调用 PDF capability。
