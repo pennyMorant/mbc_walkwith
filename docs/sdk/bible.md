@@ -70,7 +70,7 @@ This document covers local Bible reading, search, TTS, reader assist, and backen
     at App start, without Firebase, and owns the tap handler. The
     reminder's payload is `/mine/reading-plans`; a tap on it, also one that
     launched the App, opens My reading plans through `NotificationOpener`
-    (see `docs/sdk/notifications.md`). Each notification names its own
+    (see `docs/sdk/notifications_opening.md`). Each notification names its own
     Android icon and iOS presentation. The Android status-bar icon is the launcher's monochrome
     layer, `@drawable/ic_launcher_monochrome`, not the adaptive
     `@mipmap/ic_launcher`; `android/app/src/main/res/raw/keep.xml` keeps it

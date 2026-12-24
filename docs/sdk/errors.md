@@ -81,7 +81,7 @@ Closed contract values that the App reads are Dart enums in the feature
 - Push device platform, provider and permission status; notification type
   (`NotificationType`). A push whose type the App does not know is not kept
   in the local inbox, but it still opens a screen (see
-  [Notifications SDK](notifications.md)).
+  [Notification Opening SDK](notifications_opening.md)).
 
 Each enum's doc comment names its schema in `packages/api_contracts`.
 

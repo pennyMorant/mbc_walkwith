@@ -412,7 +412,11 @@ export const apiRouteContractRegistry = [
     surface: "member",
     owner: "notifications",
     contractFile: "packages/api_contracts/src/push.ts",
-    sdkDocs: ["docs/sdk/notifications.md"],
+    sdkDocs: [
+      "docs/sdk/notifications.md",
+      "docs/sdk/notifications_registration.md",
+      "docs/sdk/notifications_inbox.md"
+    ],
     backendRouteFiles: [
       "backend/src/modules/notifications/member-notification.routes.ts",
       "backend/src/modules/admin/notifications/admin_notifications.routes.ts"

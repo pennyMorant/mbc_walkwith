@@ -28,7 +28,10 @@ Then read the matching feature doc:
 - bible: `docs/sdk/bible.md`
 - giving: `docs/sdk/giving.md`
 - prayer: `docs/sdk/prayer.md`
-- notifications: `docs/sdk/notifications.md`
+- notifications: `docs/sdk/notifications.md`, taps and the screens they open:
+  `docs/sdk/notifications_opening.md`, push registration:
+  `docs/sdk/notifications_registration.md`, inbox:
+  `docs/sdk/notifications_inbox.md`
 - admin: `docs/sdk/admin.md`
 - errors and transport: `docs/sdk/errors.md`
 

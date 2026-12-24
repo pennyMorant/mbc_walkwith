@@ -16,7 +16,7 @@ Use this file whenever code changes may affect product understanding, operations
 | SDK / DTO / repository / API client | `docs/sdk.md`, matching `docs/sdk/*.md` |
 | Database schema | `docs/database.md`, migration, tests |
 | Deployment or server script | `docs/operations.md`, `docs/vps_deployment.md` |
-| Push notifications | `docs/push_notifications.md`, `docs/sdk/notifications.md` |
+| Push notifications | `docs/push_notifications.md`, `docs/sdk/notifications.md`, `docs/sdk/notifications_opening.md`, `docs/sdk/notifications_registration.md`, `docs/sdk/notifications_inbox.md` |
 | Sermon processing | `docs/local_sermon_processing.md` |
 | Testing strategy | `docs/testing.md` |
 | Agent-wide workflow rule | `AGENTS.md`, relevant `docs/agent-workflow/*.md` |
