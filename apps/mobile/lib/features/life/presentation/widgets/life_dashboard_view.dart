@@ -6,7 +6,7 @@ import '../../../../app/app_routes.dart';
 import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/section_header.dart';
-import '../../domain/care_request.dart';
+import '../../../care/domain/care_request.dart';
 import '../../domain/course_learning.dart';
 import '../../domain/life_post.dart';
 import '../../domain/member_participation.dart';

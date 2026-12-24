@@ -8,7 +8,7 @@ This document covers prayer request submission and prayer request feeds.
 - DTO: `apps/mobile/lib/features/life/data/dto/prayer_request_dto.dart`
 - Repository: `apps/mobile/lib/features/life/data/prayer_repository.dart`
 - Actions: `apps/mobile/lib/features/life/application/prayer_actions.dart`,
-  `apps/mobile/lib/features/life/application/care_actions.dart`
+  `apps/mobile/lib/features/care/application/care_actions.dart`
 - Request sheet: `apps/mobile/lib/features/life/presentation/widgets/prayer_request_sheet.dart`
 - Request card: `apps/mobile/lib/features/life/presentation/widgets/prayer_request_card.dart`
 

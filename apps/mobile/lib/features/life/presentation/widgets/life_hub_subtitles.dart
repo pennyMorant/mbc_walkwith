@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/identity/member_scoped_value.dart';
 import '../../../../core/identity/member_session_repository.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../domain/care_request.dart';
+import '../../../care/domain/care_request.dart';
 import '../../domain/course_learning.dart';
 import '../../domain/member_participation.dart';
 import '../../domain/ministry_group.dart';

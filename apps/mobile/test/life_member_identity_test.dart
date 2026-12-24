@@ -4,13 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/current_member.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
-import 'package:mbc_walkwith/features/life/application/care_actions.dart';
+import 'package:mbc_walkwith/features/care/application/care_actions.dart';
+import 'package:mbc_walkwith/features/care/data/care_repository.dart';
+import 'package:mbc_walkwith/features/care/domain/care_request.dart';
 import 'package:mbc_walkwith/features/life/application/life_post_actions.dart';
 import 'package:mbc_walkwith/features/life/application/prayer_actions.dart';
-import 'package:mbc_walkwith/features/life/data/care_repository.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/data/prayer_repository.dart';
-import 'package:mbc_walkwith/features/life/domain/care_request.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/domain/prayer_request.dart';
 

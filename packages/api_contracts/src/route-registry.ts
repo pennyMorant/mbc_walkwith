@@ -638,7 +638,7 @@ export const apiRouteContractRegistry = [
       "backend/src/modules/admin/care/admin_care.routes.ts"
     ],
     clientFiles: [
-      "apps/mobile/lib/features/life/data/care_repository.dart",
+      "apps/mobile/lib/features/care/data/care_repository.dart",
       "apps/admin_web/src/core/api/care.ts"
     ],
     routes: [

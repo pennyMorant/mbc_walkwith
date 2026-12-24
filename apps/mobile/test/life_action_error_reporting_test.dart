@@ -5,7 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/identity/current_identity.dart';
-import 'package:mbc_walkwith/features/life/data/care_repository.dart';
+import 'package:mbc_walkwith/features/care/data/care_repository.dart';
+import 'package:mbc_walkwith/features/care/presentation/widgets/care_request_sheet.dart';
 import 'package:mbc_walkwith/features/life/data/course_repository.dart';
 import 'package:mbc_walkwith/features/life/data/group_repository.dart';
 import 'package:mbc_walkwith/features/life/data/life_repository.dart';
@@ -18,7 +19,6 @@ import 'package:mbc_walkwith/features/life/presentation/course_detail_page.dart'
 import 'package:mbc_walkwith/features/life/presentation/group_detail_page.dart';
 import 'package:mbc_walkwith/features/life/presentation/life_post_detail_page.dart';
 import 'package:mbc_walkwith/features/life/presentation/serving_assignment_detail_page.dart';
-import 'package:mbc_walkwith/features/life/presentation/widgets/care_request_sheet.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/course_learning_section.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/ministry_group_section.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/newcomer_welcome_sheet.dart';
