@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
-import 'package:mbc_walkwith/features/courses/data/course_repository.dart';
+import 'package:mbc_walkwith/features/courses/application/course_providers.dart';
 import 'package:mbc_walkwith/features/courses/domain/course_learning.dart';
 import 'package:mbc_walkwith/features/courses/presentation/course_detail_page.dart';
 import 'package:mbc_walkwith/features/mine/presentation/my_courses_page.dart';

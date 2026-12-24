@@ -9,7 +9,7 @@ import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/core/settings/app_settings.dart';
 import 'package:mbc_walkwith/core/settings/app_settings_repository.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
-import 'package:mbc_walkwith/features/courses/data/course_repository.dart';
+import 'package:mbc_walkwith/features/courses/application/course_providers.dart';
 import 'package:mbc_walkwith/features/courses/domain/course_learning.dart';
 import 'package:mbc_walkwith/features/groups/application/group_providers.dart';
 import 'package:mbc_walkwith/features/groups/domain/ministry_group.dart';

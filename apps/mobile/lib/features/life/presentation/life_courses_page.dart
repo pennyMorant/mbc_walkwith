@@ -12,7 +12,7 @@ import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/life_member_sign_in_card.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
-import '../../courses/data/course_repository.dart';
+import '../../courses/application/course_providers.dart';
 import '../../courses/domain/course_learning.dart';
 import '../../courses/presentation/widgets/course_learning_section.dart';
 import '../application/life_post_providers.dart';

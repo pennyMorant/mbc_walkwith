@@ -13,7 +13,7 @@ import '../../../shared/widgets/life_error_view.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../../shared/widgets/session_restore_error_view.dart';
-import '../../courses/data/course_repository.dart';
+import '../../courses/application/course_providers.dart';
 import '../../courses/domain/course_learning.dart';
 import '../../courses/presentation/widgets/course_learning_card.dart';
 

@@ -11,7 +11,7 @@ import '../../../../shared/utils/session_retry.dart';
 import '../../../../shared/widgets/app_skeleton.dart';
 import '../../../../shared/widgets/life_empty_tab_card.dart';
 import '../../application/course_actions.dart';
-import '../../data/course_repository.dart';
+import '../../application/course_providers.dart';
 import '../../domain/course_learning.dart';
 import 'course_learning_card.dart';
 

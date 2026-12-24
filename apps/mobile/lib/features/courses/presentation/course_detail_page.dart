@@ -14,7 +14,7 @@ import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/life_error_view.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/course_actions.dart';
-import '../data/course_repository.dart';
+import '../application/course_providers.dart';
 import '../domain/course_learning.dart';
 import 'widgets/course_learning_card.dart';
 

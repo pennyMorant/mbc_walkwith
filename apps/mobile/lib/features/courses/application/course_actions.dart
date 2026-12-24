@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/identity/current_member.dart';
 import '../data/course_repository.dart';
+import 'course_providers.dart';
 
 final courseActionsProvider = Provider<CourseActions>(
   (ref) => CourseActions(ref),
