@@ -11,6 +11,10 @@ import type {
 } from "@mbc/api-contracts";
 
 import type {
+  ClientRequest,
+  ClientRequestResult
+} from "../../shared/idempotency/client_request.js";
+import type {
   AuditLogBuilder,
   AuditLogInput
 } from "../audit/audit.repository.js";
@@ -36,12 +40,19 @@ export interface CareRepository {
     audit: AuditLogBuilder<CareRequestUpdateAttempt>
   ): Promise<CareRequestAdmin | null>;
   listFollowUps(careRequestId: string): Promise<CareFollowUp[]>;
+  /**
+   * Adds the follow-up under the care request's row lock. First, before the
+   * version is checked, it looks for the follow-up an admin request with
+   * the same client request id added to this care request, and returns it
+   * with that request's hash, writing nothing. Null when the care request
+   * is gone or no longer at expectedRequestVersion.
+   */
   createFollowUp(
     input: CareFollowUpCreateInput,
     expectedRequestVersion: number,
     transition: CareRequestStatusTransition | undefined,
     audit: CareFollowUpAuditBuilder
-  ): Promise<CareFollowUp | null>;
+  ): Promise<ClientRequestResult<CareFollowUp> | null>;
 }
 
 /** A care request without its follow-ups, as an audit snapshot reads it. */
@@ -73,10 +84,15 @@ export type CareRequestCreateInput = CareRequestCreateRequest & {
   memberEmail: string;
 };
 
-export type CareFollowUpCreateInput = CareFollowUpCreateRequest & {
+export type CareFollowUpCreateInput = Omit<
+  CareFollowUpCreateRequest,
+  "clientRequestId"
+> & {
   careRequestId: string;
   authorAdminUserId: string | null;
   authorName: string;
+  /** The admin form submission that adds it. */
+  clientRequest: ClientRequest;
 };
 
 export type CareRequestUpdateInput = CareRequestUpdateRequest & {

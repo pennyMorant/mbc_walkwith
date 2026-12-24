@@ -22,7 +22,14 @@ export type CareRequestEditorForm = {
   internalNote: string;
 };
 
+/**
+ * `clientRequestId` names one follow-up submission: it stays while the admin
+ * retries a failed or unanswered add, so the backend returns the follow-up
+ * a lost answer already added, and a new one comes when the form is reset
+ * (after a follow-up is added, or another request is opened or closed).
+ */
 export type CareFollowUpEditorForm = {
+  clientRequestId: string;
   note: string;
   status: CareFollowUpStatus;
   plannedAt: string;
@@ -75,6 +82,7 @@ export function careRequestPayloadFromForm(
 
 export function createCareFollowUpEditorForm(): CareFollowUpEditorForm {
   return {
+    clientRequestId: crypto.randomUUID(),
     note: "",
     status: "completed",
     plannedAt: ""
@@ -89,6 +97,7 @@ export function careFollowUpPayloadFromForm(
   form: CareFollowUpEditorForm
 ): CareFollowUpCreateRequest {
   return {
+    clientRequestId: form.clientRequestId,
     note: form.note.trim(),
     status: form.status,
     plannedAt: dateTimeInputToIso(form.plannedAt)

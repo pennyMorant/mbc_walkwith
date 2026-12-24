@@ -9,7 +9,10 @@ import type {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref } from "vue";
 
-import { formatApiErrorMessage } from "@/core/api/api_errors";
+import {
+  formatApiErrorMessage,
+  isApiRequestError
+} from "@/core/api/api_errors";
 import { requireSelected } from "@/core/actions/action_guard";
 import {
   createCareFollowUp,
@@ -125,12 +128,19 @@ const followUpMutation = useMutation({
     await queryClient.invalidateQueries({ queryKey: ["care-requests"] });
     await queryClient.invalidateQueries({ queryKey: ["care-follow-ups"] });
   },
-  onError: (error, _variables, context) => {
+  // The form keeps its submission id, so adding again cannot add a second
+  // follow-up. A refusal that says the page is out of date (this submission
+  // already added one) reloads the request and its follow-ups.
+  onError: async (error, _variables, context) => {
     if (isCurrentCareContext(context)) {
       followUpErrorMessage.value = formatApiErrorMessage(
         error,
         t("common.error")
       );
+    }
+    if (isApiRequestError(error) && error.nextAction === "refresh") {
+      await queryClient.invalidateQueries({ queryKey: ["care-requests"] });
+      await queryClient.invalidateQueries({ queryKey: ["care-follow-ups"] });
     }
   }
 });

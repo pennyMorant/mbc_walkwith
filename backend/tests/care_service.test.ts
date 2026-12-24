@@ -2,6 +2,7 @@ import type {
   AdminUser,
   CareRequestUpdateRequest
 } from "@mbc/api-contracts";
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
@@ -13,6 +14,7 @@ import {
 import { InMemoryCareRepository } from "../src/modules/care/in_memory_care.repository.js";
 import type { CareRepository } from "../src/modules/care/care.repository.js";
 import { CareService } from "../src/modules/care/care.service.js";
+import { clientRequest } from "../src/shared/idempotency/client_request.js";
 
 describe("care service concurrency", () => {
   it("rejects stale request and follow-up writes by version", async () => {
@@ -34,7 +36,8 @@ describe("care service concurrency", () => {
           authorAdminUserId: ownerActor.id,
           authorName: ownerActor.name,
           note: "This stale follow-up must not be written.",
-          status: "completed"
+          status: "completed",
+          clientRequest: clientRequest(randomUUID(), {})
         },
         0,
         { expectedStatus: "submitted", nextStatus: "in_progress" },

@@ -533,6 +533,13 @@
       "when": 1798094090181,
       "tag": "0077_annual_statement_client_request",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1798094351302,
+      "tag": "0078_care_follow_up_client_request",
+      "breakpoints": true
     }
   ]
 }

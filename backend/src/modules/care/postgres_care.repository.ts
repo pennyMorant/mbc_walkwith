@@ -9,6 +9,7 @@ import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
 import { careFollowUps, careRequests } from "../../shared/db/schema/care.js";
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
@@ -153,22 +154,39 @@ export class PostgresCareRepository implements CareRepository {
     expectedRequestVersion: number,
     transition: CareRequestStatusTransition | undefined,
     audit: CareFollowUpAuditBuilder
-  ): Promise<CareFollowUp | null> {
+  ): Promise<ClientRequestResult<CareFollowUp> | null> {
     const now = new Date();
     const completedAt =
       input.status === "completed" ? new Date(input.completedAt ?? now) : null;
     return this.db.transaction(async (transaction) => {
+      // The row lock serializes the request's follow-ups, so copies of one
+      // submission in flight at once find the first's follow-up.
       const [request] = await transaction
         .select()
         .from(careRequests)
-        .where(
-          and(
-            eq(careRequests.id, input.careRequestId),
-            eq(careRequests.version, expectedRequestVersion)
-          )
-        )
+        .where(eq(careRequests.id, input.careRequestId))
         .for("update");
       if (!request) {
+        return null;
+      }
+      const [earlier] = await transaction
+        .select()
+        .from(careFollowUps)
+        .where(
+          and(
+            eq(careFollowUps.careRequestId, input.careRequestId),
+            eq(careFollowUps.clientRequestId, input.clientRequest.id)
+          )
+        )
+        .limit(1);
+      if (earlier?.clientRequestHash) {
+        return {
+          status: "earlier" as const,
+          value: followUpFromRow(earlier),
+          requestHash: earlier.clientRequestHash
+        };
+      }
+      if (request.version !== expectedRequestVersion) {
         return null;
       }
       const [created] = await transaction
@@ -180,7 +198,9 @@ export class PostgresCareRepository implements CareRepository {
           note: input.note.trim(),
           status: input.status,
           plannedAt: input.plannedAt ? new Date(input.plannedAt) : null,
-          completedAt
+          completedAt,
+          clientRequestId: input.clientRequest.id,
+          clientRequestHash: input.clientRequest.requestHash
         })
         .returning();
       if (!created) {
@@ -210,7 +230,7 @@ export class PostgresCareRepository implements CareRepository {
           after: recordFromRow(advanced ?? request)
         })
       );
-      return followUp;
+      return { status: "created" as const, value: followUp };
     });
   }
 

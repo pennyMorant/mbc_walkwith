@@ -4,6 +4,7 @@ import {
   careRequestAdminListResponseSchema,
   careRequestSummarySchema
 } from "@mbc/api-contracts";
+import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
@@ -45,6 +46,9 @@ type AuditedChange = {
 const bodyText = "Synthetic care body that stays out of audit rows.";
 const internalNote = "Synthetic internal note that stays out of audit rows.";
 const followUpNote = "Synthetic follow-up note that stays out of audit rows.";
+// One submission per care request: the retry after the failed audit sends
+// it again. Each change has its own care request, which scopes the id.
+const followUpRequestId = randomUUID();
 
 const submitted = { status: "submitted", version: 1 };
 
@@ -226,7 +230,7 @@ function createFollowUp(
     method: "POST",
     url: `/v1/admin/care-requests/${careRequestId}/follow-ups`,
     headers: authorization(adminToken),
-    payload
+    payload: { clientRequestId: followUpRequestId, ...payload }
   });
 }
 

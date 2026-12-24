@@ -10,6 +10,7 @@ import {
 } from "../src/modules/care/care_audit.js";
 import { PostgresCareRepository } from "../src/modules/care/postgres_care.repository.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
+import { clientRequest } from "../src/shared/idempotency/client_request.js";
 import { auditLogs } from "../src/shared/db/schema/audit.js";
 import { careRequests } from "../src/shared/db/schema/care.js";
 
@@ -24,6 +25,8 @@ type Fixture = {
 
 const internalNote = "Synthetic internal note kept out of audit rows.";
 const followUpNote = "Synthetic follow-up note kept out of audit rows.";
+// One submission: the retry after the failed audit sends it again.
+const followUpRequest = clientRequest(randomUUID(), { note: followUpNote });
 
 function submit({ care, memberId }: Fixture) {
   return care.create(
@@ -90,7 +93,8 @@ const careChanges: {
           authorAdminUserId: null,
           authorName: "Synthetic Admin",
           note: followUpNote,
-          status: "completed"
+          status: "completed",
+          clientRequest: followUpRequest
         },
         1,
         { expectedStatus: "submitted", nextStatus: "in_progress" },

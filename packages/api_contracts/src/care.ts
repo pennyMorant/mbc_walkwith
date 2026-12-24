@@ -73,8 +73,15 @@ export const careRequestUpdateRequestSchema = z.object({
   internalNote: z.string().trim().max(3000).optional()
 });
 
+/**
+ * A follow-up an admin adds to a care request. `clientRequestId` names the
+ * form submission: the same id again on the same request with the same
+ * follow-up returns the follow-up it added, and with another follow-up is
+ * refused (`idempotency_conflict`).
+ */
 export const careFollowUpCreateRequestSchema = z
   .object({
+    clientRequestId: z.string().uuid(),
     note: z.string().trim().min(1).max(3000),
     status: careFollowUpStatusSchema.default("completed"),
     plannedAt: z.string().datetime().nullable().optional(),

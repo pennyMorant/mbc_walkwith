@@ -7,6 +7,8 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import type { ClientRequestResult } from "../../shared/idempotency/client_request.js";
+import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -28,6 +30,7 @@ import type {
 export class InMemoryCareRepository implements CareRepository {
   private requests = new Map<string, CareRequestAdmin>();
   private followUps = new Map<string, CareFollowUp>();
+  private followUpClientRequests = new InMemoryClientRequests();
 
   constructor(private readonly audit: AuditLogWriter) {}
 
@@ -89,9 +92,17 @@ export class InMemoryCareRepository implements CareRepository {
     expectedRequestVersion: number,
     transition: CareRequestStatusTransition | undefined,
     audit: CareFollowUpAuditBuilder
-  ): Promise<CareFollowUp | null> {
+  ): Promise<ClientRequestResult<CareFollowUp> | null> {
     return this.auditedChange(input.careRequestId, async (writer) => {
       const before = this.requests.get(input.careRequestId);
+      const earlier = this.followUpClientRequests.earlier(
+        input.careRequestId,
+        input.clientRequest.id,
+        this.followUps
+      );
+      if (before && earlier) {
+        return earlier;
+      }
       const followUp = this.insertFollowUp(
         input,
         expectedRequestVersion,
@@ -101,8 +112,13 @@ export class InMemoryCareRepository implements CareRepository {
       if (!before || !after || !followUp) {
         return null;
       }
+      this.followUpClientRequests.remember(
+        input.careRequestId,
+        input.clientRequest,
+        followUp.id
+      );
       await writer.recordAll(audit({ followUp, before, after }));
-      return followUp;
+      return { status: "created", value: followUp };
     });
   }
 
@@ -117,7 +133,8 @@ export class InMemoryCareRepository implements CareRepository {
       rememberEntries(
         this.followUps,
         (followUp) => followUp.careRequestId === careRequestId
-      )
+      ),
+      this.followUpClientRequests.snapshot()
     ];
     return withDeferredAudit(this.audit, change, () =>
       rollbacks.forEach((rollback) => rollback())

@@ -1,4 +1,5 @@
 import { appError } from "../../shared/http/app-error.js";
+import { clientRequestConflict } from "../../shared/idempotency/client_request.js";
 import type { CareRequestAdmin } from "@mbc/api-contracts";
 
 export function careRequestNotFound(careRequestId: string) {
@@ -61,4 +62,19 @@ export function careRequestStateConflict(request: CareRequestAdmin) {
     },
     nextAction: "refresh"
   });
+}
+
+/**
+ * An admin's follow-up sent with the clientRequestId of an earlier one on
+ * the same care request that asked for another follow-up. That request
+ * added followUpId, which this one does not change.
+ */
+export function careFollowUpRequestConflict(
+  careRequestId: string,
+  followUpId: string
+) {
+  return clientRequestConflict(
+    "This follow-up form was already submitted with other details, and that follow-up was added. Refresh the follow-ups to see it before adding another.",
+    { careRequestId, followUpId }
+  );
 }

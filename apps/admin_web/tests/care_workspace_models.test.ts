@@ -63,7 +63,39 @@ describe("care workspace models", () => {
 
     resetCareFollowUpEditorForm(form);
     expect(form).toBe(identity);
-    expect(form).toEqual({ note: "", status: "completed", plannedAt: "" });
+    expect(form).toEqual({
+      clientRequestId: expect.any(String),
+      note: "",
+      status: "completed",
+      plannedAt: ""
+    });
+  });
+
+  test("keeps one follow-up submission id through retries and makes a new one on reset", () => {
+    const uuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    const form = createCareFollowUpEditorForm();
+    form.note = "Called the member.";
+
+    // Adding again after a failure or a lost answer sends the same id, even
+    // with an edited note: the backend then refuses instead of adding a
+    // second follow-up.
+    const sent = careFollowUpPayloadFromForm(form);
+    expect(sent.clientRequestId).toMatch(uuid);
+    expect(sent.clientRequestId).toBe(form.clientRequestId);
+    form.note = "Called the member twice.";
+    expect(careFollowUpPayloadFromForm(form).clientRequestId).toBe(
+      sent.clientRequestId
+    );
+
+    // The page resets the form after a follow-up is added and when another
+    // request is opened or the panel closed: a new submission.
+    resetCareFollowUpEditorForm(form);
+    expect(form.clientRequestId).toMatch(uuid);
+    expect(form.clientRequestId).not.toBe(sent.clientRequestId);
+    expect(createCareFollowUpEditorForm().clientRequestId).not.toBe(
+      form.clientRequestId
+    );
   });
 
   test("round-trips stored instants through a local datetime input", () => {

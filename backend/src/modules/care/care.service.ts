@@ -10,12 +10,17 @@ import type {
 } from "@mbc/api-contracts";
 
 import {
+  clientRequest,
+  settleClientRequest
+} from "../../shared/idempotency/client_request.js";
+import {
   careFollowUpAudits,
   careRequestSubmitAudit,
   careRequestUpdateAudit
 } from "./care_audit.js";
 import {
   careAssigneeInvalid,
+  careFollowUpRequestConflict,
   carePrivacyDenied,
   careRequestNotFound,
   careRequestStateConflict
@@ -118,7 +123,13 @@ export class CareService {
 
   /**
    * An admin's follow-up, audited in its transaction with the request's
-   * status change when a completed follow-up advances it.
+   * status change when a completed follow-up advances it. Its
+   * clientRequestId makes it idempotent: the same request again (a retry
+   * after a lost answer, a second click) returns the follow-up the first
+   * one added, without checking the care request's version, writing or
+   * auditing; so the retry succeeds although the first one advanced the
+   * request. The same id with another follow-up is refused with
+   * idempotency_conflict. The admin must still be able to see the request.
    */
   async createFollowUpForAdmin(
     careRequestId: string,
@@ -127,16 +138,24 @@ export class CareService {
   ) {
     const request = await this.requireRequest(careRequestId);
     assertAdminCanAccessCareRequest(actor, request);
+    const { clientRequestId, ...followUpInput } = input;
+    const submission = clientRequest(clientRequestId, {
+      note: input.note.trim(),
+      status: input.status,
+      plannedAt: canonicalTime(input.plannedAt),
+      completedAt: canonicalTime(input.completedAt)
+    });
     const shouldAdvance = shouldAdvanceCareRequestForFollowUp(
       input.status,
       request.status
     );
-    const followUp = await this.repository.createFollowUp(
+    const result = await this.repository.createFollowUp(
       {
-        ...input,
+        ...followUpInput,
         careRequestId,
         authorAdminUserId: actor.id,
-        authorName: actor.name
+        authorName: actor.name,
+        clientRequest: submission
       },
       request.version,
       shouldAdvance
@@ -147,10 +166,12 @@ export class CareService {
         : undefined,
       (attempt) => careFollowUpAudits(actor.id, attempt)
     );
-    if (!followUp) {
+    if (!result) {
       return this.throwWriteConflict(careRequestId, actor);
     }
-    return followUp;
+    return settleClientRequest(result, submission, (earlier) =>
+      careFollowUpRequestConflict(careRequestId, earlier.id)
+    );
   }
 
   private async requireRequest(careRequestId: string) {
@@ -195,6 +216,11 @@ export class CareService {
     }
     return { ...input, assigneeName: assignee.name };
   }
+}
+
+/** An instant as one string, however the request wrote it. */
+function canonicalTime(value: string | null | undefined) {
+  return value ? new Date(value).toISOString() : null;
 }
 
 function toSummary(request: Awaited<ReturnType<CareRepository["getById"]>>) {

@@ -233,6 +233,7 @@ describe("care routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         note: "A plan without a date is not actionable.",
         status: "planned"
       }
@@ -246,6 +247,7 @@ describe("care routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         note: "Plan a home visit next week.",
         status: "planned",
         plannedAt: "2026-07-12T18:00:00.000Z"
@@ -285,6 +287,7 @@ describe("care routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         note: "Called member and scheduled a visit.",
         status: "completed"
       }

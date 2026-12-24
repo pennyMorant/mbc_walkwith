@@ -1,9 +1,12 @@
+import { sql } from "drizzle-orm";
 import {
+  check,
   index,
   integer,
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid
 } from "drizzle-orm/pg-core";
 
@@ -70,11 +73,24 @@ export const careFollowUps = pgTable(
       .default("completed"),
     plannedAt: timestamp("planned_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
+    // The admin form submission that added it: its id, unique per care
+    // request, and the hash of the follow-up it asked for, so a retry
+    // returns this row and the same id with another follow-up is refused.
+    clientRequestId: uuid("client_request_id"),
+    clientRequestHash: text("client_request_hash"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow()
   },
   (table) => ({
-    requestIdx: index("idx_care_follow_ups_request").on(table.careRequestId)
+    requestIdx: index("idx_care_follow_ups_request").on(table.careRequestId),
+    clientRequestIdx: uniqueIndex("uq_care_follow_ups_client_request").on(
+      table.careRequestId,
+      table.clientRequestId
+    ),
+    clientRequestCheck: check(
+      "care_follow_ups_client_request_check",
+      sql`(${table.clientRequestId} is null) = (${table.clientRequestHash} is null)`
+    )
   })
 );
