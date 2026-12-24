@@ -10,7 +10,7 @@ import {
   courseEnrollments,
   courseLessons,
   courses
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/courses.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {

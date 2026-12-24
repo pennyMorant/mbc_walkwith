@@ -11,12 +11,12 @@ import { PostgresAuditRepository } from "../src/modules/audit/postgres-audit.rep
 import { GivingService } from "../src/modules/giving/giving.service.js";
 import { PostgresGivingRepository } from "../src/modules/giving/postgres-giving.repository.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
+import { auditLogs } from "../src/shared/db/schema/audit.js";
 import {
   annualStatements,
-  auditLogs,
   givingFunds,
   givingTransactions
-} from "../src/shared/db/schema.js";
+} from "../src/shared/db/schema/giving.js";
 import { seedFeatureSwitches } from "./feature_switch_support.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;

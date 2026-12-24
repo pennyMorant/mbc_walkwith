@@ -11,7 +11,7 @@ import {
   eventRegistrations,
   lifePostReads,
   publicPosts
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/life.js";
 import type { LifePostReadState } from "./life-post.repository.js";
 
 type PublicPostRow = typeof publicPosts.$inferSelect;

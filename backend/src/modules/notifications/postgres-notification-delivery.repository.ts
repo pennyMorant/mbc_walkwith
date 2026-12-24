@@ -13,7 +13,9 @@ import {
 } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import { notificationDeliveryTasks } from "../../shared/db/schema.js";
+import {
+  notificationDeliveryTasks
+} from "../../shared/db/schema/notifications.js";
 import type {
   CreateNotificationDeliveryTaskInput,
   NotificationDeliveryClaimMode,

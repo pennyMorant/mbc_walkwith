@@ -6,7 +6,7 @@ import type {
 import { and, eq, ilike, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import { appSettings } from "../../shared/db/schema.js";
+import { appSettings } from "../../shared/db/schema/settings.js";
 import type { SettingsRepository } from "./settings.repository.js";
 import { seedSettingByKey, seedSettings } from "./settings_seed_data.js";
 

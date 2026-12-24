@@ -3,7 +3,7 @@ import type { CourseEnrollment, CourseLesson } from "@mbc/api-contracts";
 import {
   courseEnrollments,
   courseLessons
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/courses.js";
 
 export function courseLessonFromRow(
   row: typeof courseLessons.$inferSelect

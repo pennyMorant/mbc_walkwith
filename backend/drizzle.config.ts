@@ -1,5 +1,5 @@
 export default {
-  schema: "./src/shared/db/schema.ts",
+  schema: "./src/shared/db/schema",
   out: "./migrations",
   dialect: "postgresql",
   dbCredentials: {

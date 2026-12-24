@@ -2,7 +2,7 @@ import type { AuditLog, AuditLogListQuery } from "@mbc/api-contracts";
 import { and, desc, eq, ilike, lt, or } from "drizzle-orm";
 
 import type { AppDbOrTransaction } from "../../shared/db/client.js";
-import { auditLogs } from "../../shared/db/schema.js";
+import { auditLogs } from "../../shared/db/schema/audit.js";
 import {
   decodeAuditCursor,
   encodeAuditCursor

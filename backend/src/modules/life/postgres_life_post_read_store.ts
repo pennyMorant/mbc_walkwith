@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import { lifePostReads } from "../../shared/db/schema.js";
+import { lifePostReads } from "../../shared/db/schema/life.js";
 import type { LifePostReadState } from "./life-post.repository.js";
 import { readStateFromRow } from "./postgres_life_post_mappers.js";
 

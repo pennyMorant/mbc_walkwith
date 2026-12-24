@@ -15,12 +15,11 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { memberProfiles, users } from "../../shared/db/schema/members.js";
 import {
   memberNotificationItems,
-  memberProfiles,
-  notificationMessages,
-  users
-} from "../../shared/db/schema.js";
+  notificationMessages
+} from "../../shared/db/schema/notifications.js";
 import type {
   CreateMemberNotificationItemsInput,
   CreateNotificationMessageInput,

@@ -22,7 +22,7 @@ import {
   discipleshipStages,
   discipleshipTaskProgress,
   discipleshipTasks
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/discipleship.js";
 import type { DiscipleshipRepository } from "./discipleship.repository.js";
 import { resolveAssignmentStateAfterProgress } from "./discipleship_status_rules.js";
 

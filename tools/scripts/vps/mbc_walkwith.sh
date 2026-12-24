@@ -1320,7 +1320,7 @@ if public_web_dist != "apps/public_web/dist":
 PY
   [[ -f "${staging_dir}/backend_dist/main.js" ]] || die "Prebuilt release is missing backend_dist/main.js."
   [[ -f "${staging_dir}/backend/drizzle.config.ts" ]] || die "Prebuilt release is missing backend/drizzle.config.ts."
-  [[ -f "${staging_dir}/backend/src/shared/db/schema.ts" ]] || die "Prebuilt release is missing backend/src/shared/db/schema.ts."
+  [[ -f "${staging_dir}/backend/src/shared/db/schema/index.ts" ]] || die "Prebuilt release is missing backend/src/shared/db/schema/."
   [[ -f "${staging_dir}/backend/node_modules/drizzle-kit/bin.cjs" ]] || die "Prebuilt release is missing the Drizzle Kit Bun entrypoint."
   [[ -d "${staging_dir}/backend/migrations" ]] || die "Prebuilt release is missing backend/migrations."
   [[ -f "${staging_dir}/apps/admin_web/dist/index.html" ]] || die "Prebuilt release is missing admin web dist."

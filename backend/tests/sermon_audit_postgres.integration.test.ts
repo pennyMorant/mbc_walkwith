@@ -13,11 +13,11 @@ import { SermonAudioStorageService } from "../src/modules/sermons/sermon-audio-s
 import { SermonService } from "../src/modules/sermons/sermon.service.js";
 import { SermonAudioCleanupService } from "../src/modules/sermons/sermon_audio_cleanup.service.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
+import { auditLogs } from "../src/shared/db/schema/audit.js";
 import {
-  auditLogs,
   sermonAudioCleanupTasks,
   sermons
-} from "../src/shared/db/schema.js";
+} from "../src/shared/db/schema/sermons.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;

@@ -8,7 +8,9 @@ import type {
 import { and, eq, ilike, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import { bibleKnowledgeEntities } from "../../shared/db/schema.js";
+import {
+  bibleKnowledgeEntities
+} from "../../shared/db/schema/bible_knowledge.js";
 import type { BibleKnowledgeRepository } from "./bible-knowledge.repository.js";
 
 export class PostgresBibleKnowledgeRepository

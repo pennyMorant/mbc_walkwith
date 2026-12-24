@@ -12,7 +12,7 @@ import {
   servingCheckIns,
   servingRoles,
   servingTeams
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/serving.js";
 
 type TeamRow = typeof servingTeams.$inferSelect;
 type RoleRow = typeof servingRoles.$inferSelect;

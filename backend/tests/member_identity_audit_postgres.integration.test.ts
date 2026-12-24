@@ -14,11 +14,11 @@ import { PostgresMemberRepository } from "../src/modules/members/postgres-member
 import { InMemorySettingsRepository } from "../src/modules/settings/in-memory-settings.repository.js";
 import { SettingsService } from "../src/modules/settings/settings.service.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
+import { auditLogs } from "../src/shared/db/schema/audit.js";
 import {
-  auditLogs,
   memberExternalIdentities,
   users
-} from "../src/shared/db/schema.js";
+} from "../src/shared/db/schema/members.js";
 import { testConfig } from "./route_test_harness.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;

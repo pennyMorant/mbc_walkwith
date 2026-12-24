@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { PostgresBibleVerseNoteRepository } from "../src/modules/bible-verse-notes/postgres-bible-verse-note.repository.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
-import { bibleVerseNotes } from "../src/shared/db/schema.js";
+import { bibleVerseNotes } from "../src/shared/db/schema/bible_verse_notes.js";
 import { PostgresSermonRepository } from "../src/modules/sermons/postgres-sermon.repository.js";
 import { testSermonAudit } from "./sermon_test_audit.js";
 

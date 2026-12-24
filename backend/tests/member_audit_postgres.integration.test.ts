@@ -7,7 +7,8 @@ import { PostgresAuditRepository } from "../src/modules/audit/postgres-audit.rep
 import { MemberService } from "../src/modules/members/member.service.js";
 import { PostgresMemberRepository } from "../src/modules/members/postgres-member.repository.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
-import { auditLogs, users } from "../src/shared/db/schema.js";
+import { auditLogs } from "../src/shared/db/schema/audit.js";
+import { users } from "../src/shared/db/schema/members.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;

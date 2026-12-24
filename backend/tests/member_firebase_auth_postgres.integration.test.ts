@@ -13,11 +13,11 @@ import {
   createDbFromConnectionString,
   type AppDb
 } from "../src/shared/db/client.js";
+import { auditLogs } from "../src/shared/db/schema/audit.js";
 import {
-  auditLogs,
   memberExternalIdentities,
   users
-} from "../src/shared/db/schema.js";
+} from "../src/shared/db/schema/members.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;

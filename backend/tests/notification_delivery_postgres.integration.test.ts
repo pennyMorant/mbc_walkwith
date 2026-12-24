@@ -13,7 +13,7 @@ import { createDbFromConnectionString } from "../src/shared/db/client.js";
 import {
   memberDeviceTokens,
   notificationDeliveryTasks
-} from "../src/shared/db/schema.js";
+} from "../src/shared/db/schema/notifications.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;

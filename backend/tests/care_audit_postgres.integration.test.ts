@@ -10,7 +10,8 @@ import {
 } from "../src/modules/care/care_audit.js";
 import { PostgresCareRepository } from "../src/modules/care/postgres_care.repository.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
-import { auditLogs, careRequests } from "../src/shared/db/schema.js";
+import { auditLogs } from "../src/shared/db/schema/audit.js";
+import { careRequests } from "../src/shared/db/schema/care.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;

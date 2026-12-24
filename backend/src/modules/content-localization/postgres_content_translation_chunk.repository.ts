@@ -1,7 +1,9 @@
 import { and, asc, eq } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import { contentTranslationChunks } from "../../shared/db/schema.js";
+import {
+  contentTranslationChunks
+} from "../../shared/db/schema/content_localization.js";
 import type {
   ContentTranslationChunk,
   ContentTranslationChunkKey,

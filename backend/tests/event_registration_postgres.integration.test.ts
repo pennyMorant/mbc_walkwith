@@ -13,7 +13,8 @@ import { LifeEventAttendanceService } from "../src/modules/life/life_event_atten
 import { LifeEventRegistrationService } from "../src/modules/life/life_event_registration.service.js";
 import { PostgresLifePostRepository } from "../src/modules/life/postgres-life-post.repository.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
-import { auditLogs, publicPosts } from "../src/shared/db/schema.js";
+import { auditLogs } from "../src/shared/db/schema/audit.js";
+import { publicPosts } from "../src/shared/db/schema/life.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;

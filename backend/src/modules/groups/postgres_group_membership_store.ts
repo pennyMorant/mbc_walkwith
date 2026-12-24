@@ -8,9 +8,9 @@ import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import type { AppDb } from "../../shared/db/client.js";
 import {
   groupMemberships,
-  ministryGroups,
-  users
-} from "../../shared/db/schema.js";
+  ministryGroups
+} from "../../shared/db/schema/groups.js";
+import { users } from "../../shared/db/schema/members.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {

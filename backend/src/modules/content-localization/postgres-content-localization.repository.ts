@@ -11,7 +11,7 @@ import {
   lifePostTranslations,
   sermonDiscussionGuideTranslations,
   sermonTranslations
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/content_localization.js";
 import type { ContentLocalizationRepository, ContentLocalizationWriteInput } from "./content-localization.repository.js";
 
 type TranslationRow = {

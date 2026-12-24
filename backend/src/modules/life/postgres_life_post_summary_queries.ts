@@ -2,7 +2,10 @@ import type { LifePostStatus } from "@mbc/api-contracts";
 import { asc, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import { eventRegistrations, publicPosts } from "../../shared/db/schema.js";
+import {
+  eventRegistrations,
+  publicPosts
+} from "../../shared/db/schema/life.js";
 import type { LifePostSummary } from "./life-post.repository.js";
 
 export class PostgresLifePostSummaryQueries {

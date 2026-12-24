@@ -14,7 +14,10 @@ import type {
 import { and, desc, eq, ilike, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import { readingPlanDays, readingPlans } from "../../shared/db/schema.js";
+import {
+  readingPlanDays,
+  readingPlans
+} from "../../shared/db/schema/reading_plans.js";
 import type {
   ReadingPlanAssignmentCreateInput,
   ReadingPlanAssignmentPage,

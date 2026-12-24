@@ -10,7 +10,7 @@ import { PostgresMemberAuthRepository } from "../src/modules/members/auth/postgr
 import { MemberEmailConflictRepositoryError } from "../src/modules/members/member.repository.js";
 import { PostgresMemberRepository } from "../src/modules/members/postgres-member.repository.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
-import { memberLoginCodes, users } from "../src/shared/db/schema.js";
+import { memberLoginCodes, users } from "../src/shared/db/schema/members.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;

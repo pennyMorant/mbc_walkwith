@@ -15,7 +15,7 @@ import type { AppDb } from "../../shared/db/client.js";
 import {
   sermonDiscussionGuides,
   sermonDiscussionResponses
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/sermon_discussion_guides.js";
 import {
   SermonDiscussionPublicGuideConflictError,
   type SermonDiscussionGuideRepository,

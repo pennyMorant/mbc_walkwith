@@ -1,0 +1,80 @@
+import {
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uuid
+} from "drizzle-orm/pg-core";
+
+import { adminUsers } from "./admin.js";
+
+export const careRequests = pgTable(
+  "care_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").notNull(),
+    memberDisplayName: text("member_display_name").notNull().default(""),
+    memberEmail: text("member_email").notNull().default(""),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    status: text("status", {
+      enum: ["submitted", "assigned", "in_progress", "resolved", "archived"]
+    })
+      .notNull()
+      .default("submitted"),
+    privacyLevel: text("privacy_level", {
+      enum: ["pastoral_only", "assigned_team", "admin_restricted"]
+    })
+      .notNull()
+      .default("pastoral_only"),
+    assigneeAdminUserId: uuid("assignee_admin_user_id").references(
+      () => adminUsers.id,
+      { onDelete: "set null" }
+    ),
+    assigneeName: text("assignee_name").notNull().default(""),
+    nextFollowUpAt: timestamp("next_follow_up_at", { withTimezone: true }),
+    internalNote: text("internal_note").notNull().default(""),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+  },
+  (table) => ({
+    userIdx: index("idx_care_requests_user").on(table.userId),
+    statusIdx: index("idx_care_requests_status").on(table.status),
+    assigneeIdx: index("idx_care_requests_assignee").on(
+      table.assigneeAdminUserId
+    )
+  })
+);
+
+export const careFollowUps = pgTable(
+  "care_follow_ups",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    careRequestId: uuid("care_request_id")
+      .notNull()
+      .references(() => careRequests.id, { onDelete: "cascade" }),
+    authorAdminUserId: uuid("author_admin_user_id").references(
+      () => adminUsers.id,
+      { onDelete: "set null" }
+    ),
+    authorName: text("author_name").notNull().default(""),
+    note: text("note").notNull(),
+    status: text("status", { enum: ["planned", "completed", "cancelled"] })
+      .notNull()
+      .default("completed"),
+    plannedAt: timestamp("planned_at", { withTimezone: true }),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+  },
+  (table) => ({
+    requestIdx: index("idx_care_follow_ups_request").on(table.careRequestId)
+  })
+);

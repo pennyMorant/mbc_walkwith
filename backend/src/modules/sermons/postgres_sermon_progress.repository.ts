@@ -2,7 +2,7 @@ import type { SermonProgress } from "@mbc/api-contracts";
 import { and, eq } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import { sermonPlaybackProgress } from "../../shared/db/schema.js";
+import { sermonPlaybackProgress } from "../../shared/db/schema/sermons.js";
 import type {
   SaveSermonProgressInput,
   SermonProgressRepository,

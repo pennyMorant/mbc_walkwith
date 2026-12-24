@@ -9,7 +9,7 @@ import {
   readingPlanDayProgress,
   readingPlanDays,
   readingPlans
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/reading_plans.js";
 
 export function planFromRow(row: typeof readingPlans.$inferSelect): ReadingPlan {
   return {

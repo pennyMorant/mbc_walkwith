@@ -13,12 +13,10 @@ import {
 } from "../src/modules/settings/feature_switches.js";
 import { PostgresSettingsRepository } from "../src/modules/settings/postgres-settings.repository.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
-import {
-  appSettings,
-  auditLogs,
-  givingTransactions,
-  prayerRequests
-} from "../src/shared/db/schema.js";
+import { auditLogs } from "../src/shared/db/schema/audit.js";
+import { givingTransactions } from "../src/shared/db/schema/giving.js";
+import { prayerRequests } from "../src/shared/db/schema/prayer.js";
+import { appSettings } from "../src/shared/db/schema/settings.js";
 import { testConfig } from "./route_test_harness.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;

@@ -25,7 +25,7 @@ import {
   servingAssignments,
   servingRoles,
   servingTeams
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/serving.js";
 import type {
   ServingAssignmentWriteDecision,
   ServingAvailabilityWriteDecision,

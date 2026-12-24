@@ -7,7 +7,7 @@ import {
   sermonReferences,
   sermonTopics,
   sermonTranscripts
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/sermons.js";
 
 type AppTransaction = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
 

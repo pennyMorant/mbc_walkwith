@@ -9,7 +9,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { NotificationMessage } from "../src/modules/notifications/notification-inbox.repository.js";
 import { PostgresNotificationInboxRepository } from "../src/modules/notifications/postgres-notification-inbox.repository.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
-import { notificationMessages, users } from "../src/shared/db/schema.js";
+import { users } from "../src/shared/db/schema/members.js";
+import { notificationMessages } from "../src/shared/db/schema/notifications.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;

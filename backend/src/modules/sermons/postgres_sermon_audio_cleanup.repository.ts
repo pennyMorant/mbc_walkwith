@@ -5,7 +5,7 @@ import type {
 import { desc, eq, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import { sermonAudioCleanupTasks } from "../../shared/db/schema.js";
+import { sermonAudioCleanupTasks } from "../../shared/db/schema/sermons.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {

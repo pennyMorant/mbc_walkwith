@@ -1,0 +1,91 @@
+import {
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid
+} from "drizzle-orm/pg-core";
+
+const mediaAssetKinds = ["image", "audio", "document", "release"] as const;
+const mediaVisibilities = ["public", "private"] as const;
+const mediaConsentStatuses = ["pending", "approved", "restricted"] as const;
+
+export const mediaAssets = pgTable(
+  "media_assets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: text("kind", { enum: mediaAssetKinds }).notNull(),
+    visibility: text("visibility", { enum: mediaVisibilities })
+      .notNull()
+      .default("public"),
+    consentStatus: text("consent_status", { enum: mediaConsentStatuses })
+      .notNull()
+      .default("pending"),
+    storageKey: text("storage_key").notNull(),
+    publicUrl: text("public_url").notNull(),
+    originalFileName: text("original_file_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    width: integer("width"),
+    height: integer("height"),
+    focalX: integer("focal_x").notNull().default(50),
+    focalY: integer("focal_y").notNull().default(50),
+    altText: text("alt_text").notNull().default(""),
+    caption: text("caption").notNull().default(""),
+    copyrightSource: text("copyright_source"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+  },
+  (table) => ({
+    storageKeyIdx: uniqueIndex("idx_media_assets_storage_key").on(
+      table.storageKey
+    ),
+    kindCreatedAtIdx: index("idx_media_assets_kind_created_at").on(
+      table.kind,
+      table.createdAt
+    ),
+    visibilityIdx: index("idx_media_assets_visibility").on(table.visibility)
+  })
+);
+
+export const mediaObjectCleanupTasks = pgTable(
+  "media_object_cleanup_tasks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    mediaAssetId: uuid("media_asset_id").notNull(),
+    storageKey: text("storage_key").notNull(),
+    reason: text("reason", {
+      enum: ["unbound_upload", "relocated_source"]
+    }).notNull(),
+    status: text("status", { enum: ["pending", "failed", "succeeded"] })
+      .notNull()
+      .default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    lastError: text("last_error"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+  },
+  (table) => ({
+    storageKeyIdx: uniqueIndex("idx_media_object_cleanup_storage_key").on(
+      table.storageKey
+    ),
+    statusUpdatedIdx: index("idx_media_object_cleanup_status_updated").on(
+      table.status,
+      table.updatedAt
+    ),
+    mediaAssetIdx: index("idx_media_object_cleanup_media_asset").on(
+      table.mediaAssetId
+    )
+  })
+);

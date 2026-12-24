@@ -25,7 +25,7 @@ import {
 } from "drizzle-orm";
 
 import type { AppDb, AppTransaction } from "../../shared/db/client.js";
-import { publicPosts } from "../../shared/db/schema.js";
+import { publicPosts } from "../../shared/db/schema/life.js";
 import type {
   ClientRequestRegistration,
   EventCheckInCodeCreateInput,

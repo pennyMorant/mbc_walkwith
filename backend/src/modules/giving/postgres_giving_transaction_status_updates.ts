@@ -5,7 +5,7 @@ import type {
 import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 
 import type { AppDbOrTransaction } from "../../shared/db/client.js";
-import { givingTransactions } from "../../shared/db/schema.js";
+import { givingTransactions } from "../../shared/db/schema/giving.js";
 import type { GivingTransactionStatusUpdateInput } from "./giving.repository.js";
 import { canApplyGivingStatusUpdate } from "./giving_calculations.js";
 import { transactionFromRow } from "./postgres_giving_mappers.js";

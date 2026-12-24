@@ -8,7 +8,7 @@ import type {
 import { and, desc, eq, ilike, ne, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import { bibleVerseNotes } from "../../shared/db/schema.js";
+import { bibleVerseNotes } from "../../shared/db/schema/bible_verse_notes.js";
 import type {
   BibleVerseNoteAuthor,
   BibleVerseNoteCreateRecord,

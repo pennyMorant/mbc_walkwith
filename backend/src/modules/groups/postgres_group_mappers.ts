@@ -8,7 +8,7 @@ import {
   groupApplications,
   groupAttendanceRecords,
   groupMaterialAssignments
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/groups.js";
 
 type GroupApplicationRow = typeof groupApplications.$inferSelect;
 

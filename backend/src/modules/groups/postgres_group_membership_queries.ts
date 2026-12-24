@@ -1,6 +1,6 @@
 import { and, eq, or } from "drizzle-orm";
 
-import { groupMemberships } from "../../shared/db/schema.js";
+import { groupMemberships } from "../../shared/db/schema/groups.js";
 
 export function activeGroupMembershipFilter(groupId: string) {
   return and(

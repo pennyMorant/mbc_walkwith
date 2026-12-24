@@ -12,7 +12,7 @@ import { supportedLocales, type SupportedLocale } from "@mbc/shared-types";
 import { and, desc, eq, ilike, inArray, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import { memberProfiles, users } from "../../shared/db/schema.js";
+import { memberProfiles, users } from "../../shared/db/schema/members.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import {

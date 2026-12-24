@@ -1,7 +1,7 @@
 import type { MemberCreateRequest } from "@mbc/api-contracts";
 
 import type { AppTransaction } from "../../../shared/db/client.js";
-import { memberProfiles, users } from "../../../shared/db/schema.js";
+import { memberProfiles, users } from "../../../shared/db/schema/members.js";
 
 export async function insertMemberWithPassword(
   transaction: AppTransaction,

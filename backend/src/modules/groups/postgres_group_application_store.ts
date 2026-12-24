@@ -10,7 +10,7 @@ import {
   groupApplications,
   groupMemberships,
   ministryGroups
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/groups.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {

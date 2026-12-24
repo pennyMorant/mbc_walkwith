@@ -12,7 +12,7 @@ import {
   readingPlanAssignments,
   readingPlanDayProgress,
   readingPlans
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/reading_plans.js";
 import type {
   ReadingPlanAssignmentCreateInput,
   ReadingPlanAssignmentPage,

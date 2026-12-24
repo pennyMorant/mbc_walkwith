@@ -25,7 +25,7 @@ import {
   sermonTopics,
   sermonTranscripts,
   sermons
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/sermons.js";
 
 export async function listSermonDiscoveryRows(
   db: AppDb,

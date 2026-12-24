@@ -14,7 +14,7 @@ import {
   givingFunds,
   paymentProviderEvents,
   givingTransactions
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/giving.js";
 import type { GivingStatementTransactionQuery } from "./giving.repository.js";
 
 export function fundWhere(query: GivingFundListQuery) {

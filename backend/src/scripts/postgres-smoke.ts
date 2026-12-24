@@ -11,7 +11,8 @@ import { PostgresSermonAudioCleanupRepository } from "../modules/sermons/postgre
 import { SermonAudioCleanupService } from "../modules/sermons/sermon_audio_cleanup.service.js";
 import { SermonService } from "../modules/sermons/sermon.service.js";
 import { createManagedDb } from "../shared/db/client.js";
-import { jobs, sermonAudioCleanupTasks } from "../shared/db/schema.js";
+import { jobs } from "../shared/db/schema/jobs.js";
+import { sermonAudioCleanupTasks } from "../shared/db/schema/sermons.js";
 
 const config = {
   ...loadConfig(),

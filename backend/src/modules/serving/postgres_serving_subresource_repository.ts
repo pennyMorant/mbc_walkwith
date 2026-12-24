@@ -13,7 +13,7 @@ import {
   servingAssignments,
   servingAvailabilityRecords,
   servingCheckIns
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/serving.js";
 import {
   availabilityFromRow,
   checkInFromRow

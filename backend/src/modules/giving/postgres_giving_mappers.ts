@@ -12,7 +12,7 @@ import {
   givingFunds,
   givingTransactions,
   paymentProviderEvents
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/giving.js";
 
 type AnnualStatementRow = typeof annualStatements.$inferSelect;
 type GivingFundRow = typeof givingFunds.$inferSelect;

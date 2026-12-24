@@ -9,7 +9,7 @@ import type { AppDb } from "../../shared/db/client.js";
 import {
   mediaAssets,
   mediaObjectCleanupTasks
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/media.js";
 import type {
   CreateMediaAssetInput,
   MediaRepository,

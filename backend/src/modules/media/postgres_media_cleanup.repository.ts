@@ -2,7 +2,7 @@ import type { MediaCleanupListQuery } from "@mbc/api-contracts";
 import { desc, eq, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import { mediaObjectCleanupTasks } from "../../shared/db/schema.js";
+import { mediaObjectCleanupTasks } from "../../shared/db/schema/media.js";
 import type {
   MediaCleanupRepository,
   MediaCleanupTaskRecord,

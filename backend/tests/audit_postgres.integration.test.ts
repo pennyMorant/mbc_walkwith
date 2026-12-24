@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { AuditLogInput } from "../src/modules/audit/audit.repository.js";
 import { PostgresAuditRepository } from "../src/modules/audit/postgres-audit.repository.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
-import { auditLogs } from "../src/shared/db/schema.js";
+import { auditLogs } from "../src/shared/db/schema/audit.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;

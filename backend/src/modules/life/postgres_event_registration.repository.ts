@@ -14,7 +14,7 @@ import {
   eventCheckInCodes,
   eventRegistrations,
   publicPosts
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/life.js";
 import type {
   ClientRequestRegistration,
   EventCheckInCodeCreateInput,

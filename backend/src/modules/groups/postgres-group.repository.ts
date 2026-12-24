@@ -24,7 +24,7 @@ import {
   groupApplications,
   groupMemberships,
   ministryGroups
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/groups.js";
 import type {
   GroupApplicationAttempt,
   GroupApplicationCreateInput,

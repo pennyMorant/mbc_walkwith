@@ -1,7 +1,7 @@
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../../shared/db/client.js";
-import { memberSessions } from "../../../shared/db/schema.js";
+import { memberSessions } from "../../../shared/db/schema/members.js";
 import type { CreateMemberSessionInput } from "./member-auth.repository.js";
 
 export class PostgresMemberSessionStore {

@@ -11,7 +11,7 @@ import type {
 import { and, count, desc, eq, ilike, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import { prayerRequests } from "../../shared/db/schema.js";
+import { prayerRequests } from "../../shared/db/schema/prayer.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {

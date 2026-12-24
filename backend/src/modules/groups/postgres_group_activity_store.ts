@@ -13,7 +13,7 @@ import {
   groupAttendanceRecords,
   groupMaterialAssignments,
   groupMemberships
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/groups.js";
 import {
   attendanceRecordFromRow,
   materialAssignmentFromRow

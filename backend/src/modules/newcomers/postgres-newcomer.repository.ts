@@ -8,7 +8,10 @@ import type {
 import { and, desc, eq, ilike, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import { newcomerFollowUps, newcomerProfiles } from "../../shared/db/schema.js";
+import {
+  newcomerFollowUps,
+  newcomerProfiles
+} from "../../shared/db/schema/newcomers.js";
 import type {
   NewcomerFollowUpCreateInputWithAuthor,
   NewcomerRepository

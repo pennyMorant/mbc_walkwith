@@ -8,7 +8,7 @@ import type {
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import { careFollowUps, careRequests } from "../../shared/db/schema.js";
+import { careFollowUps, careRequests } from "../../shared/db/schema/care.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {

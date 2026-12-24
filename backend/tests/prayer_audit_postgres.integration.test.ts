@@ -6,7 +6,8 @@ import { PostgresAuditRepository } from "../src/modules/audit/postgres-audit.rep
 import { PostgresPrayerRepository } from "../src/modules/prayer/postgres-prayer.repository.js";
 import { PrayerService } from "../src/modules/prayer/prayer.service.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
-import { auditLogs, prayerRequests } from "../src/shared/db/schema.js";
+import { auditLogs } from "../src/shared/db/schema/audit.js";
+import { prayerRequests } from "../src/shared/db/schema/prayer.js";
 import { seedFeatureSwitches } from "./feature_switch_support.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;

@@ -15,11 +15,9 @@ import {
 } from "../src/modules/groups/group_audit.js";
 import { PostgresGroupRepository } from "../src/modules/groups/postgres-group.repository.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
-import {
-  auditLogs,
-  courses,
-  ministryGroups
-} from "../src/shared/db/schema.js";
+import { auditLogs } from "../src/shared/db/schema/audit.js";
+import { courses } from "../src/shared/db/schema/courses.js";
+import { ministryGroups } from "../src/shared/db/schema/groups.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;

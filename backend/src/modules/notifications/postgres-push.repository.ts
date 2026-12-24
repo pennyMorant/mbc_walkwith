@@ -5,11 +5,8 @@ import type {
 import { and, eq, isNull } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import {
-  memberDeviceTokens,
-  memberProfiles,
-  users
-} from "../../shared/db/schema.js";
+import { memberProfiles, users } from "../../shared/db/schema/members.js";
+import { memberDeviceTokens } from "../../shared/db/schema/notifications.js";
 import type {
   NotificationPreferenceKey,
   PushDeliveryTarget,

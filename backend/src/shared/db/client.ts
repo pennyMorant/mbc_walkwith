@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
 import type { AppConfig } from "../../config/env.js";
-import * as schema from "./schema.js";
+import { schema } from "./schema/index.js";
 
 export function createDb(config: AppConfig) {
   if (!config.databaseUrl) {

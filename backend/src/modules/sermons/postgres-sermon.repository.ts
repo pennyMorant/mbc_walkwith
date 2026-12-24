@@ -15,7 +15,7 @@ import {
   sermonTopics,
   sermonTranscripts,
   sermons
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/sermons.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {

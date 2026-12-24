@@ -5,7 +5,7 @@ import {
   adminAccessTokenRevocations,
   adminRefreshTokens,
   adminUsers
-} from "../../../shared/db/schema.js";
+} from "../../../shared/db/schema/admin.js";
 import type {
   AccessTokenRevocationInput,
   AdminAuthRepository,

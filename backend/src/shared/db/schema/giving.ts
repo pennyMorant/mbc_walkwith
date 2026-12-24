@@ -1,0 +1,194 @@
+import {
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid
+} from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+
+export const givingFunds = pgTable(
+  "giving_funds",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    code: text("code").notNull().unique(),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    status: text("status", {
+      enum: ["draft", "active", "paused", "archived"]
+    })
+      .notNull()
+      .default("draft"),
+    targetAmountCents: integer("target_amount_cents"),
+    sort: integer("sort").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+  },
+  (table) => ({
+    statusIdx: index("idx_giving_funds_status").on(table.status),
+    sortIdx: index("idx_giving_funds_sort").on(
+      table.sort
+    )
+  })
+);
+
+export const givingTransactions = pgTable(
+  "giving_transactions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id"),
+    donorName: text("donor_name").notNull().default(""),
+    donorEmail: text("donor_email"),
+    // What Stripe Checkout collected from the payer, kept for finance
+    // reconciliation; the donor of record stays donor_name/donor_email.
+    billingName: text("billing_name"),
+    billingEmail: text("billing_email"),
+    provider: text("provider").notNull(),
+    providerTransactionId: text("provider_transaction_id"),
+    providerCheckoutSessionId: text("provider_checkout_session_id"),
+    providerChargeId: text("provider_charge_id"),
+    amountCents: integer("amount_cents").notNull(),
+    feeCents: integer("fee_cents").notNull().default(0),
+    netAmountCents: integer("net_amount_cents").notNull().default(0),
+    refundedAmountCents: integer("refunded_amount_cents").notNull().default(0),
+    currency: text("currency").notNull().default("USD"),
+    category: text("category").notNull(),
+    fundId: uuid("fund_id").references(() => givingFunds.id, {
+      onDelete: "set null"
+    }),
+    metadata: jsonb("metadata").notNull().default({}),
+    status: text("status", {
+      enum: ["pending", "succeeded", "failed", "refunded"]
+    })
+      .notNull()
+      .default("pending"),
+    reconciliationStatus: text("reconciliation_status", {
+      enum: ["unreconciled", "reconciled", "needs_review"]
+    })
+      .notNull()
+      .default("unreconciled"),
+    payoutId: text("payout_id"),
+    availableOn: timestamp("available_on", { withTimezone: true }),
+    disputeId: text("dispute_id"),
+    disputeStatus: text("dispute_status", {
+      enum: ["none", "warning", "open", "won", "lost", "closed"]
+    })
+      .notNull()
+      .default("none"),
+    disputedAmountCents: integer("disputed_amount_cents").notNull().default(0),
+    givenAt: timestamp("given_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+  },
+  (table) => ({
+    userIdx: index("idx_giving_transactions_user").on(table.userId),
+    statusIdx: index("idx_giving_transactions_status").on(table.status),
+    categoryIdx: index("idx_giving_transactions_category").on(table.category),
+    fundIdx: index("idx_giving_transactions_fund").on(table.fundId),
+    givenAtIdx: index("idx_giving_transactions_given_at").on(table.givenAt),
+    providerIdx: index("idx_giving_transactions_provider").on(
+      table.provider,
+      table.providerTransactionId
+    ),
+    providerTransactionUniqueIdx: uniqueIndex(
+      "uq_giving_transactions_provider_transaction"
+    )
+      .on(table.provider, table.providerTransactionId)
+      .where(sql`${table.providerTransactionId} is not null`),
+    checkoutSessionIdx: index("idx_giving_transactions_checkout_session").on(
+      table.provider,
+      table.providerCheckoutSessionId
+    ),
+    checkoutSessionUniqueIdx: uniqueIndex(
+      "uq_giving_transactions_checkout_session"
+    )
+      .on(table.provider, table.providerCheckoutSessionId)
+      .where(sql`${table.providerCheckoutSessionId} is not null`),
+    providerChargeUniqueIdx: uniqueIndex(
+      "uq_giving_transactions_provider_charge"
+    )
+      .on(table.provider, table.providerChargeId)
+      .where(sql`${table.providerChargeId} is not null`),
+    reconciliationIdx: index("idx_giving_transactions_reconciliation").on(
+      table.reconciliationStatus
+    ),
+    payoutIdx: index("idx_giving_transactions_payout").on(
+      table.provider,
+      table.payoutId
+    ),
+    disputeIdx: index("idx_giving_transactions_dispute").on(
+      table.provider,
+      table.disputeId
+    )
+  })
+);
+
+export const annualStatements = pgTable(
+  "annual_statements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id"),
+    donorName: text("donor_name").notNull().default(""),
+    donorEmail: text("donor_email"),
+    taxYear: integer("tax_year").notNull(),
+    totalAmountCents: integer("total_amount_cents").notNull().default(0),
+    currency: text("currency").notNull().default("USD"),
+    pdfObjectKey: text("pdf_object_key"),
+    status: text("status", {
+      enum: ["pending", "ready", "sent", "failed"]
+    })
+      .notNull()
+      .default("pending"),
+    generatedAt: timestamp("generated_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+  },
+  (table) => ({
+    userIdx: index("idx_annual_statements_user").on(table.userId),
+    yearIdx: index("idx_annual_statements_tax_year").on(table.taxYear),
+    statusIdx: index("idx_annual_statements_status").on(table.status)
+  })
+);
+
+export const paymentProviderEvents = pgTable(
+  "payment_provider_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    provider: text("provider").notNull(),
+    providerEventId: text("provider_event_id").notNull(),
+    eventType: text("event_type").notNull(),
+    status: text("status", {
+      enum: ["received", "processed", "ignored", "failed"]
+    })
+      .notNull()
+      .default("received"),
+    payload: jsonb("payload").notNull().default({}),
+    errorMessage: text("error_message"),
+    receivedAt: timestamp("received_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    processedAt: timestamp("processed_at", { withTimezone: true })
+  },
+  (table) => ({
+    providerEventIdx: uniqueIndex("uq_payment_provider_events_provider_event").on(
+      table.provider,
+      table.providerEventId
+    ),
+    providerStatusIdx: index("idx_payment_provider_events_provider_status").on(
+      table.provider,
+      table.status
+    ),
+    receivedAtIdx: index("idx_payment_provider_events_received_at").on(
+      table.receivedAt
+    )
+  })
+);

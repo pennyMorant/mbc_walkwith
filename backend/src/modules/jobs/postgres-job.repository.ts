@@ -9,7 +9,7 @@ import type {
 import { and, desc, eq, lt } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import { jobs } from "../../shared/db/schema.js";
+import { jobs } from "../../shared/db/schema/jobs.js";
 import type { JobListResult, JobRepository } from "./job.repository.js";
 
 export class PostgresJobRepository implements JobRepository {

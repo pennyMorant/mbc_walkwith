@@ -2,7 +2,7 @@ import type { SermonAudioCleanupReason } from "@mbc/api-contracts";
 import { eq } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
-import { sermonAudioCleanupTasks } from "../../shared/db/schema.js";
+import { sermonAudioCleanupTasks } from "../../shared/db/schema/sermons.js";
 
 type AppTransaction = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
 

@@ -20,7 +20,7 @@ import {
   annualStatements,
   givingFunds,
   givingTransactions
-} from "../../shared/db/schema.js";
+} from "../../shared/db/schema/giving.js";
 import type { AuditLogWriter } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type { GivingRepository } from "./giving.repository.js";

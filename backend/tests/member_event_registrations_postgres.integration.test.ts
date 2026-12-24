@@ -10,7 +10,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pageMemberEventRegistrations } from "../src/modules/life/member_event_registration_page.js";
 import { PostgresLifePostRepository } from "../src/modules/life/postgres-life-post.repository.js";
 import { createManagedDb } from "../src/shared/db/client.js";
-import { eventRegistrations, publicPosts } from "../src/shared/db/schema.js";
+import {
+  eventRegistrations,
+  publicPosts
+} from "../src/shared/db/schema/life.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;

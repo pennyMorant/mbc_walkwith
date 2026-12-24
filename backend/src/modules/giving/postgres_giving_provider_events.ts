@@ -5,7 +5,7 @@ import type {
 import { and, desc, eq } from "drizzle-orm";
 
 import type { AppDbOrTransaction } from "../../shared/db/client.js";
-import { paymentProviderEvents } from "../../shared/db/schema.js";
+import { paymentProviderEvents } from "../../shared/db/schema/giving.js";
 import type {
   PaymentProviderEventInput,
   PaymentProviderEventUpdateInput
