@@ -52,9 +52,9 @@ Rules:
 - UI shows `ApiError.userMessage`, the backend's message, and its own
   localized copy when that is null: any failure without the backend's error
   body (HTTP client or web server text), every `5xx` (masked as `Internal
-  server error.`) and `ApiError.developerTextCodes` (`validation_failed`,
-  `route_not_found` and the error handler's generic `bad_request`,
-  `auth_required`, `forbidden`, `not_found`, `request_failed`).
+  server error.`) and `ApiError.developerTextCodes`, exactly the contract's
+  `genericApiErrorCodes` (`envelope.ts`: `validation_failed`, `route_not_found`
+  and the error handler's codes by status; `check:mobile-error-codes`).
 - `AppConfig.resolve` owns the API base URL: debug builds fall back to
   `http://localhost:3020/v1`; release and profile builds require an https
   `API_BASE_URL` and throw `AppConfigException` at startup without one. They

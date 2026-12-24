@@ -1,4 +1,9 @@
-import type { ApiErrorCategory, ApiErrorEnvelope } from "@mbc/api-contracts";
+import {
+  genericApiErrorCodes,
+  type ApiErrorCategory,
+  type ApiErrorEnvelope,
+  type GenericApiErrorCode
+} from "@mbc/api-contracts";
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { ZodError } from "zod";
 
@@ -16,7 +21,7 @@ function handleRouteNotFound(request: FastifyRequest, reply: FastifyReply) {
   const requestId = request.id;
   return reply.status(404).send({
     error: {
-      code: "route_not_found",
+      code: genericApiErrorCodes.routeNotFound,
       category: "not_found",
       sourceLayer: "surface",
       message: "Endpoint not found.",
@@ -81,20 +86,23 @@ function handleError(
   } satisfies ApiErrorEnvelope);
 }
 
-function errorCodeForStatus(statusCode: number) {
+// Only the contract's generic codes: the App hides their developer text.
+function errorCodeForStatus(statusCode: number): GenericApiErrorCode {
   if (statusCode === 400) {
-    return "bad_request";
+    return genericApiErrorCodes.badRequest;
   }
   if (statusCode === 401) {
-    return "auth_required";
+    return genericApiErrorCodes.authRequired;
   }
   if (statusCode === 403) {
-    return "forbidden";
+    return genericApiErrorCodes.forbidden;
   }
   if (statusCode === 404) {
-    return "not_found";
+    return genericApiErrorCodes.notFound;
   }
-  return statusCode >= 500 ? "internal_error" : "request_failed";
+  return statusCode >= 500
+    ? genericApiErrorCodes.internalError
+    : genericApiErrorCodes.requestFailed;
 }
 
 function errorCategoryForStatus(statusCode: number): ApiErrorCategory {

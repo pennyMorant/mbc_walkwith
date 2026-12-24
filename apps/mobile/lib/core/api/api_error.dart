@@ -50,9 +50,11 @@ class ApiError implements Exception {
   /// the request schema's refusal (`validation_failed`, "Request validation
   /// failed."), a path with no route (`route_not_found`, "Endpoint not
   /// found.") and the generic codes the error handler gives a failure that is
-  /// not one of the backend's own errors, with the web framework's text
-  /// (`backend/src/shared/http/error-handler.ts`). Feature codes keep their
-  /// messages.
+  /// not one of the backend's own errors, with the web framework's text or,
+  /// for `internal_error`, the masked 5xx text. These are exactly
+  /// `genericApiErrorCodes` in `packages/api_contracts/src/envelope.ts`, which
+  /// the backend sends from; `bun run check:mobile-error-codes` compares the
+  /// two. Feature codes keep their messages.
   static const developerTextCodes = {
     validationFailedCode,
     routeNotFoundCode,
@@ -61,6 +63,7 @@ class ApiError implements Exception {
     'forbidden',
     'not_found',
     'request_failed',
+    'internal_error',
   };
 
   /// The [code] of a request that got no answer.

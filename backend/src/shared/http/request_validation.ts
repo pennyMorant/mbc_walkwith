@@ -1,3 +1,4 @@
+import { genericApiErrorCodes } from "@mbc/api-contracts";
 import type { ZodError, ZodTypeAny, z } from "zod";
 
 import { appError } from "./app-error.js";
@@ -20,7 +21,7 @@ export function parseRequest<T extends ZodTypeAny>(
 
 function requestValidationFailed(error: ZodError) {
   return appError({
-    code: "validation_failed",
+    code: genericApiErrorCodes.validationFailed,
     category: "validation_error",
     sourceLayer: "surface",
     statusCode: 400,

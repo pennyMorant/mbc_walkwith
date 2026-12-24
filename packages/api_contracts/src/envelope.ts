@@ -36,6 +36,26 @@ export const apiErrorCategories = [
 
 export const apiErrorCategorySchema = z.enum(apiErrorCategories);
 
+// The codes the backend's shared HTTP layer gives instead of a feature:
+// `parseRequest` refusing a request, a path with no route, and the error
+// handler's code, by status, for a failure that is not an AppError. Their
+// message is developer text, so clients show their own copy. The App lists
+// the same codes in `ApiError.developerTextCodes`
+// (`bun run check:mobile-error-codes`).
+export const genericApiErrorCodes = {
+  validationFailed: "validation_failed",
+  routeNotFound: "route_not_found",
+  badRequest: "bad_request",
+  authRequired: "auth_required",
+  forbidden: "forbidden",
+  notFound: "not_found",
+  requestFailed: "request_failed",
+  internalError: "internal_error"
+} as const;
+
+export type GenericApiErrorCode =
+  (typeof genericApiErrorCodes)[keyof typeof genericApiErrorCodes];
+
 export type ApiErrorCategory = z.infer<typeof apiErrorCategorySchema>;
 
 export const apiErrorSchema = z.object({

@@ -32,6 +32,7 @@ Repository architecture checks:
 
 - `bun run check:contracts` after backend route or SDK contract changes
 - `bun run check:mobile-contract-limits` after a request schema's text or number bound, or an App copy of one, changes
+- `bun run check:mobile-error-codes` after the backend's generic error codes or `ApiError.developerTextCodes` change
 - `bun run check:sdk-boundaries` after mobile/admin surface or SDK boundary changes
 - `bun run check:mobile-imports` after a mobile import crosses a layer or feature folder
 - `bun run check:surfaces` after mobile/admin route or surface doc changes

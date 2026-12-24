@@ -105,6 +105,14 @@ App 自己生成的类别（后端从不发出）：没有后端错误体时，
   或存储 driver 的原始错误文本）只随错误日志写入（`error-handler.ts`）。
   5xx 的 `evidence` 只带 `requestId` 和结构化诊断 id（`provider`、`sermonId`
   等），不放 provider 的原始错误文本。
+- 共享 HTTP 层自己给出的错误码（`validation_failed`、`route_not_found`，以及
+  错误处理器对非 `AppError` 按状态给出的 `bad_request`、`auth_required`、
+  `forbidden`、`not_found`、`request_failed`、`internal_error`）只在契约的
+  `genericApiErrorCodes`（`envelope.ts`）定义一次：`parseRequest` 和
+  `error-handler.ts` 从它取值，按状态取码的函数返回 `GenericApiErrorCode`，
+  另写一个码 typecheck 失败。这些码的 `message` 是开发者文本，客户端显示
+  自己的文案；App 的 `ApiError.developerTextCodes` 与它相同，
+  `bun run check:mobile-error-codes` 比对两边。
 
 ## 4. Surface Rule
 
