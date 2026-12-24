@@ -31,6 +31,11 @@ import type {
   LifePostReadState
 } from "./life-post.repository.js";
 import { lifePostRegistrationSummary } from "./life_post_registration_summary.js";
+import {
+  compareLifePosts,
+  compareLifePostsByStartAsc,
+  postTouchesRange
+} from "./in_memory_life_post_ordering.js";
 
 export class InMemoryLifePostRepository implements LifePostRepository {
   private posts = new Map<string, LifePost>(
@@ -389,87 +394,6 @@ function toLifePostSummary(post: LifePost): LifePostSummary {
 
 function readStateKey(lifePostId: string, userId: string) {
   return `${userId}:${lifePostId}`;
-}
-
-function compareLifePosts(a: LifePost, b: LifePost) {
-  if (a.sort !== b.sort) {
-    return b.sort - a.sort;
-  }
-  const startComparison = compareNullableIsoDesc(a.startsAt, b.startsAt);
-  if (startComparison !== 0) {
-    return startComparison;
-  }
-  return b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id);
-}
-
-function compareLifePostsByStartAsc(a: LifePost, b: LifePost) {
-  const startComparison = compareNullableIsoAsc(a.startsAt, b.startsAt);
-  if (startComparison !== 0) {
-    return startComparison;
-  }
-  if (a.sort !== b.sort) {
-    return b.sort - a.sort;
-  }
-  return b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id);
-}
-
-function compareNullableIsoAsc(
-  a: string | null | undefined,
-  b: string | null | undefined
-) {
-  if (!a && !b) return 0;
-  if (!a) return 1;
-  if (!b) return -1;
-  return a.localeCompare(b);
-}
-
-function compareNullableIsoDesc(
-  a: string | null | undefined,
-  b: string | null | undefined
-) {
-  if (!a && !b) {
-    return 0;
-  }
-  if (!a) {
-    return 1;
-  }
-  if (!b) {
-    return -1;
-  }
-  return b.localeCompare(a);
-}
-
-function postTouchesRange(
-  post: LifePost,
-  from: string | undefined,
-  to: string | undefined
-) {
-  if (!from && !to) {
-    return true;
-  }
-  const postStart = dateValue(post.startsAt ?? post.updatedAt);
-  if (!postStart) {
-    return false;
-  }
-  const postEnd = dateValue(post.endsAt);
-  if (from) {
-    const rangeStart = new Date(from);
-    if (postEnd ? postEnd <= rangeStart : postStart < rangeStart) {
-      return false;
-    }
-  }
-  if (to && postStart >= new Date(to)) {
-    return false;
-  }
-  return true;
-}
-
-function dateValue(value: string | null | undefined) {
-  if (!value) {
-    return null;
-  }
-  const date = new Date(value);
-  return Number.isNaN(date.valueOf()) ? null : date;
 }
 
 function cleanNullableString(value: string | null | undefined): string | null {
