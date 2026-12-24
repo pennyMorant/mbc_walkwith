@@ -1,21 +1,16 @@
 <script setup lang="ts">
 import type {
-  PublicLandingAction,
-  PublicLandingActionKind,
-  PublicLandingActionTarget
+  PublicLandingActionSetting,
+  PublicLandingActionTarget,
+  PublicLandingSettingActionKind
 } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 
-const model = defineModel<PublicLandingAction>({ required: true });
+const model = defineModel<PublicLandingActionSetting>({ required: true });
 const { t } = useI18n();
-const kinds: PublicLandingActionKind[] = [
-  "anchor",
-  "external_link",
-  "map",
-  "phone",
-  "email"
-];
+// Map, phone and email links come from the church profile settings.
+const kinds: PublicLandingSettingActionKind[] = ["anchor", "external_link"];
 const targets: PublicLandingActionTarget[] = ["same_tab", "new_tab"];
 </script>
 

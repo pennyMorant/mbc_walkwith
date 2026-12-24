@@ -33,6 +33,41 @@ export const publicLandingActionSchema = z.object({
   sort: sortValueSchema
 });
 
+// Landing settings hold copy and page links only. Map, phone and email
+// actions are derived from the church profile settings (`church.mapUrl`,
+// `church.contactPhone`, `church.contactEmail`), so an action stored in a
+// landing setting links to a page section or to a web page.
+export const publicLandingSettingActionKindSchema = z.enum([
+  "anchor",
+  "external_link"
+]);
+
+const pageSectionHrefPattern = /^#[A-Za-z][\w-]*$/;
+const webHrefPattern = /^https?:\/\/[^\s]+$/i;
+
+export const publicLandingActionSettingSchema = publicLandingActionSchema
+  .extend({ kind: publicLandingSettingActionKindSchema })
+  .superRefine((action, context) => {
+    const valid =
+      action.kind === "anchor"
+        ? pageSectionHrefPattern.test(action.href)
+        : webHrefPattern.test(action.href);
+    if (!valid) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["href"],
+        message:
+          action.kind === "anchor"
+            ? "A page section link looks like #service."
+            : "A web link starts with http:// or https://."
+      });
+    }
+  });
+
+export const publicLandingActionListSettingSchema = z.array(
+  publicLandingActionSettingSchema
+);
+
 export const publicLandingIdentitySchema = z.object({
   name: z.string(),
   englishName: z.string(),
@@ -53,9 +88,13 @@ export const publicLandingHeroSchema = z.object({
   quickActions: z.array(publicLandingActionSchema)
 });
 
-export const publicLandingHeroSettingSchema = publicLandingHeroSchema.omit({
-  imageUrl: true
-}).strict();
+export const publicLandingHeroSettingSchema = publicLandingHeroSchema
+  .omit({ imageUrl: true })
+  .extend({
+    primaryActions: publicLandingActionListSettingSchema,
+    quickActions: publicLandingActionListSettingSchema
+  })
+  .strict();
 
 export const publicLandingPillarSchema = z.object({
   title: z.string(),
@@ -78,6 +117,9 @@ export const publicLandingFactSchema = z.object({
   sort: sortValueSchema
 });
 
+// In the response, `facts` are the stored facts (the localized service
+// time) followed by the church address, and `actions` is the map link; both
+// derived from the church profile settings.
 export const publicLandingServiceSectionSchema = z.object({
   eyebrow: z.string(),
   title: z.string(),
@@ -88,8 +130,9 @@ export const publicLandingServiceSectionSchema = z.object({
   actions: z.array(publicLandingActionSchema)
 });
 
-export const publicLandingServiceSettingSchema =
-  publicLandingServiceSectionSchema.omit({ imageUrl: true }).strict();
+export const publicLandingServiceSettingSchema = publicLandingServiceSectionSchema
+  .omit({ imageUrl: true, actions: true })
+  .strict();
 
 export const publicLandingEntranceSectionSchema = z.object({
   eyebrow: z.string(),
@@ -97,6 +140,11 @@ export const publicLandingEntranceSectionSchema = z.object({
   body: z.string(),
   actions: z.array(publicLandingActionSchema)
 });
+
+export const publicLandingEntranceSettingSchema =
+  publicLandingEntranceSectionSchema.extend({
+    actions: publicLandingActionListSettingSchema
+  });
 
 export const publicLandingAppSectionSchema = z.object({
   eyebrow: z.string(),
@@ -108,13 +156,26 @@ export const publicLandingAppSectionSchema = z.object({
   actions: z.array(publicLandingActionSchema)
 });
 
+export const publicLandingAppSettingSchema = publicLandingAppSectionSchema.extend(
+  { actions: publicLandingActionListSettingSchema }
+);
+
+// In the response, `address` and the map, phone and email entries of
+// `links` come from the church profile settings; the stored links (social
+// media, App stores) follow them.
 export const publicLandingContactSectionSchema = z.object({
   eyebrow: z.string(),
   title: z.string(),
   body: z.string(),
+  address: z.string(),
   links: z.array(publicLandingActionSchema),
   copyright: z.string()
 });
+
+export const publicLandingContactSettingSchema =
+  publicLandingContactSectionSchema
+    .omit({ address: true })
+    .extend({ links: publicLandingActionListSettingSchema });
 
 export const publicLandingScheduleItemSchema = z.object({
   id: z.string().trim().min(1),
@@ -242,6 +303,12 @@ export type PublicLandingActionTarget = z.infer<
   typeof publicLandingActionTargetSchema
 >;
 export type PublicLandingAction = z.infer<typeof publicLandingActionSchema>;
+export type PublicLandingSettingActionKind = z.infer<
+  typeof publicLandingSettingActionKindSchema
+>;
+export type PublicLandingActionSetting = z.infer<
+  typeof publicLandingActionSettingSchema
+>;
 export type PublicLandingIdentity = z.infer<typeof publicLandingIdentitySchema>;
 export type PublicLandingHero = z.infer<typeof publicLandingHeroSchema>;
 export type PublicLandingHeroSetting = z.infer<
@@ -261,11 +328,20 @@ export type PublicLandingServiceSetting = z.infer<
 export type PublicLandingEntranceSection = z.infer<
   typeof publicLandingEntranceSectionSchema
 >;
+export type PublicLandingEntranceSetting = z.infer<
+  typeof publicLandingEntranceSettingSchema
+>;
 export type PublicLandingAppSection = z.infer<
   typeof publicLandingAppSectionSchema
 >;
+export type PublicLandingAppSetting = z.infer<
+  typeof publicLandingAppSettingSchema
+>;
 export type PublicLandingContactSection = z.infer<
   typeof publicLandingContactSectionSchema
+>;
+export type PublicLandingContactSetting = z.infer<
+  typeof publicLandingContactSettingSchema
 >;
 export type PublicLandingScheduleItem = z.infer<
   typeof publicLandingScheduleItemSchema

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { PublicLandingAction } from "@mbc/api-contracts";
+import type { PublicLandingActionSetting } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
 import { createLandingItemId } from "../public_landing_editor";
@@ -9,7 +9,7 @@ const props = defineProps<{
   title: string;
   itemPrefix: string;
 }>();
-const model = defineModel<PublicLandingAction[]>({ required: true });
+const model = defineModel<PublicLandingActionSetting[]>({ required: true });
 const { t } = useI18n();
 
 function addItem() {

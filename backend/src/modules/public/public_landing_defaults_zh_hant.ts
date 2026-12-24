@@ -22,7 +22,6 @@ export const publicLandingZhHantText: LocalizedLandingText = {
     "quick-app": ["WalkWith App", "讀經、講道、活動和通知"],
     "quick-new": ["我是新朋友", "歡迎你來到我們當中"],
     "quick-contact": ["聯繫教會", "問題、探訪、代禱和聯繫"],
-    "contact-worker": ["聯繫同工"],
     "entrance-new": ["新朋友入口", "第一次來訪、聚會問題、探訪聯繫"],
     "entrance-app": ["進入 WalkWith App", "讀經、聽講道、報名活動、接收通知"],
     "app-notify": ["獲取 App 上線通知"],

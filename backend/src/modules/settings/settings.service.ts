@@ -8,6 +8,7 @@ import { parsePublicLandingSettingValue } from "../public/public_landing_setting
 import { publicLandingMediaReferences } from "../public/public_landing_media_references.js";
 import { publicLandingSettingKeyParts } from "../public/public_landing_setting_keys.js";
 import type { MediaReferenceValidator } from "../media/media_reference.validator.js";
+import { parseChurchContactSettingValue } from "./church_contact_settings.js";
 import { isFeatureSwitchSettingKey } from "./feature_switches.js";
 import { settingValueInvalid } from "./settings-errors.js";
 import type { SettingsRepository } from "./settings.repository.js";
@@ -48,6 +49,13 @@ export class SettingsService {
     if (isFeatureSwitchSettingKey(key) && typeof input.value !== "boolean") {
       throw settingValueInvalid(key, {
         formErrors: ["A feature switch must be true or false."]
+      });
+    }
+    const churchContactValue = parseChurchContactSettingValue(key, input.value);
+    if (churchContactValue.handled) {
+      return this.repository.update(key, {
+        ...input,
+        value: churchContactValue.value
       });
     }
     const publicLandingValue = parsePublicLandingSettingValue(key, input.value);

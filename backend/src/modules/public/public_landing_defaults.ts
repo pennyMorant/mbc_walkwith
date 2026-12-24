@@ -66,10 +66,22 @@ function defaultSettingValue(
   id: PublicLandingSettingId
 ) {
   const section = publicLandingDefaultContentByLocale[locale][id];
-  if (id === "hero" || id === "service") {
-    const { imageUrl: _imageUrl, ...setting } = section as
-      | PublicLandingResponse["hero"]
-      | PublicLandingResponse["service"];
+  if (id === "hero") {
+    const { imageUrl: _imageUrl, ...setting } =
+      section as PublicLandingResponse["hero"];
+    return setting;
+  }
+  if (id === "service") {
+    const {
+      imageUrl: _imageUrl,
+      actions: _actions,
+      ...setting
+    } = section as PublicLandingResponse["service"];
+    return setting;
+  }
+  if (id === "contact") {
+    const { address: _address, ...setting } =
+      section as PublicLandingResponse["contact"];
     return setting;
   }
   if (id === "people") {
@@ -119,14 +131,14 @@ function sectionLabel(id: PublicLandingSettingId) {
     mobileActions: "手机版官网底部快捷入口",
     hero: "官网首屏内容",
     mission: "教会宗旨区块",
-    service: "聚会时间、地址与地图入口",
+    service: "聚会时间与欢迎",
     schedule: "教会固定日程",
     people: "牧者与同工介绍",
     events: "近期活动区块",
     gallery: "教会照片展示",
     entrance: "新朋友和公开入口",
     app: "App 下载与引导入口",
-    contact: "联系方式和社交媒体",
+    contact: "页脚与社交媒体",
     footerActions: "页脚行动入口"
   }[id];
 }

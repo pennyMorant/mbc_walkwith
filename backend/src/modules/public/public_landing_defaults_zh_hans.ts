@@ -107,14 +107,7 @@ export const publicLandingZhHansDefaults = {
     body: "我们期待与你一同敬拜、认识真道，也在聚会后继续彼此扶持、同行。",
     imageUrl: "",
     facts: [],
-    actions: [
-      action(
-        "contact-worker",
-        "联系同工",
-        "#contact",
-        "mdi-message-text-outline"
-      )
-    ]
+    actions: []
   },
   schedule: {
     eyebrow: "固定聚会",
@@ -203,6 +196,7 @@ export const publicLandingZhHansDefaults = {
     eyebrow: "联系教会",
     title: "格兰朵拉国语浸信会",
     body: "造就门徒，差派工人，领人归主",
+    address: "",
     links: [],
     copyright: "©2026 Mandarin Baptist Church of Glendora"
   },

@@ -1,9 +1,10 @@
 import {
-  publicLandingActionSchema,
-  publicLandingAppSectionSchema,
-  publicLandingContactSectionSchema,
+  publicLandingActionListSettingSchema,
+  publicLandingActionSettingSchema,
+  publicLandingAppSettingSchema,
+  publicLandingContactSettingSchema,
   publicLandingContentSchema,
-  publicLandingEntranceSectionSchema,
+  publicLandingEntranceSettingSchema,
   publicLandingEventsConfigSchema,
   publicLandingGallerySettingSchema,
   publicLandingHeroSettingSchema,
@@ -13,6 +14,7 @@ import {
   publicLandingScheduleSectionSchema,
   publicLandingServiceSettingSchema,
   type AppSetting,
+  type PublicLandingContactSection,
   type PublicLandingEvent,
   type PublicLandingGallerySection,
   type PublicLandingHero,
@@ -20,11 +22,17 @@ import {
   type PublicLandingServiceSection,
   type SupportedLocale
 } from "@mbc/api-contracts";
-import { z, type ZodType } from "zod";
+import type { ZodType, ZodTypeDef } from "zod";
 
+import { churchContactSettingKeys } from "../settings/church_contact_settings.js";
 import { settingValueInvalid } from "../settings/settings-errors.js";
 import type { SettingsService } from "../settings/settings.service.js";
 import type { MediaService } from "../media/media.service.js";
+import {
+  churchFactsFromSettings,
+  landingChurchFacts,
+  type LandingChurchFacts
+} from "./public_landing_church_facts.js";
 import {
   publicLandingDefaultContent,
   publicLandingDefaultContentByLocale
@@ -35,8 +43,7 @@ import {
   publicLandingSettingKey
 } from "./public_landing_setting_keys.js";
 
-const actionListSchema = z.array(publicLandingActionSchema);
-
+const churchSettingCategory = "church";
 export async function getPublicLandingContent(
   settingsService: SettingsService,
   mediaService: MediaService,
@@ -45,14 +52,19 @@ export async function getPublicLandingContent(
 ) {
   const fallbackContent =
     publicLandingDefaultContentByLocale[locale] ?? publicLandingDefaultContent;
-  const [settings, timeZoneSetting] = await Promise.all([
+  const [settings, churchSettings] = await Promise.all([
     settingsService.list({
       category: publicLandingSettingCategory,
       limit: 300
     }),
-    settingsService.getByKey("church.timezone")
+    settingsService.list({ category: churchSettingCategory, limit: 100 })
   ]);
   const settingByKey = new Map(settings.map((setting) => [setting.key, setting]));
+  const churchSettingByKey = new Map(
+    churchSettings.map((setting) => [setting.key, setting])
+  );
+  const timeZoneSetting = churchSettingByKey.get("church.timezone") ?? null;
+  const churchFacts = churchFactsFromSettings(churchSettingByKey);
   const sourceSchedule = settingValue(
     settingByKey,
     publicLandingSettingKey(publicLandingDefaultLocale, "schedule"),
@@ -110,25 +122,25 @@ export async function getPublicLandingContent(
     brandAction: settingValue(
       settingByKey,
       publicLandingSettingKey(locale, "brandAction"),
-      publicLandingActionSchema,
+      publicLandingActionSettingSchema,
       fallbackContent.brandAction
     ),
     navigation: settingValue(
       settingByKey,
       publicLandingSettingKey(locale, "navigation"),
-      actionListSchema,
+      publicLandingActionListSettingSchema,
       fallbackContent.navigation
     ),
     headerActions: settingValue(
       settingByKey,
       publicLandingSettingKey(locale, "headerActions"),
-      actionListSchema,
+      publicLandingActionListSettingSchema,
       fallbackContent.headerActions
     ),
     mobileActions: settingValue(
       settingByKey,
       publicLandingSettingKey(locale, "mobileActions"),
-      actionListSchema,
+      publicLandingActionListSettingSchema,
       fallbackContent.mobileActions
     ),
     hero: {
@@ -153,7 +165,8 @@ export async function getPublicLandingContent(
         publicLandingServiceSettingSchema,
         serviceSetting(fallbackContent.service)
       ),
-      imageUrl: ""
+      imageUrl: "",
+      actions: []
     },
     schedule: withSourceItems(localizedSchedule, sourceSchedule),
     people: {
@@ -175,34 +188,76 @@ export async function getPublicLandingContent(
     entrance: settingValue(
       settingByKey,
       publicLandingSettingKey(locale, "entrance"),
-      publicLandingEntranceSectionSchema,
+      publicLandingEntranceSettingSchema,
       fallbackContent.entrance
     ),
     app: settingValue(
       settingByKey,
       publicLandingSettingKey(locale, "app"),
-      publicLandingAppSectionSchema,
+      publicLandingAppSettingSchema,
       fallbackContent.app
     ),
-    contact: settingValue(
-      settingByKey,
-      publicLandingSettingKey(locale, "contact"),
-      publicLandingContactSectionSchema,
-      fallbackContent.contact
-    ),
+    contact: {
+      ...settingValue(
+        settingByKey,
+        publicLandingSettingKey(locale, "contact"),
+        publicLandingContactSettingSchema,
+        contactSetting(fallbackContent.contact)
+      ),
+      address: ""
+    },
     footerActions: settingValue(
       settingByKey,
       publicLandingSettingKey(locale, "footerActions"),
-      actionListSchema,
+      publicLandingActionListSettingSchema,
       fallbackContent.footerActions
     ),
     updatedAt: latestUpdatedAt(
-      timeZoneSetting ? [...settings, timeZoneSetting] : settings,
+      [
+        ...settings,
+        ...churchSettings.filter((setting) =>
+          landingChurchSettingKeys.has(setting.key)
+        )
+      ],
       fallbackContent.updatedAt
     )
   });
 
-  return orderLandingContent(await resolveLandingMedia(content, mediaService));
+  return withChurchFacts(
+    orderLandingContent(await resolveLandingMedia(content, mediaService)),
+    landingChurchFacts(churchFacts, locale)
+  );
+}
+
+const landingChurchSettingKeys = new Set([
+  "church.timezone",
+  ...Object.values(churchContactSettingKeys)
+]);
+
+/**
+ * Places the church profile facts after the stored, ordered content: the
+ * address follows the service-time facts, and the map, phone and email
+ * links come before the stored contact links.
+ */
+function withChurchFacts(
+  content: ReturnType<typeof orderLandingContent>,
+  facts: LandingChurchFacts
+) {
+  return {
+    ...content,
+    service: {
+      ...content.service,
+      facts: facts.addressFact
+        ? [...content.service.facts, facts.addressFact]
+        : content.service.facts,
+      actions: facts.serviceActions
+    },
+    contact: {
+      ...content.contact,
+      address: facts.address,
+      links: [...facts.contactLinks, ...content.contact.links]
+    }
+  };
 }
 
 async function resolveLandingMedia(
@@ -266,7 +321,12 @@ function heroSetting(hero: PublicLandingHero) {
 }
 
 function serviceSetting(service: PublicLandingServiceSection) {
-  const { imageUrl: _imageUrl, ...setting } = service;
+  const { imageUrl: _imageUrl, actions: _actions, ...setting } = service;
+  return setting;
+}
+
+function contactSetting(contact: PublicLandingContactSection) {
+  const { address: _address, ...setting } = contact;
   return setting;
 }
 
@@ -383,15 +443,20 @@ function settingString(setting: AppSetting | null, fallback: string) {
     : fallback;
 }
 
+/**
+ * The stored setting, or the locale default when none is stored; both go
+ * through the setting's schema, so a default holds only what an admin
+ * could store.
+ */
 function settingValue<T>(
   settings: Map<string, AppSetting>,
   key: string,
-  schema: ZodType<T>,
-  fallback: T
+  schema: ZodType<T, ZodTypeDef, unknown>,
+  fallback: unknown
 ): T {
   const setting = settings.get(key);
   if (!setting) {
-    return fallback;
+    return schema.parse(fallback);
   }
   const parsed = schema.safeParse(setting.value);
   if (!parsed.success) {

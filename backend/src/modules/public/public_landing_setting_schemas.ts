@@ -1,8 +1,9 @@
 import {
-  publicLandingActionSchema,
-  publicLandingAppSectionSchema,
-  publicLandingContactSectionSchema,
-  publicLandingEntranceSectionSchema,
+  publicLandingActionListSettingSchema,
+  publicLandingActionSettingSchema,
+  publicLandingAppSettingSchema,
+  publicLandingContactSettingSchema,
+  publicLandingEntranceSettingSchema,
   publicLandingEventsConfigSchema,
   publicLandingGallerySettingSchema,
   publicLandingHeroSettingSchema,
@@ -12,7 +13,7 @@ import {
   publicLandingScheduleSectionSchema,
   publicLandingServiceSettingSchema
 } from "@mbc/api-contracts";
-import { z } from "zod";
+import type { z } from "zod";
 
 import { settingValueInvalid } from "../settings/settings-errors.js";
 import {
@@ -20,17 +21,15 @@ import {
   type PublicLandingSettingId
 } from "./public_landing_setting_keys.js";
 
-const actionListSchema = z.array(publicLandingActionSchema);
-
 export const publicLandingSettingSchemaById = new Map<
   PublicLandingSettingId,
   z.ZodTypeAny
 >([
   ["identity", publicLandingIdentitySchema],
-  ["brandAction", publicLandingActionSchema],
-  ["navigation", actionListSchema],
-  ["headerActions", actionListSchema],
-  ["mobileActions", actionListSchema],
+  ["brandAction", publicLandingActionSettingSchema],
+  ["navigation", publicLandingActionListSettingSchema],
+  ["headerActions", publicLandingActionListSettingSchema],
+  ["mobileActions", publicLandingActionListSettingSchema],
   ["hero", publicLandingHeroSettingSchema],
   ["mission", publicLandingMissionSectionSchema],
   ["service", publicLandingServiceSettingSchema],
@@ -38,10 +37,10 @@ export const publicLandingSettingSchemaById = new Map<
   ["people", publicLandingPeopleSettingSchema],
   ["events", publicLandingEventsConfigSchema],
   ["gallery", publicLandingGallerySettingSchema],
-  ["entrance", publicLandingEntranceSectionSchema],
-  ["app", publicLandingAppSectionSchema],
-  ["contact", publicLandingContactSectionSchema],
-  ["footerActions", actionListSchema]
+  ["entrance", publicLandingEntranceSettingSchema],
+  ["app", publicLandingAppSettingSchema],
+  ["contact", publicLandingContactSettingSchema],
+  ["footerActions", publicLandingActionListSettingSchema]
 ]);
 
 export type PublicLandingSettingParseResult =

@@ -31,7 +31,8 @@ export const seedSettings: AppSetting[] = [
     key: "church.address",
     category: "church",
     label: "Church address",
-    description: "Address shown in the App About card.",
+    description:
+      "Church address shown in the App About card and on the public website.",
     value: "",
     updatedAt: "2026-05-01T18:00:00.000Z"
   },
@@ -39,7 +40,8 @@ export const seedSettings: AppSetting[] = [
     key: "church.mapUrl",
     category: "church",
     label: "Map URL",
-    description: "External map link opened from the App About card.",
+    description:
+      "Map link opened from the App About card and the public website.",
     value: "",
     updatedAt: "2026-05-01T18:00:00.000Z"
   },
@@ -47,7 +49,8 @@ export const seedSettings: AppSetting[] = [
     key: "church.contactPhone",
     category: "church",
     label: "Church phone",
-    description: "Phone number opened from the App About card.",
+    description:
+      "Phone number shown in the App About card and on the public website.",
     value: "",
     updatedAt: "2026-05-01T18:00:00.000Z"
   },
@@ -55,7 +58,8 @@ export const seedSettings: AppSetting[] = [
     key: "church.contactEmail",
     category: "church",
     label: "Church email",
-    description: "Email address opened from the App About card.",
+    description:
+      "Email address shown in the App About card and on the public website.",
     value: "",
     updatedAt: "2026-05-01T18:00:00.000Z"
   },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { PublicLandingAction } from "@mbc/api-contracts";
+import type { PublicLandingActionSetting } from "@mbc/api-contracts";
 import { computed } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
@@ -20,12 +20,12 @@ const props = defineProps<{
 const model = defineModel<unknown>({ required: true });
 const { t } = useI18n();
 const singleAction = computed({
-  get: () => model.value as PublicLandingAction,
-  set: (value: PublicLandingAction) => (model.value = value)
+  get: () => model.value as PublicLandingActionSetting,
+  set: (value: PublicLandingActionSetting) => (model.value = value)
 });
 const actionList = computed({
-  get: () => model.value as PublicLandingAction[],
-  set: (value: PublicLandingAction[]) => (model.value = value)
+  get: () => model.value as PublicLandingActionSetting[],
+  set: (value: PublicLandingActionSetting[]) => (model.value = value)
 });
 const title = computed(() => t(`settings.landing.${props.section}`));
 </script>

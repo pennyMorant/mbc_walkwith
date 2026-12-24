@@ -22,7 +22,6 @@ export const publicLandingEnText: LocalizedLandingText = {
     "quick-app": ["WalkWith App", "Bible reading, sermons, events, and updates"],
     "quick-new": ["I'm new", "We are glad you are here"],
     "quick-contact": ["Contact us", "Questions, visits, prayer, and care"],
-    "contact-worker": ["Contact a team member"],
     "entrance-new": ["New visitor entrance", "First visit, service questions, and care"],
     "entrance-app": ["Open WalkWith App", "Bible reading, sermons, events, and updates"],
     "app-notify": ["Get App launch updates"],

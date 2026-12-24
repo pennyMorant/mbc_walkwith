@@ -4,7 +4,6 @@ import type { PublicLandingServiceSetting } from "@mbc/api-contracts";
 import { useI18n } from "@/core/i18n/i18n";
 import { createLandingItemId } from "../public_landing_editor";
 import MediaImagePicker from "./MediaImagePicker.vue";
-import PublicLandingActionListEditor from "./PublicLandingActionListEditor.vue";
 import PublicLandingSectionFields from "./PublicLandingSectionFields.vue";
 
 const model = defineModel<PublicLandingServiceSetting>({ required: true });
@@ -14,7 +13,7 @@ function addFact() {
   model.value.facts.push({
     id: createLandingItemId("service-fact"),
     label: "",
-    iconName: "mdi-calendar-heart",
+    iconName: "mdi-clock-outline",
     sort: 0
   });
 }
@@ -35,7 +34,10 @@ function addFact() {
         {{ t("settings.landing.addFact") }}
       </v-btn>
     </div>
-    <v-alert v-if="model.facts.length === 0" type="info" variant="tonal">
+    <p class="text-body-2 text-medium-emphasis mb-3">
+      {{ t("settings.landing.serviceFactsHint") }}
+    </p>
+    <v-alert v-if="model.facts.length === 0" type="warning" variant="tonal">
       {{ t("settings.landing.emptyFacts") }}
     </v-alert>
     <div
@@ -74,11 +76,6 @@ function addFact() {
       </div>
     </div>
   </section>
-  <PublicLandingActionListEditor
-    v-model="model.actions"
-    :title="t('settings.landing.serviceActions')"
-    item-prefix="service-action"
-  />
 </template>
 
 <style scoped>
