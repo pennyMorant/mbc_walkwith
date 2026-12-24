@@ -31,6 +31,13 @@ Admin capabilities:
   optional review Markdown through one `POST /v1/admin/sermons/local-drafts`
   command. The Admin client must not create a partial draft and follow it with a
   second PATCH for the initial editor contents.
+- The manual draft form owns a `clientRequestId` (UUID) sent with each create.
+  It stays while the admin retries a failed or unanswered create and is
+  replaced once a draft is created (`finishManualSermonCreate`, even when the
+  admin kept editing) or the form is reset: the backend returns the draft a
+  lost answer already created and refuses the same id with another draft
+  (`idempotency_conflict`, `nextAction: refresh`), which reloads the library.
+  Audio upload sends the sermon revision and takes no id.
 - Create, edit, publish, archive, assign by an existing target id, and moderate
   sermon discussion guides. A target selector and feature-specific AI draft
   action are not connected yet.

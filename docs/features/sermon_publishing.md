@@ -137,6 +137,15 @@ revision 重试，只改动一次、只审计一次。路由不审计改动。
 审核说明由同一个创建 contract 提交，并在 repository 的同一事务中持久化；Admin
 Web 不得先创建空草稿再用第二次 PATCH 补写初始内容。
 
+手工草稿创建要求请求体带 `clientRequestId`（一次表单提交一个 UUID）。讲道行保存这个
+id（全表唯一）和草稿内容（按存储方式规范化）的哈希。repository 在创建事务内按 id 加锁
+查找：同一 id 同一草稿返回第一次创建的讲道（当前状态，含之后的编辑），不写入、不审计；
+同一 id 不同草稿返回 `409 idempotency_conflict`（`evidence.sermonId`），不改动任何数据。
+Admin Web 手工草稿表单在重试时保留同一个 id，创建成功（即使管理员在等待时继续编辑）或
+重置表单后换新 id；收到要求刷新的冲突时重新加载讲道库。音频上传不需要这个 id：它替换
+已有讲道的唯一音频，并提交 revision，答复丢失后的重试返回 `sermon_state_changed`，
+不会新增记录。
+
 Sermon audio cleanup service 负责：
 
 - 在新对象绑定前持久化 `unbound_upload` 清理候选。

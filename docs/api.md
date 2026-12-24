@@ -807,6 +807,17 @@ There is no ordinary admin member delete route. Operators retain records and
 disable access by setting status to `inactive` or `blocked`, preserving giving,
 audit, notification, Bible-note, and ministry history.
 
+`POST /v1/admin/members` requires `clientRequestId`, a UUID naming the form
+submission, with the member's details (`PATCH` takes no id). The backend
+stores the id, unique across members, with a hash of the normalized details
+(the email lowercased and trimmed). The same id again with the same details
+returns the member it created, as that member is now, without the email
+check, a write, or a second audit row, so a retry after a lost answer
+succeeds once and never adds a second member. The same id with other details
+returns `409 idempotency_conflict` (`state_conflict`, `nextAction: refresh`,
+`evidence.memberId`) and changes nothing. A new id with an email already in
+use is still `member_email_conflict`.
+
 ## 5. Bible and Study API
 
 Public Bible reading endpoints should work without login. Personal notes and highlights require login.
@@ -2202,6 +2213,16 @@ in one command. Its payload includes required `title`, `speaker`, and
 topics, and initial transcript in one transaction; clients must not emulate
 creation with a follow-up PATCH.
 
+It also requires `clientRequestId`, a UUID naming the form submission. The
+backend stores it, unique across sermons, with a hash of the draft as stored.
+The same id again with the same draft returns the sermon it created, as it is
+now (later edits included), without a write or a second audit row; the same
+id with another draft returns `409 idempotency_conflict` (`nextAction:
+refresh`, `evidence.sermonId`) and changes nothing. Audio upload takes no id:
+it replaces the one audio of an existing sermon at the sent revision, so a
+retry after a lost answer is refused as `sermon_state_changed` and never adds
+a record.
+
 Admin sermon responses include a non-negative integer `revision`, starting at
 `0`. Every sermon mutation listed above except local-draft creation and cleanup
 task retry must send the latest value as `x-sermon-revision`. Successful
@@ -2561,6 +2582,17 @@ must record only metadata such as status, privacy level, assignee id,
 `hasInternalNote`, and `hasNote`, never raw pastoral body text or follow-up
 notes.
 
+The follow-up create requires `clientRequestId`, a UUID naming the form
+submission, with `note`, `status`, and optional `plannedAt`/`completedAt`. The
+backend stores the id, unique per care request, with a hash of the trimmed
+note, status, and times. Under the care request's row lock it looks for that
+id's follow-up before checking the request version: the same follow-up again
+returns the one it added, without a write, a second audit row, or a second
+status advance (a retry succeeds although the first add advanced the
+request); the same id with another follow-up returns `409
+idempotency_conflict` (`nextAction: refresh`, `evidence.careRequestId` and
+`evidence.followUpId`) and changes nothing.
+
 ### 11.7 Giving Admin
 
 ```text
@@ -2581,6 +2613,20 @@ unreconciled count, finance-review count, dispute count, and payout count.
 `/v1/admin/giving/provider-events` supports `provider`, `status`, `query`, and
 `limit` filters so finance/admin users can inspect Stripe webhook delivery and
 processing state.
+
+`POST /v1/admin/giving/statements/:year/generate` requires `clientRequestId`, a
+UUID naming the form submission, with optional `userId`, `donorName`, and
+`donorEmail`. The backend stores the id, unique across statements, with a hash
+of the year and the normalized donor. Inside the generate's transaction, under
+a lock on the id and before any gift is read, the same request again returns
+the statement it generated, without a write or a second audit row; the same id
+with another year or donor returns `409 idempotency_conflict` (`nextAction:
+refresh`, `evidence.statementId`) and changes nothing.
+
+The admin statement download audit records the tax year, the statement's
+member `userId` (null for an all-donor or name-only statement),
+`hasDonorEmail`, the filename, and the byte length; it never records the
+donor's name or email.
 
 Fund creation and updates and statement generation write their audit row in
 the same transaction as the change: when the audit write fails, the request

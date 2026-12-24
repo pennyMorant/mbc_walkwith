@@ -25,6 +25,13 @@ This document covers member profile, notification preference linkage, and pastor
   `inactive` or `blocked`, and the SDK exposes no member hard-delete helper.
 - Concurrent Admin create or email update collisions return the stable
   `member_email_conflict` feature error; the API helper does not parse provider or SQL errors.
+- Admin member create sends a `clientRequestId` (UUID) from the member form
+  (`MemberEditorForm.clientRequestId`, `memberCreatePayloadFromForm`); update
+  sends none. The id stays while the admin retries a failed or unanswered
+  create and is replaced when the form is reset or a member is loaded into it
+  (after success): the backend returns the member a lost answer already
+  created and refuses the same id with other details (`idempotency_conflict`,
+  `nextAction: refresh`), which reloads the member list.
 - Notification recipient eligibility uses a dedicated member repository query
   rather than reusing the admin member list payload.
 - Mobile `CareRepository` uses `GET /v1/me/care-requests` and `POST /v1/me/care-requests` with `MemberSession`.
@@ -40,6 +47,14 @@ This document covers member profile, notification preference linkage, and pastor
   repository serializes the chosen privacy level through its wire, and unknown
   values fail the request.
 - Admin Web `core/api/care.ts` uses shared contract schemas for care list, update, follow-up list, and follow-up create.
+- Admin follow-up create sends a `clientRequestId` (UUID) from the follow-up
+  form (`CareFollowUpEditorForm.clientRequestId`). It stays while the admin
+  retries a failed or unanswered add and is replaced whenever the form resets
+  (after a follow-up is added, or another request is opened or the panel
+  closed): the backend returns the follow-up a lost answer already added and
+  refuses the same id with another follow-up on that request
+  (`idempotency_conflict`, `nextAction: refresh`), which reloads the requests
+  and follow-ups.
 - Admin care list returns an empty `followUps` collection; follow-up text is fetched only from the audited subresource endpoint.
 - Care assignee selection uses the minimal `/v1/admin/care-assignees` directory and never relies on free-text names.
 - Care assignee IDs use Admin UUIDs. Planned follow-ups require `plannedAt`, and only completed follow-ups may send `completedAt`.

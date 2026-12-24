@@ -101,6 +101,16 @@ This document covers giving, funds, transaction history, annual statements, PDF 
 - Fund allocation is chosen before checkout and confirmed by the backend webhook flow.
 - Admin fund creation and updates require `giving:manage`; financial exports,
   statement generation, and downloads require `giving:export`.
+- Admin statement generation sends a `clientRequestId` (UUID) from the
+  generator form (`GivingStatementGenerateForm`,
+  `givingStatementGeneratePayload`). It stays while the admin retries a failed
+  or unanswered generate and is replaced once a statement is generated or the
+  page is opened again: the backend returns the statement a lost answer
+  already generated and refuses the same id for another year or donor
+  (`idempotency_conflict`, `nextAction: refresh`), which reloads the statement
+  list.
+- The admin statement download audit records the statement's member `userId`
+  and `hasDonorEmail`, never the donor's name or email.
 - Mobile checkout must load active funds through `GET /member/giving/funds` and
   submit both `category` and `fundId` to `/member/giving/checkout-sessions`.
 - Mobile financial JSON is parsed by strict DTOs under `data/dto`; malformed
