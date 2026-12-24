@@ -16,8 +16,11 @@ import 'package:mbc_walkwith/shared/widgets/app_button.dart';
 import 'life_test_fakes.dart';
 import 'member_session_test_support.dart';
 
-/// The registration form on a Life post shows the registration the backend
-/// holds after every action, so the next save sends what the member sees.
+/// The registration form on a Life post's detail: what it shows and sends
+/// after the member's actions, refusals and reloads (a successful action
+/// shows what it saved, also while the post reloads; a refusal or reload
+/// keeps what the member has not saved; a party size the event no longer
+/// takes is never sent), and what the page says about each outcome.
 void main() {
   late LocalAppErrorReporter reporter;
   setUp(() => reporter = LocalAppErrorReporter(logToConsole: false));
@@ -149,6 +152,62 @@ void main() {
       expect(reporter.recentReports, isEmpty);
     });
   }
+
+  for (final (action, before) in [
+    ('Register', _event()),
+    ('Save changes', _event(partySize: 2, note: 'Vegetarian meal')),
+  ]) {
+    testWidgets('after $action the form keeps what was saved while the post '
+        'reloads, so a tap meanwhile does not send the old registration', (
+      tester,
+    ) async {
+      final repository = _RegistrationRepository(before);
+      await pumpDetail(tester, repository);
+      await choosePartySize(tester, '3 people');
+      await tester.enterText(find.byType(TextField), 'Arriving late');
+
+      // The read after the action waits; the page keeps the old copy.
+      final read = repository.pendingRead = Completer<void>();
+      await tapAction(tester, action);
+      expect(noteText(tester), 'Arriving late');
+      expect(find.text('3 people'), findsOneWidget);
+      await tapAction(tester, action);
+      expect(repository.sent.last, (partySize: 3, note: 'Arriving late'));
+
+      read.complete();
+      await tester.pumpAndSettle();
+      expect(noteText(tester), 'Arriving late');
+      expect(find.text('3 people'), findsOneWidget);
+      expect(find.text('Cancel registration'), findsOneWidget);
+      expect(reporter.recentReports, isEmpty);
+    });
+  }
+
+  testWidgets('a reload leaves the cursor where the member put it in an '
+      'untouched note', (tester) async {
+    final repository = _RegistrationRepository(
+      _event(partySize: 2, note: 'Vegetarian meal'),
+    );
+    await pumpDetail(tester, repository);
+    final note = tester.widget<TextField>(find.byType(TextField)).controller!;
+    note.selection = const TextSelection.collapsed(offset: 4);
+
+    // The same registration again (as after a read receipt), then a party
+    // size changed elsewhere with the same note.
+    await refreshTo(
+      tester,
+      repository,
+      _event(partySize: 2, note: 'Vegetarian meal'),
+    );
+    expect(note.selection, const TextSelection.collapsed(offset: 4));
+    await refreshTo(
+      tester,
+      repository,
+      _event(partySize: 3, note: 'Vegetarian meal'),
+    );
+    expect(find.text('3 people'), findsOneWidget);
+    expect(note.selection, const TextSelection.collapsed(offset: 4));
+  });
 
   testWidgets('an unsaved pick the event no longer takes is dropped, not '
       'replaced by the saved party', (tester) async {
@@ -455,6 +514,9 @@ class _RegistrationRepository extends FakeLifeRepository {
   /// When set, actions answer once it completes.
   Completer<void>? pending;
 
+  /// When set, reads answer once it completes.
+  Completer<void>? pendingRead;
+
   /// When set, the next save fails with its error, and the backend then
   /// holds its post.
   ({Object error, LifePost? post})? refusal;
@@ -463,7 +525,10 @@ class _RegistrationRepository extends FakeLifeRepository {
   Future<LifePost?> getLifePostById(
     String postId, {
     MemberSession? session,
-  }) async => _post;
+  }) async {
+    await pendingRead?.future;
+    return _post;
+  }
 
   @override
   Future<LifePost> registerForEvent(

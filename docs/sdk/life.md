@@ -94,7 +94,10 @@ Rules:
   new pick), and an untouched form follows that starting party, so a party
   that fits again can be sent; a note the member edited stays, an unedited
   one follows the saved note. Only the member's own successful action or
-  another post resets the form. The over-limit message shows only while
+  another post resets the form. A reload that leaves the member's
+  registration and party limit as they were (a read receipt, or the old copy
+  kept on screen while the post reloads after that action) leaves the form
+  and its cursor alone. The over-limit message shows only while
   `registrationPartyOverLimit`. A post without a `registrationSummary` (an
   offline cache copy) shows that spots and the member's registration are
   unavailable offline and offers no action.

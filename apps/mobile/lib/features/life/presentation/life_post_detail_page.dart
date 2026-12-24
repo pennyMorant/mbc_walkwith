@@ -96,17 +96,25 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
   @override
   void didUpdateWidget(covariant LifePostDetailContent oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.post.id != widget.post.id) {
-      _syncRegistrationFormFromPost(widget.post);
+    final post = widget.post;
+    if (oldWidget.post.id != post.id) {
+      _syncRegistrationFormFromPost(post);
       return;
     }
-    // The post reloaded, for example after a refusal: what the member
-    // entered and has not saved stays (a pick only while the event takes
-    // it), and an untouched form follows the registration the backend holds.
-    _partyChoice = _partyChoice.keptFor(widget.post);
-    final savedNote = widget.post.registrationSummary?.myNote ?? '';
+    // Nothing the form follows changed: a read receipt, or the copy kept on
+    // screen while the post reloads after the member's own action, whose
+    // answer the form already shows. Following that copy would put back the
+    // values the member just saved over.
+    if (_sameRegistrationForm(oldWidget.post, post)) {
+      return;
+    }
+    // The registration the backend holds changed, for example after a
+    // refusal: what the member entered and has not saved stays (a pick only
+    // while the event takes it), and an untouched form follows it.
+    _partyChoice = _partyChoice.keptFor(post);
+    final savedNote = post.registrationSummary?.myNote ?? '';
     if (_registrationNoteController.text == _savedNote) {
-      _registrationNoteController.text = savedNote;
+      _setNote(savedNote);
     }
     _savedNote = savedNote;
   }
@@ -335,7 +343,15 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
   void _syncRegistrationFormFromPost(LifePost post) {
     _partyChoice = EventRegistrationPartyChoice.startingFor(post);
     _savedNote = post.registrationSummary?.myNote ?? '';
-    _registrationNoteController.text = _savedNote;
+    _setNote(_savedNote);
+  }
+
+  /// Puts [note] on the form only when it differs, since replacing the text
+  /// also moves the member's cursor.
+  void _setNote(String note) {
+    if (_registrationNoteController.text != note) {
+      _registrationNoteController.text = note;
+    }
   }
 
   void _scheduleMarkRead(bool isSignedIn, LifePost post) {
@@ -374,6 +390,21 @@ class _LifePostDetailContentState extends ConsumerState<LifePostDetailContent> {
       }
     });
   }
+}
+
+/// Whether [a] and [b] give the registration form the same thing to follow:
+/// the member's registration (status, party size, note) and the largest
+/// party the backend takes.
+bool _sameRegistrationForm(LifePost a, LifePost b) {
+  if (identical(a, b)) {
+    return true;
+  }
+  final before = a.registrationSummary;
+  final after = b.registrationSummary;
+  return before?.myRegistrationStatus == after?.myRegistrationStatus &&
+      before?.myPartySize == after?.myPartySize &&
+      (before?.myNote ?? '') == (after?.myNote ?? '') &&
+      a.registrationPartySizeLimit == b.registrationPartySizeLimit;
 }
 
 String _markReadKey(LifePost post) {
