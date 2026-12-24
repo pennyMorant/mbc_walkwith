@@ -2,6 +2,8 @@ part of 'widget_test.dart';
 
 /// Reading a plan day is not the member's own reading: it leaves "continue
 /// reading" where it was, and the day shows the state the plan screens show.
+/// A reader binds to reading aloud only for its own chapter, translation
+/// and reading source.
 void registerReadingSourceWidgetChecks() {
   testWidgets('opening a reading plan passage leaves continue reading as it '
       'was', (tester) async {
@@ -232,6 +234,82 @@ void registerReadingSourceWidgetChecks() {
     expect(isReading(BibleReadingSource.readingPlan), isTrue);
     expect(engine.spoken.last, startsWith('1. 起初'));
     expect(find.text('正在朗读第 1 节'), findsOneWidget);
+
+    await tts.stop();
+    await tester.pump();
+  });
+
+  testWidgets('a language change leaves reading aloud going on, unbound from '
+      'the reader, whose play reads the new translation', (tester) async {
+    final engine = WidgetTestTtsEngine();
+    final harness = await _testApp(
+      providerOverrides: [
+        bibleTtsEngineFactoryProvider.overrideWithValue(() => engine),
+      ],
+    );
+    addTearDown(harness.close);
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    tester.platformDispatcher.localesTestValue = const [Locale('zh')];
+    await tester.pumpWidget(harness.widget);
+    final study = find.byType(StudyTab);
+    await _pumpUntilFound(tester, study);
+    final container = ProviderScope.containerOf(tester.element(study));
+    final tts = container.read(bibleReaderTtsSessionProvider);
+
+    bool isReading(String translationId) => tts.isActivePassage(
+      translationId: translationId,
+      bookId: 'rom',
+      chapter: 8,
+      source: BibleReadingSource.personal,
+    );
+    String? highlightedVerse() => tester
+        .widget<BibleVerseList>(find.byType(BibleVerseList))
+        .currentTtsVerseId;
+
+    // The member reads Romans 8 aloud in Chinese and opens it in the reader,
+    // which follows that reading.
+    unawaited(
+      tts.play(
+        verses: const [
+          BibleVerse(id: 'rom.8.1', number: 1, text: '如今，那些在基督耶稣里的就不定罪了。'),
+          BibleVerse(id: 'rom.8.28', number: 28, text: '我们晓得万事都互相效力，叫爱神的人得益处。'),
+        ],
+        translation: testCuvsTranslation,
+        bookId: 'rom',
+        bookName: '罗马书',
+        chapter: 8,
+        source: BibleReadingSource.personal,
+      ),
+    );
+    await tester.pump();
+    unawaited(
+      GoRouter.of(tester.element(study)).pushNamed(
+        AppRouteNames.studyReader,
+        pathParameters: {'bookId': 'rom', 'chapter': '8'},
+      ),
+    );
+    await _pumpUntilFound(tester, find.text('正在朗读第 1 节'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(highlightedVerse(), 'rom.8.1');
+
+    // The device language changes with the reader open: it shows the
+    // English translation, and the Chinese reading is not its own.
+    tester.platformDispatcher.localesTestValue = const [Locale('en')];
+    await _pumpUntilFound(tester, find.text('Read aloud'));
+    expect(tts.state.status, BibleTtsStatus.speaking);
+    expect(isReading(testCuvsTranslation.id), isTrue);
+    expect(highlightedVerse(), isNull);
+    expect(find.textContaining('Reading verse'), findsNothing);
+    expect(engine.spoken, hasLength(1));
+
+    // Its play starts a new reading in English from its visible verse.
+    await tester.tap(find.byIcon(Icons.play_arrow));
+    await tester.pump();
+    expect(isReading(testWebTranslation.id), isTrue);
+    expect(isReading(testCuvsTranslation.id), isFalse);
+    expect(engine.spoken, hasLength(2));
+    expect(engine.spoken.last, startsWith('1. '));
+    expect(find.text('Reading verse 1'), findsOneWidget);
 
     await tts.stop();
     await tester.pump();
