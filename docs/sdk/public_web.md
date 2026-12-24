@@ -26,8 +26,8 @@ that decides what the page shows, from the response alone:
 - A section with nothing to show is left out: schedule, events, gallery and
   people without items, mission without pillars, next steps without a button.
 - A page-section button (`kind: "anchor"`) whose section is left out is
-  dropped, and each destination keeps one button, in page order (hero, next
-  steps, App, footer).
+  dropped, and each destination keeps one button, in page order (hero, App,
+  next steps, footer).
 - The App section renders only when it keeps a store link
   (`kind: "external_link"`) of its own; its copy alone, or a link the hero
   already has, is not enough.

@@ -202,8 +202,8 @@ its own beyond layout.
 Page order: navigation, first screen, visit bar, first visit, our
 direction, the App, other sections the content has, footer.
 
-- **Navigation**: fixed at the top; transparent over the first
-  screen and `cream` once the page scrolls. The church mark and short name,
+- **Navigation**: fixed at the top; transparent at the very top,
+  `forest` while the first screen scrolls under it and `cream` past it. The church mark and short name,
   links to the sections that exist (visit, about, App, contact), the
   language menu and one "I'm new" button. On phones the links fold into a
   menu; the "I'm new" button joins the bar once the first screen, which has
@@ -293,7 +293,7 @@ direction, the App, other sections the content has, footer.
 ## 10. Verification
 
 - `bun run check:web-style` (part of `bun run check`): no hex colour outside
-  the tokens, no font size under 13 px, no weight above 600, no upper-case
+  the tokens, no font size under 13 px, no weight of 700 or more, no upper-case
   transform or `text-uppercase` / `text-overline` class, no retired
   `--admin-*` property and no card nested in a card in one template.
   `text-caption` is allowed: the app styles map it to the 13 caption.

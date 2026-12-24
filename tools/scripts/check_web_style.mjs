@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 // - no hex colour outside the tokens: a colour is a --mbc-* custom property
 //   (or a Vuetify theme colour, which the tokens fill);
 // - no text under 13 px (docs/web_design_system.md §2);
-// - no heavy weights: text is 400, 500 or 600;
+// - no heavy weights: 400, 500 or 600, and 650 for public headings (§2);
 // - no upper-case tricks: copy is in sentence case (§7);
 // - no v-card inside another v-card in one template (§4);
 // - no retired --admin-* custom property, except the table measures the app
