@@ -21,7 +21,13 @@ Admin capabilities:
 - Admin filters are draft UI state until applied; changing text must not issue a
   request per keystroke. List and mutation failures remain visible in the
   registration workspace.
-- Add manual registration.
+- Add manual registration. Each form submission sends a `clientRequestId`
+  (UUID) that stays while the admin retries a failed or unanswered save and is
+  replaced when the form resets (after success, or when it opens again): the
+  backend returns the registration a lost answer already created instead of
+  adding a second one, and refuses the same id with other details
+  (`idempotency_conflict`, `nextAction: refresh`). A create refused with
+  `nextAction: refresh` reloads the registration list behind the form.
 - Generate, rotate, and print onsite event check-in QR codes.
 - Update registration status, party size, and note.
 - Mark checked-in or absent through backend routes, never by mutating tables.

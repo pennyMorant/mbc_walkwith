@@ -2334,6 +2334,26 @@ The admin event registration list accepts `status`, `query`, `limit`, and
 export endpoint always returns the complete canonical registration set and is
 not paginated.
 
+`POST /v1/admin/life-posts/:postId/registrations` (an offline registration)
+requires `clientRequestId`, a UUID naming the form submission, with
+`attendeeName`, optional `attendeeEmail`, `partySize`, and optional `note`. The
+backend stores the id, unique per event, with a hash of the details. The same
+id again with the same details returns the registration it created, as it is
+now, without checking the event, writing, or auditing again, so a retry after
+a lost answer succeeds once and never adds a second registration. The same id
+with other details returns `409 idempotency_conflict` (`state_conflict`,
+`nextAction: refresh`, `evidence.registrationId`) and changes nothing.
+
+```json
+{
+  "clientRequestId": "0b6f3f8e-4d0a-4c55-9a8e-2f1f6c3d9b21",
+  "attendeeName": "Walk-in Guest",
+  "attendeeEmail": null,
+  "partySize": 2,
+  "note": "Called the church office."
+}
+```
+
 Serving assignment create/update requests submit a canonical member `userId`;
 the backend resolves `memberDisplayName` and `memberEmail` from the member
 repository. `GET /v1/admin/serving/members` exposes the minimal member directory

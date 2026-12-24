@@ -445,6 +445,9 @@ Required examples:
   - cannot bypass password login
 - `PUT /v1/member/devices/push-token`
   - idempotent by `(member, installationId)`
+- `POST /v1/admin/life-posts/:postId/registrations`
+  - idempotent by `(event, clientRequestId)` in the body; same id with other
+    details is `idempotency_conflict`
 - `POST /v1/admin/sermons/:sermonId/publish`
   - authenticated
   - RBAC protected
