@@ -119,6 +119,7 @@ class SermonPlayerSession extends ChangeNotifier {
   bool get isLoadingSource => _state.isLoadingSource;
   bool get isCompleted => _state.isCompleted;
 
+  Sermon? get currentSermon => _state.sermon;
   String? get currentSermonId => _state.sermon?.id;
 
   Duration effectiveDuration(Sermon sermon) => _state.effectiveDuration(sermon);

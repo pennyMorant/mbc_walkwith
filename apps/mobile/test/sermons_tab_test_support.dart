@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mbc_walkwith/app/app_routes.dart';
 import 'package:mbc_walkwith/core/storage/shared_preferences_provider.dart';
 import 'package:mbc_walkwith/features/sermons/application/player/sermon_player_session_provider.dart';
 import 'package:mbc_walkwith/features/sermons/application/sermon_offline_audio_providers.dart';
@@ -47,10 +49,13 @@ final List<Sermon> tabSermons = [
 /// Lists [sermons] for each request the way the backend does (newest first,
 /// within the month, at most the limit) and records every request.
 class RecordingSermonsRepository implements SermonsRepository {
-  RecordingSermonsRepository([List<Sermon>? sermons])
+  RecordingSermonsRepository([List<Sermon>? sermons, this.ignoresDates = false])
     : sermons = sermons ?? tabSermons;
 
   final List<Sermon> sermons;
+
+  /// Answers every month with the same sermons.
+  final bool ignoresDates;
   final requests = <SermonListRequest>[];
 
   SermonListRequest get lastRequest => requests.last;
@@ -59,8 +64,9 @@ class RecordingSermonsRepository implements SermonsRepository {
     return sermons
         .where((sermon) {
           final date = DateTime.parse(sermon.date);
-          return (request.from == null || !date.isBefore(request.from!)) &&
-              (request.to == null || date.isBefore(request.to!));
+          return ignoresDates ||
+              (request.from == null || !date.isBefore(request.from!)) &&
+                  (request.to == null || date.isBefore(request.to!));
         })
         .take(request.limit)
         .toList();
@@ -110,8 +116,10 @@ class RecordingSermonsRepository implements SermonsRepository {
 /// Progress kept in memory for the guest: saved positions, the recently
 /// played sermon, and nothing on the server.
 class MemoryProgressRepository implements SermonProgressRepository {
-  MemoryProgressRepository({this.recentPlayed, Map<String, Duration>? positions})
-    : positions = positions ?? {};
+  MemoryProgressRepository({
+    this.recentPlayed,
+    Map<String, Duration>? positions,
+  }) : positions = positions ?? {};
 
   String? recentPlayed;
   final Map<String, Duration> positions;
@@ -165,6 +173,8 @@ Future<void> pumpSermonsTab(
   Locale locale = const Locale('en'),
   double textScale = 1,
   Size size = const Size(393, 852),
+  bool showDiscoveryControls = false,
+  bool disableAnimations = false,
   List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = size;
@@ -191,18 +201,34 @@ Future<void> pumpSermonsTab(
         ),
         ...overrides,
       ],
-      child: MaterialApp(
+      child: MaterialApp.router(
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.build(null, Brightness.light),
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            disableAnimations: disableAnimations,
+          ),
           child: child!,
         ),
-        home: const SermonsTab(),
+        routerConfig: GoRouter(
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (context, state) =>
+                  SermonsTab(showDiscoveryControls: showDiscoveryControls),
+            ),
+            GoRoute(
+              path: '/sermons/:sermonId',
+              name: AppRouteNames.sermonDetail,
+              builder: (context, state) => Scaffold(
+                body: Text('Detail ${state.pathParameters['sermonId']}'),
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );

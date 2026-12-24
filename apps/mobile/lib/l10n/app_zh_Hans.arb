@@ -517,6 +517,26 @@
   "sermonRecentSermonsOption": "最近讲道",
   "sermonBackToRecentAction": "返回最近讲道",
   "sermonSeeEarlierAction": "查看更早的讲道",
+  "sermonFocusLatestLabel": "最新讲道",
+  "sermonPlayingLabel": "正在播放",
+  "sermonPausedLabel": "已暂停",
+  "sermonPlayAction": "播放",
+  "sermonPauseAction": "暂停",
+  "sermonResumeAction": "继续播放",
+  "sermonContinueAction": "继续",
+  "sermonPlayAgainAction": "重新播放",
+  "sermonReadNotesAction": "阅读讲义",
+  "sermonFocusActionSemantics": "{action}《{title}》",
+  "@sermonFocusActionSemantics": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "sermonAudioMissing": "暂未上传音频",
   "sermonAudioPreparing": "正在准备音频",
   "sermonAudioLoading": "正在加载音频",

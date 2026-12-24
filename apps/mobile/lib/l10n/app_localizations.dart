@@ -2098,6 +2098,66 @@ abstract class AppLocalizations {
   /// **'查看更早的讲道'**
   String get sermonSeeEarlierAction;
 
+  /// No description provided for @sermonFocusLatestLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'最新讲道'**
+  String get sermonFocusLatestLabel;
+
+  /// No description provided for @sermonPlayingLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在播放'**
+  String get sermonPlayingLabel;
+
+  /// No description provided for @sermonPausedLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'已暂停'**
+  String get sermonPausedLabel;
+
+  /// No description provided for @sermonPlayAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放'**
+  String get sermonPlayAction;
+
+  /// No description provided for @sermonPauseAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂停'**
+  String get sermonPauseAction;
+
+  /// No description provided for @sermonResumeAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续播放'**
+  String get sermonResumeAction;
+
+  /// No description provided for @sermonContinueAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续'**
+  String get sermonContinueAction;
+
+  /// No description provided for @sermonPlayAgainAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新播放'**
+  String get sermonPlayAgainAction;
+
+  /// No description provided for @sermonReadNotesAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读讲义'**
+  String get sermonReadNotesAction;
+
+  /// No description provided for @sermonFocusActionSemantics.
+  ///
+  /// In zh, this message translates to:
+  /// **'{action}《{title}》'**
+  String sermonFocusActionSemantics(String action, String title);
+
   /// No description provided for @sermonAudioMissing.
   ///
   /// In zh, this message translates to:

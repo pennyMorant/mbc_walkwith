@@ -220,7 +220,13 @@ void registerSermonWidgetChecks() {
 
     expect(find.byType(NavigationBar).hitTestable(), findsNothing);
     expect(find.text('不能隔绝的爱'), findsWidgets);
-    expect(find.text('暂未上传音频'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(SermonDetailPage),
+        matching: find.text('暂未上传音频'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('询问这篇讲道'), findsNothing);
     expect(find.text('讲道重点'), findsOneWidget);
     await _scrollUntilFound(tester, find.text('神若帮助我们'));

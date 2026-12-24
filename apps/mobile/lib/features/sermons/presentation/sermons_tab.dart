@@ -15,6 +15,7 @@ import '../../../shared/widgets/period_picker_button.dart';
 import '../../../shared/widgets/period_selector_sheet.dart';
 import '../../shell/widgets/shell_app_bar.dart';
 import '../application/player/sermon_player_session_provider.dart';
+import '../application/player/sermon_player_snapshot.dart';
 import '../application/recent_played_sermon_provider.dart';
 import '../application/sermon_list_actions.dart';
 import '../application/sermon_providers.dart';
@@ -141,18 +142,14 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
               data: (sermons) => ListenableBuilder(
                 listenable: playerSession,
                 builder: (context, _) {
-                  final isPlaying = playerSession.isPlaying;
-                  final selectedSermonId = isPlaying
-                      ? (playerSession.currentSermonId ?? recentPlayedSermonId)
-                      : recentPlayedSermonId;
                   return SermonListContent(
                     sermons: sermons,
-                    selectedSermonId: selectedSermonId,
-                    isPlayingSelected: isPlaying,
-                    livePositionListenable:
-                        isPlaying && playerSession.currentSermonId != null
-                        ? playerSession.positionNotifier
-                        : null,
+                    player: playerSession.snapshot(
+                      recentPlayedSermonId: recentPlayedSermonId,
+                    ),
+                    recentPlayedSermonId: recentPlayedSermonId,
+                    livePosition: playerSession.positionNotifier,
+                    showsFocusCard: request.isRecent,
                     onRefresh: () =>
                         ref.read(sermonListActionsProvider).refresh(request),
                     onSermonSelected: _openSermonDetail,

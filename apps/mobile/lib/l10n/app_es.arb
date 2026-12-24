@@ -517,6 +517,26 @@
   "sermonRecentSermonsOption": "Sermones recientes",
   "sermonBackToRecentAction": "Volver a los sermones recientes",
   "sermonSeeEarlierAction": "Ver sermones anteriores",
+  "sermonFocusLatestLabel": "Sermón más reciente",
+  "sermonPlayingLabel": "Reproduciendo",
+  "sermonPausedLabel": "En pausa",
+  "sermonPlayAction": "Reproducir",
+  "sermonPauseAction": "Pausar",
+  "sermonResumeAction": "Reanudar",
+  "sermonContinueAction": "Continuar",
+  "sermonPlayAgainAction": "Escuchar de nuevo",
+  "sermonReadNotesAction": "Leer las notas",
+  "sermonFocusActionSemantics": "{action} {title}",
+  "@sermonFocusActionSemantics": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "sermonAudioMissing": "Audio no subido aún",
   "sermonAudioPreparing": "Preparando audio",
   "sermonAudioLoading": "Cargando audio",

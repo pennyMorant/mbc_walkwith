@@ -1162,6 +1162,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sermonSeeEarlierAction => 'See earlier sermons';
 
   @override
+  String get sermonFocusLatestLabel => 'Latest sermon';
+
+  @override
+  String get sermonPlayingLabel => 'Playing';
+
+  @override
+  String get sermonPausedLabel => 'Paused';
+
+  @override
+  String get sermonPlayAction => 'Play';
+
+  @override
+  String get sermonPauseAction => 'Pause';
+
+  @override
+  String get sermonResumeAction => 'Resume';
+
+  @override
+  String get sermonContinueAction => 'Continue';
+
+  @override
+  String get sermonPlayAgainAction => 'Play again';
+
+  @override
+  String get sermonReadNotesAction => 'Read notes';
+
+  @override
+  String sermonFocusActionSemantics(String action, String title) {
+    return '$action $title';
+  }
+
+  @override
   String get sermonAudioMissing => 'Audio not uploaded yet';
 
   @override

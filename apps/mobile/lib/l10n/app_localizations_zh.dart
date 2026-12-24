@@ -1060,6 +1060,38 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sermonSeeEarlierAction => '查看更早的讲道';
 
   @override
+  String get sermonFocusLatestLabel => '最新讲道';
+
+  @override
+  String get sermonPlayingLabel => '正在播放';
+
+  @override
+  String get sermonPausedLabel => '已暂停';
+
+  @override
+  String get sermonPlayAction => '播放';
+
+  @override
+  String get sermonPauseAction => '暂停';
+
+  @override
+  String get sermonResumeAction => '继续播放';
+
+  @override
+  String get sermonContinueAction => '继续';
+
+  @override
+  String get sermonPlayAgainAction => '重新播放';
+
+  @override
+  String get sermonReadNotesAction => '阅读讲义';
+
+  @override
+  String sermonFocusActionSemantics(String action, String title) {
+    return '$action《$title》';
+  }
+
+  @override
   String get sermonAudioMissing => '暂未上传音频';
 
   @override
@@ -3358,6 +3390,38 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get sermonSeeEarlierAction => '查看更早的讲道';
 
   @override
+  String get sermonFocusLatestLabel => '最新讲道';
+
+  @override
+  String get sermonPlayingLabel => '正在播放';
+
+  @override
+  String get sermonPausedLabel => '已暂停';
+
+  @override
+  String get sermonPlayAction => '播放';
+
+  @override
+  String get sermonPauseAction => '暂停';
+
+  @override
+  String get sermonResumeAction => '继续播放';
+
+  @override
+  String get sermonContinueAction => '继续';
+
+  @override
+  String get sermonPlayAgainAction => '重新播放';
+
+  @override
+  String get sermonReadNotesAction => '阅读讲义';
+
+  @override
+  String sermonFocusActionSemantics(String action, String title) {
+    return '$action《$title》';
+  }
+
+  @override
   String get sermonAudioMissing => '暂未上传音频';
 
   @override
@@ -5654,6 +5718,38 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sermonSeeEarlierAction => '查看更早的講道';
+
+  @override
+  String get sermonFocusLatestLabel => '最新講道';
+
+  @override
+  String get sermonPlayingLabel => '正在播放';
+
+  @override
+  String get sermonPausedLabel => '已暫停';
+
+  @override
+  String get sermonPlayAction => '播放';
+
+  @override
+  String get sermonPauseAction => '暫停';
+
+  @override
+  String get sermonResumeAction => '繼續播放';
+
+  @override
+  String get sermonContinueAction => '繼續';
+
+  @override
+  String get sermonPlayAgainAction => '重新播放';
+
+  @override
+  String get sermonReadNotesAction => '閱讀講義';
+
+  @override
+  String sermonFocusActionSemantics(String action, String title) {
+    return '$action《$title》';
+  }
 
   @override
   String get sermonAudioMissing => '暫未上傳音訊';

@@ -517,6 +517,26 @@
   "sermonRecentSermonsOption": "Recent sermons",
   "sermonBackToRecentAction": "Back to recent sermons",
   "sermonSeeEarlierAction": "See earlier sermons",
+  "sermonFocusLatestLabel": "Latest sermon",
+  "sermonPlayingLabel": "Playing",
+  "sermonPausedLabel": "Paused",
+  "sermonPlayAction": "Play",
+  "sermonPauseAction": "Pause",
+  "sermonResumeAction": "Resume",
+  "sermonContinueAction": "Continue",
+  "sermonPlayAgainAction": "Play again",
+  "sermonReadNotesAction": "Read notes",
+  "sermonFocusActionSemantics": "{action} {title}",
+  "@sermonFocusActionSemantics": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "sermonAudioMissing": "Audio not uploaded yet",
   "sermonAudioPreparing": "Preparing audio",
   "sermonAudioLoading": "Loading audio",
