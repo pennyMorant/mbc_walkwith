@@ -223,7 +223,7 @@ void registerSermonWidgetChecks() {
     expect(
       find.descendant(
         of: find.byType(SermonDetailPage),
-        matching: find.text('暂未上传音频'),
+        matching: find.text('暂未上传音频，讲义和经文在下方。'),
       ),
       findsOneWidget,
     );
@@ -238,7 +238,7 @@ void registerSermonWidgetChecks() {
     expect(find.text('神的爱在基督里显明'), findsOneWidget);
   });
 
-  testWidgets('sermon player shows clear unavailable audio state', (
+  testWidgets('a sermon without audio gets one line instead of a player', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -270,20 +270,11 @@ void registerSermonWidgetChecks() {
       ),
     );
 
-    expect(find.text('暂未上传音频'), findsOneWidget);
-    expect(find.widgetWithIcon(IconButton, Icons.play_arrow), findsOneWidget);
-    expect(
-      tester
-          .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.play_arrow))
-          .onPressed,
-      isNull,
-    );
-    expect(
-      tester
-          .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.forward_30))
-          .onPressed,
-      isNull,
-    );
+    expect(find.text('暂未上传音频，讲义和经文在下方。'), findsOneWidget);
+    // No disabled player to puzzle over.
+    expect(find.byType(Slider), findsNothing);
+    expect(find.byType(IconButton), findsNothing);
+    expect(find.textContaining('1x'), findsNothing);
   });
 }
 

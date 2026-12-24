@@ -1100,6 +1100,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sermonAudioMissing => '暂未上传音频';
 
   @override
+  String get sermonAudioMissingDetail => '暂未上传音频，讲义和经文在下方。';
+
+  @override
   String get sermonAudioPreparing => '正在准备音频';
 
   @override
@@ -3435,6 +3438,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get sermonAudioMissing => '暂未上传音频';
 
   @override
+  String get sermonAudioMissingDetail => '暂未上传音频，讲义和经文在下方。';
+
+  @override
   String get sermonAudioPreparing => '正在准备音频';
 
   @override
@@ -5768,6 +5774,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sermonAudioMissing => '暫未上傳音訊';
+
+  @override
+  String get sermonAudioMissingDetail => '暫未上傳音訊，講義和經文在下方。';
 
   @override
   String get sermonAudioPreparing => '正在準備音訊';

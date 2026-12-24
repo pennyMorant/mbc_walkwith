@@ -2170,6 +2170,12 @@ abstract class AppLocalizations {
   /// **'暂未上传音频'**
   String get sermonAudioMissing;
 
+  /// No description provided for @sermonAudioMissingDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂未上传音频，讲义和经文在下方。'**
+  String get sermonAudioMissingDetail;
+
   /// No description provided for @sermonAudioPreparing.
   ///
   /// In zh, this message translates to:

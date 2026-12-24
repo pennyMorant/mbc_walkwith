@@ -546,6 +546,7 @@
     }
   },
   "sermonAudioMissing": "Audio no subido aún",
+  "sermonAudioMissingDetail": "Aún no se ha subido el audio. Las notas y la Escritura están más abajo.",
   "sermonAudioPreparing": "Preparando audio",
   "sermonAudioLoading": "Cargando audio",
   "sermonAudioReady": "Listo para reproducir",

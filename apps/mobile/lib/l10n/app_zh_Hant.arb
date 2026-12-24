@@ -546,6 +546,7 @@
     }
   },
   "sermonAudioMissing": "暫未上傳音訊",
+  "sermonAudioMissingDetail": "暫未上傳音訊，講義和經文在下方。",
   "sermonAudioPreparing": "正在準備音訊",
   "sermonAudioLoading": "正在載入音訊",
   "sermonAudioReady": "可以播放",

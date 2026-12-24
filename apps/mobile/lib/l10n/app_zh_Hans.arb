@@ -546,6 +546,7 @@
     }
   },
   "sermonAudioMissing": "暂未上传音频",
+  "sermonAudioMissingDetail": "暂未上传音频，讲义和经文在下方。",
   "sermonAudioPreparing": "正在准备音频",
   "sermonAudioLoading": "正在加载音频",
   "sermonAudioReady": "可以播放",

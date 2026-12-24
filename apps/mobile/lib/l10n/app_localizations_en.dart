@@ -1202,6 +1202,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sermonAudioMissing => 'Audio not uploaded yet';
 
   @override
+  String get sermonAudioMissingDetail =>
+      'Audio not uploaded yet. The notes and Scripture are below.';
+
+  @override
   String get sermonAudioPreparing => 'Preparing audio';
 
   @override

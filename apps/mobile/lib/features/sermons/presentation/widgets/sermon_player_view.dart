@@ -10,6 +10,10 @@ import 'sermon_download_audio_button.dart';
 import 'sermon_player_audio_status_pill.dart';
 import 'sermon_sleep_timer_button.dart';
 
+/// The detail page's player. A sermon without audio gets one compact row
+/// that says so and points to the notes and scripture below; every other
+/// state (preparing, loading, ready, offline, load error with retry) keeps
+/// the full player.
 class SermonPlayerView extends StatelessWidget {
   const SermonPlayerView({
     super.key,
@@ -58,12 +62,13 @@ class SermonPlayerView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!sermon.hasAudio) {
+      return _surface(context, const _AudioMissingRow());
+    }
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final hasAudio = sermon.hasAudio;
-    final canSeek = hasAudio && loadedUrl != null && loadError == null;
-    final progressValue = _progressValue(hasAudio: hasAudio);
+    final canSeek = loadedUrl != null && loadError == null;
 
     final content = Padding(
       padding: const EdgeInsets.all(18),
@@ -76,7 +81,6 @@ class SermonPlayerView extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: SermonPlayerAudioStatusPill(
-                    hasAudio: hasAudio,
                     loadedUrl: loadedUrl,
                     loadError: loadError,
                     isLoadingSource: isLoadingSource,
@@ -84,7 +88,7 @@ class SermonPlayerView extends StatelessWidget {
                   ),
                 ),
               ),
-              if (hasAudio && onSleepTimerPressed != null) ...[
+              if (onSleepTimerPressed != null) ...[
                 const SizedBox(width: 4),
                 SermonSleepTimerButton(
                   state: sleepTimerState,
@@ -92,7 +96,7 @@ class SermonPlayerView extends StatelessWidget {
                   onPressed: onSleepTimerPressed!,
                 ),
               ],
-              if (hasAudio && onDownloadPressed != null) ...[
+              if (onDownloadPressed != null) ...[
                 const SizedBox(width: 2),
                 SermonDownloadAudioButton(
                   state: downloadState,
@@ -106,12 +110,12 @@ class SermonPlayerView extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Slider(
-            value: progressValue,
+            value: _progressValue(),
             onChanged: canSeek ? onSeekToProgress : null,
           ),
           Row(
             children: [
-              Text(formatDurationClock(hasAudio ? position : Duration.zero)),
+              Text(formatDurationClock(position)),
               const Spacer(),
               Text(formatDurationClock(duration)),
             ],
@@ -148,7 +152,7 @@ class SermonPlayerView extends StatelessWidget {
               IconButton.filled(
                 tooltip: l10n.playTooltip,
                 iconSize: 32,
-                onPressed: hasAudio && !isLoadingSource && loadError == null
+                onPressed: !isLoadingSource && loadError == null
                     ? onTogglePlayback
                     : null,
                 icon: Icon(
@@ -167,7 +171,7 @@ class SermonPlayerView extends StatelessWidget {
               ),
               const Spacer(),
               OutlinedButton.icon(
-                onPressed: hasAudio ? onSpeedPressed : null,
+                onPressed: onSpeedPressed,
                 icon: const Icon(Icons.speed),
                 label: Text('${speed.toStringAsFixed(speed == 1 ? 0 : 2)}x'),
               ),
@@ -177,9 +181,13 @@ class SermonPlayerView extends StatelessWidget {
       ),
     );
 
+    return _surface(context, content);
+  }
+
+  Widget _surface(BuildContext context, Widget content) {
     if (borderRadius != null) {
       return Material(
-        color: colorScheme.tintedCardColor,
+        color: Theme.of(context).colorScheme.tintedCardColor,
         borderRadius: borderRadius,
         clipBehavior: Clip.antiAlias,
         child: content,
@@ -188,15 +196,41 @@ class SermonPlayerView extends StatelessWidget {
     return Card(child: content);
   }
 
-  double _progressValue({required bool hasAudio}) {
-    if (!hasAudio) {
-      return 0;
-    }
+  double _progressValue() {
     if (duration.inMilliseconds <= 0) {
       return 0;
     }
     return (position.inMilliseconds / duration.inMilliseconds)
         .clamp(0, 1)
         .toDouble();
+  }
+}
+
+class _AudioMissingRow extends StatelessWidget {
+  const _AudioMissingRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      child: Row(
+        children: [
+          Icon(
+            Icons.volume_off_outlined,
+            size: 20,
+            color: colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              AppLocalizations.of(context)!.sermonAudioMissingDetail,
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: colorScheme.onSurfaceVariant),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

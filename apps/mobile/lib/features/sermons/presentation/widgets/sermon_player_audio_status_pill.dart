@@ -4,19 +4,17 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/sermon_offline_audio.dart';
 import 'sermon_audio_status_pill.dart';
 
-/// The player's audio status: missing, unavailable, loading, offline ready,
-/// ready, or preparing.
+/// The player's audio status: unavailable, loading, offline ready, ready,
+/// or preparing. A sermon without audio shows no player, so no pill.
 class SermonPlayerAudioStatusPill extends StatelessWidget {
   const SermonPlayerAudioStatusPill({
     super.key,
-    required this.hasAudio,
     required this.loadedUrl,
     required this.loadError,
     required this.isLoadingSource,
     required this.downloadState,
   });
 
-  final bool hasAudio;
   final String? loadedUrl;
   final String? loadError;
   final bool isLoadingSource;
@@ -27,16 +25,13 @@ class SermonPlayerAudioStatusPill extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     return SermonAudioStatusPill(
-      label: _audioStatusLabel(l10n, hasAudio: hasAudio),
-      icon: _audioStatusIcon(hasAudio: hasAudio),
-      color: _audioStatusColor(colorScheme, hasAudio: hasAudio),
+      label: _audioStatusLabel(l10n),
+      icon: _audioStatusIcon(),
+      color: _audioStatusColor(colorScheme),
     );
   }
 
-  String _audioStatusLabel(AppLocalizations l10n, {required bool hasAudio}) {
-    if (!hasAudio) {
-      return l10n.sermonAudioMissing;
-    }
+  String _audioStatusLabel(AppLocalizations l10n) {
     if (loadError != null) {
       return l10n.sermonAudioUnavailable;
     }
@@ -52,10 +47,7 @@ class SermonPlayerAudioStatusPill extends StatelessWidget {
     return l10n.sermonAudioPreparing;
   }
 
-  IconData _audioStatusIcon({required bool hasAudio}) {
-    if (!hasAudio) {
-      return Icons.volume_off_outlined;
-    }
+  IconData _audioStatusIcon() {
     if (loadError != null) {
       return Icons.error_outline;
     }
@@ -71,10 +63,7 @@ class SermonPlayerAudioStatusPill extends StatelessWidget {
     return Icons.schedule_outlined;
   }
 
-  Color _audioStatusColor(ColorScheme colorScheme, {required bool hasAudio}) {
-    if (!hasAudio) {
-      return colorScheme.onSurfaceVariant;
-    }
+  Color _audioStatusColor(ColorScheme colorScheme) {
     if (loadError != null) {
       return colorScheme.error;
     }

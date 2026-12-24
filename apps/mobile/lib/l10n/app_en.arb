@@ -546,6 +546,7 @@
     }
   },
   "sermonAudioMissing": "Audio not uploaded yet",
+  "sermonAudioMissingDetail": "Audio not uploaded yet. The notes and Scripture are below.",
   "sermonAudioPreparing": "Preparing audio",
   "sermonAudioLoading": "Loading audio",
   "sermonAudioReady": "Ready to play",
