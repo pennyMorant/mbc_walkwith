@@ -21,6 +21,10 @@ class Md3ExpressiveBentoTabItem<T> {
   final bool enabled;
 }
 
+/// A segmented tab bar. The selected item has the quiet secondary container
+/// fill, not the primary container, so the bar does not compete with the
+/// screen's own emphasis; it also has a bolder label and reports `selected`
+/// to assistive technology, so selection is never shown by colour alone.
 class Md3ExpressiveBentoTabBar<T> extends StatelessWidget {
   const Md3ExpressiveBentoTabBar({
     super.key,
@@ -76,9 +80,9 @@ class Md3ExpressiveBentoTabBar<T> extends StatelessWidget {
                   outer: outerRadius,
                   inner: innerRadius,
                 ),
-                selectedColor: colorScheme.primaryContainer,
+                selectedColor: colorScheme.secondaryContainer,
                 unselectedColor: baseUnselectedColor,
-                selectedForeground: colorScheme.onPrimaryContainer,
+                selectedForeground: colorScheme.onSecondaryContainer,
                 unselectedForeground: colorScheme.onSurfaceVariant,
                 minHeight: minHeight,
                 padding: effectivePadding,
