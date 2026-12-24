@@ -7,8 +7,12 @@ import { computed } from "vue";
 
 import { useI18n } from "@/core/i18n/i18n";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
+import type { FormErrors } from "@/core/ui/use_form_check";
 
-import type { AiProviderForm } from "../ai_management_models";
+import type {
+  AiProviderForm,
+  AiProviderSaveField
+} from "../ai_management_models";
 import AiProviderList from "./AiProviderList.vue";
 
 const form = defineModel<AiProviderForm>("form", { required: true });
@@ -21,6 +25,8 @@ const props = defineProps<{
   testPending: boolean;
   testResult: AiProviderTestResult | null;
   errorMessage: string;
+  /** What Save found missing, shown under each field after a press. */
+  errors: FormErrors<AiProviderSaveField>;
 }>();
 
 defineEmits<{
@@ -33,9 +39,6 @@ defineEmits<{
 const { t } = useI18n();
 const selectedProvider = computed(() =>
   props.providers.find((provider) => provider.id === props.selectedProviderId)
-);
-const canSave = computed(
-  () => Boolean(form.value.id && form.value.label && form.value.defaultModel)
 );
 </script>
 
@@ -74,11 +77,13 @@ const canSave = computed(
         <v-text-field
           v-model="form.id"
           :label="t('common.internalKey')"
+          :error-messages="errors.id"
           :disabled="!canManage || Boolean(selectedProviderId)"
         />
         <v-text-field
           v-model="form.label"
           :label="t('ai.displayName')"
+          :error-messages="errors.label"
           :disabled="!canManage"
         />
         <v-select
@@ -90,6 +95,7 @@ const canSave = computed(
         <v-text-field
           v-model="form.defaultModel"
           :label="t('ai.defaultModel')"
+          :error-messages="errors.defaultModel"
           :disabled="!canManage"
         />
         <v-text-field
@@ -142,7 +148,7 @@ const canSave = computed(
         <v-btn
           color="primary"
           :loading="savePending"
-          :disabled="!canManage || !canSave || commandBusy"
+          :disabled="!canManage || commandBusy"
           @click="$emit('save')"
         >
           {{ t("common.save") }}

@@ -74,6 +74,11 @@ describe("AI management workspace", () => {
     expect(controller).toContain("selectedProviderId.value = provider.id");
     expect(page).toContain('@test="testSelectedProvider"');
     expect(providerWorkspace).toContain('!canManage || !selectedProviderId');
+    // Save stays pressable; the controller marks the empty required fields.
+    expect(controller).toContain("!providerCheck.check()");
+    expect(page).toContain(':errors="providerErrors"');
+    expect(providerWorkspace).toContain(':error-messages="errors.label"');
+    expect(providerWorkspace).not.toContain("canSave");
     expect(providerWorkspace).not.toContain("@/core/api");
     expect(providerWorkspace).not.toContain("auth_store");
   });

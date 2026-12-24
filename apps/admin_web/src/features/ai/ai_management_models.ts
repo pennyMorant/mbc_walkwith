@@ -15,6 +15,9 @@ export type AiProviderForm = {
   defaultModel: string;
 };
 
+/** The provider fields Save marks when it is pressed before they are filled. */
+export type AiProviderSaveField = "id" | "label" | "defaultModel";
+
 export type AiProviderSaveIntent = Readonly<{
   editorSession: number;
   provider: AiProviderConfigUpdate;

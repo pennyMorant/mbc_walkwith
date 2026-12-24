@@ -18,6 +18,7 @@ import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import type { AdminStatItem } from "@/core/ui/AdminStatGroup.vue";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useFormCheck } from "@/core/ui/use_form_check";
 
 import {
   budgetMatchesIntent,
@@ -29,6 +30,7 @@ import {
   type AiBudgetSaveIntent,
   type AiPolicySaveIntent,
   type AiProviderForm,
+  type AiProviderSaveField,
   type AiProviderSaveIntent
 } from "../ai_management_models";
 
@@ -62,6 +64,11 @@ export function useAiManagementController() {
   });
   const providers = computed(() => managementQuery.data.value?.providers ?? []);
   const canManage = computed(() => authStore.can("ai:manage"));
+  const providerCheck = useFormCheck<AiProviderSaveField>(() => ({
+    id: providerForm.id ? null : t("form.required"),
+    label: providerForm.label ? null : t("form.required"),
+    defaultModel: providerForm.defaultModel ? null : t("form.required")
+  }));
   const overviewMetrics = computed<AdminStatItem[]>(() => {
     const limit = managementQuery.data.value?.budget.monthlyTokenLimit ?? null;
     return [
@@ -227,6 +234,7 @@ export function useAiManagementController() {
     providerEditorSession.value += 1;
     selectedProviderId.value = "";
     Object.assign(providerForm, emptyProviderForm(`provider_${Date.now()}`));
+    providerCheck.reset();
   }
 
   function selectProvider(id: string) {
@@ -235,10 +243,11 @@ export function useAiManagementController() {
     providerEditorSession.value += 1;
     selectedProviderId.value = id;
     populateProvider(provider);
+    providerCheck.reset();
   }
 
   function saveProvider() {
-    if (isManagementCommandBusy.value) return;
+    if (isManagementCommandBusy.value || !providerCheck.check()) return;
     providerMutation.mutate(
       providerSaveIntent(providerForm, providerEditorSession.value)
     );
@@ -285,6 +294,7 @@ export function useAiManagementController() {
     policyForms,
     policySavingCapability,
     providerErrorMessage,
+    providerErrors: providerCheck.errors,
     providerForm,
     providers,
     providerSavePending,

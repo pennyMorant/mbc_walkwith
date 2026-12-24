@@ -27,6 +27,7 @@ const {
   policyForms,
   policySavingCapability,
   providerErrorMessage,
+  providerErrors,
   providerForm,
   providers,
   providerSavePending,
@@ -95,6 +96,7 @@ const {
               :test-pending="providerTestPending"
               :test-result="visibleProviderTestResult"
               :error-message="providerErrorMessage"
+              :errors="providerErrors"
               @select="selectProvider"
               @create="newProvider"
               @save="saveProvider"
