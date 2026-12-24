@@ -117,6 +117,10 @@ App 不可以：
 
 Giving service 负责：
 
+- 奉献开关 `features.givingEnabled` 关闭时，先问 settings 模块的
+  `FeatureSwitches`，拒绝新的 checkout（`409 feature_disabled`，不创建 pending
+  gift）。这是唯一的会友奉献写入。Stripe webhook、会友历史、基金列表、年度证明及其
+  下载和后台财务不受开关影响：开关关闭前已发起的 checkout 仍按 webhook 记录完成。
 - 创建 checkout session；捐赠人姓名和邮箱取自已登录会友的 canonical profile，不接受 App 传入（邮箱即 Stripe 收据地址）。
 - 只使用服务端配置的 checkout success/cancel URL，不接受 App 传入的跳转 URL。
 - 创建 pending gift。
@@ -162,6 +166,8 @@ Checkout 创建后可能长期 pending，尤其是异步支付方式。Webhook �
 
 稳定错误：
 
+- `feature_disabled`：奉献开关已关闭，新 checkout 被拒绝；App 显示"此功能目前已关闭"
+  并刷新公开设置。
 - `giving_amount_invalid`
 - `checkout_session_failed`
 - `payment_pending`
@@ -192,6 +198,7 @@ App requests checkout
 必须验证：
 
 - checkout 创建失败。
+- 奉献开关在会友打开奉献页后关闭：checkout 被拒绝，已发起的 checkout 仍完成。
 - 用户取消 checkout。
 - 异步支付 pending。
 - webhook 重放。
@@ -206,6 +213,8 @@ App requests checkout
 ## Verification Checklist
 
 - App success page 不确认交易。
+- 奉献开关关闭时新 checkout 被拒绝且不写入，webhook、历史和年度证明照常（路由测试、
+  Postgres 集成测试和 App 测试）。
 - Webhook 处理幂等。
 - 费用和净额不影响会友奉献总额。
 - 财务访问有权限和审计。

@@ -210,6 +210,18 @@ Anonymous writes:
   `dimension`. Background writes such as sermon progress may drop the report
   and keep local state.
 
+Feature switches:
+
+- `feature_disabled`: an admin turned off the feature a write belongs to
+  (`409`, `state_conflict`, `nextAction: refresh`; `evidence.feature`,
+  `evidence.settingKey`; [API](../api.md) 3.10). `ApiError.isFeatureDisabled`
+  names it. The prayer and giving actions send their write through
+  `Ref.sendFeatureSwitchedWrite` (`core/settings/feature_switched_write.dart`),
+  which reads the public settings again, so the feature's entry points go
+  away, and rethrows. The screen shows its own `featureTurnedOffError` copy,
+  not the backend's English text, and does not report it. `AppSettings` reads
+  a switch as the backend does: on only when its value is `true`.
+
 Clients should use `category` and `nextAction` for generic recovery behavior,
 and use these stable codes only when a feature needs more specific copy or
 branching.

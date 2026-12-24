@@ -203,6 +203,7 @@ code_expired
 challenge_consumed
 challenge_not_found
 idempotency_conflict
+feature_disabled
 signature_invalid
 event_capacity_full
 statement_not_ready
@@ -238,6 +239,12 @@ Rules:
   clients. Surfaces may localize copy, but must not flatten the error into a
   generic string.
 - Sensitive domains must avoid leaking entity existence through overly specific errors.
+- `feature_disabled` (`409`, `state_conflict`, `nextAction: refresh`) refuses
+  a write to a feature an admin turned off with a `features.*Enabled` switch.
+  `evidence` names the `feature` and its `settingKey`. The client's settings
+  are older than the switch: it reads `GET /v1/settings/public` again and
+  shows its own copy. Which writes each switch guards is in `docs/api.md`
+  section 3.10.
 
 ## 8. Authentication
 

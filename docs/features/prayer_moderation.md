@@ -54,6 +54,13 @@ App 对后端代祷 DTO 使用严格映射，坏响应必须显式失败，不�
 
 后端负责默认私密、可见性、审核状态、身份权限、敏感数据保护和审计。
 
+祷告开关 `features.prayerEnabled` 关闭时，prayer service 先问 settings 模块的
+`FeatureSwitches`，拒绝访客和会友的新代祷请求（`POST /v1/prayer-requests`，
+目前唯一的会友/访客代祷写入），返回 `409 feature_disabled`，不写入任何记录。
+读取（含公开代祷墙）和后台审核、批准、隐藏、归档、删除不受开关影响。开关每次
+请求都重新读取，管理员改动后下一个请求就生效。规则见
+[../api.md](../api.md) 3.10。
+
 批准是一个原子 moderation intent：后台可以同时提交最终 `visibility`、
 `groupId`、审核备注和 `notifyApp`。后端先在同一次 canonical 更新中写入最终
 审核状态与范围，再根据更新后的记录判断通知 audience；不能先批准旧范围、再由
@@ -90,6 +97,7 @@ update 互相覆盖。状态、可见性、group scope 或审核备注任一变�
 
 ## Error Model
 
+- `feature_disabled`：祷告开关已关闭，提交被拒绝；App 刷新公开设置，提交入口消失。
 - `prayer_request_not_found`
 - `prayer_visibility_denied`
 - `prayer_invalid_visibility`
@@ -105,10 +113,14 @@ update 互相覆盖。状态、可见性、group scope 或审核备注任一变�
 - 审核失败不公开内容。
 - 状态冲突返回当前 canonical state。
 - 空 moderation intent 被 contract 拒绝，不得只改 `updatedAt` 制造假变更。
+- 祷告开关关闭后，旧设置的 App 仍可能显示提交入口：后端拒绝提交，App 显示
+  "此功能目前已关闭"并刷新设置，入口消失，不作为意外错误上报。
 
 ## Verification Checklist
 
 - 默认可见性为私密。
+- 祷告开关关闭时访客和会友提交都被拒绝且不写入，读取和后台审核照常（路由测试、
+  Postgres 集成测试和 App 测试）。
 - 公开或会友可见前必须审核。
 - 私密内容不进入普通缓存。
 - 审核、隐藏、归档都有审计。

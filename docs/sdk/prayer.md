@@ -40,6 +40,10 @@ This document covers prayer request submission and prayer request feeds.
   for the member's own requests, but it never decides whether a request
   becomes public, members-only, or group-only.
 - Private prayer content should not be copied into unrelated local caches.
+- While `features.prayerEnabled` is off the backend refuses submissions with
+  `feature_disabled`: `PrayerActions.submit` refreshes the public settings,
+  so the submit button goes away, and the sheet says the feature is turned
+  off ([Errors](errors.md)). Reads are not switched off.
 - Submission errors should be shown clearly. The prayer and care actions
   check the title, body and a guest's name against the contract maxima
   (prayer 200, 5000 and 120; care 180 and 3000) with `RequestTextLimit`

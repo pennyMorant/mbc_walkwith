@@ -52,7 +52,7 @@ App 的 `ApiError` 和 admin Web 的 `ApiRequestError` 用 `isNotFound`、
 | `authentication_required` | 401 | `auth_required`、`admin_session_invalid`、`member_session_invalid` |
 | `permission_denied` | 403 | `forbidden`、`admin_permission_denied`、`reading_plan_permission_denied` |
 | `not_found` | 404 | `route_not_found`、`member_not_found`、`statement_not_ready` |
-| `state_conflict` | 409，少数 400 | `event_capacity_full`、`job_cancel_invalid_state`、`content_localization_source_changed`、`group_attendance_invalid` |
+| `state_conflict` | 409，少数 400 | `event_capacity_full`、`feature_disabled`（功能开关已关闭）、`job_cancel_invalid_state`、`content_localization_source_changed`、`group_attendance_invalid` |
 | `rate_limited` | 429 | `admin_auth_rate_limit_exceeded`、`member_auth_rate_limit_exceeded`、`anonymous_write_rate_limit_exceeded`、`ai_rate_limited` |
 | `external_dependency_failed` | 502、503 | 支付、邮件、推送、对象存储 provider 失败（`object_upload_failed`）；看板依赖的服务失败（`analytics_build_failed`） |
 | `configuration_missing` | 503 | provider 未配置，例如 `member_email_verification_unavailable` |

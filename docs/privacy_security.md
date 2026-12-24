@@ -160,6 +160,9 @@ Rules:
   reconciliation, shown only in the admin finance view, and never replace
   the donor.
 - Statement PDFs use private storage and signed URLs.
+- Turning giving off (`features.givingEnabled`) stops new checkouts in the
+  backend, not only in the App; webhooks still record checkouts already
+  started.
 - The App keeps a statement PDF only in its temporary directory while the
   member previews, opens or shares it; the next export and sign-out delete
   it.
@@ -169,6 +172,8 @@ Rules:
 Rules:
 
 - New prayer requests default to private.
+- Turning prayer off (`features.prayerEnabled`) stops new prayer requests in
+  the backend, not only in the App.
 - Visibility must be explicit: private, public, group, members.
 - Public prayer requests require admin approval and must never be the default.
 - Pastoral/admin access should be limited and audit-logged.

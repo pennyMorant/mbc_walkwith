@@ -338,6 +338,7 @@ rate_limited
 admin_auth_rate_limit_exceeded
 anonymous_write_rate_limit_exceeded
 event_capacity_full
+feature_disabled
 statement_not_ready
 checkout_session_failed
 sermon_not_found
@@ -417,6 +418,29 @@ legal.termsOfUseUrl
 
 Missing optional values are hidden by the App instead of being replaced with
 promotional or hard-coded content.
+
+Feature switches are public settings too. Turning one off hides the feature in
+the App and makes the backend refuse its member and guest writes with
+`409 feature_disabled` (`state_conflict`, `nextAction: refresh`,
+`evidence.feature` and `evidence.settingKey`):
+
+| Switch | Refused while off | Unaffected |
+| --- | --- | --- |
+| `features.prayerEnabled` | `POST /v1/prayer-requests` (guests and members) | prayer reads, including the public prayer wall; admin moderation |
+| `features.givingEnabled` | `POST /v1/member/giving/checkout-sessions` | Stripe webhooks (a started checkout is still recorded); giving history, funds, annual statements and their downloads; admin giving |
+
+- A switch is on only when its value is `true`. With no stored row it reads its
+  seed default, `true`; any other stored value reads as off.
+  `PATCH /v1/admin/settings/:settingKey` refuses a value that is not a boolean
+  for a switch (`400 setting_value_invalid`).
+- `FeatureSwitches` (`backend/src/modules/settings/feature_switches.ts`) is the
+  backend's one owner of the answer. The prayer and giving services ask it
+  before writing; routes do not.
+- The setting is read on every request, never cached, so an admin's change
+  applies to the next request on every backend instance.
+- The public prayer wall stays readable while prayer is off: it shows only
+  approved public requests, which admins can still hide or archive, and the
+  App stops showing it.
 
 ## 4. Auth API
 
@@ -1646,6 +1670,8 @@ POST /v1/prayer-requests
 
 Auth: public. A valid member token records the member as the author; a request
 without one is anonymous. A rejected member token returns `401` (see 3.2).
+While `features.prayerEnabled` is off it returns `409 feature_disabled` and
+stores nothing (see 3.10).
 
 Request:
 
@@ -1901,7 +1927,9 @@ Request:
 
 The request has no donor fields and rejects unknown keys. The backend takes
 the donor's name and email from the signed-in member's canonical profile; the
-email is Stripe's `customer_email` receipt address.
+email is Stripe's `customer_email` receipt address. While
+`features.givingEnabled` is off it returns `409 feature_disabled` and creates
+no pending gift; the webhook still records checkouts started before (see 3.10).
 
 Response:
 

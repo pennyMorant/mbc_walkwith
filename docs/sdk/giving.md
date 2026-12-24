@@ -46,6 +46,11 @@ This document covers giving, funds, transaction history, annual statements, PDF 
   `reportUnlessExpected` and rethrow them for the screen to show. A report
   names only the step: no amount, fund, donor or statement year, and a file
   error loses its path, which names the statement year.
+- While `features.givingEnabled` is off the backend refuses a new checkout
+  with `feature_disabled`: `GivingCheckoutActions.startCheckout` refreshes
+  the public settings, so the Mine giving entry goes away, and the checkout
+  card says the feature is turned off ([Errors](errors.md)). History,
+  statements and confirmation polling keep working.
 - `GivingCheckoutActions.startCheckout` resolves the member when they tap,
   with `requireCurrentMember`; a guest gets `MemberSignInRequired` without a
   request. The checkout request carries no donor name or email: the backend

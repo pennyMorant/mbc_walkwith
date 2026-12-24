@@ -227,7 +227,9 @@ Surface rule:
   Editable filters remain separate from the applied query snapshot, and a
   background refresh failure preserves already loaded settings. Editor results
   are accepted only for the active setting context; editor parsing and update
-  errors remain scoped to the editor drawer.
+  errors remain scoped to the editor drawer. The feature switch help text
+  says that turning prayer or giving off also makes the API refuse their new
+  writes (`docs/api.md` 3.10); the API stores only `true` or `false` there.
 - Reading Plans keeps filters, plan results, and base fields in focused
   presentation components. Its page controller owns queries, mutations,
   permission checks, content locks, day rules, and assignment eligibility;
