@@ -323,7 +323,8 @@ void main() {
 
     expect(await actions.download(sermon), SermonOfflineDownloadResult.failed);
 
-    // It shows as not downloaded and offers the download again.
+    // It shows as failed, whose button offers the download again, and
+    // nothing of it is kept.
     expect(
       manager.stateFor(sermon.id, expectedUrl: sermon.audioUrl).status,
       SermonAudioDownloadStatus.failed,

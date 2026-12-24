@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/local_account_key.dart';
 import 'package:mbc_walkwith/features/sermons/data/local/sermon_audio_cache_manager.dart';
+import 'package:mbc_walkwith/features/sermons/data/sermon_progress_models.dart';
 import 'package:mbc_walkwith/features/sermons/data/sermon_progress_repository.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/widgets/sermon_list_content.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
@@ -61,6 +62,21 @@ void main() {
     );
     await _settle(tester);
     expect(find.text('6:00 / 30:00'), findsOneWidget);
+
+    // Newer progress from the server, which the player writes locally.
+    await tester.runAsync(
+      () => repository.applyRemoteProgress(
+        SermonRemoteProgress(
+          sermonId: playerTestSermon.id,
+          position: const Duration(minutes: 12),
+          completed: false,
+          updatedAt: DateTime.now().toUtc().add(const Duration(minutes: 1)),
+        ),
+        forAccount: 'guest',
+      ),
+    );
+    await _settle(tester);
+    expect(find.text('12:00 / 30:00'), findsOneWidget);
 
     // Finishing the sermon clears it.
     await tester.runAsync(
