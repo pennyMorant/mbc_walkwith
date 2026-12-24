@@ -23,6 +23,7 @@ String eventRegistrationErrorMessage(AppLocalizations l10n, Object error) {
     'event_not_open' => l10n.eventRegistrationClosed,
     'event_party_size_invalid' => l10n.eventRegistrationPartySizeInvalid,
     'registration_not_found' => l10n.eventRegistrationNotFound,
+    'registration_already_exists' => l10n.eventRegistrationAlreadyRegistered,
     'check_in_not_allowed' => l10n.eventRegistrationCheckInLocked,
     _ => null,
   };

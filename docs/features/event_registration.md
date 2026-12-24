@@ -114,6 +114,10 @@ App 只缓存后端返回的 canonical 报名摘要。会员专属状态按会�
 即使 App 显示可操作，后端仍可能拒绝（名额刚被占满、设备时钟偏差）；这时显示后端
 错误并按 `nextAction: refresh` 重新读取。`event_party_size_invalid` 虽然是
 `review_request`，App 也重新读取活动，因为校验用的人数上限可能在页面加载后被调低。
+报名、修改或取消没有得到答复（`network_request_failed`）或遇到网关、服务器失败
+（`retryable`）时，请求可能已经生效，App 也重新读取活动，会友再次提交前先看到真实
+状态。`registration_already_exists` 告诉会友已经报名、没有改动，要改人数或备注请用
+“保存修改”。
 
 ## Admin Web Surface Boundary
 

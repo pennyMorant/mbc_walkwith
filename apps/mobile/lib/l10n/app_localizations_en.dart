@@ -1724,6 +1724,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your registration was not found. Refresh and try again.';
 
   @override
+  String get eventRegistrationAlreadyRegistered =>
+      'You are already registered for this event, so nothing was changed. To change the party size or note, edit them and tap Save changes.';
+
+  @override
   String get eventRegistrationPartySizeInvalid =>
       'Choose a smaller party size.';
 

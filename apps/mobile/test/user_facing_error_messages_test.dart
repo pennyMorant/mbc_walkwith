@@ -24,6 +24,7 @@ void main() {
         _deadlinePassed: l10n.eventRegistrationClosed,
         _partySizeInvalid: l10n.eventRegistrationPartySizeInvalid,
         _registrationNotFound: l10n.eventRegistrationNotFound,
+        _alreadyRegistered: l10n.eventRegistrationAlreadyRegistered,
         _checkedInLocked: l10n.eventRegistrationCheckInLocked,
       };
       for (final MapEntry(key: error, value: copy) in cases.entries) {
@@ -272,6 +273,15 @@ final _registrationNotFound = _backend(
   code: 'registration_not_found',
   category: 'not_found',
   message: 'Event registration not found.',
+  nextAction: 'refresh',
+);
+final _alreadyRegistered = _backend(
+  409,
+  code: 'registration_already_exists',
+  category: 'state_conflict',
+  message:
+      'You are already registered for this event. Change the registration '
+      'to update the party size or note.',
   nextAction: 'refresh',
 );
 final _checkedInLocked = _backend(

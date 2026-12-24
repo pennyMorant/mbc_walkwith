@@ -735,6 +735,7 @@
   "eventRegistrationOfflineUnavailable": "離線時無法查看名額和你的報名狀態。請連接網路後再報名或修改。",
   "eventRegistrationUnavailable": "這個活動目前不可報名或不可查看。",
   "eventRegistrationNotFound": "沒有找到你的報名記錄，請刷新後再試。",
+  "eventRegistrationAlreadyRegistered": "你已經報名了這個活動，所以沒有任何改動。如需修改人數或備註，請修改後點「保存修改」。",
   "eventRegistrationPartySizeInvalid": "請選擇更少的參加人數。",
   "eventRegistrationCheckInLocked": "已簽到的報名只能由同工修改。",
   "eventRequestRetry": "暫時無法完成，請檢查網路連線後重試。",

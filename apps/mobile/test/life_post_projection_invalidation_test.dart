@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/api_client_support.dart';
 import 'package:mbc_walkwith/core/api/api_error.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/life/application/life_post_actions.dart';
@@ -76,18 +78,13 @@ void main() {
     expect(repository.listCalls, listCallsBeforeResult + 1);
   });
 
-  test('a party size over a maximum changed since loading refreshes the '
-      'post', () async {
-    // The backend asks to review the request, but the maximum it checked is
-    // the post's, which the detail may show from before an admin lowered it.
-    final repository = _ProjectionRepository()
-      ..updateError = const ApiError(
-        message: 'Party size exceeds the event limit.',
-        statusCode: 400,
-        code: 'event_party_size_invalid',
-        category: 'validation_error',
-        nextAction: 'review_request',
-      );
+  /// How many times the open post detail loads again after [change] fails
+  /// with [error].
+  Future<int> detailReloadsAfter(
+    Object error,
+    Future<LifePost> Function(LifePostActions actions) change,
+  ) async {
+    final repository = _ProjectionRepository()..changeError = error;
     final container = ProviderContainer(
       overrides: [
         lifeRepositoryProvider.overrideWithValue(repository),
@@ -100,14 +97,74 @@ void main() {
     final detailCallsBefore = repository.detailCalls;
 
     await expectLater(
-      container
-          .read(lifePostActionsProvider)
-          .updateEventRegistration(_post.id, partySize: 3),
-      throwsA(isA<ApiError>()),
+      change(container.read(lifePostActionsProvider)),
+      throwsA(same(error)),
     );
     await container.read(lifePostByIdProvider(_post.id).future);
+    return repository.detailCalls - detailCallsBefore;
+  }
 
-    expect(repository.detailCalls, detailCallsBefore + 1);
+  test('a party size over a maximum changed since loading refreshes the '
+      'post', () async {
+    // The backend asks to review the request, but the maximum it checked is
+    // the post's, which the detail may show from before an admin lowered it.
+    const partySizeInvalid = ApiError(
+      message: 'Party size exceeds the event limit.',
+      statusCode: 400,
+      code: 'event_party_size_invalid',
+      category: 'validation_error',
+      nextAction: 'review_request',
+    );
+    expect(
+      await detailReloadsAfter(
+        partySizeInvalid,
+        (actions) => actions.updateEventRegistration(_post.id, partySize: 3),
+      ),
+      1,
+    );
+  });
+
+  // The request may have reached the backend and changed the registration;
+  // the member sees whether it did before sending it again.
+  for (final (name, change)
+      in <(String, Future<LifePost> Function(LifePostActions))>[
+        (
+          'registering',
+          (actions) => actions.registerForEvent(_post.id, partySize: 2),
+        ),
+        (
+          'a registration change',
+          (actions) => actions.updateEventRegistration(_post.id, partySize: 2),
+        ),
+        ('cancelling', (actions) => actions.cancelEventRegistration(_post.id)),
+      ]) {
+    test('$name that got no answer refreshes the post', () async {
+      final noAnswer = apiErrorFromDioException(
+        DioException.connectionError(
+          requestOptions: RequestOptions(path: '/v1/member/life/posts'),
+          reason: 'Connection closed before full header was received',
+        ),
+      );
+      expect(noAnswer.code, ApiError.networkRequestFailedCode);
+      expect(await detailReloadsAfter(noAnswer, change), 1);
+    });
+  }
+
+  test('a refusal that changed nothing does not reload the post', () async {
+    const requestInvalid = ApiError(
+      message: 'Request validation failed.',
+      statusCode: 400,
+      code: 'validation_failed',
+      category: 'validation_error',
+      nextAction: 'review_request',
+    );
+    expect(
+      await detailReloadsAfter(
+        requestInvalid,
+        (actions) => actions.registerForEvent(_post.id, partySize: 2),
+      ),
+      0,
+    );
   });
 }
 
@@ -188,7 +245,9 @@ class _ProjectionRepository extends LifeRepository {
   int markReadCalls = 0;
   int registerCalls = 0;
   Completer<LifePost>? pendingRegistration;
-  Object? updateError;
+
+  /// When set, registering, changing and cancelling fail with it.
+  Object? changeError;
 
   @override
   Future<List<LifePost>> getLifePosts({
@@ -234,7 +293,8 @@ class _ProjectionRepository extends LifeRepository {
     String? note,
   }) {
     registerCalls += 1;
-    return pendingRegistration!.future;
+    final error = changeError;
+    return error != null ? Future.error(error) : pendingRegistration!.future;
   }
 
   @override
@@ -243,13 +303,13 @@ class _ProjectionRepository extends LifeRepository {
     MemberSession session, {
     required int partySize,
     String? note,
-  }) async => throw updateError ?? UnimplementedError();
+  }) async => throw changeError ?? UnimplementedError();
 
   @override
   Future<LifePost> cancelEventRegistration(
     String postId,
     MemberSession session,
-  ) => throw UnimplementedError();
+  ) async => throw changeError ?? UnimplementedError();
 
   @override
   Future<LifePost> checkInEventRegistration(

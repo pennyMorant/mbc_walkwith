@@ -1567,6 +1567,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get eventRegistrationNotFound => '没有找到你的报名记录，请刷新后再试。';
 
   @override
+  String get eventRegistrationAlreadyRegistered =>
+      '你已经报名了这个活动，所以没有任何改动。如需修改人数或备注，请修改后点“保存修改”。';
+
+  @override
   String get eventRegistrationPartySizeInvalid => '请选择更少的参加人数。';
 
   @override
@@ -3798,6 +3802,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get eventRegistrationNotFound => '没有找到你的报名记录，请刷新后再试。';
 
   @override
+  String get eventRegistrationAlreadyRegistered =>
+      '你已经报名了这个活动，所以没有任何改动。如需修改人数或备注，请修改后点“保存修改”。';
+
+  @override
   String get eventRegistrationPartySizeInvalid => '请选择更少的参加人数。';
 
   @override
@@ -6027,6 +6035,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get eventRegistrationNotFound => '沒有找到你的報名記錄，請刷新後再試。';
+
+  @override
+  String get eventRegistrationAlreadyRegistered =>
+      '你已經報名了這個活動，所以沒有任何改動。如需修改人數或備註，請修改後點「保存修改」。';
 
   @override
   String get eventRegistrationPartySizeInvalid => '請選擇更少的參加人數。';

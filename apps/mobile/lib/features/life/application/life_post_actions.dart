@@ -19,7 +19,10 @@ final lifePostActionsProvider = Provider<LifePostActions>(
 /// refreshes them, so the remaining spots and the member's status shown next
 /// to the message are the backend's. So does `event_party_size_invalid`:
 /// it asks to review the request, but the maximum it was checked against is
-/// the post's, which an admin may have lowered since the post loaded.
+/// the post's, which an admin may have lowered since the post loaded. So
+/// does a `retryable` failure (no answer, a gateway or server failure): the
+/// request may have taken effect, and the member sees whether it did before
+/// sending it again.
 class LifePostActions {
   const LifePostActions(this._ref);
 
@@ -99,7 +102,8 @@ class LifePostActions {
       return await _asMember(request);
     } on ApiError catch (error) {
       if (error.nextAction == 'refresh' ||
-          error.code == 'event_party_size_invalid') {
+          error.code == 'event_party_size_invalid' ||
+          error.retryable == true) {
         refreshProjections(postId: postId);
         if (postId == null) {
           _ref.invalidate(lifePostByIdProvider);

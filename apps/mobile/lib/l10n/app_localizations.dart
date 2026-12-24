@@ -3082,6 +3082,12 @@ abstract class AppLocalizations {
   /// **'没有找到你的报名记录，请刷新后再试。'**
   String get eventRegistrationNotFound;
 
+  /// No description provided for @eventRegistrationAlreadyRegistered.
+  ///
+  /// In zh, this message translates to:
+  /// **'你已经报名了这个活动，所以没有任何改动。如需修改人数或备注，请修改后点“保存修改”。'**
+  String get eventRegistrationAlreadyRegistered;
+
   /// No description provided for @eventRegistrationPartySizeInvalid.
   ///
   /// In zh, this message translates to:
