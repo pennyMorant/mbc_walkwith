@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
+import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_support_widgets.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_tab_bar.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_dashboard_view.dart';
 import 'package:mbc_walkwith/features/life/presentation/widgets/life_hub_bento_cell.dart';
+import 'package:mbc_walkwith/features/life/presentation/widgets/life_sunday_hero_card.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
 import 'package:mbc_walkwith/theme/app_colors.dart';
 import 'package:mbc_walkwith/theme/app_theme.dart';
@@ -32,8 +34,57 @@ void main() {
         expect(_hubTileColor(tester, title), neutral, reason: title);
       }
     });
+
+    testWidgets('the newcomer card is neutral and only the bulletin is '
+        'emphasised ($brightness)', (tester) async {
+      await tester.pumpWidget(
+        _dashboardApp(
+          heroPostAsync: AsyncData(_bulletin),
+          brightness: brightness,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final colorScheme = AppTheme.build(null, brightness).colorScheme;
+
+      final newcomerCard = find.byType(LifeNewcomerActionCard);
+      expect(
+        tester
+            .widget<Card>(
+              find.descendant(of: newcomerCard, matching: find.byType(Card)),
+            )
+            .color,
+        colorScheme.tintedCardColor,
+      );
+      // Its action stays the filled primary button.
+      expect(
+        find.descendant(of: newcomerCard, matching: find.byType(FilledButton)),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<Card>(
+              find.descendant(
+                of: find.byType(LifeSundayHeroCard),
+                matching: find.byType(Card),
+              ),
+            )
+            .color,
+        colorScheme.secondaryContainer,
+      );
+    });
   }
 }
+
+final _bulletin = LifePost(
+  id: 'bulletin',
+  type: LifePostType.weeklyBulletin,
+  title: 'Sunday worship',
+  body: 'Worship at 10 AM.',
+  meta: '',
+  iconName: 'church',
+  isRead: true,
+  startsAt: DateTime.utc(2026, 12, 20, 18),
+);
 
 Color? _hubTileColor(WidgetTester tester, String title) {
   return tester

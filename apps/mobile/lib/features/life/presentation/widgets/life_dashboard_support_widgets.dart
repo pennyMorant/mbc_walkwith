@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../theme/app_colors.dart';
 import '../../../newcomers/presentation/widgets/newcomer_welcome_sheet.dart';
 import '../../domain/life_post.dart';
 import '../life_post_detail_presentation.dart';
@@ -31,17 +32,21 @@ class LifeTabScrollView extends StatelessWidget {
   }
 }
 
+/// The guest's welcome card. It sits on the neutral card surface so the
+/// weekly bulletin stays the one emphasised card; its filled primary button
+/// is the call to action.
 class LifeNewcomerActionCard extends StatelessWidget {
   const LifeNewcomerActionCard({super.key});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
       child: Card(
-        color: colorScheme.secondaryContainer,
+        color: colorScheme.tintedCardColor,
         child: Padding(
           padding: const EdgeInsets.all(18),
           child: Column(
@@ -51,14 +56,14 @@ class LifeNewcomerActionCard extends StatelessWidget {
                 children: [
                   Icon(
                     Icons.waving_hand_outlined,
-                    color: colorScheme.onSecondaryContainer,
+                    color: colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       l10n.newcomerCardTitle,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: colorScheme.onSecondaryContainer,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: colorScheme.onSurface,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -68,10 +73,8 @@ class LifeNewcomerActionCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 l10n.newcomerCardBody,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSecondaryContainer.withValues(
-                    alpha: 0.78,
-                  ),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 14),
