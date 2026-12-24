@@ -1,3 +1,5 @@
+import { discipleshipJourneyStatusSchema } from "@mbc/api-contracts";
+
 import { codeLabel, codeLabelItems, type Translate } from "@/core/i18n/code_labels";
 
 /** The discipleship codes the page names, each under `discipleshipLabel.<kind>`. */
@@ -20,4 +22,17 @@ export function discipleshipLabelItems(
   allTitle?: string
 ) {
   return codeLabelItems(t, `discipleshipLabel.${kind}`, codes, allTitle);
+}
+
+/**
+ * The journey list's status filter. Its empty value lists every journey, so
+ * that value comes first and is named, instead of showing an empty box.
+ */
+export function discipleshipJourneyFilterStatusItems(t: Translate) {
+  return discipleshipLabelItems(
+    t,
+    "journeyStatus",
+    discipleshipJourneyStatusSchema.options,
+    t("common.all")
+  );
 }

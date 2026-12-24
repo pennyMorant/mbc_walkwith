@@ -44,7 +44,10 @@ import {
   resetDiscipleshipAssignmentForm,
   resetDiscipleshipWorkForms
 } from "../discipleship_workspace_models";
-import { discipleshipLabelItems } from "../discipleship_presenters";
+import {
+  discipleshipJourneyFilterStatusItems,
+  discipleshipLabelItems
+} from "../discipleship_presenters";
 import { useDiscipleshipQueries } from "./use_discipleship_queries";
 
 type JourneySaveIntent =
@@ -422,6 +425,7 @@ export function useDiscipleshipPageController() {
     journeys: queries.journeys,
     journeysFetching: queries.journeysQuery.isFetching,
     journeysPending: queries.journeysPending,
+    journeyFilterStatusItems: computed(() => discipleshipJourneyFilterStatusItems(t)),
     journeyStatusItems: computed(() =>
       discipleshipLabelItems(t, "journeyStatus", discipleshipJourneyStatusOptions)
     ),

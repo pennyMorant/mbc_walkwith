@@ -36,6 +36,7 @@ const {
   hasSelectedJourney,
   journeyForm,
   journeyCommandError,
+  journeyFilterStatusItems,
   journeyStatusItems,
   journeys,
   journeysFetching,
@@ -89,7 +90,7 @@ const {
 
     <DiscipleshipFiltersCard
       v-model="filters"
-      :status-items="journeyStatusItems"
+      :status-items="journeyFilterStatusItems"
       :filter-state="journeyFilterState"
     />
 

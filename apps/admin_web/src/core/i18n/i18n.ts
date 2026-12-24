@@ -447,7 +447,7 @@ const messages: Record<AppLocale, Record<string, string>> = {
     "giving.subtitle": "查看奉献交易、报表和年度证明。",
     "members.subtitle": "管理会友资料、角色、偏好和通知。",
     "users.subtitle": "管理后台人员、角色和登录状态。",
-    "audit.subtitle": "查看后台关键操作的审计记录。",
+    "audit.subtitle": "同工在后台做了什么、改了哪条记录、什么时间。",
     "bible.subtitle": "管理人物、地点、主题和经文知识内容。"
   },
   "zh-Hant": {}
@@ -2158,7 +2158,7 @@ Object.assign(messages.en, {
   "dashboard.workspace.discipleship":
     "Build discipleship journeys, stages, tasks, and assignments.",
   "discipleship.subtitle":
-    "Orchestrate discipleship journeys without copying source feature content.",
+    "Set up discipleship journeys and follow each person's progress.",
   "discipleship.libraryRefreshFailed":
     "Journeys could not be refreshed. The last loaded results remain visible.",
   "discipleship.structureRefreshFailed":
@@ -2221,7 +2221,7 @@ Object.assign(messages["zh-Hans"], {
   "cancelled": "已取消",
   "care_request": "关怀请求",
   "dashboard.workspace.discipleship": "维护门徒成长路径、阶段、任务和分配。",
-  "discipleship.subtitle": "编排门徒成长路径，不复制其他功能的源内容。",
+  "discipleship.subtitle": "设置门徒成长路径，跟进每个人的进度。",
   "discipleship.libraryRefreshFailed":
     "成长路径刷新失败，仍保留上次加载的结果。",
   "discipleship.structureRefreshFailed":
@@ -2287,7 +2287,7 @@ Object.assign(messages.es, {
   "dashboard.workspace.discipleship":
     "Crea caminos, etapas, tareas y asignaciones de discipulado.",
   "discipleship.subtitle":
-    "Organiza caminos de discipulado sin copiar contenido de otras funciones.",
+    "Prepara caminos de discipulado y acompaña el avance de cada persona.",
   "discipleship.libraryRefreshFailed":
     "No se pudieron actualizar los caminos. Se mantienen visibles los últimos resultados.",
   "discipleship.structureRefreshFailed":
@@ -2351,7 +2351,7 @@ Object.assign(messages["zh-Hant"], {
   "cancelled": "已取消",
   "care_request": "關懷請求",
   "dashboard.workspace.discipleship": "維護門徒成長路徑、階段、任務和分配。",
-  "discipleship.subtitle": "編排門徒成長路徑，不複製其他功能的源內容。",
+  "discipleship.subtitle": "設定門徒成長路徑，跟進每個人的進度。",
   "discipleship.libraryRefreshFailed":
     "成長路徑重新整理失敗，仍保留上次載入的結果。",
   "discipleship.structureRefreshFailed":
@@ -2375,7 +2375,7 @@ Object.assign(messages["zh-Hant"], {
 Object.assign(messages.en, {
   "users.empty": "No admin users are available.",
   "audit.empty": "No audit records match the current filters.",
-  "audit.subtitle": "Review the administrative actions recorded by the backend.",
+  "audit.subtitle": "What admins did, to which record, and when.",
   "audit.refreshFailed": "The latest audit records could not be loaded. Existing results are still shown.",
   "audit.systemActor": "System",
   "audit.logId": "Audit log ID",
@@ -2386,7 +2386,7 @@ Object.assign(messages.en, {
 Object.assign(messages.es, {
   "users.empty": "No hay usuarios administradores disponibles.",
   "audit.empty": "Ningún registro de auditoría coincide con los filtros actuales.",
-  "audit.subtitle": "Revise las acciones administrativas registradas por el servidor.",
+  "audit.subtitle": "Lo que hicieron los administradores, en qué registro y cuándo.",
   "audit.refreshFailed": "No se pudieron cargar los registros más recientes. Se conservan los resultados actuales.",
   "audit.systemActor": "Sistema",
   "audit.logId": "ID del registro de auditoría",
@@ -2397,7 +2397,7 @@ Object.assign(messages.es, {
 Object.assign(messages["zh-Hans"], {
   "users.empty": "暂无后台用户。",
   "audit.empty": "当前筛选条件下没有审计记录。",
-  "audit.subtitle": "查看由后端记录的管理操作。",
+  "audit.subtitle": "同工在后台做了什么、改了哪条记录、什么时间。",
   "audit.refreshFailed": "无法加载最新审计记录，当前结果仍会保留。",
   "audit.systemActor": "系统",
   "audit.logId": "审计记录 ID",
@@ -2408,7 +2408,7 @@ Object.assign(messages["zh-Hans"], {
 Object.assign(messages["zh-Hant"], {
   "users.empty": "暫無後台使用者。",
   "audit.empty": "目前篩選條件下沒有稽核紀錄。",
-  "audit.subtitle": "查看由後端記錄的管理操作。",
+  "audit.subtitle": "同工在後台做了什麼、改了哪筆記錄、什麼時間。",
   "audit.refreshFailed": "無法載入最新稽核紀錄，目前結果仍會保留。",
   "audit.systemActor": "系統",
   "audit.logId": "稽核紀錄 ID",
