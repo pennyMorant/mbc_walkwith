@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { uuidListCursorSchema } from "./list_cursor.js";
+
 export const auditLogSchema = z.object({
   id: z.string(),
   actorUserId: z.string().nullable().default(null),
@@ -16,13 +18,7 @@ export const auditLogListQuerySchema = z.object({
   action: z.string().optional(),
   resourceType: z.string().optional(),
   resourceId: z.string().optional(),
-  cursor: z
-    .string()
-    .trim()
-    .regex(
-      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z~[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-    )
-    .optional(),
+  cursor: uuidListCursorSchema.optional(),
   limit: z.coerce.number().int().positive().max(200).default(50)
 });
 

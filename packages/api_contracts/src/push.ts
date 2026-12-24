@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { uuidListCursorSchema } from "./list_cursor.js";
+
 export const pushDevicePlatformSchema = z.enum(["ios", "android"]);
 export const pushDeviceProviderSchema = z.enum(["fcm"]);
 export const pushPermissionStatusSchema = z.enum([
@@ -194,13 +196,7 @@ export const adminNotificationDeliveryListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   status: notificationDeliveryStatusSchema.optional(),
   type: z.string().trim().min(1).optional(),
-  cursor: z
-    .string()
-    .trim()
-    .regex(
-      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z~[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-    )
-    .optional()
+  cursor: uuidListCursorSchema.optional()
 });
 
 export const adminNotificationRetryDueRequestSchema = z.object({

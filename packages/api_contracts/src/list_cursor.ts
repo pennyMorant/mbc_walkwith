@@ -22,6 +22,24 @@ export const listCursorSchema = z
     message: "The cursor names a time that does not exist."
   });
 
+/**
+ * A `listCursorSchema` cursor whose id is a uuid, for lists whose
+ * repositories compare the id as one (audit logs, notification deliveries,
+ * the member's event registrations).
+ */
+export const uuidListCursorSchema = z
+  .string()
+  .trim()
+  .regex(
+    new RegExp(
+      `^${listCursorTimePattern}~[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`,
+      "i"
+    )
+  )
+  .refine((value) => isCanonicalIsoTime(value.slice(0, value.indexOf("~"))), {
+    message: "The cursor names a time that does not exist."
+  });
+
 /** Whether [value] is the ISO time `toISOString` writes for it. */
 export function isCanonicalIsoTime(value: string) {
   const time = new Date(value);

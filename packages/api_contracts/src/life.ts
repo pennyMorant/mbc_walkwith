@@ -5,6 +5,7 @@ import {
 } from "@mbc/shared-types";
 import { z } from "zod";
 import { contentLocaleSchema } from "./content_localization.js";
+import { uuidListCursorSchema } from "./list_cursor.js";
 import { sortValueSchema } from "./sort.js";
 
 export const lifePostVisibilitySchema = z.enum(visibilityLevels);
@@ -266,13 +267,7 @@ export const lifePostListResponseSchema = z.object({
  * `nextCursor` of the page before.
  */
 export const memberEventRegistrationListQuerySchema = z.object({
-  cursor: z
-    .string()
-    .trim()
-    .regex(
-      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z~[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-    )
-    .optional(),
+  cursor: uuidListCursorSchema.optional(),
   limit: z.coerce.number().int().positive().max(100).default(50)
 });
 
