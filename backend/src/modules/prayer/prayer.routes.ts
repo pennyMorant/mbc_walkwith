@@ -8,7 +8,6 @@ import type { FastifyInstance } from "fastify";
 
 import { ok } from "../../shared/http/api-response.js";
 import { parseRequest } from "../../shared/http/request_validation.js";
-import type { AuditService } from "../audit/audit.service.js";
 import {
   optionalMember,
   requireMember
@@ -16,11 +15,13 @@ import {
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
 import type { PrayerService } from "./prayer.service.js";
 
+/**
+ * A prayer request is audited by PrayerService in its transaction, not here.
+ */
 export async function registerPrayerRoutes(
   app: FastifyInstance,
   service: PrayerService,
-  memberAuthService: MemberAuthService,
-  auditService: AuditService
+  memberAuthService: MemberAuthService
 ) {
   app.get("/v1/prayer-requests", async (request) => {
     const query = parseRequest(prayerRequestListQuerySchema, request.query);
@@ -34,13 +35,6 @@ export async function registerPrayerRoutes(
     async (request) => {
       const body = parseRequest(prayerRequestCreateRequestSchema, request.body);
       const prayerRequest = await service.create(body, request.member?.id);
-      await auditService.record({
-        actorUserId: request.member?.id ?? null,
-        action: "prayer_request.create",
-        resourceType: "prayer_request",
-        resourceId: prayerRequest.id,
-        afterJson: prayerCreateAuditSnapshot(prayerRequest)
-      });
       return ok(publicPrayerRequest(prayerRequest));
     }
   );
@@ -88,21 +82,5 @@ function publicPrayerRequest(prayerRequest: PublicPrayerRequest) {
     submitterName: prayerRequest.submitterName,
     createdAt: prayerRequest.createdAt,
     updatedAt: prayerRequest.updatedAt
-  };
-}
-
-function prayerCreateAuditSnapshot(prayerRequest: PublicPrayerRequest) {
-  return {
-    id: prayerRequest.id,
-    authorUserId: prayerRequest.authorUserId,
-    visibility: prayerRequest.visibility,
-    status: prayerRequest.status,
-    groupId: prayerRequest.groupId,
-    hasBody: prayerRequest.body.length > 0,
-    bodyLength: prayerRequest.body.length,
-    hasSubmitterName: prayerRequest.submitterName.trim().length > 0,
-    submitterNameLength: prayerRequest.submitterName.length,
-    hasSubmitterEmail: Boolean(prayerRequest.submitterEmail),
-    createdAt: prayerRequest.createdAt
   };
 }

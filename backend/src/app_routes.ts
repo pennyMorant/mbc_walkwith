@@ -164,8 +164,7 @@ export async function registerAppRoutes(
   await registerPrayerRoutes(
     app,
     dependencies.prayerService,
-    dependencies.memberAuthService,
-    dependencies.auditService
+    dependencies.memberAuthService
   );
   await registerReadingPlanRoutes(
     app,

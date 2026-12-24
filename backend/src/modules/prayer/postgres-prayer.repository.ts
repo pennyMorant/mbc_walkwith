@@ -13,7 +13,10 @@ import { and, count, desc, eq, ilike, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
 import { prayerRequests } from "../../shared/db/schema.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
+  PrayerModerationChange,
   PrayerRepository,
   PrayerRequestCreateRecord
 } from "./prayer.repository.js";
@@ -121,25 +124,32 @@ export class PostgresPrayerRepository implements PrayerRepository {
     return row ? adminPrayerFromRow(row) : null;
   }
 
-  async create(input: PrayerRequestCreateRecord): Promise<AdminPrayerRequest> {
-    const [row] = await this.db
-      .insert(prayerRequests)
-      .values({
-        authorUserId: input.authorUserId ?? null,
-        title: input.title,
-        body: input.body,
-        visibility: input.visibility ?? "private",
-        groupId: input.visibility === "group" ? input.groupId ?? null : null,
-        status: "pending",
-        submitterName: input.submitterName ?? "",
-        submitterEmail: input.submitterEmail ?? null,
-        updatedAt: new Date()
-      })
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create prayer request.");
-    }
-    return adminPrayerFromRow(row);
+  async create(
+    input: PrayerRequestCreateRecord,
+    audit: AuditLogBuilder<AdminPrayerRequest>
+  ): Promise<AdminPrayerRequest> {
+    return this.db.transaction(async (transaction) => {
+      const [row] = await transaction
+        .insert(prayerRequests)
+        .values({
+          authorUserId: input.authorUserId ?? null,
+          title: input.title,
+          body: input.body,
+          visibility: input.visibility ?? "private",
+          groupId: input.visibility === "group" ? input.groupId ?? null : null,
+          status: "pending",
+          submitterName: input.submitterName ?? "",
+          submitterEmail: input.submitterEmail ?? null,
+          updatedAt: new Date()
+        })
+        .returning();
+      if (!row) {
+        throw new Error("Failed to create prayer request.");
+      }
+      const created = adminPrayerFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(created));
+      return created;
+    });
   }
 
   async update(
@@ -176,9 +186,10 @@ export class PostgresPrayerRepository implements PrayerRepository {
     id: string,
     input: AdminPrayerRequestUpdateRequest & {
       moderatedByAdminUserId?: string | null;
-    }
+    },
+    audit: AuditLogBuilder<PrayerModerationChange>
   ): Promise<AdminPrayerRequest | null> {
-    const row = await this.db.transaction(async (transaction) => {
+    return this.db.transaction(async (transaction) => {
       const [currentRow] = await transaction
         .select()
         .from(prayerRequests)
@@ -210,17 +221,34 @@ export class PostgresPrayerRepository implements PrayerRepository {
         })
         .where(eq(prayerRequests.id, id))
         .returning();
-      return updated ?? null;
+      if (!updated) {
+        return null;
+      }
+      const after = adminPrayerFromRow(updated);
+      await new PostgresAuditRepository(transaction).record(
+        audit({ before: existing, after })
+      );
+      return after;
     }, { isolationLevel: "serializable" });
-    return row ? adminPrayerFromRow(row) : null;
   }
 
-  async delete(id: string): Promise<boolean> {
-    const deleted = await this.db
-      .delete(prayerRequests)
-      .where(eq(prayerRequests.id, id))
-      .returning({ id: prayerRequests.id });
-    return deleted.length > 0;
+  async delete(
+    id: string,
+    audit: AuditLogBuilder<AdminPrayerRequest>
+  ): Promise<boolean> {
+    return this.db.transaction(async (transaction) => {
+      const [deleted] = await transaction
+        .delete(prayerRequests)
+        .where(eq(prayerRequests.id, id))
+        .returning();
+      if (!deleted) {
+        return false;
+      }
+      await new PostgresAuditRepository(transaction).record(
+        audit(adminPrayerFromRow(deleted))
+      );
+      return true;
+    });
   }
 }
 

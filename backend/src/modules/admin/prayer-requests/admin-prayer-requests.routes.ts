@@ -14,6 +14,7 @@ import type { AuditService } from "../../audit/audit.service.js";
 import type { NotificationService } from "../../notifications/notification.service.js";
 import { prayerRequestNotFound } from "../../prayer/prayer-errors.js";
 import type { PrayerService } from "../../prayer/prayer.service.js";
+import { isBroadcastPrayerRequest } from "../../prayer/prayer_notification.js";
 
 type AdminPreHandler = (
   request: FastifyRequest,
@@ -22,6 +23,10 @@ type AdminPreHandler = (
 
 type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 
+/**
+ * Moderation changes are audited by PrayerService in their transaction; the
+ * list audit stays here, written before the answer.
+ */
 export async function registerAdminPrayerRequestRoutes(
   app: FastifyInstance,
   service: PrayerService,
@@ -52,16 +57,12 @@ export async function registerAdminPrayerRequestRoutes(
   app.patch(
     "/v1/admin/prayer-requests/:requestId",
     { preHandler: permissionPreHandler("prayer:moderate") },
-    async (request, reply) => {
+    async (request) => {
       const params = parseRequest(requestParamsSchema, request.params);
       const body = parseRequest(
         adminPrayerRequestUpdateRequestSchema,
         request.body
       );
-      const before = await service.getById(params.requestId);
-      if (!before) {
-        throw prayerRequestNotFound(params.requestId);
-      }
       const prayerRequest = await service.moderate(
         params.requestId,
         body,
@@ -70,14 +71,6 @@ export async function registerAdminPrayerRequestRoutes(
       if (!prayerRequest) {
         throw prayerRequestNotFound(params.requestId);
       }
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "prayer_request.moderate",
-        resourceType: "prayer_request",
-        resourceId: prayerRequest.id,
-        beforeJson: auditSnapshot(before),
-        afterJson: auditSnapshot(prayerRequest)
-      });
       return ok(prayerRequest);
     }
   );
@@ -85,42 +78,30 @@ export async function registerAdminPrayerRequestRoutes(
   app.post(
     "/v1/admin/prayer-requests/:requestId/approve",
     { preHandler: permissionPreHandler("prayer:moderate") },
-    async (request, reply) => {
+    async (request) => {
       const params = parseRequest(requestParamsSchema, request.params);
       const body = parseRequest(
         adminPrayerRequestApproveRequestSchema,
         request.body ?? {}
       );
-      const { notifyApp, ...approvalInput } = body;
-      const before = await service.getById(params.requestId);
-      if (!before) {
-        throw prayerRequestNotFound(params.requestId);
-      }
       const prayerRequest = await service.approve(
         params.requestId,
-        approvalInput,
+        body,
         request.adminUser?.id ?? null
       );
       if (!prayerRequest) {
         throw prayerRequestNotFound(params.requestId);
       }
-      const notificationAudit = await deliverPrayerUpdateNotification({
-        request,
-        notificationService,
-        prayerRequest,
-        notifyApp
-      });
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "prayer_request.approve",
-        resourceType: "prayer_request",
-        resourceId: prayerRequest.id,
-        beforeJson: auditSnapshot(before),
-        afterJson: {
-          ...auditSnapshot(prayerRequest),
-          notification: notificationAudit
-        }
-      });
+      // After the approval and its audit row committed, on the decision the
+      // row recorded (prayerApprovalNotification). An approval rolled back
+      // by a failed audit sends nothing.
+      if (body.notifyApp && isBroadcastPrayerRequest(prayerRequest)) {
+        await deliverPrayerUpdateNotification(
+          request,
+          notificationService,
+          prayerRequest
+        );
+      }
       return ok(prayerRequest);
     }
   );
@@ -128,13 +109,9 @@ export async function registerAdminPrayerRequestRoutes(
   app.post(
     "/v1/admin/prayer-requests/:requestId/hide",
     { preHandler: permissionPreHandler("prayer:moderate") },
-    async (request, reply) => {
+    async (request) => {
       const params = parseRequest(requestParamsSchema, request.params);
       const body = parseRequest(hideRequestSchema, request.body);
-      const before = await service.getById(params.requestId);
-      if (!before) {
-        throw prayerRequestNotFound(params.requestId);
-      }
       const prayerRequest = await service.hide(
         params.requestId,
         body.moderationNote,
@@ -143,14 +120,6 @@ export async function registerAdminPrayerRequestRoutes(
       if (!prayerRequest) {
         throw prayerRequestNotFound(params.requestId);
       }
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "prayer_request.hide",
-        resourceType: "prayer_request",
-        resourceId: prayerRequest.id,
-        beforeJson: auditSnapshot(before),
-        afterJson: auditSnapshot(prayerRequest)
-      });
       return ok(prayerRequest);
     }
   );
@@ -158,12 +127,8 @@ export async function registerAdminPrayerRequestRoutes(
   app.post(
     "/v1/admin/prayer-requests/:requestId/archive",
     { preHandler: permissionPreHandler("prayer:moderate") },
-    async (request, reply) => {
+    async (request) => {
       const params = parseRequest(requestParamsSchema, request.params);
-      const before = await service.getById(params.requestId);
-      if (!before) {
-        throw prayerRequestNotFound(params.requestId);
-      }
       const prayerRequest = await service.archive(
         params.requestId,
         request.adminUser?.id ?? null
@@ -171,14 +136,6 @@ export async function registerAdminPrayerRequestRoutes(
       if (!prayerRequest) {
         throw prayerRequestNotFound(params.requestId);
       }
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "prayer_request.archive",
-        resourceType: "prayer_request",
-        resourceId: prayerRequest.id,
-        beforeJson: auditSnapshot(before),
-        afterJson: auditSnapshot(prayerRequest)
-      });
       return ok(prayerRequest);
     }
   );
@@ -186,23 +143,15 @@ export async function registerAdminPrayerRequestRoutes(
   app.delete(
     "/v1/admin/prayer-requests/:requestId",
     { preHandler: permissionPreHandler("prayer:moderate") },
-    async (request, reply) => {
+    async (request) => {
       const params = parseRequest(requestParamsSchema, request.params);
-      const before = await service.getById(params.requestId);
-      if (!before) {
-        throw prayerRequestNotFound(params.requestId);
-      }
-      const deleted = await service.delete(params.requestId);
+      const deleted = await service.delete(
+        params.requestId,
+        request.adminUser?.id ?? null
+      );
       if (!deleted) {
         throw prayerRequestNotFound(params.requestId);
       }
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "prayer_request.delete",
-        resourceType: "prayer_request",
-        resourceId: params.requestId,
-        beforeJson: auditSnapshot(before)
-      });
       return ok({ deleted: true });
     }
   );
@@ -215,26 +164,6 @@ const requestParamsSchema = z.object({
 const hideRequestSchema = z.object({
   moderationNote: z.string().trim().max(1000).default("")
 });
-
-function auditSnapshot(request: AdminPrayerRequest) {
-  return {
-    id: request.id,
-    visibility: request.visibility,
-    status: request.status,
-    groupId: request.groupId,
-    hasBody: request.body.length > 0,
-    bodyLength: request.body.length,
-    hasSubmitterName: request.submitterName.trim().length > 0,
-    submitterNameLength: request.submitterName.length,
-    hasSubmitterEmail: Boolean(request.submitterEmail),
-    hasModerationNote: request.moderationNote.trim().length > 0,
-    moderationNoteLength: request.moderationNote.length,
-    moderatedAt: request.moderatedAt,
-    moderatedByAdminUserId: request.moderatedByAdminUserId,
-    createdAt: request.createdAt,
-    updatedAt: request.updatedAt
-  };
-}
 
 function listAuditSnapshot(
   query: ReturnType<typeof adminPrayerRequestListQuerySchema.parse>,
@@ -251,57 +180,32 @@ function listAuditSnapshot(
   };
 }
 
-async function deliverPrayerUpdateNotification(input: {
-  request: FastifyRequest;
-  notificationService: NotificationService;
-  prayerRequest: AdminPrayerRequest;
-  notifyApp: boolean;
-}) {
-  if (!input.notifyApp) {
-    return { requested: false };
-  }
-  const prayerRequest = input.prayerRequest;
-  if (!isBroadcastPrayerRequest(prayerRequest)) {
-    return {
-      requested: false,
-      reason: "visibility_not_broadcastable",
-      visibility: prayerRequest.visibility
-    };
-  }
+// A send that fails is logged; the approval stays committed. Device sends
+// that fail are retried from their delivery task; a failure before the task
+// was created leaves the approval without its push (see
+// docs/features/prayer_moderation.md).
+async function deliverPrayerUpdateNotification(
+  request: FastifyRequest,
+  notificationService: NotificationService,
+  prayerRequest: AdminPrayerRequest & { visibility: "public" | "members" }
+) {
   try {
-    const result = await input.notificationService.sendPrayerUpdatePublished(
-      prayerRequest
+    const result =
+      await notificationService.sendPrayerUpdatePublished(prayerRequest);
+    request.log.info(
+      {
+        prayerRequestId: prayerRequest.id,
+        attempted: result.attempted,
+        sent: result.sent,
+        failed: result.failed,
+        revokedTokens: result.revokedTokens
+      },
+      "Prayer update push processed after approval."
     );
-    return {
-      requested: true,
-      type: "prayer_update_published",
-      status: result.failed > 0 ? "retrying" : "sent",
-      result
-    };
   } catch (error) {
-    input.request.log.warn(
-      { err: error, prayerRequestId: input.prayerRequest.id },
+    request.log.warn(
+      { err: error, prayerRequestId: prayerRequest.id },
       "Prayer update push notification failed after approval."
     );
-    return {
-      requested: true,
-      type: "prayer_update_published",
-      status: "failed",
-      error:
-        error instanceof Error
-          ? { message: error.message }
-          : { message: "Notification delivery failed." }
-    };
   }
-}
-
-function isBroadcastPrayerRequest(
-  prayerRequest: AdminPrayerRequest
-): prayerRequest is AdminPrayerRequest & {
-  visibility: "public" | "members";
-} {
-  return (
-    prayerRequest.visibility === "public" ||
-    prayerRequest.visibility === "members"
-  );
 }

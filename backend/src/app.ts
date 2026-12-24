@@ -268,7 +268,7 @@ export async function buildApp(
   );
   const prayerRepository = db
     ? new PostgresPrayerRepository(db)
-    : new InMemoryPrayerRepository();
+    : new InMemoryPrayerRepository(auditRepository);
   const prayerService = new PrayerService(prayerRepository);
   const settingsRepository = db
     ? new PostgresSettingsRepository(db)

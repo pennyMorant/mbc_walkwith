@@ -11,6 +11,15 @@ import type {
 import { randomUUID } from "node:crypto";
 
 import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
+import type {
+  PrayerModerationChange,
   PrayerRepository,
   PrayerRequestCreateRecord
 } from "./prayer.repository.js";
@@ -19,6 +28,8 @@ export class InMemoryPrayerRepository implements PrayerRepository {
   private requests = new Map<string, AdminPrayerRequest>(
     seedPrayerRequests.map((request) => [request.id, request])
   );
+
+  constructor(private readonly audit: AuditLogWriter) {}
 
   async listVisible(query: PrayerRequestListQuery): Promise<PrayerRequest[]> {
     return this.filterAndSort(query)
@@ -103,7 +114,13 @@ export class InMemoryPrayerRepository implements PrayerRepository {
     return this.requests.get(id) ?? null;
   }
 
-  async create(input: PrayerRequestCreateRecord): Promise<AdminPrayerRequest> {
+  // Like the Postgres transactions: create, updateAdmin and delete write
+  // their audit row only once the change succeeded, and a failed audit
+  // undoes the change.
+  async create(
+    input: PrayerRequestCreateRecord,
+    audit: AuditLogBuilder<AdminPrayerRequest>
+  ): Promise<AdminPrayerRequest> {
     const now = new Date().toISOString();
     const request: AdminPrayerRequest = {
       id: randomUUID(),
@@ -121,7 +138,10 @@ export class InMemoryPrayerRepository implements PrayerRepository {
       createdAt: now,
       updatedAt: now
     };
-    this.requests.set(request.id, request);
+    await this.audited(request.id, audit, async () => {
+      this.requests.set(request.id, request);
+      return request;
+    });
     return request;
   }
 
@@ -157,13 +177,52 @@ export class InMemoryPrayerRepository implements PrayerRepository {
     id: string,
     input: AdminPrayerRequestUpdateRequest & {
       moderatedByAdminUserId?: string | null;
-    }
+    },
+    audit: AuditLogBuilder<PrayerModerationChange>
   ): Promise<AdminPrayerRequest | null> {
-    const existing = this.requests.get(id);
-    if (!existing) {
-      return null;
-    }
+    const change = await this.audited(id, audit, async () => {
+      const before = this.requests.get(id);
+      return before ? { before, after: this.moderate(before, input) } : null;
+    });
+    return change?.after ?? null;
+  }
 
+  async delete(
+    id: string,
+    audit: AuditLogBuilder<AdminPrayerRequest>
+  ): Promise<boolean> {
+    const deleted = await this.audited(id, audit, async () => {
+      const existing = this.requests.get(id);
+      this.requests.delete(id);
+      return existing ?? null;
+    });
+    return deleted !== null;
+  }
+
+  private audited<T>(
+    id: string,
+    audit: AuditLogBuilder<T>,
+    change: () => Promise<T | null>
+  ): Promise<T | null> {
+    return withDeferredAudit(
+      this.audit,
+      async (writer) => {
+        const result = await change();
+        if (result !== null) {
+          await writer.record(audit(result));
+        }
+        return result;
+      },
+      rememberEntries(this.requests, (_, key) => key === id)
+    );
+  }
+
+  private moderate(
+    existing: AdminPrayerRequest,
+    input: AdminPrayerRequestUpdateRequest & {
+      moderatedByAdminUserId?: string | null;
+    }
+  ): AdminPrayerRequest {
     const visibility = input.visibility ?? existing.visibility;
     const now = new Date().toISOString();
     const updated: AdminPrayerRequest = {
@@ -180,12 +239,8 @@ export class InMemoryPrayerRepository implements PrayerRepository {
           : existing.moderatedByAdminUserId,
       updatedAt: now
     };
-    this.requests.set(id, updated);
+    this.requests.set(existing.id, updated);
     return updated;
-  }
-
-  async delete(id: string): Promise<boolean> {
-    return this.requests.delete(id);
   }
 
   private filterAndSort(query: PrayerRequestListQuery) {

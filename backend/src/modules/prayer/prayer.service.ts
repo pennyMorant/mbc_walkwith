@@ -1,4 +1,5 @@
 import type {
+  AdminPrayerRequest,
   AdminPrayerRequestApproveRequest,
   AdminPrayerRequestUpdateRequest,
   MemberPrayerRequestListQuery,
@@ -9,11 +10,23 @@ import type {
   PrayerRequestUpdateRequest
 } from "@mbc/api-contracts";
 
+import {
+  prayerCreateAudit,
+  prayerDeleteAudit,
+  prayerModerationAudit,
+  type PrayerModerationAction
+} from "./prayer_audit.js";
+import { prayerApprovalNotification } from "./prayer_notification.js";
 import type {
   PrayerRepository,
   PrayerRequestCreateRecord
 } from "./prayer.repository.js";
 
+/**
+ * Prayer changes are audited here, in the change's transaction: the
+ * repository records the row this service builds, so a failed audit undoes
+ * the change and the request can be retried.
+ */
 export class PrayerService {
   constructor(private readonly repository: PrayerRepository) {}
 
@@ -48,11 +61,10 @@ export class PrayerService {
   }
 
   create(input: PrayerRequestCreateRequest, authorUserId?: string | null) {
+    const actorUserId = authorUserId ?? null;
     return this.repository.create(
-      normalizeCreateInput({
-        ...input,
-        authorUserId: authorUserId ?? null
-      })
+      normalizeCreateInput({ ...input, authorUserId: actorUserId }),
+      (created) => prayerCreateAudit(actorUserId, created)
     );
   }
 
@@ -65,21 +77,28 @@ export class PrayerService {
     input: AdminPrayerRequestUpdateRequest,
     moderatedByAdminUserId: string | null
   ) {
-    return this.repository.updateAdmin(id, {
-      ...normalizeAdminUpdateInput(input),
+    return this.moderateAs(
+      "prayer_request.moderate",
+      id,
+      input,
       moderatedByAdminUserId
-    });
+    );
   }
 
+  // The audit row records whether the approval asked for the prayer update
+  // push; the route sends it once the approval committed.
   approve(
     id: string,
-    input: Omit<AdminPrayerRequestApproveRequest, "notifyApp">,
+    input: AdminPrayerRequestApproveRequest,
     moderatedByAdminUserId: string | null
   ) {
-    return this.moderate(
+    const { notifyApp, ...approval } = input;
+    return this.moderateAs(
+      "prayer_request.approve",
       id,
-      { ...input, status: "approved" },
-      moderatedByAdminUserId
+      { ...approval, status: "approved" },
+      moderatedByAdminUserId,
+      (approved) => prayerApprovalNotification(notifyApp, approved)
     );
   }
 
@@ -88,7 +107,8 @@ export class PrayerService {
     moderationNote: string,
     moderatedByAdminUserId: string | null
   ) {
-    return this.moderate(
+    return this.moderateAs(
+      "prayer_request.hide",
       id,
       { status: "hidden", moderationNote },
       moderatedByAdminUserId
@@ -96,11 +116,38 @@ export class PrayerService {
   }
 
   archive(id: string, moderatedByAdminUserId: string | null) {
-    return this.moderate(id, { status: "archived" }, moderatedByAdminUserId);
+    return this.moderateAs(
+      "prayer_request.archive",
+      id,
+      { status: "archived" },
+      moderatedByAdminUserId
+    );
   }
 
-  delete(id: string) {
-    return this.repository.delete(id);
+  delete(id: string, adminUserId: string | null) {
+    return this.repository.delete(id, (deleted) =>
+      prayerDeleteAudit(adminUserId, deleted)
+    );
+  }
+
+  private moderateAs(
+    action: PrayerModerationAction,
+    id: string,
+    input: AdminPrayerRequestUpdateRequest,
+    moderatedByAdminUserId: string | null,
+    notification?: (after: AdminPrayerRequest) => unknown
+  ) {
+    return this.repository.updateAdmin(
+      id,
+      { ...normalizeAdminUpdateInput(input), moderatedByAdminUserId },
+      (change) =>
+        prayerModerationAudit(
+          action,
+          moderatedByAdminUserId,
+          change,
+          notification?.(change.after)
+        )
+    );
   }
 }
 
