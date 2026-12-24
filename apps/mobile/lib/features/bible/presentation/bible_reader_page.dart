@@ -8,6 +8,7 @@ import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/current_bible_translation_provider.dart';
 import '../../reading_plans/application/reading_plan_progress.dart';
 import '../application/bible_reading_progress_recorder.dart';
+import '../application/tts/bible_reader_tts_binding.dart';
 import '../application/tts/bible_reader_tts_session.dart';
 import '../application/tts/bible_reader_tts_session_provider.dart';
 import '../data/reader_settings_repository.dart';

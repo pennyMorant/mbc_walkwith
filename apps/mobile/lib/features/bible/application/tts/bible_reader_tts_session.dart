@@ -95,26 +95,6 @@ class BibleReaderTtsSession extends ChangeNotifier {
     }
   }
 
-  int? currentVerseNumber({
-    required List<BibleVerse> verses,
-    required String bookId,
-    required int chapter,
-  }) {
-    if (!isActivePassage(bookId: bookId, chapter: chapter)) {
-      return null;
-    }
-    final verseId = state.currentVerseId;
-    if (verseId == null) {
-      return null;
-    }
-    for (final verse in verses) {
-      if (verse.id == verseId) {
-        return verse.number;
-      }
-    }
-    return null;
-  }
-
   Future<void> play({
     required List<BibleVerse> verses,
     required BibleTranslation translation,
