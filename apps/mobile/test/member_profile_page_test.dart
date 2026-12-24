@@ -194,25 +194,33 @@ void main() {
     );
   });
 
-  testWidgets('a blank name is refused before the profile is sent', (
-    tester,
-  ) async {
+  testWidgets('a blank name or a year the contract does not take is refused '
+      'before the profile is sent', (tester) async {
+    final reporter = LocalAppErrorReporter(logToConsole: false);
     final repository = _CanonicalProfileRepository();
-    final l10n = await _pumpProfilePage(
-      tester,
-      repository,
-      LocalAppErrorReporter(logToConsole: false),
-    );
+    final l10n = await _pumpProfilePage(tester, repository, reporter);
 
     await tester.enterText(
       find.widgetWithText(TextField, l10n.memberNameLabel),
       '   ',
     );
     await _tapSave(tester, l10n);
-
     expect(find.text(l10n.memberProfileNameRequiredError), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, l10n.memberNameLabel),
+      'Original Member',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, l10n.memberBaptizedYearLabel),
+      '1899',
+    );
+    await _tapSave(tester, l10n);
+    expect(find.text(l10n.memberProfileDateValidationError), findsOneWidget);
+
     expect(repository.updateCount, 0);
     expect(repository.sentChanges, isNull);
+    expect(reporter.recentReports, isEmpty);
   });
 
   testWidgets('a failed sign-out has its own message and is reported', (

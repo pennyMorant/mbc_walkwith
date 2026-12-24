@@ -4,7 +4,7 @@ import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_repository.dart';
-import '../domain/member_profile_text_limits.dart';
+import '../domain/member_profile_changes.dart';
 import 'member_profile_form_values.dart';
 
 export 'member_profile_form_values.dart';
@@ -25,18 +25,20 @@ class MemberProfileActions {
   /// member did not edit are not sent, so a profile that changed since the
   /// form was filled (the startup check, an admin edit) keeps them.
   ///
-  /// Throws [RequestTextTooLong] for a text longer than its field takes,
-  /// sending nothing, and [MemberSignInRequired] when the member the form
-  /// was filled for is no longer signed in. A failure is rethrown for the
-  /// screen to show; an unexpected one is reported, and so is the backend's
-  /// `validation_failed` (`reportFormSubmitFailure`): its request schema
-  /// refused what these checks let through.
+  /// Sends nothing for a change the contract refuses
+  /// ([checkMemberProfileChanges]): throws [MemberProfileChangeInvalid] for
+  /// a blank name or a year or date it does not take, and
+  /// [RequestTextTooLong] for a text longer than its field takes. Throws
+  /// [MemberSignInRequired] when the member the form was filled for is no
+  /// longer signed in. A failure is rethrown for the screen to show; an
+  /// unexpected one is reported, and so is the backend's `validation_failed`
+  /// (`reportFormSubmitFailure`): its request schema refused what these
+  /// checks let through.
   Future<MemberProfile> save({
     required MemberProfileFormValues loaded,
     required MemberProfileFormValues edited,
   }) async {
-    final changes = edited.changesFrom(loaded);
-    checkMemberProfileTextLimits(changes);
+    final changes = checkMemberProfileChanges(edited.editsFrom(loaded));
     final errorReporter = _ref.read(appErrorReporterProvider);
     try {
       final session = await requireCurrentMember(_ref);

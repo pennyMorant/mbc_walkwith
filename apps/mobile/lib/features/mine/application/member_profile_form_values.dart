@@ -50,22 +50,15 @@ class MemberProfileFormValues {
     MemberProfileField.emergencyContactPhone: emergencyContactPhone,
   };
 
-  /// The fields whose text differs from [loaded], the values the form was
-  /// filled with, ignoring surrounding spaces. A field the member did not
-  /// edit is left out, even when the profile changed since it was loaded.
-  Map<MemberProfileField, Object?> changesFrom(MemberProfileFormValues loaded) {
+  /// The text of each field that differs from [loaded], the values the form
+  /// was filled with, ignoring surrounding spaces. A field the member did
+  /// not edit is left out, even when the profile changed since it was
+  /// loaded. `checkMemberProfileChanges` turns them into request values.
+  Map<MemberProfileField, String> editsFrom(MemberProfileFormValues loaded) {
     final before = loaded._texts;
     return {
       for (final MapEntry(key: field, value: text) in _texts.entries)
-        if (text.trim() != before[field]!.trim()) field: _value(field, text),
-    };
-  }
-
-  static Object? _value(MemberProfileField field, String text) {
-    return switch (field) {
-      MemberProfileField.faithStartYear ||
-      MemberProfileField.baptizedYear => int.tryParse(text.trim()),
-      _ => text,
+        if (text.trim() != before[field]!.trim()) field: text,
     };
   }
 

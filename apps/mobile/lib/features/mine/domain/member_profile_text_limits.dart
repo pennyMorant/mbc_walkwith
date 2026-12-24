@@ -4,8 +4,8 @@ import '../../../shared/domain/request_text_limit.dart';
 export '../../../shared/domain/request_text_limit.dart';
 
 /// The longest text [field] takes: `memberSelfUpdateRequestSchema` in
-/// `packages/api_contracts`. The years and the joined date have none; the
-/// form checks their format.
+/// `packages/api_contracts`. The years and the joined date have none;
+/// `checkMemberProfileChanges` checks their range and format.
 RequestTextLimit? memberProfileTextLimit(MemberProfileField field) {
   return switch (field) {
     MemberProfileField.displayName => const RequestTextLimit(120),

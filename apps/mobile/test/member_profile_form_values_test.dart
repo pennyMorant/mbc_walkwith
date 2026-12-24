@@ -37,14 +37,14 @@ void main() {
   }
 
   test('an untouched form changes nothing', () {
-    expect(edit().changesFrom(loaded), isEmpty);
-    expect(edit(displayName: ' Member ').changesFrom(loaded), isEmpty);
+    expect(edit().editsFrom(loaded), isEmpty);
+    expect(edit(displayName: ' Member ').editsFrom(loaded), isEmpty);
   });
 
-  test('edited years are whole numbers, and a cleared year is null', () {
-    expect(edit(faithStartYear: '2002', baptizedYear: '').changesFrom(loaded), {
-      MemberProfileField.faithStartYear: 2002,
-      MemberProfileField.baptizedYear: null,
+  test('edits are the text of each edited field, as typed', () {
+    expect(edit(faithStartYear: '2002', baptizedYear: '').editsFrom(loaded), {
+      MemberProfileField.faithStartYear: '2002',
+      MemberProfileField.baptizedYear: '',
     });
   });
 }

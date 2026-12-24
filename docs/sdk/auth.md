@@ -179,7 +179,7 @@ Self profile updates:
 
 - `PATCH /v1/member/profile` has two App SDK owners on `MemberSessionRepository`: `updateProfile()` for the profile form
   and `MemberAppLocaleUpdate.updateAppLocale` (`core/identity/member_app_locale.dart`) for `appLocale` alone.
-- The App may update display name (required: the form refuses a blank one before sending), phone, address, faith/baptism years, joined-church date, and emergency contact name and phone (`MemberProfileField`). A text longer than the contract takes (`memberProfileTextLimit`, `features/mine/domain/`) is refused before sending. The language (`appLocale`) is not a profile form field; it follows the App (see below).
+- The App may update display name (required), phone, address, faith/baptism years, joined-church date, and emergency contact name and phone (`MemberProfileField`). `MemberProfileActions` refuses, before sending, a blank name, a year outside 1900–2100, a date that is not a real `YYYY-MM-DD`, and a text longer than the contract takes (`checkMemberProfileChanges` and `memberProfileTextLimit`, `features/mine/domain/`); the page only shows the copy for each. The language (`appLocale`) is not a profile form field; it follows the App (see below).
 - A profile save sends only the fields the member changed
   (`Map<MemberProfileField, Object?>`, `core/identity/member_profile_field.dart`);
   the request is partial, so the backend keeps every other field and a save
