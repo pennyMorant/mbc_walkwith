@@ -60,7 +60,8 @@ export function useGivingCommands(options: GivingCommandOptions) {
   const generateStatementMutation = useMutation({
     mutationFn: () => {
       requireCanExport();
-      if (!canGenerateStatement.value) {
+      // Not canGenerateStatement: that is false while this very call runs.
+      if (!isValidYear(statementForm.year)) {
         throw new Error(t("givingCommand.statementYearInvalid"));
       }
       return generateGivingStatement(
