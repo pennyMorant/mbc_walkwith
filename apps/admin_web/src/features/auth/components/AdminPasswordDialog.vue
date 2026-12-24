@@ -106,7 +106,7 @@ function resetForm() {
         @close="close"
       />
 
-      <v-card-text class="px-6 pt-5">
+      <v-card-text class="admin-password-dialog__body">
         <v-form @submit.prevent="submit">
           <v-text-field
             v-model="currentPassword"
@@ -164,3 +164,21 @@ function resetForm() {
     </v-card>
   </v-dialog>
 </template>
+
+<style scoped>
+/* The fields share the inset of the dialog's header and actions. */
+.admin-password-dialog__body {
+  padding: var(--mbc-space-xl) var(--mbc-space-xl) 0;
+}
+
+/* A hint keeps the caption line height, so it does not crowd the next field. */
+.admin-password-dialog__body :deep(.v-messages__message) {
+  line-height: var(--mbc-leading-caption);
+}
+
+@media (max-width: 420px) {
+  .admin-password-dialog__body {
+    padding-inline: 20px;
+  }
+}
+</style>

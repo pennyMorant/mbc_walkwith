@@ -122,6 +122,7 @@ function select(asset: MediaAsset) {
       <AdminDialogHeader
         :title="t('settings.landing.mediaLibrary')"
         :close-label="t('common.close')"
+        icon="mdi-image-multiple-outline"
         @close="dialog = false"
       />
       <v-card-text>
