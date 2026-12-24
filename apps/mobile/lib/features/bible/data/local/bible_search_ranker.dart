@@ -1,3 +1,5 @@
+import 'latin_diacritic_folding.dart';
+
 List<String> searchTokens(String query) {
   return query
       .split(RegExp(r'\s+'))
@@ -49,25 +51,31 @@ double scoreBibleSearchResult({
   return score >= 80 ? score : 0;
 }
 
+/// The letters and digits of [value], of any script, lower case and with
+/// Latin diacritics removed, as the FTS5 `unicode61` tokenizer of the packs
+/// folds them: "Señor" and "senor" are both `senor`, "fué" is `fue`.
+/// Combining marks, such as Hebrew vowel points, are dropped with spaces and
+/// punctuation, so pointed Hebrew keeps its consonants.
 String normalizeSearchText(String value) {
   final buffer = StringBuffer();
-  for (final rune in value.runes) {
-    if (_isSearchRune(rune)) {
-      buffer.write(String.fromCharCode(rune).toLowerCase());
+  for (final rune in value.toLowerCase().runes) {
+    final folded = foldLatinDiacritic(rune);
+    if (_isLetterOrDigit(folded)) {
+      buffer.writeCharCode(folded);
     }
   }
   return buffer.toString();
 }
 
-bool _isSearchRune(int rune) {
+final _letterOrDigit = RegExp(r'^[\p{L}\p{N}]$', unicode: true);
+
+bool _isLetterOrDigit(int rune) {
   final isAsciiDigit = rune >= 0x30 && rune <= 0x39;
-  final isAsciiUpper = rune >= 0x41 && rune <= 0x5A;
   final isAsciiLower = rune >= 0x61 && rune <= 0x7A;
-  final isCjk =
-      (rune >= 0x3400 && rune <= 0x4DBF) ||
-      (rune >= 0x4E00 && rune <= 0x9FFF) ||
-      (rune >= 0xF900 && rune <= 0xFAFF);
-  return isAsciiDigit || isAsciiUpper || isAsciiLower || isCjk;
+  if (isAsciiDigit || isAsciiLower) {
+    return true;
+  }
+  return rune > 0x7F && _letterOrDigit.hasMatch(String.fromCharCode(rune));
 }
 
 double _orderedCoverage(String needle, String haystack) {
