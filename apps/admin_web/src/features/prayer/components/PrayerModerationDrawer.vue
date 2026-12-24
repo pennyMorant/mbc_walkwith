@@ -146,8 +146,7 @@ function confirmDelete() {
 
         <div class="d-flex flex-wrap ga-2 mt-6">
           <v-btn
-            color="success"
-            variant="tonal"
+            variant="outlined"
             :disabled="!canUpdate || commandPending"
             :loading="approvePending"
             @click="emit('approve')"
@@ -155,8 +154,7 @@ function confirmDelete() {
             {{ t("Approve") }}
           </v-btn>
           <v-btn
-            color="error"
-            variant="tonal"
+            variant="outlined"
             :disabled="!canModerate || commandPending"
             :loading="hidePending"
             @click="emit('hide')"
@@ -164,8 +162,7 @@ function confirmDelete() {
             {{ t("Hide") }}
           </v-btn>
           <v-btn
-            color="secondary"
-            variant="tonal"
+            variant="outlined"
             :disabled="!canModerate || commandPending"
             :loading="archivePending"
             @click="emit('archive')"
@@ -174,14 +171,18 @@ function confirmDelete() {
           </v-btn>
           <v-spacer />
           <v-btn
-            icon="mdi-delete-outline"
+            icon
+            size="small"
+            density="comfortable"
             color="error"
             variant="text"
             :aria-label="t('Delete')"
             :title="t('Delete')"
             :disabled="!canModerate || commandPending"
             @click="deleteDialog = true"
-          />
+          >
+            <v-icon icon="mdi-delete-outline" size="18" />
+          </v-btn>
         </div>
       </div>
 

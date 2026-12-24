@@ -200,8 +200,7 @@ const followUpDisabled = computed(
             </v-alert>
             <v-btn
               type="submit"
-              color="primary"
-              variant="tonal"
+              variant="outlined"
               :disabled="!canCreateFollowUp || followUpSaving"
               :loading="followUpSaving"
             >

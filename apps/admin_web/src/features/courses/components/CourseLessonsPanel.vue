@@ -55,7 +55,7 @@ const { locale, t } = useI18n();
     >
       <div class="d-flex align-center justify-space-between ga-3">
         <span>{{ errorMessage || refreshErrorMessage }}</span>
-        <v-btn size="small" variant="tonal" @click="$emit('retry')">
+        <v-btn size="small" variant="text" @click="$emit('retry')">
           {{ t("Retry") }}
         </v-btn>
       </div>

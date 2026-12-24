@@ -266,8 +266,7 @@ function handleDrawerUpdate(open: boolean) {
               />
               <v-btn
                 type="submit"
-                color="primary"
-                variant="tonal"
+                variant="outlined"
                 :disabled="!canCreateFollowUp || followUpMutation.isPending.value"
                 :loading="followUpMutation.isPending.value"
               >

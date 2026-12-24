@@ -92,7 +92,7 @@ const { t } = useI18n();
             :key="member.id"
             @activate="$emit('open', member)"
           >
-            <strong>{{ member.displayName }}</strong>
+            <strong class="font-weight-medium">{{ member.displayName }}</strong>
             <span>{{ member.email }}</span>
             <span>
               {{ memberRolesLabel(t, member.roles) }}

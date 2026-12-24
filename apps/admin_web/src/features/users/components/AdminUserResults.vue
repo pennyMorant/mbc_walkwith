@@ -73,7 +73,7 @@ const { t } = useI18n();
         :key="user.id"
         @activate="$emit('open', user)"
       >
-        <strong>{{ user.name }}</strong>
+        <strong class="font-weight-medium">{{ user.name }}</strong>
         <span>{{ user.email }}</span>
         <span>{{ adminRoleLabel(t, user.role) }}</span>
         <template #trailing>

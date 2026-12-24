@@ -148,7 +148,7 @@ const { locale, t } = useI18n();
           :key="request.id"
           @activate="emit('open', request)"
         >
-          <strong>{{ request.title }}</strong>
+          <strong class="font-weight-medium">{{ request.title }}</strong>
           <span>{{ request.submitterName || t("Anonymous") }}</span>
           <span>{{ formatPrayerDateTime(request.updatedAt, locale) }}</span>
           <template #trailing>

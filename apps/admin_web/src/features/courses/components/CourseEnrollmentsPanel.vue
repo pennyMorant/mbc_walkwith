@@ -92,7 +92,7 @@ const { t } = useI18n();
     >
       <div class="d-flex align-center justify-space-between ga-3">
         <span>{{ errorMessage || refreshErrorMessage }}</span>
-        <v-btn size="small" variant="tonal" @click="$emit('refresh')">
+        <v-btn size="small" variant="text" @click="$emit('refresh')">
           {{ t("Retry") }}
         </v-btn>
       </div>

@@ -173,8 +173,7 @@ function confirmPasswordReset() {
             {{ resetErrorMessage }}
           </v-alert>
           <v-btn
-            color="warning"
-            variant="tonal"
+            variant="outlined"
             :disabled="!canResetPassword || busy"
             :loading="resetPending"
             @click="requestPasswordReset"

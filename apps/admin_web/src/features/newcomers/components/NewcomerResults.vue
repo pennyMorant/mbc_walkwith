@@ -96,7 +96,7 @@ const { locale, t } = useI18n();
         :key="newcomer.id"
         @activate="$emit('open', newcomer)"
       >
-        <strong>{{ newcomer.displayName }}</strong>
+        <strong class="font-weight-medium">{{ newcomer.displayName }}</strong>
         <span>{{ newcomerContactLine(newcomer) || t("common.notSet") }}</span>
         <span v-if="newcomer.assigneeName">{{ newcomer.assigneeName }}</span>
         <span>
