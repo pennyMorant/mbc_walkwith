@@ -1,8 +1,7 @@
 # MBC WalkWith Web Design System
 
-Status: target, being implemented (2026-12). Sections marked "(target)"
-describe the look the admin Web and public Web are moving to; once a stage
-lands its section loses the mark.
+Status: active (2026-12). Both Web apps follow this document; the checks in
+§10 keep them on it.
 
 This document owns how the admin Web (`apps/admin_web`) and the public Web
 (`apps/public_web`) look and behave. The App has its own
@@ -268,8 +267,11 @@ direction, the App, other sections the content has, footer.
 
 ## 10. Verification
 
-- `bun run check:web-style`: no font size under 13 px, no hard-coded colours
-  outside the tokens, no `text-caption`, no card nested in a card.
+- `bun run check:web-style` (part of `bun run check`): no hex colour outside
+  the tokens, no font size under 13 px, no weight above 600, no upper-case
+  transform or `text-uppercase` / `text-overline` class, no retired
+  `--admin-*` property and no card nested in a card in one template.
+  `text-caption` is allowed: the app styles map it to the 13 caption.
 - `bun run test:ui-tokens`: contrast of every role pair, light and dark.
 - Typecheck, tests and build of both apps; screenshots of the changed pages
   at the widths, themes and languages in §3.

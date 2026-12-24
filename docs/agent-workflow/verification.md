@@ -39,13 +39,15 @@ Repository architecture checks:
 - `bun run check:mobile-imports` after a mobile import crosses a layer or feature folder
 - `bun run check:mobile-file-size` after a Dart file grows: every file stays within its hard line limit in [code_splitting.md](code_splitting.md)
 - `bun run check:mobile-sheets` after an App sheet is added or opened differently: every modal bottom sheet opens on the root navigator, over the navigation bar ([ui_design_system.md](../ui_design_system.md#9-shared-components) §9)
+- `bun run check:web-style` after an admin Web or public Web template or style changes: colours, type and shape come from `packages/ui_tokens` ([web_design_system.md](../web_design_system.md) §10)
+- `bun run test:ui-tokens` after a Web palette or scale in `packages/ui_tokens` changes: every role pair keeps its contrast
 - `bun run check:surfaces` after mobile/admin route or surface doc changes
 - `bun run check:capabilities` after provider, storage, notification, PDF, TTS, AI, export, or media-processing boundary changes
 - `bun run check:product-residue` after sermon import, transcription, worker, job-diagnostic, deployment-script, or admin placeholder changes: removed legacy flows such as YouTube import and server-side transcription stay removed
 - `bun run check:public-release` before committing new files, config, or docs: no tracked env file or private artifact, no secret-like key, no church street address, map, social-media or telephone link, no fixed public IPv4 address, and no required public document missing
 - `bun run typecheck:tests` after a backend test, or a type it uses, changes; `bun run typecheck` covers only `backend/src`
 - `bun run test:scripts` after one of the checkers with tests in `tools/scripts/tests` changes
-- `bun run check` before a stage commit. It runs, in order: `typecheck` (shared packages, backend, Admin Web, public Web), `typecheck:tests`, `check:contracts`, `check:mobile-contract-limits`, `check:mobile-error-codes`, `check:mobile-l10n`, `check:product-residue`, `check:public-release`, `check:sdk-boundaries`, `check:mobile-imports`, `check:mobile-file-size`, `check:mobile-sheets`, `check:surfaces`, `check:capabilities`, `test:scripts`, and `test:backend` (the Postgres integration tests only when `TEST_DATABASE_URL` is set). It runs no Flutter command and no Admin Web build.
+- `bun run check` before a stage commit. It runs, in order: `typecheck` (shared packages, backend, Admin Web, public Web), `typecheck:tests`, `check:contracts`, `check:mobile-contract-limits`, `check:mobile-error-codes`, `check:mobile-l10n`, `check:product-residue`, `check:public-release`, `check:sdk-boundaries`, `check:mobile-imports`, `check:mobile-file-size`, `check:mobile-sheets`, `check:web-style`, `check:surfaces`, `check:capabilities`, `test:scripts`, `test:ui-tokens`, and `test:backend` (the Postgres integration tests only when `TEST_DATABASE_URL` is set). It runs no Flutter command and no Admin Web build.
 
 Admin Web:
 
