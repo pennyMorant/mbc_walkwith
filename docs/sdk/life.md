@@ -134,8 +134,11 @@ Rules:
   only that post's detail reloads (offline: the member's last copy) and the
   member sees whether it did before sending again; lists wait for the next
   answer, as my registrations has no offline copy and would turn into an
-  error. A repeat registration with another party size or note is refused
-  with `registration_already_exists` (`nextAction: refresh`); only
+  error. A registration or change sent again with the same party size and
+  (trimmed) note returns the member's registration unchanged, even after the
+  deadline, a lowered maximum or a full event, so a retry after a lost
+  answer succeeds. A repeat registration with another party size or note is
+  refused with `registration_already_exists` (`nextAction: refresh`); only
   `updateEventRegistration` changes a registration. The action throws it as
   `EventRegistrationAlreadyExists` with the reloaded post, whose copy points
   to Save changes only while it can still be changed

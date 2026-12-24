@@ -292,6 +292,127 @@ describe("event registration idempotency routes", () => {
 });
 
 /**
+ * An update retried after a lost answer can arrive once the event no longer
+ * takes changes. The same party size and note is that update again and
+ * returns the registration, as a repeated registration does; any other
+ * change is still refused.
+ */
+const closedEvents = [
+  {
+    slug: "deadline",
+    closed: "the deadline passed",
+    deadline: () => new Date(Date.now() + 60_000).toISOString(),
+    close: async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(Date.now() + 120_000);
+    },
+    refusal: { statusCode: 409, code: "event_not_open" }
+  },
+  {
+    slug: "maximum",
+    closed: "the maximum party size was lowered",
+    deadline: () => undefined,
+    close: (context: IntentContext & { revision: number }) =>
+      changeEvent(context, { registrationMaxPartySize: 1 }),
+    refusal: { statusCode: 400, code: "event_party_size_invalid" }
+  },
+  {
+    slug: "capacity",
+    closed: "the event filled up",
+    deadline: () => undefined,
+    close: (context: IntentContext & { revision: number }) =>
+      changeEvent(context, { registrationCapacity: 1 }),
+    refusal: { statusCode: 409, code: "event_capacity_full" }
+  }
+];
+
+async function changeEvent(
+  { app, postId, adminAccessToken, revision }: IntentContext & {
+    revision: number;
+  },
+  payload: Record<string, number>
+) {
+  const response = await app.inject({
+    method: "PATCH",
+    url: `/v1/admin/life-posts/${postId}`,
+    headers: {
+      authorization: `Bearer ${adminAccessToken}`,
+      "x-life-post-revision": String(revision)
+    },
+    payload
+  });
+  expect(response.statusCode).toBe(200);
+}
+
+describe("event registration update retried once the event closed", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each(closedEvents)(
+    "returns an unchanged update after $closed and still refuses a change",
+    async ({ slug, closed, deadline, close, refusal }) => {
+      const harness = await buildTestApp();
+      const { app } = harness;
+      const { accessToken } = await login(app);
+      const member = await loginMember(app, {
+        email: `late-update-${slug}-member@example.com`,
+        displayName: "Late Update Member"
+      });
+      const registrationDeadline = deadline();
+      const published = await publishEvent(app, accessToken, {
+        title: "Late Update Event",
+        registrationCapacity: 10,
+        registrationMaxPartySize: 3,
+        ...(registrationDeadline ? { registrationDeadline } : {})
+      });
+      const registered = await register(app, published.id, member.accessToken, 1);
+      expect(registered.statusCode).toBe(200);
+      const update = (note: string) =>
+        app.inject({
+          method: "PATCH",
+          url: `/v1/member/life/posts/${published.id}/registration`,
+          headers: { authorization: `Bearer ${member.accessToken}` },
+          payload: { partySize: 2, note }
+        });
+      expect((await update("Vegetarian meal")).statusCode).toBe(200);
+      const [updated] = await registrationRows(app, accessToken, published.id);
+
+      await close({
+        app,
+        postId: published.id,
+        memberAccessToken: member.accessToken,
+        adminAccessToken: accessToken,
+        revision: published.revision
+      });
+      const retried = await update("  Vegetarian meal  ");
+      expect(retried.statusCode, closed).toBe(200);
+      expect(
+        expectResponseData(retried, publicLifePostSchema, "retried update")
+          .registrationSummary
+      ).toMatchObject({
+        myRegistrationStatus: "confirmed",
+        myPartySize: 2,
+        myNote: "Vegetarian meal"
+      });
+
+      const changed = await update("Arriving late");
+      expect(changed.statusCode, closed).toBe(refusal.statusCode);
+      expect(changed.json().error, closed).toMatchObject({
+        code: refusal.code,
+        nextAction: "refresh"
+      });
+      expect(await registrationRows(app, accessToken, published.id)).toEqual([
+        updated
+      ]);
+      expect(await auditRows(app, accessToken, "member_update")).toHaveLength(1);
+
+      await harness.close();
+    }
+  );
+});
+
+/**
  * A rescan after a lost answer can use a code the leader has rotated since,
  * or one that has expired: the member is checked in, so the answer is that
  * check-in. The retired code still checks in nobody new.

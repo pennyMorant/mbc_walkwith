@@ -265,6 +265,26 @@ export class LifeEventRegistrationService {
         if (!["public", "members"].includes(post.visibility)) {
           throw eventNotFound(lifePostId);
         }
+        const existing = await store.getActiveRegistrationForUser(
+          lifePostId,
+          userId
+        );
+        if (!existing) {
+          throw registrationNotFound(lifePostId);
+        }
+        if (existing.status !== "confirmed") {
+          throw checkInNotAllowed(lifePostId, existing.id);
+        }
+        // Like registering, the same party size and note again (a retry after
+        // a lost answer, a second tap) returns the registration unchanged, even
+        // once the deadline has passed, the maximum was lowered or the event
+        // filled up: it writes and audits nothing.
+        if (
+          existing.partySize === input.partySize &&
+          existing.note === (input.note?.trim() ?? "")
+        ) {
+          return withEventRegistrationSummary(store, post, existing);
+        }
         if (!post.registrationEnabled) {
           throw eventNotOpen(
             "Registration is not enabled for this event.",
@@ -283,16 +303,6 @@ export class LifeEventRegistrationService {
             post.registrationMaxPartySize
           );
         }
-        const existing = await store.getActiveRegistrationForUser(
-          lifePostId,
-          userId
-        );
-        if (!existing) {
-          throw registrationNotFound(lifePostId);
-        }
-        if (existing.status !== "confirmed") {
-          throw checkInNotAllowed(lifePostId, existing.id);
-        }
         const registeredCount =
           await store.countActiveRegistrationPartySize(lifePostId);
         if (
@@ -305,14 +315,6 @@ export class LifeEventRegistrationService {
             registeredCount,
             requestedPartySize: input.partySize
           });
-        }
-        // The same party size and note again (a retry after a lost answer, a
-        // second tap) changes nothing, so it writes and audits nothing.
-        if (
-          existing.partySize === input.partySize &&
-          existing.note === (input.note?.trim() ?? "")
-        ) {
-          return withEventRegistrationSummary(store, post, existing);
         }
         const registration = await store.updateRegistrationForUser(
           lifePostId,
