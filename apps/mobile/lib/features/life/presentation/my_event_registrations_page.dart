@@ -9,7 +9,7 @@ import '../../../core/identity/member_scoped_value.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/life_error_view.dart';
-import '../../../shared/widgets/life_member_sign_in_card.dart';
+import '../../../shared/widgets/member_sign_in_card.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../application/my_event_registrations_provider.dart';
 import 'life_post_detail_presentation.dart';
@@ -35,7 +35,7 @@ class MyEventRegistrationsPage extends ConsumerWidget {
     if (member.hasValue && member.value == null) {
       return Scaffold(
         appBar: appBar,
-        body: LifeMemberSignInCard(
+        body: MemberSignInCard(
           onSignIn: () => context.goNamed(AppRouteNames.mine),
         ),
       );

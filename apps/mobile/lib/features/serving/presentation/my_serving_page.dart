@@ -11,7 +11,7 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_loading_state.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
 import '../../../shared/widgets/life_error_view.dart';
-import '../../../shared/widgets/life_member_sign_in_card.dart';
+import '../../../shared/widgets/member_sign_in_card.dart';
 import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../../shared/widgets/session_restore_error_view.dart';
@@ -41,7 +41,7 @@ class MyServingPage extends ConsumerWidget {
           loading: () => const AppLoadingState(),
           error: (error, stackTrace) => const SessionRestoreErrorView(),
           data: (member) => member == null
-              ? LifeMemberSignInCard(
+              ? MemberSignInCard(
                   onSignIn: () => context.goNamed(AppRouteNames.mine),
                 )
               : Column(

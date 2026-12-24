@@ -10,7 +10,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/utils/date_period.dart';
 import '../../../shared/utils/session_retry.dart';
 import '../../../shared/widgets/app_refresh_indicator.dart';
-import '../../../shared/widgets/life_member_sign_in_card.dart';
+import '../../../shared/widgets/member_sign_in_card.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../serving/application/serving_providers.dart';
 import '../../serving/domain/serving_assignment.dart';
@@ -156,7 +156,7 @@ class _LifeServingPageState extends ConsumerState<LifeServingPage> {
             ),
             if (isGuest)
               SliverToBoxAdapter(
-                child: LifeMemberSignInCard(
+                child: MemberSignInCard(
                   onSignIn: () => context.goNamed(AppRouteNames.mine),
                 ),
               )

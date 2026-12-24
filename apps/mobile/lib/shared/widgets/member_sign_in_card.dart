@@ -5,8 +5,8 @@ import 'app_state_card.dart';
 
 /// Asks a guest to sign in for a member-only list. The caller decides where
 /// signing in happens: [onSignIn] runs when the guest taps the button.
-class LifeMemberSignInCard extends StatelessWidget {
-  const LifeMemberSignInCard({super.key, required this.onSignIn});
+class MemberSignInCard extends StatelessWidget {
+  const MemberSignInCard({super.key, required this.onSignIn});
 
   final VoidCallback onSignIn;
 

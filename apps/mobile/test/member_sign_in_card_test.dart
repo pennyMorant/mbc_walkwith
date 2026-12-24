@@ -15,7 +15,7 @@ import 'package:mbc_walkwith/features/serving/data/serving_repository.dart';
 import 'package:mbc_walkwith/features/serving/presentation/my_serving_page.dart';
 import 'package:mbc_walkwith/features/serving/presentation/serving_assignment_detail_page.dart';
 import 'package:mbc_walkwith/l10n/app_localizations.dart';
-import 'package:mbc_walkwith/shared/widgets/life_member_sign_in_card.dart';
+import 'package:mbc_walkwith/shared/widgets/member_sign_in_card.dart';
 
 import 'life_test_fakes.dart';
 import 'member_session_test_support.dart';
@@ -27,7 +27,7 @@ void main() {
     var signIns = 0;
     await tester.pumpWidget(
       lifeTestApp(
-        home: Scaffold(body: LifeMemberSignInCard(onSignIn: () => signIns++)),
+        home: Scaffold(body: MemberSignInCard(onSignIn: () => signIns++)),
       ),
     );
 

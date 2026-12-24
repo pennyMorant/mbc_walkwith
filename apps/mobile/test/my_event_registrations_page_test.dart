@@ -11,7 +11,7 @@ import 'package:mbc_walkwith/features/life/data/life_repository.dart';
 import 'package:mbc_walkwith/features/life/data/my_event_registrations_repository.dart';
 import 'package:mbc_walkwith/features/life/domain/life_post.dart';
 import 'package:mbc_walkwith/features/life/presentation/my_event_registrations_page.dart';
-import 'package:mbc_walkwith/shared/widgets/life_member_sign_in_card.dart';
+import 'package:mbc_walkwith/shared/widgets/member_sign_in_card.dart';
 
 import 'life_test_fakes.dart';
 import 'member_session_test_support.dart';
@@ -73,7 +73,7 @@ void main() {
   ) async {
     await pumpPage(tester, memberSessionOverride(null));
 
-    expect(find.byType(LifeMemberSignInCard), findsOneWidget);
+    expect(find.byType(MemberSignInCard), findsOneWidget);
     expect(registrations.sent, isEmpty);
   });
 
