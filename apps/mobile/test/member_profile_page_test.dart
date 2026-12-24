@@ -63,8 +63,8 @@ void main() {
     expect(find.text(l10n.memberProfileSaved), findsOneWidget);
   });
 
-  testWidgets('a failed save shows the backend message and reports only '
-      'failures the backend did not answer', (tester) async {
+  testWidgets('a failed save says what to do and reports only failures the '
+      'backend did not answer', (tester) async {
     final reporter = LocalAppErrorReporter(logToConsole: false);
     final repository = _CanonicalProfileRepository();
     final l10n = await _pumpProfilePage(tester, repository, reporter);
@@ -73,13 +73,17 @@ void main() {
       find.widgetWithText(TextField, l10n.memberAddressLabel),
       '1 Synthetic Way',
     );
+    // The request schema refused what the form let through; its message is
+    // developer text.
     repository.updateError = const ApiError(
-      message: 'Address is too long.',
+      message: 'Request validation failed.',
       statusCode: 400,
       code: 'validation_failed',
+      category: 'validation_error',
     );
     await _tapSave(tester, l10n);
-    expect(find.text('Address is too long.'), findsOneWidget);
+    expect(find.text(l10n.formRequestInvalidError), findsOneWidget);
+    expect(find.text('Request validation failed.'), findsNothing);
     expect(reporter.recentReports, isEmpty);
 
     // A malformed answer is a bug: shown as the failure and reported.
@@ -126,6 +130,42 @@ void main() {
     expect(reporter.recentReports.map((report) => report.context), [
       'storing the saved member profile',
     ]);
+  });
+
+  testWidgets('a text longer than its field takes sends nothing and says '
+      'so', (tester) async {
+    final reporter = LocalAppErrorReporter(logToConsole: false);
+    final repository = _CanonicalProfileRepository();
+    final l10n = await _pumpProfilePage(tester, repository, reporter);
+
+    // 121 characters fit the field's counter; the contract counts the 242
+    // UTF-16 code units these emoji take.
+    await tester.enterText(
+      find.widgetWithText(TextField, l10n.memberAddressLabel),
+      '🏠' * 121,
+    );
+    await _tapSave(tester, l10n);
+
+    expect(repository.updateCount, 0);
+    expect(repository.sentChanges, isNull);
+    expect(find.text(l10n.textTooLongError(240)), findsOneWidget);
+    expect(reporter.recentReports, isEmpty);
+    // Each text field counts toward the contract's limit.
+    expect(
+      {
+        for (final hint in [
+          l10n.memberNameLabel,
+          l10n.memberPhoneLabel,
+          l10n.memberAddressLabel,
+          l10n.memberEmergencyContactNameLabel,
+          l10n.memberEmergencyContactPhoneLabel,
+        ])
+          hint: tester
+              .widget<TextField>(find.widgetWithText(TextField, hint))
+              .maxLength,
+      }.values,
+      [120, 40, 240, 120, 60],
+    );
   });
 
   testWidgets('a blank name is refused before the profile is sent', (

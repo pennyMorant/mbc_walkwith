@@ -4,6 +4,7 @@ import '../../../core/diagnostics/app_error_reporter.dart';
 import '../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../core/identity/current_member.dart';
 import '../../../core/identity/member_session_repository.dart';
+import '../domain/member_profile_text_limits.dart';
 import 'member_profile_form_values.dart';
 
 export 'member_profile_form_values.dart';
@@ -24,20 +25,22 @@ class MemberProfileActions {
   /// member did not edit are not sent, so a profile that changed since the
   /// form was filled (the startup check, an admin edit) keeps them.
   ///
-  /// Throws [MemberSignInRequired] when the member the form was filled for
-  /// is no longer signed in. An unexpected failure is reported and rethrown
-  /// for the screen to show.
+  /// Throws [RequestTextTooLong] for a text longer than its field takes,
+  /// sending nothing, and [MemberSignInRequired] when the member the form
+  /// was filled for is no longer signed in. An unexpected failure is
+  /// reported and rethrown for the screen to show.
   Future<MemberProfile> save({
     required MemberProfileFormValues loaded,
     required MemberProfileFormValues edited,
   }) async {
+    final changes = edited.changesFrom(loaded);
+    checkMemberProfileTextLimits(changes);
     final errorReporter = _ref.read(appErrorReporterProvider);
     try {
       final session = await requireCurrentMember(_ref);
       if (session.member.id != loaded.memberId) {
         throw const MemberSignInRequired();
       }
-      final changes = edited.changesFrom(loaded);
       if (changes.isEmpty) {
         final current = await _ref.read(memberSessionProvider.future);
         return current?.member ?? session.member;

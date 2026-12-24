@@ -12,6 +12,7 @@ import '../../../shared/widgets/md3_expressive.dart';
 import '../../../shared/widgets/secondary_app_bar.dart';
 import '../../member_auth/application/member_sign_out_coordinator.dart';
 import '../application/member_profile_actions.dart';
+import '../domain/member_profile_text_limits.dart';
 import 'member_profile_error_message.dart';
 import 'member_profile_form_controllers.dart';
 import 'member_profile_input_validation.dart';
@@ -157,12 +158,17 @@ class _MemberProfilePageState extends ConsumerState<MemberProfilePage> {
       _form.fill(MemberProfileFormValues.fromProfile(member));
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.memberProfileSaved)));
+    } on RequestTextTooLong catch (tooLong) {
+      if (mounted) {
+        setState(() => _error = l10n.textTooLongError(tooLong.max));
+      }
     } catch (error) {
       if (mounted) {
         setState(
           () => _error = memberProfileErrorMessage(
             error,
             fallback: l10n.memberProfileRequestError,
+            requestInvalid: l10n.formRequestInvalidError,
           ),
         );
       }

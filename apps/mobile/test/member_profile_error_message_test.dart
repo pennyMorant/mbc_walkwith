@@ -15,6 +15,24 @@ void main() {
     );
   });
 
+  test('says the form was refused for the backend\'s validation_failed', () {
+    const error = ApiError(
+      message: 'Request validation failed.',
+      statusCode: 400,
+      code: 'validation_failed',
+      category: 'validation_error',
+    );
+
+    expect(
+      memberProfileErrorMessage(
+        error,
+        fallback: 'Try again.',
+        requestInvalid: 'Check the form.',
+      ),
+      'Check the form.',
+    );
+  });
+
   test('hides local profile implementation failures', () {
     final error = StateError('Secure storage is unavailable.');
 

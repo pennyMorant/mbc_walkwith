@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/identity/member_profile_field.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/filled_text_field.dart';
 import '../../../../shared/widgets/md3_expressive.dart';
+import '../../domain/member_profile_text_limits.dart';
 import '../member_profile_form_controllers.dart';
 import 'member_profile_year_fields.dart';
 
@@ -32,6 +34,7 @@ class MemberProfileFormFields extends StatelessWidget {
             AppFilledTextField(
               controller: form.displayName,
               enabled: enabled,
+              maxLength: _maxLength(MemberProfileField.displayName),
               textInputAction: TextInputAction.next,
               hintText: l10n.memberNameLabel,
               prefixIcon: const Icon(Icons.person_outline),
@@ -40,6 +43,7 @@ class MemberProfileFormFields extends StatelessWidget {
             AppFilledTextField(
               controller: form.phone,
               enabled: enabled,
+              maxLength: _maxLength(MemberProfileField.phone),
               keyboardType: TextInputType.phone,
               textInputAction: TextInputAction.next,
               hintText: l10n.memberPhoneLabel,
@@ -49,6 +53,7 @@ class MemberProfileFormFields extends StatelessWidget {
             AppFilledTextField(
               controller: form.address,
               enabled: enabled,
+              maxLength: _maxLength(MemberProfileField.address),
               textInputAction: TextInputAction.next,
               hintText: l10n.memberAddressLabel,
               prefixIcon: const Icon(Icons.home_outlined),
@@ -83,6 +88,7 @@ class MemberProfileFormFields extends StatelessWidget {
             AppFilledTextField(
               controller: form.emergencyContactName,
               enabled: enabled,
+              maxLength: _maxLength(MemberProfileField.emergencyContactName),
               textInputAction: TextInputAction.next,
               hintText: l10n.memberEmergencyContactNameLabel,
               prefixIcon: const Icon(Icons.contact_emergency_outlined),
@@ -91,6 +97,7 @@ class MemberProfileFormFields extends StatelessWidget {
             AppFilledTextField(
               controller: form.emergencyContactPhone,
               enabled: enabled,
+              maxLength: _maxLength(MemberProfileField.emergencyContactPhone),
               keyboardType: TextInputType.phone,
               hintText: l10n.memberEmergencyContactPhoneLabel,
               prefixIcon: const Icon(Icons.phone_in_talk_outlined),
@@ -110,6 +117,10 @@ class MemberProfileFormFields extends StatelessWidget {
       ],
     );
   }
+
+  /// The field's counter and cap, from the contract's limit.
+  static int? _maxLength(MemberProfileField field) =>
+      memberProfileTextLimit(field)?.max;
 
   Widget _section({required int index, required List<Widget> children}) {
     return Md3ExpressiveSegmentedRow(
