@@ -10,14 +10,11 @@ import type {
   MemberAuthSession,
   MemberAuthVerifyCodeRequest,
   MemberAuthVerifyCodeResponse,
-  MemberRegistrationSettings,
-  MemberProfile
+  MemberRegistrationSettings
 } from "@mbc/api-contracts";
-import { createHmac, randomInt, randomUUID } from "node:crypto";
-import jwt from "jsonwebtoken";
+import { randomInt, randomUUID } from "node:crypto";
 
 import type { AppConfig } from "../../../config/env.js";
-import { verifySignedToken } from "../../../shared/security/signed_token.js";
 import type { TokenContext } from "../../admin/auth/admin-auth.service.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import {
@@ -30,8 +27,7 @@ import {
   memberFirebaseTokenInvalid,
   memberLoginCodeInvalid,
   memberRegistrationClosed,
-  memberRegistrationUnavailable,
-  memberSessionInvalid
+  memberRegistrationUnavailable
 } from "./member-auth-errors.js";
 import type { MemberAuthRepository } from "./member-auth.repository.js";
 import type { MemberEmailVerificationProvider } from "./member-email-verification.provider.js";
@@ -43,31 +39,33 @@ import {
   type FirebaseIdentityVerifier,
   type VerifiedFirebaseIdentity
 } from "./firebase-identity.verifier.js";
+import {
+  hashMemberAuthCode,
+  maskMemberEmail,
+  maxMemberAuthCodeAttempts,
+  memberAuthCodeExpiresInSeconds,
+  memberAuthCodeResendAfterSeconds
+} from "./member_auth_code.js";
+import {
+  MemberAuthSessionService,
+  type VerifiedMemberAccessToken
+} from "./member_auth_session.service.js";
+import { MemberPasswordResetService } from "./member_password_reset.service.js";
+import {
+  displayNameFromEmail,
+  normalizeMemberEmail,
+  registrationMemberInput
+} from "./member_registration_input.js";
 import type { SettingsService } from "../../settings/settings.service.js";
 import {
   hashPassword,
   verifyPassword
 } from "../../../shared/security/password-hasher.js";
 
-const codeExpiresInSeconds = 10 * 60;
-const resendAfterSeconds = 60;
-const accessTokenExpiresInSeconds = 60 * 60 * 24 * 30;
-const maxVerificationCodeAttempts = 5;
-
-type MemberTokenPayload = {
-  sub: string;
-  email: string;
-  jti: string;
-  type: "member_access";
-};
-
-export type VerifiedMemberAccessToken = {
-  member: MemberProfile;
-  tokenId: string;
-  expiresAt: Date;
-};
-
 export class MemberAuthService {
+  private readonly sessions: MemberAuthSessionService;
+  private readonly passwordReset: MemberPasswordResetService;
+
   constructor(
     private readonly config: AppConfig,
     private readonly repository: MemberAuthRepository,
@@ -75,7 +73,14 @@ export class MemberAuthService {
     private readonly auditService: AuditService,
     private readonly emailVerificationProvider?: MemberEmailVerificationProvider,
     private readonly firebaseIdentityVerifier?: FirebaseIdentityVerifier
-  ) {}
+  ) {
+    this.sessions = new MemberAuthSessionService(config, repository);
+    this.passwordReset = new MemberPasswordResetService(
+      config,
+      repository,
+      emailVerificationProvider
+    );
+  }
 
   async getRegistrationSettings(): Promise<MemberRegistrationSettings> {
     const [mode, requireEmailVerification, requireAdminApproval, helpText] =
@@ -98,7 +103,7 @@ export class MemberAuthService {
     context: TokenContext
   ): Promise<MemberAuthRegisterResponse> {
     const settings = await this.getRegistrationSettings();
-    const email = normalizeEmail(input.email);
+    const email = normalizeMemberEmail(input.email);
     if (settings.mode !== "open") {
       throw memberRegistrationClosed(settings.mode);
     }
@@ -123,7 +128,7 @@ export class MemberAuthService {
         await this.emailVerificationProvider.sendVerificationCode({
           email,
           code: verification.code,
-          expiresInSeconds: codeExpiresInSeconds,
+          expiresInSeconds: memberAuthCodeExpiresInSeconds,
           purpose: "registration"
         });
       } catch (error) {
@@ -162,7 +167,7 @@ export class MemberAuthService {
     }
     return {
       status: "signed_in",
-      session: await this.createSession(member, context),
+      session: await this.sessions.createSession(member, context),
       registrationSettings: settings
     };
   }
@@ -171,7 +176,7 @@ export class MemberAuthService {
     input: MemberAuthLoginRequest,
     context: TokenContext
   ): Promise<MemberAuthSession> {
-    const email = normalizeEmail(input.email);
+    const email = normalizeMemberEmail(input.email);
     const credential = await this.repository.findPasswordCredentialByEmail(
       email
     );
@@ -185,7 +190,7 @@ export class MemberAuthService {
     if (!member || member.status !== "active") {
       throw memberAccountInactive();
     }
-    return this.createSession(member, context);
+    return this.sessions.createSession(member, context);
   }
 
   async signInWithFirebase(
@@ -219,7 +224,7 @@ export class MemberAuthService {
     }
 
     const settings = await this.getRegistrationSettings();
-    const email = normalizeEmail(identity.email);
+    const email = normalizeMemberEmail(identity.email);
     const newMember =
       settings.mode === "open"
         ? registrationMemberInput(
@@ -267,78 +272,23 @@ export class MemberAuthService {
     }
     return {
       status: "signed_in",
-      session: await this.createSession(resolution.member, context),
+      session: await this.sessions.createSession(resolution.member, context),
       provider: identity.provider,
       registrationSettings: settings
     };
   }
 
-  async requestPasswordReset(
+  requestPasswordReset(
     input: MemberPasswordResetRequest,
-    _context: TokenContext
+    context: TokenContext
   ): Promise<MemberAuthRequestCodeResponse> {
-    const email = normalizeEmail(input.email);
-    const now = new Date();
-    const credential = await this.repository.findPasswordCredentialByEmail(email);
-    if (!credential?.passwordHash || credential.status !== "active") {
-      return dummyPasswordResetResponse(email, now);
-    }
-    if (!this.emailVerificationProvider) {
-      throw memberEmailVerificationUnavailable();
-    }
-    const challengeId = randomUUID();
-    const code = randomInt(100000, 1000000).toString();
-    const challenge = await this.repository.createOrGetActivePasswordResetCode(
-      {
-        id: challengeId,
-        email,
-        purpose: "password_reset",
-        codeHash: hashCode(this.config.appUserAuthSecret, challengeId, email, code),
-        expiresAt: new Date(now.getTime() + codeExpiresInSeconds * 1000)
-      },
-      now
-    );
-    if (challenge.status === "existing") {
-      return passwordResetResponse(challenge.code, this.config.nodeEnv);
-    }
-    const response = passwordResetResponse(challenge.code, this.config.nodeEnv, code);
-    try {
-      await this.emailVerificationProvider.sendVerificationCode({
-        email,
-        code,
-        expiresInSeconds: codeExpiresInSeconds,
-        purpose: "password_reset"
-      });
-    } catch (error) {
-      await this.repository.consumeLoginCode(challenge.code.id, new Date());
-      throw error;
-    }
-    return response;
+    return this.passwordReset.requestPasswordReset(input, context);
   }
 
-  async confirmPasswordReset(
+  confirmPasswordReset(
     input: MemberPasswordResetConfirmRequest
   ): Promise<{ accepted: true }> {
-    const code = await this.repository.findLoginCodeById(input.challengeId);
-    if (!code || code.purpose !== "password_reset") {
-      throw memberLoginCodeInvalid();
-    }
-    const completion = await this.repository.completePasswordReset({
-      challengeId: input.challengeId,
-      completedAt: new Date(),
-      codeHash: hashCode(
-        this.config.appUserAuthSecret,
-        input.challengeId,
-        normalizeEmail(code.email),
-        input.code
-      ),
-      passwordHash: await hashPassword(input.password),
-      maxFailedAttempts: maxVerificationCodeAttempts
-    });
-    if (completion.status !== "completed") {
-      throw memberLoginCodeInvalid();
-    }
-    return { accepted: true };
+    return this.passwordReset.confirmPasswordReset(input);
   }
 
   async verifyCode(
@@ -356,17 +306,17 @@ export class MemberAuthService {
     if (settings.mode !== "open") {
       throw memberRegistrationClosed(settings?.mode ?? "closed");
     }
-    const email = normalizeEmail(loginCode.email);
+    const email = normalizeMemberEmail(loginCode.email);
     const completion = await this.repository.completeRegistration({
       challengeId: loginCode.id,
       completedAt: now,
-      codeHash: hashCode(
+      codeHash: hashMemberAuthCode(
         this.config.appUserAuthSecret,
         loginCode.id,
         loginCode.email,
         input.code
       ),
-      maxFailedAttempts: maxVerificationCodeAttempts,
+      maxFailedAttempts: maxMemberAuthCodeAttempts,
       member: registrationMemberInput(
         email,
         loginCode.displayName ??
@@ -394,81 +344,15 @@ export class MemberAuthService {
       throw memberAccountInactive();
     }
 
-    return this.createSession(member, context);
+    return this.sessions.createSession(member, context);
   }
 
-  async verifyAccessToken(token: string): Promise<VerifiedMemberAccessToken> {
-    if (this.isDebugMemberAccessToken(token)) {
-      return this.verifyDebugAccessToken();
-    }
-
-    const payload = verifySignedToken<MemberTokenPayload>(
-      token,
-      this.config.appUserAuthSecret
-    );
-    if (!payload) {
-      throw memberSessionInvalid(
-        "Member session is invalid or expired.",
-        "jwt_verify_failed"
-      );
-    }
-    if (payload.type !== "member_access" || !payload.jti || !payload.exp) {
-      throw memberSessionInvalid(
-        "Member session is invalid or expired.",
-        "invalid_payload"
-      );
-    }
-    // A failing session store or member lookup is a 500 the App retries, not
-    // a rejected token that signs the member out.
-    if (!(await this.repository.isSessionActive(payload.jti))) {
-      throw memberSessionInvalid("Member session has expired.", "revoked");
-    }
-    const member = await this.repository.findMemberById(payload.sub);
-    if (!member || member.status !== "active") {
-      throw memberAccountInactive();
-    }
-    return {
-      member,
-      tokenId: payload.jti,
-      expiresAt: new Date(payload.exp * 1000)
-    };
+  verifyAccessToken(token: string): Promise<VerifiedMemberAccessToken> {
+    return this.sessions.verifyAccessToken(token);
   }
 
-  async logout(tokenId: string): Promise<void> {
-    if (tokenId === debugMemberTokenId) {
-      return;
-    }
-    await this.repository.revokeSession(tokenId, new Date());
-  }
-
-  private async createSession(
-    member: MemberProfile,
-    context: TokenContext
-  ): Promise<MemberAuthSession> {
-    const tokenId = randomUUID();
-    const expiresAt = new Date(Date.now() + accessTokenExpiresInSeconds * 1000);
-    await this.repository.createSession({
-      userId: member.id,
-      tokenId,
-      expiresAt,
-      ipAddress: context.ipAddress,
-      userAgent: context.userAgent
-    });
-    const accessToken = jwt.sign(
-      {
-        sub: member.id,
-        email: member.email,
-        jti: tokenId,
-        type: "member_access"
-      } satisfies MemberTokenPayload,
-      this.config.appUserAuthSecret,
-      { expiresIn: accessTokenExpiresInSeconds }
-    );
-    return {
-      accessToken,
-      expiresInSeconds: accessTokenExpiresInSeconds,
-      member
-    };
+  logout(tokenId: string): Promise<void> {
+    return this.sessions.logout(tokenId);
   }
 
   private async createRegistrationCode(input: {
@@ -476,7 +360,7 @@ export class MemberAuthService {
     displayName: string | null;
     passwordHash: string;
   }): Promise<{ code: string; response: MemberAuthRequestCodeResponse }> {
-    const email = normalizeEmail(input.email);
+    const email = normalizeMemberEmail(input.email);
     const challengeId = randomUUID();
     const code = randomInt(100000, 1000000).toString();
     await this.repository.createLoginCode({
@@ -485,13 +369,13 @@ export class MemberAuthService {
       purpose: "registration_email_verification",
       displayName: input.displayName,
       passwordHash: input.passwordHash,
-      codeHash: hashCode(
+      codeHash: hashMemberAuthCode(
         this.config.appUserAuthSecret,
         challengeId,
         email,
         code
       ),
-      expiresAt: new Date(Date.now() + codeExpiresInSeconds * 1000)
+      expiresAt: new Date(Date.now() + memberAuthCodeExpiresInSeconds * 1000)
     });
 
     return {
@@ -500,9 +384,9 @@ export class MemberAuthService {
         accepted: true,
         challengeId,
         delivery: "email",
-        maskedEmail: maskEmail(email),
-        expiresInSeconds: codeExpiresInSeconds,
-        resendAfterSeconds,
+        maskedEmail: maskMemberEmail(email),
+        expiresInSeconds: memberAuthCodeExpiresInSeconds,
+        resendAfterSeconds: memberAuthCodeResendAfterSeconds,
         ...(this.config.nodeEnv === "production"
           ? {}
           : { devCode: code })
@@ -514,124 +398,4 @@ export class MemberAuthService {
     const setting = await this.settingsService.getByKey(key);
     return setting?.value ?? fallback;
   }
-
-  private isDebugMemberAccessToken(token: string): boolean {
-    return (
-      this.config.nodeEnv !== "production" &&
-      this.config.debugMemberAuthBypass &&
-      token === this.config.debugMemberAccessToken
-    );
-  }
-
-  private async verifyDebugAccessToken(): Promise<VerifiedMemberAccessToken> {
-    const email = normalizeEmail(this.config.debugMemberEmail);
-    const existingMember = await this.repository.findMemberByEmail(email);
-    const member =
-      existingMember ??
-      (await this.repository.createMember({
-        email,
-        displayName: this.config.debugMemberDisplayName,
-        status: "active",
-        roles: ["member"],
-        appLocale: "en",
-        fellowshipGroupId: "friday-fellowship",
-        notificationSettings: {
-          weeklyBulletin: true,
-          sermonPublished: true,
-          lifePostPublished: true,
-          prayerUpdates: true
-        }
-      }));
-
-    if (member.status !== "active") {
-      throw memberAccountInactive();
-    }
-
-    return {
-      member,
-      tokenId: debugMemberTokenId,
-      expiresAt: new Date(Date.now() + accessTokenExpiresInSeconds * 1000)
-    };
-  }
-}
-
-const debugMemberTokenId = "debug-member-access-token";
-
-function normalizeEmail(email: string) {
-  return email.trim().toLowerCase();
-}
-
-function hashCode(
-  secret: string,
-  challengeId: string,
-  email: string,
-  code: string
-) {
-  return createHmac("sha256", secret)
-    .update(`${challengeId}:${email}:${code}`)
-    .digest("base64url");
-}
-
-function displayNameFromEmail(email: string) {
-  return email.split("@")[0] || "Member";
-}
-
-function registrationMemberInput(
-  email: string,
-  displayName: string,
-  requireAdminApproval: boolean
-) {
-  return {
-    email,
-    displayName,
-    status: requireAdminApproval ? ("pending" as const) : ("active" as const),
-    roles: ["member" as const],
-    appLocale: "en" as const,
-    notificationSettings: {
-      weeklyBulletin: true,
-      sermonPublished: true,
-      lifePostPublished: true,
-      prayerUpdates: false
-    }
-  };
-}
-
-function maskEmail(email: string) {
-  const [localPart = "", domain = ""] = email.split("@");
-  const visiblePrefix = localPart.slice(0, 1);
-  const maskedLocal = localPart.length <= 1 ? "*" : `${visiblePrefix}***`;
-  return domain ? `${maskedLocal}@${domain}` : maskedLocal;
-}
-
-function passwordResetResponse(
-  challenge: { id: string; email: string; expiresAt: Date },
-  nodeEnv: string,
-  devCode?: string
-): MemberAuthRequestCodeResponse {
-  return {
-    accepted: true,
-    challengeId: challenge.id,
-    delivery: "email",
-    maskedEmail: maskEmail(challenge.email),
-    expiresInSeconds: Math.max(
-      1,
-      Math.ceil((challenge.expiresAt.getTime() - Date.now()) / 1000)
-    ),
-    resendAfterSeconds,
-    ...(nodeEnv === "production" || !devCode ? {} : { devCode })
-  };
-}
-
-function dummyPasswordResetResponse(
-  email: string,
-  now: Date
-): MemberAuthRequestCodeResponse {
-  return passwordResetResponse(
-    {
-      id: randomUUID(),
-      email,
-      expiresAt: new Date(now.getTime() + codeExpiresInSeconds * 1000)
-    },
-    "production"
-  );
 }
