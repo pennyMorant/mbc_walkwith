@@ -61,6 +61,42 @@ This document covers prayer request submission and prayer request feeds.
 - Empty Admin PATCH bodies are rejected. Visibility and group-scope changes are
   moderation events and update canonical moderator metadata.
 
+## Prayer SDK
+
+Mobile repository:
+
+- `apps/mobile/lib/features/prayer/data/prayer_repository.dart`
+
+Backend and contract owners:
+
+- Contracts: `packages/api_contracts/src/prayer.ts`
+- Member/public routes: `backend/src/modules/prayer/prayer.routes.ts`
+- Service: `backend/src/modules/prayer/prayer.service.ts`
+- Repositories: `backend/src/modules/prayer/*prayer.repository.ts`
+
+Mobile repository methods:
+
+- `fetchPublicRequests`
+- `fetchMemberRequests`
+- `submitRequest`
+
+Rules:
+
+- Backend prayer repository is the source of truth for visibility, moderation
+  status, author ownership, and group scope.
+- Guest App users may submit prayer requests through `POST /prayer-requests`;
+  member App users should pass the bearer token to the same endpoint.
+- Public requests come from `GET /prayer-requests?limit=20`.
+- Member-visible requests combine `GET /member/prayer-requests?limit=20` and
+  `GET /member/prayer-requests/shared?limit=20`, then dedupe by request id.
+- Prayer DTO parsing rejects malformed envelopes, unsupported state, invalid
+  time values, and inconsistent group scope. When own/shared reads race with a
+  moderation update, the repository keeps the newest `updatedAt` record and
+  sorts the merged feed newest first.
+- The App may show private/pending status for the member's own requests, but it
+  must not decide whether a request becomes public, members-only, or group-only.
+- Private prayer content should not be copied into unrelated local caches.
+
 ## Documentation Linkage
 
 If prayer SDK behavior changes, update:
