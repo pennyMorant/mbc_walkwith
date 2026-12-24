@@ -57,6 +57,13 @@ class SermonFocus {
 
   /// The latest sermon, which the member already listened to the end.
   final bool isFinished;
+
+  /// [recent] without the featured sermon: the cards under the focus card
+  /// never repeat it.
+  List<Sermon> othersIn(List<Sermon> recent) => [
+    for (final other in recent)
+      if (other.id != sermon.id) other,
+  ];
 }
 
 /// Picks the featured sermon: the one in the player while it plays or is

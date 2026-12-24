@@ -1159,9 +1159,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sermonBackToRecentAction => 'Volver a los sermones recientes';
 
   @override
-  String get sermonSeeEarlierAction => 'Ver sermones anteriores';
-
-  @override
   String get sermonFocusLatestLabel => 'Sermón más reciente';
 
   @override

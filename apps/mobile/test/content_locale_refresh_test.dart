@@ -136,8 +136,8 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    // On its card and, as the latest sermon, on the focus card above.
-    expect(find.text(_offlineSermon.title), findsNWidgets(2));
+    // The latest sermon, on the focus card; the cards below leave it out.
+    expect(find.text(_offlineSermon.title), findsOneWidget);
     final container = ProviderScope.containerOf(
       tester.element(find.byType(SermonsTab)),
     );
@@ -149,7 +149,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(
         find.text(_offlineSermon.title),
-        findsNWidgets(2),
+        findsOneWidget,
         reason: 'step $step',
       );
     }

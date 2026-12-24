@@ -2080,12 +2080,6 @@ abstract class AppLocalizations {
   /// **'返回最近讲道'**
   String get sermonBackToRecentAction;
 
-  /// No description provided for @sermonSeeEarlierAction.
-  ///
-  /// In zh, this message translates to:
-  /// **'查看更早的讲道'**
-  String get sermonSeeEarlierAction;
-
   /// No description provided for @sermonFocusLatestLabel.
   ///
   /// In zh, this message translates to:

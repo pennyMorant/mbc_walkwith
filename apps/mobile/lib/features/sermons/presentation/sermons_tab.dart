@@ -153,7 +153,6 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
                     onRefresh: () =>
                         ref.read(sermonListActionsProvider).refresh(request),
                     onSermonSelected: _openSermonDetail,
-                    onSeeEarlier: request.isRecent ? _seeEarlier : null,
                     // Only a month the list is bounded by: a search or
                     // filter looks across all dates.
                     onBackToRecent: request.from != null ? _showRecent : null,
@@ -190,18 +189,6 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
       selected: _month == null,
       onSelected: _showRecent,
     );
-  }
-
-  Future<void> _seeEarlier() async {
-    final l10n = AppLocalizations.of(context)!;
-    final selected = await showPeriodSelectorSheet(
-      context,
-      DatePeriod.current(DatePeriodMode.month),
-      leadingOption: _recentOption(l10n),
-    );
-    if (selected != null && mounted) {
-      _changeMonth(selected);
-    }
   }
 
   void _toggleSearch() {
@@ -264,9 +251,8 @@ class _SermonsTabState extends ConsumerState<SermonsTab> {
       );
       if (mounted) {
         ref.invalidate(sermonDiscoveryFacetsProvider);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.sermonFilterLoadError)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.sermonFilterLoadError)));
       }
     }
   }

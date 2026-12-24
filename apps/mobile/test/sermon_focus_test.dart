@@ -108,6 +108,39 @@ void main() {
     expect(focus.isFinished, isFalse);
   });
 
+  test('the cards under the focus card leave its sermon out', () {
+    final recent = tabSermons.take(4).toList();
+    final latestFocus = pickSermonFocus(
+      recent: recent,
+      player: SermonPlayerSnapshot.idle,
+    )!;
+    expect(latestFocus.othersIn(recent).map((sermon) => sermon.id), [
+      'tab-sermon-1',
+      'tab-sermon-2',
+      'tab-sermon-3',
+    ]);
+
+    final continueFocus = pickSermonFocus(
+      recent: recent,
+      player: SermonPlayerSnapshot.idle,
+      recentPlayed: older,
+      recentPlayedPosition: const Duration(minutes: 12),
+    )!;
+    expect(continueFocus.kind, SermonFocusKind.continueListening);
+    expect(continueFocus.othersIn(recent).map((sermon) => sermon.id), [
+      'tab-sermon-0',
+      'tab-sermon-1',
+      'tab-sermon-3',
+    ]);
+
+    // A sermon older than the recent four leaves all four listed.
+    final outside = SermonFocus(
+      sermon: withoutAudio,
+      kind: SermonFocusKind.continueListening,
+    );
+    expect(outside.othersIn(recent), recent);
+  });
+
   test('the player status of each listed sermon', () {
     final player = SermonPlayerSnapshot(sermon: older, isPaused: true);
     expect(player.statusOf(older), SermonPlaybackStatus.paused);

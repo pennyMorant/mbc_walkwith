@@ -1049,9 +1049,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sermonBackToRecentAction => '返回最近讲道';
 
   @override
-  String get sermonSeeEarlierAction => '查看更早的讲道';
-
-  @override
   String get sermonFocusLatestLabel => '最新讲道';
 
   @override
@@ -3379,9 +3376,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get sermonBackToRecentAction => '返回最近讲道';
 
   @override
-  String get sermonSeeEarlierAction => '查看更早的讲道';
-
-  @override
   String get sermonFocusLatestLabel => '最新讲道';
 
   @override
@@ -5707,9 +5701,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sermonBackToRecentAction => '返回最近講道';
-
-  @override
-  String get sermonSeeEarlierAction => '查看更早的講道';
 
   @override
   String get sermonFocusLatestLabel => '最新講道';

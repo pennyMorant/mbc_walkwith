@@ -65,7 +65,8 @@ class LifeAppBarActions extends StatelessWidget {
 
     final periodWidth = selectedTab == LifeDashboardTab.week
         ? _chipChrome + textWidth(weekLabel, _chipStyle(theme))
-        : _pickerChrome + textWidth(monthLabel, _pickerStyle(theme));
+        : PeriodPickerButton.chromeWidth +
+              textWidth(monthLabel, PeriodPickerButton.labelStyle(theme));
     final labelledWidth =
         _labelChrome +
         textWidth(l10n.lifeCheckInAction, _LifeCheckInButton.labelStyle(theme));
@@ -101,12 +102,10 @@ String _monthLabel(BuildContext context, DatePeriod period) {
 
 // The widths around the measured texts. ShellAppBar: 16 title spacing on
 // each side and 8 between the title and the actions; AppChip: 11 padding on
-// each side and a labelMedium w700 label; PeriodPickerButton: 12 padding,
-// a 21 icon, a 6 gap and a labelLarge w800 label.
+// each side and a labelMedium w700 label; PeriodPickerButton gives its own.
 const _actionGap = 8.0;
 const _barChrome = 16 + 8 + _actionGap + 16;
 const _chipChrome = 11.0 * 2;
-const _pickerChrome = 12 + 21 + 6 + 12.0;
 const _labelChrome =
     _LifeCheckInButton.padding * 2 +
     _LifeCheckInButton.iconSize +
@@ -117,9 +116,6 @@ TextStyle? _titleStyle(ThemeData theme) =>
 
 TextStyle? _chipStyle(ThemeData theme) =>
     theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700);
-
-TextStyle? _pickerStyle(ThemeData theme) =>
-    theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800);
 
 /// Opens the event check-in scanner. The tooltip keeps the full action name
 /// ("Scan onsite code") for both the labelled and the icon-only button.

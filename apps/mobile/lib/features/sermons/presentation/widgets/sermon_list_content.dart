@@ -11,13 +11,12 @@ import '../../domain/sermon_focus.dart';
 import 'sermon_card.dart';
 import 'sermon_empty_view.dart';
 import 'sermon_focus_section.dart';
-import 'sermon_see_earlier_button.dart';
 
 /// The loaded sermon list: in the recent view the focus card, then the
-/// sermon cards or the empty state. With [onSeeEarlier] (the recent
-/// sermons) an entry under the cards opens the month sheet; with
+/// sermon cards without the focus card's sermon, or the empty state. A
+/// month or more is chosen from the period button in the app bar; with
 /// [onBackToRecent] (a chosen month) the empty state leads back.
-class SermonListContent extends StatelessWidget {
+class SermonListContent extends ConsumerWidget {
   const SermonListContent({
     super.key,
     required this.sermons,
@@ -27,7 +26,6 @@ class SermonListContent extends StatelessWidget {
     required this.onRefresh,
     required this.onSermonSelected,
     this.showsFocusCard = false,
-    this.onSeeEarlier,
     this.onBackToRecent,
   });
 
@@ -38,11 +36,19 @@ class SermonListContent extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final ValueChanged<Sermon> onSermonSelected;
   final bool showsFocusCard;
-  final VoidCallback? onSeeEarlier;
   final VoidCallback? onBackToRecent;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // No sermons, no focus: nothing is looked up for a card not shown.
+    final focus = showsFocusCard && sermons.isNotEmpty
+        ? watchSermonFocus(
+            ref,
+            sermons: sermons,
+            player: player,
+            recentPlayedSermonId: recentPlayedSermonId,
+          )
+        : null;
     return AppRefreshIndicator(
       showsContent: true,
       adaptive: true,
@@ -50,12 +56,11 @@ class SermonListContent extends StatelessWidget {
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          if (showsFocusCard && sermons.isNotEmpty)
+          if (focus != null)
             SliverToBoxAdapter(
               child: SermonFocusSection(
-                sermons: sermons,
+                focus: focus,
                 player: player,
-                recentPlayedSermonId: recentPlayedSermonId,
                 livePosition: livePosition,
                 onOpen: onSermonSelected,
               ),
@@ -65,17 +70,12 @@ class SermonListContent extends StatelessWidget {
               hasScrollBody: false,
               child: SermonEmptyView(onBackToRecent: onBackToRecent),
             )
-          else ...[
+          else
             SermonCardSliverList(
-              sermons: sermons,
+              sermons: focus?.othersIn(sermons) ?? sermons,
               player: player,
               onSermonSelected: onSermonSelected,
             ),
-            if (onSeeEarlier != null)
-              SliverToBoxAdapter(
-                child: SermonSeeEarlierButton(onPressed: onSeeEarlier!),
-              ),
-          ],
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ],
       ),

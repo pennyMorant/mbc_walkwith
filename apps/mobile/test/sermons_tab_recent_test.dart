@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon_list_request.dart';
+import 'package:mbc_walkwith/features/sermons/presentation/widgets/sermon_card.dart';
+import 'package:mbc_walkwith/features/sermons/presentation/widgets/sermon_focus_card.dart';
 import 'package:mbc_walkwith/shared/utils/date_period.dart';
 
 import 'sermons_tab_test_support.dart';
@@ -86,23 +88,28 @@ void main() {
     expect(find.byTooltip('Back to recent sermons'), findsNothing);
   });
 
-  testWidgets('"See earlier sermons" under the list opens the month sheet', (
+  testWidgets('the newest sermon shows once, in the focus card', (
     tester,
   ) async {
-    final repository = RecordingSermonsRepository();
-    await pumpSermonsTab(tester, repository: repository);
+    await pumpSermonsTab(tester, repository: RecordingSermonsRepository());
 
-    final seeEarlier = find.text('See earlier sermons');
-    await tester.scrollUntilVisible(seeEarlier, 200);
-    await tester.tap(seeEarlier);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Recent sermons'), findsOneWidget);
-    await tester.tap(find.text(januaryLabel));
-    await settleTab(tester);
-    expect(repository.lastRequest.from, january.queryFrom);
-    // A month's list has no entry for earlier sermons.
-    expect(find.text('See earlier sermons'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(SermonFocusCard),
+        matching: find.text('Tab sermon 0'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Tab sermon 0'), findsOneWidget);
+    final cards = find.byType(SermonCard);
+    await tester.scrollUntilVisible(find.text('Tab sermon 3'), 200);
+    expect(
+      find.descendant(of: cards.first, matching: find.text('Tab sermon 1')),
+      findsOneWidget,
+    );
+    // The month picker is the period button above; the list ends with
+    // its cards.
+    expect(find.byType(OutlinedButton), findsNothing);
   });
 
   testWidgets('an empty month offers the way back to the recent sermons', (
@@ -140,7 +147,6 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Back to recent sermons'), findsNothing);
-    expect(find.text('See earlier sermons'), findsNothing);
     expect(find.byType(RefreshIndicator), findsOneWidget);
   });
 }

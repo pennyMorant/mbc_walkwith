@@ -26,27 +26,33 @@ void main() {
     final engine = FakeSermonAudioEngine();
     await pumpSermonsTab(
       tester,
-      repository: RecordingSermonsRepository(),
+      repository: RecordingSermonsRepository(null, true),
       engine: engine,
     );
-    expect(inListCard('tab-sermon-0', find.text('Playing')), findsNothing);
 
     await tester.tap(find.widgetWithText(FilledButton, 'Play'));
     await settleTab(tester);
     engine.emitPosition(const Duration(minutes: 2));
     await settleTab(tester);
-    await tester.scrollUntilVisible(listCard('tab-sermon-0'), 120);
+    // In the recent view the sermon playing is the focus card's alone.
+    expect(listCard('tab-sermon-0'), findsNothing);
 
+    // A month lists it, marked.
+    await tester.tap(find.byTooltip('Choose date range'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jan'));
+    await settleTab(tester);
     expect(inListCard('tab-sermon-0', find.text('Playing')), findsOneWidget);
     expect(inListCard('tab-sermon-1', find.text('Playing')), findsNothing);
 
-    await tester.scrollUntilVisible(
-      find.widgetWithText(FilledButton, 'Pause'),
-      -120,
-    );
+    await tester.tap(find.byTooltip('Back to recent sermons'));
+    await settleTab(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Pause'));
     await settleTab(tester);
-    await tester.scrollUntilVisible(listCard('tab-sermon-0'), 120);
+    await tester.tap(find.byTooltip('Choose date range'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jan'));
+    await settleTab(tester);
 
     expect(inListCard('tab-sermon-0', find.text('Paused')), findsOneWidget);
     expect(inListCard('tab-sermon-0', find.text('Playing')), findsNothing);
@@ -61,16 +67,19 @@ void main() {
       progress: MemoryProgressRepository(
         recentPlayed: 'tab-sermon-1',
         positions: {
-          'tab-sermon-1': const Duration(minutes: 15, seconds: 40),
+          'tab-sermon-1': const Duration(minutes: 12),
+          'tab-sermon-2': const Duration(minutes: 15, seconds: 40),
           // Under the resume minimum: nothing to say yet.
           'tab-sermon-3': const Duration(seconds: 3),
         },
       ),
     );
-    await tester.scrollUntilVisible(listCard('tab-sermon-1'), 120);
+    // The sermon to continue is in the focus card, not repeated below.
+    expect(listCard('tab-sermon-1'), findsNothing);
+    await tester.scrollUntilVisible(listCard('tab-sermon-2'), 120);
 
     expect(
-      inListCard('tab-sermon-1', find.text('Listened 15 min')),
+      inListCard('tab-sermon-2', find.text('Listened 15 min')),
       findsOneWidget,
     );
     await tester.scrollUntilVisible(listCard('tab-sermon-3'), 120);
