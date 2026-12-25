@@ -11,6 +11,8 @@ import 'package:mbc_walkwith/features/newcomers/domain/newcomer_submission.dart'
 import 'package:mbc_walkwith/features/prayer/data/prayer_repository.dart';
 import 'package:mbc_walkwith/features/prayer/domain/prayer_feed.dart';
 import 'package:mbc_walkwith/features/prayer/domain/prayer_request.dart';
+import 'package:mbc_walkwith/features/serving/data/serving_repository.dart';
+import 'package:mbc_walkwith/features/serving/domain/serving_availability.dart';
 
 /// A send that got no answer: the backend may or may not have made it.
 const noAnswer = ApiError(
@@ -151,6 +153,37 @@ class RecordingCareRepository extends MockCareRepository {
       title: title,
       body: body,
       privacyLevel: privacyLevel,
+    );
+  }
+}
+
+/// Records each availability record's submission id; fails a save for each of
+/// [failures], in order, and counts the member's list reads.
+class RecordingServingRepository extends MockServingRepository {
+  final sentIds = <String>[];
+  final failures = <Object>[];
+  int reads = 0;
+
+  @override
+  Future<List<ServingAvailability>> getAvailability(MemberSession session) {
+    reads += 1;
+    return super.getAvailability(session);
+  }
+
+  @override
+  Future<ServingAvailability> createAvailability(
+    ServingAvailabilityDraft draft,
+    MemberSession session, {
+    required String clientRequestId,
+  }) {
+    sentIds.add(clientRequestId);
+    if (failures.isNotEmpty) {
+      throw failures.removeAt(0);
+    }
+    return super.createAvailability(
+      draft,
+      session,
+      clientRequestId: clientRequestId,
     );
   }
 }

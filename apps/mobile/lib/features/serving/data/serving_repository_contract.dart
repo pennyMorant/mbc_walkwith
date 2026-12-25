@@ -12,10 +12,14 @@ abstract class ServingRepository {
     String assignmentId,
     MemberSession session,
   );
+
+  /// [clientRequestId] is the form submission's (`SubmissionId`): sent again,
+  /// the backend answers with the record it already made for it.
   Future<ServingAvailability> createAvailability(
     ServingAvailabilityDraft draft,
-    MemberSession session,
-  );
+    MemberSession session, {
+    required String clientRequestId,
+  });
   Future<ServingCheckIn> checkIn(
     String assignmentId,
     MemberSession session, {

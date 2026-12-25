@@ -100,6 +100,7 @@ void main() {
         endsAt: DateTime.utc(2026, 1, 4, 12),
         status: ServingAvailabilityStatus.available,
       ),
+      submission: SubmissionId(),
     );
     await _watchAll(container, watched);
     expect(repository.reads, {

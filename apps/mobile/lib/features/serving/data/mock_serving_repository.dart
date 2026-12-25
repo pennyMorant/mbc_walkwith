@@ -52,8 +52,9 @@ class MockServingRepository implements ServingRepository {
   @override
   Future<ServingAvailability> createAvailability(
     ServingAvailabilityDraft draft,
-    MemberSession session,
-  ) async {
+    MemberSession session, {
+    required String clientRequestId,
+  }) async {
     await Future<void>.delayed(const Duration(milliseconds: 120));
     final record = ServingAvailability(
       id: 'mock-availability-${_availability.length + 1}',

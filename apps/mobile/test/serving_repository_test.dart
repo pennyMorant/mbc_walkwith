@@ -76,6 +76,7 @@ void main() {
           note: '  Morning preferred.  ',
         ),
         _memberSession,
+        clientRequestId: '3c2b1a09-8f7e-4d6c-9b5a-4f3e2d1c0b9a',
       );
       await repository.checkIn(
         'assignment/one',
@@ -84,6 +85,7 @@ void main() {
       );
 
       expect(dio.requests[2].data, {
+        'clientRequestId': '3c2b1a09-8f7e-4d6c-9b5a-4f3e2d1c0b9a',
         'startsAt': '2026-07-12T16:00:00.000Z',
         'endsAt': '2026-07-12T18:00:00.000Z',
         'status': 'preferred',

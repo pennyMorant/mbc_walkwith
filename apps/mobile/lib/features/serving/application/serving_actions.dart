@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_error.dart';
+import '../../../core/api/submission_id.dart';
 import '../../../core/identity/current_member.dart';
 import '../data/serving_repository.dart';
 import '../domain/serving_availability.dart';
@@ -58,10 +59,31 @@ class ServingActions {
     _ref.invalidate(servingCheckInsProvider);
   }
 
-  Future<void> addAvailability(ServingAvailabilityDraft draft) async {
+  /// [submission] is the form's: a retry of a failed or unanswered save
+  /// sends its id again, so the backend makes the record once, and a saved
+  /// record moves it to the form's next submission. A refusal that asks to
+  /// refresh ([ApiError.asksToRefresh], such as the id already sent with
+  /// other details, [ApiError.isSubmissionConflict]) reads the member's
+  /// availability again; the error is rethrown for the form.
+  Future<void> addAvailability(
+    ServingAvailabilityDraft draft, {
+    required SubmissionId submission,
+  }) async {
     ServingAvailabilityDraft.noteLimit.check(draft.note);
     final session = await requireCurrentMember(_ref);
-    await _repository.createAvailability(draft, session);
+    try {
+      await _repository.createAvailability(
+        draft,
+        session,
+        clientRequestId: submission.value,
+      );
+    } on ApiError catch (error) {
+      if (error.asksToRefresh) {
+        _ref.invalidate(servingAvailabilityProvider);
+      }
+      rethrow;
+    }
+    submission.next();
     _ref.invalidate(servingAvailabilityProvider);
   }
 

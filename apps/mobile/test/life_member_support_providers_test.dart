@@ -173,8 +173,9 @@ class _FailingServingRepository implements ServingRepository {
   @override
   Future<ServingAvailability> createAvailability(
     ServingAvailabilityDraft draft,
-    MemberSession session,
-  ) async => throw StateError('serving availability create failed');
+    MemberSession session, {
+    required String clientRequestId,
+  }) async => throw StateError('serving availability create failed');
 
   @override
   Future<ServingCheckIn> checkIn(

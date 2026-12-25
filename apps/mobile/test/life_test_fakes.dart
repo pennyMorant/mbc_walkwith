@@ -348,8 +348,9 @@ class FakeServingRepository implements ServingRepository {
   @override
   Future<ServingAvailability> createAvailability(
     ServingAvailabilityDraft draft,
-    MemberSession session,
-  ) async => throw thrownLifeError(writeError);
+    MemberSession session, {
+    required String clientRequestId,
+  }) async => throw thrownLifeError(writeError);
 
   @override
   Future<ServingCheckIn> checkIn(

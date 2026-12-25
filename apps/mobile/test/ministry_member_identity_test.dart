@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mbc_walkwith/core/api/submission_id.dart';
 import 'package:mbc_walkwith/core/identity/current_member.dart';
 import 'package:mbc_walkwith/core/identity/member_session_repository.dart';
 import 'package:mbc_walkwith/features/courses/application/course_actions.dart';
@@ -131,7 +132,7 @@ void main() {
       actions.confirm('serving-1'),
       actions.requestLeave('serving-1'),
       actions.checkIn('serving-1'),
-      actions.addAvailability(_draft),
+      actions.addAvailability(_draft, submission: SubmissionId()),
     ]);
     await _settle();
     expect(sent, isEmpty);
@@ -155,7 +156,7 @@ void main() {
       () => actions.confirm('serving-1'),
       () => actions.requestLeave('serving-1'),
       () => actions.checkIn('serving-1'),
-      () => actions.addAvailability(_draft),
+      () => actions.addAvailability(_draft, submission: SubmissionId()),
     ]) {
       await expectLater(respond(), throwsA(isA<MemberSignInRequired>()));
     }
@@ -274,8 +275,9 @@ class _ServingRepository implements ServingRepository {
   @override
   Future<ServingAvailability> createAvailability(
     ServingAvailabilityDraft draft,
-    MemberSession session,
-  ) async {
+    MemberSession session, {
+    required String clientRequestId,
+  }) async {
     sent.add('availability ${draft.status.name} ${session.accessToken}');
     return ServingAvailability(
       id: 'availability-1',

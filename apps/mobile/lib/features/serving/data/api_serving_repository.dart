@@ -89,11 +89,13 @@ class ApiServingRepository implements ServingRepository {
   @override
   Future<ServingAvailability> createAvailability(
     ServingAvailabilityDraft draft,
-    MemberSession session,
-  ) async {
+    MemberSession session, {
+    required String clientRequestId,
+  }) async {
     final response = await apiClient.postJsonMapWithBearer(
       '/me/serving-availability',
       {
+        'clientRequestId': clientRequestId,
         'startsAt': draft.startsAt.toUtc().toIso8601String(),
         'endsAt': draft.endsAt.toUtc().toIso8601String(),
         'status': servingAvailabilityStatusWire.wireName(draft.status),

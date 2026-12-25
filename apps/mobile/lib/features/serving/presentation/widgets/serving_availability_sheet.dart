@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/api/submission_id.dart';
 import '../../../../core/diagnostics/app_error_reporter.dart';
 import '../../../../core/diagnostics/unexpected_error_reporting.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -34,6 +35,7 @@ class _ServingAvailabilitySheetState
     extends ConsumerState<ServingAvailabilitySheet> {
   late DateTime _startsAt;
   late DateTime _endsAt;
+  final _submission = SubmissionId();
   final _noteController = TextEditingController();
   ServingAvailabilityStatus _status = ServingAvailabilityStatus.available;
   String? _error;
@@ -184,6 +186,7 @@ class _ServingAvailabilitySheetState
               status: _status,
               note: _noteController.text,
             ),
+            submission: _submission,
           );
       if (mounted) {
         Navigator.of(context).pop(true);
@@ -210,6 +213,7 @@ class _ServingAvailabilitySheetState
             fallback: l10n.actionFailedError,
             signInRequired: l10n.servingSignInRequired,
             requestInvalid: l10n.formRequestInvalidError,
+            submissionConflict: l10n.submissionAlreadySentError,
           );
         });
       }

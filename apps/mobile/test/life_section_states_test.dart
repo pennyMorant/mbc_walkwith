@@ -424,8 +424,9 @@ class _FailingServingRepository implements ServingRepository {
   @override
   Future<ServingAvailability> createAvailability(
     ServingAvailabilityDraft draft,
-    MemberSession session,
-  ) async => throw _apiFailure;
+    MemberSession session, {
+    required String clientRequestId,
+  }) async => throw _apiFailure;
 
   @override
   Future<ServingCheckIn> checkIn(

@@ -451,8 +451,9 @@ class _TestServingRepository implements ServingRepository {
   @override
   Future<ServingAvailability> createAvailability(
     ServingAvailabilityDraft draft,
-    MemberSession session,
-  ) async {
+    MemberSession session, {
+    required String clientRequestId,
+  }) async {
     final record = ServingAvailability(
       id: 'availability-${_availability.length + 1}',
       startsAt: draft.startsAt,

@@ -458,8 +458,9 @@ class _PendingServingRepository extends FakeServingRepository {
   @override
   Future<ServingAvailability> createAvailability(
     ServingAvailabilityDraft draft,
-    MemberSession session,
-  ) {
+    MemberSession session, {
+    required String clientRequestId,
+  }) {
     createCount += 1;
     return pending.future;
   }
