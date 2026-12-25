@@ -28,11 +28,21 @@ FlutterFire 客户端配置不存在时不显示联合登录入口，密码登�
 
 会话在锁定会员行的事务内创建：会员仍为 active，且密码仍是本次登录校验过的那一个。密码在校验期间被重设时返回 `member_credentials_invalid`，旧密码不能在重设后留下会话。
 
-后端以 `provider + providerSubject` 识别外部身份。首次登录只在 Firebase 已验证邮箱时按邮箱关联现有会员；`users.verified_email` 记录会员已证明归自己的邮箱（注册验证码、重设密码验证码或 Google/Apple）。现有会员的当前邮箱从未被证明时（关闭邮箱验证时的注册，或管理员填写、修改的邮箱），注册者未必是邮箱主人：关联在同一事务内清除密码并撤销全部会话，之后用 Google/Apple 登录；同一会员同一 provider 出现不同 subject 时必须拒绝自动关联并交由管理员处理。新会员仍遵守开放注册和管理员审批设置，关闭注册不能阻止已经绑定的会员登录。
+后端以 `provider + providerSubject` 识别外部身份。首次登录只在 Firebase 已验证邮箱时按邮箱关联现有会员；`users.verified_email` 记录会员已证明归自己的邮箱（注册验证码、重设密码验证码或 Google/Apple）。现有会员的当前邮箱从未被证明时（关闭邮箱验证时的注册，或管理员填写、修改的邮箱），注册者未必是邮箱主人：关联在同一事务内清除密码、撤销全部会话并解除该会员的推送设备，之后用 Google/Apple 登录；同一会员同一 provider 出现不同 subject 时必须拒绝自动关联并交由管理员处理。新会员仍遵守开放注册和管理员审批设置，关闭注册不能阻止已经绑定的会员登录。
 
 ## Password Recovery
 
-恢复请求始终返回同形 challenge。邮件只发给 active 且有 password credential 的会员；其他邮箱同样保存一个 challenge，但不发送也没有可匹配的验证码，因此重复请求、错误次数和限流的结果与会员邮箱相同。查询和创建在 repository 的单一临界区完成：60 秒（`resendAfterSeconds`）内的重复或并发请求返回同一 challenge，不再投递邮件；超过 60 秒，或 5 次机会用完后，新请求作废旧 challenge 并发送新验证码。每个邮箱每小时最多 5 个验证码，即最多猜 25 次（约 1/36000 的机会），之后返回 `429 member_auth_rate_limit_exceeded` 和 `Retry-After`；仍可用的验证码则继续返回。投递失败的 challenge 被删除，不计入次数。确认操作在同一 repository transaction 中校验/消费 code、更新 password hash、撤销该会员所有 session。未知邮箱、过期 code 与错误 code 不泄漏账号存在性。
+恢复请求始终返回同形 challenge。邮件只发给 active 且有 password credential 的会员；其他邮箱同样保存一个 challenge，但不发送也没有可匹配的验证码，因此重复请求、错误次数和限流的结果与会员邮箱相同。查询和创建在 repository 的单一临界区完成：60 秒（`resendAfterSeconds`）内的重复或并发请求返回同一 challenge，不再投递邮件；超过 60 秒，或 5 次机会用完后，新请求作废旧 challenge 并发送新验证码。每个邮箱每小时最多 5 个重设 challenge，即最多猜 25 次（约 1/36000 的机会），之后返回 `429 member_auth_rate_limit_exceeded` 和 `Retry-After`；仍可用的验证码则继续返回。
+
+响应不等待邮件投递，也不报告投递失败，因此响应时间和邮件故障都不会透露邮箱是否属于会员（`PasswordResetMailer`）。投递失败时记录不含邮箱和验证码的日志，并把 challenge 标记为未投递；同一 challenge 的下一次请求立即发送新验证码。未投递的 challenge 仍计入每小时 5 个，否则故障期间会员邮箱与未知邮箱的结果会不同。后端关闭时最多等待 5 秒让投递完成，放弃的邮件会记录日志。
+
+确认操作在同一 repository transaction 中校验/消费 code、更新 password hash、撤销该会员所有 session，并把该会员登记的推送设备改为访客设备。未知邮箱、过期 code 与错误 code 不泄漏账号存在性。
+
+注册验证码使用同一上限：每个邮箱每小时最多 5 个，之后返回同样的 `429`。注册仍等待投递，失败时返回错误、删除该验证码且不计入次数；已注册的邮箱本来就返回 `member_registration_unavailable`。
+
+## Push Devices
+
+重设密码或关联未证明邮箱的账号后，该会员的设备只作为访客设备接收公开推送，不再接收会员推送；收件箱和通知偏好属于会员，不随设备转移。会员在设备上重新登录后，App 重新登记该设备。登出时 App 先撤销设备登记，再结束会话；会话只是到期（30 天）时后端不改动设备登记，设备继续收到会员推送，直到 App 下次运行、收到 `401` 并改以访客登记。
 
 ## Boundaries
 
@@ -42,7 +52,7 @@ FlutterFire 客户端配置不存在时不显示联合登录入口，密码登�
 - Firebase Admin credential 是后端 capability 配置，不进入 App、数据库或 API response。
 - `member_external_identities` 只保存外部身份映射；`users`、`member_profiles` 和 `member_sessions` 仍是业务身份事实来源。
 - 首次创建或关联外部身份必须写脱敏审计，只记录会员、provider、创建/关联结果和是否清除了密码。审计行由 repository 在外部身份的同一事务内写入（首次登录新建的会员也在该事务内）；审计写入失败时身份和新会员一起回滚，请求返回可重试的 500，重试只关联并审计一次。
-- 邮件是 capability，投递失败必须删除对应 challenge。
+- 邮件是 capability，未能投递的验证码不能再使用：注册删除 challenge，重设密码把它标记为未投递。
 
 ## Verification
 

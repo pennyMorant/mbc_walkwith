@@ -30,7 +30,9 @@
 - 不记录或输出生产验证码。
 - 不把 provider 密钥传给 App 或 Admin Web。
 - provider 失败不创建可被用户误认为已送达的注册流程。
+- 重设密码不等待投递，也不向请求者报告失败，否则会透露邮箱属于会员；失败只写入不含邮箱和验证码的日志。
 
 ## Used By
 
 - member profile registration。
+- member password reset（`password_reset_mailer.ts`）。

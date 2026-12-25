@@ -73,6 +73,12 @@ names. Permission, delivery and Admin rules stay in the
   marks read (see the [Notification Opening SDK](notifications_opening.md));
   a guest's never does, and message data cannot supply one.
 
+- A password reset, and a Google/Apple link that clears an unproved account,
+  turn the member's devices into guest devices in the backend
+  (`unlinkMemberDevices`). The App learns of it when its token is rejected and
+  registers as a guest, or as the member after the next sign-in. A member
+  upsert whose session ended while it ran is revoked again and answers `401`.
+
 ## Documentation Linkage
 
 If push registration changes, update:

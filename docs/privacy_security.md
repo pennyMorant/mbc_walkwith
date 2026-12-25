@@ -235,6 +235,13 @@ Rules:
   member in this window is kept under the member's account, never shown to
   another account, and deleted when the notification center next resolves
   its account or the session settles on another account.
+- A password reset, or linking an account whose email nobody had proved, also
+  turns the member's push devices into guest devices, in the transaction that
+  ends the sessions: they get public pushes only until the member signs in on
+  them again. A device whose session only expired stays registered for the
+  member until the App runs and the backend rejects its token.
+- A password reset request answers before its email is sent and never reports
+  a failed one, so neither tells whether a member has the email.
 
 ## 9. Authentication
 

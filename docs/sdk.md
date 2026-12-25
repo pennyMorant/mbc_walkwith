@@ -32,6 +32,7 @@ bun run check:sdk-boundaries
 ## Feature Documents
 
 - [Auth SDK](sdk/auth.md)
+- [Auth Flows SDK](sdk/auth_flows.md)
 - [Member Profile SDK](sdk/member_profile.md)
 - [Life SDK](sdk/life.md)
 - [Life Registration SDK](sdk/life_registration.md)

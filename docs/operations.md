@@ -244,8 +244,12 @@ ANONYMOUS_WRITE_RATE_LIMIT_PER_IP=120
   so one church Wi-Fi does not lock members out. Each action counts
   separately. A code counts for the email it was sent to, and a successful
   password sign-in clears that email's sign-in counter. On top of this an
-  email gets at most five password reset codes an hour. Google and Apple
-  sign-in is limited per IP only.
+  email gets at most five registration codes and five password reset codes an
+  hour. Google and Apple sign-in is limited per IP only.
+- Password reset requests answer before the email is sent, so a mail outage
+  shows only in the log: `password reset email not sent`, or at shutdown
+  `password reset emails still being sent at shutdown may be lost`. Neither
+  holds the address or the code.
 - Admin login is limited per IP and per normalized email. A successful login
   clears that email's counter.
 - Admin refresh has its own per-IP ceiling. Each open Admin Web tab refreshes

@@ -583,6 +583,10 @@ credential in one transaction. An existing email returns
 `member_registration_unavailable` without email evidence; public clients must
 not infer account existence from a specialized conflict payload.
 
+An email gets at most five registration codes an hour; the next request
+returns `429 member_auth_rate_limit_exceeded` with `Retry-After`. A code whose
+email could not be sent does not count.
+
 ### 4.3 Login Member
 
 ```text

@@ -21,7 +21,7 @@ Start at:
 
 Then read the matching feature doc:
 
-- auth: `docs/sdk/auth.md`, self profile updates: `docs/sdk/member_profile.md`
+- auth: `docs/sdk/auth.md`, sign-in, registration and password recovery flows: `docs/sdk/auth_flows.md`, self profile updates: `docs/sdk/member_profile.md`
 - life: `docs/sdk/life.md`, registration: `docs/sdk/life_registration.md`,
   screens: `docs/sdk/life_screens.md`, Admin Web: `docs/sdk/life_admin.md`
 - sermons: `docs/sdk/sermons.md`, playback and offline audio:
