@@ -25,7 +25,7 @@ describe("media image picker", () => {
     expect(component).toContain("<AdminDataState");
     expect(component).toContain(':error-message="libraryError"');
     expect(component).toContain(':retry-label="t(\'common.refresh\')"');
-    expect(component).toContain('@retry="loadAssets"');
+    expect(component).toContain('@retry="reloadAssets"');
     expect(component).not.toContain("<v-empty-state");
   });
 
@@ -36,6 +36,17 @@ describe("media image picker", () => {
     );
     expect(component).toContain("await uploadImage(file, props.altText)");
     expect(component.match(/uploadMediaImage/g)).toHaveLength(2);
+  });
+
+  // That a forgotten list is read again is in media_image_library.test.ts.
+  test("opening the library reads it again", () => {
+    expect(component).toContain('@click="openLibrary"');
+    expect(component).toMatch(
+      /function openLibrary\(\) \{\s+dialog\.value = true;\s+return reloadAssets\(\);/
+    );
+    expect(component).toMatch(
+      /function reloadAssets\(\) \{\s+forgetMediaImages\(\);\s+return loadAssets\(\);/
+    );
   });
 
   test("exposes the selected asset visually and semantically", () => {

@@ -72,6 +72,8 @@ GET /v1/media/:mediaId/content
 不直接访问 bucket 或 object key。该恢复链路只有 API 进程内的
 retry scheduler，不引入常驻媒体 worker。图片库与清理任务列表按 `nextCursor` 分页，
 页面用“加载更多”读取后续记录；图片选择器读完所有页，因此能选到图片库中的每张图片。
+同一页面的选择器共用一次读取（`listMediaImages`）；上传或修改图片（包括 Life 图片上传）后由
+`forgetMediaImages` 作废，打开选择器的图片库时也重新读取。
 
 媒体物理删除暂不开放。生活内容使用数据库外键引用媒体，而官网结构化设置当前保留媒体
 ID；在所有引用方接入统一查询目录并具备原子删除保护前，管理端只能撤销发布授权，不能

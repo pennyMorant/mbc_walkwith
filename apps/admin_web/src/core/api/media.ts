@@ -19,9 +19,14 @@ import type { QueryWithSelectAll } from "./filter_types";
 import { loadAllAdminListPages } from "./list_pages";
 import { pathSegment } from "./path_segments";
 
-/** Every image a picker may offer: approved, public ones, newest first. */
+/**
+ * Every image a picker may offer: approved, public ones, newest first. The
+ * pickers of a page share one read, until an image changes
+ * (`forgetMediaImages`) or a picker's library opens and reads again.
+ */
 export async function listMediaImages(): Promise<MediaAsset[]> {
-  mediaImageListRequest ??= loadAllAdminListPages((cursor) =>
+  if (mediaImageListRequest) return mediaImageListRequest;
+  const request: Promise<MediaAsset[]> = loadAllAdminListPages((cursor) =>
     listMediaAssets({
       kind: "image",
       visibility: "public",
@@ -29,13 +34,20 @@ export async function listMediaImages(): Promise<MediaAsset[]> {
       ...(cursor ? { cursor } : {})
     })
   ).catch((error) => {
-    mediaImageListRequest = null;
+    // A newer read may have taken its place.
+    if (mediaImageListRequest === request) mediaImageListRequest = null;
     throw error;
   });
-  return mediaImageListRequest;
+  mediaImageListRequest = request;
+  return request;
 }
 
 let mediaImageListRequest: Promise<MediaAsset[]> | null = null;
+
+/** The images changed, or may have: the next `listMediaImages` reads again. */
+export function forgetMediaImages() {
+  mediaImageListRequest = null;
+}
 
 export async function listMediaAssets(
   filters: Partial<MediaAssetListQuery> = {}
@@ -71,10 +83,7 @@ export async function uploadMediaImage(
     file,
     mediaAssetSchema
   );
-  mediaImageListRequest = listMediaImages().then((items) => [
-    asset,
-    ...items.filter((item) => item.id !== asset.id)
-  ]);
+  forgetMediaImages();
   return asset;
 }
 
@@ -87,7 +96,7 @@ export async function updateMediaAsset(
     input,
     mediaAssetSchema
   );
-  mediaImageListRequest = null;
+  forgetMediaImages();
   return asset;
 }
 

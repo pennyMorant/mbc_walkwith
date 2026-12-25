@@ -34,6 +34,7 @@ import {
 
 import { apiClient } from "./client";
 import type { QueryWithSelectAll } from "./filter_types";
+import { forgetMediaImages } from "./media";
 import { pathSegment } from "./path_segments";
 
 export type LifePostListFilters = QueryWithSelectAll<
@@ -178,11 +179,14 @@ export async function deleteLifePost(
 
 export async function uploadLifePostImage(file: File, clientRequestId: string) {
   const params = new URLSearchParams({ clientRequestId });
-  return apiClient.uploadBinaryData(
+  const image = await apiClient.uploadBinaryData(
     `/admin/life-posts/images?${params.toString()}`,
     file,
     lifeImageUploadResponseSchema
   );
+  // It is in the media library too, which image pickers offer.
+  forgetMediaImages();
+  return image;
 }
 
 export async function createEventCheckInCode(

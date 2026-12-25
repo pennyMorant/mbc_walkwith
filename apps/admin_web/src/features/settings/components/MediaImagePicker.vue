@@ -3,7 +3,11 @@ import type { MediaAsset } from "@mbc/api-contracts";
 import { computed, onMounted, ref } from "vue";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
-import { listMediaImages, uploadMediaImage } from "@/core/api/media";
+import {
+  forgetMediaImages,
+  listMediaImages,
+  uploadMediaImage
+} from "@/core/api/media";
 import { retryableUpload } from "@/core/api/retryable_upload";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
@@ -32,17 +36,33 @@ const previewUrl = computed(
   () => assets.value.find((asset) => asset.id === props.modelValue)?.url ?? ""
 );
 
+// Only the last read counts: an earlier one may miss newer images.
+let latestLoad = 0;
+
 onMounted(loadAssets);
 
+// The library changes while the page is open, here or by another admin.
+function openLibrary() {
+  dialog.value = true;
+  return reloadAssets();
+}
+
+function reloadAssets() {
+  forgetMediaImages();
+  return loadAssets();
+}
+
 async function loadAssets() {
+  const load = ++latestLoad;
   libraryLoading.value = true;
   libraryError.value = "";
   try {
-    assets.value = await listMediaImages();
+    const images = await listMediaImages();
+    if (load === latestLoad) assets.value = images;
   } catch (cause) {
-    libraryError.value = formatApiErrorMessage(cause, t);
+    if (load === latestLoad) libraryError.value = formatApiErrorMessage(cause, t);
   } finally {
-    libraryLoading.value = false;
+    if (load === latestLoad) libraryLoading.value = false;
   }
 }
 
@@ -94,7 +114,7 @@ function select(asset: MediaAsset) {
       <v-btn
         prepend-icon="mdi-image-multiple-outline"
         variant="text"
-        @click="dialog = true"
+        @click="openLibrary"
       >
         {{ t("settings.landing.chooseImage") }}
       </v-btn>
@@ -138,7 +158,7 @@ function select(asset: MediaAsset) {
           :empty-title="t('settings.landing.emptyMedia')"
           empty-icon="mdi-image-off-outline"
           :retry-label="t('common.refresh')"
-          @retry="loadAssets"
+          @retry="reloadAssets"
         >
           <div class="media-grid">
             <button
