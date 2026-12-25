@@ -24,7 +24,12 @@ import {
 import type { AuditLogWriter } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
-  GivingRefundStateInput, GivingRepository } from "./giving.repository.js";
+  GivingChargeInput,
+  GivingDisputeStateInput,
+  GivingPayoutInput,
+  GivingRefundStateInput
+} from "./giving_finance_state.js";
+import type { GivingRepository } from "./giving.repository.js";
 import type {
   GivingTransactionCreateInput,
   GivingFundCreateInput,
@@ -34,7 +39,6 @@ import type {
   GivingStatementCreateInput,
   GivingStatementTransactionQuery,
   GivingTransactionStatusUpdateInput,
-  GivingTransactionFinanceUpdateInput,
   PaymentProviderEventInput,
   PaymentProviderEventUpdateInput
 } from "./giving.repository.js";
@@ -54,7 +58,6 @@ import {
   transactionWhere
 } from "./postgres_giving_queries.js";
 import { PostgresGivingLists } from "./postgres_giving_lists.js";
-import { PostgresGivingRefundUpdates } from "./postgres_giving_refund_updates.js";
 import { PostgresGivingProviderEvents } from "./postgres_giving_provider_events.js";
 import { PostgresGivingFinanceUpdates } from "./postgres_giving_finance_updates.js";
 import { PostgresGivingTransactionStatusUpdates } from "./postgres_giving_transaction_status_updates.js";
@@ -65,14 +68,12 @@ export class PostgresGivingRepository implements GivingRepository {
   private readonly lists: PostgresGivingLists;
   private readonly providerEvents: PostgresGivingProviderEvents;
   private readonly financeUpdates: PostgresGivingFinanceUpdates;
-  private readonly refundUpdates: PostgresGivingRefundUpdates;
   private readonly transactionStatusUpdates: PostgresGivingTransactionStatusUpdates;
 
   constructor(private readonly db: AppDbOrTransaction) {
     this.lists = new PostgresGivingLists(db);
     this.providerEvents = new PostgresGivingProviderEvents(db);
     this.financeUpdates = new PostgresGivingFinanceUpdates(db);
-    this.refundUpdates = new PostgresGivingRefundUpdates(db);
     this.transactionStatusUpdates = new PostgresGivingTransactionStatusUpdates(db);
   }
 
@@ -410,44 +411,40 @@ export class PostgresGivingRepository implements GivingRepository {
     );
   }
 
+  applyChargeByProviderTransactionId(
+    provider: string,
+    providerTransactionId: string,
+    input: GivingChargeInput
+  ) {
+    return this.financeUpdates.applyCharge(provider, providerTransactionId, input);
+  }
+
   applyRefundStateByProviderTransactionId(
     provider: string,
     providerTransactionId: string,
     input: GivingRefundStateInput
   ) {
-    return this.refundUpdates.apply(provider, providerTransactionId, input);
+    return this.financeUpdates.applyRefunds(provider, providerTransactionId, input);
   }
 
-  async updateTransactionFinanceByProviderTransactionId(
+  applyDisputeStateByProviderTransactionId(
     provider: string,
     providerTransactionId: string,
-    input: GivingTransactionFinanceUpdateInput
-  ): Promise<GivingTransaction | null> {
-    return this.financeUpdates.byProviderTransactionId(
-      provider,
-      providerTransactionId,
-      input
-    );
+    input: GivingDisputeStateInput
+  ) {
+    return this.financeUpdates.applyDispute(provider, providerTransactionId, input);
   }
 
-  async updateTransactionsFinanceByProviderChargeIds(
+  recordPayout(
     provider: string,
     providerChargeIds: string[],
-    input: GivingTransactionFinanceUpdateInput
-  ): Promise<GivingTransaction[]> {
-    return this.financeUpdates.byProviderChargeIds(
-      provider,
-      providerChargeIds,
-      input
-    );
+    input: GivingPayoutInput
+  ) {
+    return this.financeUpdates.recordPayout(provider, providerChargeIds, input);
   }
 
-  async updateTransactionsFinanceByPayoutId(
-    provider: string,
-    payoutId: string,
-    input: GivingTransactionFinanceUpdateInput
-  ): Promise<GivingTransaction[]> {
-    return this.financeUpdates.byPayoutId(provider, payoutId, input);
+  failPayout(provider: string, input: GivingPayoutInput) {
+    return this.financeUpdates.failPayout(provider, input);
   }
 
   recordProviderEvent(input: PaymentProviderEventInput) {

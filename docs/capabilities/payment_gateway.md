@@ -28,6 +28,7 @@ Backend payment gateway adapter。
 - normalized payment event。
 - charge balance transaction 中的 fee、net、available date。
 - payout 对应的 charge id 集合。
+- charge 当前的有效退款总额、payment 当前的争议状态，各带读取时间。
 
 ## Rules
 

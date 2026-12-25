@@ -1,6 +1,11 @@
 import type { AppConfig } from "../../config/env.js";
 import { appError } from "../../shared/http/app-error.js";
 import type { StripeChargeRefunds } from "./stripe-giving.provider.js";
+import {
+  summarizeStripeDisputes,
+  type StripeDispute,
+  type StripePaymentDispute
+} from "./stripe_giving_disputes.js";
 
 type StripeBalanceTransaction = {
   id: string;
@@ -66,6 +71,25 @@ export class StripeGivingFinanceClient {
       }
     });
     return { refundedAmountCents, readAt };
+  }
+
+  /** Null when Stripe lists no dispute of the payment. */
+  async readPaymentDispute(
+    paymentIntentId: string
+  ): Promise<StripePaymentDispute | null> {
+    const readAt = new Date();
+    const disputes: StripeDispute[] = [];
+    await this.readEveryPage(
+      "/v1/disputes",
+      { payment_intent: paymentIntentId },
+      (dispute) =>
+        disputes.push({
+          id: requireString(dispute, "id"),
+          status: requireString(dispute, "status"),
+          amountCents: requireNumber(dispute, "amount")
+        })
+    );
+    return summarizeStripeDisputes(disputes, readAt);
   }
 
   private async readEveryPage(

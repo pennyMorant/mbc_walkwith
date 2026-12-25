@@ -9,7 +9,6 @@ import { givingTransactions } from "../../shared/db/schema/giving.js";
 import type { GivingTransactionStatusUpdateInput } from "./giving.repository.js";
 import { canApplyGivingStatusUpdate } from "./giving_calculations.js";
 import { transactionFromRow } from "./postgres_giving_mappers.js";
-import { financeUpdateSet } from "./postgres_giving_updates.js";
 
 const transactionStatuses = [
   "pending",
@@ -87,7 +86,6 @@ export class PostgresGivingTransactionStatusUpdates {
           ? { billingEmail: input.billingEmail }
           : {}),
         ...(input.givenAt ? { givenAt: input.givenAt } : {}),
-        ...financeUpdateSet(input),
         ...(input.metadata
           ? {
               metadata: sql`${givingTransactions.metadata} || ${JSON.stringify(

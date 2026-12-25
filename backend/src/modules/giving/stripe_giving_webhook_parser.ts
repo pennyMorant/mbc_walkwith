@@ -116,9 +116,7 @@ export function normalizeStripeGivingEvent(
       type,
       id,
       paymentIntentId: stringField(object, "payment_intent"),
-      disputeId: stringField(object, "id"),
-      disputeStatus: normalizeDisputeStatus(stringField(object, "status")),
-      disputedAmountCents: numberField(object, "amount") ?? 0,
+      dispute: null,
       raw: event
     };
   }
@@ -211,19 +209,4 @@ function numberField(input: Record<string, unknown>, key: string) {
 
 function timestampDate(value: number | null) {
   return value === null ? null : new Date(value * 1000);
-}
-
-function normalizeDisputeStatus(
-  status: string | null
-): "warning" | "open" | "won" | "lost" | "closed" {
-  if (status === "warning_needs_response" || status === "warning_under_review") {
-    return "warning";
-  }
-  if (status === "won") {
-    return "won";
-  }
-  if (status === "lost") {
-    return "lost";
-  }
-  return status === "warning_closed" ? "closed" : "open";
 }

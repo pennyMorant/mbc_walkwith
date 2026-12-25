@@ -8,8 +8,10 @@ import { InMemoryGivingRepository } from "../src/modules/giving/in-memory-giving
 import { PostgresGivingRepository } from "../src/modules/giving/postgres-giving.repository.js";
 import {
   createStripeGivingProvider,
+  isStripeDisputeEvent,
   isStripeRefundEvent
 } from "../src/modules/giving/stripe-giving.provider.js";
+import { summarizeStripeDisputes } from "../src/modules/giving/stripe_giving_disputes.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
 import { seedFeatureSwitches } from "./feature_switch_support.js";
 import { testConfig } from "./route_test_harness.js";
@@ -230,6 +232,138 @@ describe.each(repositories)("giving webhook order $mode", ({ create }) => {
     ).resolves.toEqual({ handled: true, duplicate: true });
   });
 
+  it.each([
+    { refunded: 0, dispute: null, status: "reconciled" },
+    { refunded: 2000, dispute: null, status: "needs_review" },
+    { refunded: 0, dispute: "needs_response", status: "needs_review" },
+    { refunded: 0, dispute: "lost", status: "needs_review" },
+    { refunded: 0, dispute: "won", status: "reconciled" }
+  ])(
+    "ends $status in whatever order events come in (refunded $refunded, dispute $dispute)",
+    async ({ refunded, dispute, status }) => {
+      const repository = create();
+      for (const order of permutations(["charge", "refund", "dispute", "payout"])) {
+        const events = await confirmedGift(repository, {
+          chargeReported: false
+        });
+        // Another gift the payout pays out, whose charge is known: the
+        // payout counts as handled even while this gift has no charge yet.
+        const other = await confirmedGift(repository);
+        events.stripeRefunds.cents = refunded;
+        events.stripeDispute.status = dispute;
+        const deliver: Record<string, () => Promise<unknown>> = {
+          charge: () => events.chargeUpdated(),
+          refund: () => events.refund(1000),
+          // An event from when the dispute was opened.
+          dispute: async () =>
+            dispute && events.disputeChanged("charge.dispute.created"),
+          payout: () => events.payout([events.chargeId, other.chargeId])
+        };
+        for (const event of order) {
+          await deliver[event]!();
+        }
+        expect(await events.gift(), order.join(", ")).toMatchObject({
+          feeCents: 175,
+          netAmountCents: 4825,
+          refundedAmountCents: refunded,
+          disputeStatus:
+            dispute === null
+              ? "none"
+              : dispute === "needs_response"
+                ? "open"
+                : dispute,
+          disputedAmountCents: dispute === null || dispute === "won" ? 0 : 5000,
+          payoutId: `po_${events.chargeId}`,
+          reconciliationStatus: status
+        });
+      }
+    }
+  );
+
+  it("reconciles a paid-out gift again once nothing of it is in question", async () => {
+    const events = await confirmedGift(create());
+    const { gift, stripeRefunds, stripeDispute } = events;
+    await events.payout();
+
+    stripeRefunds.cents = 5000;
+    await events.refund(5000);
+    expect(await gift()).toMatchObject({ reconciliationStatus: "needs_review" });
+    // The bank returned the refund.
+    stripeRefunds.cents = 0;
+    await events.refundChanged("refund.failed");
+    expect(await gift()).toMatchObject({
+      status: "succeeded",
+      reconciliationStatus: "reconciled"
+    });
+
+    stripeDispute.status = "needs_response";
+    await events.disputeChanged("charge.dispute.created");
+    expect(await gift()).toMatchObject({
+      disputeStatus: "open",
+      disputedAmountCents: 5000,
+      reconciliationStatus: "needs_review"
+    });
+    stripeDispute.status = "won";
+    await events.disputeChanged("charge.dispute.closed");
+    const settled = {
+      disputeStatus: "won",
+      disputedAmountCents: 0,
+      reconciliationStatus: "reconciled"
+    };
+    expect(await gift()).toMatchObject(settled);
+    // An older event, delivered late: Stripe still says it was won.
+    await events.disputeChanged("charge.dispute.updated");
+    expect(await gift()).toMatchObject(settled);
+  });
+
+  it("keeps the later reading when two dispute events are applied out of order", async () => {
+    const { repository, paymentIntentId, gift } = await confirmedGift(create());
+    const apply = (
+      disputeStatus: "open" | "won",
+      disputedAmountCents: number,
+      readAt: string
+    ) =>
+      repository.applyDisputeStateByProviderTransactionId(
+        "stripe",
+        paymentIntentId,
+        {
+          disputeId: "dp_order",
+          disputeStatus,
+          disputedAmountCents,
+          readAt: new Date(readAt),
+          metadata: {}
+        }
+      );
+    await apply("won", 0, "2026-06-01T12:00:02.000Z");
+    await apply("open", 5000, "2026-06-01T12:00:01.000Z");
+    expect(await gift()).toMatchObject({
+      disputeStatus: "won",
+      disputedAmountCents: 0
+    });
+  });
+
+  it("keeps a gift of a failed payout in review, whatever is settled later", async () => {
+    const events = await confirmedGift(create());
+    const late = await confirmedGift(events.repository, {
+      chargeReported: false
+    });
+    await events.payout([events.chargeId, late.chargeId]);
+    await events.payoutFailed();
+    events.stripeDispute.status = "won";
+    await events.disputeChanged("charge.dispute.closed");
+    // The payout, reported once more.
+    await events.payout();
+    expect(await events.gift()).toMatchObject({
+      reconciliationStatus: "needs_review"
+    });
+    // A gift that gets its charge only now was in that payout too.
+    await late.chargeUpdated();
+    expect(await late.gift()).toMatchObject({
+      payoutId: `po_${events.chargeId}`,
+      reconciliationStatus: "needs_review"
+    });
+  });
+
   it("still finds a gift by charge after another webhook rolled back", async () => {
     const { service, gift, chargeId } = await confirmedGift(create());
 
@@ -284,7 +418,7 @@ async function confirmedGift(
     givenAt: new Date("2026-05-01T12:00:00.000Z")
   });
   if (chargeReported) {
-    await repository.updateTransactionFinanceByProviderTransactionId(
+    await repository.applyChargeByProviderTransactionId(
       "stripe",
       paymentIntentId,
       { providerChargeId: chargeId, feeCents: 175, netAmountCents: 4825 }
@@ -296,9 +430,26 @@ async function confirmedGift(
   })!;
   // What Stripe answers when it is asked for the charge's refunds.
   const stripeRefunds = { cents: 0 };
+  const stripeDispute: { status: string | null } = { status: null };
   const resolve = provider.resolveWebhookEvent.bind(provider);
   provider.resolveWebhookEvent = async (event) =>
-    isStripeRefundEvent(event)
+    isStripeDisputeEvent(event)
+      ? {
+          ...event,
+          dispute: summarizeStripeDisputes(
+            stripeDispute.status === null
+              ? []
+              : [
+                  {
+                    id: `dp_order_${suffix}`,
+                    status: stripeDispute.status,
+                    amountCents: 5000
+                  }
+                ],
+            new Date()
+          )
+        }
+      : isStripeRefundEvent(event)
       ? {
           ...event,
           refunds: {
@@ -312,6 +463,8 @@ async function confirmedGift(
     seedFeatureSwitches(),
     provider
   );
+  const deliver = (type: string, object: Record<string, unknown>) =>
+    service.handleStripeWebhook(webhookEvent(type, object).payload, undefined);
   const refundEvent = (refundedAmountCents: number) =>
     webhookEvent("charge.refunded", {
       id: chargeId,
@@ -328,7 +481,36 @@ async function confirmedGift(
     chargeId,
     paymentIntentId,
     stripeRefunds,
+    stripeDispute,
     refundEvent,
+    chargeUpdated: () =>
+      deliver("charge.updated", {
+        id: chargeId,
+        payment_intent: paymentIntentId,
+        amount: 5000,
+        currency: "usd",
+        balance_transaction: {
+          id: `txn_order_${suffix}`,
+          amount: 5000,
+          currency: "usd",
+          fee: 175,
+          net: 4825
+        }
+      }),
+    // Every dispute event says the dispute is open.
+    disputeChanged: (type: `charge.dispute.${"created" | "updated" | "closed"}`) =>
+      deliver(type, {
+        id: `dp_order_${suffix}`,
+        payment_intent: paymentIntentId,
+        amount: 5000,
+        status: "needs_response"
+      }),
+    payout: (chargeIds = [chargeId]) =>
+      deliver("payout.reconciliation_completed", {
+        id: `po_${chargeId}`,
+        charge_ids: chargeIds
+      }),
+    payoutFailed: () => deliver("payout.failed", { id: `po_${chargeId}` }),
     refundChanged: (type: "refund.failed" | "refund.updated") =>
       service.handleStripeWebhook(
         webhookEvent(type, {
@@ -356,4 +538,15 @@ function webhookEvent(type: string, object: Record<string, unknown>) {
     id,
     payload: Buffer.from(JSON.stringify({ id, type, data: { object } }))
   };
+}
+
+function permutations(items: string[]): string[][] {
+  return items.length < 2
+    ? [items]
+    : items.flatMap((item) =>
+        permutations(items.filter((other) => other !== item)).map((rest) => [
+          item,
+          ...rest
+        ])
+      );
 }

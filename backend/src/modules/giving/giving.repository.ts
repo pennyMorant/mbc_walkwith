@@ -9,8 +9,6 @@ import type {
   GivingReconciliationQuery,
   GivingReconciliationResponse,
   GivingTransaction,
-  GivingDisputeStatus,
-  GivingReconciliationStatus,
   GivingTransactionStatus,
   GivingTransactionExportQuery,
   GivingTransactionListQuery,
@@ -23,6 +21,12 @@ import type {
 import type { ClientRequest } from "../../shared/idempotency/client_request.js";
 import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogWriter } from "../audit/audit.repository.js";
+import type {
+  GivingChargeInput,
+  GivingDisputeStateInput,
+  GivingPayoutInput,
+  GivingRefundStateInput
+} from "./giving_finance_state.js";
 
 export interface GivingRepository {
   listFunds(query: GivingFundListQuery): Promise<GivingFund[]>;
@@ -104,30 +108,44 @@ export interface GivingRepository {
     input: GivingTransactionStatusUpdateInput
   ): Promise<GivingTransaction | null>;
   /**
+   * Stores the charge that paid a gift. Like every change below, it leaves
+   * the reconciliation status its facts lead to (giving_finance_state.ts)
+   * and returns the gift as it is afterwards.
+   */
+  applyChargeByProviderTransactionId(
+    provider: string,
+    providerTransactionId: string,
+    input: GivingChargeInput
+  ): Promise<GivingTransaction | null>;
+  /**
    * Sets a paid gift's refunded amount, up or down, and with it whether the
-   * gift is refunded; a changed amount needs review. A state read before the
-   * one stored changes nothing, nor does one for a gift that is not paid.
-   * Returns the gift as it is afterwards.
+   * gift is refunded. A state read before the one stored changes nothing,
+   * nor does one for a gift that is not paid.
    */
   applyRefundStateByProviderTransactionId(
     provider: string,
     providerTransactionId: string,
     input: GivingRefundStateInput
   ): Promise<GivingTransaction | null>;
-  updateTransactionFinanceByProviderTransactionId(
+  /** A state read before the one stored changes nothing. */
+  applyDisputeStateByProviderTransactionId(
     provider: string,
     providerTransactionId: string,
-    input: GivingTransactionFinanceUpdateInput
+    input: GivingDisputeStateInput
   ): Promise<GivingTransaction | null>;
-  updateTransactionsFinanceByProviderChargeIds(
+  /**
+   * Stores which charges a payout pays out, also those no gift has yet, and
+   * returns the gifts they paid.
+   */
+  recordPayout(
     provider: string,
     providerChargeIds: string[],
-    input: GivingTransactionFinanceUpdateInput
+    input: GivingPayoutInput
   ): Promise<GivingTransaction[]>;
-  updateTransactionsFinanceByPayoutId(
+  /** Returns the gifts of the payout; none when it was not recorded. */
+  failPayout(
     provider: string,
-    payoutId: string,
-    input: GivingTransactionFinanceUpdateInput
+    input: GivingPayoutInput
   ): Promise<GivingTransaction[]>;
   recordProviderEvent(input: PaymentProviderEventInput): Promise<{
     duplicate: boolean;
@@ -214,34 +232,6 @@ export type GivingTransactionStatusUpdateInput = {
   billingName?: string;
   billingEmail?: string;
   metadata?: Record<string, unknown>;
-  feeCents?: number;
-  netAmountCents?: number;
-  reconciliationStatus?: GivingReconciliationStatus;
-  payoutId?: string | null;
-  availableOn?: Date | null;
-  disputeId?: string | null;
-  disputeStatus?: GivingDisputeStatus;
-  disputedAmountCents?: number;
-};
-
-export type GivingTransactionFinanceUpdateInput = {
-  providerChargeId?: string;
-  feeCents?: number;
-  netAmountCents?: number;
-  reconciliationStatus?: GivingReconciliationStatus;
-  payoutId?: string | null;
-  availableOn?: Date | null;
-  disputeId?: string | null;
-  disputeStatus?: GivingDisputeStatus;
-  disputedAmountCents?: number;
-  metadata?: Record<string, unknown>;
-};
-
-/** What the provider had refunded of a gift when it was asked. */
-export type GivingRefundStateInput = {
-  refundedAmountCents: number;
-  readAt: Date;
-  metadata: Record<string, unknown>;
 };
 
 export type PaymentProviderEventInput = {

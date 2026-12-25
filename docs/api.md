@@ -1967,7 +1967,7 @@ It records provider events idempotently and handles:
 - `checkout.session.async_payment_succeeded`: marks ACH or other asynchronous payments succeeded.
 - `checkout.session.async_payment_failed` and `checkout.session.expired`: marks the pending transaction failed.
 - `charge.succeeded` and `charge.updated`: records the charge id, Stripe fees,
-  net amount, available date, and reconciliation status. Stripe captures
+  net amount and available date. Stripe captures
   asynchronously, so a `charge.succeeded` without a balance transaction records
   only the charge id and the fees follow in `charge.updated`; a
   `charge.updated` whose finance data is incomplete is answered with the
@@ -1976,8 +1976,17 @@ It records provider events idempotently and handles:
   `charge.refund.updated`: the backend asks Stripe for the charge's refunds and
   stores what is refunded now, without failed and canceled ones. A gift is
   `refunded` only while all of it is, so a refund the bank returned makes it
-  `succeeded` again. A changed amount needs review.
-- `charge.dispute.created`, `charge.dispute.updated`, and `charge.dispute.closed`: records dispute id, dispute status, disputed amount, and moves the transaction into finance review when needed.
+  `succeeded` again.
+- `charge.dispute.created`, `charge.dispute.updated` and
+  `charge.dispute.closed`: the backend asks Stripe how the payment's disputes
+  stand now and stores the dispute id, status and disputed amount.
+- `payout.reconciliation_completed` and `payout.failed`: records the payout of
+  every charge it pays out, also of a gift whose charge event is still to come.
+
+The reconciliation status follows from what is stored, in whatever order the
+events arrive: `needs_review` while a refund stands, a dispute is open or lost,
+or the payout failed; otherwise `reconciled` once paid out, and `unreconciled`
+before.
 
 ### 10.2 Giving History
 

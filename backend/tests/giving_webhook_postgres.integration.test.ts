@@ -85,6 +85,44 @@ describeIfDatabase("Stripe webhook Postgres transactions", () => {
     expect(await providerEventStatus(repository, payload)).toBe("processed");
   });
 
+  it("reconciles a gift whose charge and payout are stored at the same time", async () => {
+    const repository = new PostgresGivingRepository(
+      createDbFromConnectionString(testDatabaseUrl!)
+    );
+    for (const first of ["charge", "payout"] as const) {
+      const { transactionId, suffix } = await pendingGift(repository, 5000);
+      const paymentIntentId = `pi_test_${suffix}`;
+      await repository.updateTransactionStatusById("stripe", transactionId, {
+        status: "succeeded",
+        providerTransactionId: paymentIntentId
+      });
+      const store = {
+        charge: (target: GivingRepository): Promise<unknown> =>
+          target.applyChargeByProviderTransactionId("stripe", paymentIntentId, {
+            providerChargeId: `ch_test_${suffix}`
+          }),
+        payout: (target: GivingRepository): Promise<unknown> =>
+          target.recordPayout("stripe", [`ch_test_${suffix}`], {
+            payoutId: `po_test_${suffix}`,
+            metadata: {}
+          })
+      };
+      const second = first === "charge" ? "payout" : "charge";
+      let concurrent!: Promise<unknown>;
+      await repository.runInTransaction(async (transaction) => {
+        await store[first](transaction);
+        // The other change starts while this one has not committed.
+        concurrent = store[second](repository);
+        await new Promise((resolveHold) => setTimeout(resolveHold, 200));
+      });
+      await concurrent;
+      expect(await repository.getTransactionById(transactionId)).toMatchObject({
+        payoutId: `po_test_${suffix}`,
+        reconciliationStatus: "reconciled"
+      });
+    }
+  });
+
   it("keeps the donor of record when Stripe reports another payer or none", async () => {
     const repository = new PostgresGivingRepository(
       createDbFromConnectionString(testDatabaseUrl!)

@@ -1,9 +1,9 @@
-import { appError } from "../../shared/http/app-error.js";
 import type { GivingRepository } from "./giving.repository.js";
 import type { StripeGivingRefundEvent } from "./stripe-giving.provider.js";
 import {
   requireStripeWebhookTransaction,
   stripeEventMetadata,
+  stripeStateNotRead,
   throwUnmatchedStripeWebhook,
   validateStripeChargeTransaction
 } from "./stripe_giving_webhook_checks.js";
@@ -21,21 +21,7 @@ export async function applyStripeRefundEvent(
     return { handled: false };
   }
   if (!event.refunds) {
-    throw appError({
-      code: "provider_finance_unavailable",
-      category: "external_dependency_failed",
-      sourceLayer: "capability",
-      statusCode: 502,
-      message: "Stripe refunds of the charge were not read.",
-      recoverable: true,
-      retryable: true,
-      evidence: {
-        provider: "stripe",
-        providerEventId: event.id,
-        eventType: event.type
-      },
-      nextAction: "retry"
-    });
+    throw stripeStateNotRead(event, "Stripe refunds of the charge were not read.");
   }
   const evidence = { paymentIntentId: event.paymentIntentId };
   const gift = requireStripeWebhookTransaction(

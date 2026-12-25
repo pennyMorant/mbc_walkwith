@@ -31,10 +31,11 @@ Stripe webhook 事件经过后端验证和幂等处理后，写入后端 giving 
 - fee 和 net 来自 Stripe charge 对应的 balance transaction；charge webhook 只给出 balance transaction id 时，payment adapter 必须回查，不能用 gross 猜 net。
 - balance transaction 的 gross、currency 和 `net = gross - fee` 必须与 canonical gift 一致；不一致时 provider event 失败并进入财务调查，不能跨币种混记。
 - net 表示原 charge 扣除支付手续费后的净额；累计退款额单独记录，不能因部分或全额退款无依据地把 net 归零。
-- 部分退款不改变 gift 的 confirmed 状态；全额退款才进入 `refunded`。两者都进入 `needs_review`，直到退款财务影响完成复核。
-- payout 只在 `payout.reconciliation_completed` 后按 Stripe payout balance transactions 关联；`payout.failed` 使已关联记录进入 `needs_review`。
+- 部分退款不改变 gift 的 confirmed 状态；全额退款才进入 `refunded`。退款有效期间奉献为 `needs_review`；退款失败、不再有效后，恢复为 payout 决定的状态。
+- payout 只在 `payout.reconciliation_completed` 后按 Stripe payout balance transactions 关联；`payout.failed` 使该 payout 的记录进入 `needs_review`。
+- 对账状态由退款、争议和 payout 三类事实推出，与事件到达顺序无关：有有效退款、未了结或败诉的争议、或 payout 失败为 `needs_review`；否则 payout 已对账为 `reconciled`，其余为 `unreconciled`。
 - 退款、争议、payout 必须可追踪。
-- 财务查看、导出、复核必须有权限和审计。
+- 财务查看和导出必须有权限和审计。
 
 ## Used By
 

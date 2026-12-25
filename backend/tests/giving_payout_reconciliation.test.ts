@@ -22,7 +22,7 @@ describe("giving payout reconciliation", () => {
       status: "succeeded",
       givenAt: new Date("2026-07-13T12:00:00.000Z")
     });
-    await repository.updateTransactionFinanceByProviderTransactionId(
+    await repository.applyChargeByProviderTransactionId(
       "stripe",
       "pi_payout",
       {

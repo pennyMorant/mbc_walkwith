@@ -1,26 +1,38 @@
 import type { GivingTransaction } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
-import type {
-  GivingRefundStateInput,
-  GivingTransactionCreateInput,
-  GivingTransactionFinanceUpdateInput
-} from "./giving.repository.js";
-import { financeUpdate, refundStatus } from "./giving_calculations.js";
+import type { GivingTransactionCreateInput } from "./giving.repository.js";
+import { refundStatus } from "./giving_calculations.js";
+import {
+  givingReconciliationStatus,
+  type GivingChargeInput,
+  type GivingDisputeStateInput,
+  type GivingPayoutInput,
+  type GivingRefundStateInput
+} from "./giving_finance_state.js";
+
+/** Columns of a gift that its API record does not have. */
+type ProviderFacts = {
+  providerChargeId?: string;
+  refundsReadAt?: Date;
+  disputesReadAt?: Date;
+};
+
+type PayoutCharge = { payoutId: string; payoutFailed: boolean };
 
 export class InMemoryGivingTransactionStore {
   constructor(
     private readonly transactions: Map<string, GivingTransaction>,
-    private readonly providerChargeTransactionIds = new Map<string, string>(),
-    private readonly refundsReadAt = new Map<string, Date>()
+    private readonly providerFacts = new Map<string, ProviderFacts>(),
+    private readonly payoutCharges = new Map<string, PayoutCharge>()
   ) {}
 
   /** A copy whose records later changes to this store do not touch. */
   copy(transactions: Map<string, GivingTransaction>) {
     return new InMemoryGivingTransactionStore(
       transactions,
-      new Map(this.providerChargeTransactionIds),
-      new Map(this.refundsReadAt)
+      new Map(this.providerFacts),
+      new Map(this.payoutCharges)
     );
   }
 
@@ -69,98 +81,142 @@ export class InMemoryGivingTransactionStore {
     );
   }
 
-  byProviderTransactionId(
+  applyCharge(
     provider: string,
     providerTransactionId: string,
-    input: GivingTransactionFinanceUpdateInput
+    { providerChargeId, availableOn, feeCents, netAmountCents }: GivingChargeInput
   ): GivingTransaction | null {
-    const transaction = this.getByProviderTransactionId(
+    const gift = this.getByProviderTransactionId(
       provider,
       providerTransactionId
     );
-    if (!transaction) {
-      return null;
-    }
-    const updated = this.update(transaction, input);
-    if (input.providerChargeId) {
-      this.providerChargeTransactionIds.set(
-        providerChargeKey(provider, input.providerChargeId),
-        updated.id
-      );
-    }
-    return updated;
+    return (
+      gift &&
+      this.storeFacts(
+        gift,
+        {
+          ...(feeCents !== undefined ? { feeCents } : {}),
+          ...(netAmountCents !== undefined ? { netAmountCents } : {}),
+          ...(availableOn !== undefined
+            ? { availableOn: availableOn?.toISOString() ?? null }
+            : {})
+        },
+        { providerChargeId }
+      )
+    );
   }
 
-  applyRefundState(
+  applyRefunds(
     provider: string,
     providerTransactionId: string,
     { refundedAmountCents, readAt }: GivingRefundStateInput
   ): GivingTransaction | null {
-    const transaction = this.getByProviderTransactionId(
+    const gift = this.getByProviderTransactionId(
       provider,
       providerTransactionId
     );
-    if (
-      !transaction ||
-      (transaction.status !== "succeeded" && transaction.status !== "refunded")
-    ) {
-      return transaction;
+    if (!gift || (gift.status !== "succeeded" && gift.status !== "refunded")) {
+      return gift;
     }
-    const stored = this.refundsReadAt.get(transaction.id);
+    const stored = this.providerFacts.get(gift.id)?.refundsReadAt;
     if (stored && stored > readAt) {
-      return transaction;
+      return gift;
     }
-    const updated: GivingTransaction = {
-      ...transaction,
-      status: refundStatus(transaction.amountCents, refundedAmountCents),
-      refundedAmountCents,
-      reconciliationStatus:
-        transaction.refundedAmountCents === refundedAmountCents
-          ? transaction.reconciliationStatus
-          : "needs_review"
-    };
-    this.transactions.set(updated.id, updated);
-    this.refundsReadAt.set(updated.id, readAt);
-    return updated;
+    return this.storeFacts(
+      gift,
+      {
+        status: refundStatus(gift.amountCents, refundedAmountCents),
+        refundedAmountCents
+      },
+      { refundsReadAt: readAt }
+    );
   }
 
-  byProviderChargeIds(
+  applyDispute(
+    provider: string,
+    providerTransactionId: string,
+    { disputeId, disputeStatus, disputedAmountCents, readAt }: GivingDisputeStateInput
+  ): GivingTransaction | null {
+    const gift = this.getByProviderTransactionId(
+      provider,
+      providerTransactionId
+    );
+    const stored = gift && this.providerFacts.get(gift.id)?.disputesReadAt;
+    if (!gift || (stored && stored > readAt)) {
+      return gift;
+    }
+    return this.storeFacts(
+      gift,
+      { disputeId, disputeStatus, disputedAmountCents },
+      { disputesReadAt: readAt }
+    );
+  }
+
+  recordPayout(
     provider: string,
     providerChargeIds: string[],
-    input: GivingTransactionFinanceUpdateInput
+    { payoutId }: GivingPayoutInput
   ): GivingTransaction[] {
-    const transactionIds = new Set(
-      providerChargeIds
-        .map((chargeId) =>
-          this.providerChargeTransactionIds.get(
-            providerChargeKey(provider, chargeId)
-          )
-        )
-        .filter((id): id is string => Boolean(id))
+    const keys = new Set(
+      providerChargeIds.map((id) => providerChargeKey(provider, id))
     );
-    return [...this.transactions.values()]
-      .filter((transaction) => transactionIds.has(transaction.id))
-      .map((transaction) => this.update(transaction, input));
+    for (const key of keys) {
+      if (!this.payoutCharges.has(key)) {
+        this.payoutCharges.set(key, { payoutId, payoutFailed: false });
+      }
+    }
+    return this.settleCharges(keys);
   }
 
-  byPayoutId(
+  failPayout(
     provider: string,
-    payoutId: string,
-    input: GivingTransactionFinanceUpdateInput
+    { payoutId }: GivingPayoutInput
   ): GivingTransaction[] {
-    return [...this.transactions.values()]
-      .filter(
-        (transaction) =>
-          transaction.provider === provider && transaction.payoutId === payoutId
-      )
-      .map((transaction) => this.update(transaction, input));
+    const keys = new Set<string>();
+    for (const [key, charge] of this.payoutCharges) {
+      if (
+        key.startsWith(providerChargeKey(provider, "")) &&
+        charge.payoutId === payoutId
+      ) {
+        this.payoutCharges.set(key, { payoutId, payoutFailed: true });
+        keys.add(key);
+      }
+    }
+    return this.settleCharges(keys);
   }
 
-  private update(
-    transaction: GivingTransaction,
-    input: GivingTransactionFinanceUpdateInput
-  ) {
-    const updated = { ...transaction, ...financeUpdate(input) };
+  private settleCharges(chargeKeys: Set<string>) {
+    return [...this.transactions.values()]
+      .filter((gift) => {
+        const chargeId = this.providerFacts.get(gift.id)?.providerChargeId;
+        return (
+          chargeId !== undefined &&
+          chargeKeys.has(providerChargeKey(gift.provider, chargeId))
+        );
+      })
+      .map((gift) => this.storeFacts(gift, {}, {}));
+  }
+
+  /** Writes new facts of a gift with the status they lead to. */
+  private storeFacts(
+    gift: GivingTransaction,
+    changes: Partial<GivingTransaction>,
+    facts: ProviderFacts
+  ): GivingTransaction {
+    const known = { ...this.providerFacts.get(gift.id), ...facts };
+    this.providerFacts.set(gift.id, known);
+    const payout =
+      (known.providerChargeId !== undefined &&
+        this.payoutCharges.get(
+          providerChargeKey(gift.provider, known.providerChargeId)
+        )) ||
+      null;
+    const changed = { ...gift, ...changes };
+    const updated: GivingTransaction = {
+      ...changed,
+      ...(payout ? { payoutId: payout.payoutId } : {}),
+      reconciliationStatus: givingReconciliationStatus(changed, payout)
+    };
     this.transactions.set(updated.id, updated);
     return updated;
   }

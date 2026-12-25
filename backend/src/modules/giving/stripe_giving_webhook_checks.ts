@@ -73,6 +73,28 @@ export function throwUnmatchedStripeWebhook(
   });
 }
 
+/** The state an event is about could not be read; Stripe sends it again. */
+export function stripeStateNotRead(
+  event: { id: string; type: string },
+  message: string
+) {
+  return appError({
+    code: "provider_finance_unavailable",
+    category: "external_dependency_failed",
+    sourceLayer: "capability",
+    statusCode: 502,
+    message,
+    recoverable: true,
+    retryable: true,
+    evidence: {
+      provider: "stripe",
+      providerEventId: event.id,
+      eventType: event.type
+    },
+    nextAction: "retry"
+  });
+}
+
 export function stripeEventMetadata(raw: Record<string, unknown>) {
   return { stripeLastEvent: raw };
 }

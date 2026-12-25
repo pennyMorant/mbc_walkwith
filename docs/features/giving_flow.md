@@ -74,12 +74,22 @@ Stripe 报告的付款人不是捐赠人：配偶用自己的卡奉献、或 Che
 - `reconciled`
 - `needs_review`
 
+对账状态不是单独写入的事实，而是由后端保存的事实推出来的（`giving_finance_state.ts`），所以事件以什么顺序到达，
+结果都一样：
+
+- 有退款仍然有效、争议为 `warning`/`open`/`lost`，或所在 payout 失败：`needs_review`，不论是否已 payout。
+- 否则所在 payout 已完成对账：`reconciled`。争议胜诉或退款失败后，已经 payout 的奉献因此回到 `reconciled`。
+- 否则：`unreconciled`。
+
+charge 事件只保存 charge id、手续费、净额和可用日期。没有手动修改对账状态的操作：财务同工只能查看和按状态筛选，
+有有效退款或败诉争议的奉献一直停留在 `needs_review`。
+
 ## Capability Contracts
 
 使用：
 
 - payment gateway：Stripe checkout、webhook、refund、dispute、payout event。
-- audit log：财务查看、导出、手动复核。基金创建和修改的审计行由 giving service 在
+- audit log：财务查看、导出。基金创建和修改的审计行由 giving service 在
   改动的同一事务内写入（`giving_audit.ts`），审计写入失败时改动回滚并返回可重试的
   500；查看、列表和导出的审计由路由在答复前写入。Stripe webhook 驱动的改动不写审计行，
   以同一事务内标记为 processed 的 provider event（含 event id、类型和 payload）为记录。
@@ -108,7 +118,7 @@ App 不可以：
 - 查看交易，包括捐赠人和 Stripe 付款人（交易详情）。
 - 查看手续费、净额、退款、争议、payout。
 - 用 `giving:manage` 维护奉献基金。
-- 标记复核状态。
+- 按对账状态查看汇总。
 - 用 `giving:export` 导出财务数据和生成/下载年度证明。交易 CSV 包含当前筛选匹配的每一笔
   奉献，不受页面已加载行数影响。
 
@@ -173,16 +183,27 @@ Checkout 创建后可能长期 pending，尤其是异步支付方式。Webhook �
 - checkout 成功和异步结果必须与本地 transaction 的 session identity、金额和币种一致，否则 event 进入 failed 并要求财务复核。
 - 未匹配到本地交易的 provider event 必须标记 failed，不能记为 processed。
 - 已失败的 provider event 在本地交易状态补齐后允许同 event id 重放恢复。
-- 财务对账异常进入 `needs_review`。
 - 退款金额以 Stripe 当前状态为准：收到 `charge.refunded`、`refund.updated`、`refund.failed`（以及旧的
   `charge.refund.updated`）后，后端按 charge 读取全部退款，失败和取消的不计入。部分退款保留
   `succeeded`，全额退款为 `refunded`；退款失败时金额调低，原先全额退款的奉献恢复为 `succeeded`。
-  金额有变化才进入 `needs_review`。Stripe 不保证事件顺序，按读取时间保留较新的结果。
-- Stripe webhook endpoint 必须订阅 `charge.updated`，否则异步 capture 的奉献没有费用和净额。
-- Stripe webhook endpoint 必须订阅 `refund.updated` 和 `refund.failed`，否则退款失败不会通知后端。
-  退款失败后款项退回教会的 Stripe 余额，需要用其他方式退给会友。
-- charge webhook 先保存 Stripe charge id；收到 `payout.reconciliation_completed` 后，adapter 按 payout 分页读取 balance transactions（银行卡为 `charge` 类型，ACH 为 `payment` 类型），giving service 再用 charge id 关联并标记 `reconciled`。
-- `payout.failed` 使已经关联该 payout 的交易回到 `needs_review`；未匹配 payout 事件保持 failed，允许调查后重放。
+  Stripe 不保证事件顺序，按读取时间保留较新的结果。退款失败后款项退回教会的 Stripe 余额，需要用其他方式退给会友。
+- 争议同样以 Stripe 当前状态为准：收到任一 `charge.dispute.*` 事件后，后端在事务外按 payment intent 读取全部争议，
+  按读取时间保留较新的结果，所以迟到的 `created`/`updated` 不会重新打开已结束的争议。有多个争议时记录最需要处理的
+  一个（`open`、`warning`、`lost`、`won`、`closed` 依次），争议金额为未了结争议（前三种）之和。Stripe 没有返回争议时
+  返回可重试的 `provider_finance_unavailable`。
+- charge webhook 先保存 Stripe charge id；收到 `payout.reconciliation_completed` 后，adapter 按 payout 分页读取 balance transactions（银行卡为 `charge` 类型，ACH 为 `payment` 类型），giving service 保存该 payout 的全部 charge id（`giving_payout_charges`）并关联已知的奉献。payout 先到、某笔奉献的 charge 事件后到时，保存 charge id 的同时补上关联。
+- `payout.failed` 使该 payout 的奉献进入 `needs_review`，包括之后才关联的；一笔奉献都没有匹配到的 payout 事件保持 failed，由 Stripe 重发或调查后重放。
+
+Stripe webhook endpoint 必须订阅后端处理的全部事件：
+
+- `checkout.session.completed`、`checkout.session.async_payment_succeeded`、
+  `checkout.session.async_payment_failed`、`checkout.session.expired`、`payment_intent.payment_failed`。
+- `charge.succeeded`、`charge.updated`：缺少 `charge.updated` 时，异步 capture 的奉献没有费用和净额。
+- `charge.refunded`、`refund.updated`、`refund.failed`：缺少后两个时，退款失败不会通知后端。
+- `charge.dispute.created`、`charge.dispute.updated`、`charge.dispute.closed`：缺少 `closed` 时，胜诉的奉献一直停留在 `needs_review`。
+- `payout.reconciliation_completed`、`payout.failed`：缺少前者时，奉献不会成为 `reconciled`。
+
+使用 restricted key 时，除创建 checkout session 外，还需要读取 balance transactions、refunds 和 disputes 的权限。
 
 ## Error Model
 

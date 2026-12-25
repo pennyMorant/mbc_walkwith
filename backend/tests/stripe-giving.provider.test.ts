@@ -262,6 +262,79 @@ describe("createStripeGivingProvider", () => {
     );
   });
 
+  it("reads how a payment's disputes stand, not what the event says", async () => {
+    const secret = "whsec_test_dispute_secret";
+    const timestamp = Math.floor(Date.now() / 1000);
+    const payload = Buffer.from(
+      JSON.stringify({
+        id: "evt_test_dispute_late",
+        type: "charge.dispute.updated",
+        created: timestamp,
+        data: {
+          object: {
+            id: "dp_test_1",
+            payment_intent: "pi_test_dispute",
+            amount: 4800,
+            status: "needs_response"
+          }
+        }
+      })
+    );
+    const provider = createStripeGivingProvider({
+      ...testConfig,
+      useMockData: false,
+      stripeSecretKey: "sk_test_dispute",
+      stripeWebhookSecret: secret,
+      stripeApiBaseUrl: "https://api.stripe.test"
+    })!;
+    const resolve = (disputes: unknown[]) => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        async json() {
+          return { data: disputes, has_more: false };
+        }
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      return provider
+        .resolveWebhookEvent(
+          provider.parseWebhookEvent(
+            payload,
+            `t=${timestamp},v1=${signStripePayload(secret, timestamp, payload)}`
+          )
+        )
+        .then((event) => {
+          expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+            "https://api.stripe.test/v1/disputes?payment_intent=pi_test_dispute&limit=100"
+          );
+          return event;
+        });
+    };
+    const won = { id: "dp_test_1", amount: 4800, status: "won" };
+
+    expect(await resolve([won])).toMatchObject({
+      dispute: {
+        disputeId: "dp_test_1",
+        disputeStatus: "won",
+        disputedAmountCents: 0
+      }
+    });
+    expect(
+      await resolve([
+        won,
+        { id: "dp_test_2", amount: 700, status: "lost" },
+        { id: "dp_test_3", amount: 300, status: "under_review" }
+      ])
+    ).toMatchObject({
+      dispute: {
+        disputeId: "dp_test_3",
+        disputeStatus: "open",
+        disputedAmountCents: 1000
+      }
+    });
+    // The giving service refuses the event, so Stripe sends it again.
+    expect(await resolve([])).toMatchObject({ dispute: null });
+  });
+
   it("paginates payout balance transactions and keeps card and bank debit charges", async () => {
     const secret = "whsec_test_payout_secret";
     const timestamp = Math.floor(Date.now() / 1000);

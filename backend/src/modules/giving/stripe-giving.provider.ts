@@ -1,6 +1,10 @@
 import type { AppConfig } from "../../config/env.js";
 import { appError } from "../../shared/http/app-error.js";
 import { StripeGivingFinanceClient } from "./stripe_giving_finance_client.js";
+import {
+  summarizeStripeDisputes,
+  type StripePaymentDispute
+} from "./stripe_giving_disputes.js";
 import { normalizeStripeGivingEvent } from "./stripe_giving_webhook_parser.js";
 import { verifyStripeWebhookSignature } from "./stripe_giving_webhook_signature.js";
 
@@ -101,9 +105,8 @@ export type StripeGivingWebhookEvent =
         | "charge.dispute.updated"
         | "charge.dispute.closed";
       paymentIntentId: string | null;
-      disputeId: string | null;
-      disputeStatus: "warning" | "open" | "won" | "lost" | "closed";
-      disputedAmountCents: number;
+      /** How the dispute stands now; the event may arrive late. */
+      dispute: StripePaymentDispute | null;
       raw: Record<string, unknown>;
     }
   | {
@@ -182,6 +185,22 @@ class MockStripeGivingProvider implements StripeGivingProvider {
         refunds:
           typeof refundedAmountCents === "number"
             ? { refundedAmountCents, readAt: new Date() }
+            : null
+      };
+    }
+    if (isStripeDisputeEvent(event)) {
+      const object = objectField(objectField(event.raw, "data"), "object");
+      const { id, status, amount } = object;
+      return {
+        ...event,
+        dispute:
+          typeof id === "string" &&
+          typeof status === "string" &&
+          typeof amount === "number"
+            ? summarizeStripeDisputes(
+                [{ id, status, amountCents: amount }],
+                new Date()
+              )
             : null
       };
     }
@@ -308,6 +327,14 @@ class RestStripeGivingProvider implements StripeGivingProvider {
         refunds: await this.financeClient.readChargeRefunds(event.chargeId)
       };
     }
+    if (isStripeDisputeEvent(event) && event.paymentIntentId) {
+      return {
+        ...event,
+        dispute: await this.financeClient.readPaymentDispute(
+          event.paymentIntentId
+        )
+      };
+    }
     return event;
   }
 }
@@ -321,6 +348,17 @@ export function isStripeRefundEvent(
   event: StripeGivingWebhookEvent
 ): event is StripeGivingRefundEvent {
   return "refunds" in event;
+}
+
+export type StripeGivingDisputeEvent = Extract<
+  StripeGivingWebhookEvent,
+  { dispute: unknown }
+>;
+
+export function isStripeDisputeEvent(
+  event: StripeGivingWebhookEvent
+): event is StripeGivingDisputeEvent {
+  return "dispute" in event;
 }
 
 function stripeErrorMessage(data: Record<string, unknown>) {

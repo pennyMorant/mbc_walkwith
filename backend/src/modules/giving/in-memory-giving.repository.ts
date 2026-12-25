@@ -18,7 +18,12 @@ import { randomUUID } from "node:crypto";
 import type { AuditLogWriter } from "../audit/audit.repository.js";
 import { withDeferredAudit } from "../audit/deferred_audit_writer.js";
 import type {
-  GivingRefundStateInput, GivingRepository } from "./giving.repository.js";
+  GivingChargeInput,
+  GivingDisputeStateInput,
+  GivingPayoutInput,
+  GivingRefundStateInput
+} from "./giving_finance_state.js";
+import type { GivingRepository } from "./giving.repository.js";
 import type {
   GivingTransactionCreateInput,
   GivingFundCreateInput,
@@ -27,14 +32,12 @@ import type {
   GivingFundUpdateResult,
   GivingStatementCreateInput,
   GivingStatementTransactionQuery,
-  GivingTransactionFinanceUpdateInput,
   GivingTransactionStatusUpdateInput,
   PaymentProviderEventInput,
   PaymentProviderEventUpdateInput
 } from "./giving.repository.js";
 import {
   canApplyGivingStatusUpdate,
-  financeUpdate,
   summarizeReconciliationTransactions,
   summarizeTransactions
 } from "./giving_calculations.js";
@@ -303,7 +306,6 @@ export class InMemoryGivingRepository implements GivingRepository {
         input.providerTransactionId ?? transaction.providerTransactionId,
       billingName: input.billingName ?? transaction.billingName,
       billingEmail: input.billingEmail ?? transaction.billingEmail,
-      ...financeUpdate(input),
       givenAt: input.givenAt?.toISOString() ?? transaction.givenAt
     };
     this.transactions.set(id, updated);
@@ -347,7 +349,6 @@ export class InMemoryGivingRepository implements GivingRepository {
       status: input.status,
       billingName: input.billingName ?? transaction.billingName,
       billingEmail: input.billingEmail ?? transaction.billingEmail,
-      ...financeUpdate(input),
       givenAt: input.givenAt?.toISOString() ?? transaction.givenAt
     };
     this.transactions.set(updated.id, updated);
@@ -366,48 +367,40 @@ export class InMemoryGivingRepository implements GivingRepository {
     return summarizeReconciliationTransactions(transactions, { ...query, year });
   }
 
+  async applyChargeByProviderTransactionId(
+    provider: string,
+    providerTransactionId: string,
+    input: GivingChargeInput
+  ) {
+    return this.transactionStore.applyCharge(provider, providerTransactionId, input);
+  }
+
   async applyRefundStateByProviderTransactionId(
     provider: string,
     providerTransactionId: string,
     input: GivingRefundStateInput
-  ): Promise<GivingTransaction | null> {
-    return this.transactionStore.applyRefundState(
-      provider,
-      providerTransactionId,
-      input
-    );
+  ) {
+    return this.transactionStore.applyRefunds(provider, providerTransactionId, input);
   }
 
-  async updateTransactionFinanceByProviderTransactionId(
+  async applyDisputeStateByProviderTransactionId(
     provider: string,
     providerTransactionId: string,
-    input: GivingTransactionFinanceUpdateInput
-  ): Promise<GivingTransaction | null> {
-    return this.transactionStore.byProviderTransactionId(
-      provider,
-      providerTransactionId,
-      input
-    );
+    input: GivingDisputeStateInput
+  ) {
+    return this.transactionStore.applyDispute(provider, providerTransactionId, input);
   }
 
-  async updateTransactionsFinanceByProviderChargeIds(
+  async recordPayout(
     provider: string,
     providerChargeIds: string[],
-    input: GivingTransactionFinanceUpdateInput
-  ): Promise<GivingTransaction[]> {
-    return this.transactionStore.byProviderChargeIds(
-      provider,
-      providerChargeIds,
-      input
-    );
+    input: GivingPayoutInput
+  ) {
+    return this.transactionStore.recordPayout(provider, providerChargeIds, input);
   }
 
-  async updateTransactionsFinanceByPayoutId(
-    provider: string,
-    payoutId: string,
-    input: GivingTransactionFinanceUpdateInput
-  ): Promise<GivingTransaction[]> {
-    return this.transactionStore.byPayoutId(provider, payoutId, input);
+  async failPayout(provider: string, input: GivingPayoutInput) {
+    return this.transactionStore.failPayout(provider, input);
   }
 
   async recordProviderEvent(input: PaymentProviderEventInput) {

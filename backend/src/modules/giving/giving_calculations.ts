@@ -6,11 +6,6 @@ import type {
   GivingTransactionStatus
 } from "@mbc/api-contracts";
 
-import type {
-  GivingTransactionFinanceUpdateInput,
-  GivingTransactionStatusUpdateInput
-} from "./giving.repository.js";
-
 /** Without `queryYear` the transactions are of every year, and so is the summary. */
 export function summarizeTransactions(
   transactions: GivingTransaction[],
@@ -110,31 +105,6 @@ export function summarizeReconciliationTransactions(
       (transaction) => transaction.disputeStatus !== "none"
     ).length,
     payoutCount: payoutIds.size
-  };
-}
-
-export function financeUpdate(
-  input: GivingTransactionStatusUpdateInput | GivingTransactionFinanceUpdateInput
-): Partial<GivingTransaction> {
-  return {
-    ...(input.feeCents !== undefined ? { feeCents: input.feeCents } : {}),
-    ...(input.netAmountCents !== undefined
-      ? { netAmountCents: input.netAmountCents }
-      : {}),
-    ...(input.reconciliationStatus !== undefined
-      ? { reconciliationStatus: input.reconciliationStatus }
-      : {}),
-    ...(input.payoutId !== undefined ? { payoutId: input.payoutId } : {}),
-    ...(input.availableOn !== undefined
-      ? { availableOn: input.availableOn?.toISOString() ?? null }
-      : {}),
-    ...(input.disputeId !== undefined ? { disputeId: input.disputeId } : {}),
-    ...(input.disputeStatus !== undefined
-      ? { disputeStatus: input.disputeStatus }
-      : {}),
-    ...(input.disputedAmountCents !== undefined
-      ? { disputedAmountCents: input.disputedAmountCents }
-      : {})
   };
 }
 

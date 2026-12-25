@@ -3,9 +3,11 @@ import type { GivingTransaction } from "@mbc/api-contracts";
 import { appError } from "../../shared/http/app-error.js";
 import type { GivingRepository } from "./giving.repository.js";
 import {
+  isStripeDisputeEvent,
   isStripeRefundEvent,
   type StripeGivingProvider
 } from "./stripe-giving.provider.js";
+import { applyStripeDisputeEvent } from "./stripe_giving_dispute_events.js";
 import { applyStripeRefundEvent } from "./stripe_giving_refund_events.js";
 import {
   requireStripeWebhookTransaction,
@@ -118,7 +120,7 @@ export async function applyStripeWebhookEvent(
       // Stripe captures asynchronously: the fee and net amount follow in
       // `charge.updated`. A late delivery leaves what that event recorded.
       requireStripeWebhookTransaction(
-        await repository.updateTransactionFinanceByProviderTransactionId(
+        await repository.applyChargeByProviderTransactionId(
           "stripe",
           event.paymentIntentId,
           {
@@ -133,7 +135,7 @@ export async function applyStripeWebhookEvent(
     }
     const finance = requireStripeChargeFinance(event, transaction);
     requireStripeWebhookTransaction(
-      await repository.updateTransactionFinanceByProviderTransactionId(
+      await repository.applyChargeByProviderTransactionId(
         "stripe",
         event.paymentIntentId,
         {
@@ -141,7 +143,6 @@ export async function applyStripeWebhookEvent(
           feeCents: finance.feeCents,
           netAmountCents: finance.netAmountCents,
           availableOn: event.availableOn,
-          reconciliationStatus: "unreconciled",
           metadata: stripeEventMetadata(event.raw)
         }
       ),
@@ -150,45 +151,18 @@ export async function applyStripeWebhookEvent(
     );
     return { handled: true };
   }
-  if (
-    (event.type === "charge.dispute.created" ||
-      event.type === "charge.dispute.updated" ||
-      event.type === "charge.dispute.closed") &&
-    event.paymentIntentId
-  ) {
-    const disputeClosed =
-      event.disputeStatus === "won" || event.disputeStatus === "closed";
-    requireStripeWebhookTransaction(
-      await repository.updateTransactionFinanceByProviderTransactionId(
-        "stripe",
-        event.paymentIntentId,
-        {
-          disputeId: event.disputeId,
-          disputeStatus: event.disputeStatus,
-          disputedAmountCents: disputeClosed ? 0 : event.disputedAmountCents,
-          reconciliationStatus: disputeClosed ? "unreconciled" : "needs_review",
-          metadata: stripeEventMetadata(event.raw)
-        }
-      ),
-      event,
-      { paymentIntentId: event.paymentIntentId }
-    );
-    return { handled: true };
+  if (isStripeDisputeEvent(event)) {
+    return applyStripeDisputeEvent(repository, event);
   }
   if (event.type === "payout.reconciliation_completed") {
     if (event.chargeIds.length === 0) {
       return { handled: false };
     }
-    const transactions =
-      await repository.updateTransactionsFinanceByProviderChargeIds(
-        "stripe",
-        event.chargeIds,
-        {
-          payoutId: event.payoutId,
-          reconciliationStatus: "reconciled",
-          metadata: stripeEventMetadata(event.raw)
-        }
-      );
+    const transactions = await repository.recordPayout(
+      "stripe",
+      event.chargeIds,
+      { payoutId: event.payoutId, metadata: stripeEventMetadata(event.raw) }
+    );
     requireStripeWebhookTransactions(transactions, event, {
       payoutId: event.payoutId,
       providerChargeCount: event.chargeIds.length
@@ -196,14 +170,10 @@ export async function applyStripeWebhookEvent(
     return { handled: true };
   }
   if (event.type === "payout.failed") {
-    const transactions = await repository.updateTransactionsFinanceByPayoutId(
-      "stripe",
-      event.payoutId,
-      {
-        reconciliationStatus: "needs_review",
-        metadata: stripeEventMetadata(event.raw)
-      }
-    );
+    const transactions = await repository.failPayout("stripe", {
+      payoutId: event.payoutId,
+      metadata: stripeEventMetadata(event.raw)
+    });
     requireStripeWebhookTransactions(transactions, event, {
       payoutId: event.payoutId
     });
