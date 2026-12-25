@@ -15,6 +15,7 @@ import type {
   GroupMembershipTransitionDecision
 } from "./group.repository.js";
 import type { InMemoryGroupMembership } from "./in_memory_group_seed.js";
+import { isInGroup } from "./group_member_projection.js";
 import { membershipKey } from "./in_memory_group_keys.js";
 
 export class InMemoryGroupMembershipStore {
@@ -122,6 +123,21 @@ export class InMemoryGroupMembershipStore {
         membership.groupId === groupId &&
         activeMembershipStatuses.has(membership.status)
     ).length;
+  }
+
+  /** As postgres_group_membership_queries.ts reads it. */
+  otherActiveGroupId(groupId: string, userId: string) {
+    return async () =>
+      [...this.memberships.values()]
+        .filter(
+          (membership) =>
+            membership.userId === userId &&
+            membership.groupId !== groupId &&
+            isInGroup(membership.status)
+        )
+        .sort((a, b) =>
+          `${b.updatedAt}${b.groupId}`.localeCompare(`${a.updatedAt}${a.groupId}`)
+        )[0]?.groupId ?? null;
   }
 }
 

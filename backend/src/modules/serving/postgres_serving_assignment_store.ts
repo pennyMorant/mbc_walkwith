@@ -4,9 +4,10 @@ import type {
   ServingAssignmentListQuery,
   ServingAssignmentUpdateRequest
 } from "@mbc/api-contracts";
-import { and, asc, eq, ilike, ne, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, ne, or, type SQL } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type {
   AppDb,
   AppDbOrTransaction,
@@ -16,6 +17,7 @@ import { createForClientRequest } from "../../shared/db/client_request_create.js
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   servingAssignments,
+  servingCheckIns,
   servingRoles,
   servingTeams
 } from "../../shared/db/schema/serving.js";
@@ -32,6 +34,7 @@ import { lockServingWriters } from "./postgres_serving_write_locks.js";
 import type { ServingAssignmentCreateRecord } from "./serving_client_request.js";
 import type { ServingAssignmentWriteDecision } from "./serving.repository.js";
 import {
+  assignmentAnswerAfter,
   assignmentConflictIds,
   assignmentScheduleState
 } from "./serving_schedule_rules.js";
@@ -136,13 +139,14 @@ export class PostgresServingAssignmentStore {
       if (!existing) {
         return null;
       }
+      const answer = assignmentAnswerAfter(existing, input);
       const next = assignmentScheduleState({
         id: assignmentId,
         userId: input.userId ?? existing.userId,
         startsAt: input.startsAt ?? existing.startsAt,
         endsAt:
           input.endsAt === undefined ? existing.endsAt : input.endsAt,
-        status: input.status ?? existing.status
+        status: answer.status
       });
       const existingRows = await transaction
         .select()
@@ -179,14 +183,16 @@ export class PostgresServingAssignmentStore {
           location: input.location?.trim() ?? existing.location,
           status: next.status,
           note: input.note?.trim() ?? existing.note,
-          responseNote:
-            input.responseNote === undefined
-              ? existing.responseNote
-              : input.responseNote.trim(),
+          responseNote: answer.responseNote,
           updatedAt: new Date()
         })
         .where(eq(servingAssignments.id, assignmentId))
         .returning({ id: servingAssignments.id });
+      if (answer.reassigned) {
+        await transaction
+          .delete(servingCheckIns)
+          .where(eq(servingCheckIns.assignmentId, assignmentId));
+      }
       return row ? auditedAssignment(transaction, row.id, audit) : null;
     });
   }
@@ -201,11 +207,11 @@ export class PostgresServingAssignmentStore {
       query.userId ? eq(servingAssignments.userId, query.userId) : undefined,
       query.query
         ? or(
-            ilike(servingAssignments.title, `%${query.query}%`),
-            ilike(servingAssignments.memberDisplayName, `%${query.query}%`),
-            ilike(servingAssignments.memberEmail, `%${query.query}%`),
-            ilike(servingTeams.name, `%${query.query}%`),
-            ilike(servingRoles.name, `%${query.query}%`)
+            containsText(servingAssignments.title, query.query),
+            containsText(servingAssignments.memberDisplayName, query.query),
+            containsText(servingAssignments.memberEmail, query.query),
+            containsText(servingTeams.name, query.query),
+            containsText(servingRoles.name, query.query)
           )
         : undefined,
       afterListCursor(

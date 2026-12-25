@@ -1,5 +1,6 @@
 import type {
   ServingAssignment,
+  ServingAssignmentUpdateRequest,
   ServingAvailabilityRecord
 } from "@mbc/api-contracts";
 
@@ -38,6 +39,28 @@ export function assignmentScheduleState(
     startsAt: toIso(assignment.startsAt),
     endsAt: assignment.endsAt ? toIso(assignment.endsAt) : null,
     status: assignment.status
+  };
+}
+
+/**
+ * What an assignment keeps of its member's answer after an update. The
+ * status, the note and the check-in are that member's: for another member
+ * the assignment starts over as scheduled, unless the update sets a status.
+ */
+export function assignmentAnswerAfter(
+  existing: Pick<ServingAssignment, "userId" | "status" | "responseNote">,
+  input: Pick<
+    ServingAssignmentUpdateRequest,
+    "userId" | "status" | "responseNote"
+  >
+) {
+  const reassigned =
+    input.userId !== undefined && input.userId !== existing.userId;
+  return {
+    reassigned,
+    status: input.status ?? (reassigned ? "scheduled" : existing.status),
+    responseNote:
+      input.responseNote?.trim() ?? (reassigned ? "" : existing.responseNote)
   };
 }
 

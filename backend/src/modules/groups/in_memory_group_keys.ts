@@ -3,5 +3,7 @@ export function membershipKey(groupId: string, userId: string) {
 }
 
 export function attendanceKey(groupId: string, meetingDate: string, userId: string) {
-  return `${groupId}:${meetingDate}:${userId}`;
+  // The meeting as an instant, however the request wrote it, as Postgres
+  // stores it.
+  return `${groupId}:${new Date(meetingDate).getTime()}:${userId}`;
 }

@@ -3,8 +3,9 @@ import type {
   GroupApplicationListQuery,
   GroupMembershipStatus
 } from "@mbc/api-contracts";
-import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, desc, eq, or, sql } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type { AppDb } from "../../shared/db/client.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
@@ -28,12 +29,13 @@ import type {
   GroupApplicationTransitionDecision,
   GroupApplicationTransitionInput
 } from "./group.repository.js";
-import { projectMemberGroup } from "./group_member_projection.js";
+import { isInGroup, projectMemberGroup } from "./group_member_projection.js";
 import { lockGroupMember } from "./postgres_group_member_lock.js";
 import { applicationFromRow } from "./postgres_group_mappers.js";
 import {
   activeGroupMembershipFilter,
-  groupMembershipFilter
+  groupMembershipFilter,
+  otherActiveGroupId
 } from "./postgres_group_membership_queries.js";
 
 export class PostgresGroupApplicationStore {
@@ -48,9 +50,9 @@ export class PostgresGroupApplicationStore {
       query.status ? eq(groupApplications.status, query.status) : undefined,
       query.query
         ? or(
-            ilike(groupApplications.memberDisplayName, `%${query.query}%`),
-            ilike(groupApplications.memberEmail, `%${query.query}%`),
-            ilike(groupApplications.note, `%${query.query}%`)
+            containsText(groupApplications.memberDisplayName, query.query),
+            containsText(groupApplications.memberEmail, query.query),
+            containsText(groupApplications.note, query.query)
           )
         : undefined,
       afterListCursor(
@@ -202,6 +204,12 @@ export class PostgresGroupApplicationStore {
       if (!application) {
         return null;
       }
+      const [membership] = await transaction
+        .select({ status: groupMemberships.status })
+        .from(groupMemberships)
+        .where(groupMembershipFilter(input.groupId, application.userId))
+        .limit(1);
+      const membershipStatus = membership?.status ?? null;
       decide({
         groupStatus: group.status,
         capacity: group.capacity,
@@ -209,7 +217,8 @@ export class PostgresGroupApplicationStore {
         currentStatus: application.status,
         nextStatus: input.status,
         userId: application.userId,
-        memberExists: await lockGroupMember(transaction, application.userId)
+        memberExists: await lockGroupMember(transaction, application.userId),
+        membershipStatus
       });
       if (application.status === input.status) {
         return audited({
@@ -226,23 +235,28 @@ export class PostgresGroupApplicationStore {
         return null;
       }
       if (input.status === "approved") {
-        await transaction
-          .insert(groupMemberships)
-          .values({
-            groupId: input.groupId,
-            userId: application.userId,
-            status: "active",
-            updatedAt: new Date()
-          })
-          .onConflictDoUpdate({
-            target: [groupMemberships.groupId, groupMemberships.userId],
-            set: { status: "active", updatedAt: new Date() }
-          });
+        // Someone staff already put in the group stays as they are, a
+        // leader too.
+        if (!isInGroup(membershipStatus)) {
+          await transaction
+            .insert(groupMemberships)
+            .values({
+              groupId: input.groupId,
+              userId: application.userId,
+              status: "active",
+              updatedAt: new Date()
+            })
+            .onConflictDoUpdate({
+              target: [groupMemberships.groupId, groupMemberships.userId],
+              set: { status: "active", updatedAt: new Date() }
+            });
+        }
         await projectMemberGroup(
           new PostgresMemberRepository(transaction),
           input.groupId,
           application.userId,
-          "active"
+          "active",
+          () => otherActiveGroupId(transaction, input.groupId, application.userId)
         );
       }
       return audited({ application: applicationFromRow(row), changed: true });

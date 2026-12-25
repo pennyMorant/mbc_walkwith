@@ -164,7 +164,7 @@ export class InMemoryGroupActivityStore {
     const record: GroupAttendanceRecord = {
       id: existing?.id ?? randomUUID(),
       groupId,
-      meetingDate: input.meetingDate,
+      meetingDate: new Date(input.meetingDate).toISOString(),
       memberUserId,
       memberDisplayName: input.memberDisplayName.trim(),
       status: input.status,

@@ -18,6 +18,7 @@ import type {
   GroupApplicationTransitionInput
 } from "./group.repository.js";
 import type { InMemoryGroupMembership } from "./in_memory_group_seed.js";
+import { isInGroup } from "./group_member_projection.js";
 import { membershipKey } from "./in_memory_group_keys.js";
 
 /**
@@ -126,6 +127,9 @@ export class InMemoryGroupApplicationStore {
     ) {
       return null;
     }
+    const key = membershipKey(input.groupId, application.userId);
+    const existingMembership = this.memberships.get(key);
+    const membershipStatus = existingMembership?.status ?? null;
     decide({
       groupStatus: group.status,
       capacity: group.capacity,
@@ -133,7 +137,8 @@ export class InMemoryGroupApplicationStore {
       currentStatus: application.status,
       nextStatus: input.status,
       userId: application.userId,
-      memberExists
+      memberExists,
+      membershipStatus
     });
     if (application.status === input.status) {
       return { application, changed: false };
@@ -144,11 +149,9 @@ export class InMemoryGroupApplicationStore {
       updatedAt: new Date().toISOString()
     };
     this.applications.set(input.applicationId, updated);
-    if (input.status === "approved") {
+    // Someone staff already put in the group stays as they are, a leader too.
+    if (input.status === "approved" && !isInGroup(membershipStatus)) {
       const now = new Date().toISOString();
-      const existingMembership = this.memberships.get(
-        membershipKey(input.groupId, application.userId)
-      );
       const membership: InMemoryGroupMembership = {
         groupId: input.groupId,
         userId: application.userId,
@@ -156,10 +159,7 @@ export class InMemoryGroupApplicationStore {
         createdAt: existingMembership?.createdAt ?? now,
         updatedAt: now
       };
-      this.memberships.set(
-        membershipKey(input.groupId, application.userId),
-        membership
-      );
+      this.memberships.set(key, membership);
       this.groups.set(input.groupId, {
         ...group,
         memberCount: this.activeMemberCount(input.groupId),

@@ -3,8 +3,9 @@ import type {
   GroupMembershipListQuery,
   GroupMembershipUpdateRequest
 } from "@mbc/api-contracts";
-import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, desc, eq, or, sql } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type { AppDb } from "../../shared/db/client.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
@@ -26,7 +27,10 @@ import type {
 } from "./group.repository.js";
 import { projectMemberGroup } from "./group_member_projection.js";
 import { lockGroupMember } from "./postgres_group_member_lock.js";
-import { activeGroupMembershipFilter } from "./postgres_group_membership_queries.js";
+import {
+  activeGroupMembershipFilter,
+  otherActiveGroupId
+} from "./postgres_group_membership_queries.js";
 
 export class PostgresGroupMembershipStore {
   constructor(private readonly db: AppDb) {}
@@ -40,9 +44,9 @@ export class PostgresGroupMembershipStore {
       query.status ? eq(groupMemberships.status, query.status) : undefined,
       query.query
         ? or(
-            ilike(groupMemberships.userId, `%${query.query}%`),
-            ilike(users.displayName, `%${query.query}%`),
-            ilike(users.email, `%${query.query}%`)
+            containsText(groupMemberships.userId, query.query),
+            containsText(users.displayName, query.query),
+            containsText(users.email, query.query)
           )
         : undefined,
       afterListCursor(
@@ -134,7 +138,8 @@ export class PostgresGroupMembershipStore {
         new PostgresMemberRepository(transaction),
         groupId,
         userId,
-        row.status
+        row.status,
+        () => otherActiveGroupId(transaction, groupId, userId)
       );
       const [user] = await transaction
         .select()

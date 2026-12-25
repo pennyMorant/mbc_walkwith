@@ -273,7 +273,8 @@ export class InMemoryGroupRepository implements GroupRepository {
         this.members,
         input.groupId,
         attempt.application.userId,
-        "active"
+        "active",
+        this.membershipStore.otherActiveGroupId(input.groupId, attempt.application.userId)
       );
     }
     return attempt;
@@ -319,7 +320,8 @@ export class InMemoryGroupRepository implements GroupRepository {
         this.members,
         groupId,
         userId,
-        attempt.membership.status
+        attempt.membership.status,
+        this.membershipStore.otherActiveGroupId(groupId, userId)
       );
     }
     return attempt;

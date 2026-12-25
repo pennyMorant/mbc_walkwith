@@ -178,6 +178,8 @@ export type GroupApplicationTransitionContext = {
   userId: string;
   // Whether the applicant still has a member profile to project onto.
   memberExists: boolean;
+  /** The applicant's membership in the group, which staff may have made. */
+  membershipStatus: GroupMembershipStatus | null;
 };
 
 export type GroupApplicationTransitionDecision = (

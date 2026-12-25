@@ -1,5 +1,7 @@
 import type { GroupMaterialType } from "@mbc/api-contracts";
 
+import { recordExists } from "../../shared/db/invalid_input.js";
+
 export interface GroupMaterialDirectory {
   exists(type: GroupMaterialType, id: string): Promise<boolean>;
 }
@@ -30,11 +32,11 @@ export class RepositoryGroupMaterialDirectory
       case "manual":
         return true;
       case "reading_plan":
-        return (await this.readingPlans.getPlanById(id)) !== null;
+        return recordExists(this.readingPlans.getPlanById(id));
       case "sermon_discussion_guide":
-        return (await this.sermonGuides.getGuideById(id)) !== null;
+        return recordExists(this.sermonGuides.getGuideById(id));
       case "course":
-        return (await this.courses.getById(id)) !== null;
+        return recordExists(this.courses.getById(id));
     }
   }
 }

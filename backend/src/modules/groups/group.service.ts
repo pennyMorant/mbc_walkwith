@@ -58,6 +58,7 @@ import {
   groupCreateRecord,
   groupMaterialCreateRecord
 } from "./group_client_request.js";
+import { isInGroup } from "./group_member_projection.js";
 import type { GroupMaterialDirectory } from "./group_material_directory.js";
 
 /**
@@ -267,7 +268,8 @@ export class GroupService {
           }
           if (
             context.capacity !== null &&
-            context.activeMemberCount >= context.capacity
+            context.activeMemberCount >= context.capacity &&
+            !isInGroup(context.membershipStatus)
           ) {
             throw groupCapacityFull(input.groupId, context.capacity);
           }

@@ -14,8 +14,9 @@ import type {
   MinistryGroupListQuery,
   MinistryGroupUpdateRequest
 } from "@mbc/api-contracts";
-import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, desc, eq, or, sql } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type { AppDb } from "../../shared/db/client.js";
 import { createForClientRequest } from "../../shared/db/client_request_create.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
@@ -396,10 +397,10 @@ export class PostgresGroupRepository implements GroupRepository {
         : undefined,
       query.query
         ? or(
-            ilike(ministryGroups.name, `%${query.query}%`),
-            ilike(ministryGroups.description, `%${query.query}%`),
-            ilike(ministryGroups.location, `%${query.query}%`),
-            ilike(ministryGroups.leaderName, `%${query.query}%`)
+            containsText(ministryGroups.name, query.query),
+            containsText(ministryGroups.description, query.query),
+            containsText(ministryGroups.location, query.query),
+            containsText(ministryGroups.leaderName, query.query)
           )
         : undefined,
       afterListCursor(

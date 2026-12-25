@@ -14,8 +14,9 @@ import type {
   ServingTeam,
   ServingTeamUpdateRequest
 } from "@mbc/api-contracts";
-import { and, desc, eq, ilike, or } from "drizzle-orm";
+import { and, desc, eq, or } from "drizzle-orm";
 
+import { containsText } from "../../shared/db/contains_text.js";
 import type { AppDb } from "../../shared/db/client.js";
 import { createForClientRequest } from "../../shared/db/client_request_create.js";
 import {
@@ -144,8 +145,8 @@ export class PostgresServingRepository implements ServingRepository {
       query.status ? eq(servingRoles.status, query.status) : undefined,
       query.query
         ? or(
-            ilike(servingRoles.name, `%${query.query}%`),
-            ilike(servingRoles.description, `%${query.query}%`)
+            containsText(servingRoles.name, query.query),
+            containsText(servingRoles.description, query.query)
           )
         : undefined
     ].filter((filter) => filter !== undefined);
@@ -335,8 +336,8 @@ export class PostgresServingRepository implements ServingRepository {
       query.status ? eq(servingTeams.status, query.status) : undefined,
       query.query
         ? or(
-            ilike(servingTeams.name, `%${query.query}%`),
-            ilike(servingTeams.description, `%${query.query}%`)
+            containsText(servingTeams.name, query.query),
+            containsText(servingTeams.description, query.query)
           )
         : undefined
     ].filter((filter) => filter !== undefined);

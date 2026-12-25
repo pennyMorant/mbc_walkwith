@@ -64,13 +64,14 @@ export class InMemoryServingRepository implements ServingRepository {
   private assignments = new Map<string, ServingAssignment>(
     inMemoryServingAssignmentSeed.map((assignment) => [assignment.id, assignment])
   );
+  private checkIns = new Map<string, ServingCheckInRecord>();
   private readonly assignmentStore = new InMemoryServingAssignmentStore(
     this.teams,
     this.roles,
-    this.assignments
+    this.assignments,
+    this.checkIns
   );
   private availability = new Map<string, ServingAvailabilityRecord>();
-  private checkIns = new Map<string, ServingCheckInRecord>();
   private clientRequests = new InMemoryClientRequests();
 
   constructor(private readonly audit: AuditLogWriter) {}
@@ -224,7 +225,7 @@ export class InMemoryServingRepository implements ServingRepository {
   async getAssignmentById(
     assignmentId: string
   ): Promise<ServingAssignment | null> {
-    return this.assignments.get(assignmentId) ?? null;
+    return this.assignmentStore.get(assignmentId);
   }
 
   async createAssignment(
@@ -251,8 +252,16 @@ export class InMemoryServingRepository implements ServingRepository {
     decide: ServingAssignmentWriteDecision,
     audit: AuditLogBuilder<ServingAssignment>
   ): Promise<ServingAssignment | null> {
-    return this.auditedChange(this.assignments, assignmentId, audit, () =>
-      this.assignmentStore.update(assignmentId, input, decide)
+    const restoreCheckIn = rememberEntries(
+      this.checkIns,
+      (_, key) => key === assignmentId
+    );
+    return this.auditedChange(
+      this.assignments,
+      assignmentId,
+      audit,
+      () => this.assignmentStore.update(assignmentId, input, decide),
+      restoreCheckIn
     );
   }
 
@@ -386,8 +395,10 @@ export class InMemoryServingRepository implements ServingRepository {
     entries: Map<string, V>,
     id: string,
     audit: AuditLogBuilder<T>,
-    change: () => R
+    change: () => R,
+    restoreRelated: () => void = () => undefined
   ): Promise<R> {
+    const restore = rememberEntries(entries, (_, key) => key === id);
     return withDeferredAudit(
       this.audit,
       async (writer) => {
@@ -397,7 +408,10 @@ export class InMemoryServingRepository implements ServingRepository {
         }
         return result;
       },
-      rememberEntries(entries, (_, key) => key === id)
+      () => {
+        restore();
+        restoreRelated();
+      }
     );
   }
 

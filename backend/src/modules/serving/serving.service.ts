@@ -18,7 +18,10 @@ import type {
   ServingTeamUpdateRequest
 } from "@mbc/api-contracts";
 
-import { settleClientRequest } from "../../shared/idempotency/client_request.js";
+import {
+  heldRefusal,
+  settleClientRequest
+} from "../../shared/idempotency/client_request.js";
 import { mapListPage } from "../../shared/pagination/list_cursor.js";
 import type { MemberRepository } from "../members/member.repository.js";
 import {
@@ -169,16 +172,22 @@ export class ServingService {
     input: ServingAdminAssignmentCreateRequest,
     actorAdminUserId: string | null
   ) {
-    await this.requireTeam(input.teamId);
-    const role = await this.repository.getRoleById(input.roleId);
-    if (!role || role.teamId !== input.teamId) {
-      throw servingRoleNotFound(input.roleId);
-    }
-    const member = await this.requireMember(input.userId);
+    let member = { displayName: "", email: "" };
+    const requireAllowed = await heldRefusal(async () => {
+      await this.requireTeam(input.teamId);
+      const role = await this.repository.getRoleById(input.roleId);
+      if (!role || role.teamId !== input.teamId) {
+        throw servingRoleNotFound(input.roleId);
+      }
+      member = await this.requireMember(input.userId);
+    });
     const record = servingAssignmentCreateRecord(input, member);
     const result = await this.repository.createAssignment(
       record,
-      assertAssignmentWriteAllowed,
+      (context) => {
+        requireAllowed();
+        assertAssignmentWriteAllowed(context);
+      },
       (created) =>
         servingAssignmentAudit(
           "serving.assignment.create",

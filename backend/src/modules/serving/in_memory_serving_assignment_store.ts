@@ -4,6 +4,7 @@ import type {
   ServingAssignmentListQuery,
   ServingAssignmentUpdateRequest,
   ServingAssignmentUpsertRequest,
+  ServingCheckInRecord,
   ServingRole,
   ServingTeam
 } from "@mbc/api-contracts";
@@ -14,6 +15,7 @@ import {
 } from "../../shared/pagination/list_cursor.js";
 import type { ServingAssignmentWriteDecision } from "./serving.repository.js";
 import {
+  assignmentAnswerAfter,
   assignmentConflictIds,
   assignmentScheduleState
 } from "./serving_schedule_rules.js";
@@ -26,8 +28,23 @@ export class InMemoryServingAssignmentStore {
   constructor(
     private readonly teams: Map<string, ServingTeam>,
     private readonly roles: Map<string, ServingRole>,
-    private readonly assignments: Map<string, ServingAssignment>
+    private readonly assignments: Map<string, ServingAssignment>,
+    private readonly checkIns: Map<string, ServingCheckInRecord>
   ) {}
+
+  get(assignmentId: string): ServingAssignment | null {
+    const assignment = this.assignments.get(assignmentId);
+    return assignment ? this.withCurrentNames(assignment) : null;
+  }
+
+  // The team's and role's names as they are now, like the Postgres join.
+  private withCurrentNames(assignment: ServingAssignment): ServingAssignment {
+    return {
+      ...assignment,
+      teamName: this.teams.get(assignment.teamId)?.name ?? "",
+      roleName: this.roles.get(assignment.roleId)?.name ?? ""
+    };
+  }
 
   list(query: ServingAssignmentListQuery): ListPage<ServingAssignment> {
     return schedulePage(this.filtered(query), query);
@@ -48,6 +65,7 @@ export class InMemoryServingAssignmentStore {
   private filtered(query: ServingAssignmentListQuery): ServingAssignment[] {
     const needle = query.query?.trim().toLowerCase();
     return [...this.assignments.values()]
+      .map((assignment) => this.withCurrentNames(assignment))
       .filter((assignment) => {
         if (query.status && assignment.status !== query.status) {
           return false;
@@ -91,6 +109,7 @@ export class InMemoryServingAssignmentStore {
     if (!existing) {
       return null;
     }
+    const answer = assignmentAnswerAfter(existing, input);
     const merged = {
       teamId: input.teamId ?? existing.teamId,
       roleId: input.roleId ?? existing.roleId,
@@ -102,7 +121,7 @@ export class InMemoryServingAssignmentStore {
       startsAt: input.startsAt ?? existing.startsAt,
       endsAt: input.endsAt === undefined ? existing.endsAt : input.endsAt,
       location: input.location ?? existing.location,
-      status: input.status ?? existing.status,
+      status: answer.status,
       note: input.note ?? existing.note
     };
     const updated: ServingAssignment = {
@@ -112,13 +131,13 @@ export class InMemoryServingAssignmentStore {
         existing.createdAt,
         new Date().toISOString()
       ),
-      responseNote:
-        input.responseNote === undefined
-          ? existing.responseNote
-          : input.responseNote.trim()
+      responseNote: answer.responseNote
     };
     decide(this.assignmentWriteContext(existing, updated));
     this.assignments.set(assignmentId, updated);
+    if (answer.reassigned) {
+      this.checkIns.delete(assignmentId);
+    }
     return updated;
   }
 
