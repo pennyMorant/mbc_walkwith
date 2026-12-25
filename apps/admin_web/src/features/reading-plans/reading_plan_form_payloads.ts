@@ -20,19 +20,20 @@ export function readingPlanCreatePayload(
   form: ReadingPlanCreateRequest
 ): ReadingPlanCreateRequest {
   return {
+    clientRequestId: form.clientRequestId,
+    ...readingPlanUpdatePayload(form)
+  };
+}
+
+export function readingPlanUpdatePayload(form: ReadingPlanCreateRequest) {
+  return {
     title: form.title.trim(),
     description: form.description.trim(),
     status: form.status,
     visibility: form.visibility,
     locale: form.locale,
     durationDays: positiveInteger(form.durationDays)
-  };
-}
-
-export function readingPlanUpdatePayload(
-  form: ReadingPlanCreateRequest
-): ReadingPlanUpdateRequest {
-  return readingPlanCreatePayload(form);
+  } satisfies ReadingPlanUpdateRequest;
 }
 
 export function readingPlanDayPayload(

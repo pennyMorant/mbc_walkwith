@@ -66,6 +66,9 @@ beforeEach(() => {
     permissions: [
       "giving:export",
       "sermons:create",
+      "life_posts:update",
+      "reading_plans:manage",
+      "sermon_guides:manage",
       "care:manage",
       "users:manage"
     ] satisfies AdminPermission[]
@@ -174,6 +177,51 @@ describe("a create form after its id was refused", () => {
     expectNewSubmissionAfterRefusal();
     const libraryReads = reads.filter((url) => url.pathname.endsWith("/admin/sermons"));
     expect(libraryReads.length).toBeGreaterThan(1);
+    expect(readsAtCreate[2]).toBeGreaterThan(readsAtCreate[1]!);
+  });
+
+  test("Life post keeps what was typed and reloads the list", async () => {
+    const { useLifePostsPageController } = await import(
+      "../src/features/life-posts/composables/use_life_posts_page_controller"
+    );
+    const page = mount(() => useLifePostsPageController());
+    page.newPost();
+    page.form.title = "Picnic";
+    await submitEditSubmitTwice(page.saveLifePost, () => {
+      page.form.title = "Church picnic";
+    });
+    expectNewSubmissionAfterRefusal();
+    expect(page.form.title).toBe("Church picnic");
+    expect(readsAtCreate[2]).toBeGreaterThan(readsAtCreate[1]!);
+  });
+
+  test("reading plan keeps what was typed and reloads the list", async () => {
+    const { useReadingPlansPage } = await import(
+      "../src/features/reading-plans/composables/use_reading_plans_page"
+    );
+    const page = mount(() => useReadingPlansPage());
+    page.newPlan();
+    page.planForm.title = "Gospel of John";
+    await submitEditSubmitTwice(page.savePlan, () => {
+      page.planForm.durationDays = 21;
+    });
+    expectNewSubmissionAfterRefusal();
+    expect(page.planForm.durationDays).toBe(21);
+    expect(readsAtCreate[2]).toBeGreaterThan(readsAtCreate[1]!);
+  });
+
+  test("discussion guide keeps what was typed and reloads the list", async () => {
+    const { useSermonDiscussionGuidesPage } = await import(
+      "../src/features/sermon-discussion-guides/composables/use_sermon_discussion_guides_page"
+    );
+    const page = mount(() => useSermonDiscussionGuidesPage());
+    page.newGuide();
+    Object.assign(page.guideForm, { title: "Hope", sermonId: "sermon-1" });
+    await submitEditSubmitTwice(page.saveGuide, () => {
+      page.guideForm.title = "Living hope";
+    });
+    expectNewSubmissionAfterRefusal();
+    expect(page.guideForm.title).toBe("Living hope");
     expect(readsAtCreate[2]).toBeGreaterThan(readsAtCreate[1]!);
   });
 

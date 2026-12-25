@@ -6,12 +6,13 @@ import type {
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref } from "vue";
 
-import { formatApiErrorMessage } from "@/core/api/api_errors";
+import { formatApiErrorMessage, isApiRequestError } from "@/core/api/api_errors";
 import {
   createSermonDiscussionGuide,
   hideSermonDiscussionResponse,
   updateSermonDiscussionGuide
 } from "@/core/api/sermon_discussion_guides";
+import { renewRefusedSubmission } from "@/core/api/submission_id";
 import { useSermonNames } from "@/core/query/use_admin_name_options";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
@@ -119,7 +120,16 @@ export function useSermonDiscussionGuidesPage() {
         queryKey: ["sermon-discussion-guides"]
       });
     },
+    // The form keeps its submission id, so saving again cannot add a second
+    // guide. When that id already created another guide, the list reloads and
+    // the form keeps what was typed under a new id.
     onError: (error, intent) => {
+      if (intent.type === "create") {
+        renewRefusedSubmission(guideForm, intent.payload.clientRequestId, error);
+        if (isApiRequestError(error) && error.nextAction === "refresh") {
+          void queryClient.invalidateQueries({ queryKey: ["sermon-discussion-guides"] });
+        }
+      }
       if (
         sermonDiscussionCommandTargetsSelection(
           selectedGuide.value?.id ?? null,
@@ -199,7 +209,11 @@ export function useSermonDiscussionGuidesPage() {
       saveGuideMutation.mutate({ type: "create", guideId: null, payload });
       return;
     }
-    const { sermonId: _sermonId, ...updatePayload } = payload;
+    const {
+      clientRequestId: _clientRequestId,
+      sermonId: _sermonId,
+      ...updatePayload
+    } = payload;
     saveGuideMutation.mutate({
       type: "update",
       guideId: guide.id,

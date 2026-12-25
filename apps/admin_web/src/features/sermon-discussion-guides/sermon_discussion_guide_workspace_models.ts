@@ -58,8 +58,14 @@ export function createSermonDiscussionResponseFilterForm(): SermonDiscussionResp
   return { userType: "" };
 }
 
+/**
+ * The guide editor's form. `clientRequestId` names one create submission: it
+ * stays while the admin retries a failed or unanswered save, and a reset
+ * form has a new one. Saving an existing guide does not send it.
+ */
 export function createSermonDiscussionGuideForm(): SermonDiscussionGuideCreateRequest {
   return {
+    clientRequestId: crypto.randomUUID(),
     sermonId: "",
     sourceLocale: "zh-Hans",
     title: "",
@@ -108,6 +114,7 @@ export function sermonDiscussionGuidePayload(
   nextLocalId: (prefix: "question" | "action") => string
 ): SermonDiscussionGuideCreateRequest {
   return {
+    clientRequestId: form.clientRequestId,
     sermonId: form.sermonId.trim(),
     sourceLocale: form.sourceLocale,
     title: form.title.trim(),

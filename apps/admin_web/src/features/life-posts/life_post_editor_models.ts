@@ -1,10 +1,10 @@
 import type {
   ContentLocale,
   LifePost,
+  LifePostCreateRequest,
   LifePostStatus,
   LifePostType,
   LifePostUpdateRequest,
-  LifePostUpsertRequest,
   LifePostVisibility
 } from "@mbc/api-contracts";
 
@@ -15,8 +15,14 @@ import {
 
 type Translate = (key: string) => string;
 
+/**
+ * The post editor's form. `clientRequestId` names one create submission: it
+ * stays while the admin retries a failed or unanswered save, and a reset
+ * form has a new one. Saving an existing post does not send it.
+ */
 export function createLifePostEditorForm() {
   return {
+    clientRequestId: crypto.randomUUID() as string,
     sourceLocale: "zh-Hans" as ContentLocale,
     type: "sunday" as LifePostType,
     title: "",
@@ -170,7 +176,7 @@ export function isLifePostCtaUrlValid(form: LifePostEditorForm) {
 export function buildLifePostPayload(
   form: LifePostEditorForm,
   status: LifePostStatus | null
-): LifePostUpdateRequest | LifePostUpsertRequest {
+) {
   return {
     sourceLocale: form.sourceLocale,
     type: form.type,
@@ -195,6 +201,17 @@ export function buildLifePostPayload(
     registrationAllowCancellation: form.registrationAllowCancellation,
     registrationMaxPartySize: form.registrationMaxPartySize,
     ...(status ? { status } : {})
+  } satisfies LifePostUpdateRequest;
+}
+
+export function buildLifePostCreatePayload(
+  form: LifePostEditorForm,
+  status: LifePostStatus | null
+): LifePostCreateRequest {
+  return {
+    ...buildLifePostPayload(form, status),
+    status: status ?? "draft",
+    clientRequestId: form.clientRequestId
   };
 }
 

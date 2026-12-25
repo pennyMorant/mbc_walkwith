@@ -29,6 +29,15 @@ describe("media image picker", () => {
     expect(component).not.toContain("<v-empty-state");
   });
 
+  // How the wrapper keeps an upload's id is in image_upload_submission.test.ts.
+  test("choosing an image again after a failed upload is safe", () => {
+    expect(component).toContain(
+      "const uploadImage = retryableUpload(uploadMediaImage)"
+    );
+    expect(component).toContain("await uploadImage(file, props.altText)");
+    expect(component.match(/uploadMediaImage/g)).toHaveLength(2);
+  });
+
   test("exposes the selected asset visually and semantically", () => {
     expect(component).toContain("media-option--selected");
     expect(component).toContain(':aria-pressed="asset.id === modelValue"');

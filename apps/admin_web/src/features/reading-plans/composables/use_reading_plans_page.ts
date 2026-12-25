@@ -8,7 +8,7 @@ import type {
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref, watch } from "vue";
 
-import { formatApiErrorMessage } from "@/core/api/api_errors";
+import { formatApiErrorMessage, isApiRequestError } from "@/core/api/api_errors";
 import {
   createReadingPlan,
   createReadingPlanAssignment,
@@ -20,6 +20,7 @@ import {
   updateReadingPlan,
   upsertReadingPlanDay
 } from "@/core/api/reading_plans";
+import { renewRefusedSubmission } from "@/core/api/submission_id";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
@@ -192,7 +193,16 @@ export function useReadingPlansPage() {
       }
       await queryClient.invalidateQueries({ queryKey: ["reading-plans"] });
     },
+    // The form keeps its submission id, so saving again cannot add a second
+    // plan. When that id already created another plan, the list reloads and
+    // the form keeps what was typed under a new id.
     onError: (error, intent) => {
+      if (intent.type === "create") {
+        renewRefusedSubmission(planForm, intent.payload.clientRequestId, error);
+        if (isApiRequestError(error) && error.nextAction === "refresh") {
+          void queryClient.invalidateQueries({ queryKey: ["reading-plans"] });
+        }
+      }
       if (
         readingPlanCommandTargetsSelection(
           selectedPlan.value?.id ?? null,

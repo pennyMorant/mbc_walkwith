@@ -1,13 +1,13 @@
 import type {
   AdminPermission,
   LifePost,
-  LifePostStatus,
-  LifePostUpsertRequest
+  LifePostCreateRequest,
+  LifePostStatus
 } from "@mbc/api-contracts";
 import { useMutation, type QueryClient } from "@tanstack/vue-query";
 import { computed, ref, type Ref } from "vue";
 
-import { formatApiErrorMessage } from "@/core/api/api_errors";
+import { formatApiErrorMessage, isApiRequestError } from "@/core/api/api_errors";
 
 import {
   archiveLifePost,
@@ -19,7 +19,9 @@ import {
   unpublishLifePost,
   updateLifePost
 } from "@/core/api/life_posts";
+import { renewRefusedSubmission } from "@/core/api/submission_id";
 import {
+  buildLifePostCreatePayload,
   buildLifePostPayload,
   buildLifePostPublishRequest,
   isLifePostCommandCurrent,
@@ -52,11 +54,20 @@ export function useLifePostMutations(input: Input) {
   const createMutation = useMutation({
     onMutate: clearCommandError,
     mutationFn: (
-      intent: LifePostCommandIntent & { payload: LifePostUpsertRequest }
+      intent: LifePostCommandIntent & { payload: LifePostCreateRequest }
     ) => createLifePost(intent.payload),
     onSuccess: (post, intent) =>
       mutationSucceeded(post, intent, "Life post created."),
-    onError: captureCommandError
+    // The form keeps its submission id, so saving again cannot add a second
+    // post. When that id already created another post, the list reloads and
+    // the form keeps what was typed under a new id.
+    onError: (error, intent) => {
+      renewRefusedSubmission(input.form, intent.payload.clientRequestId, error);
+      captureCommandError(error, intent);
+      if (isApiRequestError(error) && error.nextAction === "refresh") {
+        void invalidatePosts();
+      }
+    }
   });
 
   const updateMutation = useMutation({
@@ -138,20 +149,19 @@ export function useLifePostMutations(input: Input) {
     ) {
       return;
     }
-    const payload = buildLifePostPayload(input.form, input.statusForSave());
     if (post) {
       updateMutation.mutate({
         editorSessionId: input.editorSessionId.value,
         postId: post.id,
         revision: post.revision,
-        payload
+        payload: buildLifePostPayload(input.form, input.statusForSave())
       });
       return;
     }
     createMutation.mutate({
       editorSessionId: input.editorSessionId.value,
       postId: null,
-      payload: payload as LifePostUpsertRequest
+      payload: buildLifePostCreatePayload(input.form, input.statusForSave())
     });
   }
 

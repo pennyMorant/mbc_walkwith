@@ -4,6 +4,7 @@ import { computed, onMounted, ref } from "vue";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { listMediaImages, uploadMediaImage } from "@/core/api/media";
+import { retryableUpload } from "@/core/api/retryable_upload";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminDialogHeader from "@/core/ui/AdminDialogHeader.vue";
@@ -19,6 +20,7 @@ const emit = defineEmits<{
   "update:modelValue": [value: string | null];
 }>();
 const { t } = useI18n();
+const uploadImage = retryableUpload(uploadMediaImage);
 const input = ref<HTMLInputElement | null>(null);
 const dialog = ref(false);
 const libraryLoading = ref(false);
@@ -50,7 +52,7 @@ async function onFileChange(event: Event) {
   uploadLoading.value = true;
   uploadError.value = "";
   try {
-    const asset = await uploadMediaImage(file, props.altText);
+    const asset = await uploadImage(file, props.altText);
     assets.value = [asset, ...assets.value.filter((item) => item.id !== asset.id)];
     select(asset);
   } catch (cause) {

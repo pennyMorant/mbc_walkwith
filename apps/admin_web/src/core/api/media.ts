@@ -57,9 +57,11 @@ export async function listMediaAssets(
 
 export async function uploadMediaImage(
   file: File,
+  clientRequestId: string,
   altText = ""
 ): Promise<MediaAsset> {
   const params = new URLSearchParams({
+    clientRequestId,
     visibility: "public",
     consentStatus: "approved",
     altText

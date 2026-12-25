@@ -72,8 +72,14 @@ export function sameReadingPlanAssignmentFilters(
   );
 }
 
+/**
+ * The plan editor's form. `clientRequestId` names one create submission: it
+ * stays while the admin retries a failed or unanswered save, and a reset
+ * form has a new one. Saving an existing plan does not send it.
+ */
 export function createReadingPlanForm(): ReadingPlanCreateRequest {
   return {
+    clientRequestId: crypto.randomUUID(),
     title: "",
     description: "",
     status: "draft",

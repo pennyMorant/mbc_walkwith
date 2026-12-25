@@ -8,6 +8,7 @@ import {
   eventRegistrationSchema,
   eventRegistrationUpdateRequestSchema,
   lifeImageUploadResponseSchema,
+  lifePostCreateRequestSchema,
   lifePostListResponseSchema,
   lifePostPublishRequestSchema,
   lifePostNotificationTranslationRequestSchema,
@@ -15,7 +16,6 @@ import {
   lifePostRevisionSchema,
   lifePostSchema,
   lifePostUpdateRequestSchema,
-  lifePostUpsertRequestSchema,
   type EventRegistration,
   type EventCheckInCode,
   type EventCheckInCodeCreateRequest,
@@ -26,10 +26,10 @@ import {
   type EventRegistrationStatus,
   type EventRegistrationUpdateRequest,
   type LifePost,
+  type LifePostCreateRequest,
   type LifePostPublishRequest,
   type LifePostListQuery,
-  type LifePostUpdateRequest,
-  type LifePostUpsertRequest
+  type LifePostUpdateRequest
 } from "@mbc/api-contracts";
 
 import { apiClient } from "./client";
@@ -70,9 +70,9 @@ export async function getLifePost(postId: string): Promise<LifePost> {
 }
 
 export async function createLifePost(
-  input: LifePostUpsertRequest
+  input: LifePostCreateRequest
 ): Promise<LifePost> {
-  const payload = lifePostUpsertRequestSchema.parse(input);
+  const payload = lifePostCreateRequestSchema.parse(input);
   return apiClient.postData("/admin/life-posts", payload, lifePostSchema);
 }
 
@@ -176,9 +176,10 @@ export async function deleteLifePost(
   );
 }
 
-export async function uploadLifePostImage(file: File) {
+export async function uploadLifePostImage(file: File, clientRequestId: string) {
+  const params = new URLSearchParams({ clientRequestId });
   return apiClient.uploadBinaryData(
-    "/admin/life-posts/images",
+    `/admin/life-posts/images?${params.toString()}`,
     file,
     lifeImageUploadResponseSchema
   );

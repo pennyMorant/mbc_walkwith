@@ -6,13 +6,14 @@ import type {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref, watch } from "vue";
 
-import { formatApiErrorMessage } from "@/core/api/api_errors";
+import { formatApiErrorMessage, isApiRequestError } from "@/core/api/api_errors";
 import {
   listMediaAssetUsages,
   retryMediaCleanupTask,
   updateMediaAsset,
   uploadMediaImage
 } from "@/core/api/media";
+import { retryableUpload } from "@/core/api/retryable_upload";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
@@ -89,15 +90,19 @@ export function useMediaPageController() {
     }
   });
 
+  const uploadImage = retryableUpload(uploadMediaImage);
   const uploadMutation = useMutation({
     onMutate: () => {
       uploadErrorMessage.value = "";
     },
-    mutationFn: (file: File) => uploadMediaImage(file),
+    mutationFn: (file: File) => uploadImage(file),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["admin-media-assets"] }),
     onError: (error) => {
       uploadErrorMessage.value = formatApiErrorMessage(error, t);
+      if (isApiRequestError(error) && error.nextAction === "refresh") {
+        void queryClient.invalidateQueries({ queryKey: ["admin-media-assets"] });
+      }
     }
   });
 

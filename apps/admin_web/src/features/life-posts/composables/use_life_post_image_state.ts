@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { uploadLifePostImage } from "@/core/api/life_posts";
+import { retryableUpload } from "@/core/api/retryable_upload";
 
 type Translate = (key: string) => string;
 
@@ -31,8 +32,9 @@ export function useLifePostImageState(input: UseLifePostImageStateInput) {
   const selectedImageUploadError = ref<string | null>(null);
   const imagePreviewUrl = computed(() => nullableTrimmed(form.imageUrl));
 
+  const uploadImage = retryableUpload(uploadLifePostImage);
   const uploadImageMutation = useMutation({
-    mutationFn: uploadLifePostImage,
+    mutationFn: (file: File) => uploadImage(file),
     onSuccess: (image) => {
       form.imageMediaId = image.mediaId;
       form.imageUrl = image.imageUrl;
