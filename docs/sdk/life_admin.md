@@ -18,7 +18,10 @@ Admin capabilities:
   (`idempotency_conflict`, `nextAction: refresh`), which reloads the list and
   gives the form a new id ([Admin SDK](admin.md#errors)).
 - Image upload sends its `clientRequestId` in the query; choosing the same
-  file again after a failed upload sends the same id ([Media SDK](media.md)).
+  file again after a failed upload sends the same id ([Media SDK](media.md)). The answer fills the form only
+  while it still shows the post the file was chosen for: once another post
+  opens or the drawer closes, the upload, its progress and its error stay out
+  of the form. A save of the same post meanwhile does not drop it.
 - Set display priority through `sort` presets: normal `0`,
   important `50`, and very important `100`.
 - Configure registration settings.

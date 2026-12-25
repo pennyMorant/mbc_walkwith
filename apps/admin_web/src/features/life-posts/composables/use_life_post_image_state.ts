@@ -32,10 +32,16 @@ export function useLifePostImageState(input: UseLifePostImageStateInput) {
   const selectedImageUploadError = ref<string | null>(null);
   const imagePreviewUrl = computed(() => nullableTrimmed(form.imageUrl));
 
+  // Counts the posts the form has shown: an upload belongs to the one it was
+  // chosen for.
+  let shownPost = 0;
+
   const uploadImage = retryableUpload(uploadLifePostImage);
   const uploadImageMutation = useMutation({
-    mutationFn: (file: File) => uploadImage(file),
-    onSuccess: (image) => {
+    mutationFn: (upload: { file: File; shownPost: number }) =>
+      uploadImage(upload.file),
+    onSuccess: (image, upload) => {
+      if (upload.shownPost !== shownPost) return;
       form.imageMediaId = image.mediaId;
       form.imageUrl = image.imageUrl;
       showToast(t("Image uploaded."));
@@ -57,8 +63,19 @@ export function useLifePostImageState(input: UseLifePostImageStateInput) {
         return;
       }
       selectedImageUploadError.value = null;
-      uploadImageMutation.mutate(file);
+      uploadImageMutation.mutate({ file, shownPost });
     }
+  }
+
+  /**
+   * The form shows another post, or closed: an upload still running, or its
+   * error, stays out of it. A save that refills the form with the same post
+   * is not a change of post.
+   */
+  function leaveImageUpload() {
+    shownPost += 1;
+    selectedImageUploadError.value = null;
+    uploadImageMutation.reset();
   }
 
   function clearImage() {
@@ -72,6 +89,7 @@ export function useLifePostImageState(input: UseLifePostImageStateInput) {
     uploadImageMutation,
     imageUploadErrorMessage,
     uploadSelectedImage,
+    leaveImageUpload,
     clearImage
   };
 }

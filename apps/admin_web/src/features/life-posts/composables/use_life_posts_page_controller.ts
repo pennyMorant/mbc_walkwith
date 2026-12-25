@@ -104,6 +104,7 @@ export function useLifePostsPageController() {
     uploadImageMutation,
     imageUploadErrorMessage,
     uploadSelectedImage,
+    leaveImageUpload,
     clearImage
   } = useLifePostImageState({
     form,
@@ -164,10 +165,11 @@ export function useLifePostsPageController() {
     isPublishReady: () => isPublishReady.value,
     can: (permission) => authStore.can(permission),
     t,
-    openPost,
+    openPost: showPost,
     applyStatusChange,
     afterDelete: () => {
       editorSessionId.value += 1;
+      leaveImageUpload();
       resetCommandFeedback();
       selectedPost.value = null;
       drawer.value = false;
@@ -186,6 +188,12 @@ export function useLifePostsPageController() {
     });
   
   function openPost(post: LifePost) {
+    leaveImageUpload();
+    showPost(post);
+  }
+
+  /** Fills the form with a post: one opened, or the one just saved. */
+  function showPost(post: LifePost) {
     editorSessionId.value += 1;
     resetCommandFeedback();
     resetRegistrationWorkspace();
@@ -232,6 +240,7 @@ export function useLifePostsPageController() {
   
   function newPost() {
     editorSessionId.value += 1;
+    leaveImageUpload();
     resetCommandFeedback();
     resetRegistrationWorkspace();
     selectedPost.value = null;
@@ -248,6 +257,7 @@ export function useLifePostsPageController() {
   watch(drawer, (isOpen, wasOpen) => {
     if (!isOpen && wasOpen) {
       editorSessionId.value += 1;
+      leaveImageUpload();
       resetCommandFeedback();
       resetRegistrationWorkspace();
     }
