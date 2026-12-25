@@ -169,7 +169,10 @@ const localizedCodes: ReadonlyMap<string, ApiErrorMessageKey> = new Map([
   [
     "content_localization_translation_changed",
     "apiError.translationSavedMeanwhile"
-  ]
+  ],
+  ["media_asset_state_changed", "apiError.imageChanged"],
+  ["media_cleanup_in_progress", "apiError.imageFileDeleting"],
+  ["sermon_audio_cleanup_not_ready", "apiError.audioCleanupNotReady"]
 ]);
 
 export function isApiRequestError(error: unknown): error is ApiRequestError {

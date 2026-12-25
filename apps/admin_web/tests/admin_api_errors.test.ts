@@ -295,4 +295,25 @@ describe("refusals with their own localized copy", () => {
       ).toBe(copy["apiError.lastActiveOwner"]);
     }
   });
+
+  test.each([
+    ["media_asset_state_changed", "apiError.imageChanged"],
+    ["media_cleanup_in_progress", "apiError.imageFileDeleting"],
+    ["sermon_audio_cleanup_not_ready", "apiError.audioCleanupNotReady"]
+  ] as const)("%s reads in every admin language", (code, key) => {
+    const refusal = new ApiRequestError("English.", 409, undefined, {
+      code,
+      category: "state_conflict",
+      message: "English."
+    });
+    const shown = (["en", "es", "zh-Hans", "zh-Hant"] as const).map((locale) =>
+      formatApiErrorMessage(
+        refusal,
+        (messageKey) => apiErrorMessages[locale][messageKey as ApiErrorMessageKey]
+      )
+    );
+    expect(shown[0]).toBe(apiErrorMessages.en[key]);
+    expect(new Set(shown).size).toBe(4);
+    expect(shown).not.toContain("English.");
+  });
 });
