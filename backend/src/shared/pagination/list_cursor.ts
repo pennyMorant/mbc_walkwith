@@ -83,6 +83,22 @@ export function nextListCursor<T>(
   return encodeListCursor(key.at, key.id);
 }
 
+/**
+ * One page of rows read with one row more than [limit], each mapped by
+ * [toItem], with the cursor of the next page.
+ */
+export function listPageFromRows<Row, Item>(
+  rows: Row[],
+  limit: number,
+  keyOf: (row: Row) => ListKey,
+  toItem: (row: Row) => Item
+): ListPage<Item> {
+  return {
+    items: rows.slice(0, limit).map(toItem),
+    nextCursor: nextListCursor(rows, limit, keyOf)
+  };
+}
+
 function listKey(key: ListKey): ListCursor {
   return { at: new Date(key.at).toISOString(), id: key.id };
 }

@@ -40,6 +40,27 @@ export const uuidListCursorSchema = z
     message: "The cursor names a time that does not exist."
   });
 
+const percentEncodedPattern = "(?:[A-Za-z0-9._!*'()-]|%[0-9A-F]{2})";
+
+/**
+ * The cursor of a list ordered by a text, such as a name, ascending and then
+ * by id, ascending: `<text>~<id>` of the last row, each percent-encoded. The
+ * `nextCursor` of the page before; clients pass it back unchanged.
+ */
+export const textListCursorSchema = z
+  .string()
+  .regex(new RegExp(`^${percentEncodedPattern}*~${percentEncodedPattern}+$`))
+  .refine(isStorableText, { message: "The cursor names no text." });
+
+// Text a row can hold: valid UTF-8 without the null character.
+function isStorableText(value: string) {
+  try {
+    return !decodeURIComponent(value).includes("\0");
+  } catch {
+    return false;
+  }
+}
+
 /** Whether [value] is the ISO time `toISOString` writes for it. */
 export function isCanonicalIsoTime(value: string) {
   const time = new Date(value);
