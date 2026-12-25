@@ -4,7 +4,7 @@ import type {
   GivingTransaction,
   PaymentProviderEvent
 } from "@mbc/api-contracts";
-import { and, eq } from "drizzle-orm";
+import { and, count, eq, sum } from "drizzle-orm";
 
 import type { AppDbOrTransaction } from "../../shared/db/client.js";
 import {
@@ -109,21 +109,20 @@ async function transactionStatsForFund(
   db: AppDbOrTransaction,
   fundId: string
 ): Promise<{ totalAmountCents: number; transactionCount: number }> {
-  const rows = await db
-    .select()
+  const [stats] = await db
+    .select({
+      totalAmountCents: sum(givingTransactions.amountCents).mapWith(Number),
+      transactionCount: count()
+    })
     .from(givingTransactions)
     .where(
       and(
         eq(givingTransactions.fundId, fundId),
         eq(givingTransactions.status, "succeeded")
       )
-    )
-    .limit(10000);
+    );
   return {
-    totalAmountCents: rows.reduce(
-      (total, transaction) => total + transaction.amountCents,
-      0
-    ),
-    transactionCount: rows.length
+    totalAmountCents: stats?.totalAmountCents ?? 0,
+    transactionCount: stats?.transactionCount ?? 0
   };
 }

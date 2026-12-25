@@ -199,8 +199,7 @@ export class PostgresGivingRepository implements GivingRepository {
     const rows = await this.db
       .select()
       .from(givingTransactions)
-      .where(transactionWhere({ ...query, status: "succeeded", year }))
-      .limit(10000);
+      .where(transactionWhere({ ...query, status: "succeeded", year }));
     const transactions = rows.map(transactionFromRow);
     return summarizeTransactions(transactions, year);
   }
@@ -216,8 +215,7 @@ export class PostgresGivingRepository implements GivingRepository {
     const rows = await this.db
       .select()
       .from(givingTransactions)
-      .where(transactionWhere({ ...query, status: "succeeded", year, userId }))
-      .limit(10000);
+      .where(transactionWhere({ ...query, status: "succeeded", year, userId }));
     const transactions = rows.map(transactionFromRow);
     return summarizeTransactions(transactions, year);
   }
@@ -373,8 +371,7 @@ export class PostgresGivingRepository implements GivingRepository {
     const rows = await this.db
       .select()
       .from(givingTransactions)
-      .where(reconciliationWhere({ ...query, year }))
-      .limit(10000);
+      .where(reconciliationWhere({ ...query, year }));
     const transactions = rows.map(transactionFromRow);
     return summarizeReconciliationTransactions(transactions, { ...query, year });
   }
