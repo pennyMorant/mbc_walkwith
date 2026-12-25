@@ -7,7 +7,11 @@ import { computed, reactive, ref, watch } from "vue";
 
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
-import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
+import type { TranslationDrafts } from "@/features/content-localization/translation_drafts";
+import {
+  useDrawerDirtyGuard,
+  type SentFormValues
+} from "@/core/ui/use_drawer_dirty_guard";
 import {
   formatLifeDateTime,
   formatLifePostWhen,
@@ -55,8 +59,12 @@ export function useLifePostsPageController() {
   } = useLifePostLibraryQuery(queryClient);
   
   const form = reactive(createLifePostEditorForm());
-  const editor = useDrawerDirtyGuard({ drawer, forms: { post: () => form } });
-  
+  const translationDrafts = ref<TranslationDrafts>({});
+  const editor = useDrawerDirtyGuard({
+    drawer,
+    forms: { post: () => form, translations: () => translationDrafts.value }
+  });
+
   const {
     registrationFilters,
     registrationPage,
@@ -165,7 +173,9 @@ export function useLifePostsPageController() {
     isPublishReady: () => isPublishReady.value,
     can: (permission) => authStore.can(permission),
     t,
-    openPost: showPost,
+    selectCreatedPost,
+    formValues: () => editor.values("post"),
+    showSavedPost,
     applyStatusChange,
     afterDelete: () => {
       editorSessionId.value += 1;
@@ -177,7 +187,8 @@ export function useLifePostsPageController() {
       resetForm();
     },
     showToast,
-    editorSessionId
+    editorSessionId,
+    drawer
   });
 
   const { confirmDialog, requestArchive, requestDelete, confirmPendingAction } =
@@ -192,7 +203,13 @@ export function useLifePostsPageController() {
     showPost(post);
   }
 
-  /** Fills the form with a post: one opened, or the one just saved. */
+  /** The new post its create answered with; its form then takes the values. */
+  function selectCreatedPost(post: LifePost) {
+    editorSessionId.value += 1;
+    resetRegistrationWorkspace();
+    selectedPost.value = post;
+  }
+
   function showPost(post: LifePost) {
     editorSessionId.value += 1;
     resetCommandFeedback();
@@ -200,8 +217,19 @@ export function useLifePostsPageController() {
     selectedPost.value = post;
     saveCheck.reset();
     fillForm(post);
+    translationDrafts.value = {};
     editor.markClean();
     drawer.value = true;
+  }
+
+  /**
+   * The saved post, also when it was closed and opened again while the save
+   * ran. An image uploaded meanwhile, and any other later edit, stays.
+   */
+  function showSavedPost(post: LifePost, sent: SentFormValues) {
+    selectedPost.value = post;
+    saveCheck.reset();
+    editor.refill("post", () => fillForm(post), sent);
   }
 
   /** A status command answers with the post; edits it did not save stay. */
@@ -250,6 +278,7 @@ export function useLifePostsPageController() {
   
   function resetForm() {
     Object.assign(form, createLifePostEditorForm());
+    translationDrafts.value = {};
     editor.markClean();
     saveCheck.reset();
   }
@@ -295,6 +324,7 @@ export function useLifePostsPageController() {
   }
 
   return {
+    translationDrafts,
     authStore,
     locale,
     t,

@@ -58,7 +58,8 @@ const {
   selectedGuide,
   selectGuide,
   sermonNames,
-  t
+  t,
+  translationDrafts
 } = useSermonDiscussionGuidesPage();
 </script>
 
@@ -154,6 +155,8 @@ const {
 
           <ContentLocalizationCard
             v-if="activePanel === 'guide' && selectedGuide"
+            :key="selectedGuide.id"
+            v-model:drafts="translationDrafts"
             resource-type="sermon_discussion_guide"
             :resource-id="selectedGuide.id"
             :revision="selectedGuide.revision"

@@ -129,6 +129,7 @@ const {
   imageUploadErrorMessage,
   lifePostMutationErrorMessage,
   lifePostCommandPending,
+  translationDrafts,
   showToast,
   lifePostAiInput,
   notificationAiInput,
@@ -272,6 +273,7 @@ useAdminCreateDeepLink(newPost, () => authStore.can("life_posts:update"));
         />
         <v-form
           class="mt-5"
+          :disabled="lifePostCommandPending"
           @submit.prevent="saveLifePost"
         >
           <template v-if="authStore.can('life_posts:update')">
@@ -316,8 +318,11 @@ useAdminCreateDeepLink(newPost, () => authStore.can("life_posts:update"));
             @apply-ai="applyNotificationAiDraft"
           />
 
+          <!-- Gone with the drawer: what fails later is told in a toast. -->
           <ContentLocalizationCard
-            v-if="selectedPost"
+            v-if="selectedPost && drawer"
+            :key="selectedPost.id"
+            v-model:drafts="translationDrafts"
             class="mb-6"
             resource-type="life_post"
             :resource-id="selectedPost.id"

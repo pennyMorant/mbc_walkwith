@@ -29,7 +29,7 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <v-form class="knowledge-editor mt-5" @submit.prevent="$emit('save')">
+  <v-form class="knowledge-editor mt-5" :disabled="saving || deleting" @submit.prevent="$emit('save')">
     <AdminSection :level="3" :title="t('bibleKnowledgePage.group.details')">
       <v-text-field v-model="form.id" :label="t('ID')" :error-messages="errors.id" density="comfortable" variant="outlined" :readonly="!!selectedEntity" />
       <v-row dense>

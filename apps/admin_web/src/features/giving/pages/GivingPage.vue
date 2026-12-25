@@ -315,7 +315,7 @@ const {
       :can-manage="canManageFunds"
       :errors="fundErrors"
       :dollars="dollars"
-      :error="fundSaveError"
+      :error-message="fundSaveError"
       :form="fundForm"
       :is-saving="isSavingFund"
       :save="saveFund"

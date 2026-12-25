@@ -21,6 +21,7 @@ import { renewRefusedSubmission } from "@/core/api/submission_id";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 import {
@@ -41,6 +42,7 @@ export function useNewcomerPage() {
 
   const selectedNewcomer = ref<NewcomerProfile | null>(null);
   const mutationErrorMessage = ref("");
+  const reportFailure = useCommandFailure(t);
   const form = reactive({
     status: "new" as NewcomerStatus,
     assigneeName: "",
@@ -80,7 +82,10 @@ export function useNewcomerPage() {
   const updateMutation = useMutation({
     onMutate: () => {
       clearMutationError();
-      return { newcomerId: selectedNewcomer.value?.id ?? null };
+      return {
+        newcomerId: selectedNewcomer.value?.id ?? null,
+        sent: editor.values("profile")
+      };
     },
     mutationFn: () => {
       const newcomer = requireSelected(
@@ -93,25 +98,20 @@ export function useNewcomerPage() {
       return updateNewcomer(newcomer.id, buildNewcomerPayload());
     },
     onSuccess: async (newcomer, _variables, context) => {
-      if (
-        context?.newcomerId === newcomer.id &&
-        newcomerResultTargetsSelection(
-          selectedNewcomer.value?.id ?? null,
-          newcomer.id
-        )
-      ) {
+      // Its drawer may have been closed and opened again while the save ran
+      // or the list reloaded.
+      const showSaved = () => {
+        if (selectedNewcomer.value?.id !== newcomer.id) return;
         selectedNewcomer.value = newcomer;
-        fillProfileForm(newcomer);
-        editor.markClean("profile");
-      }
+        editor.refill("profile", () => fillProfileForm(newcomer), context.sent);
+      };
+      showSaved();
       await queryClient.invalidateQueries({ queryKey: ["newcomers"] });
+      showSaved();
       toast.success(t("action.saved"));
     },
-    onError: (error, _variables, context) => {
-      if (context?.newcomerId === (selectedNewcomer.value?.id ?? null)) {
-        captureMutationError(error);
-      }
-    }
+    onError: (error, _variables, context) =>
+      captureMutationError(error, context?.newcomerId)
   });
 
   const followUpMutation = useMutation({
@@ -165,9 +165,7 @@ export function useNewcomerPage() {
       ) {
         void queryClient.invalidateQueries({ queryKey: ["newcomer-follow-ups"] });
       }
-      if (context?.newcomerId === (selectedNewcomer.value?.id ?? null)) {
-        captureMutationError(error);
-      }
+      captureMutationError(error, context?.newcomerId);
     }
   });
 
@@ -292,8 +290,15 @@ export function useNewcomerPage() {
     mutationErrorMessage.value = "";
   }
 
-  function captureMutationError(error: unknown) {
-    mutationErrorMessage.value = formatApiErrorMessage(error, t);
+  function captureMutationError(
+    error: unknown,
+    newcomerId: string | null | undefined
+  ) {
+    reportFailure(
+      error,
+      Boolean(newcomerId) && newcomerId === selectedNewcomer.value?.id,
+      (message) => (mutationErrorMessage.value = message)
+    );
   }
 
   return {

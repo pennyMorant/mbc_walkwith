@@ -24,6 +24,7 @@ import { renewRefusedSubmission } from "@/core/api/submission_id";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 
@@ -73,6 +74,7 @@ export function useReadingPlansPage() {
   const toast = useAdminToast();
   const selectedPlan = ref<ReadingPlan | null>(null);
   const activePanel = ref<"days" | "assignments">("days");
+  const reportFailure = useCommandFailure(t);
   const planErrorMessage = ref("");
   const dayErrorMessage = ref("");
   const assignmentErrorMessage = ref("");
@@ -183,33 +185,25 @@ export function useReadingPlansPage() {
         : updateReadingPlan(intent.planId, intent.payload),
     onSuccess: async (plan, intent) => {
       toast.success(t("action.saved"));
-      if (
-        readingPlanCommandTargetsSelection(
-          selectedPlan.value?.id ?? null,
-          intent.planId
-        )
-      ) {
-        selectPlan(plan);
-      }
+      if (planSaveIsOpen(intent)) selectPlan(plan);
       await queryClient.invalidateQueries({ queryKey: ["reading-plans"] });
+      // Chosen again from the old list meanwhile, it still shows the old plan.
+      if (selectedPlan.value?.id === plan.id) selectPlan(plan);
     },
     // The form keeps its submission id, so saving again cannot add a second
     // plan. When that id already created another plan, the list reloads and
     // the form keeps what was typed under a new id.
     onError: (error, intent) => {
+      reportFailure(
+        error,
+        planSaveIsOpen(intent),
+        (message) => (planErrorMessage.value = message)
+      );
       if (intent.type === "create") {
         renewRefusedSubmission(planForm, intent.payload.clientRequestId, error);
         if (isApiRequestError(error) && error.nextAction === "refresh") {
           void queryClient.invalidateQueries({ queryKey: ["reading-plans"] });
         }
-      }
-      if (
-        readingPlanCommandTargetsSelection(
-          selectedPlan.value?.id ?? null,
-          intent.planId
-        )
-      ) {
-        planErrorMessage.value = formatApiErrorMessage(error, t);
       }
     }
   });
@@ -228,11 +222,12 @@ export function useReadingPlansPage() {
       });
       await queryClient.invalidateQueries({ queryKey: ["reading-plans"] });
     },
-    onError: (error, intent) => {
-      if (selectedPlan.value?.id === intent.planId) {
-        dayErrorMessage.value = formatApiErrorMessage(error, t);
-      }
-    }
+    onError: (error, intent) =>
+      reportFailure(
+        error,
+        selectedPlan.value?.id === intent.planId,
+        (message) => (dayErrorMessage.value = message)
+      )
   });
 
   const createAssignmentMutation = useMutation({
@@ -252,11 +247,12 @@ export function useReadingPlansPage() {
         queryKey: ["reading-plan-assignment-presence", intent.planId]
       });
     },
-    onError: (error, intent) => {
-      if (selectedPlan.value?.id === intent.planId) {
-        assignmentErrorMessage.value = formatApiErrorMessage(error, t);
-      }
-    }
+    onError: (error, intent) =>
+      reportFailure(
+        error,
+        selectedPlan.value?.id === intent.planId,
+        (message) => (assignmentErrorMessage.value = message)
+      )
   });
 
   function queryErrorMessage(
@@ -267,6 +263,18 @@ export function useReadingPlansPage() {
       error.value
         ? formatApiErrorMessage(error.value, t, t(fallbackKey))
         : ""
+    );
+  }
+
+  /** Whether the editor shows what a save was sent for: that plan, or that same new one. */
+  function planSaveIsOpen(intent: PlanSaveIntent) {
+    return (
+      readingPlanCommandTargetsSelection(
+        selectedPlan.value?.id ?? null,
+        intent.planId
+      ) &&
+      (intent.type === "update" ||
+        intent.payload.clientRequestId === planForm.clientRequestId)
     );
   }
 

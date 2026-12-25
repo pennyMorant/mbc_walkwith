@@ -1,3 +1,4 @@
+import type { SentFormValues } from "@/core/ui/use_drawer_dirty_guard";
 import type {
   ContentLocale,
   LifePost,
@@ -70,13 +71,35 @@ export type LifePostCommandContext = {
   postId: string | null;
 };
 
+/**
+ * Whether the open editor shows what a command was sent for: that post, also
+ * when it was closed and opened again since, or that same new post.
+ */
 export function isLifePostCommandCurrent(
   intent: LifePostCommandContext,
   editorSessionId: number,
   postId: string | null
 ) {
   return (
-    intent.editorSessionId === editorSessionId && intent.postId === postId
+    intent.postId === postId &&
+    (postId !== null || intent.editorSessionId === editorSessionId)
+  );
+}
+
+/** The fields only a publish sends; a save leaves them to the admin. */
+const lifePostPublishOnlyFields = [
+  "notifyAppOnPublish",
+  "notificationTitle",
+  "notificationBody",
+  "notificationTranslations"
+];
+
+/** What a save sent of the form's values; the notification stays a draft. */
+export function lifePostSavedValues(values: SentFormValues): SentFormValues {
+  return Object.fromEntries(
+    Object.entries(values).filter(
+      ([key]) => !lifePostPublishOnlyFields.includes(key)
+    )
   );
 }
 

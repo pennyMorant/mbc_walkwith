@@ -19,7 +19,11 @@ import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { downloadTextFile } from "@/core/files/download_text_file";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
-import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
+import {
+  useDrawerDirtyGuard,
+  type SentFormValues
+} from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 import {
   createGivingFundForm,
@@ -45,14 +49,25 @@ interface GivingCommandOptions {
   statementFilters: GivingStatementFilterForm;
 }
 
+type FundSaveIntent = { sent: SentFormValues } & (
+  | {
+      fundId: null;
+      newFundId: number;
+      payload: ReturnType<typeof givingFundCreatePayload>;
+    }
+  | { fundId: string; payload: ReturnType<typeof givingFundUpdatePayload> }
+);
+
 export function useGivingCommands(options: GivingCommandOptions) {
   const authStore = useAdminAuthStore();
   const { t } = useI18n();
   const toast = useAdminToast();
   const selectedFund = ref<GivingFund | null>(null);
   const fundDrawer = ref(false);
-  // Raised by every opened fund, so a late save cannot fill the next one.
-  let fundEditorVersion = 0;
+  const fundSaveError = ref("");
+  const reportFailure = useCommandFailure(t);
+  // Every new fund is numbered: a late answer to one must not fill the next.
+  let newFundId = 0;
   const exportedCsv = ref("");
   const exportedFilename = ref("");
   const statementForm = reactive(
@@ -130,29 +145,21 @@ export function useGivingCommands(options: GivingCommandOptions) {
   });
 
   const saveFundMutation = useMutation({
-    onMutate: () => ({ editorVersion: fundEditorVersion }),
-    mutationFn: () => {
+    mutationFn: (intent: FundSaveIntent) => {
       requireCanManageFunds();
-      if (!fundCheck.ready.value) {
-        throw new Error(t("givingCommand.fundCodeAndNameRequired"));
-      }
-      return selectedFund.value
-        ? updateGivingFund(
-            selectedFund.value.id,
-            givingFundUpdatePayload(fundForm)
-          )
-        : createGivingFund(givingFundCreatePayload(fundForm));
+      return intent.fundId === null
+        ? createGivingFund(intent.payload)
+        : updateGivingFund(intent.fundId, intent.payload);
     },
-    onSuccess: async (fund, _variables, context) => {
-      if (context.editorVersion === fundEditorVersion) {
+    onSuccess: async (fund, intent) => {
+      if (intent.fundId === null && fundSaveIsOpen(intent)) {
         selectedFund.value = fund;
-        fundCheck.reset();
-        fillGivingFundForm(fundForm, fund);
-        fundEditor.markClean();
       }
+      showSavedFund(fund, intent.sent);
       await options.queryClient.invalidateQueries({
         queryKey: ["giving-funds"]
       });
+      showSavedFund(fund, intent.sent);
       await options.queryClient.invalidateQueries({
         queryKey: ["giving-fund-directory"]
       });
@@ -163,7 +170,13 @@ export function useGivingCommands(options: GivingCommandOptions) {
         queryKey: ["giving-reconciliation"]
       });
       toast.success(t("action.saved"));
-    }
+    },
+    onError: (error, intent) =>
+      reportFailure(
+        error,
+        fundSaveIsOpen(intent),
+        (message) => (fundSaveError.value = message)
+      )
   });
 
   const canExport = computed(() => authStore.can("giving:export"));
@@ -212,9 +225,27 @@ export function useGivingCommands(options: GivingCommandOptions) {
     return canExport.value && statement.downloadAvailable;
   }
 
+  /** Whether the drawer shows the fund a save was sent for. */
+  function fundSaveIsOpen(intent: FundSaveIntent) {
+    return (
+      fundDrawer.value &&
+      intent.fundId === (selectedFund.value?.id ?? null) &&
+      (intent.fundId !== null || intent.newFundId === newFundId)
+    );
+  }
+
+  /** The saved fund, if its drawer is open now, also when opened since. */
+  function showSavedFund(fund: GivingFund, sent: SentFormValues) {
+    if (selectedFund.value?.id !== fund.id) return;
+    selectedFund.value = fund;
+    if (!fundDrawer.value) return;
+    fundCheck.reset();
+    fundEditor.refill("fund", () => fillGivingFundForm(fundForm, fund), sent);
+  }
+
   function newFund() {
-    fundEditorVersion += 1;
-    saveFundMutation.reset();
+    newFundId += 1;
+    fundSaveError.value = "";
     selectedFund.value = null;
     fundCheck.reset();
     resetGivingFundForm(fundForm);
@@ -223,8 +254,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
   }
 
   function openFund(fund: GivingFund) {
-    fundEditorVersion += 1;
-    saveFundMutation.reset();
+    fundSaveError.value = "";
     selectedFund.value = fund;
     fundCheck.reset();
     fillGivingFundForm(fundForm, fund);
@@ -236,7 +266,19 @@ export function useGivingCommands(options: GivingCommandOptions) {
     if (!canManageFunds.value || isSavingFund.value || !fundCheck.check()) {
       return;
     }
-    saveFundMutation.mutate();
+    fundSaveError.value = "";
+    const sent = fundEditor.values("fund");
+    const fund = selectedFund.value;
+    saveFundMutation.mutate(
+      fund
+        ? { fundId: fund.id, payload: givingFundUpdatePayload(fundForm), sent }
+        : {
+            fundId: null,
+            newFundId,
+            payload: givingFundCreatePayload(fundForm),
+            sent
+          }
+    );
   }
 
   function requireCanExport() {
@@ -279,7 +321,7 @@ export function useGivingCommands(options: GivingCommandOptions) {
     fundEditor,
     fundErrors: fundCheck.errors,
     fundForm,
-    fundSaveError: saveFundMutation.error,
+    fundSaveError,
     generateStatement,
     generateStatementError: generateStatementMutation.error,
     isDownloadingStatement,

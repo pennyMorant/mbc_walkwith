@@ -72,6 +72,11 @@ defineEmits<{
 const { t } = useI18n();
 const progressDrawer = ref(false);
 const selectedAssignmentId = ref<string | null>(null);
+/** Tells the page whose progress is on screen, "" for none. */
+const openProgressId = defineModel<string>("openProgressId", { required: true });
+watch([progressDrawer, selectedAssignmentId], ([open, id]) => {
+  openProgressId.value = open && id ? id : "";
+});
 
 const selectedAssignment = computed(
   () =>

@@ -9,6 +9,8 @@ import type {
   MinistryGroupStatus
 } from "@mbc/api-contracts";
 
+import type { SentFormValues } from "@/core/ui/use_drawer_dirty_guard";
+
 export type GroupEditorForm = {
   name: string;
   description: string;
@@ -25,6 +27,8 @@ export type GroupSaveIntent = {
   /** Sent when the save creates the group. */
   clientRequestId: string;
   payload: MinistryGroupUpsertRequest;
+  /** The form as it was sent. */
+  sent: SentFormValues;
 };
 
 export type GroupApplicationReviewIntent = {

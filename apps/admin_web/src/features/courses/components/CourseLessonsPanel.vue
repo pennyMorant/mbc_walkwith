@@ -128,6 +128,7 @@ const { locale, t } = useI18n();
         <v-col cols="12" md="6">
           <v-text-field
             v-model="lessonForm.title"
+            :disabled="lessonPending"
             :label="t('Lesson title')"
             :error-messages="lessonErrors.title"
             density="compact"
@@ -138,6 +139,7 @@ const { locale, t } = useI18n();
         <v-col cols="12" md="6">
           <v-text-field
             v-model="lessonForm.startsAt"
+            :disabled="lessonPending"
             :label="t('Starts at')"
             type="datetime-local"
             density="compact"
@@ -148,6 +150,7 @@ const { locale, t } = useI18n();
         <v-col cols="12" md="6">
           <v-text-field
             v-model="lessonForm.description"
+            :disabled="lessonPending"
             :label="t('Description')"
             density="compact"
             variant="outlined"
@@ -157,6 +160,7 @@ const { locale, t } = useI18n();
         <v-col cols="8" md="4">
           <v-select
             v-model="lessonForm.status"
+            :disabled="lessonPending"
             :label="t('Status')"
             :items="courseLabelItems(t, 'lessonStatus', lessonStatusOptions)"
             density="compact"
@@ -167,6 +171,7 @@ const { locale, t } = useI18n();
         <v-col cols="4" md="2">
           <v-text-field
             v-model.number="lessonForm.position"
+            :disabled="lessonPending"
             :label="t('Order')"
             type="number"
             min="0"

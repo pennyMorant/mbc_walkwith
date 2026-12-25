@@ -18,6 +18,7 @@ import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import type { AdminStatItem } from "@/core/ui/AdminStatGroup.vue";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 
@@ -26,7 +27,6 @@ import {
   budgetSaveIntent,
   policyMatchesIntent,
   policySaveIntent,
-  providerFormMatchesIntent,
   providerSaveIntent,
   type AiBudgetSaveIntent,
   type AiPolicySaveIntent,
@@ -69,6 +69,7 @@ export function useAiManagementController() {
       budget: () => budgetForm
     }
   });
+  const reportFailure = useCommandFailure(t);
   let providersHydrated = false;
   let policiesHydrated = false;
   let budgetHydrated = false;
@@ -113,15 +114,15 @@ export function useAiManagementController() {
       saveAiProvider(intent.provider),
     onSuccess: async (provider, intent) => {
       toast.success(t("action.saved"));
-      if (
-        intent.editorSession === providerEditorSession.value &&
-        providerFormMatchesIntent(providerForm, intent)
-      ) {
+      if (intent.editorSession === providerEditorSession.value) {
         selectedProviderId.value = provider.id;
-        populateProvider(provider);
       }
+      showSavedProvider(provider, intent);
       await refreshManagement();
-    }
+      showSavedProvider(provider, intent);
+    },
+    onError: (error, intent) =>
+      reportFailure(error, intent.editorSession === providerEditorSession.value)
   });
   const policyMutation = useMutation({
     mutationFn: (intent: AiPolicySaveIntent) =>
@@ -138,7 +139,8 @@ export function useAiManagementController() {
         item.capability === policy.capability ? { ...item, ...policy } : item
       );
       await refreshManagement();
-    }
+    },
+    onError: (error) => reportFailure(error, true)
   });
   const providerTestMutation = useMutation({
     mutationFn: (intent: ProviderTestIntent) =>
@@ -154,7 +156,8 @@ export function useAiManagementController() {
         editor.markClean("budget");
       }
       await refreshManagement();
-    }
+    },
+    onError: (error) => reportFailure(error, true)
   });
 
   watch(
@@ -241,7 +244,21 @@ export function useAiManagementController() {
       : null
   );
 
+  /** The saved provider, if it is the one chosen now, also when chosen since. */
+  function showSavedProvider(
+    provider: AiProviderConfig,
+    intent: AiProviderSaveIntent
+  ) {
+    if (selectedProviderId.value !== provider.id) return;
+    editor.refill("provider", () => fillProvider(provider), intent.sent);
+  }
+
   function populateProvider(provider: AiProviderConfig) {
+    fillProvider(provider);
+    editor.markClean("provider");
+  }
+
+  function fillProvider(provider: AiProviderConfig) {
     Object.assign(providerForm, {
       id: provider.id,
       label: provider.label,
@@ -251,7 +268,6 @@ export function useAiManagementController() {
       apiKey: "",
       defaultModel: provider.defaultModel
     });
-    editor.markClean("provider");
   }
 
   function newProvider() {
@@ -274,7 +290,11 @@ export function useAiManagementController() {
   function saveProvider() {
     if (isManagementCommandBusy.value || !providerCheck.check()) return;
     providerMutation.mutate(
-      providerSaveIntent(providerForm, providerEditorSession.value)
+      providerSaveIntent(
+        providerForm,
+        providerEditorSession.value,
+        editor.values("provider")
+      )
     );
   }
 

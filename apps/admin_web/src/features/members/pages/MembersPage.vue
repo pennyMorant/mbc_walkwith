@@ -9,7 +9,11 @@ import { renewRefusedSubmission } from "@/core/api/submission_id";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
-import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
+import {
+  useDrawerDirtyGuard,
+  type SentFormValues
+} from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 import { useAdminCreateDeepLink } from "@/core/navigation/use_admin_create_deep_link";
 import { useAdminResourceDeepLink } from "@/core/navigation/use_admin_resource_deep_link";
@@ -40,13 +44,14 @@ import {
   type MemberSaveField
 } from "../member_workspace_models";
 
-type MemberSaveIntent =
+type MemberSaveIntent = { sent: SentFormValues } & (
   | { contextVersion: number; memberId: string; payload: MemberDetailsPayload }
   | {
       contextVersion: number;
       memberId: null;
       payload: ReturnType<typeof memberCreatePayloadFromForm>;
-    };
+    }
+);
 
 const queryClient = useQueryClient();
 const authStore = useAdminAuthStore();
@@ -62,6 +67,7 @@ const detailMemberId = ref<string | null>(null);
 const commandErrorMessage = ref("");
 let detailRequestVersion = 0;
 let editorContextVersion = 0;
+const reportFailure = useCommandFailure(t);
 
 const form = reactive(createMemberEditorForm());
 const editor = useDrawerDirtyGuard({ drawer, forms: { member: () => form } });
@@ -91,15 +97,11 @@ const saveMutation = useMutation({
       ? createMember(intent.payload)
       : updateMember(intent.memberId, intent.payload),
   onMutate: (intent) => {
-    if (intent.contextVersion === editorContextVersion) {
-      commandErrorMessage.value = "";
-    }
+    if (saveIsOpen(intent)) commandErrorMessage.value = "";
   },
   onSuccess: async (member, intent) => {
-      toast.success(t("action.saved"));
-    if (intent.contextVersion === editorContextVersion) {
-      applyMember(member);
-    }
+    toast.success(t("action.saved"));
+    if (saveIsOpen(intent)) showSavedMember(member, intent.sent);
     void refreshAdminNameOptions(queryClient);
     await queryClient.invalidateQueries({ queryKey: ["members"] });
   },
@@ -108,10 +110,14 @@ const saveMutation = useMutation({
   // the drawer; when this id already added another member, the form keeps
   // what was typed under a new id.
   onError: async (error, intent) => {
+    reportFailure(
+      error,
+      saveIsOpen(intent),
+      (message) => (commandErrorMessage.value = message)
+    );
     if (intent.memberId === null) {
       renewRefusedSubmission(form, intent.payload.clientRequestId, error);
     }
-    captureCommandError(error, intent.contextVersion);
     if (isApiRequestError(error) && error.nextAction === "refresh") {
       await queryClient.invalidateQueries({ queryKey: ["members"] });
     }
@@ -194,6 +200,31 @@ async function loadMemberDetail(memberId: string, title: string) {
   }
 }
 
+/**
+ * Whether the drawer shows what a save was sent for: that new member, or the
+ * member, also when closed and opened again since.
+ */
+function saveIsOpen(intent: MemberSaveIntent) {
+  return (
+    drawer.value &&
+    (intent.memberId === null
+      ? intent.contextVersion === editorContextVersion
+      : intent.memberId === detailMemberId.value)
+  );
+}
+
+function showSavedMember(member: MemberProfile, sent: SentFormValues) {
+  // Details still being read may be older than this answer.
+  detailRequestVersion += 1;
+  detailLoading.value = false;
+  detailError.value = null;
+  selectedMember.value = member;
+  isCreating.value = false;
+  detailMemberId.value = member.id;
+  drawerTitle.value = member.displayName;
+  editor.refill("member", () => loadMemberEditorForm(form, member), sent);
+}
+
 function applyMember(member: MemberProfile) {
   selectedMember.value = member;
   isCreating.value = false;
@@ -221,14 +252,7 @@ function newMember() {
 function beginEditorContext() {
   editorContextVersion += 1;
   commandErrorMessage.value = "";
-  saveMutation.reset();
   memberCheck.reset();
-}
-
-function captureCommandError(error: unknown, contextVersion?: number) {
-  if (contextVersion === editorContextVersion) {
-    commandErrorMessage.value = formatApiErrorMessage(error, t);
-  }
 }
 
 function saveMember() {
@@ -240,14 +264,17 @@ function saveMember() {
   ) {
     return;
   }
+  const sent = editor.values("member");
   saveMutation.mutate(
     selectedMember.value
       ? {
+          sent,
           contextVersion: editorContextVersion,
           memberId: selectedMember.value.id,
           payload: memberPayloadFromForm(form)
         }
       : {
+          sent,
           contextVersion: editorContextVersion,
           memberId: null,
           payload: memberCreatePayloadFromForm(form)

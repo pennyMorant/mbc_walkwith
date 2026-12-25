@@ -55,7 +55,7 @@ const { t } = useI18n();
         @close="open = false"
       />
 
-      <v-form class="mt-6" @submit.prevent="emit('submit')">
+      <v-form class="mt-6" :disabled="loading" @submit.prevent="emit('submit')">
         <AdminSection :level="3" :title="t('sermonPage.create.groupDetails')">
           <v-text-field
             v-model="form.title"

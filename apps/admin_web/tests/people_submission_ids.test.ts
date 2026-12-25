@@ -372,9 +372,7 @@ describe.each(Object.keys(forms))("the %s form", (name) => {
 
 /** Their form stays open with what was typed while the create ran. */
 describe.each([
-  "course",
   "course lesson",
-  "group",
   "group material",
   "serving team",
   "serving role",
@@ -405,6 +403,37 @@ describe.each([
       .map((request) => request.body as Body);
     expect(second!.clientRequestId).toMatch(/^[0-9a-f-]{36}$/);
     expect(second!.clientRequestId).not.toBe(first!.clientRequestId);
+  });
+});
+
+/** Its drawer turns into the new record; what was edited meanwhile stays. */
+describe.each(["course", "group"])("a %s edited while its create runs", (name) => {
+  const { path, answer, open } = forms[name]!;
+
+  test("saves the edit to the record it made", async () => {
+    api.on(`POST ${path}`, async ({ body }) => {
+      await Bun.sleep(10);
+      return { ...answer, ...(body as object) };
+    });
+    const form = open();
+    await api.settle();
+    form.startNew?.();
+    form.fill();
+    form.submit();
+    await api.settle(2);
+    form.edit();
+    await api.settle(50);
+    form.submit();
+    await api.settle(20);
+
+    const writes = api.sent.filter((request) => request.method !== "GET");
+    expect(writes.map(({ method, path: to }) => `${method} ${to}`)).toEqual([
+      `POST ${path}`,
+      `PATCH ${path}/${id}`
+    ]);
+    const [first, second] = writes.map((request) => request.body as Body);
+    const field = name === "course" ? "title" : "name";
+    expect(second![field]).not.toBe(first![field]);
   });
 });
 

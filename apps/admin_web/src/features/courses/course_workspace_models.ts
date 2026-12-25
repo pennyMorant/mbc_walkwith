@@ -103,17 +103,6 @@ export function courseSaveIntent(
   };
 }
 
-export function sameCourseSaveIntent(
-  selectedCourseId: string | null,
-  form: CourseUpsertRequest,
-  intent: CourseSaveIntent
-) {
-  return (
-    selectedCourseId === intent.courseId &&
-    JSON.stringify(buildCoursePayload(form)) === JSON.stringify(intent.payload)
-  );
-}
-
 export function buildCourseLessonPayload(
   form: ReturnType<typeof emptyLessonForm>
 ): CourseLessonCreateRequest {

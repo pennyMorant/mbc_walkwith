@@ -91,6 +91,7 @@ function assignmentById(assignmentId: string) {
         <v-col cols="12" md="5">
           <v-select
             v-model="form.assignmentId"
+            :disabled="savePending"
             :items="assignmentItems"
             :label="t('Assignment')"
             :error-messages="errors.assignmentId"
@@ -102,6 +103,7 @@ function assignmentById(assignmentId: string) {
         <v-col cols="12" md="3">
           <v-select
             v-model="form.status"
+            :disabled="savePending"
             :items="servingLabelItems(t, 'checkIn', ['pending', 'checked_in', 'missed'])"
             :label="t('Arrival status')"
             variant="outlined"
@@ -112,6 +114,7 @@ function assignmentById(assignmentId: string) {
         <v-col cols="12" md="4">
           <v-text-field
             v-model="form.note"
+            :disabled="savePending"
             :label="needsReason ? t('Correction reason') : t('Note')"
             :hint="needsReason ? t('A correction reason is required.') : ''"
             :persistent-hint="needsReason"

@@ -5,10 +5,7 @@ import type {
 import { useMutation } from "@tanstack/vue-query";
 import { computed, type Ref } from "vue";
 
-import {
-  formatApiErrorMessage,
-  isApiRequestError
-} from "@/core/api/api_errors";
+import { isApiRequestError } from "@/core/api/api_errors";
 import {
   createEventCheckInCode,
   createEventRegistration,
@@ -18,6 +15,7 @@ import {
 } from "@/core/api/life_posts";
 import { renewRefusedSubmission } from "@/core/api/submission_id";
 import { downloadTextFile } from "@/core/files/download_text_file";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
 import { useDialogCommandError } from "@/core/ui/use_dialog_command_error";
 import {
   buildRegistrationCreateIntent,
@@ -60,6 +58,8 @@ export function useLifeEventRegistrationCommands(input: Input) {
     checkInCode: () => input.checkInCodeDialog.show
   });
 
+  const reportFailure = useCommandFailure(input.t);
+
   const exportMutation = useMutation({
     onMutate: clearCommandError,
     mutationFn: (intent: CommandContext) =>
@@ -85,8 +85,10 @@ export function useLifeEventRegistrationCommands(input: Input) {
       createEventRegistration(intent.postId, intent.payload),
     onSuccess: async (_registration, intent) => {
       if (isCurrentIntent(intent)) {
-        input.registrationCreateDialog.show = false;
-        resetRegistrationCreateForm(input.registrationCreateDialog);
+        if (createsRegistration(intent.payload.clientRequestId)) {
+          input.registrationCreateDialog.show = false;
+          resetRegistrationCreateForm(input.registrationCreateDialog);
+        }
         input.showToast(input.t("Registration added."));
       }
       await input.refreshRegistrationData(intent.postId);
@@ -96,12 +98,12 @@ export function useLifeEventRegistrationCommands(input: Input) {
     // event is full, or this id already added another registration) reloads
     // it behind the form; in the second case the form gets a new id.
     onError: async (error, intent) => {
+      captureCommandError("create")(error, intent);
       renewRefusedSubmission(
         input.registrationCreateDialog,
         intent.payload.clientRequestId,
         error
       );
-      captureCommandError("create")(error, intent);
       if (isApiRequestError(error) && error.nextAction === "refresh") {
         await input.refreshRegistrationData(intent.postId);
       }
@@ -155,8 +157,10 @@ export function useLifeEventRegistrationCommands(input: Input) {
         intent.payload
       ),
     onSuccess: async (_registration, intent) => {
-      if (isCurrentIntent(intent)) {
+      if (editsRegistration(intent.registrationId)) {
         input.registrationEditDialog.show = false;
+      }
+      if (isCurrentIntent(intent)) {
         input.showToast(input.t("Registration updated."));
       }
       await input.refreshRegistrationData(intent.postId);
@@ -219,11 +223,6 @@ export function useLifeEventRegistrationCommands(input: Input) {
 
   function reset() {
     commandErrors.clear();
-    exportMutation.reset();
-    createMutation.reset();
-    checkInCodeMutation.reset();
-    updateStatusMutation.reset();
-    updateMutation.reset();
   }
 
   function currentManageablePost() {
@@ -238,6 +237,17 @@ export function useLifeEventRegistrationCommands(input: Input) {
     );
   }
 
+  /** Whether the open edit dialog holds this registration. */
+  function editsRegistration(registrationId: string) {
+    const dialog = input.registrationEditDialog;
+    return dialog.show && dialog.registrationId === registrationId;
+  }
+
+  /** Whether the open add dialog is the one this submission was sent from. */
+  function createsRegistration(clientRequestId: string) {
+    return input.registrationCreateDialog.clientRequestId === clientRequestId;
+  }
+
   function commandContext(postId: string): CommandContext {
     return { postId, workspaceSessionId: input.workspaceSessionId.value };
   }
@@ -248,9 +258,9 @@ export function useLifeEventRegistrationCommands(input: Input) {
 
   function captureCommandError(dialog: RegistrationDialog | null) {
     return (error: unknown, intent: CommandContext) => {
-      if (isCurrentIntent(intent)) {
-        commandErrors.capture(dialog, formatApiErrorMessage(error, input.t));
-      }
+      reportFailure(error, isCurrentIntent(intent), (message) =>
+        commandErrors.capture(dialog, message)
+      );
     };
   }
 

@@ -10,6 +10,7 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
 
 import {
   bibleNoteCommandTargetsSelection,
@@ -30,6 +31,7 @@ export function useBibleNotesPage() {
   const drawer = ref(false);
   const selectedNote = ref<AdminBibleVerseNote | null>(null);
   const commandErrorMessage = ref("");
+  const reportFailure = useCommandFailure(t);
   const form = reactive(createBibleNoteModerationForm());
   const query = useBibleNoteQuery();
   const canModerate = computed(() => authStore.can("bible_notes:moderate"));
@@ -54,11 +56,12 @@ export function useBibleNotesPage() {
       if (commandTargetsCurrentDrawer(intent.noteId)) openNote(note);
       await invalidateNotes();
     },
-    onError: (error, intent) => {
-      if (commandTargetsCurrentDrawer(intent.noteId)) {
-        commandErrorMessage.value = formatApiErrorMessage(error, t);
-      }
-    }
+    onError: (error, intent) =>
+      reportFailure(
+        error,
+        commandTargetsCurrentDrawer(intent.noteId),
+        (message) => (commandErrorMessage.value = message)
+      )
   });
 
   const activeCommandType = computed(

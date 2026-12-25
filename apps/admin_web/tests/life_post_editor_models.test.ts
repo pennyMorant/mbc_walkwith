@@ -6,6 +6,7 @@ import {
   buildLifePostPublishRequest,
   createLifePostEditorForm,
   isLifePostCommandCurrent,
+  lifePostSavedValues,
   isLifePostCtaUrlValid,
   isLifePostScheduleValid
 } from "../src/features/life-posts/life_post_editor_models";
@@ -148,11 +149,22 @@ describe("life post editor models", () => {
     expect(isLifePostCtaUrlValid(form)).toBe(true);
   });
 
-  test("accepts command results only for the active editor session and post", () => {
+  test("a command result belongs to its post, or to the new post it was sent from", () => {
     const intent = { editorSessionId: 4, postId: "post-1" };
 
     expect(isLifePostCommandCurrent(intent, 4, "post-1")).toBe(true);
-    expect(isLifePostCommandCurrent(intent, 5, "post-1")).toBe(false);
+    // Closed and opened again since.
+    expect(isLifePostCommandCurrent(intent, 5, "post-1")).toBe(true);
     expect(isLifePostCommandCurrent(intent, 4, "post-2")).toBe(false);
+
+    const create = { editorSessionId: 4, postId: null };
+    expect(isLifePostCommandCurrent(create, 4, null)).toBe(true);
+    expect(isLifePostCommandCurrent(create, 5, null)).toBe(false);
+  });
+
+  test("a save does not count the notification draft as saved", () => {
+    expect(
+      lifePostSavedValues({ title: "Picnic", notificationTitle: "Come along" })
+    ).toEqual({ title: "Picnic" });
   });
 });

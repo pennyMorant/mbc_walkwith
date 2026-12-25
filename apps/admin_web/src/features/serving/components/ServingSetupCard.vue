@@ -82,6 +82,7 @@ function updateRoleStatus(role: ServingRole, status: ServingStatus | null) {
         <div v-if="canManage" class="serving-setup__form">
           <v-text-field
             v-model="teamForm.name"
+            :disabled="createTeamPending"
             :label="t('Team name')"
             :error-messages="teamErrors.name"
             variant="outlined"
@@ -90,6 +91,7 @@ function updateRoleStatus(role: ServingRole, status: ServingStatus | null) {
           />
           <v-textarea
             v-model="teamForm.description"
+            :disabled="createTeamPending"
             rows="2"
             :label="t('Description')"
             variant="outlined"
@@ -135,6 +137,7 @@ function updateRoleStatus(role: ServingRole, status: ServingStatus | null) {
         <div v-if="canManage" class="serving-setup__form">
           <v-select
             v-model="roleForm.teamId"
+            :disabled="createRolePending"
             :items="teamItems"
             :label="t('Team')"
             :error-messages="roleErrors.teamId"
@@ -144,6 +147,7 @@ function updateRoleStatus(role: ServingRole, status: ServingStatus | null) {
           />
           <v-text-field
             v-model="roleForm.name"
+            :disabled="createRolePending"
             :label="t('Role name')"
             :error-messages="roleErrors.name"
             variant="outlined"
@@ -152,6 +156,7 @@ function updateRoleStatus(role: ServingRole, status: ServingStatus | null) {
           />
           <v-textarea
             v-model="roleForm.description"
+            :disabled="createRolePending"
             rows="2"
             :label="t('Description')"
             variant="outlined"

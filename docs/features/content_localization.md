@@ -21,7 +21,7 @@
 
 ## Write And Read Chain
 
-管理员在 Life、讲道或讲道讨论包编辑区打开翻译卡片 -> 后端确认资源存在 -> 管理员保存时携带 sourceVersion -> 后端确认当前 revision 和允许字段 -> 保存手工翻译，或在同时具备内容编辑与 `ai:use` 权限时调用 `content_translation` AI policy 生成并保存 AI 翻译 -> Life、讲道和讨论包读取 API 解析 `Accept-Language` -> 仅投影当前 revision 的有效翻译。翻译卡片展示四种语言的状态；全语言生成按目标语言顺序执行，长文失败后管理员可以只重试失败语言。
+管理员在 Life、讲道或讲道讨论包编辑区打开翻译卡片 -> 后端确认资源存在 -> 管理员保存时携带 sourceVersion -> 后端确认当前 revision 和允许字段 -> 保存手工翻译，或在同时具备内容编辑与 `ai:use` 权限时调用 `content_translation` AI policy 生成并保存 AI 翻译 -> Life、讲道和讨论包读取 API 解析 `Accept-Language` -> 仅投影当前 revision 的有效翻译。翻译卡片展示四种语言的状态；全语言生成按目标语言顺序执行，长文失败后管理员可以只重试失败语言。保存与生成始终针对发起时的资源和 revision：期间打开另一条记录不会改变目标，之后的失败以全局提示告知。未保存的手工译文属于页面的未保存修改，离开前会先询问。
 
 远程 AI 调用不依赖 VPS worker。翻译协调服务把长文本按 Markdown 段落切为最多 3000 字符的块，使用 `content_translation_chunks` 持久化每个块的输入、输出、状态、模型、token 和错误码。一次请求在当前 HTTP 生命周期内顺序执行；已完成块不会再次调用模型，失败块由管理员再次触发同一目标语言时恢复。该任务表只保存执行状态，不拥有任何发布内容。
 

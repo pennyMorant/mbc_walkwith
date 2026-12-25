@@ -23,7 +23,11 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
-import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
+import {
+  useDrawerDirtyGuard,
+  type SentFormValues
+} from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
@@ -65,12 +69,14 @@ const form = reactive(createCareRequestEditorForm());
 const followUpForm = reactive(createCareFollowUpEditorForm());
 const updateErrorMessage = ref("");
 const followUpErrorMessage = ref("");
+const reportFailure = useCommandFailure(t);
 let careContextVersion = 0;
 
 type CareUpdateIntent = {
   requestId: string;
   contextVersion: number;
   payload: CareRequestUpdateRequest;
+  sent: SentFormValues;
 };
 
 type CareFollowUpIntent = {
@@ -96,21 +102,19 @@ const updateMutation = useMutation({
   },
   mutationFn: (intent: CareUpdateIntent) =>
     updateCareRequest(intent.requestId, intent.payload),
-  onSuccess: async (request, _variables, context) => {
-      toast.success(t("action.saved"));
-    if (isCurrentCareContext(context)) {
-      selectedRequest.value = request;
-      loadCareRequestEditorForm(form, request);
-      editor.markClean("request");
-    }
+  onSuccess: async (request, intent) => {
+    toast.success(t("action.saved"));
+    showSavedRequest(request, intent.sent);
     await queryClient.invalidateQueries({ queryKey: ["care-requests"] });
+    showSavedRequest(request, intent.sent);
     await queryClient.invalidateQueries({ queryKey: ["care-follow-ups"] });
   },
-  onError: (error, _variables, context) => {
-    if (isCurrentCareContext(context)) {
-      updateErrorMessage.value = formatApiErrorMessage(error, t);
-    }
-  }
+  onError: (error, intent) =>
+    reportFailure(
+      error,
+      intent.requestId === selectedRequest.value?.id,
+      (message) => (updateErrorMessage.value = message)
+    )
 });
 
 const followUpMutation = useMutation({
@@ -150,9 +154,11 @@ const followUpMutation = useMutation({
   // follow-up, the form keeps its text under a new id.
   onError: async (error, intent, context) => {
     renewRefusedSubmission(followUpForm, intent.payload.clientRequestId, error);
-    if (isCurrentCareContext(context)) {
-      followUpErrorMessage.value = formatApiErrorMessage(error, t);
-    }
+    reportFailure(
+      error,
+      isCurrentCareContext(context),
+      (message) => (followUpErrorMessage.value = message)
+    );
     if (isApiRequestError(error) && error.nextAction === "refresh") {
       await queryClient.invalidateQueries({ queryKey: ["care-requests"] });
       await queryClient.invalidateQueries({ queryKey: ["care-follow-ups"] });
@@ -209,6 +215,13 @@ const followUpsRefreshErrorMessage = computed(() =>
     : ""
 );
 
+/** The saved request, if it is the one open now, also when opened since. */
+function showSavedRequest(request: CareRequestAdmin, sent: SentFormValues) {
+  if (selectedRequest.value?.id !== request.id) return;
+  selectedRequest.value = request;
+  editor.refill("request", () => loadCareRequestEditorForm(form, request), sent);
+}
+
 function openRequest(request: CareRequestAdmin) {
   beginCareContext();
   selectedRequest.value = request;
@@ -227,8 +240,6 @@ function beginCareContext() {
   followUpErrorMessage.value = "";
   resetCareFollowUpEditorForm(followUpForm);
   followUpCheck.reset();
-  updateMutation.reset();
-  followUpMutation.reset();
 }
 
 function isCurrentCareContext(
@@ -252,7 +263,8 @@ function saveCareRequest() {
   updateMutation.mutate({
     requestId: request.id,
     contextVersion: careContextVersion,
-    payload: careRequestPayloadFromForm(form)
+    payload: careRequestPayloadFromForm(form),
+    sent: editor.values("request")
   });
 }
 

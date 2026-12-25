@@ -96,6 +96,7 @@ const memberItems = computed(() =>
           <v-col cols="12" md="6">
             <v-select
               v-model="form.teamId"
+              :disabled="createPending"
               :items="teamItems"
               :label="t('Team')"
               :error-messages="errors.teamId"
@@ -107,6 +108,7 @@ const memberItems = computed(() =>
           <v-col cols="12" md="6">
             <v-select
               v-model="form.roleId"
+              :disabled="createPending"
               :items="roleItems"
               :label="t('Role')"
               :error-messages="errors.roleId"
@@ -118,6 +120,7 @@ const memberItems = computed(() =>
           <v-col cols="12">
             <v-select
               v-model="form.userId"
+              :disabled="createPending"
               :items="memberItems"
               :label="t('Member')"
               :error-messages="errors.userId"
@@ -129,6 +132,7 @@ const memberItems = computed(() =>
           <v-col cols="12" md="6">
             <v-text-field
               v-model="form.title"
+              :disabled="createPending"
               :label="t('Assignment title')"
               :error-messages="errors.title"
               variant="outlined"
@@ -139,6 +143,7 @@ const memberItems = computed(() =>
           <v-col cols="12" md="6">
             <v-text-field
               v-model="form.location"
+              :disabled="createPending"
               :label="t('Location')"
               variant="outlined"
               hide-details="auto"
@@ -148,6 +153,7 @@ const memberItems = computed(() =>
           <v-col cols="12" md="6">
             <v-text-field
               v-model="form.startsAt"
+              :disabled="createPending"
               :label="t('Starts at')"
               :error-messages="errors.startsAt"
               type="datetime-local"
@@ -159,6 +165,7 @@ const memberItems = computed(() =>
           <v-col cols="12" md="6">
             <v-text-field
               v-model="form.endsAt"
+              :disabled="createPending"
               :label="t('Ends at')"
               :error-messages="errors.endsAt"
               type="datetime-local"
@@ -170,6 +177,7 @@ const memberItems = computed(() =>
           <v-col cols="12">
             <v-textarea
               v-model="form.note"
+              :disabled="createPending"
               :label="t('Note')"
               rows="2"
               variant="outlined"

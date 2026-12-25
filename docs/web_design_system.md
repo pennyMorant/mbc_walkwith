@@ -149,7 +149,8 @@ its own beyond layout.
   every editor of a record asks once before edits are lost, whether by
   closing, choosing another record or leaving the page; an untouched or just
   saved form never asks. Forms saved by their own buttons are tracked apart,
-  and a command that does not save a form never empties it.
+  and a command that does not save a form never empties it. What a form does
+  while it saves is in `docs/surfaces/admin_web.md`.
 - **Dialog** (`AdminConfirmDialog`, `AdminDialogHeader`,
   `AdminDialogActions`): confirmations and small focused tasks. A dialog
   opens on its title (18 / 600, no icon tile) with the close button at the

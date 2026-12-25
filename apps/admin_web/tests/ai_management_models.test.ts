@@ -6,7 +6,6 @@ import {
   budgetSaveIntent,
   policyMatchesIntent,
   policySaveIntent,
-  providerFormMatchesIntent,
   providerSaveIntent,
   type AiProviderForm
 } from "../src/features/ai/ai_management_models";
@@ -14,10 +13,11 @@ import {
 describe("AI management command intents", () => {
   test("omits a blank API key so an existing credential is preserved", () => {
     const form = providerForm();
-    const intent = providerSaveIntent(form, 4);
+    const intent = providerSaveIntent(form, 4, {});
 
     expect(intent).toEqual({
       editorSession: 4,
+      sent: {},
       provider: {
         id: "provider-main",
         label: "Primary provider",
@@ -30,17 +30,15 @@ describe("AI management command intents", () => {
     expect("apiKey" in intent.provider).toBe(false);
   });
 
-  test("freezes provider values and rejects a result after further edits", () => {
+  test("freezes provider values", () => {
     const form = providerForm();
     form.apiKey = "  secret-key  ";
-    const intent = providerSaveIntent(form, 2);
+    const intent = providerSaveIntent(form, 2, {});
 
     expect(intent.provider.apiKey).toBe("secret-key");
-    expect(providerFormMatchesIntent(form, intent)).toBe(true);
 
     form.defaultModel = "new-model";
     expect(intent.provider.defaultModel).toBe("gpt-4o-mini");
-    expect(providerFormMatchesIntent(form, intent)).toBe(false);
   });
 
   test("freezes policy and budget commands independently from their forms", () => {

@@ -1,7 +1,7 @@
 import type { Course } from "@mbc/api-contracts";
 import { computed, reactive, type Ref } from "vue";
 
-import { formatApiErrorMessage } from "@/core/api/api_errors";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
 
 export type CourseMutationContext = {
   courseId: string | null;
@@ -18,8 +18,11 @@ export type CourseMutationScope =
 
 export function useCourseMutationFeedback(
   selectedCourse: Ref<Course | null>,
-  t: (key: string) => string
+  t: (key: string) => string,
+  /** Whether the form a command was sent from is open. */
+  isOnScreen: (scope: CourseMutationScope) => boolean = () => true
 ) {
+  const reportFailure = useCommandFailure(t);
   const errorMessages = reactive<Record<CourseMutationScope, string>>({
     course: "",
     "lesson-create": "",
@@ -54,9 +57,12 @@ export function useCourseMutationFeedback(
     _variables: unknown,
     context: CourseMutationContext | undefined
   ) {
-    if (context && isCurrent(context)) {
-      errorMessages[context.scope] = formatApiErrorMessage(error, t);
-    }
+    if (!context) return;
+    reportFailure(
+      error,
+      isCurrent(context) && isOnScreen(context.scope),
+      (message) => (errorMessages[context.scope] = message)
+    );
   }
 
   function reset() {

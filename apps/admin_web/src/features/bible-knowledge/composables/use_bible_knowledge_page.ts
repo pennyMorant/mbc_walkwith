@@ -15,7 +15,11 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
-import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
+import {
+  useDrawerDirtyGuard,
+  type SentFormValues
+} from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 
 import {
@@ -35,7 +39,7 @@ import {
 } from "../bible_knowledge_workspace_models";
 import { useBibleKnowledgeQuery } from "./use_bible_knowledge_query";
 
-type SaveIntent =
+type SaveIntent = { sent: SentFormValues } & (
   | {
       type: "create";
       newEntryId: number;
@@ -47,7 +51,8 @@ type SaveIntent =
       context: BibleKnowledgeEditorContext;
       key: BibleKnowledgeEntityKey;
       payload: BibleKnowledgeUpdateRequest;
-    };
+    }
+);
 
 type DeleteIntent = {
   context: BibleKnowledgeEditorContext;
@@ -62,6 +67,7 @@ export function useBibleKnowledgePage() {
   const drawer = ref(false);
   const selectedEntity = ref<BibleKnowledgeEntity | null>(null);
   const commandErrorMessage = ref("");
+  const reportFailure = useCommandFailure(t);
   // Every new entry has the same editor context, so each is numbered: a late
   // answer to one must not replace the next.
   let newEntryId = 0;
@@ -95,13 +101,16 @@ export function useBibleKnowledgePage() {
     },
     onSuccess: async (entity, intent) => {
       toast.success(t("action.saved"));
-      if (saveTargetsCurrentEditor(intent)) openEntity(entity);
+      if (intent.type === "create" && saveTargetsCurrentEditor(intent)) {
+        selectedEntity.value = entity;
+        entityCheck.reset();
+      }
+      showSavedEntity(entity, intent.sent);
       await invalidateDirectory();
+      showSavedEntity(entity, intent.sent);
     },
     onError: (error, intent) => {
-      if (saveTargetsCurrentEditor(intent)) {
-        commandErrorMessage.value = formatApiErrorMessage(error, t);
-      }
+      reportFailure(error, saveTargetsCurrentEditor(intent), showCommandError);
     }
   });
 
@@ -122,9 +131,11 @@ export function useBibleKnowledgePage() {
       await invalidateDirectory();
     },
     onError: (error, intent) => {
-      if (commandTargetsCurrentEditor(intent.context)) {
-        commandErrorMessage.value = formatApiErrorMessage(error, t);
-      }
+      reportFailure(
+        error,
+        commandTargetsCurrentEditor(intent.context),
+        showCommandError
+      );
     }
   });
 
@@ -160,6 +171,25 @@ export function useBibleKnowledgePage() {
     );
   }
 
+  function showCommandError(message: string) {
+    commandErrorMessage.value = message;
+  }
+
+  /** The saved entry, if its drawer is open now, also when opened since. */
+  function showSavedEntity(entity: BibleKnowledgeEntity, sent: SentFormValues) {
+    const context = bibleKnowledgeEditorContext(
+      entity,
+      query.appliedFilters.value
+    );
+    if (!commandTargetsCurrentEditor(context)) return;
+    selectedEntity.value = entity;
+    editor.refill(
+      "entity",
+      () => fillBibleKnowledgeEditorForm(form, entity),
+      sent
+    );
+  }
+
   function openEntity(entity: BibleKnowledgeEntity) {
     commandErrorMessage.value = "";
     selectedEntity.value = entity;
@@ -183,12 +213,14 @@ export function useBibleKnowledgePage() {
     if (!canManage.value || commandPending.value || !entityCheck.check()) return;
     commandErrorMessage.value = "";
     const context = currentEditorContext();
+    const sent = editor.values("entity");
     try {
       if (!selectedEntity.value) {
         saveMutation.mutate({
           type: "create",
           newEntryId,
           context,
+          sent,
           payload: bibleKnowledgeUpsertPayload(
             form,
             query.appliedFilters.value,
@@ -200,6 +232,7 @@ export function useBibleKnowledgePage() {
       saveMutation.mutate({
         type: "update",
         context,
+        sent,
         key: bibleKnowledgeEntityKey(selectedEntity.value),
         payload: bibleKnowledgeUpdatePayload(
           form,

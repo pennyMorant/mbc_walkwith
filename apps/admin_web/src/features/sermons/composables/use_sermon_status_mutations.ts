@@ -1,4 +1,4 @@
-import type { Sermon, UpdateSermonRequest } from "@mbc/api-contracts";
+import type { Sermon } from "@mbc/api-contracts";
 import { useMutation } from "@tanstack/vue-query";
 import type { Ref } from "vue";
 
@@ -13,7 +13,6 @@ import {
 } from "@/core/api/sermons";
 import {
   isCurrentSermonIntent,
-  sameSermonUpdateIntent,
   type SermonCommandIntent,
   type SermonUpdateIntent
 } from "../sermon_mutation_models";
@@ -26,9 +25,10 @@ type UseSermonStatusMutationsInput = {
   detailDrawer: Ref<boolean>;
   authStore: PermissionReader;
   t: Translate;
-  buildUpdatePayload: (status?: Sermon["status"]) => UpdateSermonRequest;
-  applySermonResult: (sermon: Sermon, replaceEditor?: boolean) => boolean;
-  refreshList: () => void;
+  applySermonResult: (sermon: Sermon) => void;
+  applyUpdateResult: (sermon: Sermon, intent: SermonUpdateIntent) => void;
+  reportFailure: (error: unknown, intent: SermonCommandIntent) => void;
+  refreshList: () => unknown;
 };
 
 export function useSermonStatusMutations(
@@ -39,8 +39,9 @@ export function useSermonStatusMutations(
     detailDrawer,
     authStore,
     t,
-    buildUpdatePayload,
     applySermonResult,
+    applyUpdateResult,
+    reportFailure,
     refreshList
   } = input;
 
@@ -58,24 +59,8 @@ export function useSermonStatusMutations(
 
   function applyCommandResult(sermon: Sermon, intent: SermonCommandIntent) {
     if (isCurrentSermonIntent(selectedSermon.value, intent)) {
-      applySermonResult(sermon, false);
+      applySermonResult(sermon);
     }
-    refreshList();
-  }
-
-  function applyUpdateResult(
-    sermon: Sermon,
-    intent: SermonUpdateIntent,
-    status: Sermon["status"]
-  ) {
-    applySermonResult(
-      sermon,
-      sameSermonUpdateIntent(
-        selectedSermon.value,
-        buildUpdatePayload(status),
-        intent
-      )
-    );
     refreshList();
   }
 
@@ -84,7 +69,8 @@ export function useSermonStatusMutations(
       requirePublishAccess();
       return publishAdminSermon(intent.sermonId, intent.revision);
     },
-    onSuccess: applyCommandResult
+    onSuccess: applyCommandResult,
+    onError: reportFailure
   });
 
   const saveAndReviewMutation = useMutation({
@@ -96,8 +82,8 @@ export function useSermonStatusMutations(
         intent.payload
       );
     },
-    onSuccess: (sermon, intent) =>
-      applyUpdateResult(sermon, intent, "needs_review")
+    onSuccess: applyUpdateResult,
+    onError: reportFailure
   });
 
   const saveAndPublishMutation = useMutation({
@@ -110,29 +96,33 @@ export function useSermonStatusMutations(
         intent.payload
       );
     },
-    onSuccess: (sermon, intent) =>
-      applyUpdateResult(sermon, intent, "published")
+    onSuccess: applyUpdateResult,
+    onError: reportFailure
   });
 
   const submitReviewMutation = commandMutation(
     submitAdminSermonReview,
     requireUpdateAccess,
-    applyCommandResult
+    applyCommandResult,
+    reportFailure
   );
   const returnDraftMutation = commandMutation(
     returnAdminSermonDraft,
     requireUpdateAccess,
-    applyCommandResult
+    applyCommandResult,
+    reportFailure
   );
   const markFailedMutation = commandMutation(
     markAdminSermonFailed,
     requireUpdateAccess,
-    applyCommandResult
+    applyCommandResult,
+    reportFailure
   );
   const archiveMutation = commandMutation(
     archiveAdminSermon,
     requireUpdateAccess,
-    applyCommandResult
+    applyCommandResult,
+    reportFailure
   );
 
   const deleteMutation = useMutation({
@@ -146,7 +136,8 @@ export function useSermonStatusMutations(
         detailDrawer.value = false;
       }
       refreshList();
-    }
+    },
+    onError: reportFailure
   });
 
   return {
@@ -164,13 +155,15 @@ export function useSermonStatusMutations(
 function commandMutation(
   command: (sermonId: string, revision: number) => Promise<Sermon>,
   assertAccess: () => void,
-  onSuccess: (sermon: Sermon, intent: SermonCommandIntent) => void
+  onSuccess: (sermon: Sermon, intent: SermonCommandIntent) => void,
+  onError: (error: unknown, intent: SermonCommandIntent) => void
 ) {
   return useMutation({
     mutationFn: (intent: SermonCommandIntent) => {
       assertAccess();
       return command(intent.sermonId, intent.revision);
     },
-    onSuccess
+    onSuccess,
+    onError
   });
 }

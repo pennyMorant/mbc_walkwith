@@ -14,6 +14,7 @@ import { useI18n } from "@/core/i18n/i18n";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import AdminRetryAlert from "@/core/ui/AdminRetryAlert.vue";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
 
 import NotificationDeliveryDetailDrawer from "../components/NotificationDeliveryDetailDrawer.vue";
 import NotificationDeliveryFiltersCard from "../components/NotificationDeliveryFiltersCard.vue";
@@ -36,6 +37,7 @@ const { t } = useI18n();
 const selectedTask = ref<NotificationDeliveryTask | null>(null);
 const drawer = ref(false);
 const taskCommandError = ref("");
+const reportFailure = useCommandFailure(t);
 const retryDueError = ref("");
 const successMessage = ref("");
 const successVisible = ref(false);
@@ -85,9 +87,11 @@ const retryTaskMutation = useMutation({
     await restartList();
   },
   onError: (error, _variables, context) => {
-    if (isCurrentTaskContext(context)) {
-      taskCommandError.value = formatApiErrorMessage(error, t);
-    }
+    reportFailure(
+      error,
+      isCurrentTaskContext(context),
+      (message) => (taskCommandError.value = message)
+    );
   }
 });
 
@@ -106,9 +110,11 @@ const cancelTaskMutation = useMutation({
     await restartList();
   },
   onError: (error, _variables, context) => {
-    if (isCurrentTaskContext(context)) {
-      taskCommandError.value = formatApiErrorMessage(error, t);
-    }
+    reportFailure(
+      error,
+      isCurrentTaskContext(context),
+      (message) => (taskCommandError.value = message)
+    );
   }
 });
 

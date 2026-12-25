@@ -43,7 +43,7 @@ const drawerProxy = computed({
 
 <template>
   <AdminResponsiveDrawer v-model="drawerProxy" :desktop-width="560">
-    <v-form v-if="setting" class="settings-editor" @submit.prevent="$emit('save')">
+    <v-form v-if="setting" class="settings-editor" :disabled="savePending" @submit.prevent="$emit('save')">
       <div class="settings-editor__body pa-4 pa-sm-5">
         <AdminDrawerHeader
           :title="settingTitle(setting)"
@@ -58,7 +58,8 @@ const drawerProxy = computed({
           <span>{{ t("common.internalKey") }}: <code>{{ setting.key }}</code></span>
         </div>
 
-        <div class="settings-editor__fields">
+        <!-- Inert while saving: a landing value also has buttons and pickers. -->
+        <div class="settings-editor__fields" :inert="savePending">
           <v-switch
             v-if="editorType === 'boolean'"
             v-model="valueBoolean"

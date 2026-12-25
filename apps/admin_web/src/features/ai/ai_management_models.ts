@@ -5,6 +5,8 @@ import type {
   AiProviderConfigUpdate
 } from "@mbc/api-contracts";
 
+import type { SentFormValues } from "@/core/ui/use_drawer_dirty_guard";
+
 export type AiProviderForm = {
   id: string;
   label: string;
@@ -21,6 +23,8 @@ export type AiProviderSaveField = "id" | "label" | "defaultModel";
 export type AiProviderSaveIntent = Readonly<{
   editorSession: number;
   provider: AiProviderConfigUpdate;
+  /** The form as it was sent. */
+  sent: SentFormValues;
 }>;
 
 export type AiPolicySaveIntent = Readonly<{
@@ -33,11 +37,13 @@ export type AiBudgetSaveIntent = Readonly<{
 
 export function providerSaveIntent(
   form: AiProviderForm,
-  editorSession: number
+  editorSession: number,
+  sent: SentFormValues
 ): AiProviderSaveIntent {
   const apiKey = form.apiKey.trim();
   return {
     editorSession,
+    sent,
     provider: {
       id: form.id.trim(),
       label: form.label.trim(),
@@ -48,14 +54,6 @@ export function providerSaveIntent(
       defaultModel: form.defaultModel.trim()
     }
   };
-}
-
-export function providerFormMatchesIntent(
-  form: AiProviderForm,
-  intent: AiProviderSaveIntent
-) {
-  const current = providerSaveIntent(form, intent.editorSession).provider;
-  return JSON.stringify(current) === JSON.stringify(intent.provider);
 }
 
 export function policySaveIntent(policy: AiModelPolicy): AiPolicySaveIntent {

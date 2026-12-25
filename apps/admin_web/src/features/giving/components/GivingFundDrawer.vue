@@ -2,7 +2,6 @@
 import type { GivingFund } from "@mbc/api-contracts";
 import { computed } from "vue";
 
-import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { useI18n } from "@/core/i18n/i18n";
 import AdminDrawerHeader from "@/core/ui/AdminDrawerHeader.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
@@ -15,7 +14,7 @@ const props = defineProps<{
   canManage: boolean;
   errors: FormErrors<"name" | "code" | "description" | "targetAmountDollars" | "sort">;
   dollars: (amountCents: number | undefined) => string;
-  error: unknown;
+  errorMessage: string;
   form: {
     code: string;
     name: string;
@@ -135,8 +134,8 @@ const statusItems = computed(() =>
           />
         </div>
 
-        <v-alert v-if="error" class="mt-2" type="error" variant="tonal">
-          {{ formatApiErrorMessage(error, t) }}
+        <v-alert v-if="errorMessage" class="mt-2" type="error" variant="tonal">
+          {{ errorMessage }}
         </v-alert>
       </div>
 

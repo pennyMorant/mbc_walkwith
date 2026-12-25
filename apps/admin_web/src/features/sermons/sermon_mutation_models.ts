@@ -5,6 +5,8 @@ import type {
   UpdateSermonRequest
 } from "@mbc/api-contracts";
 
+import type { SentFormValues } from "@/core/ui/use_drawer_dirty_guard";
+
 /**
  * The manual draft form. `clientRequestId` names one submission: it stays
  * while the admin retries a failed or unanswered create, so the backend
@@ -42,6 +44,8 @@ export type SermonUpdateIntent = {
   sermonId: string;
   revision: number;
   payload: UpdateSermonRequest;
+  /** The form as it was sent. */
+  sent: SentFormValues;
 };
 
 export type SermonCommandIntent = {
@@ -131,19 +135,10 @@ export function isManualSermonCreateViewCurrent(
 export function sermonUpdateIntent(
   sermonId: string,
   revision: number,
-  payload: UpdateSermonRequest
-): SermonUpdateIntent {
-  return { sermonId, revision, payload };
-}
-
-export function sameSermonUpdateIntent(
-  selectedSermon: Pick<Sermon, "id" | "revision"> | null,
   payload: UpdateSermonRequest,
-  intent: SermonUpdateIntent
-) {
-  return selectedSermon?.id === intent.sermonId &&
-    selectedSermon.revision === intent.revision &&
-    samePayload(payload, intent.payload);
+  sent: SentFormValues
+): SermonUpdateIntent {
+  return { sermonId, revision, payload, sent };
 }
 
 export function sermonCommandIntent(

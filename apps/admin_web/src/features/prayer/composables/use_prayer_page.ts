@@ -18,6 +18,7 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useGroupNameOptions } from "@/core/query/use_admin_name_options";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 import {
@@ -50,6 +51,7 @@ export function usePrayerPage() {
   const drawer = ref(false);
   const successMessage = ref("");
   const mutationErrorMessage = ref("");
+  const reportFailure = useCommandFailure(t);
   const successVisible = computed({
     get: () => successMessage.value.length > 0,
     set: (visible: boolean) => {
@@ -108,14 +110,18 @@ export function usePrayerPage() {
     message: string,
     savedForm: boolean
   ) {
-    if (
-      request.id === commandRequestId &&
-      prayerCommandTargetsSelection(
-        selectedRequest.value?.id ?? null,
-        drawer.value,
-        commandRequestId
-      )
-    ) {
+    // The fields are disabled while a command runs, so after a save the form
+    // has no later edits; its drawer may have been closed and opened again.
+    const show = () => {
+      if (
+        !prayerCommandTargetsSelection(
+          selectedRequest.value?.id ?? null,
+          drawer.value,
+          commandRequestId
+        )
+      ) {
+        return;
+      }
       selectedRequest.value = request;
       const fill = () => fillPrayerModerationForm(form, request);
       if (savedForm) {
@@ -124,9 +130,11 @@ export function usePrayerPage() {
       } else {
         editor.refill("moderation", fill);
       }
-    }
+    };
+    show();
     successMessage.value = message;
     await queryClient.invalidateQueries({ queryKey: ["prayer-requests"] });
+    show();
   }
 
   const updateMutation = useMutation({
@@ -245,15 +253,15 @@ export function usePrayerPage() {
   }
 
   function captureMutationError(error: unknown, commandRequestId: string) {
-    if (
+    reportFailure(
+      error,
       prayerCommandTargetsSelection(
         selectedRequest.value?.id ?? null,
         drawer.value,
         commandRequestId
-      )
-    ) {
-      mutationErrorMessage.value = formatApiErrorMessage(error, t);
-    }
+      ),
+      (message) => (mutationErrorMessage.value = message)
+    );
   }
 
   watch(drawer, (open) => {

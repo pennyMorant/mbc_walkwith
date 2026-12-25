@@ -27,7 +27,6 @@ describe("course command and query state", () => {
   test("freezes write intents and always refreshes canonical resources", () => {
     expect(controller).toContain("courseSaveIntent(");
     expect(controller).toContain("buildCourseLessonPayload(lessonForm)");
-    expect(controller).toContain("sameCourseSaveIntent(");
     expect(controller).toContain("sameCourseLessonPayload(");
     expect(controller).toContain("await invalidateCourseResources(");
   });

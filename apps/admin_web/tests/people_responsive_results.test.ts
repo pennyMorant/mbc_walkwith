@@ -99,7 +99,7 @@ describe("people workspace responsive results", () => {
     expect(listQuery).toContain("refreshError");
     expect(page).toContain("detailRequestVersion");
     expect(page).toContain("editorContextVersion");
-    expect(page).toContain("captureCommandError");
+    expect(page).toContain("useCommandFailure");
     expect(page).toContain('@retry="retryMemberDetail"');
     expect(page).toContain("<MemberEditorDrawer");
     expect(editor).not.toContain("@/core/api");

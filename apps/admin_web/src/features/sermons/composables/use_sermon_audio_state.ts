@@ -18,7 +18,11 @@ type UseSermonAudioStateInput = {
   authStore: PermissionReader;
   t: Translate;
   otherWritePending: Ref<boolean>;
-  applySermonResult: (sermon: Sermon, replaceEditor?: boolean) => void;
+  applySermonResult: (sermon: Sermon) => void;
+  reportFailure: (
+    error: unknown,
+    target: { sermonId: string; revision?: number }
+  ) => void;
   resetList: () => void;
 };
 
@@ -30,6 +34,7 @@ export function useSermonAudioState(input: UseSermonAudioStateInput) {
     t,
     otherWritePending,
     applySermonResult,
+    reportFailure,
     resetList
   } = input;
   const selectedAudioFile = ref<File | File[] | null>(null);
@@ -86,11 +91,12 @@ export function useSermonAudioState(input: UseSermonAudioStateInput) {
         if (pendingAudioFile.value === input.file) {
           selectedAudioFile.value = null;
         }
-        applySermonResult(sermon, false);
+        applySermonResult(sermon);
         activeDetailTab.value = "audio";
       }
       resetList();
-    }
+    },
+    onError: reportFailure
   });
 
   const loadAudioPreviewMutation = useMutation({
@@ -107,7 +113,8 @@ export function useSermonAudioState(input: UseSermonAudioStateInput) {
       } else {
         URL.revokeObjectURL(url);
       }
-    }
+    },
+    onError: (error, sermonId) => reportFailure(error, { sermonId })
   });
 
   const deleteAudioMutation = useMutation({
@@ -123,11 +130,12 @@ export function useSermonAudioState(input: UseSermonAudioStateInput) {
         selectedSermon.value.revision === input.revision
       ) {
         clearAudioPreview();
-        applySermonResult(sermon, false);
+        applySermonResult(sermon);
         activeDetailTab.value = "audio";
       }
       resetList();
-    }
+    },
+    onError: reportFailure
   });
 
   const canUploadAudio = computed(

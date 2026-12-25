@@ -12,8 +12,7 @@ import {
   emptyCourseForm,
   emptyLessonForm,
   normalizeCapacity,
-  sameCourseLessonPayload,
-  sameCourseSaveIntent
+  sameCourseLessonPayload
 } from "../src/features/courses/course_workspace_models";
 
 describe("course workspace models", () => {
@@ -67,10 +66,9 @@ describe("course workspace models", () => {
     const courseForm = { ...emptyCourseForm(), title: "  Foundations  " };
     const saveIntent = courseSaveIntent("course-1", courseForm);
     expect(saveIntent.payload.title).toBe("Foundations");
-    expect(sameCourseSaveIntent("course-1", courseForm, saveIntent)).toBeTrue();
 
     courseForm.title = "Changed while saving";
-    expect(sameCourseSaveIntent("course-1", courseForm, saveIntent)).toBeFalse();
+    expect(saveIntent.payload.title).toBe("Foundations");
 
     const lessonForm = { ...emptyLessonForm(2), title: "  Welcome  " };
     const lessonPayload = buildCourseLessonPayload(lessonForm);

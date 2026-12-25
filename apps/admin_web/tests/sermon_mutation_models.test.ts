@@ -6,7 +6,6 @@ import {
   isCurrentSermonIntent,
   manualSermonCreateIntent,
   sameManualSermonCreateIntent,
-  sameSermonUpdateIntent,
   sermonCommandIntent,
   sermonMutationTargetsSelection,
   sermonUpdateIntent,
@@ -119,18 +118,8 @@ describe("sermon mutation models", () => {
     ).toBeFalse();
   });
 
-  test("matches editor results only to the active unchanged resource", () => {
+  test("matches command results only to the active unchanged resource", () => {
     const selected = { id: "sermon-1", revision: 3 };
-    const payload = { title: "Submitted title", topics: ["Grace"] };
-    const intent = sermonUpdateIntent("sermon-1", 3, payload);
-
-    expect(sameSermonUpdateIntent(selected, payload, intent)).toBeTrue();
-    expect(
-      sameSermonUpdateIntent(selected, { ...payload, title: "New edit" }, intent)
-    ).toBeFalse();
-    expect(
-      sameSermonUpdateIntent({ ...selected, revision: 4 }, payload, intent)
-    ).toBeFalse();
     expect(
       isCurrentSermonIntent(selected, sermonCommandIntent("sermon-1", 3))
     ).toBeTrue();

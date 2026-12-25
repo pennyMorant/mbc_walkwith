@@ -68,9 +68,9 @@ describe("AI management workspace", () => {
 
   test("keeps provider commands controller-owned and tests only persisted providers", () => {
     expect(page).toContain("<AiProviderWorkspace");
-    expect(controller).toContain("providerSaveIntent(providerForm");
+    expect(controller).toContain("providerSaveIntent(");
     expect(controller).toContain("intent.editorSession === providerEditorSession.value");
-    expect(controller).toContain("providerFormMatchesIntent(providerForm, intent)");
+    expect(controller).toContain("intent.sent");
     expect(controller).toContain("selectedProviderId.value = provider.id");
     expect(page).toContain('@test="testSelectedProvider"');
     expect(providerWorkspace).toContain('!canManage || !selectedProviderId');

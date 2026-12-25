@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ContentLocale, LocalizedResourceType } from "@mbc/api-contracts";
-import { computed, reactive, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { VCard } from "vuetify/components";
 
 import { useI18n } from "@/core/i18n/i18n";
@@ -9,6 +9,12 @@ import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
 import { useContentTranslations } from "../composables/use_content_translations";
 import { contentTranslationTone } from "../content_localization_presenters";
+import {
+  withoutLocaleDraft,
+  withoutSavedDraft,
+  withTranslationDraft,
+  type TranslationDrafts
+} from "../translation_drafts";
 
 const props = withDefaults(
   defineProps<{
@@ -24,6 +30,8 @@ const props = withDefaults(
   }>(),
   { sourceLocale: "zh-Hans", inset: false }
 );
+/** The page's, so that it asks before a typed translation is lost. */
+const drafts = defineModel<TranslationDrafts>("drafts", { required: true });
 const emit = defineEmits<{
   "update:sourceLocale": [locale: ContentLocale];
 }>();
@@ -37,7 +45,6 @@ const localeOptions: Array<{ title: string; value: ContentLocale }> = [
 
 const { t } = useI18n();
 const locale = ref<ContentLocale>("en");
-const fields = reactive<Record<string, string>>({});
 const {
   actionError,
   generate: generateTranslation,
@@ -56,10 +63,12 @@ const {
   }),
   t,
   confirmOverwrite: () => window.confirm(t("localization.confirmOverwrite")),
-  onGenerated: (generatedLocale, translation) => {
-    if (generatedLocale === locale.value) {
-      Object.assign(fields, translation.fields);
-    }
+  hasDraft: (target) => Boolean(drafts.value[target]),
+  onStored: ({ locale: stored, source, fields: saved }) => {
+    drafts.value =
+      source === "ai"
+        ? withoutLocaleDraft(drafts.value, stored)
+        : withoutSavedDraft(drafts.value, stored, saved);
   }
 });
 const current = computed(() => translationsByLocale.value.get(locale.value));
@@ -77,19 +86,32 @@ const currentStatus = computed(() => {
     ? t("localization.aiGenerated")
     : t("localization.handwritten");
 });
-watch(
-  [current, () => props.fields, selectedSourceLocale],
-  () => {
-    const next = isSourceLocale.value ? props.fields : current.value?.fields ?? props.fields;
-    for (const key of Object.keys(fields)) delete fields[key];
-    Object.assign(fields, next);
-  },
-  { immediate: true, deep: true }
+// The stored translation, else the source text to translate. What the admin
+// typed lies over it, so neither a reload nor the page can wipe it.
+const filled = computed(() =>
+  isSourceLocale.value
+    ? props.fields
+    : (current.value?.fields ?? props.fields)
 );
+const fields = computed(() =>
+  isSourceLocale.value
+    ? filled.value
+    : { ...filled.value, ...drafts.value[locale.value] }
+);
+
+function type(key: string, value: string | null) {
+  drafts.value = withTranslationDraft(
+    drafts.value,
+    locale.value,
+    key,
+    value ?? "",
+    filled.value[key] ?? ""
+  );
+}
 
 function save() {
   if (!props.canEdit || isSourceLocale.value) return;
-  saveTranslation(locale.value, { ...fields });
+  saveTranslation(locale.value, { ...fields.value });
 }
 
 function generate() {
@@ -170,12 +192,14 @@ function translationChipLabel(targetLocale: ContentLocale) {
       <v-textarea
         v-for="(_, key) in props.fields"
         :key="key"
-        v-model="fields[key]"
+        :model-value="fields[key] ?? ''"
         :label="key"
         rows="2"
         auto-grow
         density="compact"
         :readonly="isSourceLocale"
+        :disabled="isSaving || isGenerating"
+        @update:model-value="type(key, $event)"
       />
     </v-card-text>
     <v-card-actions>

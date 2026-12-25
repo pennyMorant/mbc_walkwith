@@ -12,6 +12,9 @@ export type DrawerDirtyGuardOptions<Name extends string> = {
   forms: Record<Name, () => unknown>;
 };
 
+/** A form's values as a save sent them. */
+export type SentFormValues = Record<string, unknown>;
+
 export type DrawerDirtyGuard = ReturnType<typeof useDrawerDirtyGuard>;
 
 /**
@@ -63,18 +66,36 @@ export function useDrawerDirtyGuard<Name extends string>(
     else names.forEach(markFormClean);
   }
 
+  /** What a form holds now, for the save about to send it. */
+  function values(name: Name) {
+    return copy(options.forms[name]()) as SentFormValues;
+  }
+
   /**
    * Fills a form with newer server values after a command that did not save
    * it, keeping the fields edited since it was last clean. The form's entry
    * in `forms` must be the form object itself.
+   *
+   * After a save, `sent` holds the values it sent (`values(name)` when it was
+   * sent): a field that still holds them takes the saved one. The record may
+   * have been closed and opened again while the save ran; fields edited since
+   * are kept either way.
    */
-  function refill(name: Name, fill: () => void) {
+  function refill(
+    name: Name,
+    fill: () => void,
+    sent: SentFormValues = {}
+  ) {
     const form = options.forms[name]() as Record<string, unknown>;
     const before = JSON.parse(baselines.get(name)!) as Record<string, unknown>;
     const edited = Object.entries(form)
       .filter(([key, value]) => {
-        const clean = JSON.stringify([before[key]]);
-        return key in before && JSON.stringify([value], editedValue) !== clean;
+        const now = fieldText(value);
+        return (
+          key in before &&
+          now !== fieldText(before[key]) &&
+          !(key in sent && now === fieldText(sent[key]))
+        );
       })
       .map(([key, value]) => [key, copy(value)] as const);
     fill();
@@ -134,8 +155,13 @@ export function useDrawerDirtyGuard<Name extends string>(
     isFormDirty,
     markClean,
     refill,
-    requestLeave
+    requestLeave,
+    values
   };
+}
+
+function fieldText(value: unknown) {
+  return JSON.stringify([value], editedValue);
 }
 
 function copy(value: unknown) {

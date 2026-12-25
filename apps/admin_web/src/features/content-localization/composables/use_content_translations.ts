@@ -13,34 +13,45 @@ import {
   saveContentLocalization
 } from "@/core/api/content_localizations";
 import type { useI18n } from "@/core/i18n/i18n";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
 
 import type { ContentTranslationState } from "../content_localization_presenters";
 
-type ContentTranslationsOptions = {
-  resource: () => { type: LocalizedResourceType; id: string; revision: number };
-  t: ReturnType<typeof useI18n>["t"];
-  confirmOverwrite: () => boolean;
-  onGenerated: (locale: ContentLocale, translation: LocalizedContent) => void;
+type TranslatedResource = {
+  type: LocalizedResourceType;
+  id: string;
+  revision: number;
 };
 
-/** The translations stored for a resource's revision, and the writes to them. */
+type ContentTranslationsOptions = {
+  resource: () => TranslatedResource;
+  t: ReturnType<typeof useI18n>["t"];
+  confirmOverwrite: () => boolean;
+  /** Whether the admin typed a translation in this language and has not saved it. */
+  hasDraft: (locale: ContentLocale) => boolean;
+  /** A translation the admin saved, or asked for in place of what was there. */
+  onStored: (translation: LocalizedContent) => void;
+};
+
+/**
+ * The translations stored for a resource's revision, and the writes to them.
+ * A write keeps the resource and revision it was started for: the page may
+ * show another record before it answers.
+ */
 export function useContentTranslations({
   resource,
   t,
   confirmOverwrite,
-  onGenerated
+  hasDraft,
+  onStored
 }: ContentTranslationsOptions) {
   const queryClient = useQueryClient();
   const generatingLocales = ref<ContentLocale[]>([]);
   const failedLocales = ref<ContentLocale[]>([]);
   const actionError = ref("");
-  const queryKey = computed(() => [
-    "content-localizations",
-    resource().type,
-    resource().id
-  ]);
+  const reportFailure = useCommandFailure(t);
   const translations = useQuery({
-    queryKey,
+    queryKey: computed(() => listKey(resource())),
     queryFn: () => listContentLocalizations(resource().type, resource().id),
     enabled: computed(() => Boolean(resource().id))
   });
@@ -53,94 +64,129 @@ export function useContentTranslations({
       )
   );
   const isGeneratingAll = computed(() => generatingLocales.value.length > 0);
-  const reload = () =>
-    queryClient.invalidateQueries({ queryKey: queryKey.value });
+
+  /** Shows a stored translation at once; the list is then read again. */
+  function store(target: TranslatedResource, translation: LocalizedContent) {
+    queryClient.setQueryData<Awaited<ReturnType<typeof listContentLocalizations>>>(
+      listKey(target),
+      (list) =>
+        list && {
+          ...list,
+          items: [
+            ...list.items.filter((item) => item.locale !== translation.locale),
+            translation
+          ]
+        }
+    );
+  }
+
+  const reload = (target: TranslatedResource) =>
+    queryClient.invalidateQueries({ queryKey: listKey(target) });
+
+  const isShown = (target: TranslatedResource) =>
+    resource().type === target.type && resource().id === target.id;
+
+  function showError(target: TranslatedResource, error: unknown) {
+    reportFailure(
+      error,
+      isShown(target),
+      (message) => (actionError.value = message)
+    );
+  }
 
   const saveMutation = useMutation({
-    mutationFn: (input: {
+    mutationFn: ({ target, locale, fields }: {
+      target: TranslatedResource;
       locale: ContentLocale;
       fields: Record<string, string>;
     }) =>
-      saveContentLocalization(resource().type, resource().id, input.locale, {
-        sourceVersion: resource().revision,
+      saveContentLocalization(target.type, target.id, locale, {
+        sourceVersion: target.revision,
         source: "admin",
         provider: null,
         model: null,
-        fields: input.fields
+        fields
       }),
-    onSuccess: reload
+    onSuccess: (translation, { target }) => {
+      store(target, translation);
+      if (isShown(target)) onStored(translation);
+      return reload(target);
+    },
+    onError: (error, { target }) => showError(target, error)
   });
 
   const autoMutation = useMutation({
-    mutationFn: (locale: ContentLocale) =>
+    mutationFn: ({ target, locale }: {
+      target: TranslatedResource;
+      locale: ContentLocale;
+    }) =>
       autoTranslateContentLocalization(
-        resource().type,
-        resource().id,
+        target.type,
+        target.id,
         locale,
-        resource().revision
+        target.revision
       ),
-    onSuccess: (value, locale) => onGenerated(locale, value),
+    onSuccess: (translation, { target }) => store(target, translation),
     // A failure can mean that someone saved a translation meanwhile. The list
     // is read again before the next try, which then asks before overwriting.
-    onSettled: reload
+    onSettled: (_translation, _error, { target }) => reload(target)
   });
 
   function save(locale: ContentLocale, fields: Record<string, string>) {
+    if (saveMutation.isPending.value) return;
     actionError.value = "";
-    saveMutation.mutate(
-      { locale, fields },
-      {
-        onError: (error) => {
-          actionError.value = formatApiErrorMessage(error, t);
-        }
-      }
-    );
+    saveMutation.mutate({ target: { ...resource() }, locale, fields });
   }
 
   function generationError(error: unknown) {
     return formatApiErrorMessage(error, t, t("localization.generationFailed"));
   }
 
-  function generate(locale: ContentLocale) {
+  async function generate(locale: ContentLocale) {
     if (autoMutation.isPending.value) return;
     actionError.value = "";
-    if (translationsByLocale.value.has(locale) && !confirmOverwrite()) return;
-    autoMutation.mutate(locale, {
-      onError: (error) => {
-        actionError.value = generationError(error);
-      }
-    });
+    const replaces =
+      translationsByLocale.value.has(locale) || hasDraft(locale);
+    if (replaces && !confirmOverwrite()) return;
+    const target = { ...resource() };
+    try {
+      const translation = await autoMutation.mutateAsync({ target, locale });
+      if (isShown(target)) onStored(translation);
+    } catch (error) {
+      showError(target, generationError(error));
+    }
   }
 
-  /** Translates, one after another, the locales that have no translation. */
+  /**
+   * Translates, one after another, the locales that have no translation. It
+   * goes on for the record it was started for when another one is opened.
+   */
   async function generateMissing(locales: ContentLocale[]) {
     if (isGeneratingAll.value) return;
-    const targets = locales.filter(
+    const missing = locales.filter(
       (locale) => !translationsByLocale.value.has(locale)
     );
-    if (targets.length === 0) return;
+    if (missing.length === 0) return;
+    const target = { ...resource() };
     actionError.value = "";
     failedLocales.value = [];
     const reasons = new Set<string>();
 
-    generatingLocales.value = targets;
-    try {
-      for (const target of targets) {
-        try {
-          await autoMutation.mutateAsync(target);
-        } catch (error) {
-          failedLocales.value = [...failedLocales.value, target];
-          reasons.add(generationError(error));
-        }
+    generatingLocales.value = missing;
+    for (const locale of missing) {
+      try {
+        await autoMutation.mutateAsync({ target, locale });
+      } catch (error) {
+        failedLocales.value = [...failedLocales.value, locale];
+        reasons.add(generationError(error));
       }
-    } finally {
-      generatingLocales.value = [];
-      if (reasons.size > 0) {
-        actionError.value = [
-          t("localization.someGenerationFailed"),
-          ...reasons
-        ].join(" ");
-      }
+    }
+    generatingLocales.value = [];
+    if (reasons.size > 0) {
+      showError(
+        target,
+        [t("localization.someGenerationFailed"), ...reasons].join(" ")
+      );
     }
   }
 
@@ -161,4 +207,8 @@ export function useContentTranslations({
     translationState,
     translationsByLocale
   };
+}
+
+function listKey({ type, id }: TranslatedResource) {
+  return ["content-localizations", type, id];
 }

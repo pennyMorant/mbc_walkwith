@@ -17,6 +17,7 @@ import { retryableUpload } from "@/core/api/retryable_upload";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
 
 import { mediaCommandTargetsSelection } from "../media_workspace_models";
 import {
@@ -42,6 +43,7 @@ export function useMediaPageController() {
   const editDialog = ref(false);
   const uploadErrorMessage = ref("");
   const updateErrorMessage = ref("");
+  const reportFailure = useCommandFailure(t);
   const cleanupRetryErrorMessage = ref("");
   const retryingTaskId = ref<string | null>(null);
 
@@ -77,17 +79,16 @@ export function useMediaPageController() {
         queryKey: ["admin-media-assets"]
       });
     },
-    onError: (error, intent) => {
-      if (
+    onError: (error, intent) =>
+      reportFailure(
+        error,
         mediaCommandTargetsSelection(
           selectedAsset.value?.id ?? null,
           editDialog.value,
           intent.assetId
-        )
-      ) {
-        updateErrorMessage.value = formatApiErrorMessage(error, t);
-      }
-    }
+        ),
+        (message) => (updateErrorMessage.value = message)
+      )
   });
 
   const uploadImage = retryableUpload(uploadMediaImage);
@@ -99,7 +100,11 @@ export function useMediaPageController() {
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["admin-media-assets"] }),
     onError: (error) => {
-      uploadErrorMessage.value = formatApiErrorMessage(error, t);
+      reportFailure(
+        error,
+        true,
+        (message) => (uploadErrorMessage.value = message)
+      );
       if (isApiRequestError(error) && error.nextAction === "refresh") {
         void queryClient.invalidateQueries({ queryKey: ["admin-media-assets"] });
       }

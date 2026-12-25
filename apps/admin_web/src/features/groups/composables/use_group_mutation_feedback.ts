@@ -1,7 +1,7 @@
 import type { MinistryGroup } from "@mbc/api-contracts";
 import { computed, reactive, type Ref } from "vue";
 
-import { formatApiErrorMessage } from "@/core/api/api_errors";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
 
 export type GroupMutationContext = {
   feedbackId: number;
@@ -20,8 +20,11 @@ export type GroupMutationScope =
 export function useGroupMutationFeedback(
   selectedGroup: Ref<MinistryGroup | null>,
   successMessage: Ref<string>,
-  t: (key: string) => string
+  t: (key: string) => string,
+  /** Whether the form a command was sent from is open. */
+  isOnScreen: (scope: GroupMutationScope) => boolean = () => true
 ) {
+  const reportFailure = useCommandFailure(t);
   const errorMessages = reactive<Record<GroupMutationScope, string>>({
     "group-save": "",
     "application-review": "",
@@ -71,9 +74,12 @@ export function useGroupMutationFeedback(
     _variables: unknown,
     context: GroupMutationContext | undefined
   ) {
-    if (context && isCurrent(context)) {
-      errorMessages[context.scope] = formatApiErrorMessage(error, t);
-    }
+    if (!context) return;
+    reportFailure(
+      error,
+      isCurrent(context) && isOnScreen(context.scope),
+      (message) => (errorMessages[context.scope] = message)
+    );
   }
 
   function reset() {

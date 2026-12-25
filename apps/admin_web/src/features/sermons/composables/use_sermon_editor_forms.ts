@@ -139,8 +139,14 @@ export function useSermonEditorForms(input: UseSermonEditorFormsInput) {
     sermonDate: manualSermonForm.sermonDate.trim() ? null : t("form.required")
   }));
 
+  /** Fills the form; a transcript file still being read stays its import. */
   function applySermonToDetail(sermon: Sermon) {
-    resetTranscriptImport();
+    if (
+      selectedSermon.value?.id !== sermon.id ||
+      !transcriptImportPending.value
+    ) {
+      resetTranscriptImport();
+    }
     selectedSermon.value = sermon;
     editForm.title = sermon.title;
     editForm.sourceLocale = sermon.sourceLocale;

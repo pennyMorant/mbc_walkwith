@@ -1,6 +1,6 @@
 import { computed, reactive, type Ref } from "vue";
 
-import { formatApiErrorMessage } from "@/core/api/api_errors";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
 
 export type ServingMutationScope =
   | "team-create"
@@ -22,6 +22,7 @@ export function useServingMutationFeedback(
   successMessage: Ref<string>,
   t: (key: string) => string
 ) {
+  const reportFailure = useCommandFailure(t);
   const errorMessages = reactive<Record<ServingMutationScope, string>>({
     "team-create": "",
     "team-update": "",
@@ -60,9 +61,12 @@ export function useServingMutationFeedback(
     _variables: unknown,
     context: ServingMutationContext | undefined
   ) {
-    if (context && isCurrent(context)) {
-      errorMessages[context.scope] = formatApiErrorMessage(error, t);
-    }
+    if (!context) return;
+    reportFailure(
+      error,
+      isCurrent(context),
+      (message) => (errorMessages[context.scope] = message)
+    );
   }
 
   function succeed(

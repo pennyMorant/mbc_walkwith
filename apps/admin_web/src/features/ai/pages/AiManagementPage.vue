@@ -92,7 +92,7 @@ const {
               v-model:form="providerForm"
               :providers="providers"
               :selected-provider-id="selectedProviderId"
-              :can-manage="canManage"
+              :can-manage="canManage && !providerSavePending"
               :command-busy="isManagementCommandBusy"
               :save-pending="providerSavePending"
               :test-pending="providerTestPending"
@@ -109,7 +109,7 @@ const {
             <AiPolicyPanel
               v-model:policies="policyForms"
               :providers="providers"
-              :can-manage="canManage"
+              :can-manage="canManage && !policySavingCapability"
               :command-busy="isManagementCommandBusy"
               :saving-capability="policySavingCapability"
               :error-message="policyErrorMessage"
@@ -122,7 +122,7 @@ const {
           <v-window-item value="budget">
             <AiBudgetPanel
               v-model="budgetForm"
-              :can-manage="canManage"
+              :can-manage="canManage && !budgetPending"
               :command-busy="isManagementCommandBusy"
               :pending="budgetPending"
               :error-message="budgetErrorMessage"

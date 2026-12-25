@@ -86,6 +86,7 @@ const filterMemberItems = computed(() =>
         <v-col cols="12" md="4">
           <v-select
             v-model="form.userId"
+            :disabled="createPending"
             :items="memberItems"
             :label="t('Member')"
             :error-messages="errors.userId"
@@ -97,6 +98,7 @@ const filterMemberItems = computed(() =>
         <v-col cols="12" md="4">
           <v-text-field
             v-model="form.startsAt"
+            :disabled="createPending"
             :label="t('Starts at')"
             :error-messages="errors.startsAt"
             type="datetime-local"
@@ -108,6 +110,7 @@ const filterMemberItems = computed(() =>
         <v-col cols="12" md="4">
           <v-text-field
             v-model="form.endsAt"
+            :disabled="createPending"
             :label="t('Ends at')"
             :error-messages="errors.endsAt"
             type="datetime-local"
@@ -119,6 +122,7 @@ const filterMemberItems = computed(() =>
         <v-col cols="12" md="4">
           <v-select
             v-model="form.status"
+            :disabled="createPending"
             :items="servingLabelItems(t, 'availability', ['available', 'unavailable', 'preferred'])"
             :label="t('Status')"
             variant="outlined"
@@ -129,6 +133,7 @@ const filterMemberItems = computed(() =>
         <v-col cols="12" md="6">
           <v-text-field
             v-model="form.note"
+            :disabled="createPending"
             :label="t('Note')"
             variant="outlined"
             hide-details="auto"

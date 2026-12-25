@@ -92,6 +92,17 @@ describe("unsaved changes guard", () => {
     expect(guard.isFormDirty("details")).toBe(false);
   });
 
+  test("a saved form takes the saved values, except what was edited after the save was sent", async () => {
+    const { details, guard } = await openEditor();
+    Object.assign(details, { name: "Anna ", note: "Draft" });
+    const sent = guard.values("details");
+    details.note = "Longer";
+    guard.refill("details", () => Object.assign(details, { name: "Anna", note: "Draft" }), sent);
+    expect(details).toMatchObject({ name: "Anna", note: "Longer" });
+    details.note = "Draft";
+    expect(guard.isDirty.value).toBe(false);
+  });
+
   test("replacing one form asks only about that form", async () => {
     const { details, followUp, guard } = await openEditor();
     followUp.note = "Called";

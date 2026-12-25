@@ -17,6 +17,8 @@ import { useSermonNames } from "@/core/query/use_admin_name_options";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
+import type { TranslationDrafts } from "@/features/content-localization/translation_drafts";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 
@@ -58,11 +60,18 @@ export function useSermonDiscussionGuidesPage() {
   const selectedGuide = ref<SermonDiscussionGuide | null>(null);
   const activePanel = ref<"guide" | "responses">("guide");
   const hidingResponseId = ref<string | null>(null);
+  const reportFailure = useCommandFailure(t);
   const saveErrorMessage = ref("");
   const hideResponseErrorMessage = ref("");
   const nextLocalId = createSermonDiscussionLocalIdFactory();
   const guideForm = reactive(createSermonDiscussionGuideForm());
-  const editor = useDrawerDirtyGuard({ forms: { guide: () => guideForm } });
+  const translationDrafts = ref<TranslationDrafts>({});
+  const editor = useDrawerDirtyGuard({
+    forms: {
+      guide: () => guideForm,
+      translations: () => translationDrafts.value
+    }
+  });
   const queries = useSermonDiscussionGuideQueries(selectedGuide);
   const canManage = computed(() => authStore.can("sermon_guides:manage"));
   const canPickSermon = computed(() => authStore.can("sermons:read"));
@@ -108,35 +117,27 @@ export function useSermonDiscussionGuidesPage() {
     },
     onSuccess: async (guide, intent) => {
       toast.success(t("action.saved"));
-      if (
-        sermonDiscussionCommandTargetsSelection(
-          selectedGuide.value?.id ?? null,
-          intent.guideId
-        )
-      ) {
-        selectGuide(guide);
-      }
+      if (guideSaveIsOpen(intent)) selectGuide(guide);
       await queryClient.invalidateQueries({
         queryKey: ["sermon-discussion-guides"]
       });
+      // Chosen again from the old list meanwhile, it still shows the old guide.
+      if (selectedGuide.value?.id === guide.id) selectGuide(guide);
     },
     // The form keeps its submission id, so saving again cannot add a second
     // guide. When that id already created another guide, the list reloads and
     // the form keeps what was typed under a new id.
     onError: (error, intent) => {
+      reportFailure(
+        error,
+        guideSaveIsOpen(intent),
+        (message) => (saveErrorMessage.value = message)
+      );
       if (intent.type === "create") {
         renewRefusedSubmission(guideForm, intent.payload.clientRequestId, error);
         if (isApiRequestError(error) && error.nextAction === "refresh") {
           void queryClient.invalidateQueries({ queryKey: ["sermon-discussion-guides"] });
         }
-      }
-      if (
-        sermonDiscussionCommandTargetsSelection(
-          selectedGuide.value?.id ?? null,
-          intent.guideId
-        )
-      ) {
-        saveErrorMessage.value = formatApiErrorMessage(error, t);
       }
     }
   });
@@ -154,11 +155,12 @@ export function useSermonDiscussionGuidesPage() {
         queryKey: ["sermon-discussion-responses", intent.guideId]
       });
     },
-    onError: (error, intent) => {
-      if (selectedGuide.value?.id === intent.guideId) {
-        hideResponseErrorMessage.value = formatApiErrorMessage(error, t);
-      }
-    },
+    onError: (error, intent) =>
+      reportFailure(
+        error,
+        selectedGuide.value?.id === intent.guideId,
+        (message) => (hideResponseErrorMessage.value = message)
+      ),
     onSettled: (_data, _error, intent) => {
       if (hidingResponseId.value === intent.responseId) {
         hidingResponseId.value = null;
@@ -177,12 +179,31 @@ export function useSermonDiscussionGuidesPage() {
     );
   }
 
+  /** Whether the editor shows what a save was sent for: that guide, or that same new one. */
+  function guideSaveIsOpen(intent: GuideSaveIntent) {
+    return (
+      sermonDiscussionCommandTargetsSelection(
+        selectedGuide.value?.id ?? null,
+        intent.guideId
+      ) &&
+      (intent.type === "update" ||
+        intent.payload.clientRequestId === guideForm.clientRequestId)
+    );
+  }
+
   function selectGuide(guide: SermonDiscussionGuide) {
     clearCommandErrors();
     selectedGuide.value = guide;
     guideCheck.reset();
     fillSermonDiscussionGuideForm(guideForm, guide);
-    editor.markClean();
+    editor.markClean("guide");
+  }
+
+  /** Opens a guide chosen in the list; a save of the open one keeps typed translations. */
+  function openGuide(guide: SermonDiscussionGuide) {
+    translationDrafts.value = {};
+    editor.markClean("translations");
+    selectGuide(guide);
   }
 
   function newGuide() {
@@ -191,6 +212,7 @@ export function useSermonDiscussionGuidesPage() {
     activePanel.value = "guide";
     guideCheck.reset();
     resetSermonDiscussionGuideForm(guideForm);
+    translationDrafts.value = {};
     editor.markClean();
   }
 
@@ -301,7 +323,8 @@ export function useSermonDiscussionGuidesPage() {
     saveGuideMutation,
     selectedGuide,
     selectGuide: (guide: SermonDiscussionGuide) =>
-      editor.requestLeave(() => selectGuide(guide)),
-    t
+      editor.requestLeave(() => openGuide(guide)),
+    t,
+    translationDrafts
   };
 }

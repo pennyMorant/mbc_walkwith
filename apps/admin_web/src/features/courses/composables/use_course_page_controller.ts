@@ -27,7 +27,10 @@ import {
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
-import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
+import {
+  useDrawerDirtyGuard,
+  type SentFormValues
+} from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 import {
   buildCourseLessonPayload,
@@ -37,7 +40,6 @@ import {
   emptyCourseForm,
   emptyLessonForm,
   sameCourseLessonPayload,
-  sameCourseSaveIntent,
   type CourseSaveIntent
 } from "../course_workspace_models";
 import { useCourseCatalogQuery } from "./use_course_catalog_query";
@@ -51,7 +53,11 @@ export function useCoursePageController() {
   const toast = useAdminToast();
   const selectedCourse = ref<Course | null>(null);
   const drawer = ref(false);
-  const mutationFeedback = useCourseMutationFeedback(selectedCourse, t);
+  const mutationFeedback = useCourseMutationFeedback(
+    selectedCourse,
+    t,
+    (scope) => scope !== "course" || drawer.value
+  );
   const {
     filters,
     coursesQuery,
@@ -103,7 +109,7 @@ export function useCoursePageController() {
 
   const saveMutation = useMutation({
     onMutate: () => mutationFeedback.begin("course"),
-    mutationFn: (intent: CourseSaveIntent) => {
+    mutationFn: (intent: CourseSaveIntent & { sent: SentFormValues }) => {
       requireManageAccess();
       return intent.courseId
         ? updateCourse(intent.courseId, intent.payload)
@@ -114,29 +120,20 @@ export function useCoursePageController() {
     },
     onSuccess: async (course, intent, context) => {
       toast.success(t("action.saved"));
-      await queryClient.invalidateQueries({ queryKey: ["courses"] });
-      if (!context || !mutationFeedback.isCurrent(context)) {
-        return;
-      }
-      renewUsedSubmission(form, intent.clientRequestId);
       // A drawer closed while the save ran stays closed.
       if (
-        drawer.value &&
-        sameCourseSaveIntent(
-          selectedCourse.value?.id ?? null,
-          form,
-          intent
-        )
+        !intent.courseId &&
+        context &&
+        mutationFeedback.isCurrent(context) &&
+        drawer.value
       ) {
-        openCourse(course, true);
-      } else if (
-        courseResourceTargetsSelection(
-          selectedCourse.value?.id ?? null,
-          course.id
-        )
-      ) {
+        resetWorkspaceInputs();
         selectedCourse.value = course;
+        courseCheck.reset();
       }
+      showSavedCourse(course, intent.sent);
+      await queryClient.invalidateQueries({ queryKey: ["courses"] });
+      showSavedCourse(course, intent.sent);
     },
     // The form keeps its submission id, so saving again cannot add a second
     // course. When that id already created another course, the list reloads
@@ -251,15 +248,19 @@ export function useCoursePageController() {
     }
   }
 
-  function openCourse(course: Course, preserveFeedback = false) {
-    if (selectedCourse.value?.id !== course.id) {
-      resetWorkspaceInputs();
-      if (!preserveFeedback) {
-        mutationFeedback.reset();
-      }
-    }
+  /**
+   * The saved course, if it is the one chosen now: its drawer may have been
+   * closed and opened again while the save ran or the list reloaded.
+   */
+  function showSavedCourse(course: Course, sent: SentFormValues) {
+    if (selectedCourse.value?.id !== course.id) return;
     selectedCourse.value = course;
-    courseCheck.reset();
+    if (drawer.value) {
+      editor.refill("course", () => fillCourseForm(course), sent);
+    }
+  }
+
+  function fillCourseForm(course: Course) {
     Object.assign(form, {
       title: course.title,
       description: course.description,
@@ -270,6 +271,16 @@ export function useCoursePageController() {
       status: course.status,
       capacity: course.capacity
     });
+  }
+
+  function openCourse(course: Course) {
+    if (selectedCourse.value?.id !== course.id) {
+      resetWorkspaceInputs();
+      mutationFeedback.reset();
+    }
+    selectedCourse.value = course;
+    courseCheck.reset();
+    fillCourseForm(course);
     editor.markClean();
     drawer.value = true;
   }
@@ -352,9 +363,10 @@ export function useCoursePageController() {
     ) {
       return;
     }
-    saveMutation.mutate(
-      courseSaveIntent(selectedCourse.value?.id ?? null, form)
-    );
+    saveMutation.mutate({
+      ...courseSaveIntent(selectedCourse.value?.id ?? null, form),
+      sent: editor.values("course")
+    });
   }
 
   function createLesson() {

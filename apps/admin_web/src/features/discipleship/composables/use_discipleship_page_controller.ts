@@ -27,6 +27,7 @@ import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminAccountNameOptions } from "@/core/query/use_admin_name_options";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 
 import {
@@ -63,11 +64,14 @@ export function useDiscipleshipPageController() {
   const selectedJourney = ref<DiscipleshipJourney | null>(null);
   const activePanel = ref<"journey" | "assignments">("journey");
   const lastCreatedStageId = ref("");
+  const reportFailure = useCommandFailure(t);
   const journeyCommandError = ref("");
   const structureCommandError = ref("");
   const assignmentCommandError = ref("");
   const progressCommandError = ref("");
   const progressCommandErrorAssignmentId = ref("");
+  /** The assignment whose progress drawer is open, or "". */
+  const openProgressAssignmentId = ref("");
   const journeyForm = reactive(createDiscipleshipJourneyForm());
   const stageForm = reactive(createDiscipleshipStageForm());
   const taskForm = reactive(createDiscipleshipTaskForm());
@@ -137,8 +141,10 @@ export function useDiscipleshipPageController() {
       : updateDiscipleshipJourney(intent.journeyId, intent.payload),
     onSuccess: async (journey, intent) => {
       toast.success(t("action.saved"));
-      if (commandTargetsSelection(intent.journeyId)) selectJourney(journey);
+      if (saveIsOpen(journeyForm, intent)) selectJourney(journey);
       await queryClient.invalidateQueries({ queryKey: ["discipleship-journeys"] });
+      // Chosen again from the old list meanwhile, it still shows the old journey.
+      if (selectedJourney.value?.id === journey.id) selectJourney(journey);
     },
     onError: captureCreateError(journeyForm, journeyCommandError, "discipleship-journeys")
   });
@@ -219,12 +225,16 @@ export function useDiscipleshipPageController() {
         intent.journeyId
       );
     },
-    onError: (error, intent) => {
-      if (commandTargetsSelection(intent.journeyId)) {
-        progressCommandError.value = formatApiErrorMessage(error, t);
-        progressCommandErrorAssignmentId.value = intent.assignmentId;
-      }
-    }
+    onError: (error, intent) =>
+      reportFailure(
+        error,
+        commandTargetsSelection(intent.journeyId) &&
+          openProgressAssignmentId.value === intent.assignmentId,
+        (message) => {
+          progressCommandError.value = message;
+          progressCommandErrorAssignmentId.value = intent.assignmentId;
+        }
+      )
   });
 
   function queryErrorMessage(error: { value: unknown }, fallbackKey: string) {
@@ -242,6 +252,19 @@ export function useDiscipleshipPageController() {
     );
   }
 
+  /** Whether the editor shows what a save was sent for: that journey, or that same new one. */
+  function saveIsOpen(
+    form: { clientRequestId: string },
+    { journeyId, payload }: { journeyId: string | null; payload: object }
+  ) {
+    return (
+      commandTargetsSelection(journeyId) &&
+      (journeyId !== null ||
+        ("clientRequestId" in payload &&
+          payload.clientRequestId === form.clientRequestId))
+    );
+  }
+
   // A form keeps its submission id, so saving again cannot add a second
   // record. When that id already created another one, its list reloads and
   // the form keeps what was typed under a new id.
@@ -252,14 +275,18 @@ export function useDiscipleshipPageController() {
   ) {
     return (error: unknown, intent: { journeyId: string | null; payload: object }) => {
       const { payload } = intent;
+      reportFailure(
+        error,
+        intent.journeyId === null
+          ? saveIsOpen(form, intent)
+          : commandTargetsSelection(intent.journeyId),
+        (message) => (target.value = message)
+      );
       if (
         "clientRequestId" in payload &&
         renewRefusedSubmission(form, String(payload.clientRequestId), error)
       ) {
         void queryClient.invalidateQueries({ queryKey: [listKey] });
-      }
-      if (commandTargetsSelection(intent.journeyId)) {
-        target.value = formatApiErrorMessage(error, t);
       }
     };
   }
@@ -443,6 +470,7 @@ export function useDiscipleshipPageController() {
     lastCreatedStageId,
     listErrorMessage,
     listRefreshErrorMessage,
+    openProgressAssignmentId,
     newJourney: () => editor.requestLeave(newJourney),
     progressCommandError,
     progressCommandErrorAssignmentId,

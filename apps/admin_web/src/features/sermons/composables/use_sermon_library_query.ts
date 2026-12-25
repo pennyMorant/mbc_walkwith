@@ -62,7 +62,7 @@ export function useSermonLibraryQuery(queryClient: QueryClientLike) {
   /** After any change to a sermon: the library and the pickers' titles. */
   function refreshList() {
     void refreshAdminNameOptions(queryClient);
-    void queryClient.invalidateQueries({
+    return queryClient.invalidateQueries({
       exact: true,
       queryKey: ["admin-sermons", appliedFilters.value]
     });

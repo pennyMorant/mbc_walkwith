@@ -41,6 +41,7 @@ const { t } = useI18n();
 
     <v-textarea
       v-model="form.hiddenReason"
+      :disabled="hiding || restoring"
       class="mt-5"
       :label="t('Moderation note')"
       rows="4"

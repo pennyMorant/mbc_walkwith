@@ -26,7 +26,7 @@ const { t } = useI18n();
 <template>
   <v-card class="giving-statement">
     <AdminPanelHeader :title="t('givingStatement.title')" />
-    <v-form class="giving-statement-form" @submit.prevent="generate">
+    <v-form class="giving-statement-form" :disabled="isGenerating" @submit.prevent="generate">
       <v-text-field
         v-model.number="form.year"
         :label="t('givingStatement.taxYear')"

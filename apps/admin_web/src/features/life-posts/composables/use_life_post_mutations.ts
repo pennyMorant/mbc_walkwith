@@ -7,7 +7,7 @@ import type {
 import { useMutation, type QueryClient } from "@tanstack/vue-query";
 import { computed, ref, type Ref } from "vue";
 
-import { formatApiErrorMessage, isApiRequestError } from "@/core/api/api_errors";
+import { isApiRequestError } from "@/core/api/api_errors";
 
 import {
   archiveLifePost,
@@ -20,11 +20,14 @@ import {
   updateLifePost
 } from "@/core/api/life_posts";
 import { renewRefusedSubmission } from "@/core/api/submission_id";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
+import type { SentFormValues } from "@/core/ui/use_drawer_dirty_guard";
 import {
   buildLifePostCreatePayload,
   buildLifePostPayload,
   buildLifePostPublishRequest,
   isLifePostCommandCurrent,
+  lifePostSavedValues,
   type LifePostCommandContext,
   type LifePostEditorForm
 } from "../life_post_editor_models";
@@ -39,31 +42,39 @@ type Input = {
   isPublishReady: () => boolean;
   can: (permission: AdminPermission) => boolean;
   t: (key: string) => string;
-  openPost: (post: LifePost) => void;
+  /** Makes the open new post the one its create made. */
+  selectCreatedPost: (post: LifePost) => void;
+  /** The form's values, for the save about to send them. */
+  formValues: () => SentFormValues;
+  /** The post after a save that sent those values; later edits stay. */
+  showSavedPost: (post: LifePost, sent: SentFormValues) => void;
   /** The post after a command that saved none of the form. */
   applyStatusChange: (post: LifePost) => void;
   afterDelete: () => void;
   showToast: (message: string, color?: string) => void;
   editorSessionId: Ref<number>;
+  drawer: Ref<boolean>;
 };
 
 type LifePostCommandIntent = LifePostCommandContext;
+type SavedIntent = LifePostCommandIntent & { sent: SentFormValues };
 
 export function useLifePostMutations(input: Input) {
   const commandErrorMessage = ref("");
+  const reportFailure = useCommandFailure(input.t);
   const createMutation = useMutation({
     onMutate: clearCommandError,
     mutationFn: (
-      intent: LifePostCommandIntent & { payload: LifePostCreateRequest }
+      intent: SavedIntent & { payload: LifePostCreateRequest }
     ) => createLifePost(intent.payload),
     onSuccess: (post, intent) =>
-      mutationSucceeded(post, intent, "Life post created."),
+      saveSucceeded(post, intent, "Life post created."),
     // The form keeps its submission id, so saving again cannot add a second
     // post. When that id already created another post, the list reloads and
     // the form keeps what was typed under a new id.
     onError: (error, intent) => {
-      renewRefusedSubmission(input.form, intent.payload.clientRequestId, error);
       captureCommandError(error, intent);
+      renewRefusedSubmission(input.form, intent.payload.clientRequestId, error);
       if (isApiRequestError(error) && error.nextAction === "refresh") {
         void invalidatePosts();
       }
@@ -72,25 +83,25 @@ export function useLifePostMutations(input: Input) {
 
   const updateMutation = useMutation({
     onMutate: clearCommandError,
-    mutationFn: (intent: LifePostCommandIntent & {
+    mutationFn: (intent: SavedIntent & {
       postId: string;
       revision: number;
       payload: ReturnType<typeof buildLifePostPayload>;
     }) => updateLifePost(intent.postId, intent.revision, intent.payload),
     onSuccess: (post, intent) =>
-      mutationSucceeded(post, intent, "Life post saved."),
+      saveSucceeded(post, intent, "Life post saved."),
     onError: captureCommandError
   });
 
   const publishMutation = useMutation({
     onMutate: clearCommandError,
-    mutationFn: (intent: LifePostCommandIntent & {
+    mutationFn: (intent: SavedIntent & {
       postId: string;
       revision: number;
       request: ReturnType<typeof buildLifePostPublishRequest>;
     }) => publishLifePost(intent.postId, intent.revision, intent.request),
     onSuccess: (post, intent) =>
-      mutationSucceeded(post, intent, "Life post published."),
+      saveSucceeded(post, intent, "Life post published."),
     onError: captureCommandError
   });
 
@@ -154,6 +165,7 @@ export function useLifePostMutations(input: Input) {
         editorSessionId: input.editorSessionId.value,
         postId: post.id,
         revision: post.revision,
+        sent: lifePostSavedValues(input.formValues()),
         payload: buildLifePostPayload(input.form, input.statusForSave())
       });
       return;
@@ -161,6 +173,7 @@ export function useLifePostMutations(input: Input) {
     createMutation.mutate({
       editorSessionId: input.editorSessionId.value,
       postId: null,
+      sent: lifePostSavedValues(input.formValues()),
       payload: buildLifePostCreatePayload(input.form, input.statusForSave())
     });
   }
@@ -188,6 +201,7 @@ export function useLifePostMutations(input: Input) {
       postId: post.id,
       editorSessionId: input.editorSessionId.value,
       revision: post.revision,
+      sent: input.formValues(),
       request: buildLifePostPublishRequest(
         input.form,
         canUpdate ? buildLifePostPayload(input.form, null) : undefined
@@ -252,7 +266,7 @@ export function useLifePostMutations(input: Input) {
     post: LifePost,
     intent: LifePostCommandIntent,
     successKey: string,
-    apply = input.openPost
+    apply: (post: LifePost) => void
   ) {
     if (isCurrentIntent(intent)) {
       apply(post);
@@ -261,8 +275,23 @@ export function useLifePostMutations(input: Input) {
     await invalidatePosts();
   }
 
+  async function saveSucceeded(
+    post: LifePost,
+    intent: SavedIntent,
+    successKey: string
+  ) {
+    await mutationSucceeded(post, intent, successKey, () => {
+      if (intent.postId === null) input.selectCreatedPost(post);
+      input.showSavedPost(post, intent.sent);
+    });
+    // Opened again from the old list meanwhile, it still shows the old post.
+    if (input.drawer.value && input.selectedPost.value?.id === post.id) {
+      input.showSavedPost(post, intent.sent);
+    }
+  }
+
   function isCurrentIntent(intent: LifePostCommandIntent) {
-    return isLifePostCommandCurrent(
+    return input.drawer.value && isLifePostCommandCurrent(
       intent,
       input.editorSessionId.value,
       input.selectedPost.value?.id ?? null
@@ -277,9 +306,11 @@ export function useLifePostMutations(input: Input) {
     error: unknown,
     intent: LifePostCommandIntent
   ) {
-    if (isCurrentIntent(intent)) {
-      commandErrorMessage.value = formatApiErrorMessage(error, input.t);
-    }
+    reportFailure(
+      error,
+      isCurrentIntent(intent),
+      (message) => (commandErrorMessage.value = message)
+    );
   }
 
   function resetCommandFeedback() {

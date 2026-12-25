@@ -102,6 +102,8 @@ const {
   sermonPipelineProgress,
   sermonPipelineSteps,
   sermonWorkflowRefreshing,
+  sermonRecordCommandPending,
+  translationDrafts,
   sermonWritePending,
   sermons,
   sermonsQuery,
@@ -202,7 +204,11 @@ useAdminCreateDeepLink(openCreateSermon, () => authStore.can("sermons:create"));
           </template>
         </AdminDrawerHeader>
 
-        <v-form class="mt-5" @submit.prevent="saveCurrentSermon">
+        <v-form
+          class="mt-5"
+          :disabled="sermonRecordCommandPending"
+          @submit.prevent="saveCurrentSermon"
+        >
           <v-tabs v-model="activeDetailTab" density="compact">
             <v-tab value="pipeline">{{ t("Pipeline") }}</v-tab>
             <v-tab value="review">{{ t("Review") }}</v-tab>
@@ -326,7 +332,11 @@ useAdminCreateDeepLink(openCreateSermon, () => authStore.can("sermons:create"));
             </v-window-item>
           </v-window>
 
+          <!-- Gone with the drawer: what fails later is told in a toast. -->
           <ContentLocalizationCard
+            v-if="detailDrawer"
+            :key="selectedSermon.id"
+            v-model:drafts="translationDrafts"
             resource-type="sermon"
             :resource-id="selectedSermon.id"
             :revision="selectedSermon.revision"

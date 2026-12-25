@@ -192,8 +192,25 @@ Surface rule:
   and keep the old rows. A refresh or further page that fails keeps the loaded
   rows and shows a retry above them; only a failed first read takes the list's
   place.
-- A drawer the admin closed while its save ran stays closed, and a late answer
-  never replaces a form opened since; the list still reloads.
+- Every drawer and editor form follows one rule while it saves:
+  - Its fields are disabled while its own save runs, so nothing typed can be
+    lost. An editor sends one save at a time.
+  - The answer belongs to the record, not to the drawer it was sent from. When
+    that record is open as the answer arrives, its form shows the saved record,
+    also if it was closed and opened again meanwhile. Edits the form took since
+    the save was sent stay (`refill(name, fill, sent)` of
+    `core/ui/use_drawer_dirty_guard.ts`, with `values(name)` as they were
+    sent). It is applied again after the list reloaded, because a record can be
+    opened from the old row until then.
+  - A drawer the admin closed while its save ran stays closed, and an answer
+    never replaces another record or a newer empty form.
+  - A failure shows beside the form while that record is on screen. After its
+    drawer was closed, another record was opened or the page was left, the
+    shared toast tells it (`core/ui/use_command_failure.ts`).
+- A typed translation is an unsaved change of the page that shows the
+  translation card: the page holds the drafts, asks before they are lost, and
+  gives every record a card of its own. A translation request keeps the record
+  and revision it was started for, also when another record is opened.
 - Destructive and state-changing confirmation prompts use the shared Admin
   confirmation dialog for responsive layout, visual tone, and pending-state
   protection. Features retain permission checks, confirmation copy, target

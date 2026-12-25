@@ -25,6 +25,7 @@ import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import AdminUnsavedChangesDialog from "@/core/ui/AdminUnsavedChangesDialog.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import { useFormCheck } from "@/core/ui/use_form_check";
 
@@ -89,6 +90,7 @@ const editor = useDrawerDirtyGuard({
   }
 });
 const editorDrawer = editor.drawer;
+const reportFailure = useCommandFailure(t);
 const createErrorMessage = ref("");
 const updateErrorMessage = ref("");
 const resetErrorMessage = ref("");
@@ -117,11 +119,12 @@ const createMutation = useMutation({
     void refreshAdminNameOptions(queryClient);
     await queryClient.invalidateQueries({ queryKey: ["admin-users"] });
   },
-  onError: (error, _variables, context) => {
-    if (context?.contextVersion === createContextVersion) {
-      createErrorMessage.value = formatApiErrorMessage(error, t);
-    }
-  }
+  onError: (error, _variables, context) =>
+    reportFailure(
+      error,
+      context?.contextVersion === createContextVersion,
+      (message) => (createErrorMessage.value = message)
+    )
 });
 
 const updateMutation = useMutation({
@@ -142,11 +145,12 @@ const updateMutation = useMutation({
     void refreshAdminNameOptions(queryClient);
     await queryClient.invalidateQueries({ queryKey: ["admin-users"] });
   },
-  onError: (error, _variables, context) => {
-    if (isCurrentEditorContext(context)) {
-      updateErrorMessage.value = formatApiErrorMessage(error, t);
-    }
-  }
+  onError: (error, _variables, context) =>
+    reportFailure(
+      error,
+      isCurrentEditorContext(context),
+      (message) => (updateErrorMessage.value = message)
+    )
 });
 
 const resetPasswordMutation = useMutation({
@@ -170,11 +174,12 @@ const resetPasswordMutation = useMutation({
     }
     await queryClient.invalidateQueries({ queryKey: ["admin-users"] });
   },
-  onError: (error, _variables, context) => {
-    if (isCurrentEditorContext(context)) {
-      resetErrorMessage.value = formatApiErrorMessage(error, t);
-    }
-  }
+  onError: (error, _variables, context) =>
+    reportFailure(
+      error,
+      isCurrentEditorContext(context),
+      (message) => (resetErrorMessage.value = message)
+    )
 });
 
 const users = computed(() => usersQuery.data.value ?? []);

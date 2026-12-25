@@ -10,17 +10,18 @@ import {
 import { renewRefusedSubmission } from "@/core/api/submission_id";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import type { TranslationDrafts } from "@/features/content-localization/translation_drafts";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import type { SermonPipelineAction } from "../sermon_pipeline";
 import {
   finishManualSermonCreate,
   isManualSermonCreateViewCurrent,
   manualSermonCreateIntent,
-  sameSermonUpdateIntent,
   sermonCommandIntent,
   sermonUpdateIntent,
   type SermonUpdateIntent
 } from "../sermon_mutation_models";
+import { useSermonCommandAnswers } from "./use_sermon_command_answers";
 import { useSermonAiDrafts } from "./use_sermon_ai_drafts";
 import { useSermonAudioState } from "./use_sermon_audio_state";
 import { useSelectedSermonErrorMessage } from "./use_sermon_command_feedback";
@@ -75,12 +76,17 @@ export function useSermonsPageController() {
     addReference,
     removeReference
   } = useSermonEditorForms({ selectedSermon, t });
+  const translationDrafts = ref<TranslationDrafts>({});
   const editor = useDrawerDirtyGuard({
     drawer: detailDrawer,
-    forms: { sermon: () => editForm }
+    forms: {
+      sermon: () => editForm,
+      translations: () => translationDrafts.value
+    }
   });
   function fillEditor(sermon: Sermon) {
     applySermonToDetail(sermon);
+    translationDrafts.value = {};
     editor.markClean();
   }
 
@@ -104,17 +110,19 @@ export function useSermonsPageController() {
     editForm
   });
 
-  function applyServerSermonResult(sermon: Sermon, replaceEditor = true) {
-    if (selectedSermon.value?.id !== sermon.id) {
-      return false;
-    }
-    if (replaceEditor) {
-      fillEditor(sermon);
-    } else {
-      selectedSermon.value = sermon;
-    }
-    return true;
-  }
+  const {
+    applyServerSermonResult,
+    applyUpdateResult,
+    reportCommandFailure,
+    reportFailure
+  } = useSermonCommandAnswers({
+    selectedSermon,
+    detailDrawer,
+    refillEditor: (sermon, sent) =>
+      editor.refill("sermon", () => applySermonToDetail(sermon), sent),
+    refreshList,
+    t
+  });
 
   const createManualSermonMutation = useMutation({
     mutationFn: (intent: ReturnType<typeof manualSermonCreateIntent>) => {
@@ -147,6 +155,11 @@ export function useSermonsPageController() {
     // second draft; a refusal asking for a refresh reloads the library, and
     // when this id already created another draft the form gets a new one.
     onError: (error, intent) => {
+      reportCommandFailure(
+        error,
+        createDrawer.value &&
+          manualSermonForm.clientRequestId === intent.draft.clientRequestId
+      );
       renewRefusedSubmission(
         manualSermonForm,
         intent.draft.clientRequestId,
@@ -169,17 +182,8 @@ export function useSermonsPageController() {
         intent.payload
       );
     },
-    onSuccess: async (sermon, intent) => {
-      applyServerSermonResult(
-        sermon,
-        sameSermonUpdateIntent(
-          selectedSermon.value,
-          buildUpdatePayload(),
-          intent
-        )
-      );
-      refreshList();
-    }
+    onSuccess: applyUpdateResult,
+    onError: reportFailure
   });
   
   const {
@@ -196,8 +200,9 @@ export function useSermonsPageController() {
     detailDrawer,
     authStore,
     t,
-    buildUpdatePayload,
     applySermonResult: applyServerSermonResult,
+    applyUpdateResult,
+    reportFailure,
     refreshList
   });
 
@@ -236,6 +241,7 @@ export function useSermonsPageController() {
     t,
     otherWritePending: sermonRecordCommandPending,
     applySermonResult: applyServerSermonResult,
+    reportFailure,
     resetList: refreshList
   });
 
@@ -367,7 +373,8 @@ export function useSermonsPageController() {
       sermonUpdateIntent(
         selectedSermon.value.id,
         selectedSermon.value.revision,
-        buildUpdatePayload()
+        buildUpdatePayload(),
+        editor.values("sermon")
       )
     );
   }
@@ -385,7 +392,8 @@ export function useSermonsPageController() {
       sermonUpdateIntent(
         selectedSermon.value.id,
         selectedSermon.value.revision,
-        buildUpdatePayload("needs_review")
+        buildUpdatePayload("needs_review"),
+        editor.values("sermon")
       )
     );
   }
@@ -404,7 +412,8 @@ export function useSermonsPageController() {
       sermonUpdateIntent(
         selectedSermon.value.id,
         selectedSermon.value.revision,
-        buildUpdatePayload("published")
+        buildUpdatePayload("published"),
+        editor.values("sermon")
       )
     );
   }
@@ -534,6 +543,7 @@ export function useSermonsPageController() {
     deleteAudioMutation,
     deleteMutation,
     detailDrawer: editor.drawer,
+    translationDrafts,
     editForm,
     editor,
     filters,
@@ -586,6 +596,7 @@ export function useSermonsPageController() {
     sermonPipelineProgress,
     sermonPipelineSteps,
     sermonWorkflowRefreshing,
+    sermonRecordCommandPending,
     sermonWritePending,
     sermons,
     sermonsQuery,

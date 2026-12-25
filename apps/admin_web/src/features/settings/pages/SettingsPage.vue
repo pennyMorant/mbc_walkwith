@@ -9,6 +9,7 @@ import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { formatAdminDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
 import { useAdminToast } from "@/core/ui/use_admin_toast";
+import { useCommandFailure } from "@/core/ui/use_command_failure";
 import { useDrawerDirtyGuard } from "@/core/ui/use_drawer_dirty_guard";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
@@ -56,6 +57,7 @@ const valueNumber = ref<number | null>(null);
 const structuredValue = ref<unknown>(null);
 const parseError = ref("");
 const editorCommandError = ref("");
+const reportFailure = useCommandFailure(t);
 const editor = useDrawerDirtyGuard({
   drawer,
   forms: {
@@ -96,11 +98,12 @@ const updateMutation = useMutation({
     }
     await queryClient.invalidateQueries({ queryKey: ["settings"] });
   },
-  onError: (error, _intent, context) => {
-    if (isCurrentEditorContext(context)) {
-      editorCommandError.value = formatApiErrorMessage(error, t);
-    }
-  }
+  onError: (error, _intent, context) =>
+    reportFailure(
+      error,
+      isCurrentEditorContext(context),
+      (message) => (editorCommandError.value = message)
+    )
 });
 
 const canUpdate = computed(() => authStore.can("settings:update"));
