@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/list_pages.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/identity/member_session_repository.dart';
 import '../domain/giving_record.dart';
@@ -17,6 +18,7 @@ final givingRepositoryProvider = Provider<GivingRepository>((ref) {
 });
 
 abstract class GivingRepository {
+  /// This year's gifts with their totals, and every annual statement.
   Future<GivingOverview> fetchMemberOverview(MemberSession session);
 
   Future<List<GivingFund>> fetchActiveFunds(MemberSession session);
@@ -51,20 +53,49 @@ class ApiGivingRepository implements GivingRepository {
   @override
   Future<GivingOverview> fetchMemberOverview(MemberSession session) async {
     final year = DateTime.now().year;
-    final responses = await Future.wait([
-      apiClient.getJsonMapWithBearer(
-        '/member/giving/transactions?year=$year&limit=20',
-        session.accessToken,
-      ),
-      apiClient.getJsonMapWithBearer(
-        '/member/giving/statements?limit=20',
-        session.accessToken,
-      ),
-    ]);
-    return readGivingOverview(
-      transactionsResponse: responses[0],
-      statementsResponse: responses[1],
+    late GivingSummary summary;
+    final transactions = readEveryListPage(
+      fetchPage: (cursor) async {
+        final response = await _getPage(
+          '/member/giving/transactions',
+          {'year': '$year'},
+          cursor,
+          session,
+        );
+        summary = readGivingSummary(response);
+        return response;
+      },
+      readItems: readGivingTransactionItems,
+      idOf: (transaction) => transaction.id,
     );
+    final statements = readEveryListPage(
+      fetchPage: (cursor) =>
+          _getPage('/member/giving/statements', const {}, cursor, session),
+      readItems: readGivingStatementItems,
+      idOf: (statement) => statement.id,
+    );
+    await Future.wait([transactions, statements]);
+    return GivingOverview(
+      transactions: await transactions,
+      summary: summary,
+      statements: await statements,
+    );
+  }
+
+  Future<Map<String, Object?>> _getPage(
+    String path,
+    Map<String, String> filters,
+    String? cursor,
+    MemberSession session,
+  ) {
+    final query = Uri(
+      queryParameters: {
+        ...filters,
+        'limit': '$everyListPageSize',
+        'cursor': ?cursor,
+      },
+    ).query;
+    return apiClient.getJsonMapWithBearer('$path?$query', session.accessToken);
   }
 
   @override

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/list_pages.dart';
 import '../domain/bible_note.dart';
 import 'dto/bible_verse_note_dto.dart';
 
@@ -16,6 +17,8 @@ class BibleNotesIdentity {
 }
 
 abstract class BibleNotesRepository {
+  /// Every shared note on the verse, newest first: the verse shows their
+  /// count, and the reader's own note may be any of them.
   Future<List<BibleVerseNote>> listByVerse(
     String verseId, {
     required BibleNotesIdentity identity,
@@ -50,12 +53,24 @@ class ApiBibleNotesRepository implements BibleNotesRepository {
     String verseId, {
     required BibleNotesIdentity identity,
   }) async {
-    final response = await apiClient.getJsonMapWithIdentity(
-      '/bible/verse-notes?verseId=${Uri.encodeQueryComponent(verseId)}',
-      accessToken: identity.accessToken,
-      externalUserId: identity.externalUserId,
+    return readEveryListPage(
+      fetchPage: (cursor) {
+        final query = Uri(
+          queryParameters: {
+            'verseId': verseId,
+            'limit': '$everyListPageSize',
+            'cursor': ?cursor,
+          },
+        ).query;
+        return apiClient.getJsonMapWithIdentity(
+          '/bible/verse-notes?$query',
+          accessToken: identity.accessToken,
+          externalUserId: identity.externalUserId,
+        );
+      },
+      readItems: readBibleVerseNoteItems,
+      idOf: (note) => note.id,
     );
-    return readBibleVerseNoteItems(response);
   }
 
   @override

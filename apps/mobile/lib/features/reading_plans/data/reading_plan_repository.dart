@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/list_pages.dart';
 import '../../../core/config/app_config.dart';
 import '../domain/reading_plan.dart';
 import 'dto/reading_plan_assignment_dto.dart';
@@ -29,20 +30,22 @@ class ApiReadingPlanRepository implements ReadingPlanRepository {
   Future<List<ReadingPlan>> listPublishedPlans(
     ReadingPlanIdentity identity,
   ) async {
-    final response = await apiClient.getJsonMapWithIdentity(
-      _pathWithQuery('/reading-plans', {
-        'limit': '500',
-        'status': readingPlanStatusWire.wireName(ReadingPlanStatus.published),
-      }),
-      accessToken: identity.accessToken,
-      externalUserId: identity.externalUserId,
+    return readEveryListPage(
+      fetchPage: (cursor) => apiClient.getJsonMapWithIdentity(
+        _pathWithQuery('/reading-plans', {
+          'limit': '$everyListPageSize',
+          'status': readingPlanStatusWire.wireName(ReadingPlanStatus.published),
+          'cursor': cursor,
+        }),
+        accessToken: identity.accessToken,
+        externalUserId: identity.externalUserId,
+      ),
+      readItems: (response) => readingPlanEnvelopeItems(response)
+          .map(ReadingPlanDto.fromJson)
+          .map((dto) => dto.toDomain())
+          .toList(growable: false),
+      idOf: (plan) => plan.id,
     );
-    return readingPlanEnvelopeItems(response)
-        .map(ReadingPlanDto.fromJson)
-        .map((dto) {
-          return dto.toDomain();
-        })
-        .toList();
   }
 
   @override
