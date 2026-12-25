@@ -24,7 +24,6 @@ import type {
 import {
   decodeListCursor,
   listPageFromRows,
-  mapListPage,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
@@ -78,21 +77,22 @@ export class PostgresMemberRepository implements MemberRepository {
       .where(filters.length > 0 ? and(...filters) : undefined)
       .orderBy(desc(users.updatedAt), desc(users.id))
       .limit(query.limit + 1);
-    const page = listPageFromRows(rows, query.limit, (row) => ({
-      at: row.updatedAt,
-      id: row.id
-    }));
-    return mapListPage(page, (row) => ({
-      id: row.id,
-      email: row.email,
-      displayName: row.displayName,
-      status: row.status,
-      roles: parseRoles(row.role),
-      appLocale: parseLocale(row.appLocale),
-      fellowshipGroupId: row.fellowshipGroupId,
-      createdAt: row.createdAt.toISOString(),
-      updatedAt: row.updatedAt.toISOString()
-    }));
+    return listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.updatedAt, id: row.id }),
+      (row) => ({
+        id: row.id,
+        email: row.email,
+        displayName: row.displayName,
+        status: row.status,
+        roles: parseRoles(row.role),
+        appLocale: parseLocale(row.appLocale),
+        fellowshipGroupId: row.fellowshipGroupId,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString()
+      })
+    );
   }
 
   async getById(id: string): Promise<MemberProfile | null> {

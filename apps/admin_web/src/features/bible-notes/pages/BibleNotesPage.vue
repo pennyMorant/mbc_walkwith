@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminPageHeader from "@/core/ui/AdminPageHeader.vue";
 import AdminRefreshButton from "@/core/ui/AdminRefreshButton.vue";
 import AdminResponsiveDrawer from "@/core/ui/AdminResponsiveDrawer.vue";
@@ -18,6 +19,7 @@ const {
   hideSelectedNote,
   hiding,
   initialErrorMessage,
+  notePages,
   notes,
   notesQuery,
   openNote,
@@ -47,6 +49,7 @@ const {
         class="pa-4"
         :filter-state="filterState"
         :shown-count="notes.length"
+        :has-more="notePages.more"
       />
       <v-divider />
       <BibleNoteResults
@@ -58,6 +61,7 @@ const {
         @open="openNote"
         @retry="notesQuery.refetch()"
       />
+      <AdminLoadMore :pages="notePages" />
     </v-card>
 
     <AdminResponsiveDrawer v-model="drawer" :desktop-width="520">

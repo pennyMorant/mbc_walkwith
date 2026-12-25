@@ -11,7 +11,7 @@ import {
 
 import { listAdminUsers } from "@/core/api/admin_users";
 import { listGroups } from "@/core/api/groups";
-import { loadAllPages } from "@/core/api/list_page";
+import { loadAllAdminListPages } from "@/core/api/list_pages";
 import { getMember, listMembers } from "@/core/api/members";
 import { getNewcomer, listNewcomers } from "@/core/api/newcomers";
 import { getAdminSermon, listAdminSermons } from "@/core/api/sermons";
@@ -39,7 +39,7 @@ export function useGroupNameOptions(enabled: MaybeRefOrGetter<boolean>) {
   const query = useQuery({
     queryKey: ["admin-name-options", "groups"],
     queryFn: () =>
-      loadAllPages((cursor) => listGroups({ limit: 100, cursor })),
+      loadAllAdminListPages((cursor) => listGroups({ limit: 100, cursor })),
     enabled: computed(() => toValue(enabled)),
     staleTime: 60_000
   });

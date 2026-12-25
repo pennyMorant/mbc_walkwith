@@ -5,6 +5,8 @@ import type {
   BibleKnowledgeUpsertRequest
 } from "@mbc/api-contracts";
 
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
+import { pageAfterTextListCursor } from "../../shared/pagination/text_list_cursor.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -28,39 +30,44 @@ export class InMemoryBibleKnowledgeRepository
 
   constructor(private readonly audit: AuditLogWriter) {}
 
-  async list(query: BibleKnowledgeListQuery): Promise<BibleKnowledgeEntity[]> {
+  async list(
+    query: BibleKnowledgeListQuery
+  ): Promise<ListPage<BibleKnowledgeEntity>> {
     const normalizedQuery = query.query?.trim().toLowerCase();
-    return [...this.entities.values()]
-      .filter((entity) => {
-        if (entity.locale !== query.locale) {
-          return false;
-        }
-        if (entity.translationId !== query.translationId) {
-          return false;
-        }
-        if (entity.type !== query.type && query.type) {
-          return false;
-        }
-        if (entity.status !== query.status && query.status) {
-          return false;
-        }
-        if (normalizedQuery) {
-          const haystack = [
-            entity.id,
-            entity.type,
-            entity.name,
-            entity.category,
-            entity.summary,
-            entity.description,
-            entity.aliases.join(" ")
-          ]
-            .join(" ")
-            .toLowerCase();
-          return haystack.includes(normalizedQuery);
-        }
-        return true;
-      })
-      .slice(0, query.limit);
+    const entities = [...this.entities.values()].filter((entity) => {
+      if (entity.locale !== query.locale) {
+        return false;
+      }
+      if (entity.translationId !== query.translationId) {
+        return false;
+      }
+      if (entity.type !== query.type && query.type) {
+        return false;
+      }
+      if (entity.status !== query.status && query.status) {
+        return false;
+      }
+      if (normalizedQuery) {
+        const haystack = [
+          entity.id,
+          entity.type,
+          entity.name,
+          entity.category,
+          entity.summary,
+          entity.description,
+          entity.aliases.join(" ")
+        ]
+          .join(" ")
+          .toLowerCase();
+        return haystack.includes(normalizedQuery);
+      }
+      return true;
+    });
+    return pageAfterTextListCursor(
+      entities,
+      (entity) => ({ text: entity.name, id: entity.id }),
+      query
+    );
   }
 
   async getByKey(

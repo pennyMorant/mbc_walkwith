@@ -29,7 +29,9 @@ export const readingPlans = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
+    // Whole milliseconds, the precision of the list cursor that names a row
+    // by this time and its id.
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow()
   },
@@ -95,7 +97,9 @@ export const readingPlanAssignments = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
+    // Whole milliseconds, the precision of the list cursor that names a row
+    // by this time and its id.
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow()
   },
@@ -124,7 +128,16 @@ export const readingPlanAssignments = pgTable(
       table.userType,
       table.userId
     ),
-    statusIdx: index("idx_reading_plan_assignments_status").on(table.status)
+    statusIdx: index("idx_reading_plan_assignments_status").on(table.status),
+    updatedAtIdx: index("idx_reading_plan_assignments_updated_at").on(
+      table.updatedAt,
+      table.id
+    ),
+    planUpdatedAtIdx: index("idx_reading_plan_assignments_plan_updated_at").on(
+      table.planId,
+      table.updatedAt,
+      table.id
+    )
   })
 );
 

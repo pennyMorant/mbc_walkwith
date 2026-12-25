@@ -25,7 +25,7 @@ import {
 
 import { apiClient } from "./client";
 import type { QueryWithSelectAll } from "./filter_types";
-import type { ListPage } from "./list_page";
+import type { AdminListPage } from "./list_pages";
 import { pathSegment } from "./path_segments";
 
 export type GroupListFilters = QueryWithSelectAll<
@@ -48,7 +48,7 @@ export const groupMembershipStatusOptions =
 
 export async function listGroups(
   filters: GroupListFilters = {}
-): Promise<ListPage<MinistryGroup>> {
+): Promise<AdminListPage<MinistryGroup>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 50));
   appendParam(params, "query", filters.query);
@@ -83,7 +83,7 @@ export async function updateGroup(
 export async function listGroupApplications(
   groupId: string,
   filters: GroupApplicationFilters = {}
-): Promise<ListPage<GroupApplication>> {
+): Promise<AdminListPage<GroupApplication>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
   appendParam(params, "query", filters.query);
@@ -111,7 +111,7 @@ export async function reviewGroupApplication(
 export async function listGroupMemberships(
   groupId: string,
   filters: GroupMembershipFilters = {}
-): Promise<ListPage<GroupMembership>> {
+): Promise<AdminListPage<GroupMembership>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
   appendParam(params, "query", filters.query);

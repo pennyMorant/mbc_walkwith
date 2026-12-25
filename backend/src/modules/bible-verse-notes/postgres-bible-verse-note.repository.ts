@@ -8,7 +8,13 @@ import type {
 import { and, desc, eq, ilike, ne, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import { bibleVerseNotes } from "../../shared/db/schema/bible_verse_notes.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
@@ -25,24 +31,27 @@ export class PostgresBibleVerseNoteRepository
   async listPublished(
     query: BibleVerseNoteListQuery,
     viewer?: BibleVerseNoteAuthor | null
-  ): Promise<BibleVerseNote[]> {
+  ): Promise<ListPage<BibleVerseNote>> {
     const rows = await this.db
       .select()
       .from(bibleVerseNotes)
       .where(
         and(
           eq(bibleVerseNotes.status, "published"),
-          eq(bibleVerseNotes.verseId, query.verseId)
+          eq(bibleVerseNotes.verseId, query.verseId),
+          afterNoteCursor(query.cursor)
         )
       )
-      .orderBy(desc(bibleVerseNotes.createdAt))
-      .limit(query.limit);
-    return rows.map((row) => publicNoteFromRow(row, viewer));
+      .orderBy(desc(bibleVerseNotes.createdAt), desc(bibleVerseNotes.id))
+      .limit(query.limit + 1);
+    return listPageFromRows(rows, query.limit, noteListKey, (row) =>
+      publicNoteFromRow(row, viewer)
+    );
   }
 
   async listAdmin(
     query: AdminBibleVerseNoteListQuery
-  ): Promise<AdminBibleVerseNote[]> {
+  ): Promise<ListPage<AdminBibleVerseNote>> {
     const filters = [
       query.status
         ? eq(bibleVerseNotes.status, query.status)
@@ -59,16 +68,17 @@ export class PostgresBibleVerseNoteRepository
             ilike(bibleVerseNotes.externalUserId, `%${query.query}%`),
             ilike(bibleVerseNotes.hiddenReason, `%${query.query}%`)
           )
-        : undefined
+        : undefined,
+      afterNoteCursor(query.cursor)
     ].filter((filter) => filter !== undefined);
 
     const rows = await this.db
       .select()
       .from(bibleVerseNotes)
       .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(desc(bibleVerseNotes.createdAt))
-      .limit(query.limit);
-    return rows.map(adminNoteFromRow);
+      .orderBy(desc(bibleVerseNotes.createdAt), desc(bibleVerseNotes.id))
+      .limit(query.limit + 1);
+    return listPageFromRows(rows, query.limit, noteListKey, adminNoteFromRow);
   }
 
   async getAdminById(id: string): Promise<AdminBibleVerseNote | null> {
@@ -217,6 +227,18 @@ export class PostgresBibleVerseNoteRepository
 }
 
 type BibleVerseNoteRow = typeof bibleVerseNotes.$inferSelect;
+
+function noteListKey(row: BibleVerseNoteRow) {
+  return { at: row.createdAt, id: row.id };
+}
+
+function afterNoteCursor(cursor: string | undefined) {
+  return afterListCursor(
+    bibleVerseNotes.createdAt,
+    bibleVerseNotes.id,
+    cursor ? decodeListCursor(cursor) : null
+  );
+}
 
 function publicNoteFromRow(
   row: BibleVerseNoteRow,

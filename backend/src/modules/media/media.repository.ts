@@ -4,6 +4,7 @@ import type {
   MediaAssetUpdateRequest
 } from "@mbc/api-contracts";
 
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 
 export type CreateMediaAssetInput = Omit<
@@ -42,7 +43,7 @@ export interface MediaRepository {
   getById(id: string): Promise<MediaAsset | null>;
   getStorageKey(id: string): Promise<string | null>;
   getByIds(ids: string[]): Promise<MediaAsset[]>;
-  list(query: MediaAssetListQuery): Promise<MediaAsset[]>;
+  list(query: MediaAssetListQuery): Promise<ListPage<MediaAsset>>;
   // Null when the asset does not exist or is not as expected.
   update(
     id: string,

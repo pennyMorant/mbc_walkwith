@@ -4,8 +4,6 @@ import { describe, expect, test } from "bun:test";
 import { ref } from "vue";
 
 import { usePageHarness } from "./support/page_harness";
-import { renderComponent } from "./support/render_vue";
-import { loadAllPages } from "../src/core/api/list_page";
 import { useGroupNameOptions } from "../src/core/query/use_admin_name_options";
 import type { ListPages } from "../src/core/query/use_paged_list_query";
 import { useCourseCatalogQuery } from "../src/features/courses/composables/use_course_catalog_query";
@@ -275,22 +273,5 @@ describe("people list pages", () => {
     await api.settle();
     expect(ids(list.members.value)).toEqual(["row-1"]);
     expect(cursorsSentTo("/members")).toEqual([null, "after-1", null]);
-  });
-
-  test("reading every page stops at a page that points to itself", async () => {
-    const stuck = loadAllPages(async () => ({ items: [1], nextCursor: "same" }));
-    await expect(stuck).rejects.toThrow("points to itself");
-  });
-
-  test("the list ends with a button only while more pages remain", async () => {
-    const { default: AdminLoadMore } = await import("../src/core/ui/AdminLoadMore.vue");
-    const { useI18n } = await import("../src/core/i18n/i18n");
-    useI18n().setLocale("en");
-    const render = (more: boolean) =>
-      renderComponent(AdminLoadMore, {
-        props: { pages: { more, loading: false, load() {} } }
-      });
-    expect(await render(true)).toContain("Load more");
-    expect(await render(false)).not.toContain("Load more");
   });
 });

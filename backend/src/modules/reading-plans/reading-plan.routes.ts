@@ -7,7 +7,7 @@ import {
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../shared/http/api-response.js";
+import { listMeta, ok } from "../../shared/http/api-response.js";
 import {
   enforceAnonymousWriteRateLimit,
   type AnonymousWriteRateLimiter
@@ -34,12 +34,11 @@ export async function registerReadingPlanRoutes(
     { preHandler: memberPreHandler },
     async (request) => {
       const query = parseRequest(readingPlanListQuerySchema, request.query);
-      return ok({
-        items: await service.listPublishedPlans(
-          query,
-          readingPlanViewerFromRequest(request) ?? undefined
-        )
-      });
+      const page = await service.listPublishedPlans(
+        query,
+        readingPlanViewerFromRequest(request) ?? undefined
+      );
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 

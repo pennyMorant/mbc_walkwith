@@ -17,7 +17,6 @@ import type { ClientRequestResult } from "../../shared/idempotency/client_reques
 import {
   decodeListCursor,
   listPageFromRows,
-  mapListPage,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
 import type {
@@ -65,11 +64,10 @@ export class PostgresNewcomerRepository implements NewcomerRepository {
       .where(filters.length > 0 ? and(...filters) : undefined)
       .orderBy(desc(newcomerProfiles.updatedAt), desc(newcomerProfiles.id))
       .limit(query.limit + 1);
-    return mapListPage(
-      listPageFromRows(rows, query.limit, (row) => ({
-        at: row.updatedAt,
-        id: row.id
-      })),
+    return listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.updatedAt, id: row.id }),
       profileFromRow
     );
   }

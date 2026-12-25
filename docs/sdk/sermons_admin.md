@@ -65,7 +65,8 @@ The backend admin cleanup contract exposes
 `POST /v1/admin/sermons/audio-cleanups/:cleanupTaskId/retry`. Its responses
 expose task id, sermon id, reason, status,
 attempt count, safe error summary, and timestamps. They never expose the
-private object `storagePath`. Listing requires `sermons:read`; retry requires
+private object `storagePath`. The list is a page; `nextCursor` leads to the
+rest. Listing requires `sermons:read`; retry requires
 `sermons:update`, is idempotent for a succeeded task, and writes an audit log.
 An audio replace/remove/delete response reflects the canonical sermon mutation;
 a later object deletion failure is represented by the cleanup task instead of

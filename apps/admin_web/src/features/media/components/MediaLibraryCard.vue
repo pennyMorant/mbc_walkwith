@@ -2,9 +2,11 @@
 import type { MediaAsset } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import type { ListPages } from "@/core/query/use_paged_list_query";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminSection from "@/core/ui/AdminSection.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
@@ -19,6 +21,7 @@ const filters = defineModel<MediaLibraryFilterForm>("filters", {
   required: true
 });
 defineProps<{
+  pages: ListPages;
   assets: MediaAsset[];
   canManage: boolean;
   pending: boolean;
@@ -51,7 +54,7 @@ const { t } = useI18n();
           :label="t('media.consentStatus')"
         />
         <template #meta>
-          <AdminShownCount :count="assets.length" />
+          <AdminShownCount :count="assets.length" :more="pages.more" />
         </template>
       </AdminFilterBar>
       <v-divider />
@@ -84,6 +87,7 @@ const { t } = useI18n();
           @edit="emit('edit', $event)"
         />
       </AdminDataState>
+      <AdminLoadMore :pages="pages" />
     </v-card>
   </AdminSection>
 </template>

@@ -5,6 +5,7 @@ import type {
   BibleKnowledgeUpsertRequest
 } from "@mbc/api-contracts";
 
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 
 export type BibleKnowledgeKey = {
@@ -25,7 +26,8 @@ export type BibleKnowledgeUpdateAttempt = {
  * import passes null: no admin acts in it, and it audits nothing.
  */
 export interface BibleKnowledgeRepository {
-  list(query: BibleKnowledgeListQuery): Promise<BibleKnowledgeEntity[]>;
+  /** By name, then id. */
+  list(query: BibleKnowledgeListQuery): Promise<ListPage<BibleKnowledgeEntity>>;
   getByKey(key: BibleKnowledgeKey): Promise<BibleKnowledgeEntity | null>;
   /** Null when the key is taken: that entity stays, and nothing is audited. */
   create(

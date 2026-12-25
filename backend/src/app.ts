@@ -214,11 +214,10 @@ export async function buildApp(
   ]);
   const aiManagementService = new AiManagementService(
     config,
-    settingsService,
+    settingsRepository,
     auditService,
     aiService
   );
-  await aiManagementService.initialize();
   const contentTranslationService = new ContentTranslationService(
     contentLocalizationService,
     contentTranslationChunkRepository,

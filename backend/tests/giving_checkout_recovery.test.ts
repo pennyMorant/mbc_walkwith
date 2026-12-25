@@ -28,7 +28,7 @@ describe("giving checkout recovery", () => {
       })
     ).rejects.toThrow("Stripe checkout unavailable");
 
-    const transactions = await repository.listTransactionsForUser(
+    const { items: transactions } = await repository.listTransactionsForUser(
       "member-checkout-failure",
       { status: "failed", limit: 20 }
     );
@@ -198,7 +198,9 @@ describe("giving checkout recovery", () => {
       status: "pending",
       amountCents: 5200
     });
-    const [event] = await repository.listProviderEvents({
+    const {
+      items: [event]
+    } = await repository.listProviderEvents({
       provider: "stripe",
       status: "failed",
       limit: 20

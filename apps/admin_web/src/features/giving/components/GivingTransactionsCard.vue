@@ -4,10 +4,12 @@ import { computed } from "vue";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { useI18n } from "@/core/i18n/i18n";
+import type { ListPages } from "@/core/query/use_paged_list_query";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterText from "@/core/ui/AdminFilterText.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminMobileRecord from "@/core/ui/AdminMobileRecord.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
@@ -24,6 +26,7 @@ import {
 import GivingRefreshError from "./GivingRefreshError.vue";
 
 defineProps<{
+  pages: ListPages;
   filters: GivingTransactionFilterForm;
   filterState: AdminFilterBarState;
   fundItems: Array<{ title: string; value: string }>;
@@ -190,6 +193,7 @@ function reference(transaction: GivingTransaction) {
         </template>
       </AdminResponsiveTable>
     </AdminDataState>
+    <AdminLoadMore :pages="pages" />
   </v-card>
 </template>
 

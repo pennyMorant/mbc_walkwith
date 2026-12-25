@@ -15,7 +15,6 @@ import {
 import {
   decodeListCursor,
   listPageFromRows,
-  mapListPage,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
@@ -66,11 +65,10 @@ export class PostgresGroupApplicationStore {
       .where(and(...filters))
       .orderBy(desc(groupApplications.updatedAt), desc(groupApplications.id))
       .limit(query.limit + 1);
-    return mapListPage(
-      listPageFromRows(rows, query.limit, (row) => ({
-        at: row.updatedAt,
-        id: row.id
-      })),
+    return listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.updatedAt, id: row.id }),
       applicationFromRow
     );
   }

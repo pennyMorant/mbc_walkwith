@@ -8,6 +8,7 @@ import {
   listGivingTransactions,
   listPaymentProviderEvents
 } from "@/core/api/giving";
+import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
@@ -78,27 +79,45 @@ export function useGivingQueries(
   const appliedFundFilters = fundFilterState.applied;
   const appliedReconciliationFilters = reconciliationFilterState.applied;
 
-  const transactionsQuery = useQuery({
-    queryKey: ["giving-transactions", appliedTransactionFilters],
-    queryFn: ({ queryKey }) =>
+  const {
+    query: transactionsQuery,
+    rows: transactions,
+    pages: transactionPages
+  } = usePagedListQuery({
+    queryKey: () =>
+      ["giving-transactions", appliedTransactionFilters.value] as const,
+    readPage: (queryKey, cursor) =>
       listGivingTransactions({
-        ...(queryKey[1] as typeof appliedTransactionFilters.value),
+        ...queryKey[1],
+        ...(cursor ? { cursor } : {}),
         limit: 50
       })
   });
-  const statementsQuery = useQuery({
-    queryKey: ["giving-statements", appliedStatementFilters],
-    queryFn: ({ queryKey }) =>
+  const {
+    query: statementsQuery,
+    rows: statements,
+    pages: statementPages
+  } = usePagedListQuery({
+    queryKey: () =>
+      ["giving-statements", appliedStatementFilters.value] as const,
+    readPage: (queryKey, cursor) =>
       listGivingStatements({
-        ...(queryKey[1] as typeof appliedStatementFilters.value),
+        ...queryKey[1],
+        ...(cursor ? { cursor } : {}),
         limit: 50
       })
   });
-  const providerEventsQuery = useQuery({
-    queryKey: ["giving-provider-events", appliedProviderEventFilters],
-    queryFn: ({ queryKey }) =>
+  const {
+    query: providerEventsQuery,
+    rows: providerEvents,
+    pages: providerEventPages
+  } = usePagedListQuery({
+    queryKey: () =>
+      ["giving-provider-events", appliedProviderEventFilters.value] as const,
+    readPage: (queryKey, cursor) =>
       listPaymentProviderEvents({
-        ...(queryKey[1] as typeof appliedProviderEventFilters.value),
+        ...queryKey[1],
+        ...(cursor ? { cursor } : {}),
         limit: 50
       })
   });
@@ -107,7 +126,7 @@ export function useGivingQueries(
     queryFn: ({ queryKey }) =>
       listGivingFunds({
         ...(queryKey[1] as typeof appliedFundFilters.value),
-        limit: 50
+        limit: 200
       })
   });
   const fundDirectoryQuery = useQuery({
@@ -121,6 +140,7 @@ export function useGivingQueries(
         queryKey[1] as typeof appliedReconciliationFilters.value
       )
   });
+
 
   function refreshTransactions() {
     return invalidate("giving-transactions", appliedTransactionFilters.value);
@@ -185,8 +205,14 @@ export function useGivingQueries(
     reconciliationFilterState,
     appliedTransactionFilters,
     transactionsQuery,
+    transactionPages,
+    transactions,
     statementsQuery,
+    statementPages,
+    statements,
     providerEventsQuery,
+    providerEventPages,
+    providerEvents,
     fundsQuery,
     fundDirectoryQuery,
     reconciliationQuery,

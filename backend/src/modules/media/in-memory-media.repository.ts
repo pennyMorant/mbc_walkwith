@@ -4,6 +4,10 @@ import type {
   MediaAssetUpdateRequest
 } from "@mbc/api-contracts";
 
+import {
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -109,8 +113,8 @@ export class InMemoryMediaRepository implements MediaRepository {
     });
   }
 
-  async list(query: MediaAssetListQuery): Promise<MediaAsset[]> {
-    return [...this.assets.values()]
+  async list(query: MediaAssetListQuery): Promise<ListPage<MediaAsset>> {
+    const assets = [...this.assets.values()]
       .filter((asset) => !query.kind || asset.kind === query.kind)
       .filter(
         (asset) => !query.visibility || asset.visibility === query.visibility
@@ -119,9 +123,12 @@ export class InMemoryMediaRepository implements MediaRepository {
         (asset) =>
           !query.consentStatus || asset.consentStatus === query.consentStatus
       )
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, query.limit)
       .map(publicAsset);
+    return pageAfterListCursor(
+      assets,
+      (asset) => ({ at: asset.createdAt, id: asset.id }),
+      query
+    );
   }
 
   async update(

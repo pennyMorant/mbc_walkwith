@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/vue-query";
 import { computed, reactive, watch } from "vue";
 
-import { loadAllPages } from "@/core/api/list_page";
+import { loadAllAdminListPages } from "@/core/api/list_pages";
 import {
   listServingAssignments,
   listServingAvailability,
@@ -76,7 +76,7 @@ export function useServingWorkspaceState(t: (key: string) => string) {
   const membersQuery = useQuery({
     queryKey: ["serving-members"],
     queryFn: () =>
-      loadAllPages((cursor) => listServingMembers({ limit: 200, cursor }))
+      loadAllAdminListPages((cursor) => listServingMembers({ limit: 200, cursor }))
   });
   const teamsQuery = useQuery({
     queryKey: ["serving-teams"],
@@ -89,7 +89,7 @@ export function useServingWorkspaceState(t: (key: string) => string) {
   const assignmentDirectoryQuery = useQuery({
     queryKey: ["serving-assignments", "directory"],
     queryFn: () =>
-      loadAllPages((cursor) =>
+      loadAllAdminListPages((cursor) =>
         listServingAssignments({ limit: 500, cursor })
       )
   });
@@ -116,7 +116,7 @@ export function useServingWorkspaceState(t: (key: string) => string) {
   const checkInDirectoryQuery = useQuery({
     queryKey: ["serving-check-ins", "directory"],
     queryFn: () =>
-      loadAllPages((cursor) => listServingCheckIns({ limit: 500, cursor }))
+      loadAllAdminListPages((cursor) => listServingCheckIns({ limit: 500, cursor }))
   });
   const {
     query: checkInsQuery,

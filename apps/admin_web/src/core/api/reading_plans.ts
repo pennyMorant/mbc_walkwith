@@ -17,12 +17,14 @@ import {
   type ReadingPlanAssignment,
   type ReadingPlanAssignmentCreateRequest,
   type ReadingPlanAssignmentListQuery,
+  type ReadingPlanAssignmentListResponse,
   type ReadingPlanAssignmentSourceType,
   type ReadingPlanAssignmentStatus,
   type ReadingPlanCreateRequest,
   type ReadingPlanDay,
   type ReadingPlanDayUpsertRequest,
   type ReadingPlanListQuery,
+  type ReadingPlanListResponse,
   type ReadingPlanStatus,
   type ReadingPlanUpdateRequest,
   type ReadingPlanUserType,
@@ -45,19 +47,18 @@ export type ReadingPlanAssignmentFilters = QueryWithSelectAll<
 
 export async function listReadingPlans(
   filters: ReadingPlanListFilters = {}
-): Promise<ReadingPlan[]> {
+): Promise<ReadingPlanListResponse> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 50));
+  appendParam(params, "cursor", filters.cursor);
   appendParam(params, "query", filters.query);
   appendParam(params, "status", filters.status);
   appendParam(params, "visibility", filters.visibility);
   appendParam(params, "locale", filters.locale);
-  return (
-    await apiClient.getData(
-      `/admin/reading-plans?${params.toString()}`,
-      readingPlanListResponseSchema
-    )
-  ).items;
+  return apiClient.getData(
+    `/admin/reading-plans?${params.toString()}`,
+    readingPlanListResponseSchema
+  );
 }
 
 export async function createReadingPlan(
@@ -104,19 +105,18 @@ export async function upsertReadingPlanDay(
 
 export async function listReadingPlanAssignments(
   filters: ReadingPlanAssignmentFilters = {}
-): Promise<ReadingPlanAssignment[]> {
+): Promise<ReadingPlanAssignmentListResponse> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
+  appendParam(params, "cursor", filters.cursor);
   appendParam(params, "planId", filters.planId);
   appendParam(params, "status", filters.status);
   appendParam(params, "userType", filters.userType);
   appendParam(params, "userId", filters.userId);
-  return (
-    await apiClient.getData(
-      `/admin/reading-plans/assignments?${params.toString()}`,
-      readingPlanAssignmentListResponseSchema
-    )
-  ).items;
+  return apiClient.getData(
+    `/admin/reading-plans/assignments?${params.toString()}`,
+    readingPlanAssignmentListResponseSchema
+  );
 }
 
 export async function createReadingPlanAssignment(

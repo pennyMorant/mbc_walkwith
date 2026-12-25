@@ -4,8 +4,10 @@ import { computed } from "vue";
 
 import { formatAdminDateTime } from "@/core/i18n/date_time";
 import { useI18n } from "@/core/i18n/i18n";
+import type { ListPages } from "@/core/query/use_paged_list_query";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
 import AdminSection from "@/core/ui/AdminSection.vue";
@@ -23,6 +25,7 @@ const status = defineModel<MediaCleanupStatus | "">("status", {
   required: true
 });
 const props = defineProps<{
+  pages: ListPages;
   tasks: MediaCleanupTask[];
   canRead: boolean;
   canRetry: boolean;
@@ -80,7 +83,7 @@ const noneFailed = computed(
           :set="status !== 'failed'"
         />
         <div class="cleanup-toolbar__end">
-          <AdminShownCount :count="tasks.length" />
+          <AdminShownCount :count="tasks.length" :more="pages.more" />
           <v-btn
             class="cleanup-quiet"
             icon="mdi-refresh"
@@ -205,6 +208,7 @@ const noneFailed = computed(
           </template>
         </AdminResponsiveTable>
       </AdminDataState>
+      <AdminLoadMore :pages="pages" />
     </v-card>
   </AdminSection>
 </template>

@@ -109,7 +109,8 @@ App 不可以：
 - 查看手续费、净额、退款、争议、payout。
 - 用 `giving:manage` 维护奉献基金。
 - 标记复核状态。
-- 用 `giving:export` 导出财务数据和生成/下载年度证明。
+- 用 `giving:export` 导出财务数据和生成/下载年度证明。交易 CSV 包含当前筛选匹配的每一笔
+  奉献，不受页面已加载行数影响。
 
 管理 Web 不可以直接调用 Stripe secret API 或改写最终交易状态。
 

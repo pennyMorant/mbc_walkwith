@@ -116,7 +116,7 @@ const givingChanges: {
             query: memberId
           })
         )
-      ).map((statement) => statement.totalAmountCents),
+      ).items.map((statement) => statement.totalAmountCents),
     before: [],
     after: [4200]
   }

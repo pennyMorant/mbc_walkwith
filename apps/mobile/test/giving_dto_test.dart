@@ -9,25 +9,27 @@ import 'wire_enum_checks.dart';
 void main() {
   group('giving DTO boundary', () {
     test('maps valid financial responses without fallback values', () {
-      final overview = readGivingOverview(
-        transactionsResponse: {
-          'data': {
-            'items': [_transactionJson],
-            'summary': _summaryJson,
-          },
+      final transactionsResponse = {
+        'data': {
+          'items': [_transactionJson],
+          'summary': _summaryJson,
         },
-        statementsResponse: {
-          'data': {
-            'items': [_statementJson],
-          },
+      };
+      final transaction = readGivingTransactionItems(
+        transactionsResponse,
+      ).single;
+      final summary = readGivingSummary(transactionsResponse);
+      final statement = readGivingStatementItems({
+        'data': {
+          'items': [_statementJson],
         },
-      );
+      }).single;
 
-      expect(overview.transactions.single.id, 'giving-1');
-      expect(overview.transactions.single.givenAt.year, 2026);
-      expect(overview.summary.totalAmountCents, 5000);
-      expect(overview.statements.single.status, GivingStatementStatus.ready);
-      expect(overview.statements.single.downloadAvailable, isTrue);
+      expect(transaction.id, 'giving-1');
+      expect(transaction.givenAt.year, 2026);
+      expect(summary.totalAmountCents, 5000);
+      expect(statement.status, GivingStatementStatus.ready);
+      expect(statement.downloadAvailable, isTrue);
     });
 
     test('maps every statement status and the backend download rule', () {

@@ -18,7 +18,6 @@ import { PostgresNotificationDeliveryRepository } from "../src/modules/notificat
 import { InMemoryMemberRepository } from "../src/modules/members/in-memory-member.repository.js";
 import type { MemberService } from "../src/modules/members/member.service.js";
 import { PostgresSettingsRepository } from "../src/modules/settings/postgres-settings.repository.js";
-import { SettingsService } from "../src/modules/settings/settings.service.js";
 import { createManagedDb, type AppDb } from "../src/shared/db/client.js";
 import { auditLogs } from "../src/shared/db/schema/audit.js";
 import { lifePostTranslations } from "../src/shared/db/schema/content_localization.js";
@@ -158,19 +157,14 @@ describeIfDatabase("admin operation audits in Postgres", () => {
     withDb(async ({ db, actor, audits }) => {
       const key = "ai.runtime";
       await db.delete(appSettings).where(eq(appSettings.key, key));
-      const newService = async () => {
-        const service = new AiManagementService(
+      const newService = () =>
+        new AiManagementService(
           testConfig,
-          new SettingsService(new PostgresSettingsRepository(db), {
-            async assertPublicImageReference() {}
-          }),
+          new PostgresSettingsRepository(db),
           new AuditService(new PostgresAuditRepository(db)),
           { setProviderResolver() {} } as unknown as AiService
         );
-        await service.initialize();
-        return service;
-      };
-      const service = await newService();
+      const service = newService();
       const view = async (target: AiManagementService) => {
         const { providers, policies, budget } = await target.overview();
         return { providers, policies, budget };
@@ -215,16 +209,15 @@ describeIfDatabase("admin operation audits in Postgres", () => {
           const before = await view(service);
           failNextAudit();
           await expect(change()).rejects.toThrow("audit store unavailable");
-          // Neither the running configuration nor the stored one changed.
           expect(await view(service)).toEqual(before);
-          expect((await view(await newService())).budget).toEqual(
+          expect((await view(newService())).budget).toEqual(
             before.budget
           );
           expect(await audits()).toHaveLength(index);
 
           await change();
           expect(await view(service)).not.toEqual(before);
-          expect(await view(await newService())).toEqual(await view(service));
+          expect(await view(newService())).toEqual(await view(service));
           expect(await audits()).toHaveLength(index + 1);
         }
         const rows = await audits();
@@ -237,6 +230,107 @@ describeIfDatabase("admin operation audits in Postgres", () => {
         expect(JSON.stringify(rows)).not.toContain("encryptedApiKey");
       } finally {
         await db.delete(appSettings).where(eq(appSettings.key, key));
+      }
+    }));
+
+  it("keeps AI changes that two API processes make at the same time", () =>
+    withDb(async ({ db, actor }) => {
+      const key = "ai.runtime";
+      await db.delete(appSettings).where(eq(appSettings.key, key));
+      const newProcess = () =>
+        new AiManagementService(
+          testConfig,
+          new PostgresSettingsRepository(db),
+          new AuditService(new PostgresAuditRepository(db)),
+          { setProviderResolver() {} } as unknown as AiService
+        );
+      const processes = [newProcess(), newProcess()];
+      try {
+        // Both have read the configuration before either changes it.
+        await Promise.all(processes.map((item) => item.overview()));
+        await Promise.all(
+          Array.from({ length: 6 }, (_, index) =>
+            processes[index % 2]!.saveProvider(
+              {
+                id: `synthetic-${index}`,
+                label: "Synthetic",
+                type: "openai_compatible",
+                enabled: true,
+                baseUrl: "https://relay.example.com/v1",
+                apiKey,
+                defaultModel: "synthetic-model"
+              },
+              actor
+            )
+          )
+        );
+        for (const item of processes) {
+          const ids = (await item.overview()).providers.map(({ id }) => id);
+          expect(ids.filter((id) => id.startsWith("synthetic-")).sort()).toEqual(
+            Array.from({ length: 6 }, (_, index) => `synthetic-${index}`)
+          );
+        }
+      } finally {
+        await db.delete(appSettings).where(eq(appSettings.key, key));
+      }
+    }));
+
+  it("lets one of a manual and an automatic translation wait for the other", () =>
+    withDb(async ({ db, actor }) => {
+      const [post] = await db
+        .insert(publicPosts)
+        .values({ type: "announcement", title: "S", body: "S", revision: 3 })
+        .returning();
+      const service = new ContentLocalizationService(
+        new PostgresContentLocalizationRepository(db)
+      );
+      const translation = (source: "admin" | "ai", sourceVersion = 3) => ({
+        locale: "es" as const,
+        sourceVersion,
+        source,
+        fields: { title: source },
+        provider: null,
+        model: null
+      });
+      const directory = {
+        async get() {
+          return { version: 3, sourceFields: {}, allowedFields: ["title"] };
+        }
+      };
+      const saveManual = () =>
+        service.saveByAdmin("life_post", post!.id, translation("admin"), directory, actor);
+      const saveGenerated = (sourceVersion = 3) =>
+        service.saveGenerated(
+          "life_post",
+          post!.id,
+          translation("ai", sourceVersion),
+          actor,
+          { adminTranslationSavedAt: null }
+        );
+      try {
+        await expect(saveGenerated(2)).rejects.toMatchObject({
+          code: "content_localization_source_changed"
+        });
+        await saveManual();
+        await expect(saveGenerated()).rejects.toMatchObject({
+          code: "content_localization_translation_changed"
+        });
+        for (let round = 0; round < 5; round += 1) {
+          await db
+            .delete(lifePostTranslations)
+            .where(eq(lifePostTranslations.lifePostId, post!.id));
+          // Whichever commits first, the admin's text is what stays.
+          await Promise.allSettled(
+            round % 2 === 0
+              ? [saveManual(), saveGenerated()]
+              : [saveGenerated(), saveManual()]
+          );
+          expect(await service.list("life_post", post!.id)).toMatchObject([
+            { source: "admin" }
+          ]);
+        }
+      } finally {
+        await db.delete(publicPosts).where(eq(publicPosts.id, post!.id));
       }
     }));
 

@@ -199,6 +199,7 @@ Mobile App repository and surface：
 - Assignment history uses backend snapshots (`planTitle`, `planDurationDays`, `attemptNumber`) and backend-owned `endedAt`.
 - Completed/abandoned assignments cannot be reopened. A restart uses the self-assignment endpoint and creates a new attempt.
 - Admin clients must parse schemas from `packages/api_contracts/src/reading-plans.ts`.
+- The plan and assignment lists are pages; follow `nextCursor` for the rest.
 
 ## Sermon Discussion Guide Routes
 
@@ -233,6 +234,7 @@ Admin Web helper and surface：
 - App detail treats missing published guide as an empty optional section, not as a sermon detail failure.
 - Response hide audit stores `hasContent`, not the raw response body.
 - App and Admin clients must parse schemas from `packages/api_contracts/src/sermon-discussion-guides.ts`.
+- The Admin guide and response lists are pages; follow `nextCursor` for the rest.
 
 ## Related Docs
 

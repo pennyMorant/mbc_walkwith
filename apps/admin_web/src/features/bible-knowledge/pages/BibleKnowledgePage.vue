@@ -18,6 +18,7 @@ const {
   deleteMutation,
   drawer,
   editor,
+  entityPages,
   entities,
   entitiesQuery,
   entityErrors,
@@ -64,6 +65,7 @@ const {
       :error-message="initialErrorMessage"
       :refresh-error-message="refreshErrorMessage"
       :filter-state="filterState"
+      :pages="entityPages"
       @retry="entitiesQuery.refetch()"
       @open-entity="openEntity"
     />

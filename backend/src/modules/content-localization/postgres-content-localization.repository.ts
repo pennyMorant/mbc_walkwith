@@ -17,7 +17,8 @@ import { sermonDiscussionGuides } from "../../shared/db/schema/sermon_discussion
 import { sermons } from "../../shared/db/schema/sermons.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
-import type { ContentLocalizationRepository, ContentLocalizationSaveResult, ContentLocalizationWriteInput } from "./content-localization.repository.js";
+import { adminTranslationChanged } from "./admin_translation_changed.js";
+import type { ContentLocalizationRepository, ContentLocalizationSaveResult, ContentLocalizationWriteInput, ReplaceableTranslation } from "./content-localization.repository.js";
 
 type TranslationRow = {
   locale: string;
@@ -43,7 +44,7 @@ export class PostgresContentLocalizationRepository
     return rows.map(localizedContentFromRow);
   }
 
-  async upsert(
+  private async upsert(
     resourceType: LocalizedResourceType,
     resourceId: string,
     input: ContentLocalizationWriteInput
@@ -68,25 +69,36 @@ export class PostgresContentLocalizationRepository
     resourceType: LocalizedResourceType,
     resourceId: string,
     input: ContentLocalizationWriteInput,
-    audit: AuditLogBuilder<LocalizedContent>
+    audit: AuditLogBuilder<LocalizedContent>,
+    replaceable?: ReplaceableTranslation
   ): Promise<ContentLocalizationSaveResult> {
     return this.db.transaction(async (tx) => {
-      // The source stays at this revision until the translation commits.
+      // The source stays at this revision until the translation commits, and
+      // the next save of one of its translations waits for this one.
       const table = sourceTables[resourceType];
       const [source] = await tx
         .select({ revision: table.revision })
         .from(table)
         .where(eq(table.id, resourceId))
-        .for("share");
+        .for("no key update");
       if (!source) {
         return { outcome: "source_missing" as const };
       }
       if (source.revision !== input.sourceVersion) {
         return { outcome: "source_changed" as const };
       }
-      const localized = await new PostgresContentLocalizationRepository(
-        tx
-      ).upsert(resourceType, resourceId, input);
+      const translations = new PostgresContentLocalizationRepository(tx);
+      if (
+        replaceable &&
+        adminTranslationChanged(
+          await translations.list(resourceType, resourceId),
+          input.locale,
+          replaceable
+        )
+      ) {
+        return { outcome: "admin_translation_changed" as const };
+      }
+      const localized = await translations.upsert(resourceType, resourceId, input);
       await new PostgresAuditRepository(tx).record(audit(localized));
       return { outcome: "saved" as const, localized };
     });

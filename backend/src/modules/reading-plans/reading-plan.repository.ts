@@ -15,6 +15,7 @@ import type {
   ReadingPlanUserType
 } from "@mbc/api-contracts";
 
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 
 export type ReadingPlanViewer = {
@@ -37,10 +38,7 @@ export type ReadingPlanStructureValidator = (
   structure: ReadingPlanStructure
 ) => void;
 
-export type ReadingPlanAssignmentPage = {
-  items: ReadingPlanAssignment[];
-  nextCursor: string | null;
-};
+export type ReadingPlanAssignmentPage = ListPage<ReadingPlanAssignment>;
 
 export type ReadingPlanDayProgressWriteResult =
   | { kind: "updated"; progress: ReadingPlanDayProgress }
@@ -55,7 +53,7 @@ export type ReadingPlanDayProgressWriteResult =
  * return null when the plan does not exist.
  */
 export interface ReadingPlanRepository {
-  listPlans(query: ReadingPlanListQuery): Promise<ReadingPlan[]>;
+  listPlans(query: ReadingPlanListQuery): Promise<ListPage<ReadingPlan>>;
   getPlanById(id: string): Promise<ReadingPlan | null>;
   createPlan(
     input: ReadingPlanCreateRequest,
@@ -77,7 +75,7 @@ export interface ReadingPlanRepository {
   ): Promise<ReadingPlanDay | null>;
   listAssignments(
     query: ReadingPlanAssignmentListQuery
-  ): Promise<ReadingPlanAssignment[]>;
+  ): Promise<ReadingPlanAssignmentPage>;
   listAssignmentsForViewer(
     viewer: ReadingPlanViewer,
     query: ReadingPlanMyAssignmentListQuery

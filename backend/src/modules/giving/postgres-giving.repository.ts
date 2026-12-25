@@ -7,10 +7,10 @@ import type {
   GivingReconciliationQuery,
   GivingReconciliationResponse,
   GivingTransaction,
+  GivingTransactionExportQuery,
   GivingTransactionListQuery,
   MemberGivingStatementListQuery,
   MemberGivingTransactionListQuery,
-  PaymentProviderEvent,
   PaymentProviderEventListQuery
 } from "@mbc/api-contracts";
 import { and, asc, desc, eq } from "drizzle-orm";
@@ -50,9 +50,9 @@ import {
   fundWhere,
   reconciliationWhere,
   statementTransactionWhere,
-  statementWhere,
   transactionWhere
 } from "./postgres_giving_queries.js";
+import { PostgresGivingLists } from "./postgres_giving_lists.js";
 import { PostgresGivingProviderEvents } from "./postgres_giving_provider_events.js";
 import { PostgresGivingFinanceUpdates } from "./postgres_giving_finance_updates.js";
 import { PostgresGivingTransactionStatusUpdates } from "./postgres_giving_transaction_status_updates.js";
@@ -60,11 +60,13 @@ import { isGivingFundCodeConflict } from "./postgres_giving_errors.js";
 import { lockStatementClientRequest } from "./postgres_giving_statement_requests.js";
 
 export class PostgresGivingRepository implements GivingRepository {
+  private readonly lists: PostgresGivingLists;
   private readonly providerEvents: PostgresGivingProviderEvents;
   private readonly financeUpdates: PostgresGivingFinanceUpdates;
   private readonly transactionStatusUpdates: PostgresGivingTransactionStatusUpdates;
 
   constructor(private readonly db: AppDbOrTransaction) {
+    this.lists = new PostgresGivingLists(db);
     this.providerEvents = new PostgresGivingProviderEvents(db);
     this.financeUpdates = new PostgresGivingFinanceUpdates(db);
     this.transactionStatusUpdates = new PostgresGivingTransactionStatusUpdates(db);
@@ -165,29 +167,19 @@ export class PostgresGivingRepository implements GivingRepository {
     return { status: "updated", before, fund };
   }
 
-  async listTransactions(
-    query: GivingTransactionListQuery
-  ): Promise<GivingTransaction[]> {
-    const rows = await this.db
-      .select()
-      .from(givingTransactions)
-      .where(transactionWhere(query))
-      .orderBy(desc(givingTransactions.givenAt))
-      .limit(query.limit);
-    return rows.map(transactionFromRow);
+  listTransactions(query: GivingTransactionListQuery) {
+    return this.lists.transactions(query);
   }
 
-  async listTransactionsForUser(
+  listAllTransactions(query: GivingTransactionExportQuery) {
+    return this.lists.allTransactions(query);
+  }
+
+  listTransactionsForUser(
     userId: string,
     query: MemberGivingTransactionListQuery
-  ): Promise<GivingTransaction[]> {
-    const rows = await this.db
-      .select()
-      .from(givingTransactions)
-      .where(transactionWhere({ ...query, userId }))
-      .orderBy(desc(givingTransactions.givenAt))
-      .limit(query.limit);
-    return rows.map(transactionFromRow);
+  ) {
+    return this.lists.transactions({ ...query, userId });
   }
 
   async getTransactionById(id: string): Promise<GivingTransaction | null> {
@@ -207,8 +199,7 @@ export class PostgresGivingRepository implements GivingRepository {
     const rows = await this.db
       .select()
       .from(givingTransactions)
-      .where(transactionWhere({ ...query, status: "succeeded", year }))
-      .limit(10000);
+      .where(transactionWhere({ ...query, status: "succeeded", year }));
     const transactions = rows.map(transactionFromRow);
     return summarizeTransactions(transactions, year);
   }
@@ -224,35 +215,17 @@ export class PostgresGivingRepository implements GivingRepository {
     const rows = await this.db
       .select()
       .from(givingTransactions)
-      .where(transactionWhere({ ...query, status: "succeeded", year, userId }))
-      .limit(10000);
+      .where(transactionWhere({ ...query, status: "succeeded", year, userId }));
     const transactions = rows.map(transactionFromRow);
     return summarizeTransactions(transactions, year);
   }
 
-  async listStatements(
-    query: GivingStatementListQuery
-  ): Promise<GivingStatement[]> {
-    const rows = await this.db
-      .select()
-      .from(annualStatements)
-      .where(statementWhere(query))
-      .orderBy(desc(annualStatements.updatedAt))
-      .limit(query.limit);
-    return rows.map(statementFromRow);
+  listStatements(query: GivingStatementListQuery) {
+    return this.lists.statements(query);
   }
 
-  async listStatementsForUser(
-    userId: string,
-    query: MemberGivingStatementListQuery
-  ): Promise<GivingStatement[]> {
-    const rows = await this.db
-      .select()
-      .from(annualStatements)
-      .where(statementWhere({ ...query, userId }))
-      .orderBy(desc(annualStatements.updatedAt))
-      .limit(query.limit);
-    return rows.map(statementFromRow);
+  listStatementsForUser(userId: string, query: MemberGivingStatementListQuery) {
+    return this.lists.statements({ ...query, userId });
   }
 
   async getStatementByYear(year: number): Promise<GivingStatement | null> {
@@ -398,8 +371,7 @@ export class PostgresGivingRepository implements GivingRepository {
     const rows = await this.db
       .select()
       .from(givingTransactions)
-      .where(reconciliationWhere({ ...query, year }))
-      .limit(10000);
+      .where(reconciliationWhere({ ...query, year }));
     const transactions = rows.map(transactionFromRow);
     return summarizeReconciliationTransactions(transactions, { ...query, year });
   }
@@ -476,7 +448,7 @@ export class PostgresGivingRepository implements GivingRepository {
     return this.providerEvents.mark(provider, providerEventId, input);
   }
 
-  listProviderEvents(query: PaymentProviderEventListQuery): Promise<PaymentProviderEvent[]> {
+  listProviderEvents(query: PaymentProviderEventListQuery) {
     return this.providerEvents.list(query);
   }
 

@@ -221,6 +221,7 @@ export function useBibleKnowledgePage() {
     deleteMutation,
     drawer: editor.drawer,
     editor,
+    entityPages: query.entityPages,
     entities: query.entities,
     entitiesQuery: query.entitiesQuery,
     entityErrors: entityCheck.errors,

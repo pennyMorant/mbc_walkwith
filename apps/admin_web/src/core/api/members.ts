@@ -12,7 +12,7 @@ import {
 
 import { apiClient } from "./client";
 import type { QueryWithSelectAll } from "./filter_types";
-import type { ListPage } from "./list_page";
+import type { AdminListPage } from "./list_pages";
 import { pathSegment } from "./path_segments";
 
 export type MemberListFilters = QueryWithSelectAll<
@@ -22,7 +22,7 @@ export type MemberListFilters = QueryWithSelectAll<
 
 export async function listMembers(
   filters: MemberListFilters = {}
-): Promise<ListPage<MemberListItem>> {
+): Promise<AdminListPage<MemberListItem>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 50));
   appendParam(params, "query", filters.query);

@@ -76,7 +76,7 @@ describe.each(repositories)("giving webhook order $mode", ({ create }) => {
 
     const stored = (
       await repository.listProviderEvents({ provider: "stripe", limit: 100 })
-    ).find((item) => item.providerEventId === event.id);
+    ).items.find((item) => item.providerEventId === event.id);
     expect(stored).toMatchObject({ status: "processed", errorMessage: null });
     expect(await gift()).toMatchObject({ refundedAmountCents: 2000 });
     // Stripe's retry finds it processed.

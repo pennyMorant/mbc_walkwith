@@ -35,8 +35,11 @@ export class MediaCleanupService {
   ) {}
 
   async list(query: MediaCleanupListQuery) {
-    const tasks = await this.repository.list(query);
-    return tasks.map((task) => toPublicTask(task, this.now()));
+    const page = await this.repository.list(query);
+    return {
+      ...page,
+      items: page.items.map((task) => toPublicTask(task, this.now()))
+    };
   }
 
   async schedule(input: ScheduleMediaCleanupInput) {

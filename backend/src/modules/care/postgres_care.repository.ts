@@ -24,7 +24,6 @@ import type { ClientRequestResult } from "../../shared/idempotency/client_reques
 import {
   decodeListCursor,
   listPageFromRows,
-  mapListPage,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
@@ -48,9 +47,10 @@ export class PostgresCareRepository implements CareRepository {
     query: CareRequestListQuery,
     scope: CareRequestScope
   ): Promise<ListPage<CareRequestAdmin>> {
-    return mapListPage(
-      await this.selectRequests(query, inCareRequestScope(scope)),
-      adminListItemFromRow
+    return this.selectRequests(
+      query,
+      adminListItemFromRow,
+      inCareRequestScope(scope)
     );
   }
 
@@ -58,10 +58,7 @@ export class PostgresCareRepository implements CareRepository {
     userId: string,
     query: MemberCareRequestListQuery
   ): Promise<ListPage<CareRequestSummary>> {
-    return mapListPage(
-      await this.selectRequests({ ...query, userId }),
-      summaryFromRow
-    );
+    return this.selectRequests({ ...query, userId }, summaryFromRow);
   }
 
   async getById(id: string): Promise<CareRequestAdmin | null> {
@@ -272,7 +269,11 @@ export class PostgresCareRepository implements CareRepository {
     });
   }
 
-  private async selectRequests(query: CareRequestListQuery, scope?: SQL) {
+  private async selectRequests<Item>(
+    query: CareRequestListQuery,
+    toItem: (row: typeof careRequests.$inferSelect) => Item,
+    scope?: SQL
+  ): Promise<ListPage<Item>> {
     const filters = [
       scope,
       query.status ? eq(careRequests.status, query.status) : undefined,
@@ -297,10 +298,12 @@ export class PostgresCareRepository implements CareRepository {
       .where(filters.length > 0 ? and(...filters) : undefined)
       .orderBy(desc(careRequests.updatedAt), desc(careRequests.id))
       .limit(query.limit + 1);
-    return listPageFromRows(rows, query.limit, (row) => ({
-      at: row.updatedAt,
-      id: row.id
-    }));
+    return listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.updatedAt, id: row.id }),
+      toItem
+    );
   }
 
   private async adminFromRow(

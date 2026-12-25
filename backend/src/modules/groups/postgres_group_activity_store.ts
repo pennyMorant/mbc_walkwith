@@ -19,7 +19,6 @@ import {
 import {
   decodeListCursor,
   listPageFromRows,
-  mapListPage,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
@@ -58,11 +57,10 @@ export class PostgresGroupActivityStore {
       .where(and(...filters))
       .orderBy(desc(groupMaterialAssignments.updatedAt), desc(groupMaterialAssignments.id))
       .limit(query.limit + 1);
-    return mapListPage(
-      listPageFromRows(rows, query.limit, (row) => ({
-        at: row.updatedAt,
-        id: row.id
-      })),
+    return listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.updatedAt, id: row.id }),
       materialAssignmentFromRow
     );
   }
@@ -187,11 +185,10 @@ export class PostgresGroupActivityStore {
       .where(and(...filters))
       .orderBy(desc(groupAttendanceRecords.meetingDate), desc(groupAttendanceRecords.id))
       .limit(query.limit + 1);
-    return mapListPage(
-      listPageFromRows(rows, query.limit, (row) => ({
-        at: row.meetingDate,
-        id: row.id
-      })),
+    return listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.meetingDate, id: row.id }),
       attendanceRecordFromRow
     );
   }

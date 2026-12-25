@@ -22,7 +22,6 @@ import {
 import {
   decodeListCursor,
   listPageFromRows,
-  mapListPage,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
@@ -242,11 +241,10 @@ export class PostgresServingAssignmentStore {
       .where(filters.length > 0 ? and(...filters) : undefined)
       .orderBy(asc(servingAssignments.startsAt), asc(servingAssignments.id))
       .limit(query.limit + 1);
-    return mapListPage(
-      listPageFromRows(rows, query.limit, ({ assignment }) => ({
-        at: assignment.startsAt,
-        id: assignment.id
-      })),
+    return listPageFromRows(
+      rows,
+      query.limit,
+      ({ assignment }) => ({ at: assignment.startsAt, id: assignment.id }),
       assignmentFromJoinedRow
     );
   }

@@ -301,7 +301,7 @@ describe("P0 underlying architecture hardening", () => {
 
     const afterRollback = await repository.getTransactionById(failingPending.id);
     expect(afterRollback?.status).toBe("pending");
-    const events = await repository.listProviderEvents({
+    const { items: events } = await repository.listProviderEvents({
       provider: "stripe",
       limit: 20
     });

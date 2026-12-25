@@ -337,10 +337,12 @@ export class PostgresCourseRepository implements CourseRepository {
       .where(filters.length > 0 ? and(...filters) : undefined)
       .orderBy(desc(courses.updatedAt), desc(courses.id))
       .limit(query.limit + 1);
-    return listPageFromRows(rows, query.limit, (row) => ({
-      at: row.updatedAt,
-      id: row.id
-    }));
+    return listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.updatedAt, id: row.id }),
+      (row) => row
+    );
   }
 
   private async coursePage(

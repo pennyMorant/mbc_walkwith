@@ -197,9 +197,11 @@ export function useMediaPageController() {
 
   return {
     assets: library.assets,
+    assetPages: library.pages,
     assetsQuery: library.assetsQuery,
     canManage,
     canRead,
+    cleanupPages: cleanup.pages,
     cleanupQuery: cleanup.cleanupQuery,
     cleanupStatus: cleanup.status,
     cleanupTasks: cleanup.tasks,

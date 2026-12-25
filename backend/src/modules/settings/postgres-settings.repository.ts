@@ -11,7 +11,8 @@ import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
   SettingChange,
-  SettingsRepository
+  SettingsRepository,
+  SettingWrite
 } from "./settings.repository.js";
 import { seedSettingByKey, seedSettings } from "./settings_seed_data.js";
 
@@ -48,16 +49,24 @@ export class PostgresSettingsRepository implements SettingsRepository {
     return row ? settingFromRow(row) : (seedSettingByKey.get(key) ?? null);
   }
 
-  async update(
+  update(
     key: string,
     input: AppSettingUpdateRequest,
     audit?: AuditLogBuilder<SettingChange>
   ): Promise<AppSetting | null> {
+    return this.change(key, () => ({ value: input.value, audit }));
+  }
+
+  async change(
+    key: string,
+    write: (before: AppSetting) => SettingWrite
+  ): Promise<AppSetting | null> {
     return this.db.transaction(async (transaction) => {
-      const change = await storeSetting(transaction, key, input);
-      if (!change) {
+      const stored = await storeSetting(transaction, key, write);
+      if (!stored) {
         return null;
       }
+      const { change, audit } = stored;
       if (audit) {
         await new PostgresAuditRepository(transaction).record(audit(change));
       }
@@ -66,45 +75,58 @@ export class PostgresSettingsRepository implements SettingsRepository {
   }
 }
 
-// The first change of a seeded setting inserts its row. A concurrent first
-// change waits for that insert and then updates the row it left.
+// A setting never changed before has no row, only its seed: the first change
+// inserts one. When another first change inserts it meanwhile, this one waits
+// for that and then changes the row it left.
 async function storeSetting(
   transaction: AppTransaction,
   key: string,
-  input: AppSettingUpdateRequest
-): Promise<SettingChange | null> {
-  const stored = { value: input.value, updatedAt: new Date() };
+  write: (before: AppSetting) => SettingWrite
+): Promise<{ change: SettingChange; audit: SettingWrite["audit"] } | null> {
+  const stored = await updateStoredSetting(transaction, key, write);
   const seed = seedSettingByKey.get(key);
-  if (seed) {
-    const [inserted] = await transaction
-      .insert(appSettings)
-      .values({
-        key,
-        category: seed.category,
-        label: seed.label,
-        description: seed.description,
-        ...stored
-      })
-      .onConflictDoNothing({ target: appSettings.key })
-      .returning();
-    if (inserted) {
-      return { before: seed, after: settingFromRow(inserted) };
-    }
+  if (stored || !seed) {
+    return stored;
   }
-  const [before] = await transaction
+  const { value, audit } = write(seed);
+  const [inserted] = await transaction
+    .insert(appSettings)
+    .values({
+      key,
+      category: seed.category,
+      label: seed.label,
+      description: seed.description,
+      value,
+      updatedAt: new Date()
+    })
+    .onConflictDoNothing({ target: appSettings.key })
+    .returning();
+  return inserted
+    ? { change: { before: seed, after: settingFromRow(inserted) }, audit }
+    : updateStoredSetting(transaction, key, write);
+}
+
+async function updateStoredSetting(
+  transaction: AppTransaction,
+  key: string,
+  write: (before: AppSetting) => SettingWrite
+) {
+  const [row] = await transaction
     .select()
     .from(appSettings)
     .where(eq(appSettings.key, key))
     .for("update");
-  if (!before) {
+  if (!row) {
     return null;
   }
+  const before = settingFromRow(row);
+  const { value, audit } = write(before);
   const [after] = await transaction
     .update(appSettings)
-    .set(stored)
+    .set({ value, updatedAt: new Date() })
     .where(eq(appSettings.key, key))
     .returning();
-  return { before: settingFromRow(before), after: settingFromRow(after!) };
+  return { change: { before, after: settingFromRow(after!) }, audit };
 }
 
 type AppSettingRow = typeof appSettings.$inferSelect;

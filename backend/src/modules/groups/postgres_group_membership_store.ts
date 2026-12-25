@@ -15,7 +15,6 @@ import { users } from "../../shared/db/schema/members.js";
 import {
   decodeListCursor,
   listPageFromRows,
-  mapListPage,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
@@ -64,11 +63,10 @@ export class PostgresGroupMembershipStore {
         sql`${groupMemberships.userId} collate "C" desc`
       )
       .limit(query.limit + 1);
-    return mapListPage(
-      listPageFromRows(rows, query.limit, ({ membership }) => ({
-        at: membership.updatedAt,
-        id: membership.userId
-      })),
+    return listPageFromRows(
+      rows,
+      query.limit,
+      ({ membership }) => ({ at: membership.updatedAt, id: membership.userId }),
       ({ membership, user }) => projection(membership, user)
     );
   }

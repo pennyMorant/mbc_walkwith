@@ -33,8 +33,8 @@ void main() {
     expect(overview.summary.totalAmountCents, 5000);
     expect(overview.statements.single.taxYear, 2025);
     expect(dio.requests.map((request) => request.path), [
-      '/member/giving/transactions?year=$year&limit=20',
-      '/member/giving/statements?limit=20',
+      '/member/giving/transactions?year=$year&limit=100',
+      '/member/giving/statements?limit=100',
     ]);
     expect(
       dio.requests.every(
@@ -133,7 +133,7 @@ class _GivingDio {
         'meta': <String, Object?>{},
       };
     }
-    if (path == '/member/giving/statements?limit=20') {
+    if (path == '/member/giving/statements?limit=100') {
       return const {
         'data': {
           'items': [_statementJson],

@@ -154,25 +154,28 @@ class GivingSummaryDto {
   );
 }
 
-GivingOverview readGivingOverview({
-  required Map<String, Object?> transactionsResponse,
-  required Map<String, Object?> statementsResponse,
-}) {
-  final transactionsData = readGivingData(transactionsResponse);
-  final statementsData = readGivingData(statementsResponse);
-  return GivingOverview(
-    transactions: readGivingObjectList(transactionsData, 'items')
-        .map(GivingTransactionDto.fromJson)
-        .map((dto) => dto.toDomain())
-        .toList(growable: false),
-    summary: GivingSummaryDto.fromJson(
-      _readGivingObject(transactionsData, 'summary'),
-    ).toDomain(),
-    statements: readGivingObjectList(statementsData, 'items')
-        .map(GivingStatementDto.fromJson)
-        .map((dto) => dto.toDomain())
-        .toList(growable: false),
-  );
+List<GivingTransaction> readGivingTransactionItems(
+  Map<String, Object?> response,
+) {
+  return readGivingObjectList(readGivingData(response), 'items')
+      .map(GivingTransactionDto.fromJson)
+      .map((dto) => dto.toDomain())
+      .toList(growable: false);
+}
+
+/// The totals of every gift the transactions request matches, which each of
+/// its pages carries.
+GivingSummary readGivingSummary(Map<String, Object?> response) {
+  return GivingSummaryDto.fromJson(
+    _readGivingObject(readGivingData(response), 'summary'),
+  ).toDomain();
+}
+
+List<GivingStatement> readGivingStatementItems(Map<String, Object?> response) {
+  return readGivingObjectList(readGivingData(response), 'items')
+      .map(GivingStatementDto.fromJson)
+      .map((dto) => dto.toDomain())
+      .toList(growable: false);
 }
 
 Map<String, Object?> _readGivingObject(Map<String, Object?> json, String key) {

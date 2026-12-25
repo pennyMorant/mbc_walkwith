@@ -14,7 +14,8 @@ import {
 } from "../audit/deferred_audit_writer.js";
 import type {
   SettingChange,
-  SettingsRepository
+  SettingsRepository,
+  SettingWrite
 } from "./settings.repository.js";
 import { seedSettings } from "./settings_seed_data.js";
 
@@ -53,10 +54,17 @@ export class InMemorySettingsRepository implements SettingsRepository {
     return this.settings.get(key) ?? null;
   }
 
-  async update(
+  update(
     key: string,
     input: AppSettingUpdateRequest,
     audit?: AuditLogBuilder<SettingChange>
+  ): Promise<AppSetting | null> {
+    return this.change(key, () => ({ value: input.value, audit }));
+  }
+
+  async change(
+    key: string,
+    write: (before: AppSetting) => SettingWrite
   ): Promise<AppSetting | null> {
     return withDeferredAudit(
       this.audit,
@@ -65,9 +73,10 @@ export class InMemorySettingsRepository implements SettingsRepository {
         if (!before) {
           return null;
         }
+        const { value, audit } = write(before);
         const after: AppSetting = {
           ...before,
-          value: input.value,
+          value,
           updatedAt: new Date().toISOString()
         };
         this.settings.set(key, after);

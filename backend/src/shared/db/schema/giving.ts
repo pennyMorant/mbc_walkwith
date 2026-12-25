@@ -84,17 +84,29 @@ export const givingTransactions = pgTable(
       .notNull()
       .default("none"),
     disputedAmountCents: integer("disputed_amount_cents").notNull().default(0),
-    givenAt: timestamp("given_at", { withTimezone: true }).notNull(),
+    // Whole milliseconds, the precision of the list cursor that names a row
+    // by this time and its id.
+    givenAt: timestamp("given_at", {
+      withTimezone: true,
+      precision: 3
+    }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow()
   },
   (table) => ({
-    userIdx: index("idx_giving_transactions_user").on(table.userId),
+    userIdx: index("idx_giving_transactions_user").on(
+      table.userId,
+      table.givenAt,
+      table.id
+    ),
     statusIdx: index("idx_giving_transactions_status").on(table.status),
     categoryIdx: index("idx_giving_transactions_category").on(table.category),
     fundIdx: index("idx_giving_transactions_fund").on(table.fundId),
-    givenAtIdx: index("idx_giving_transactions_given_at").on(table.givenAt),
+    givenAtIdx: index("idx_giving_transactions_given_at").on(
+      table.givenAt,
+      table.id
+    ),
     providerIdx: index("idx_giving_transactions_provider").on(
       table.provider,
       table.providerTransactionId
@@ -154,13 +166,23 @@ export const annualStatements = pgTable(
     // the same id with another year or donor is refused.
     clientRequestId: uuid("client_request_id"),
     clientRequestHash: text("client_request_hash"),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
+    // Whole milliseconds, the precision of the list cursor that names a row
+    // by this time and its id.
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow()
   },
   (table) => ({
-    userIdx: index("idx_annual_statements_user").on(table.userId),
-    yearIdx: index("idx_annual_statements_tax_year").on(table.taxYear),
+    userIdx: index("idx_annual_statements_user").on(
+      table.userId,
+      table.updatedAt,
+      table.id
+    ),
+    yearIdx: index("idx_annual_statements_tax_year").on(
+      table.taxYear,
+      table.updatedAt,
+      table.id
+    ),
     statusIdx: index("idx_annual_statements_status").on(table.status),
     clientRequestIdx: uniqueIndex("uq_annual_statements_client_request").on(
       table.clientRequestId
@@ -186,7 +208,9 @@ export const paymentProviderEvents = pgTable(
       .default("received"),
     payload: jsonb("payload").notNull().default({}),
     errorMessage: text("error_message"),
-    receivedAt: timestamp("received_at", { withTimezone: true })
+    // Whole milliseconds, the precision of the list cursor that names a row
+    // by this time and its id.
+    receivedAt: timestamp("received_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow(),
     processedAt: timestamp("processed_at", { withTimezone: true })
@@ -201,7 +225,8 @@ export const paymentProviderEvents = pgTable(
       table.status
     ),
     receivedAtIdx: index("idx_payment_provider_events_received_at").on(
-      table.receivedAt
+      table.receivedAt,
+      table.id
     )
   })
 );

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { listCursorSchema, uuidListCursorSchema } from "./list_cursor.js";
 import { sortValueSchema } from "./sort.js";
 
 export const givingTransactionStatusSchema = z.enum([
@@ -157,19 +158,29 @@ export const givingSummarySchema = z.object({
   )
 });
 
+/**
+ * A page of the gifts that match, newest given first. The response's
+ * `summary` counts every succeeded gift that matches, not the page.
+ */
 export const givingTransactionListQuerySchema = z.object({
   year: z.coerce.number().int().min(2000).max(2100).optional(),
   status: givingTransactionStatusSchema.optional(),
   category: z.string().optional(),
   fundId: z.string().optional(),
   query: z.string().optional(),
+  cursor: listCursorSchema.optional(),
   limit: z.coerce.number().int().positive().max(200).default(50)
 });
+
+/** The export holds every gift that matches, so it has no page. */
+export const givingTransactionExportQuerySchema =
+  givingTransactionListQuerySchema.omit({ cursor: true, limit: true });
 
 export const memberGivingTransactionListQuerySchema = z.object({
   year: z.coerce.number().int().min(2000).max(2100).optional(),
   status: givingTransactionStatusSchema.optional(),
   category: z.string().optional(),
+  cursor: listCursorSchema.optional(),
   limit: z.coerce.number().int().positive().max(100).default(20)
 });
 
@@ -177,6 +188,7 @@ export const givingStatementListQuerySchema = z.object({
   year: z.coerce.number().int().min(2000).max(2100).optional(),
   status: givingStatementStatusSchema.optional(),
   query: z.string().optional(),
+  cursor: uuidListCursorSchema.optional(),
   limit: z.coerce.number().int().positive().max(200).default(50)
 });
 
@@ -184,6 +196,7 @@ export const paymentProviderEventListQuerySchema = z.object({
   provider: z.string().trim().optional(),
   status: paymentProviderEventStatusSchema.optional(),
   query: z.string().optional(),
+  cursor: uuidListCursorSchema.optional(),
   limit: z.coerce.number().int().positive().max(200).default(50)
 });
 
@@ -234,6 +247,7 @@ export const givingFundUpdateRequestSchema = givingFundUpsertRequestSchema
 export const memberGivingStatementListQuerySchema = z.object({
   year: z.coerce.number().int().min(2000).max(2100).optional(),
   status: givingStatementStatusSchema.optional(),
+  cursor: uuidListCursorSchema.optional(),
   limit: z.coerce.number().int().positive().max(100).default(20)
 });
 
@@ -252,6 +266,7 @@ export const givingStatementGenerateRequestSchema = z.object({
 
 export const givingTransactionListResponseSchema = z.object({
   items: z.array(givingTransactionSchema),
+  nextCursor: z.string().nullable(),
   summary: givingSummarySchema
 });
 
@@ -282,15 +297,18 @@ export const memberGivingSummarySchema = givingSummarySchema
 
 export const memberGivingTransactionListResponseSchema = z.object({
   items: z.array(memberGivingTransactionSchema),
+  nextCursor: z.string().nullable(),
   summary: memberGivingSummarySchema
 });
 
 export const givingStatementListResponseSchema = z.object({
-  items: z.array(givingStatementViewSchema)
+  items: z.array(givingStatementViewSchema),
+  nextCursor: z.string().nullable()
 });
 
 export const paymentProviderEventListResponseSchema = z.object({
-  items: z.array(paymentProviderEventSchema)
+  items: z.array(paymentProviderEventSchema),
+  nextCursor: z.string().nullable()
 });
 
 export const givingFundListResponseSchema = z.object({
@@ -356,6 +374,9 @@ export type PaymentProviderEvent = z.infer<
 export type GivingSummary = z.infer<typeof givingSummarySchema>;
 export type GivingTransactionListQuery = z.infer<
   typeof givingTransactionListQuerySchema
+>;
+export type GivingTransactionExportQuery = z.infer<
+  typeof givingTransactionExportQuerySchema
 >;
 export type MemberGivingTransactionListQuery = z.infer<
   typeof memberGivingTransactionListQuerySchema

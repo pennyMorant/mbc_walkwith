@@ -102,7 +102,7 @@ export async function registerAiRoutes(
   app.get(
     "/v1/admin/ai/status",
     { preHandler: permissionPreHandler("ai:use") },
-    async () => ok(service.status())
+    async () => ok(await service.status())
   );
 
   app.post(
@@ -198,6 +198,7 @@ async function generateWithAudit(input: {
     return draft;
   } catch (error) {
     if (service.auditEnabled) {
+      const { provider, model } = await service.status();
       await auditService.record({
         actorUserId,
         action: `${action}.failed`,
@@ -207,8 +208,8 @@ async function generateWithAudit(input: {
           outcome: "failed",
           task: body.task,
           resource: body.resource ?? null,
-          provider: service.status().provider,
-          model: service.status().model,
+          provider,
+          model,
           input: summarizeAiTaskInput(body.input),
           error: auditErrorSummary(error)
         }

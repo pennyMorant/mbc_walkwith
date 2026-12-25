@@ -1,10 +1,7 @@
-import { useQuery } from "@tanstack/vue-query";
 import { computed, reactive } from "vue";
 
-import {
-  listBibleKnowledge,
-  type BibleKnowledgeListFilters
-} from "@/core/api/bible_knowledge";
+import { listBibleKnowledge } from "@/core/api/bible_knowledge";
+import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
@@ -23,13 +20,19 @@ export function useBibleKnowledgeQuery() {
     searchKeys: ["query"]
   });
   const appliedFilters = filterState.applied;
-  const entitiesQuery = useQuery({
-    queryKey: computed(() => ["bible-knowledge", appliedFilters.value]),
-    queryFn: ({ queryKey }) =>
-      listBibleKnowledge(queryKey[1] as BibleKnowledgeListFilters)
+  const {
+    query: entitiesQuery,
+    rows: entities,
+    pages: entityPages
+  } = usePagedListQuery({
+    queryKey: () => ["bible-knowledge", appliedFilters.value] as const,
+    readPage: (queryKey, cursor) =>
+      listBibleKnowledge({
+        ...queryKey[1],
+        ...(cursor ? { cursor } : {})
+      })
   });
 
-  const entities = computed(() => entitiesQuery.data.value ?? []);
   const initialError = computed(() =>
     entitiesQuery.data.value === undefined ? entitiesQuery.error.value : null
   );
@@ -39,6 +42,7 @@ export function useBibleKnowledgeQuery() {
 
   return {
     appliedFilters,
+    entityPages,
     entities,
     entitiesQuery,
     filterState,

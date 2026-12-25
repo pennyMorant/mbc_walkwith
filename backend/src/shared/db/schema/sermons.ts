@@ -197,7 +197,9 @@ export const sermonAudioCleanupTasks = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
+    // Whole milliseconds, the precision of the list cursor that names a row
+    // by this time and its id.
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow()
   },
@@ -210,7 +212,8 @@ export const sermonAudioCleanupTasks = pgTable(
       .where(sql`${table.status} <> 'succeeded'`),
     statusUpdatedIdx: index("idx_sermon_audio_cleanup_status_updated").on(
       table.status,
-      table.updatedAt
+      table.updatedAt,
+      table.id
     ),
     sermonIdx: index("idx_sermon_audio_cleanup_sermon").on(table.sermonId)
   })

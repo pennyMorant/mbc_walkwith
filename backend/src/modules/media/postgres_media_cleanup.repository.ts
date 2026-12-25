@@ -2,6 +2,7 @@ import type { MediaCleanupListQuery } from "@mbc/api-contracts";
 import { and, desc, eq, isNull, lte, or, sql } from "drizzle-orm";
 
 import type { AppDb, AppDbOrTransaction } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   mediaAssets,
   mediaObjectCleanupTasks
@@ -12,6 +13,11 @@ import {
   type CleanupAttemptResult
 } from "../../shared/object_cleanup/object_cleanup_task.js";
 import { claimPostgresCleanupTask } from "../../shared/object_cleanup/postgres_cleanup_claim.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
@@ -31,18 +37,35 @@ export class PostgresMediaCleanupRepository implements MediaCleanupRepository {
     return schedulePostgresMediaCleanup(this.db, input, now);
   }
 
-  async list(query: MediaCleanupListQuery): Promise<MediaCleanupTaskRecord[]> {
+  async list(
+    query: MediaCleanupListQuery
+  ): Promise<ListPage<MediaCleanupTaskRecord>> {
     const rows = await this.db
       .select()
       .from(mediaObjectCleanupTasks)
       .where(
-        query.status
-          ? eq(mediaObjectCleanupTasks.status, query.status)
-          : undefined
+        and(
+          query.status
+            ? eq(mediaObjectCleanupTasks.status, query.status)
+            : undefined,
+          afterListCursor(
+            mediaObjectCleanupTasks.updatedAt,
+            mediaObjectCleanupTasks.id,
+            query.cursor ? decodeListCursor(query.cursor) : null
+          )
+        )
       )
-      .orderBy(desc(mediaObjectCleanupTasks.updatedAt))
-      .limit(query.limit);
-    return rows.map(toRecord);
+      .orderBy(
+        desc(mediaObjectCleanupTasks.updatedAt),
+        desc(mediaObjectCleanupTasks.id)
+      )
+      .limit(query.limit + 1);
+    return listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.updatedAt, id: row.id }),
+      toRecord
+    );
   }
 
   async getById(id: string): Promise<MediaCleanupTaskRecord | null> {

@@ -18,7 +18,6 @@ import {
 import {
   decodeListCursor,
   listPageFromRows,
-  mapListPage,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
@@ -72,11 +71,10 @@ export class PostgresServingSubresourceRepository {
         asc(servingAvailabilityRecords.id)
       )
       .limit(query.limit + 1);
-    return mapListPage(
-      listPageFromRows(rows, query.limit, (row) => ({
-        at: row.startsAt,
-        id: row.id
-      })),
+    return listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.startsAt, id: row.id }),
       availabilityFromRow
     );
   }
@@ -145,11 +143,10 @@ export class PostgresServingSubresourceRepository {
       .where(filters.length > 0 ? and(...filters) : undefined)
       .orderBy(desc(servingCheckIns.updatedAt), desc(servingCheckIns.id))
       .limit(query.limit + 1);
-    return mapListPage(
-      listPageFromRows(rows, query.limit, (row) => ({
-        at: row.updatedAt,
-        id: row.id
-      })),
+    return listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.updatedAt, id: row.id }),
       checkInFromRow
     );
   }

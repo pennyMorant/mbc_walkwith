@@ -51,7 +51,7 @@ describe("Bible notes query state", () => {
     expect(query).toContain("useAdminFilters({");
     expect(query).toContain('searchKeys: ["query"]');
     expect(query).toContain('textKeys: ["verseId"]');
-    expect(query).toContain("queryFn: ({ queryKey })");
+    expect(query).toContain("readPage: (queryKey, cursor)");
     expect(page).toContain(':filter-state="filterState"');
     expect(filters).not.toContain("useQuery");
     expect(filters).not.toContain("@/core/api/");

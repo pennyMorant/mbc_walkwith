@@ -42,7 +42,7 @@ import {
 
 import { apiClient } from "./client";
 import type { QueryWithSelectAll } from "./filter_types";
-import type { ListPage } from "./list_page";
+import type { AdminListPage } from "./list_pages";
 import { pathSegment } from "./path_segments";
 
 export type ServingFilters = QueryWithSelectAll<ServingListQuery, "status">;
@@ -73,7 +73,7 @@ export type ServingCheckInFilters = QueryWithSelectAll<
 
 export async function listServingMembers(
   filters: ServingMemberFilters = {}
-): Promise<ListPage<ServingMemberOption>> {
+): Promise<AdminListPage<ServingMemberOption>> {
   const params = buildParams(filters, 100);
   return apiClient.getData(
     `/admin/serving/members?${params.toString()}`,
@@ -146,7 +146,7 @@ export async function updateServingRole(
 
 export async function listServingAssignments(
   filters: ServingAssignmentFilters = {}
-): Promise<ListPage<ServingAssignment>> {
+): Promise<AdminListPage<ServingAssignment>> {
   const params = buildParams(filters, 100);
   appendParam(params, "userId", filters.userId);
   return apiClient.getData(
@@ -180,7 +180,7 @@ export async function updateServingAssignment(
 
 export async function listServingAvailability(
   filters: ServingAvailabilityFilters = {}
-): Promise<ListPage<ServingAvailabilityRecord>> {
+): Promise<AdminListPage<ServingAvailabilityRecord>> {
   const params = buildParams(filters, 100);
   appendParam(params, "userId", filters.userId);
   appendParam(params, "from", filters.from);
@@ -204,7 +204,7 @@ export async function createServingAvailability(
 
 export async function listServingCheckIns(
   filters: ServingCheckInFilters = {}
-): Promise<ListPage<ServingCheckInRecord>> {
+): Promise<AdminListPage<ServingCheckInRecord>> {
   const params = buildParams(filters, 100);
   appendParam(params, "assignmentId", filters.assignmentId);
   appendParam(params, "userId", filters.userId);

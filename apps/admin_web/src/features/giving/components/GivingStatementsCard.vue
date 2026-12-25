@@ -4,9 +4,11 @@ import { computed } from "vue";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
 import { useI18n } from "@/core/i18n/i18n";
+import type { ListPages } from "@/core/query/use_paged_list_query";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminPanelHeader from "@/core/ui/AdminPanelHeader.vue";
 import AdminResponsiveTable from "@/core/ui/AdminResponsiveTable.vue";
@@ -22,6 +24,7 @@ import {
 import GivingRefreshError from "./GivingRefreshError.vue";
 
 defineProps<{
+  pages: ListPages;
   filters: GivingStatementFilterForm;
   filterState: AdminFilterBarState;
   yearItems: Array<{ title: string; value: number }>;
@@ -157,6 +160,7 @@ const statusItems = computed(() =>
         </template>
       </AdminResponsiveTable>
     </AdminDataState>
+    <AdminLoadMore :pages="pages" />
   </v-card>
 </template>
 

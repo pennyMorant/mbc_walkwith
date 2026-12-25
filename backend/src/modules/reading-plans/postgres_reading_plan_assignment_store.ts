@@ -22,11 +22,16 @@ import {
 } from "drizzle-orm";
 
 import type { AppDb, AppDbOrTransaction } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   readingPlanAssignments,
   readingPlanDayProgress,
   readingPlans
 } from "../../shared/db/schema/reading_plans.js";
+import {
+  decodeListCursor,
+  listPageFromRows
+} from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
@@ -51,7 +56,7 @@ export class PostgresReadingPlanAssignmentStore {
 
   async listAssignments(
     query: ReadingPlanAssignmentListQuery
-  ): Promise<ReadingPlanAssignment[]> {
+  ): Promise<ReadingPlanAssignmentPage> {
     const filters = [
       query.planId
         ? eq(readingPlanAssignments.planId, query.planId)
@@ -62,15 +67,29 @@ export class PostgresReadingPlanAssignmentStore {
       query.userId ? eq(readingPlanAssignments.userId, query.userId) : undefined,
       query.status
         ? eq(readingPlanAssignments.status, query.status)
-        : undefined
+        : undefined,
+      afterListCursor(
+        readingPlanAssignments.updatedAt,
+        readingPlanAssignments.id,
+        query.cursor ? decodeListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
     const rows = await this.db
       .select()
       .from(readingPlanAssignments)
       .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(desc(readingPlanAssignments.updatedAt))
-      .limit(query.limit);
-    return Promise.all(rows.map((row) => this.assignmentFromRow(row)));
+      .orderBy(
+        desc(readingPlanAssignments.updatedAt),
+        desc(readingPlanAssignments.id)
+      )
+      .limit(query.limit + 1);
+    const { items, nextCursor } = listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.updatedAt, id: row.id }),
+      (row) => this.assignmentFromRow(row)
+    );
+    return { items: await Promise.all(items), nextCursor };
   }
 
   listAssignmentsForViewer(

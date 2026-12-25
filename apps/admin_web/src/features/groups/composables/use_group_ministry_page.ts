@@ -11,7 +11,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, reactive, ref } from "vue";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
-import { loadAllPages } from "@/core/api/list_page";
+import { loadAllAdminListPages } from "@/core/api/list_pages";
 import {
   createGroup,
   listGroupApplications,
@@ -144,8 +144,9 @@ export function useGroupMinistryPage() {
     queryFn: ({ queryKey }) => {
       const groupId = queryKey[1] as string | null;
       return groupId
-        ? loadAllPages((cursor) =>
-            listGroupMemberships(groupId, { limit: 500, cursor })
+        ? loadAllAdminListPages(
+            (cursor) => listGroupMemberships(groupId, { limit: 500, cursor }),
+            (membership) => membership.userId
           )
         : Promise.resolve([] as GroupMembership[]);
     }

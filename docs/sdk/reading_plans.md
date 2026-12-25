@@ -187,7 +187,7 @@ as the member's own (`BibleReadingSource`).
 - App rendering and TTS for a reading plan must resolve those references against local Bible assets.
 - Study opens reading plan references through the existing local Bible reader route; it does not request Bible text from the reading plan API.
 - Mine owns the independent published-plan discovery surface and joins a selected template through the reading-plan repository; Study renders only in-progress (`not_started`/`active`) personal assignments, and paused ones stay in My reading plans.
-- Because the current published-plan response has no pagination metadata, the App requests the backend-supported catalog limit and keeps both populated and empty discovery states refreshable.
+- `listPublishedPlans` follows `nextCursor` through every page (`readEveryListPage`, `core/api/list_pages.dart`), so discovery offers every published plan; populated and empty discovery states stay refreshable.
 - Mine reads active and historical reading-plan assignments by `scope`; completion state, attempt number, snapshots, `completedAt`, and `endedAt` remain backend-owned.
 - Completed and abandoned assignments are immutable. Restarting a plan calls the self-assignment endpoint and receives a new attempt; clients never reset historical progress locally.
 - Assignment `status` is the `ReadingPlanAssignmentStatus` enum (see `contract_enums.md`). Pause and resume follow the `canPause` and `canResume` getters, which match the backend transitions, and the status write serializes from the enum.

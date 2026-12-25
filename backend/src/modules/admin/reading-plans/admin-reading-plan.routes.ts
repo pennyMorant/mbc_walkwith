@@ -10,7 +10,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../../shared/http/api-response.js";
+import { listMeta, ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { ReadingPlanService } from "../../reading-plans/reading-plan.service.js";
 
@@ -32,7 +32,8 @@ export async function registerAdminReadingPlanRoutes(
     { preHandler: permissionPreHandler("reading_plans:read") },
     async (request) => {
       const query = parseRequest(readingPlanListQuerySchema, request.query);
-      return ok({ items: await service.listPlans(query) });
+      const page = await service.listPlans(query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 
@@ -100,7 +101,8 @@ export async function registerAdminReadingPlanRoutes(
         readingPlanAssignmentListQuerySchema,
         request.query
       );
-      return ok({ items: await service.listAssignments(query) });
+      const page = await service.listAssignments(query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 

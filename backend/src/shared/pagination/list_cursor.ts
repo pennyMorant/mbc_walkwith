@@ -91,17 +91,17 @@ export function nextListCursor<T>(
 }
 
 /**
- * The page of [rows] a query read with one row more than [limit], in list
- * order: at most [limit] of them, with the cursor of the next page when the
- * extra row was there.
+ * One page of rows read with one row more than [limit], each mapped by
+ * [toItem], with the cursor of the next page.
  */
-export function listPageFromRows<T>(
-  rows: T[],
+export function listPageFromRows<Row, Item>(
+  rows: Row[],
   limit: number,
-  keyOf: (row: T) => ListKey
-): ListPage<T> {
+  keyOf: (row: Row) => ListKey,
+  toItem: (row: Row) => Item
+): ListPage<Item> {
   return {
-    items: rows.slice(0, limit),
+    items: rows.slice(0, limit).map(toItem),
     nextCursor: nextListCursor(rows, limit, keyOf)
   };
 }

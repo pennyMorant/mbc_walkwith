@@ -7,6 +7,7 @@ import {
   listReadingPlanDays,
   listReadingPlans
 } from "@/core/api/reading_plans";
+import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
@@ -15,9 +16,7 @@ import {
   readingPlanAssignmentFilterSnapshot,
   readingPlanFilterSnapshot,
   sameReadingPlanAssignmentFilters,
-  sameReadingPlanFilters,
-  type ReadingPlanAssignmentFilterForm,
-  type ReadingPlanFilterForm
+  sameReadingPlanFilters
 } from "../reading_plan_workspace_models";
 
 export function useReadingPlanQueries(
@@ -44,11 +43,16 @@ export function useReadingPlanQueries(
   });
   const appliedAssignmentFilters = assignmentFilterState.applied;
 
-  const plansQuery = useQuery({
-    queryKey: computed(() => ["reading-plans", appliedFilters.value]),
-    queryFn: ({ queryKey }) =>
+  const {
+    query: plansQuery,
+    rows: plans,
+    pages: planPages
+  } = usePagedListQuery({
+    queryKey: () => ["reading-plans", appliedFilters.value] as const,
+    readPage: (queryKey, cursor) =>
       listReadingPlans({
-        ...(queryKey[1] as ReadingPlanFilterForm),
+        ...queryKey[1],
+        ...(cursor ? { cursor } : {}),
         limit: 50
       })
   });
@@ -62,17 +66,22 @@ export function useReadingPlanQueries(
     queryFn: ({ queryKey }) => listReadingPlanDays(queryKey[1] as string)
   });
 
-  const assignmentsQuery = useQuery({
-    queryKey: computed(() => [
+  const {
+    query: assignmentsQuery,
+    rows: assignments,
+    pages: assignmentPages
+  } = usePagedListQuery({
+    queryKey: () => [
       "reading-plan-assignments",
       selectedPlan.value?.id ?? "",
       appliedAssignmentFilters.value
-    ]),
+    ] as const,
     enabled: computed(() => Boolean(selectedPlan.value)),
-    queryFn: ({ queryKey }) =>
+    readPage: (queryKey, cursor) =>
       listReadingPlanAssignments({
-        ...(queryKey[2] as ReadingPlanAssignmentFilterForm),
-        planId: queryKey[1] as string,
+        ...queryKey[2],
+        planId: queryKey[1],
+        ...(cursor ? { cursor } : {}),
         limit: 100
       })
   });
@@ -90,9 +99,7 @@ export function useReadingPlanQueries(
       })
   });
 
-  const plans = computed(() => plansQuery.data.value ?? []);
   const days = computed(() => daysQuery.data.value ?? []);
-  const assignments = computed(() => assignmentsQuery.data.value ?? []);
   const plansInitialError = initialError(plansQuery);
   const plansRefreshError = refreshError(plansQuery);
   const daysInitialError = initialError(daysQuery);
@@ -105,6 +112,7 @@ export function useReadingPlanQueries(
     planFilterState,
     assignmentPresenceQuery,
     assignmentFilters,
+    assignmentPages,
     assignments,
     assignmentsInitialError,
     assignmentsQuery,
@@ -114,6 +122,7 @@ export function useReadingPlanQueries(
     daysQuery,
     daysRefreshError,
     filters,
+    planPages,
     plans,
     plansInitialError,
     plansQuery,

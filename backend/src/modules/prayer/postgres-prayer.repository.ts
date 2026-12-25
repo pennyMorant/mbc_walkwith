@@ -27,7 +27,6 @@ import type { ClientRequestResult } from "../../shared/idempotency/client_reques
 import {
   decodeListCursor,
   listPageFromRows,
-  mapListPage,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
@@ -46,23 +45,24 @@ export class PostgresPrayerRepository implements PrayerRepository {
   async listVisible(
     query: PrayerRequestListQuery
   ): Promise<ListPage<PrayerRequest>> {
-    const page = await this.selectPage(
+    return this.selectPage(
       query,
+      publicPrayerFromRow,
       and(
         eq(prayerRequests.status, "approved"),
         eq(prayerRequests.visibility, "public"),
         query.groupId ? eq(prayerRequests.groupId, query.groupId) : undefined
       )
     );
-    return mapListPage(page, publicPrayerFromRow);
   }
 
   async listByAuthor(
     authorUserId: string,
     query: MemberPrayerRequestListQuery
   ): Promise<ListPage<PrayerRequest>> {
-    const page = await this.selectPage(
+    return this.selectPage(
       query,
+      publicPrayerFromRow,
       and(
         eq(prayerRequests.authorUserId, authorUserId),
         query.status ? eq(prayerRequests.status, query.status) : undefined,
@@ -71,7 +71,6 @@ export class PostgresPrayerRepository implements PrayerRepository {
           : undefined
       )
     );
-    return mapListPage(page, publicPrayerFromRow);
   }
 
   async listSharedForMember(
@@ -82,14 +81,14 @@ export class PostgresPrayerRepository implements PrayerRepository {
       return { items: [], nextCursor: null };
     }
 
-    const page = await this.selectPage(
+    return this.selectPage(
       query,
+      publicPrayerFromRow,
       and(
         eq(prayerRequests.status, "approved"),
         visibilityFilter
       )
     );
-    return mapListPage(page, publicPrayerFromRow);
   }
 
   async listAdmin(
@@ -112,17 +111,15 @@ export class PostgresPrayerRepository implements PrayerRepository {
         : undefined
     ].filter((filter) => filter !== undefined);
 
-    return mapListPage(
-      await this.selectPage(query, and(...filters)),
-      adminPrayerFromRow
-    );
+    return this.selectPage(query, adminPrayerFromRow, and(...filters));
   }
 
   /** A page of the requests [filter] keeps, newest first. */
-  private async selectPage(
+  private async selectPage<Item>(
     query: { limit: number; cursor?: string | undefined },
+    toItem: (row: typeof prayerRequests.$inferSelect) => Item,
     filter: SQL | undefined
-  ): Promise<ListPage<typeof prayerRequests.$inferSelect>> {
+  ): Promise<ListPage<Item>> {
     const rows = await this.db
       .select()
       .from(prayerRequests)
@@ -138,10 +135,12 @@ export class PostgresPrayerRepository implements PrayerRepository {
       )
       .orderBy(desc(prayerRequests.createdAt), desc(prayerRequests.id))
       .limit(query.limit + 1);
-    return listPageFromRows(rows, query.limit, (row) => ({
-      at: row.createdAt,
-      id: row.id
-    }));
+    return listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.createdAt, id: row.id }),
+      toItem
+    );
   }
 
   async countAdminByStatus(status: PrayerStatus): Promise<number> {

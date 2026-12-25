@@ -12,7 +12,7 @@ import {
 
 import { apiClient } from "./client";
 import type { QueryWithSelectAll } from "./filter_types";
-import type { ListPage } from "./list_page";
+import type { AdminListPage } from "./list_pages";
 import { pathSegment } from "./path_segments";
 
 export type PrayerRequestListFilters = QueryWithSelectAll<
@@ -22,7 +22,7 @@ export type PrayerRequestListFilters = QueryWithSelectAll<
 
 export async function listPrayerRequests(
   filters: PrayerRequestListFilters = {}
-): Promise<ListPage<AdminPrayerRequest>> {
+): Promise<AdminListPage<AdminPrayerRequest>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 50));
   appendParam(params, "query", filters.query);

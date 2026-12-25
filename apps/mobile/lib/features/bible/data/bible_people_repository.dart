@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_error.dart';
+import '../../../core/api/list_pages.dart';
 import '../../../core/config/app_config.dart';
 import 'bible_knowledge_language.dart';
 import 'dto/bible_knowledge_envelope.dart';
@@ -76,21 +77,27 @@ class RemoteFirstBiblePeopleRepository implements BiblePeopleRepository {
   Future<List<BiblePerson>> _fetchRemotePeople(
     String translationId,
     BibleKnowledgeLanguage language,
-  ) async {
-    final query = Uri(
-      queryParameters: {
-        'type': 'person',
-        'translationId': translationId,
-        'locale': language.locale,
-        'limit': '100',
+  ) {
+    return readEveryListPage(
+      fetchPage: (cursor) {
+        final query = Uri(
+          queryParameters: {
+            'type': 'person',
+            'translationId': translationId,
+            'locale': language.locale,
+            'limit': '$everyListPageSize',
+            'cursor': ?cursor,
+          },
+        ).query;
+        return apiClient.getJsonMap('/bible-knowledge?$query');
       },
-    ).query;
-    final response = await apiClient.getJsonMap('/bible-knowledge?$query');
-    return readBibleKnowledgeItems(
-      response,
-      expectedType: 'person',
-      translationId: translationId,
-    ).map((json) => _personFromApiJson(json, language)).toList(growable: false);
+      readItems: (response) => readBibleKnowledgeItems(
+        response,
+        expectedType: 'person',
+        translationId: translationId,
+      ).map((json) => _personFromApiJson(json, language)).toList(growable: false),
+      idOf: (person) => person.id,
+    );
   }
 }
 

@@ -6,11 +6,17 @@ import type {
 import { and, desc, eq, inArray } from "drizzle-orm";
 
 import type { AppDb, AppTransaction } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   mediaAssets,
   mediaObjectCleanupTasks
 } from "../../shared/db/schema/media.js";
 import { untouchedCleanupTask } from "../../shared/object_cleanup/postgres_cleanup_claim.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import { schedulePostgresMediaCleanup } from "./postgres_media_cleanup.repository.js";
@@ -85,7 +91,7 @@ export class PostgresMediaRepository implements MediaRepository {
     return rows.map(mediaAssetFromRow);
   }
 
-  async list(query: MediaAssetListQuery): Promise<MediaAsset[]> {
+  async list(query: MediaAssetListQuery): Promise<ListPage<MediaAsset>> {
     const filters = [
       query.kind ? eq(mediaAssets.kind, query.kind) : undefined,
       query.visibility
@@ -93,15 +99,25 @@ export class PostgresMediaRepository implements MediaRepository {
         : undefined,
       query.consentStatus
         ? eq(mediaAssets.consentStatus, query.consentStatus)
-        : undefined
+        : undefined,
+      afterListCursor(
+        mediaAssets.createdAt,
+        mediaAssets.id,
+        query.cursor ? decodeListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
     const rows = await this.db
       .select()
       .from(mediaAssets)
       .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(desc(mediaAssets.createdAt))
-      .limit(query.limit);
-    return rows.map(mediaAssetFromRow);
+      .orderBy(desc(mediaAssets.createdAt), desc(mediaAssets.id))
+      .limit(query.limit + 1);
+    return listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.createdAt, id: row.id }),
+      mediaAssetFromRow
+    );
   }
 
   async update(

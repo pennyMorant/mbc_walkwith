@@ -536,7 +536,10 @@ Rules:
   `uuidListCursorSchema` (`<time>~<uuid>`) in
   `packages/api_contracts/src/list_cursor.ts`; the backend's
   `shared/pagination/list_cursor.ts` (in-memory pages and page cursors) and
-  `shared/db/list_cursor_filter.ts` (the Postgres condition). A list with
+  `shared/db/list_cursor_filter.ts` (the Postgres condition). A list ordered
+  by a name, ascending, uses `textListCursorSchema` (`<text>~<id>`, each
+  percent-encoded) with `shared/pagination/text_list_cursor.ts`; names compare
+  by byte (`collate "C"`), so memory and Postgres agree. A list with
   more sort keys encodes all of them (`GET /v1/me/reading-plans`).
 - The in-memory repository orders, filters, and encodes exactly as the
   Postgres one; tests walk every page with `limit` 1 and 2 over rows that
@@ -550,7 +553,18 @@ Keyset lists: `GET /v1/sermons`, `GET /v1/admin/sermons` (sermon date, id),
 `GET /v1/admin/audit-logs`,
 `GET /v1/admin/notifications/deliveries` (creation time, id),
 `GET /v1/me/event-registrations` (event start or registration time, id),
-`GET /v1/me/reading-plans` (open first, end time, update time, id). Offset
+`GET /v1/me/reading-plans` (open first, end time, update time, id),
+`GET /v1/admin/giving/transactions` and `GET /v1/member/giving/transactions`
+(gift time, id), `GET /v1/admin/giving/statements` and
+`GET /v1/member/giving/statements` (update time, id),
+`GET /v1/admin/giving/provider-events` (receipt time, id),
+`GET /v1/admin/media` (creation time, id), `GET /v1/admin/media/cleanup-tasks`
+and `GET /v1/admin/sermons/audio-cleanups` (update time, id),
+`GET /v1/admin/sermon-discussion-guides` and its `/:guideId/responses` (update
+time, id), `GET /v1/bible/verse-notes` and `GET /v1/admin/bible/verse-notes`
+(creation time, id), `GET /v1/reading-plans`, `GET /v1/admin/reading-plans` and
+`GET /v1/admin/reading-plans/assignments` (update time, id),
+`GET /v1/bible-knowledge` and `GET /v1/admin/bible-knowledge` (name, id). Offset
 lists: `GET /v1/life/posts`, `GET /v1/member/life/posts`,
 `GET /v1/admin/life-posts`, `GET /v1/admin/life-posts/:postId/registrations`.
 Every other list returns one capped page.

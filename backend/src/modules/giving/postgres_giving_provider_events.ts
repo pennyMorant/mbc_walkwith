@@ -5,7 +5,13 @@ import type {
 import { and, desc, eq, notInArray } from "drizzle-orm";
 
 import type { AppDbOrTransaction } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import { paymentProviderEvents } from "../../shared/db/schema/giving.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   PaymentProviderEventInput,
   PaymentProviderEventUpdateInput
@@ -79,13 +85,30 @@ export class PostgresGivingProviderEvents {
 
   async list(
     query: PaymentProviderEventListQuery
-  ): Promise<PaymentProviderEvent[]> {
+  ): Promise<ListPage<PaymentProviderEvent>> {
     const rows = await this.db
       .select()
       .from(paymentProviderEvents)
-      .where(providerEventWhere(query))
-      .orderBy(desc(paymentProviderEvents.receivedAt))
-      .limit(query.limit);
-    return rows.map(paymentProviderEventFromRow);
+      .where(
+        and(
+          providerEventWhere(query),
+          afterListCursor(
+            paymentProviderEvents.receivedAt,
+            paymentProviderEvents.id,
+            query.cursor ? decodeListCursor(query.cursor) : null
+          )
+        )
+      )
+      .orderBy(
+        desc(paymentProviderEvents.receivedAt),
+        desc(paymentProviderEvents.id)
+      )
+      .limit(query.limit + 1);
+    return listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.receivedAt, id: row.id }),
+      paymentProviderEventFromRow
+    );
   }
 }

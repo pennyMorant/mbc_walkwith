@@ -1,7 +1,8 @@
 import type { ContentLocale, ContentLocalizationUpsert, LocalizedContent, LocalizedResourceType } from "@mbc/api-contracts";
 import type { AuditLogBuilder, AuditLogWriter } from "../audit/audit.repository.js";
 import { rememberEntries, withDeferredAudit } from "../audit/deferred_audit_writer.js";
-import type { ContentLocalizationRepository, ContentLocalizationSaveResult, ContentLocalizationWriteInput } from "./content-localization.repository.js";
+import { adminTranslationChanged } from "./admin_translation_changed.js";
+import type { ContentLocalizationRepository, ContentLocalizationSaveResult, ContentLocalizationWriteInput, ReplaceableTranslation } from "./content-localization.repository.js";
 
 export class InMemoryContentLocalizationRepository implements ContentLocalizationRepository {
   private readonly values = new Map<string, LocalizedContent>();
@@ -11,7 +12,7 @@ export class InMemoryContentLocalizationRepository implements ContentLocalizatio
   async list(resourceType: LocalizedResourceType, resourceId: string) {
     return [...this.values.entries()].filter(([key]) => key.startsWith(`${resourceType}:${resourceId}:`)).map(([, value]) => value);
   }
-  async upsert(resourceType: LocalizedResourceType, resourceId: string, input: ContentLocalizationWriteInput) {
+  private async upsert(resourceType: LocalizedResourceType, resourceId: string, input: ContentLocalizationWriteInput) {
     const value: LocalizedContent = { ...input, inputTokens: input.inputTokens ?? null, outputTokens: input.outputTokens ?? null, generatedAt: input.generatedAt ?? null, updatedAt: new Date().toISOString() };
     this.values.set(key(resourceType, resourceId, input.locale), value);
     return value;
@@ -22,12 +23,23 @@ export class InMemoryContentLocalizationRepository implements ContentLocalizatio
     resourceType: LocalizedResourceType,
     resourceId: string,
     input: ContentLocalizationWriteInput,
-    audit: AuditLogBuilder<LocalizedContent>
+    audit: AuditLogBuilder<LocalizedContent>,
+    replaceable?: ReplaceableTranslation
   ): Promise<ContentLocalizationSaveResult> {
     const saved = key(resourceType, resourceId, input.locale);
     return withDeferredAudit(
       this.audit,
       async (writer) => {
+        if (
+          replaceable &&
+          adminTranslationChanged(
+            await this.list(resourceType, resourceId),
+            input.locale,
+            replaceable
+          )
+        ) {
+          return { outcome: "admin_translation_changed" as const };
+        }
         const localized = await this.upsert(resourceType, resourceId, input);
         await writer.record(audit(localized));
         return { outcome: "saved" as const, localized };

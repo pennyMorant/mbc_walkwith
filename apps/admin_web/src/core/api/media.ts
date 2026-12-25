@@ -5,27 +5,33 @@ import {
   mediaCleanupListResponseSchema,
   mediaCleanupTaskSchema,
   type MediaAssetListQuery,
+  type MediaAssetListResponse,
   type MediaAssetUpdateRequest,
   type MediaAssetUsage,
-  type MediaCleanupStatus,
+  type MediaCleanupListQuery,
+  type MediaCleanupListResponse,
   type MediaCleanupTask,
   type MediaAsset
 } from "@mbc/api-contracts";
 
 import { apiClient } from "./client";
+import type { QueryWithSelectAll } from "./filter_types";
+import { loadAllAdminListPages } from "./list_pages";
 import { pathSegment } from "./path_segments";
 
+/** Every image a picker may offer: approved, public ones, newest first. */
 export async function listMediaImages(): Promise<MediaAsset[]> {
-  mediaImageListRequest ??= apiClient
-    .getData(
-      "/admin/media?kind=image&visibility=public&consentStatus=approved&limit=100",
-      mediaAssetListResponseSchema
-    )
-    .then((response) => response.items)
-    .catch((error) => {
-      mediaImageListRequest = null;
-      throw error;
-    });
+  mediaImageListRequest ??= loadAllAdminListPages((cursor) =>
+    listMediaAssets({
+      kind: "image",
+      visibility: "public",
+      consentStatus: "approved",
+      ...(cursor ? { cursor } : {})
+    })
+  ).catch((error) => {
+    mediaImageListRequest = null;
+    throw error;
+  });
   return mediaImageListRequest;
 }
 
@@ -33,20 +39,20 @@ let mediaImageListRequest: Promise<MediaAsset[]> | null = null;
 
 export async function listMediaAssets(
   filters: Partial<MediaAssetListQuery> = {}
-): Promise<MediaAsset[]> {
+): Promise<MediaAssetListResponse> {
   const params = new URLSearchParams({
     limit: String(filters.limit ?? 100)
   });
+  if (filters.cursor) params.set("cursor", filters.cursor);
   if (filters.kind) params.set("kind", filters.kind);
   if (filters.visibility) params.set("visibility", filters.visibility);
   if (filters.consentStatus) {
     params.set("consentStatus", filters.consentStatus);
   }
-  const response = await apiClient.getData(
+  return apiClient.getData(
     `/admin/media?${params.toString()}`,
     mediaAssetListResponseSchema
   );
-  return response.items;
 }
 
 export async function uploadMediaImage(
@@ -93,17 +99,21 @@ export async function listMediaAssetUsages(
   return response.items;
 }
 
-export async function listMediaCleanupTasks(filters: {
-  status?: MediaCleanupStatus | "";
-  limit?: number;
-} = {}): Promise<MediaCleanupTask[]> {
+export type MediaCleanupFilters = QueryWithSelectAll<
+  MediaCleanupListQuery,
+  "status"
+>;
+
+export async function listMediaCleanupTasks(
+  filters: MediaCleanupFilters = {}
+): Promise<MediaCleanupListResponse> {
   const params = new URLSearchParams({ limit: String(filters.limit ?? 50) });
+  if (filters.cursor) params.set("cursor", filters.cursor);
   if (filters.status) params.set("status", filters.status);
-  const response = await apiClient.getData(
+  return apiClient.getData(
     `/admin/media/cleanup-tasks?${params.toString()}`,
     mediaCleanupListResponseSchema
   );
-  return response.items;
 }
 
 export function retryMediaCleanupTask(

@@ -1,6 +1,7 @@
 import type { AppSetting } from "@mbc/api-contracts";
 
 import { publicLandingDefaultSettings } from "./public_landing/public_landing_defaults.js";
+import { aiRuntimeSettingKey } from "./internal_settings.js";
 
 export const seedSettings: AppSetting[] = [
   {
@@ -72,7 +73,7 @@ export const seedSettings: AppSetting[] = [
     updatedAt: "2026-05-01T18:00:00.000Z"
   },
   {
-    key: "ai.runtime",
+    key: aiRuntimeSettingKey,
     category: "ai",
     label: "AI runtime configuration",
     description: "Encrypted provider credentials and enabled model policy.",

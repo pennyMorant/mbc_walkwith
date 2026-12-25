@@ -12,7 +12,7 @@ import {
   optionalMember
 } from "../members/auth/member-auth.middleware.js";
 import type { MemberAuthService } from "../members/auth/member-auth.service.js";
-import { ok } from "../../shared/http/api-response.js";
+import { listMeta, ok } from "../../shared/http/api-response.js";
 import {
   enforceAnonymousWriteRateLimit,
   type AnonymousWriteRateLimiter
@@ -43,7 +43,8 @@ export async function registerBibleVerseNoteRoutes(
     async (request) => {
       const query = parseRequest(bibleVerseNoteListQuerySchema, request.query);
       const viewer = verseNoteAuthorFromRequest(request);
-      return ok({ items: await service.listPublished(query, viewer ?? undefined) });
+      const page = await service.listPublished(query, viewer ?? undefined);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 
@@ -112,7 +113,8 @@ export async function registerBibleVerseNoteRoutes(
         adminBibleVerseNoteListQuerySchema,
         request.query
       );
-      return ok({ items: await service.listAdmin(query) });
+      const page = await service.listAdmin(query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 

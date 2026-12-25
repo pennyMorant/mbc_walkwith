@@ -5,7 +5,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../../shared/http/api-response.js";
+import { listMeta, ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import {
   mediaMissing,
@@ -41,7 +41,8 @@ export async function registerAdminSermonAudioRoutes(
         sermonAudioCleanupListQuerySchema,
         request.query
       );
-      return ok({ items: await audioCleanupService.list(query) });
+      const page = await audioCleanupService.list(query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 

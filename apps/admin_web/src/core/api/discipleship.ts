@@ -39,7 +39,7 @@ import {
 
 import { apiClient } from "./client";
 import type { QueryWithSelectAll } from "./filter_types";
-import type { ListPage } from "./list_page";
+import type { AdminListPage } from "./list_pages";
 import { pathSegment } from "./path_segments";
 
 export type DiscipleshipJourneyFilters = QueryWithSelectAll<
@@ -54,7 +54,7 @@ export type DiscipleshipAssignmentFilters = QueryWithSelectAll<
 
 export async function listDiscipleshipJourneys(
   filters: DiscipleshipJourneyFilters = {}
-): Promise<ListPage<DiscipleshipJourney>> {
+): Promise<AdminListPage<DiscipleshipJourney>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
   appendParam(params, "query", filters.query);
@@ -137,7 +137,7 @@ export async function listDiscipleshipTasks(
 
 export async function listDiscipleshipAssignments(
   filters: DiscipleshipAssignmentFilters = {}
-): Promise<ListPage<DiscipleshipAssignment>> {
+): Promise<AdminListPage<DiscipleshipAssignment>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
   appendParam(params, "status", filters.status);

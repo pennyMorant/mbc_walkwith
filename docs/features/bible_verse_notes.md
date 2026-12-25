@@ -145,7 +145,8 @@ App opens local Bible chapter
 -> user chooses personal note or church note for that local verseId
 -> My Notes tab reads/writes local SQLite
 -> Church Notes tab calls GET /v1/bible/verse-notes?verseId=...
--> backend returns published notes for that verse
+-> backend returns published notes for that verse, a page at a time
+-> App reads every page, so the count and the reader's own note are complete
 -> user submits note with member token or X-External-User-Id
 -> backend records member/external author and published status
 -> App refreshes the same verse notes list

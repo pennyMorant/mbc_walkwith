@@ -7,6 +7,10 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import {
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -31,50 +35,47 @@ export class InMemoryBibleVerseNoteRepository
   async listPublished(
     query: BibleVerseNoteListQuery,
     viewer?: BibleVerseNoteAuthor | null
-  ): Promise<BibleVerseNote[]> {
-    return [...this.notes.values()]
+  ): Promise<ListPage<BibleVerseNote>> {
+    const notes = [...this.notes.values()]
       .filter((note) => note.status === "published")
       .filter((note) => note.verseId === query.verseId)
-      .sort(sortNewestFirst)
-      .slice(0, query.limit)
       .map((note) => publicNoteFromAdmin(note, viewer));
+    return pageAfterListCursor(notes, noteListKey, query);
   }
 
   async listAdmin(
     query: AdminBibleVerseNoteListQuery
-  ): Promise<AdminBibleVerseNote[]> {
+  ): Promise<ListPage<AdminBibleVerseNote>> {
     const search = query.query?.trim().toLowerCase();
-    return [...this.notes.values()]
-      .filter((note) => {
-        if (query.status) {
-          if (note.status !== query.status) {
-            return false;
-          }
-        } else if (note.status === "deleted") {
+    const notes = [...this.notes.values()].filter((note) => {
+      if (query.status) {
+        if (note.status !== query.status) {
           return false;
         }
-        if (query.authorType && note.authorType !== query.authorType) {
-          return false;
-        }
-        if (query.verseId && note.verseId !== query.verseId) {
-          return false;
-        }
-        if (search) {
-          return [
-            note.verseId,
-            note.content,
-            note.authorDisplayName,
-            note.externalUserId ?? "",
-            note.hiddenReason ?? ""
-          ]
-            .join(" ")
-            .toLowerCase()
-            .includes(search);
-        }
-        return true;
-      })
-      .sort(sortNewestFirst)
-      .slice(0, query.limit);
+      } else if (note.status === "deleted") {
+        return false;
+      }
+      if (query.authorType && note.authorType !== query.authorType) {
+        return false;
+      }
+      if (query.verseId && note.verseId !== query.verseId) {
+        return false;
+      }
+      if (search) {
+        return [
+          note.verseId,
+          note.content,
+          note.authorDisplayName,
+          note.externalUserId ?? "",
+          note.hiddenReason ?? ""
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(search);
+      }
+      return true;
+    });
+    return pageAfterListCursor(notes, noteListKey, query);
   }
 
   async getAdminById(id: string): Promise<AdminBibleVerseNote | null> {
@@ -238,6 +239,6 @@ function displayNameForAuthor(author: BibleVerseNoteAuthor) {
   return clean.length > 0 ? clean : "访客";
 }
 
-function sortNewestFirst(a: AdminBibleVerseNote, b: AdminBibleVerseNote) {
-  return b.createdAt.localeCompare(a.createdAt);
+function noteListKey(note: BibleVerseNote) {
+  return { at: note.createdAt, id: note.id };
 }

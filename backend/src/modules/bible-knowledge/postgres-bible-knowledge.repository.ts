@@ -9,8 +9,17 @@ import { and, eq, ilike, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
 import {
+  afterTextListCursor,
+  textListOrder
+} from "../../shared/db/list_cursor_filter.js";
+import {
   bibleKnowledgeEntities
 } from "../../shared/db/schema/bible_knowledge.js";
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
+import {
+  decodeTextListCursor,
+  textListPageFromRows
+} from "../../shared/pagination/text_list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
@@ -24,7 +33,9 @@ export class PostgresBibleKnowledgeRepository
 {
   constructor(private readonly db: AppDb) {}
 
-  async list(query: BibleKnowledgeListQuery): Promise<BibleKnowledgeEntity[]> {
+  async list(
+    query: BibleKnowledgeListQuery
+  ): Promise<ListPage<BibleKnowledgeEntity>> {
     const filters = [
       eq(bibleKnowledgeEntities.locale, query.locale),
       eq(bibleKnowledgeEntities.translationId, query.translationId),
@@ -38,15 +49,28 @@ export class PostgresBibleKnowledgeRepository
             ilike(bibleKnowledgeEntities.summary, `%${query.query}%`),
             ilike(bibleKnowledgeEntities.description, `%${query.query}%`)
           )
-        : undefined
+        : undefined,
+      afterTextListCursor(
+        bibleKnowledgeEntities.name,
+        bibleKnowledgeEntities.id,
+        query.cursor ? decodeTextListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
 
     const rows = await this.db
       .select()
       .from(bibleKnowledgeEntities)
       .where(and(...filters))
-      .limit(query.limit);
-    return rows.map(entityFromRow);
+      .orderBy(
+        ...textListOrder(bibleKnowledgeEntities.name, bibleKnowledgeEntities.id)
+      )
+      .limit(query.limit + 1);
+    return textListPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ text: row.name, id: row.id }),
+      entityFromRow
+    );
   }
 
   async getByKey(key: BibleKnowledgeKey): Promise<BibleKnowledgeEntity | null> {

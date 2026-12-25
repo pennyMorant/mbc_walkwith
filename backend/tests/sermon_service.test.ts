@@ -126,7 +126,9 @@ describe("SermonService", () => {
 
     expect(deletedPaths).toEqual([`memory:${sermon.id}/sermon.mp3`]);
     expect(await repository.getAudioRecord(sermon.id)).toBeNull();
-    expect(await cleanupService.list({ status: "succeeded", limit: 50 })).toEqual([
+    expect(
+      (await cleanupService.list({ status: "succeeded", limit: 50 })).items
+    ).toEqual([
       expect.objectContaining({
         sermonId: sermon.id,
         reason: "unbound_upload",
@@ -343,7 +345,9 @@ describe("SermonService", () => {
     expect((await repository.getAudioRecord(sermon.id))?.storagePath).toContain(
       "2-second.mp3"
     );
-    const [failed] = await cleanupService.list({ status: "failed", limit: 50 });
+    const {
+      items: [failed]
+    } = await cleanupService.list({ status: "failed", limit: 50 });
     expect(failed).toMatchObject({
       sermonId: sermon.id,
       reason: "audio_replaced",
@@ -351,7 +355,7 @@ describe("SermonService", () => {
       status: "failed"
     });
     expect(failed).not.toHaveProperty("storagePath");
-    expect(await cleanupService.list({ limit: 50 })).toHaveLength(1);
+    expect((await cleanupService.list({ limit: 50 })).items).toHaveLength(1);
 
     deletionFails = false;
     const retried = await cleanupService.retry(failed!.id, null);
@@ -419,7 +423,7 @@ describe("SermonService", () => {
     ).toBe(true);
     expect(await repository.getById(sermon.id)).toBeNull();
 
-    const failed = await cleanupService.list({ status: "failed", limit: 50 });
+    const { items: failed } = await cleanupService.list({ status: "failed", limit: 50 });
     expect(failed.map((task) => task.reason).sort()).toEqual([
       "audio_removed",
       "sermon_deleted"
@@ -477,7 +481,7 @@ describe("SermonService", () => {
 
     expect(replaced?.audio.fileName).toBe("second.mp3");
     expect(deletedPaths).toEqual([`memory:${sermon.id}/1-first.mp3`]);
-    expect(await cleanupService.list({ limit: 50 })).toEqual([
+    expect((await cleanupService.list({ limit: 50 })).items).toEqual([
       expect.objectContaining({
         sermonId: sermon.id,
         reason: "audio_replaced",

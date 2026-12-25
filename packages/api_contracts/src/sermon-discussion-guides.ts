@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { contentLocaleSchema } from "./content_localization.js";
+import { uuidListCursorSchema } from "./list_cursor.js";
 import { sortValueSchema } from "./sort.js";
 
 export const sermonDiscussionGuideStatusSchema = z.enum([
@@ -135,6 +136,7 @@ export const sermonDiscussionResponseCreateRequestSchema = z.object({
 });
 
 export const sermonDiscussionGuideListQuerySchema = z.object({
+  cursor: uuidListCursorSchema.optional(),
   limit: z.coerce.number().int().positive().max(500).default(100),
   sermonId: z.string().optional(),
   status: sermonDiscussionGuideStatusSchema.optional(),
@@ -143,6 +145,7 @@ export const sermonDiscussionGuideListQuerySchema = z.object({
 });
 
 export const sermonDiscussionResponseListQuerySchema = z.object({
+  cursor: uuidListCursorSchema.optional(),
   limit: z.coerce.number().int().positive().max(500).default(100),
   guideId: z.string().optional(),
   status: sermonDiscussionResponseStatusSchema.optional(),
@@ -150,11 +153,13 @@ export const sermonDiscussionResponseListQuerySchema = z.object({
 });
 
 export const sermonDiscussionGuideListResponseSchema = z.object({
-  items: z.array(sermonDiscussionGuideSchema)
+  items: z.array(sermonDiscussionGuideSchema),
+  nextCursor: z.string().nullable()
 });
 
 export const sermonDiscussionResponseListResponseSchema = z.object({
-  items: z.array(sermonDiscussionResponseSchema)
+  items: z.array(sermonDiscussionResponseSchema),
+  nextCursor: z.string().nullable()
 });
 
 export type SermonDiscussionGuideStatus = z.infer<
@@ -216,3 +221,9 @@ function addUniqueIdIssues(
     seen.add(item.id);
   });
 }
+export type SermonDiscussionGuideListResponse = z.infer<
+  typeof sermonDiscussionGuideListResponseSchema
+>;
+export type SermonDiscussionResponseListResponse = z.infer<
+  typeof sermonDiscussionResponseListResponseSchema
+>;

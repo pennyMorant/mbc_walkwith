@@ -64,7 +64,7 @@ describe("admin giving boundary", () => {
     expect(queries).toContain("same: sameGivingFilters");
     expect(queries.match(/useAdminFilters\(\{/g)).toHaveLength(5);
     expect(controller).toContain("useGivingCommands");
-    expect(commands).toContain("...options.appliedTransactionFilters.value");
+    expect(commands).toContain("options.appliedTransactionFilters.value");
     expect(page).toContain(':filter-state="transactionFilterState"');
     expect(page).toContain(':filter-state="reconciliationFilterState"');
     expect(page).toContain('@retry="refreshTransactions"');

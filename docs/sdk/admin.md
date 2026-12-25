@@ -105,7 +105,7 @@ This document covers admin Web API helper structure and admin-facing SDK rules.
     `useSermonNames`.
   - Saving a member, group, sermon or admin account calls
     `refreshAdminNameOptions`, so pickers on the next page name it at once.
-    The group picker lists the first 100 groups the list API returns.
+    The group picker reads every page of the group list.
 - Users and roles: `apps/admin_web/src/core/api/admin_users.ts`
   - `useAdminAccountNameOptions` reads `listAdminUsers()` under `users:read`
     to name assignees and audit actors.
@@ -119,6 +119,11 @@ This document covers admin Web API helper structure and admin-facing SDK rules.
     the admin accounts list when it can.
 - Every list cursor is opaque (`docs/api_standards.md` §11): helpers forward
   `nextCursor` as the next request's `cursor` and never parse or build one.
+  A list page uses `usePagedListQuery` (`core/query/use_paged_list_query.ts`),
+  which gives the loaded rows and the `pages` that `AdminLoadMore`
+  (`core/ui/AdminLoadMore.vue`) shows; a picker that needs every
+  row uses `loadAllAdminListPages` (`core/api/list_pages.ts`). A total comes
+  from the backend, never from the rows loaded so far.
 - Settings: `apps/admin_web/src/core/api/settings.ts`
   - `public_landing` category owns public website identity, hero and footer
     actions, next-step links, service times, recurring schedules, public people

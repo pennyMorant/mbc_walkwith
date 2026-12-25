@@ -2,7 +2,7 @@ import type {
   GivingReconciliationQuery,
   GivingFundListQuery,
   GivingStatementListQuery,
-  GivingTransactionListQuery,
+  GivingTransactionExportQuery,
   PaymentProviderEventListQuery,
   MemberGivingStatementListQuery,
   MemberGivingTransactionListQuery
@@ -32,9 +32,10 @@ export function fundWhere(query: GivingFundListQuery) {
 }
 
 export function transactionWhere(
-  query: (GivingTransactionListQuery | MemberGivingTransactionListQuery) & {
-    userId?: string;
-  }
+  query: (
+    | GivingTransactionExportQuery
+    | Omit<MemberGivingTransactionListQuery, "cursor" | "limit">
+  ) & { userId?: string }
 ) {
   const filters = [
     query.year

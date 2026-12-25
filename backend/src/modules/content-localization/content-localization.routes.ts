@@ -16,9 +16,9 @@ type AdminPreHandler = (request: FastifyRequest, reply: FastifyReply) => Promise
 type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 
 /**
- * A translation saved by hand is audited by ContentLocalizationService in its
- * transaction. The AI provider calls of an automatic one are logged here, call
- * by call.
+ * A saved translation, written by hand or generated, is audited by
+ * ContentLocalizationService in its transaction. The AI provider calls of a
+ * generated one are logged here, call by call.
  */
 export async function registerContentLocalizationRoutes(app: FastifyInstance, service: ContentLocalizationService, directory: ContentLocalizationResourceDirectory, translationService: ContentTranslationService, aiManagementService: AiManagementService, auditService: AuditService, rateLimiter: AiRateLimiter, permission: PermissionPreHandler) {
   app.get("/v1/admin/content-localizations/:resourceType/:resourceId", async (request, reply) => {
@@ -38,14 +38,13 @@ export async function registerContentLocalizationRoutes(app: FastifyInstance, se
     await permission(permissionFor(params.resourceType))(request, reply);
     await permission("ai:use")(request, reply);
     const input = parseRequest(contentLocalizationAutoTranslateRequestSchema, request.body);
-    await service.assertWritable(params.resourceType, params.resourceId, input.sourceVersion, directory);
-    const source = await directory.get(params.resourceType, params.resourceId);
+    const source = await service.writableSource(params.resourceType, params.resourceId, input.sourceVersion, directory);
     await aiManagementService.assertBudgetForTask("content_translation", {
-      inputCharacters: Object.values(source!.sourceFields).reduce(
+      inputCharacters: Object.values(source.sourceFields).reduce(
         (total, field) => total + field.length,
         0
       ),
-      providerCalls: contentTranslationChunkCount(source!.sourceFields)
+      providerCalls: contentTranslationChunkCount(source.sourceFields)
     });
     enforceAiRateLimit(reply, await rateLimiter.check("admin", request.adminUser!.id), "admin");
     const localized = await translationService.generate({
@@ -53,7 +52,8 @@ export async function registerContentLocalizationRoutes(app: FastifyInstance, se
       resourceId: params.resourceId,
       locale: params.locale,
       sourceVersion: input.sourceVersion,
-      fields: source!.sourceFields,
+      fields: source.sourceFields,
+      actorAdminUserId: request.adminUser!.id,
       onProviderCall: (call) => recordProviderCall({
         auditService,
         actorUserId: request.adminUser!.id,

@@ -1,14 +1,11 @@
-import type {
-  SermonDiscussionGuide,
-  SermonDiscussionResponse
-} from "@mbc/api-contracts";
-import { useQuery } from "@tanstack/vue-query";
+import type { SermonDiscussionGuide } from "@mbc/api-contracts";
 import { computed, reactive, type Ref } from "vue";
 
 import {
   listSermonDiscussionGuides,
   listSermonDiscussionResponses
 } from "@/core/api/sermon_discussion_guides";
+import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
@@ -16,7 +13,6 @@ import {
   createSermonDiscussionResponseFilterForm,
   sameSermonDiscussionGuideFilters,
   sermonDiscussionGuideFilterSnapshot,
-  type SermonDiscussionGuideFilterForm,
   type SermonDiscussionResponseFilterForm
 } from "../sermon_discussion_guide_workspace_models";
 
@@ -42,36 +38,42 @@ export function useSermonDiscussionGuideQueries(
   });
   const appliedResponseFilters = responseFilterState.applied;
 
-  const guidesQuery = useQuery({
-    queryKey: computed(() => [
+  const {
+    query: guidesQuery,
+    rows: guides,
+    pages: guidePages
+  } = usePagedListQuery({
+    queryKey: () => [
       "sermon-discussion-guides",
       appliedFilters.value
-    ]),
-    queryFn: ({ queryKey }) =>
+    ] as const,
+    readPage: (queryKey, cursor) =>
       listSermonDiscussionGuides({
-        ...(queryKey[1] as SermonDiscussionGuideFilterForm),
+        ...queryKey[1],
+        ...(cursor ? { cursor } : {}),
         limit: 100
       })
   });
 
-  const responsesQuery = useQuery({
-    queryKey: computed(() => [
+  const {
+    query: responsesQuery,
+    rows: responses,
+    pages: responsePages
+  } = usePagedListQuery({
+    queryKey: () => [
       "sermon-discussion-responses",
       selectedGuide.value?.id ?? "",
       appliedResponseFilters.value
-    ]),
+    ] as const,
     enabled: computed(() => Boolean(selectedGuide.value)),
-    queryFn: ({ queryKey }) =>
-      listSermonDiscussionResponses(queryKey[1] as string, {
-        ...(queryKey[2] as SermonDiscussionResponseFilterForm),
+    readPage: (queryKey, cursor) =>
+      listSermonDiscussionResponses(queryKey[1], {
+        ...queryKey[2],
+        ...(cursor ? { cursor } : {}),
         limit: 100
       })
   });
 
-  const guides = computed(() => guidesQuery.data.value ?? []);
-  const responses = computed<SermonDiscussionResponse[]>(
-    () => responsesQuery.data.value ?? []
-  );
   const guidesInitialError = computed(() =>
     guidesQuery.data.value === undefined ? guidesQuery.error.value : null
   );
@@ -88,12 +90,14 @@ export function useSermonDiscussionGuideQueries(
   return {
     filters,
     guideFilterState,
+    guidePages,
     guides,
     guidesInitialError,
     guidesQuery,
     guidesRefreshError,
     responseFilterState,
     responseFilters,
+    responsePages,
     responses,
     responsesInitialError,
     responsesQuery,

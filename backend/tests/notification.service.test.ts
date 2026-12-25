@@ -3,7 +3,8 @@ import type {
   LifePost,
   MemberPushDevice,
   PrayerRequest,
-  Sermon
+  Sermon,
+  ContentLocalizationUpsert
 } from "@mbc/api-contracts";
 
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
@@ -244,7 +245,7 @@ describe("notification service", () => {
     const localizations = new ContentLocalizationService(
       new InMemoryContentLocalizationRepository(new InMemoryAuditRepository())
     );
-    await localizations.upsert("life_post", lifePostFixture.id, {
+    await saveTranslation(localizations, {
       locale: "es",
       sourceVersion: lifePostFixture.revision!,
       source: "admin",
@@ -296,7 +297,7 @@ describe("notification service", () => {
     const localizations = new ContentLocalizationService(
       new InMemoryContentLocalizationRepository(new InMemoryAuditRepository())
     );
-    await localizations.upsert("life_post", lifePostFixture.id, {
+    await saveTranslation(localizations, {
       locale: "es",
       sourceVersion: lifePostFixture.revision!,
       source: "admin",
@@ -353,7 +354,7 @@ describe("notification service", () => {
     const localizations = new ContentLocalizationService(
       new InMemoryContentLocalizationRepository(new InMemoryAuditRepository())
     );
-    await localizations.upsert("life_post", lifePostFixture.id, {
+    await saveTranslation(localizations, {
       locale: "es",
       sourceVersion: lifePostFixture.revision!,
       source: "admin",
@@ -893,3 +894,22 @@ const prayerFixture: PrayerRequest & { visibility: "members" } = {
   createdAt: "2026-06-10T12:00:00.000Z",
   updatedAt: "2026-06-10T12:00:00.000Z"
 };
+
+function saveTranslation(
+  localizations: ContentLocalizationService,
+  input: ContentLocalizationUpsert
+) {
+  return localizations.saveByAdmin(
+    "life_post",
+    lifePostFixture.id,
+    input,
+    {
+      get: async () => ({
+        version: input.sourceVersion,
+        allowedFields: Object.keys(input.fields),
+        sourceFields: {}
+      })
+    },
+    "synthetic-admin"
+  );
+}

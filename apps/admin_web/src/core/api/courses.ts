@@ -26,7 +26,7 @@ import {
 
 import { apiClient } from "./client";
 import type { QueryWithSelectAll } from "./filter_types";
-import type { ListPage } from "./list_page";
+import type { AdminListPage } from "./list_pages";
 import { pathSegment } from "./path_segments";
 
 export type CourseListFilters = QueryWithSelectAll<
@@ -41,7 +41,7 @@ export type CourseEnrollmentFilters = QueryWithSelectAll<
 
 export async function listCourses(
   filters: CourseListFilters = {}
-): Promise<ListPage<Course>> {
+): Promise<AdminListPage<Course>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 50));
   appendParam(params, "query", filters.query);
@@ -112,7 +112,7 @@ export async function updateCourseLesson(
 export async function listCourseEnrollments(
   courseId: string,
   filters: CourseEnrollmentFilters = {}
-): Promise<ListPage<CourseEnrollment>> {
+): Promise<AdminListPage<CourseEnrollment>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
   appendParam(params, "query", filters.query);

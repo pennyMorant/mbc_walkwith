@@ -7,7 +7,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../../shared/http/api-response.js";
+import { listMeta, ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { BibleKnowledgeService } from "../../bible-knowledge/bible-knowledge.service.js";
 
@@ -29,7 +29,8 @@ export async function registerAdminBibleKnowledgeRoutes(
     { preHandler: permissionPreHandler("bible_knowledge:read") },
     async (request) => {
       const query = parseRequest(bibleKnowledgeListQuerySchema, request.query);
-      return ok({ items: await service.list(query) });
+      const page = await service.list(query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 

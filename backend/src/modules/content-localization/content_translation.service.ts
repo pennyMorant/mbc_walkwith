@@ -36,6 +36,7 @@ export class ContentTranslationService {
     locale: ContentLocale;
     sourceVersion: number;
     fields: Record<string, string>;
+    actorAdminUserId: string;
     onProviderCall?: (call: ContentTranslationProviderCall) => Promise<void>;
   }): Promise<GeneratedContentTranslation> {
     const key = {
@@ -44,6 +45,9 @@ export class ContentTranslationService {
       locale: input.locale,
       sourceVersion: input.sourceVersion
     };
+    const replaced = (
+      await this.localizations.list(input.resourceType, input.resourceId)
+    ).find((item) => item.locale === input.locale);
     await this.chunks.ensure(key, chunkFields(input.fields));
     let records = await this.chunks.list(key);
     let latencyMs = 0;
@@ -90,7 +94,7 @@ export class ContentTranslationService {
     const fields = mergeChunks(records, input.fields);
     const completed = records.filter((item) => item.status === "succeeded");
     const last = completed.at(-1);
-    const localized = await this.localizations.upsert(input.resourceType, input.resourceId, {
+    const localized = await this.localizations.saveGenerated(input.resourceType, input.resourceId, {
       locale: input.locale,
       sourceVersion: input.sourceVersion,
       source: "ai",
@@ -100,6 +104,9 @@ export class ContentTranslationService {
       inputTokens: total(completed.map((item) => item.inputTokens)),
       outputTokens: total(completed.map((item) => item.outputTokens)),
       generatedAt: new Date().toISOString()
+    }, input.actorAdminUserId, {
+      adminTranslationSavedAt:
+        replaced?.source === "admin" ? replaced.updatedAt : null
     });
     return { localized, latencyMs };
   }

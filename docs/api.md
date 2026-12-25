@@ -381,7 +381,8 @@ Cursor pagination should be the default for growing lists. The rules are in
 [api_standards.md §11](api_standards.md#11-pagination): the list order ends
 with the row id, `nextCursor` names the last row of the page, the next page
 is the rows after it, clients pass the cursor back unchanged, and a
-malformed cursor is `400 validation_failed`.
+malformed cursor is `400 validation_failed`. Section 11 there names every
+list that pages this way.
 
 Request:
 
@@ -458,6 +459,10 @@ refuses, with `400 setting_value_invalid`, a map link that is not an
 `http(s)` URL, a phone number with characters other than digits, spaces and
 `+ ( ) . -` (or fewer than three digits), and an email that is not an address.
 An empty string clears a value.
+
+The AI configuration is stored as a setting too, but the settings API neither
+lists nor changes it (`404 setting_not_found`): it holds encrypted provider
+keys and has its own routes and permissions under `/v1/admin/ai`.
 
 ```text
 GET /v1/admin/settings/completeness
@@ -943,7 +948,7 @@ Bible verse notes are public reflections attached to a local Bible verse ID.
 The backend stores only the reference and reflection, not the Bible text.
 
 ```http
-GET /v1/bible/verse-notes?verseId=rom.8.28
+GET /v1/bible/verse-notes?verseId=rom.8.28&limit=50&cursor=
 POST /v1/bible/verse-notes
 PATCH /v1/bible/verse-notes/:noteId
 DELETE /v1/bible/verse-notes/:noteId
@@ -971,12 +976,12 @@ Create payload:
 ```
 
 Public list response returns only `published` notes and marks `isMine` when the
-request identity owns a note.
+request identity owns a note. It is a page (3.8), newest first.
 
 Admin moderation:
 
 ```http
-GET   /v1/admin/bible/verse-notes
+GET   /v1/admin/bible/verse-notes?limit=100&cursor=
 PATCH /v1/admin/bible/verse-notes/:noteId/hide
 PATCH /v1/admin/bible/verse-notes/:noteId/restore
 ```
@@ -993,7 +998,7 @@ It must not return canonical Bible verse text.
 Public/member routes:
 
 ```http
-GET   /v1/reading-plans
+GET   /v1/reading-plans?limit=100&cursor=
 GET   /v1/reading-plans/:planId/days
 POST  /v1/reading-plans/:planId/assignments
 GET   /v1/me/reading-plans
@@ -1026,12 +1031,12 @@ Auth:
 Admin routes:
 
 ```http
-GET   /v1/admin/reading-plans
+GET   /v1/admin/reading-plans?limit=100&cursor=
 POST  /v1/admin/reading-plans
 PATCH /v1/admin/reading-plans/:planId
 GET   /v1/admin/reading-plans/:planId/days
 POST  /v1/admin/reading-plans/:planId/days
-GET   /v1/admin/reading-plans/assignments
+GET   /v1/admin/reading-plans/assignments?limit=100&cursor=
 POST  /v1/admin/reading-plans/assignments
 ```
 
@@ -1286,10 +1291,10 @@ non-public guide UUID does not grant access.
 Admin routes:
 
 ```http
-GET   /v1/admin/sermon-discussion-guides
+GET   /v1/admin/sermon-discussion-guides?limit=100&cursor=
 POST  /v1/admin/sermon-discussion-guides
 PATCH /v1/admin/sermon-discussion-guides/:guideId
-GET   /v1/admin/sermon-discussion-guides/:guideId/responses
+GET   /v1/admin/sermon-discussion-guides/:guideId/responses?limit=100&cursor=
 PATCH /v1/admin/sermon-discussion-guides/responses/:responseId/hide
 ```
 
@@ -1885,7 +1890,7 @@ It records provider events idempotently and handles:
 ### 10.2 Giving History
 
 ```text
-GET /v1/member/giving/transactions?year=2026&status=succeeded&limit=20
+GET /v1/member/giving/transactions?year=2026&status=succeeded&limit=20&cursor=
 ```
 
 Response (`memberGivingTransactionListResponseSchema`):
@@ -1903,6 +1908,7 @@ Response (`memberGivingTransactionListResponseSchema`):
         "givenAt": "2026-05-10T18:30:00Z"
       }
     ],
+    "nextCursor": null,
     "summary": {
       "year": 2026,
       "totalAmountCents": 5000,
@@ -1910,9 +1916,12 @@ Response (`memberGivingTransactionListResponseSchema`):
       "currency": "USD"
     }
   },
-  "meta": {}
+  "meta": { "pagination": { "limit": 20, "nextCursor": null } }
 }
 ```
+
+The list is a page (3.8), newest gift first. `summary` covers every gift the
+filters match, not the page, so each page carries the same totals.
 
 This is the member view: donor identity, fees, net, payouts, disputes,
 reconciliation, and provider ids are only in the admin finance view
@@ -1931,7 +1940,7 @@ transaction detail lives under `/v1/admin/giving/transactions/:transactionId`.
 ### 10.4 Annual Statements
 
 ```text
-GET /v1/member/giving/statements
+GET /v1/member/giving/statements?limit=20&cursor=
 GET /v1/member/giving/statements/:year
 GET /v1/member/giving/statements/:year/download
 ```
@@ -2128,7 +2137,7 @@ POST   /v1/admin/sermons/:sermonId/return-draft
 POST   /v1/admin/sermons/:sermonId/mark-failed
 POST   /v1/admin/sermons/:sermonId/archive
 DELETE /v1/admin/sermons/:sermonId
-GET    /v1/admin/sermons/audio-cleanups?status=&limit=50
+GET    /v1/admin/sermons/audio-cleanups?status=&limit=50&cursor=
 POST   /v1/admin/sermons/audio-cleanups/:cleanupTaskId/retry
 ```
 
@@ -2388,7 +2397,7 @@ requests save only `imageMediaId`; read responses project `imageUrl` through the
 Media service. Production stores the object in R2.
 
 Media upload recovery is available to administrators through
-`GET /v1/admin/media/cleanup-tasks` and
+`GET /v1/admin/media/cleanup-tasks` (a page, 3.8) and
 `POST /v1/admin/media/cleanup-tasks/:cleanupTaskId/retry`. Responses expose the
 asset ID, lifecycle status, attempt count, safe error, and timestamps, but never
 the internal object-storage key. Each task includes backend-owned `retryable`;
@@ -2539,9 +2548,10 @@ idempotency_conflict` (`nextAction: refresh`, `evidence.careRequestId` and
 ### 11.7 Giving Admin
 
 ```text
-GET  /v1/admin/giving/transactions
+GET  /v1/admin/giving/transactions?limit=50&cursor=
 GET  /v1/admin/giving/reconciliation
-GET  /v1/admin/giving/provider-events
+GET  /v1/admin/giving/provider-events?limit=50&cursor=
+GET  /v1/admin/giving/statements?limit=50&cursor=
 GET  /v1/admin/giving/statements/:statementId
 GET  /v1/admin/giving/statements/:statementId/download
 POST /v1/admin/giving/statements/:year/generate
@@ -2553,8 +2563,14 @@ GET  /v1/admin/giving/export?year=2026
 fees, net deposits, refunded amount, disputed amount, transaction count,
 unreconciled count, finance-review count, dispute count, and payout count.
 
-`/v1/admin/giving/provider-events` supports `provider`, `status`, `query`, and
-`limit` filters so finance/admin users can inspect Stripe webhook delivery and
+Transactions, provider events and statements are pages (3.8), newest first. The
+transactions `summary` covers every gift the filters match, not the page.
+
+`/v1/admin/giving/export` is a CSV of every gift the filters match, newest
+first. It takes the transaction list's filters and no `limit` or `cursor`.
+
+`/v1/admin/giving/provider-events` supports `provider`, `status`, and `query`
+filters so finance/admin users can inspect Stripe webhook delivery and
 processing state.
 
 `POST /v1/admin/giving/statements/:year/generate` requires `clientRequestId`, a

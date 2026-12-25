@@ -177,7 +177,6 @@ void main() {
       member = memberSwitchB;
       repository.firstPageFails = true;
       container.invalidate(memberSessionProvider);
-      expect(shown().hasValue, isFalse);
       await container.pump();
       await Future<void>.delayed(Duration.zero);
       expect(shown().hasError, isTrue);

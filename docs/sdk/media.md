@@ -61,7 +61,8 @@ GET /v1/media/:mediaId/content
 `media:read` 展示图片库与恢复证据，`media:manage` 上传图片、维护替代文字/说明/版权来源/
 焦点、撤销或恢复发布授权并执行清理重试。授权变化仍由后端完成对象迁移，Admin Web
 不直接访问 bucket 或 object key。该恢复链路只有 API 进程内的
-retry scheduler，不引入常驻媒体 worker。
+retry scheduler，不引入常驻媒体 worker。图片库与清理任务列表按 `nextCursor` 分页，
+页面用“加载更多”读取后续记录；图片选择器读完所有页，因此能选到图片库中的每张图片。
 
 媒体物理删除暂不开放。生活内容使用数据库外键引用媒体，而官网结构化设置当前保留媒体
 ID；在所有引用方接入统一查询目录并具备原子删除保护前，管理端只能撤销发布授权，不能

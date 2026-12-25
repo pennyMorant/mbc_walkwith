@@ -1,6 +1,8 @@
 import { bibleTranslationIds, contentStatuses } from "@mbc/shared-types";
 import { z } from "zod";
 
+import { textListCursorSchema } from "./list_cursor.js";
+
 export const bibleKnowledgeEntityTypeSchema = z.enum(["person", "place"]);
 export const bibleTranslationIdSchema = z.enum(bibleTranslationIds);
 export const bibleKnowledgeStatusSchema = z.enum(contentStatuses);
@@ -26,12 +28,14 @@ export const bibleKnowledgeEntitySchema = z.object({
   status: bibleKnowledgeStatusSchema.default("draft")
 });
 
+/** A page of the entities of one language and translation, by name. */
 export const bibleKnowledgeListQuerySchema = z.object({
   translationId: bibleTranslationIdSchema.default("web"),
   locale: z.string().default("en"),
   query: z.string().optional(),
   type: bibleKnowledgeEntityTypeSchema.optional(),
   status: bibleKnowledgeStatusSchema.optional(),
+  cursor: textListCursorSchema.optional(),
   limit: z.coerce.number().int().positive().max(100).default(50)
 });
 
@@ -58,7 +62,8 @@ export const bibleKnowledgeUpdateRequestSchema =
   });
 
 export const bibleKnowledgeListResponseSchema = z.object({
-  items: z.array(bibleKnowledgeEntitySchema)
+  items: z.array(bibleKnowledgeEntitySchema),
+  nextCursor: z.string().nullable()
 });
 
 export type BibleKnowledgeEntityType = z.infer<

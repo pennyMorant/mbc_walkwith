@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   encodeListCursor,
   listPageFromRows,
-  mapListPage,
   pageAfterListCursor,
   type ListOrder
 } from "../src/shared/pagination/list_cursor.js";
@@ -44,16 +43,13 @@ describe("list cursor pages", () => {
 
   it("names the last row it returns when a query read one more", () => {
     const read = [rows[1]!, rows[0]!, rows[2]!];
-    expect(listPageFromRows(read, 2, keyOf)).toEqual({
-      items: [rows[1], rows[0]],
+    expect(listPageFromRows(read, 2, keyOf, (row) => row.id)).toEqual({
+      items: ["d", "b"],
       nextCursor: encodeListCursor(early, "b")
     });
-    expect(listPageFromRows(read, 3, keyOf)).toEqual({
-      items: read,
+    expect(listPageFromRows(read, 3, keyOf, (row) => row.id)).toEqual({
+      items: ["d", "b", "a"],
       nextCursor: null
     });
-    expect(
-      mapListPage(listPageFromRows(read, 2, keyOf), (row) => row.id)
-    ).toEqual({ items: ["d", "b"], nextCursor: encodeListCursor(early, "b") });
   });
 });

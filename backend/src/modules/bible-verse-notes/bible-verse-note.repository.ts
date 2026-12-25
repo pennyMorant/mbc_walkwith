@@ -7,6 +7,7 @@ import type {
   BibleVerseNoteUpdateRequest
 } from "@mbc/api-contracts";
 
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 
 export type BibleVerseNoteAuthor =
@@ -34,8 +35,10 @@ export interface BibleVerseNoteRepository {
   listPublished(
     query: BibleVerseNoteListQuery,
     viewer?: BibleVerseNoteAuthor | null
-  ): Promise<BibleVerseNote[]>;
-  listAdmin(query: AdminBibleVerseNoteListQuery): Promise<AdminBibleVerseNote[]>;
+  ): Promise<ListPage<BibleVerseNote>>;
+  listAdmin(
+    query: AdminBibleVerseNoteListQuery
+  ): Promise<ListPage<AdminBibleVerseNote>>;
   getAdminById(id: string): Promise<AdminBibleVerseNote | null>;
   create(input: BibleVerseNoteCreateRecord): Promise<BibleVerseNote>;
   updateOwned(

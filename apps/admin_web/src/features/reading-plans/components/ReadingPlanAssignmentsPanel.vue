@@ -10,9 +10,11 @@ import {
   personNameOrShort,
   usePersonNames
 } from "@/core/query/use_admin_name_options";
+import type { ListPages } from "@/core/query/use_paged_list_query";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterBar from "@/core/ui/AdminFilterBar.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminMemberPicker from "@/core/ui/AdminMemberPicker.vue";
 import AdminMobileDataRow from "@/core/ui/AdminMobileDataRow.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
@@ -32,6 +34,7 @@ type AssignmentFilters = {
 };
 
 const props = defineProps<{
+  pages: ListPages;
   filterState: AdminFilterBarState;
   assignmentFilters: AssignmentFilters;
   assignmentForm: ReadingPlanAssignmentCreateRequest;
@@ -160,6 +163,7 @@ function assignedPerson(assignment: ReadingPlanAssignment) {
           </AdminMobileDataRow>
         </template>
       </AdminResponsiveTable>
+      <AdminLoadMore :pages="pages" />
 
       <div v-if="canManage && hasSelectedPlan" class="plan-assignments__form mt-4">
       <v-row dense>

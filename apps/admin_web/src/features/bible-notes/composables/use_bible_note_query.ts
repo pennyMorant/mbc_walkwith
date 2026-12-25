@@ -1,10 +1,7 @@
-import { useQuery } from "@tanstack/vue-query";
 import { computed, reactive } from "vue";
 
-import {
-  listBibleVerseNotes,
-  type BibleVerseNoteFilters
-} from "@/core/api/bible_verse_notes";
+import { listBibleVerseNotes } from "@/core/api/bible_verse_notes";
+import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useAdminFilters } from "@/core/ui/use_admin_filters";
 
 import {
@@ -24,13 +21,19 @@ export function useBibleNoteQuery() {
     textKeys: ["verseId"]
   });
   const appliedFilters = filterState.applied;
-  const notesQuery = useQuery({
-    queryKey: computed(() => ["bible-verse-notes", appliedFilters.value]),
-    queryFn: ({ queryKey }) =>
-      listBibleVerseNotes(queryKey[1] as BibleVerseNoteFilters)
+  const {
+    query: notesQuery,
+    rows: notes,
+    pages: notePages
+  } = usePagedListQuery({
+    queryKey: () => ["bible-verse-notes", appliedFilters.value] as const,
+    readPage: (queryKey, cursor) =>
+      listBibleVerseNotes({
+        ...queryKey[1],
+        ...(cursor ? { cursor } : {})
+      })
   });
 
-  const notes = computed(() => notesQuery.data.value ?? []);
   const initialError = computed(() =>
     notesQuery.data.value === undefined ? notesQuery.error.value : null
   );
@@ -42,6 +45,7 @@ export function useBibleNoteQuery() {
     filterState,
     filters,
     initialError,
+    notePages,
     notes,
     notesQuery,
     refreshError

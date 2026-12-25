@@ -11,10 +11,16 @@ import type {
 import { and, desc, eq, ilike, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   sermonDiscussionGuides,
   sermonDiscussionResponses
 } from "../../shared/db/schema/sermon_discussion_guides.js";
+import {
+  decodeListCursor,
+  listPageFromRows,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import {
@@ -33,7 +39,7 @@ export class PostgresSermonDiscussionGuideRepository
 
   async listGuides(
     query: SermonDiscussionGuideListQuery
-  ): Promise<SermonDiscussionGuide[]> {
+  ): Promise<ListPage<SermonDiscussionGuide>> {
     const filters = [
       query.sermonId
         ? eq(sermonDiscussionGuides.sermonId, query.sermonId)
@@ -49,15 +55,25 @@ export class PostgresSermonDiscussionGuideRepository
             ilike(sermonDiscussionGuides.title, `%${query.query}%`),
             ilike(sermonDiscussionGuides.summary, `%${query.query}%`)
           )
-        : undefined
+        : undefined,
+      afterListCursor(
+        sermonDiscussionGuides.updatedAt,
+        sermonDiscussionGuides.id,
+        query.cursor ? decodeListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
     const rows = await this.db
       .select()
       .from(sermonDiscussionGuides)
       .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(desc(sermonDiscussionGuides.updatedAt))
-      .limit(query.limit);
-    return rows.map(guideFromRow);
+      .orderBy(desc(sermonDiscussionGuides.updatedAt), desc(sermonDiscussionGuides.id))
+      .limit(query.limit + 1);
+    return listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.updatedAt, id: row.id }),
+      guideFromRow
+    );
   }
 
   async getGuideById(id: string): Promise<SermonDiscussionGuide | null> {
@@ -164,7 +180,7 @@ export class PostgresSermonDiscussionGuideRepository
 
   async listResponses(
     query: SermonDiscussionResponseListQuery
-  ): Promise<SermonDiscussionResponse[]> {
+  ): Promise<ListPage<SermonDiscussionResponse>> {
     const filters = [
       query.guideId
         ? eq(sermonDiscussionResponses.guideId, query.guideId)
@@ -174,15 +190,25 @@ export class PostgresSermonDiscussionGuideRepository
         : undefined,
       query.userType
         ? eq(sermonDiscussionResponses.userType, query.userType)
-        : undefined
+        : undefined,
+      afterListCursor(
+        sermonDiscussionResponses.updatedAt,
+        sermonDiscussionResponses.id,
+        query.cursor ? decodeListCursor(query.cursor) : null
+      )
     ].filter((filter) => filter !== undefined);
     const rows = await this.db
       .select()
       .from(sermonDiscussionResponses)
       .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(desc(sermonDiscussionResponses.updatedAt))
-      .limit(query.limit);
-    return rows.map(responseFromRow);
+      .orderBy(desc(sermonDiscussionResponses.updatedAt), desc(sermonDiscussionResponses.id))
+      .limit(query.limit + 1);
+    return listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.updatedAt, id: row.id }),
+      responseFromRow
+    );
   }
 
   async createResponse(

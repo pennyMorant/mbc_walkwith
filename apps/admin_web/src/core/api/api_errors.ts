@@ -163,7 +163,12 @@ const genericCodes: ReadonlySet<string> = new Set(
 const localizedCodes: ReadonlyMap<string, ApiErrorMessageKey> = new Map([
   ["admin_last_active_owner", "apiError.lastActiveOwner"],
   ["admin_refresh_token_superseded", "apiError.sessionRefreshing"],
-  ["bible_knowledge_already_exists", "apiError.bibleKnowledgeExists"]
+  ["bible_knowledge_already_exists", "apiError.bibleKnowledgeExists"],
+  ["content_localization_source_changed", "apiError.conflict"],
+  [
+    "content_localization_translation_changed",
+    "apiError.translationSavedMeanwhile"
+  ]
 ]);
 
 export function isApiRequestError(error: unknown): error is ApiRequestError {

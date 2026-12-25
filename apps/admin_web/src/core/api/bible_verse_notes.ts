@@ -4,7 +4,8 @@ import {
   adminBibleVerseNoteSchema,
   type AdminBibleVerseNote,
   type AdminBibleVerseNoteHideRequest,
-  type AdminBibleVerseNoteListQuery
+  type AdminBibleVerseNoteListQuery,
+  type AdminBibleVerseNoteListResponse
 } from "@mbc/api-contracts";
 
 import { apiClient } from "./client";
@@ -18,19 +19,18 @@ export type BibleVerseNoteFilters = QueryWithSelectAll<
 
 export async function listBibleVerseNotes(
   filters: BibleVerseNoteFilters = {}
-): Promise<AdminBibleVerseNote[]> {
+): Promise<AdminBibleVerseNoteListResponse> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
+  appendParam(params, "cursor", filters.cursor);
   appendParam(params, "query", filters.query);
   appendParam(params, "verseId", filters.verseId);
   appendParam(params, "status", filters.status);
   appendParam(params, "authorType", filters.authorType);
-  return (
-    await apiClient.getData(
-      `/admin/bible/verse-notes?${params.toString()}`,
-      adminBibleVerseNoteListResponseSchema
-    )
-  ).items;
+  return apiClient.getData(
+    `/admin/bible/verse-notes?${params.toString()}`,
+    adminBibleVerseNoteListResponseSchema
+  );
 }
 
 export async function hideBibleVerseNote(

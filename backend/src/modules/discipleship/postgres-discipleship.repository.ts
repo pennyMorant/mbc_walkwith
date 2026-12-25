@@ -27,7 +27,6 @@ import {
 import {
   decodeListCursor,
   listPageFromRows,
-  mapListPage,
   type ListPage
 } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
@@ -63,11 +62,10 @@ export class PostgresDiscipleshipRepository
       .where(filters.length > 0 ? and(...filters) : undefined)
       .orderBy(desc(discipleshipJourneys.updatedAt), desc(discipleshipJourneys.id))
       .limit(query.limit + 1);
-    return mapListPage(
-      listPageFromRows(rows, query.limit, (row) => ({
-        at: row.updatedAt,
-        id: row.id
-      })),
+    return listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.updatedAt, id: row.id }),
       journeyFromRow
     );
   }
@@ -250,10 +248,12 @@ export class PostgresDiscipleshipRepository
       .where(filters.length > 0 ? and(...filters) : undefined)
       .orderBy(desc(discipleshipAssignments.updatedAt), desc(discipleshipAssignments.id))
       .limit(query.limit + 1);
-    const page = listPageFromRows(rows, query.limit, (row) => ({
-      at: row.updatedAt,
-      id: row.id
-    }));
+    const page = listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.updatedAt, id: row.id }),
+      (row) => row
+    );
     return {
       items: await Promise.all(
         page.items.map((row) => assignmentFromRow(this.db, row))

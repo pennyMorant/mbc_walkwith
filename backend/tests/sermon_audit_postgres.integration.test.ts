@@ -105,7 +105,7 @@ async function failedReplacementCleanup(fixture: Fixture) {
   await withAudio(fixture, "first.mp3");
   fixture.storage.failNextDelete = true;
   fixture.sermon = await attachAudio(fixture, "second.mp3");
-  const tasks = await fixture.cleanupService.list({ limit: 50 });
+  const { items: tasks } = await fixture.cleanupService.list({ limit: 50 });
   fixture.cleanupTaskId = tasks.find(
     (task) => task.sermonId === fixture.sermon!.id
   )!.id;

@@ -9,6 +9,7 @@ import type {
   CleanupClaimTarget,
   CleanupTaskSchedule
 } from "../../shared/object_cleanup/object_cleanup_task.js";
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 
 export type SermonAudioCleanupTaskRecord = SermonAudioCleanupTask &
@@ -41,7 +42,9 @@ export interface SermonAudioCleanupRepository {
     input: ScheduleSermonAudioCleanupInput,
     now: Date
   ): Promise<SermonAudioCleanupTaskRecord>;
-  list(query: SermonAudioCleanupListQuery): Promise<SermonAudioCleanupTask[]>;
+  list(
+    query: SermonAudioCleanupListQuery
+  ): Promise<ListPage<SermonAudioCleanupTask>>;
   getById(id: string): Promise<SermonAudioCleanupTaskRecord | null>;
   // Null when no such task can be claimed. A task whose object is in use is
   // removed instead of claimed.

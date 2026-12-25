@@ -10,7 +10,11 @@ import { bibleNoteLabelItems } from "../bible_note_presenters";
 import type { BibleNoteFilterForm } from "../bible_note_workspace_models";
 
 const filters = defineModel<BibleNoteFilterForm>({ required: true });
-defineProps<{ filterState: AdminFilterBarState; shownCount: number }>();
+defineProps<{
+  filterState: AdminFilterBarState;
+  shownCount: number;
+  hasMore: boolean;
+}>();
 
 const { t } = useI18n();
 </script>
@@ -43,7 +47,7 @@ const { t } = useI18n();
       :items="bibleNoteLabelItems(t, 'authorType', ['', 'member', 'external'])"
     />
     <template #meta>
-      <AdminShownCount :count="shownCount" />
+      <AdminShownCount :count="shownCount" :more="hasMore" />
     </template>
   </AdminFilterBar>
 </template>

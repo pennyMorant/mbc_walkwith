@@ -2,12 +2,15 @@
 import type { ReadingPlan } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import type { ListPages } from "@/core/query/use_paged_list_query";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 import { readingPlanLabel, readingPlanStatusTone } from "../reading_plan_presenters";
 
 defineProps<{
+  pages: ListPages;
   errorMessage: string;
   fetching: boolean;
   plans: ReadingPlan[];
@@ -66,6 +69,7 @@ const { t } = useI18n();
         </button>
       </div>
     </AdminDataState>
+    <AdminLoadMore :pages="pages" />
   </div>
 </template>
 

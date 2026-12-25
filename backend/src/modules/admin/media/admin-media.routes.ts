@@ -8,7 +8,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../../shared/http/api-response.js";
+import { listMeta, ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import {
   mediaCleanupNotFound,
@@ -37,7 +37,8 @@ export async function registerAdminMediaRoutes(
     { preHandler: permissionPreHandler("media:read") },
     async (request) => {
       const query = parseRequest(mediaAssetListQuerySchema, request.query);
-      return ok({ items: await service.list(query) });
+      const page = await service.list(query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 
@@ -56,7 +57,8 @@ export async function registerAdminMediaRoutes(
     { preHandler: permissionPreHandler("media:read") },
     async (request) => {
       const query = parseRequest(mediaCleanupListQuerySchema, request.query);
-      return ok({ items: await cleanupService.list(query) });
+      const page = await cleanupService.list(query);
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 

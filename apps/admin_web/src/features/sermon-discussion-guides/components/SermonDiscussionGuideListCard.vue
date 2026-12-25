@@ -2,13 +2,16 @@
 import type { SermonDiscussionGuide } from "@mbc/api-contracts";
 
 import { useI18n } from "@/core/i18n/i18n";
+import type { ListPages } from "@/core/query/use_paged_list_query";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminRefreshAlert from "@/core/ui/AdminRefreshAlert.vue";
 import AdminStatusBadge from "@/core/ui/AdminStatusBadge.vue";
 
 import { discussionGuideLabel, guideSermonName, guideStatusTone } from "../sermon_discussion_guide_presenters";
 
 defineProps<{
+  pages: ListPages;
   guides: SermonDiscussionGuide[];
   selectedGuideId: string | null;
   pending: boolean;
@@ -68,6 +71,7 @@ const { t } = useI18n();
         </button>
       </div>
     </AdminDataState>
+    <AdminLoadMore :pages="pages" />
   </div>
 </template>
 

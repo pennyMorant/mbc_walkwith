@@ -3,7 +3,7 @@ import type {
   SermonAudioCleanupStatus,
   SermonAudioCleanupTask
 } from "@mbc/api-contracts";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 
 import { formatApiErrorMessage } from "@/core/api/api_errors";
@@ -13,16 +13,18 @@ import {
 } from "@/core/api/sermons";
 import { useAdminAuthStore } from "@/core/auth/auth_store";
 import { useI18n } from "@/core/i18n/i18n";
+import { usePagedListQuery } from "@/core/query/use_paged_list_query";
 import { useSermonNames } from "@/core/query/use_admin_name_options";
 import AdminDataState from "@/core/ui/AdminDataState.vue";
 import AdminFilterSelect from "@/core/ui/AdminFilterSelect.vue";
+import AdminLoadMore from "@/core/ui/AdminLoadMore.vue";
 import AdminSection from "@/core/ui/AdminSection.vue";
 import AdminShownCount from "@/core/ui/AdminShownCount.vue";
 import { useTaskFold } from "@/core/ui/use_task_fold";
 import { sermonCleanupStatusFilterItems } from "../sermon_presenters";
 import SermonAudioCleanupResults from "./SermonAudioCleanupResults.vue";
 
-const cleanupQueryKey = ["admin-sermon-audio-cleanups"];
+const cleanupQueryKey = "admin-sermon-audio-cleanups";
 
 const authStore = useAdminAuthStore();
 const queryClient = useQueryClient();
@@ -33,12 +35,17 @@ const canRead = computed(() => authStore.can("sermons:read"));
 const canRetry = computed(() => authStore.can("sermons:update"));
 const statusItems = computed(() => sermonCleanupStatusFilterItems(t));
 
-const cleanupQuery = useQuery({
-  queryKey: [...cleanupQueryKey, status],
+const {
+  query: cleanupQuery,
+  rows: tasks,
+  pages
+} = usePagedListQuery({
+  queryKey: () => [cleanupQueryKey, status.value] as const,
   enabled: canRead,
-  queryFn: () =>
+  readPage: (queryKey, cursor) =>
     listAdminSermonAudioCleanups({
-      status: status.value,
+      status: queryKey[1],
+      ...(cursor ? { cursor } : {}),
       limit: 50
     })
 });
@@ -46,11 +53,10 @@ const cleanupQuery = useQuery({
 const retryMutation = useMutation({
   mutationFn: retryAdminSermonAudioCleanup,
   onSuccess: async () => {
-    await queryClient.invalidateQueries({ queryKey: cleanupQueryKey });
+    await queryClient.invalidateQueries({ queryKey: [cleanupQueryKey] });
   }
 });
 
-const tasks = computed(() => cleanupQuery.data.value ?? []);
 // Tasks name their sermon only by id.
 const sermonTitles = useSermonNames(canRead, () =>
   tasks.value.map((task) => task.sermonId)
@@ -115,7 +121,7 @@ async function retryTask(task: SermonAudioCleanupTask) {
           class="cleanup-toolbar__status"
         />
         <div class="cleanup-toolbar__end">
-          <AdminShownCount :count="tasks.length" />
+          <AdminShownCount :count="tasks.length" :more="pages.more" />
           <!-- The page header refreshes the library; this refreshes the tasks. -->
           <v-btn
             class="cleanup-toolbar__refresh"
@@ -151,6 +157,7 @@ async function retryTask(task: SermonAudioCleanupTask) {
           @retry="retryTask"
         />
       </AdminDataState>
+      <AdminLoadMore :pages="pages" />
     </v-card>
   </AdminSection>
 </template>

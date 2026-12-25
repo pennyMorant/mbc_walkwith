@@ -410,10 +410,12 @@ export class PostgresGroupRepository implements GroupRepository {
       .where(filters.length > 0 ? and(...filters) : undefined)
       .orderBy(desc(ministryGroups.updatedAt), desc(ministryGroups.id))
       .limit(query.limit + 1);
-    return listPageFromRows(rows, query.limit, (row) => ({
-      at: row.updatedAt,
-      id: row.id
-    }));
+    return listPageFromRows(
+      rows,
+      query.limit,
+      (row) => ({ at: row.updatedAt, id: row.id }),
+      (row) => row
+    );
   }
 
   private async groupFromRow(

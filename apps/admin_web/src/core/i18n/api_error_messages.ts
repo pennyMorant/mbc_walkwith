@@ -16,6 +16,7 @@ export type ApiErrorMessageKey =
   | "apiError.alreadySubmitted"
   | "apiError.lastActiveOwner"
   | "apiError.bibleKnowledgeExists"
+  | "apiError.translationSavedMeanwhile"
   | "apiError.sessionRefreshing"
   | "apiError.tooLarge"
   | "apiError.rateLimited"
@@ -41,6 +42,8 @@ export const apiErrorMessages: Record<
       "This form was already submitted with other details, and that record was saved. Look for it in the reloaded list (check the filters). If you still need this one too, submit it again.",
     "apiError.bibleKnowledgeExists":
       "An entry with this ID already exists for this language and translation. Edit that entry or use another ID.",
+    "apiError.translationSavedMeanwhile":
+      "Someone saved this translation while the automatic one was being made. Theirs was kept.",
     "apiError.lastActiveOwner":
       "This is the last active owner. Make another active account an owner first.",
     "apiError.sessionRefreshing":
@@ -69,6 +72,8 @@ export const apiErrorMessages: Record<
       "Este formulario ya se envió con otros datos y ese registro se guardó. Búscalo en la lista actualizada (revisa los filtros). Si también necesitas este, envíalo de nuevo.",
     "apiError.bibleKnowledgeExists":
       "Ya existe una entrada con este ID para este idioma y esta traducción. Edita esa entrada o usa otro ID.",
+    "apiError.translationSavedMeanwhile":
+      "Alguien guardó esta traducción mientras se generaba la automática. Se conservó la suya.",
     "apiError.lastActiveOwner":
       "Es el último propietario activo. Primero convierte otra cuenta activa en propietaria.",
     "apiError.sessionRefreshing":
@@ -95,6 +100,8 @@ export const apiErrorMessages: Record<
       "这份表单已用其他内容提交过，那条记录已保存。请在已刷新的列表中查看（留意筛选条件）。如果仍需要当前这条，请再次提交。",
     "apiError.bibleKnowledgeExists":
       "该语言和译本下已有使用此 ID 的条目。请编辑该条目，或换一个 ID。",
+    "apiError.translationSavedMeanwhile":
+      "自动翻译进行时，有人保存了这份译文。已保留对方保存的内容。",
     "apiError.lastActiveOwner":
       "这是最后一个启用的所有者。请先将另一个启用的账号设为所有者。",
     "apiError.sessionRefreshing":
@@ -116,6 +123,8 @@ export const apiErrorMessages: Record<
       "這份表單已用其他內容提交過，那筆記錄已儲存。請在已重新整理的列表中查看（留意篩選條件）。如果仍需要目前這筆，請再次提交。",
     "apiError.bibleKnowledgeExists":
       "該語言和譯本下已有使用此 ID 的條目。請編輯該條目，或換一個 ID。",
+    "apiError.translationSavedMeanwhile":
+      "自動翻譯進行時，有人儲存了這份譯文。已保留對方儲存的內容。",
     "apiError.lastActiveOwner":
       "這是最後一個啟用的擁有者。請先將另一個啟用的帳號設為擁有者。",
     "apiError.sessionRefreshing":

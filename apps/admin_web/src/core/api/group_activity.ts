@@ -20,7 +20,7 @@ import {
 
 import { apiClient } from "./client";
 import type { QueryWithSelectAll } from "./filter_types";
-import type { ListPage } from "./list_page";
+import type { AdminListPage } from "./list_pages";
 import { pathSegment } from "./path_segments";
 
 export type GroupMaterialFilters = QueryWithSelectAll<
@@ -40,7 +40,7 @@ export const groupAttendanceStatusOptions = groupAttendanceStatusSchema.options;
 export async function listGroupMaterials(
   groupId: string,
   filters: GroupMaterialFilters = {}
-): Promise<ListPage<GroupMaterialAssignment>> {
+): Promise<AdminListPage<GroupMaterialAssignment>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
   appendParam(params, "status", filters.status);
@@ -80,7 +80,7 @@ export async function updateGroupMaterial(
 export async function listGroupAttendance(
   groupId: string,
   filters: GroupAttendanceFilters = {}
-): Promise<ListPage<GroupAttendanceRecord>> {
+): Promise<AdminListPage<GroupAttendanceRecord>> {
   const params = new URLSearchParams();
   params.set("limit", String(filters.limit ?? 100));
   appendParam(params, "from", filters.from);

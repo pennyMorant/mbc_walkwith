@@ -42,7 +42,9 @@ export const sermonDiscussionGuides = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
+    // Whole milliseconds, the precision of the list cursor that names a row
+    // by this time and its id.
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow()
   },
@@ -82,12 +84,18 @@ export const sermonDiscussionResponses = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
+    // Whole milliseconds, the precision of the list cursor that names a row
+    // by this time and its id.
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 })
       .notNull()
       .defaultNow()
   },
   (table) => ({
-    guideIdx: index("idx_sermon_discussion_responses_guide").on(table.guideId),
+    guideIdx: index("idx_sermon_discussion_responses_guide").on(
+      table.guideId,
+      table.updatedAt,
+      table.id
+    ),
     userIdx: index("idx_sermon_discussion_responses_user").on(
       table.userType,
       table.userId

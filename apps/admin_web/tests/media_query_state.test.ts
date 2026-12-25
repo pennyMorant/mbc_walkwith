@@ -18,7 +18,9 @@ describe("media query and command state", () => {
       Bun.file(new URL(paths.page, import.meta.url)).text()
     ]);
 
-    expect(queries).toContain('queryKey: ["admin-media-assets", appliedFilters]');
+    expect(queries).toContain(
+      'queryKey: () => ["admin-media-assets", appliedFilters.value] as const'
+    );
     expect(queries).toContain("snapshot: mediaLibraryFilterSnapshot");
     expect(queries).toContain("sameMediaLibraryFilters");
     expect(queries.match(/exact: true/g)).toHaveLength(2);
