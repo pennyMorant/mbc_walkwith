@@ -1,15 +1,15 @@
-import { afterAll, describe, expect, mock, test } from "bun:test";
-import { effectScope, nextTick, reactive } from "vue";
+import "./support/browser_globals";
 
+import { describe, expect, test } from "bun:test";
+import { createSSRApp, effectScope, nextTick, reactive } from "vue";
+import { routeLocationKey } from "vue-router";
+
+import { useAdminResourceDeepLink } from "../src/core/navigation/use_admin_resource_deep_link";
+
+// The route as vue-router provides it. Its module is never faked: that would
+// stay in place for the test files run after this one.
 const route = reactive<{ query: { open?: string } }>({ query: {} });
-
-mock.module("vue-router", () => ({
-  useRoute: () => route
-}));
-
-const { useAdminResourceDeepLink } = await import(
-  "../src/core/navigation/use_admin_resource_deep_link"
-);
+const app = createSSRApp({}).provide(routeLocationKey, route as never);
 
 describe("admin resource deep links", () => {
   test("invalidates an in-flight detail when the open query is cleared", async () => {
@@ -19,7 +19,7 @@ describe("admin resource deep links", () => {
 
     const scope = effectScope();
     const state = scope.run(() =>
-      useAdminResourceDeepLink(
+      deepLink(
         async (id) => {
           expect(id).toBe("member-1");
           return request.promise;
@@ -48,7 +48,7 @@ describe("admin resource deep links", () => {
 
     const scope = effectScope();
     const state = scope.run(() =>
-      useAdminResourceDeepLink(
+      deepLink(
         (id) => (id === "sermon-1" ? first.promise : second.promise),
         (resource) => opened.push(resource.id)
       )
@@ -72,7 +72,7 @@ describe("admin resource deep links", () => {
     route.query.open = "life-1";
     const scope = effectScope();
     scope.run(() =>
-      useAdminResourceDeepLink(
+      deepLink(
         () => request.promise,
         (resource) => opened.push(resource.id)
       )
@@ -94,7 +94,7 @@ describe("admin resource deep links", () => {
 
     const scope = effectScope();
     const state = scope.run(() =>
-      useAdminResourceDeepLink(
+      deepLink(
         () => requests.shift()!.promise,
         (resource) => opened.push(resource.id)
       )
@@ -118,9 +118,9 @@ describe("admin resource deep links", () => {
   });
 });
 
-afterAll(() => {
-  mock.restore();
-});
+function deepLink(...input: Parameters<typeof useAdminResourceDeepLink<{ id: string }>>) {
+  return app.runWithContext(() => useAdminResourceDeepLink(...input));
+}
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
