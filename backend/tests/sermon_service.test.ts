@@ -94,14 +94,9 @@ describe("SermonService", () => {
     repository.changeBeforeNextGuardedAttach = true;
     const deletedPaths: string[] = [];
     const storage = new SermonAudioStorageService({
-      saveAudio: async (input) => ({
-        storagePath: `memory:${input.sermonId}/${input.fileName}`,
-        url: `/v1/sermons/${input.sermonId}/audio`,
-        fileName: input.fileName,
-        mimeType: input.mimeType,
-        sizeBytes: input.buffer.length,
-        uploadedAt: new Date()
-      }),
+      newStoragePath: (input) =>
+        `memory:${input.sermonId}/${input.fileName}`,
+      saveAudio: async () => undefined,
       deleteAudio: async (storagePath) => {
         if (storagePath) {
           deletedPaths.push(storagePath);
@@ -137,7 +132,7 @@ describe("SermonService", () => {
     ]);
   });
 
-  it("deletes a new object when its cleanup candidate cannot be persisted", async () => {
+  it("stores no object when its cleanup candidate cannot be persisted", async () => {
     const cleanupRepository = new FailingScheduleCleanupRepository(auditLog);
     const repository = new InMemorySermonRepository(
       auditLog,
@@ -150,21 +145,14 @@ describe("SermonService", () => {
       speaker: "Pastor",
       sermonDate: "2026-07-12"
     });
-    const deletedPaths: string[] = [];
+    const savedPaths: string[] = [];
     const storage = new SermonAudioStorageService({
-      saveAudio: async (input) => ({
-        storagePath: `memory:${input.sermonId}/${input.fileName}`,
-        url: `/v1/sermons/${input.sermonId}/audio`,
-        fileName: input.fileName,
-        mimeType: input.mimeType,
-        sizeBytes: input.buffer.length,
-        uploadedAt: new Date()
-      }),
-      deleteAudio: async (storagePath) => {
-        if (storagePath) {
-          deletedPaths.push(storagePath);
-        }
+      newStoragePath: (input) =>
+        `memory:${input.sermonId}/${input.fileName}`,
+      saveAudio: async ({ storagePath }) => {
+        savedPaths.push(storagePath);
       },
+      deleteAudio: async () => undefined,
       readAudio: () => Promise.reject(new Error("not used"))
     });
     const service = new SermonService(
@@ -180,9 +168,7 @@ describe("SermonService", () => {
         mutationContext(sermon)
       )
     ).rejects.toThrow("cleanup persistence unavailable");
-    expect(deletedPaths).toEqual([
-      `memory:${sermon.id}/candidate.mp3`
-    ]);
+    expect(savedPaths).toEqual([]);
     expect(await repository.getAudioRecord(sermon.id)).toBeNull();
   });
 
@@ -194,9 +180,13 @@ describe("SermonService", () => {
       speaker: "Pastor",
       sermonDate: "2026-07-12"
     });
+    const deletedPaths: unknown[] = [];
     const storage = new SermonAudioStorageService({
+      newStoragePath: () => "memory:unused",
       saveAudio: () => Promise.reject(new Error("ECONNRESET")),
-      deleteAudio: () => Promise.resolve(),
+      deleteAudio: async (storagePath) => {
+        deletedPaths.push(storagePath);
+      },
       readAudio: () => Promise.reject(new Error("not used"))
     });
     const service = new SermonService(
@@ -215,6 +205,8 @@ describe("SermonService", () => {
       nextAction: "retry",
       evidence: { sermonId: sermon.id }
     });
+    // The store may have kept the bytes it reported as failed.
+    expect(deletedPaths).toEqual(["memory:unused"]);
     await expect(
       service.attachAudio(
         sermon.id,
@@ -299,14 +291,9 @@ describe("SermonService", () => {
     let deletionFails = true;
     const deletedPaths: string[] = [];
     const storage = new SermonAudioStorageService({
-      saveAudio: async (input) => ({
-        storagePath: `memory:${input.sermonId}/${++saveCount}-${input.fileName}`,
-        url: `/v1/sermons/${input.sermonId}/audio`,
-        fileName: input.fileName,
-        mimeType: input.mimeType,
-        sizeBytes: input.buffer.length,
-        uploadedAt: new Date()
-      }),
+      newStoragePath: (input) =>
+        `memory:${input.sermonId}/${++saveCount}-${input.fileName}`,
+      saveAudio: async () => undefined,
       deleteAudio: async (storagePath) => {
         if (storagePath) {
           deletedPaths.push(storagePath);
@@ -378,14 +365,9 @@ describe("SermonService", () => {
     );
     let saveCount = 0;
     const storage = new SermonAudioStorageService({
-      saveAudio: async (input) => ({
-        storagePath: `memory:${input.sermonId}/${++saveCount}-${input.fileName}`,
-        url: `/v1/sermons/${input.sermonId}/audio`,
-        fileName: input.fileName,
-        mimeType: input.mimeType,
-        sizeBytes: input.buffer.length,
-        uploadedAt: new Date()
-      }),
+      newStoragePath: (input) =>
+        `memory:${input.sermonId}/${++saveCount}-${input.fileName}`,
+      saveAudio: async () => undefined,
       deleteAudio: () => Promise.reject(new Error("storage unavailable")),
       readAudio: () => Promise.reject(new Error("not used"))
     });
@@ -440,14 +422,9 @@ describe("SermonService", () => {
     let saveCount = 0;
     const deletedPaths: string[] = [];
     const storage = new SermonAudioStorageService({
-      saveAudio: async (input) => ({
-        storagePath: `memory:${input.sermonId}/${++saveCount}-${input.fileName}`,
-        url: `/v1/sermons/${input.sermonId}/audio`,
-        fileName: input.fileName,
-        mimeType: input.mimeType,
-        sizeBytes: input.buffer.length,
-        uploadedAt: new Date()
-      }),
+      newStoragePath: (input) =>
+        `memory:${input.sermonId}/${++saveCount}-${input.fileName}`,
+      saveAudio: async () => undefined,
       deleteAudio: async (storagePath) => {
         if (storagePath) {
           deletedPaths.push(storagePath);
@@ -621,6 +598,7 @@ class FailingScheduleCleanupRepository extends InMemorySermonAudioCleanupReposit
 }
 
 const unusedAudioStorage = new SermonAudioStorageService({
+  newStoragePath: () => "memory:unused",
   saveAudio: () => Promise.reject(new Error("not used")),
   deleteAudio: () => Promise.resolve(),
   readAudio: () => Promise.reject(new Error("not used"))

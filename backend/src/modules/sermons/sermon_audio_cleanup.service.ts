@@ -39,8 +39,13 @@ export class SermonAudioCleanupService {
     return this.repository.getById(id);
   }
 
-  schedule(input: ScheduleSermonAudioCleanupInput) {
-    return this.repository.schedule(input, this.now());
+  async schedule(input: ScheduleSermonAudioCleanupInput) {
+    const task = await this.repository.schedule(input, this.now());
+    if (!task) {
+      // Every upload has a path of its own, so a new one has no attempt.
+      throw new Error("The object's cleanup task is being attempted.");
+    }
+    return task;
   }
 
   /**
@@ -62,6 +67,19 @@ export class SermonAudioCleanupService {
     } catch {
       // The task is still scheduled.
     }
+  }
+
+  /**
+   * Deletes an upload that was not bound, or not even stored completely.
+   * Its task starts over first: an attempt may have finished it before the
+   * object was there, and a finished task deletes nothing.
+   */
+  async discardUnbound(sermonId: string, storagePath: string): Promise<void> {
+    const reason = "unbound_upload";
+    await this.repository
+      .schedule({ sermonId, storagePath, reason }, this.now())
+      .catch(() => null);
+    await this.processBestEffort(storagePath, reason);
   }
 
   async retryNextDue(): Promise<SermonAudioCleanupTaskRecord | null> {

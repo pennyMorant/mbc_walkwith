@@ -1,9 +1,11 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { SermonAudioStorageService } from "../src/modules/sermons/sermon-audio-storage.service.js";
+import type { SermonAudioUpload } from "../src/modules/sermons/sermon_audio_storage_support.js";
+import { S3SermonAudioStorageDriver } from "../src/modules/sermons/sermon_audio_s3_storage.js";
 import { testConfig } from "./route_test_harness.js";
 
 describe("SermonAudioStorageService", () => {
@@ -15,7 +17,7 @@ describe("SermonAudioStorageService", () => {
     });
 
     try {
-      const stored = await storage.saveAudio({
+      const stored = await save(storage, {
         sermonId: "sermon-1",
         buffer: Buffer.from("safe audio bytes"),
         fileName: "sermon.mp3",
@@ -75,6 +77,7 @@ describe("SermonAudioStorageService", () => {
 
   it("returns structured object storage errors for invalid uploads", async () => {
     const storage = new SermonAudioStorageService({
+      newStoragePath: () => "memory:unused",
       async saveAudio() {
         throw new Error("driver should not be called");
       },
@@ -86,7 +89,7 @@ describe("SermonAudioStorageService", () => {
 
     await expect(
       Promise.resolve().then(() =>
-        storage.saveAudio({
+        save(storage, {
           sermonId: "sermon-1",
           buffer: Buffer.from("not audio"),
           fileName: "sermon.txt",
@@ -103,7 +106,7 @@ describe("SermonAudioStorageService", () => {
       nextAction: "review_request"
     });
     await expect(
-      storage.saveAudio({
+      save(storage, {
         sermonId: "sermon-1",
         buffer: Buffer.alloc(0),
         fileName: "sermon.mp3",
@@ -119,6 +122,7 @@ describe("SermonAudioStorageService", () => {
 
   it("reports a store that fails to write an accepted file as a retryable 503", async () => {
     const storage = new SermonAudioStorageService({
+      newStoragePath: () => "memory:unused",
       async saveAudio() {
         throw new Error("SlowDown: please reduce your request rate");
       },
@@ -129,7 +133,7 @@ describe("SermonAudioStorageService", () => {
     });
 
     await expect(
-      storage.saveAudio({
+      save(storage, {
         sermonId: "sermon-1",
         buffer: Buffer.from("audio"),
         fileName: "sermon.mp3",
@@ -147,6 +151,32 @@ describe("SermonAudioStorageService", () => {
     });
   });
 
+  it("gives two uploads of one file at the same moment their own path", () => {
+    const upload = {
+      sermonId: "sermon-1",
+      buffer: Buffer.from("audio"),
+      fileName: "sermon.mp3",
+      mimeType: "audio/mpeg"
+    };
+    vi.useFakeTimers();
+    try {
+      for (const storage of [
+        SermonAudioStorageService.fromConfig(testConfig),
+        new SermonAudioStorageService(
+          new S3SermonAudioStorageDriver({ ...testConfig, s3Bucket: "audio" })
+        )
+      ]) {
+        const paths = [upload, upload].map(
+          (input) => storage.planAudio(input).storagePath
+        );
+        expect(paths[0]).toMatch(/-sermon\.mp3$/);
+        expect(paths[1]).not.toBe(paths[0]);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("reports a local disk write failure as a retryable 503", async () => {
     const mediaUploadDir = await mkdtemp(join(tmpdir(), "mbc-sermon-media-"));
     // A file where the audio folder should be makes every write fail.
@@ -158,7 +188,7 @@ describe("SermonAudioStorageService", () => {
 
     try {
       await expect(
-        storage.saveAudio({
+        save(storage, {
           sermonId: "sermon-1",
           buffer: Buffer.from("audio"),
           fileName: "sermon.mp3",
@@ -177,6 +207,7 @@ describe("SermonAudioStorageService", () => {
 
   it("wraps provider deletion failures as retryable capability errors", async () => {
     const storage = new SermonAudioStorageService({
+      newStoragePath: () => "memory:unused",
       async saveAudio() {
         throw new Error("driver should not be called");
       },
@@ -208,4 +239,10 @@ async function streamText(stream: NodeJS.ReadableStream) {
     chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
   }
   return Buffer.concat(chunks).toString("utf8");
+}
+
+async function save(storage: SermonAudioStorageService, upload: SermonAudioUpload) {
+  const planned = storage.planAudio(upload);
+  await storage.saveAudio(upload.sermonId, planned, upload.buffer);
+  return planned;
 }

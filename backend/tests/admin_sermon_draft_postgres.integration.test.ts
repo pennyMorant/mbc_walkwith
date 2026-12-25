@@ -22,6 +22,7 @@ describeIfDatabase("admin sermon draft submissions in Postgres", () => {
     const db = createDbFromConnectionString(testDatabaseUrl!);
     // Drafts touch no audio: storage refuses every call.
     const storage = new SermonAudioStorageService({
+      newStoragePath: () => "memory:unused",
       saveAudio: () => Promise.reject(new Error("not used")),
       deleteAudio: () => Promise.reject(new Error("not used")),
       readAudio: () => Promise.reject(new Error("not used"))

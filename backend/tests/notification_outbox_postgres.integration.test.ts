@@ -292,14 +292,9 @@ async function cleanUp(fixture: Fixture, installationId: string) {
 // A sermon with audio and reviewed content, sent for review.
 async function publishableSermon(fixture: Fixture): Promise<Publishable> {
   const storage = new SermonAudioStorageService({
-    saveAudio: async (input) => ({
-      storagePath: `memory:${input.sermonId}/${randomUUID()}`,
-      url: `/v1/sermons/${input.sermonId}/audio`,
-      fileName: input.fileName,
-      mimeType: input.mimeType,
-      sizeBytes: input.buffer.length,
-      uploadedAt: new Date()
-    }),
+    newStoragePath: (input) =>
+      `memory:${input.sermonId}/${randomUUID()}`,
+    saveAudio: async () => undefined,
     deleteAudio: async () => undefined,
     readAudio: () => Promise.reject(new Error("not used"))
   });

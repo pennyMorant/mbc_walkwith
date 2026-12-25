@@ -38,10 +38,12 @@ export function toPublicSermonAudioCleanupTask(
 }
 
 export interface SermonAudioCleanupRepository {
+  // Starts the object's task over when it has one. Null when an attempt is
+  // deleting the object right now.
   schedule(
     input: ScheduleSermonAudioCleanupInput,
     now: Date
-  ): Promise<SermonAudioCleanupTaskRecord>;
+  ): Promise<SermonAudioCleanupTaskRecord | null>;
   list(
     query: SermonAudioCleanupListQuery
   ): Promise<ListPage<SermonAudioCleanupTask>>;
@@ -52,8 +54,9 @@ export interface SermonAudioCleanupRepository {
     target: SermonAudioCleanupClaimTarget,
     now: Date
   ): Promise<SermonAudioCleanupTaskRecord | null>;
-  // Null when the claim ended and another attempt took the task. An admin's retry passes audit: its row is recorded in the transaction
-  // that records the attempt. Automatic attempts are not audited.
+  // Null when the claim ended and another attempt took the task. An admin's
+  // retry passes audit: its row is recorded in the transaction that records
+  // the attempt. Automatic attempts are not audited.
   completeAttempt(
     claimed: SermonAudioCleanupTaskRecord,
     result: CleanupAttemptResult,

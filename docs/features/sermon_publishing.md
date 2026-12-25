@@ -150,7 +150,7 @@ Admin Web 手工草稿表单在重试时保留同一个 id，创建成功（即�
 
 Sermon audio cleanup service 负责：
 
-- 在新对象绑定前持久化 `unbound_upload` 清理候选。
+- 在新对象写入对象存储前持久化 `unbound_upload` 清理候选；每次上传的路径带随机 UUID，同时上传不会共用对象。
 - 在讲道聚合事务成功绑定新对象时原子撤销该候选。
 - 在替换、移除或删除讲道时，与 canonical 数据 mutation 原子登记旧对象清理任务。
 - 立即做 best-effort 删除，并持久化 `pending / failed / succeeded`、尝试次数和安全错误摘要。
@@ -207,7 +207,7 @@ Sermon progress service 负责：
   日志，不回滚发布；发送失败或提交后进程中断时任务保持 `queued`，在宽限期（1 分钟）
   后由 retry scheduler 领取并只发送一次。发布的审计行只记录 `notification.requested`，
   投递结果在 notification delivery task 和日志中。
-- 音频对象在绑定事务前写入对象存储。绑定或它的审计失败时，事务保留 `unbound_upload`
+- 音频对象在绑定事务前写入对象存储，其 `unbound_upload` 候选更早登记。写入、绑定或它的审计失败时保留
   候选，service 立即删除该对象；绑定提交时候选在同一事务内撤销。
 - 替换、移除音频和删除讲道时，旧对象清理任务与改动、审计在同一事务内登记；回滚的改动
   不登记清理任务。对象删除在提交后 best-effort 执行，失败留给管理员重试。

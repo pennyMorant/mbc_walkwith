@@ -2,7 +2,7 @@ import type {
   SermonAudioCleanupListQuery,
   SermonAudioCleanupTask
 } from "@mbc/api-contracts";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lte, or, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
@@ -36,15 +36,32 @@ export class PostgresSermonAudioCleanupRepository
   async schedule(
     input: ScheduleSermonAudioCleanupInput,
     now: Date
-  ): Promise<SermonAudioCleanupTaskRecord> {
-    const [inserted] = await this.db
+  ): Promise<SermonAudioCleanupTaskRecord | null> {
+    const fresh = {
+      sermonId: input.sermonId,
+      reason: input.reason,
+      status: "pending" as const,
+      attempts: 0,
+      lastError: null,
+      completedAt: null,
+      nextAttemptAt: firstCleanupAttemptAt(input.reason, now),
+      claimedUntil: null,
+      createdAt: now,
+      updatedAt: now
+    };
+    const [row] = await this.db
       .insert(sermonAudioCleanupTasks)
-      .values({
-        ...input,
-        nextAttemptAt: firstCleanupAttemptAt(input.reason, now)
+      .values({ storagePath: input.storagePath, ...fresh })
+      .onConflictDoUpdate({
+        target: sermonAudioCleanupTasks.storagePath,
+        set: fresh,
+        setWhere: or(
+          isNull(sermonAudioCleanupTasks.claimedUntil),
+          lte(sermonAudioCleanupTasks.claimedUntil, now)
+        )!
       })
       .returning();
-    return toRecord(inserted!);
+    return row ? toRecord(row) : null;
   }
 
   async list(

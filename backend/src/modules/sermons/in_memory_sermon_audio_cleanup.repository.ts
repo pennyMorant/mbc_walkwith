@@ -8,6 +8,7 @@ import {
   cleanupClaimEnd,
   firstCleanupAttemptAt,
   isCleanupClaimable,
+  isCleanupClaimed,
   type CleanupAttemptResult
 } from "../../shared/object_cleanup/object_cleanup_task.js";
 import {
@@ -56,9 +57,15 @@ export class InMemorySermonAudioCleanupRepository
   async schedule(
     input: ScheduleSermonAudioCleanupInput,
     now: Date
-  ): Promise<SermonAudioCleanupTaskRecord> {
+  ): Promise<SermonAudioCleanupTaskRecord | null> {
+    const existing = [...this.tasks.values()].find(
+      (task) => task.storagePath === input.storagePath
+    );
+    if (existing && isCleanupClaimed(existing, now)) {
+      return null;
+    }
     const task: SermonAudioCleanupTaskRecord = {
-      id: randomUUID(),
+      id: existing?.id ?? randomUUID(),
       sermonId: input.sermonId,
       storagePath: input.storagePath,
       reason: input.reason,

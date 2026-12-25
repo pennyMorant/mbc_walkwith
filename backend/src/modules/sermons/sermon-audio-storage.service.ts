@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdir, stat, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -22,6 +23,7 @@ import {
   type SaveAudioInput,
   type SermonAudioReadResult,
   type SermonAudioStorageDriver,
+  type SermonAudioUpload,
   type StoredSermonAudio
 } from "./sermon_audio_storage_support.js";
 
@@ -46,7 +48,7 @@ export type SermonAudioBufferResult = {
   sizeBytes: number;
 };
 
-export class SermonAudioStorageService implements SermonAudioStorageDriver {
+export class SermonAudioStorageService {
   constructor(private readonly driver: SermonAudioStorageDriver) {}
 
   static fromConfig(config: AppConfig) {
@@ -56,15 +58,36 @@ export class SermonAudioStorageService implements SermonAudioStorageDriver {
     return new SermonAudioStorageService(new LocalSermonAudioStorageDriver(config));
   }
 
-  async saveAudio(input: SaveAudioInput): Promise<StoredSermonAudio> {
+  /**
+   * The record an accepted file will have, with a path of its own: its
+   * cleanup is scheduled before saveAudio stores it there.
+   */
+  planAudio(input: SermonAudioUpload): StoredSermonAudio {
     validateAudioInput(input);
+    const mimeType = input.mimeType.split(";")[0]!.trim();
+    return {
+      storagePath: this.driver.newStoragePath({ ...input, mimeType }),
+      url: `/v1/sermons/${input.sermonId}/audio`,
+      fileName: input.fileName,
+      mimeType,
+      sizeBytes: input.buffer.length,
+      uploadedAt: new Date()
+    };
+  }
+
+  async saveAudio(
+    sermonId: string,
+    planned: StoredSermonAudio,
+    buffer: Buffer
+  ): Promise<void> {
+    const { storagePath, mimeType } = planned;
     try {
-      return await this.driver.saveAudio(normalizeAudioInput(input));
+      await this.driver.saveAudio({ storagePath, mimeType, buffer });
     } catch (error) {
       if (isAppError(error)) {
         throw error;
       }
-      throw objectUploadFailed(input.sermonId, error);
+      throw objectUploadFailed(sermonId, error);
     }
   }
 
@@ -111,23 +134,21 @@ class LocalSermonAudioStorageDriver implements SermonAudioStorageDriver {
     this.uploadDir = localMediaUploadDir(config, "sermon-audio");
   }
 
-  async saveAudio(input: SaveAudioInput): Promise<StoredSermonAudio> {
-    await mkdir(this.uploadDir, { recursive: true });
-    const storedFileName = `${input.sermonId}-${Date.now()}-${safeFileName(
-      input.fileName,
-      input.mimeType
+  newStoragePath(input: Omit<SermonAudioUpload, "buffer">) {
+    const fileName = safeFileName(input.fileName, input.mimeType);
+    return `local:${join(
+      this.uploadDir,
+      `${input.sermonId}-${randomUUID()}-${fileName}`
     )}`;
-    const storagePath = join(this.uploadDir, storedFileName);
-    await writeFile(storagePath, input.buffer);
+  }
 
-    return {
-      storagePath: `local:${storagePath}`,
-      url: `/v1/sermons/${input.sermonId}/audio`,
-      fileName: input.fileName,
-      mimeType: input.mimeType,
-      sizeBytes: input.buffer.length,
-      uploadedAt: new Date()
-    };
+  async saveAudio(input: SaveAudioInput): Promise<void> {
+    const filePath = resolveLocalStoredPath(input.storagePath, this.uploadDir);
+    if (!filePath) {
+      throw new Error("Audio storage path is invalid.");
+    }
+    await mkdir(this.uploadDir, { recursive: true });
+    await writeFile(filePath, input.buffer);
   }
 
   async deleteAudio(storagePath: string | null | undefined) {
@@ -178,7 +199,7 @@ class LocalSermonAudioStorageDriver implements SermonAudioStorageDriver {
   }
 }
 
-function validateAudioInput(input: SaveAudioInput) {
+function validateAudioInput(input: SermonAudioUpload) {
   const mimeType = input.mimeType.split(";")[0]?.trim() ?? "";
   if (!allowedAudioMimeTypes.has(mimeType)) {
     throw objectUploadRejected(input.sermonId, "Unsupported audio file type.", {
@@ -224,11 +245,4 @@ function objectUploadFailed(sermonId: string, error: unknown) {
     nextAction: "retry",
     details: error instanceof Error ? { message: error.message } : {}
   });
-}
-
-function normalizeAudioInput(input: SaveAudioInput): SaveAudioInput {
-  return {
-    ...input,
-    mimeType: input.mimeType.split(";")[0]?.trim() ?? "application/octet-stream"
-  };
 }

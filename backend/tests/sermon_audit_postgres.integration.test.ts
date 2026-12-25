@@ -276,17 +276,9 @@ describeIfDatabase("sermon audits in Postgres", () => {
       const db = createDbFromConnectionString(testDatabaseUrl!);
       const fake: FakeStorage = { objects: new Set(), failNextDelete: false };
       const storage = new SermonAudioStorageService({
-        saveAudio: async (input) => {
-          const storagePath = `memory:${input.sermonId}/${randomUUID()}`;
+        newStoragePath: (input) => `memory:${input.sermonId}/${randomUUID()}`,
+        saveAudio: async ({ storagePath }) => {
           fake.objects.add(storagePath);
-          return {
-            storagePath,
-            url: `/v1/sermons/${input.sermonId}/audio`,
-            fileName: input.fileName,
-            mimeType: input.mimeType,
-            sizeBytes: input.buffer.length,
-            uploadedAt: new Date()
-          };
         },
         deleteAudio: async (storagePath) => {
           if (fake.failNextDelete) {

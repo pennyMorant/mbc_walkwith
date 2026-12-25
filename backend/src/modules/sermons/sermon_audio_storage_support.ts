@@ -20,10 +20,16 @@ export type SermonAudioReadResult = {
   partial: boolean;
 };
 
-export type SaveAudioInput = {
+export type SermonAudioUpload = {
   sermonId: string;
   buffer: Buffer;
   fileName: string;
+  mimeType: string;
+};
+
+export type SaveAudioInput = {
+  storagePath: string;
+  buffer: Buffer;
   mimeType: string;
 };
 
@@ -34,7 +40,10 @@ export type ReadAudioInput = {
 };
 
 export interface SermonAudioStorageDriver {
-  saveAudio(input: SaveAudioInput): Promise<StoredSermonAudio>;
+  // A path of its own for a new upload, known before it is stored: no two
+  // uploads, not even of the same file at once, share an object.
+  newStoragePath(input: Omit<SermonAudioUpload, "buffer">): string;
+  saveAudio(input: SaveAudioInput): Promise<void>;
   deleteAudio(storagePath: string | null | undefined): Promise<void>;
   readAudio(input: ReadAudioInput): Promise<SermonAudioReadResult>;
 }

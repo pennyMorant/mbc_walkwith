@@ -270,33 +270,9 @@ export class SermonService {
     assertExpectedRevision(existing, context.expectedRevision);
     assertSermonMutationAllowed(existing, existing.status, context);
     const existingAudio = await this.repository.getAudioRecord(id);
-    const stored = await this.audioStorageService
-      .saveAudio({
-        sermonId: id,
-        buffer: input.buffer,
-        fileName: input.fileName,
-        mimeType: input.mimeType
-      })
-      .catch((error: unknown) => {
-        if (isAppError(error) && error.code === "object_upload_failed") {
-          throw uploadFailedInStorage(id, error);
-        }
-        throw error;
-      });
-    try {
-      await this.audioCleanupService.schedule({
-        sermonId: id,
-        storagePath: stored.storagePath,
-        reason: "unbound_upload"
-      });
-    } catch (error) {
-      await this.audioStorageService.deleteAudio(stored.storagePath);
-      throw error;
-    }
-    // When the binding or its audit fails, the transaction kept the new
-    // object's unbound_upload candidate, and cleaning it up now deletes the
-    // object. A binding that committed discarded the candidate, so its
-    // object is never cleaned up here.
+    const stored = await this.storeUnboundAudio(id, input);
+    // When the binding or its audit fails, cleaning the new object up now
+    // deletes it. The cleanup keeps an object whose binding committed.
     const updated = await this.repository
       .attachAudio(
         id,
@@ -323,17 +299,11 @@ export class SermonService {
           )
       )
       .catch(async (error: unknown) => {
-        await this.audioCleanupService.processBestEffort(
-          stored.storagePath,
-          "unbound_upload"
-        );
+        await this.audioCleanupService.discardUnbound(id, stored.storagePath);
         throw error;
       });
     if (!updated) {
-      await this.audioCleanupService.processBestEffort(
-        stored.storagePath,
-        "unbound_upload"
-      );
+      await this.audioCleanupService.discardUnbound(id, stored.storagePath);
       if (await this.repository.getById(id)) {
         throw sermonStateChanged(id);
       }
@@ -349,6 +319,37 @@ export class SermonService {
       );
     }
     return updated;
+  }
+
+  // The upload's cleanup candidate is there before its object, so an object
+  // that is never bound is always deleted.
+  private async storeUnboundAudio(
+    id: string,
+    input: { buffer: Buffer; fileName: string; mimeType: string }
+  ) {
+    try {
+      const planned = this.audioStorageService.planAudio({
+        sermonId: id,
+        ...input
+      });
+      await this.audioCleanupService.schedule({
+        sermonId: id,
+        storagePath: planned.storagePath,
+        reason: "unbound_upload"
+      });
+      await this.audioStorageService
+        .saveAudio(id, planned, input.buffer)
+        .catch(async (error: unknown) => {
+          await this.audioCleanupService.discardUnbound(id, planned.storagePath);
+          throw error;
+        });
+      return planned;
+    } catch (error) {
+      if (isAppError(error) && error.code === "object_upload_failed") {
+        throw uploadFailedInStorage(id, error);
+      }
+      throw error;
+    }
   }
 
   async removeAudio(

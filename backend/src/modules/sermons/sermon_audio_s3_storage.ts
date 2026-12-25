@@ -5,6 +5,7 @@ import {
   PutObjectCommand,
   S3Client
 } from "@aws-sdk/client-s3";
+import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
 
 import type { AppConfig } from "../../config/env.js";
@@ -22,7 +23,7 @@ import {
   type SaveAudioInput,
   type SermonAudioReadResult,
   type SermonAudioStorageDriver,
-  type StoredSermonAudio
+  type SermonAudioUpload
 } from "./sermon_audio_storage_support.js";
 
 export class S3SermonAudioStorageDriver implements SermonAudioStorageDriver {
@@ -51,29 +52,25 @@ export class S3SermonAudioStorageDriver implements SermonAudioStorageDriver {
       });
   }
 
-  async saveAudio(input: SaveAudioInput): Promise<StoredSermonAudio> {
-    const key = `sermon-audio/${input.sermonId}/${Date.now()}-${safeFileName(
-      input.fileName,
-      input.mimeType
-    )}`;
+  newStoragePath(input: Omit<SermonAudioUpload, "buffer">) {
+    const fileName = safeFileName(input.fileName, input.mimeType);
+    return `s3:${this.bucket}:sermon-audio/${input.sermonId}/${randomUUID()}-${fileName}`;
+  }
+
+  async saveAudio(input: SaveAudioInput): Promise<void> {
+    const location = s3Location(input.storagePath, this.bucket);
+    if (!location) {
+      throw new Error("Audio storage path is invalid.");
+    }
     await this.client.send(
       new PutObjectCommand({
-        Bucket: this.bucket,
-        Key: key,
+        Bucket: location.bucket,
+        Key: location.key,
         Body: input.buffer,
         ContentType: input.mimeType,
         ContentLength: input.buffer.length
       })
     );
-
-    return {
-      storagePath: `s3:${this.bucket}:${key}`,
-      url: `/v1/sermons/${input.sermonId}/audio`,
-      fileName: input.fileName,
-      mimeType: input.mimeType,
-      sizeBytes: input.buffer.length,
-      uploadedAt: new Date()
-    };
   }
 
   async deleteAudio(storagePath: string | null | undefined) {
