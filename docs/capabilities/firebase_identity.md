@@ -43,7 +43,7 @@ App 完成 token 交换后清理 Firebase/Google 临时 session。`MemberSession
 
 - 后端必须验证 token 签名、撤销状态、provider 与 verified email。
 - 只有 `google.com` 和 `apple.com` token 可进入此链路。
-- 首次绑定可按 verified email 关联现有会员；同会员同 provider 的不同 subject 不自动合并。
+- 首次绑定可按 verified email 关联现有会员；该会员的邮箱此前未被证明（`users.verified_email`）时清除其密码和会话；同会员同 provider 的不同 subject 不自动合并。
 - 新用户遵守注册开放和管理员审批；已绑定用户不受“关闭新注册”影响。
 - 外部 provider 故障不能破坏密码登录与访客模式。
 - Firebase 明确拒绝、过期或撤销的 token 返回不可重试认证错误；网络、证书刷新和 provider 内部错误返回可重试的外部依赖错误。

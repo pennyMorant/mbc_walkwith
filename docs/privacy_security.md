@@ -151,7 +151,7 @@ was, never the text, and holds no amounts. Reading audit rows needs
 needs the permission to read that record (`giving:read` for giving), and is
 `null` without it.
 
-The error log keeps a database error's code, table, column, constraint and
+The logs keep a database error's code, table, column, constraint and
 statement parameter, never the refused value or the row
 (`backend/src/shared/db/database_error_log.ts`).
 

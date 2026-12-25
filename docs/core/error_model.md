@@ -97,7 +97,7 @@ App 自己生成的类别（后端从不发出）：没有后端错误体时，
   请求的 body、query、path params 和 header。失败返回 `400 validation_failed`，
   `sourceLayer: surface`，`details` 带字段错误。
 - 数据库拒收请求里的值（不是 UUID 的 id、超出列范围的数字、NUL 字符、半个
-  emoji，见 `backend/src/shared/db/invalid_input.ts`）同样是请求的错误：`400
+  emoji、公元 0 年的时间，见 `backend/src/shared/db/invalid_input.ts`）同样是请求的错误：`400
   validation_failed`，`details` 为空，日志记警告。被拒的值在请求里找不到时，它是
   服务端自己构造的，按服务端故障返回 `500 internal_error` 并写入错误日志。两种
   日志都带 SQLSTATE、已知的表和列、语句参数号，不带原值。核对引用是否存在

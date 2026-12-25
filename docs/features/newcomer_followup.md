@@ -146,6 +146,7 @@ Admin Web 不直接决定小组成员关系、课程报名最终状态或成长�
 ## Error Model
 
 - `newcomer_not_found`
+- `newcomer_assignee_invalid`：负责人不是已有的后台账号（400）。
 - `idempotency_conflict`：这个提交 ID 已用不同内容或从另一安装送出；或后台跟进的提交 ID 已添加
   另一条跟进。
 - `newcomer_duplicate_candidate`

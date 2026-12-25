@@ -176,6 +176,7 @@ assignment。展示组件只渲染状态并发出 intent，不持有 transport�
 - `discipleship_assignment_closed`
 - `discipleship_reference_invalid`
 - `discipleship_source_invalid`
+- `discipleship_assignee_invalid`（负责人不是已有的后台账号，400）
 - `discipleship_transition_invalid`
 - `discipleship_permission_denied`
 - `discipleship_task_blocked`

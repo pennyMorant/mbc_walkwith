@@ -243,7 +243,8 @@ ANONYMOUS_WRITE_RATE_LIMIT_PER_IP=120
   everyone on one IP together, at the higher `MEMBER_AUTH_RATE_LIMIT_PER_IP`,
   so one church Wi-Fi does not lock members out. Each action counts
   separately. A code counts for the email it was sent to, and a successful
-  password sign-in clears that email's sign-in counter. Google and Apple
+  password sign-in clears that email's sign-in counter. On top of this an
+  email gets at most five password reset codes an hour. Google and Apple
   sign-in is limited per IP only.
 - Admin login is limited per IP and per normalized email. A successful login
   clears that email's counter.

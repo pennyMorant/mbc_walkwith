@@ -625,7 +625,8 @@ Response:
 ```
 
 Unknown emails and member records without a password both return
-`member_credentials_invalid` with no email evidence.
+`member_credentials_invalid` with no email evidence. A sign-in leaves the
+member's sessions on other devices as they are.
 
 ### 4.4 Verify Email Code
 
@@ -704,7 +705,7 @@ the response can be:
 Verification locks the challenge and consumes it in the same transaction that
 creates the member and password credential. Concurrent submissions can complete
 only once. A registration-mode rejection does not consume the challenge, and a
-verification email delivery failure invalidates its undelivered challenge.
+verification email delivery failure deletes its undelivered challenge.
 
 ### 4.5 Current Member
 

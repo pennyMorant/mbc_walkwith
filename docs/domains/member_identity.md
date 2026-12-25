@@ -42,7 +42,7 @@ App 和管理 Web 可以缓存当前 session view，但不能成为身份 source
 - 管理 Web 需要 admin-side role。
 - 后端 service 是权限最终判断 owner。
 - Firebase 只证明外部身份；后端会员 ID、状态、角色和 MBCG session 决定 App 权限。
-- 只有 provider 已验证邮箱可以自动关联现有会员；身份冲突不得按客户端传入邮箱强行合并。
+- 只有 provider 已验证邮箱可以自动关联现有会员；会员邮箱此前未被证明时，关联清除其密码和会话；身份冲突不得按客户端传入邮箱强行合并。
 
 ## Used By
 

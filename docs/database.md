@@ -313,7 +313,10 @@ These fields are canonical on the backend. The mobile app may cache the latest
 profile envelope with the member session, but it must refresh from
 `GET /v1/member/auth/me` and write through `PATCH /v1/member/profile`.
 Member password hashes are backend-only columns on `users` and are accessed
-only by member auth services.
+only by member auth services. `users.verified_email` is the email the member
+proved to be theirs, by a code sent there or by Google or Apple; it is null, or
+differs from `email`, while nobody proved the current one. Expired
+`member_sessions` and `member_login_codes` are deleted every hour.
 
 Rules:
 

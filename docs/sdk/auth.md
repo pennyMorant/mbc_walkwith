@@ -154,7 +154,7 @@ Firebase federated sign-in:
 1. The App authenticates with Google or Apple through Firebase Auth and obtains a short-lived ID token.
 2. `MemberSessionRepository.signInWithFirebase()` sends only that token to `POST /v1/member/auth/firebase`.
 3. The backend Firebase Admin adapter verifies signature, revocation, `google.com`/`apple.com` provider, and verified email.
-4. The auth repository atomically resolves `provider + providerSubject`, links a verified email to an existing member, or creates a member when registration is open.
+4. The auth repository atomically resolves `provider + providerSubject`, links a verified email to an existing member, or creates a member when registration is open. Linking a member whose email nobody had proved clears its password and sessions ([Member Auth](../features/member_auth.md)).
 5. The backend returns its own `MemberAuthSession`; the Firebase credential is never persisted by the App repository.
 6. New federated members honor `member.requireAdminApproval`. Existing linked members may sign in while public registration is closed.
 7. A second subject for the same member/provider is an identity conflict and must not be auto-merged.
@@ -174,7 +174,7 @@ Email code rules:
 Password recovery:
 
 1. `requestPasswordReset()` calls `POST /v1/member/auth/password-reset/request` and receives an opaque challenge.
-2. The backend returns the same public response shape for every valid email input; it only delivers email for active accounts with a password credential.
+2. The backend answers every valid email alike, repeated requests included; it only delivers email for active accounts with a password credential. After `resendAfterSeconds`, or once the guesses are used up, asking again replaces the challenge and sends a new code, at most five an hour (then `429`).
 3. `confirmPasswordReset()` calls `POST /v1/member/auth/password-reset/confirm` with the challenge, code and new password.
 4. The backend atomically consumes the challenge, updates the password hash and revokes all prior member sessions.
 

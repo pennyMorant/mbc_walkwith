@@ -211,7 +211,8 @@ Still missing for full production confidence:
 - SMTP or provider-backed email delivery
 - rate limiting by IP/email
 - challenge attempt counters
-- resend cooldown enforcement in backend, not just contract
+- resend cooldown enforcement in backend for registration codes (password
+  reset codes have it)
 
 ### 4.3 Notifications
 
