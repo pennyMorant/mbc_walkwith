@@ -8,6 +8,10 @@ export type AppConfig = {
   publicWebOrigin: string;
   useMockData: boolean;
   databaseUrl: string | undefined;
+  dbPoolMax: number;
+  dbConnectionTimeoutMs: number;
+  dbStatementTimeoutMs: number;
+  dbIdleInTransactionTimeoutMs: number;
   mediaStorageDriver: "local" | "s3";
   mediaUploadDir: string | undefined;
   s3Endpoint: string | undefined;
@@ -96,6 +100,20 @@ export function loadConfig(): AppConfig {
     adminWebOrigin: process.env.ADMIN_WEB_ORIGIN ?? "http://localhost:5173",
     publicWebOrigin: process.env.PUBLIC_WEB_ORIGIN ?? "http://localhost:5174",
     databaseUrl: process.env.DATABASE_URL,
+    dbPoolMax: integerFromEnv("DB_POOL_MAX", 10, { min: 1, max: 200 }),
+    dbConnectionTimeoutMs: integerFromEnv("DB_CONNECTION_TIMEOUT_MS", 10_000, {
+      min: 100,
+      max: 60_000
+    }),
+    dbStatementTimeoutMs: integerFromEnv("DB_STATEMENT_TIMEOUT_MS", 30_000, {
+      min: 1_000,
+      max: 600_000
+    }),
+    dbIdleInTransactionTimeoutMs: integerFromEnv(
+      "DB_IDLE_IN_TRANSACTION_TIMEOUT_MS",
+      30_000,
+      { min: 1_000, max: 600_000 }
+    ),
     useMockData: boolFromEnv("USE_MOCK_DATA", !process.env.DATABASE_URL),
     mediaStorageDriver:
       process.env.MEDIA_STORAGE_DRIVER === "s3" ? "s3" : "local",
@@ -330,6 +348,26 @@ function numberFromEnv(key: string, fallback: number): number {
   }
   const parsed = Number.parseInt(value, 10);
   return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+// Refuses to start on a value that is not an integer in range, where a typo
+// or a 0 would silently remove a limit.
+function integerFromEnv(
+  key: string,
+  fallback: number,
+  range: { min: number; max: number }
+): number {
+  const value = process.env[key]?.trim();
+  if (!value) {
+    return fallback;
+  }
+  const parsed = /^\d+$/.test(value) ? Number(value) : Number.NaN;
+  if (!(parsed >= range.min && parsed <= range.max)) {
+    throw new Error(
+      `${key} must be an integer from ${range.min} to ${range.max}.`
+    );
+  }
+  return parsed;
 }
 
 function boolFromEnv(key: string, fallback: boolean): boolean {

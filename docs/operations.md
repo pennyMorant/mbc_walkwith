@@ -84,6 +84,22 @@ bun run start:api
 When `NODE_ENV=production`, the API refuses to start unless `DATABASE_URL` is
 set and `USE_MOCK_DATA=false`.
 
+Each API process has one database connection pool with these limits. They are
+integers in the given range; the API refuses to start on any other value.
+
+| Variable | Default | Range | Limits |
+| --- | ---: | --- | --- |
+| `DB_POOL_MAX` | 10 | 1-200 | Connections per API process. Keep the sum over all processes below Postgres `max_connections`. |
+| `DB_CONNECTION_TIMEOUT_MS` | 10000 | 100-60000 | Connecting, or waiting for a free connection. |
+| `DB_STATEMENT_TIMEOUT_MS` | 30000 | 1000-600000 | One statement, with its wait for row and advisory locks. Postgres cancels it; if Postgres does not answer either, the API gives up 5 seconds later and discards the connection. |
+| `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` | 30000 | 1000-600000 | A transaction with no running statement. Postgres ends its connection. |
+
+A request that hits a limit fails with a retryable 500 and changes nothing.
+Migrations (`db:migrate`) and the import and smoke scripts connect without
+these timeouts. When Postgres restarts or drops a connection, the API logs
+`database connection lost` with the error code and message, fails only the
+queries running on that connection, and connects again for the next query.
+
 When Admin Settings enables `member.requireEmailVerification`, configure Resend
 with `MEMBER_EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, and
 `MEMBER_EMAIL_FROM`. Without it, registration returns a configuration error

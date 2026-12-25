@@ -102,7 +102,9 @@ export async function buildApp(
 
   const managedDb = config.useMockData
     ? null
-    : createManagedDbFromConfig(config);
+    : createManagedDbFromConfig(config, (connectionError) =>
+        app.log.error({ connectionError }, "database connection lost")
+      );
   const db = managedDb?.db ?? null;
   if (managedDb) {
     app.addHook("onClose", async () => {
