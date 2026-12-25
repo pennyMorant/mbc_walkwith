@@ -200,6 +200,7 @@ Mobile App repository and surface：
 - Completed/abandoned assignments cannot be reopened. A restart uses the self-assignment endpoint and creates a new attempt.
 - Admin clients must parse schemas from `packages/api_contracts/src/reading-plans.ts`.
 - The plan and assignment lists are pages; follow `nextCursor` for the rest.
+- A plan create sends its form's `clientRequestId`: a retry keeps it and gets the first plan back; another plan under it is `idempotency_conflict`. An update sends none.
 
 ## Sermon Discussion Guide Routes
 
@@ -235,6 +236,7 @@ Admin Web helper and surface：
 - Response hide audit stores `hasContent`, not the raw response body.
 - App and Admin clients must parse schemas from `packages/api_contracts/src/sermon-discussion-guides.ts`.
 - The Admin guide and response lists are pages; follow `nextCursor` for the rest.
+- A guide create sends its form's `clientRequestId`: a retry keeps it and gets the first guide back; another guide under it is `idempotency_conflict`. An update sends none.
 
 ## Related Docs
 

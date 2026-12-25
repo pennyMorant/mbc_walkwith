@@ -173,6 +173,7 @@ App 私密回应提交失败时保留弹窗和输入内容并允许重试；提�
 - `sermon_discussion_response_invalid`
 - `sermon_discussion_transition_invalid`
 - `sermon_discussion_public_guide_conflict`
+- `idempotency_conflict`（同一 `clientRequestId` 已创建另一个讨论包）
 
 ## Main Logic Chain
 
@@ -183,6 +184,10 @@ scoped 目标当前只完成 Admin 写入、目标存在性和生命周期校验
 ## Failure Chains
 
 - 引用不存在或未发布讲道时不能发布公开讨论包。
+- 新建讨论包要求 `clientRequestId`：答复丢失后用同一 id 重试，返回第一次创建的讨论包（当前状态），
+  不再检查讲道和受众、不再写入或审计；同一 id 不同讨论包（包括换了讲道）返回
+  `409 idempotency_conflict`。Admin 表单重试时保留 id，重置后换新 id；id 被拒绝时保留所填内容并
+  换新 id。更新讨论包不带 id。
 - scoped 目标不存在时创建或变更返回 404，不能保存悬空引用。
 - 已存在公开发布讨论包时，第二个 public guide 发布返回 409；释放槽位后可发布。
 - 重复问题/行动 ID、超过 50 项或损坏的持久化 JSON 不能进入正常读取链路。

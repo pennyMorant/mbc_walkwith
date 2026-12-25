@@ -25,6 +25,13 @@ Content-Type: image/jpeg | image/png | image/webp | image/gif | image/avif
 X-File-Name: encodeURIComponent(originalFileName)
 ```
 
+query 必须带 `clientRequestId`（UUID，一次选择文件的上传一个）：同一 id 同一文件（按字节的
+SHA-256、文件名、类型和元数据比较）返回第一次创建的资产，不再存储对象、不再写入或审计；同一 id
+不同文件或元数据返回 `409 idempotency_conflict`（`evidence.mediaId`）。Life 图片上传
+（`POST /v1/admin/life-posts/images`）规则相同。Admin Web 用 `retryableUpload`
+（`core/api/retryable_upload.ts`）包装上传：上传失败后再次选择同一文件沿用同一 id，成功、换文件
+或 id 被拒绝后用新 id。
+
 元数据通过 query 传入：`visibility`、`consentStatus`、`altText`、`caption`、
 `copyrightSource`。上传接口校验 MIME 和文件签名，当前限制为 12 MB。
 
@@ -52,7 +59,9 @@ GET /v1/media/:mediaId/content
 
 上传对象落盘后，后端会先持久化 `unbound_upload` 清理候选。生产 Postgres 在同一事务中
 创建媒体元数据并撤销候选；绑定失败时立即尝试删除，删除失败则保留不含内部 object key
-的任务投影。仍处于正常绑定窗口内的 `pending` 任务不可重试，超过恢复窗口后才由
+的任务投影。同一上传的多个副本同时到达时，各自用自己的 key
+存储对象；只有第一个绑定，其余在事务中找到它的资产后只删除自己存储的对象。
+仍处于正常绑定窗口内的 `pending` 任务不可重试，超过恢复窗口后才由
 后端标记 `retryable=true`。后端 retry scheduler 自动重试失败和到期的任务，人工重试用于立即处理。
 
 公开/私有状态切换使用双候选流程：先登记目标副本候选并复制对象，再在同一数据库事务中

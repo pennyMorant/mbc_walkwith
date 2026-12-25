@@ -193,6 +193,7 @@ Admin controller 在提交计划、日程或个人分配前冻结目标 `planId`
 - `reading_plan_structure_locked`
 - `reading_plan_progress_closed`
 - `reading_plan_assignment_user_not_found`
+- `idempotency_conflict`（同一 `clientRequestId` 已创建另一个计划）
 
 ## Main Logic Chain
 
@@ -210,6 +211,9 @@ Admin controller 在提交计划、日程或个人分配前冻结目标 `planId`
 - 重复完成同一天必须幂等。
 - 同一 plan/user 存在进行中 assignment 时，重复或并发 self-assign 返回同一个 canonical assignment。
 - 完成或放弃后再次 self-assign 创建递增 attempt，不能复用或改写历史。
+- 新建计划要求 `clientRequestId`：答复丢失后用同一 id 重试，返回第一次创建的计划（当前状态），
+  不再写入或审计；同一 id 不同计划返回 `409 idempotency_conflict`。Admin 表单重试时保留 id，
+  重置后换新 id；id 被拒绝时保留所填内容并换新 id。更新计划不带 id。
 - Admin 不能为不存在的 member ID 创建 assignment。
 - 缺少任一天或存在越界 dayNumber 时不能发布。
 - published/archived 内容不能原地修改，必须按状态机退出锁定状态。

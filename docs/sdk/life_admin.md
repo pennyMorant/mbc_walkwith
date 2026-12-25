@@ -11,6 +11,14 @@ Admin Web API helper:
 Admin capabilities:
 
 - Create and edit life posts.
+- A new post's form owns a `clientRequestId` (UUID) sent with the create, never
+  with an update. It stays while the admin retries a failed or unanswered save
+  and is new when the form resets: the backend returns the post a lost answer
+  already created and refuses the same id with another post
+  (`idempotency_conflict`, `nextAction: refresh`), which reloads the list and
+  gives the form a new id ([Admin SDK](admin.md#errors)).
+- Image upload sends its `clientRequestId` in the query; choosing the same
+  file again after a failed upload sends the same id ([Media SDK](media.md)).
 - Set display priority through `sort` presets: normal `0`,
   important `50`, and very important `100`.
 - Configure registration settings.

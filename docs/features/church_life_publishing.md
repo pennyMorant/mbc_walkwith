@@ -147,6 +147,15 @@ App 展示 Life 首页、分类筛选、详情、报名/课程/小组等行动�
 - `life_image_type_unsupported`
 - `life_image_empty`
 - `life_image_too_large`
+- `idempotency_conflict`（同一 `clientRequestId` 已创建另一篇内容或另一张图片）
+
+## Retried Creates
+
+新建内容和上传图片都要求 `clientRequestId`（内容在请求体，图片在 query）。答复丢失后用同一 id
+重试，返回第一次创建的内容（当前状态）或图片，不再写入、审计或存储对象；重试先查 id，再检查引用的
+图片，所以图片授权在两次请求之间被撤销也不影响重试。同一 id 不同请求返回
+`409 idempotency_conflict`，不改动任何数据。Admin 编辑器在重试时保留 id，重置表单后换新 id；
+id 被拒绝时保留所填内容、换新 id 并重新加载目录。更新既有内容不带 id，由 `revision` 保护。
 
 ## Main Logic Chain
 

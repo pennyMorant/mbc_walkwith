@@ -1043,6 +1043,13 @@ POST  /v1/admin/reading-plans/assignments
 
 Admin management requires `reading_plans:read` or `reading_plans:manage`.
 Plan creation, day upsert, and admin assignment write audit logs.
+`POST /v1/admin/reading-plans` requires `clientRequestId`, a UUID naming the
+form submission (`PATCH` takes none). The backend stores it, unique across
+plans, with a hash of the plan's normalized details. The same id again with
+the same details returns the plan it created, as it is now, without a write
+or a second audit row; the same id with other details returns
+`409 idempotency_conflict` (`nextAction: refresh`, `evidence.planId`) and
+changes nothing.
 New plans must start as `draft`. Publishing requires one configured day for
 every number in `1..durationDays`; otherwise the API returns
 `409 reading_plan_publish_incomplete`. A day beyond the configured duration
@@ -1305,6 +1312,14 @@ parameters cannot widen it to private responses. Only a shared response can be
 hidden. Private response content is not returned or mutated through Admin
 moderation routes. Publish and valid hide operations write audit logs; hide
 audit payloads store `hasContent`, not the raw response body.
+
+`POST /v1/admin/sermon-discussion-guides` requires `clientRequestId`, a UUID
+naming the form submission (`PATCH` takes none). The backend stores it, unique
+across guides, with a hash of the guide, its sermon included. The same id
+again with the same guide returns the guide it created, as it is now, without
+checking its sermon and audience again, a write, or a second audit row; the
+same id with another guide returns `409 idempotency_conflict` (`nextAction:
+refresh`, `evidence.guideId`) and changes nothing.
 
 Guide lifecycle is backend-owned: create accepts only `draft` or `review`;
 first publication requires `review`, at least one question/action/prayer item,
@@ -2378,6 +2393,14 @@ numbered page is a slice of one order. The CSV
 export endpoint always returns the complete canonical registration set and is
 not paginated.
 
+`POST /v1/admin/life-posts` requires `clientRequestId`, a UUID naming the form
+submission (`PATCH` takes none). The backend stores it, unique across posts,
+with a hash of the post as stored. The same id again with the same post
+returns the post it created, as it is now, without checking its image again, a
+write, or a second audit row; the same id with another post returns
+`409 idempotency_conflict` (`nextAction: refresh`, `evidence.lifePostId`) and
+changes nothing.
+
 `POST /v1/admin/life-posts/:postId/registrations` (an offline registration)
 requires `clientRequestId`, a UUID naming the form submission, with
 `attendeeName`, optional `attendeeEmail`, `partySize`, and optional `note`. The
@@ -2415,11 +2438,20 @@ current member display name and email. The update route accepts `active`,
 `inactive`, or `leader`; backend service/repository rules own capacity checks,
 member profile projection synchronization, idempotency, and audit.
 
-`POST /v1/admin/life-posts/images` accepts raw image bytes with
+`POST /v1/admin/life-posts/images?clientRequestId=` accepts raw image bytes with
 `Content-Type: image/jpeg | image/png | image/webp | image/gif` and returns a
 canonical `mediaId` plus a transient preview `imageUrl`. Life post mutation
 requests save only `imageMediaId`; read responses project `imageUrl` through the
 Media service. Production stores the object in R2.
+
+Both image uploads, this one and `POST /v1/admin/media/images`, require
+`clientRequestId` in the query: a UUID naming this upload of the file. The
+backend stores it, unique across media assets, with a hash of the file's
+bytes, name, type and details. The same id again with the same file and
+details returns the asset it created, as it is now, and stores no second
+object; with another file or other details it returns
+`409 idempotency_conflict` (`nextAction: refresh`, `evidence.mediaId`) and
+changes nothing.
 
 Media upload recovery is available to administrators through
 `GET /v1/admin/media/cleanup-tasks` (a page, 3.8) and
