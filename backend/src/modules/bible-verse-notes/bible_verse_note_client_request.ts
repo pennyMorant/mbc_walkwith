@@ -31,8 +31,8 @@ export function bibleVerseNoteCreateRecord(
 
 /**
  * The answer the first submission got, for a retry of it: the text and the
- * guest's name it sent, with the id and time of the note it made. Nothing shows how the author or
- * staff changed the note since.
+ * guest's name it sent, with the id and time of the note it made. Nothing
+ * shows how the author or staff changed the note since.
  */
 export function bibleVerseNoteAsSubmitted(
   earlier: BibleVerseNote,
