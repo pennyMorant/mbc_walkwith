@@ -43,13 +43,17 @@ import {
   maskMemberEmail,
   maxMemberAuthCodeAttempts,
   memberAuthCodeExpiresInSeconds,
-  memberAuthCodeResendAfterSeconds
+  memberAuthCodeResendAfterSeconds,
+  passwordResetCodeWindowSeconds
 } from "./member_auth_code.js";
 import {
   MemberAuthSessionService,
   type VerifiedMemberAccessToken
 } from "./member_auth_session.service.js";
-import { MemberPasswordResetService } from "./member_password_reset.service.js";
+import {
+  MemberPasswordResetService,
+  type PasswordResetRequestResult
+} from "./member_password_reset.service.js";
 import {
   displayNameFromEmail,
   normalizeMemberEmail,
@@ -131,10 +135,7 @@ export class MemberAuthService {
           purpose: "registration"
         });
       } catch (error) {
-        await this.repository.consumeLoginCode(
-          verification.response.challengeId,
-          new Date()
-        );
+        await this.repository.deleteLoginCode(verification.response.challengeId);
         throw error;
       }
       return {
@@ -151,7 +152,8 @@ export class MemberAuthService {
         settings.requireAdminApproval
       ),
       passwordHash,
-      passwordUpdatedAt: new Date()
+      passwordUpdatedAt: new Date(),
+      emailVerified: false
     });
     if (creation.status === "email_conflict") {
       throw memberRegistrationUnavailable();
@@ -166,7 +168,7 @@ export class MemberAuthService {
     }
     return {
       status: "signed_in",
-      session: await this.sessions.createSession(member, context),
+      session: await this.sessions.createSession(member, context, passwordHash),
       registrationSettings: settings
     };
   }
@@ -189,7 +191,11 @@ export class MemberAuthService {
     if (!member || member.status !== "active") {
       throw memberAccountInactive();
     }
-    return this.sessions.createSession(member, context);
+    return this.sessions.createSession(
+      member,
+      context,
+      credential.passwordHash
+    );
   }
 
   async signInWithFirebase(
@@ -262,17 +268,20 @@ export class MemberAuthService {
     }
     return {
       status: "signed_in",
-      session: await this.sessions.createSession(resolution.member, context),
+      session: await this.sessions.createSession(
+        resolution.member,
+        context,
+        null
+      ),
       provider: identity.provider,
       registrationSettings: settings
     };
   }
 
   requestPasswordReset(
-    input: MemberPasswordResetRequest,
-    context: TokenContext
-  ): Promise<MemberAuthRequestCodeResponse> {
-    return this.passwordReset.requestPasswordReset(input, context);
+    input: MemberPasswordResetRequest
+  ): Promise<PasswordResetRequestResult> {
+    return this.passwordReset.requestPasswordReset(input);
   }
 
   confirmPasswordReset(
@@ -340,7 +349,7 @@ export class MemberAuthService {
       throw memberAccountInactive();
     }
 
-    return this.sessions.createSession(member, context);
+    return this.sessions.createSession(member, context, loginCode.passwordHash);
   }
 
   verifyAccessToken(token: string): Promise<VerifiedMemberAccessToken> {
@@ -351,6 +360,17 @@ export class MemberAuthService {
     return this.sessions.logout(tokenId);
   }
 
+  /**
+   * Deletes what no longer signs anyone in: expired sessions, and login codes
+   * past the hour in which a password reset counts them.
+   */
+  deleteExpired(now = new Date()): Promise<void> {
+    return this.repository.deleteExpired(
+      now,
+      new Date(now.getTime() - passwordResetCodeWindowSeconds * 1000)
+    );
+  }
+
   private async createRegistrationCode(input: {
     email: string;
     displayName: string | null;
@@ -359,6 +379,7 @@ export class MemberAuthService {
     const email = normalizeMemberEmail(input.email);
     const challengeId = randomUUID();
     const code = randomInt(100000, 1000000).toString();
+    const createdAt = new Date();
     await this.repository.createLoginCode({
       id: challengeId,
       email,
@@ -371,7 +392,10 @@ export class MemberAuthService {
         email,
         code
       ),
-      expiresAt: new Date(Date.now() + memberAuthCodeExpiresInSeconds * 1000)
+      createdAt,
+      expiresAt: new Date(
+        createdAt.getTime() + memberAuthCodeExpiresInSeconds * 1000
+      )
     });
 
     return {

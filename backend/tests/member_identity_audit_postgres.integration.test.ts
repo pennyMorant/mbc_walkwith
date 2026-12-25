@@ -155,7 +155,7 @@ describeIfDatabase("member identity audits in Postgres", () => {
             action,
             resourceId: `${memberId}:${provider}`,
             beforeJson: null,
-            afterJson: { provider, memberCreated: !existingMember }
+            afterJson: { provider, memberCreated: !existingMember, passwordCleared: false }
           }
         ];
         await expect(auditRows(memberId)).resolves.toEqual(expectedRows);

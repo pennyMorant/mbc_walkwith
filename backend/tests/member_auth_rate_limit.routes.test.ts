@@ -3,8 +3,9 @@ import {
   memberAuthRegisterResponseSchema,
   memberAuthRequestCodeResponseSchema
 } from "@mbc/api-contracts";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { InMemoryMemberAuthRepository } from "../src/modules/members/auth/in-memory-member-auth.repository.js";
 import { expectResponseData } from "./contract_assertions.js";
 import { buildTestApp, loginMember } from "./route_test_harness.js";
 
@@ -165,6 +166,38 @@ describe("member authentication rate limits", () => {
       // An unknown challenge belongs to no account: only the address counts.
       expect((await confirm(randomUUID())).statusCode).toBe(401);
     } finally {
+      await harness.close();
+    }
+  });
+
+  it("answers 429 with Retry-After once an email had its reset codes of the hour", async () => {
+    const harness = await buildTestApp();
+    const { app } = harness;
+    const email = "reset-codes@example.com";
+    try {
+      await loginMember(app, { email, displayName: "Reset Codes Member" });
+      const repository = vi.spyOn(
+        InMemoryMemberAuthRepository.prototype,
+        "requestPasswordResetCode"
+      );
+      repository.mockResolvedValueOnce({
+        status: "limited",
+        retryAt: new Date(Date.now() + 30 * 60_000)
+      });
+      const limited = await post(app, "password-reset/request", { email });
+      expect(limited.statusCode).toBe(429);
+      expect(Number(limited.headers["retry-after"])).toBeGreaterThan(1790);
+      expect(limited.json().error).toMatchObject({
+        code: "member_auth_rate_limit_exceeded",
+        evidence: {
+          action: "password_reset_request",
+          dimension: "account",
+          limit: 5
+        }
+      });
+      expect(JSON.stringify(limited.json())).not.toContain(email);
+    } finally {
+      vi.restoreAllMocks();
       await harness.close();
     }
   });

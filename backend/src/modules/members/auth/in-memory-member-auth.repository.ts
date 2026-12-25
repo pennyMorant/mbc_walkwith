@@ -14,7 +14,6 @@ import type {
 } from "../member.repository.js";
 import type {
   CreateMemberLoginCodeInput,
-  CreateMemberSessionInput,
   CreateMemberWithPasswordInput,
   CompleteMemberPasswordResetInput,
   CompleteMemberRegistrationInput,
@@ -26,12 +25,19 @@ import type {
   PasswordResetChallengeResult,
   MemberPasswordResetCompletionResult,
   MemberRegistrationCompletionResult,
+  OpenMemberSessionInput,
+  OpenMemberSessionResult,
+  PasswordResetCodeRules,
   ResolveExternalIdentityInput,
   ResolveExternalIdentityResult
 } from "./member-auth.repository.js";
 import { memberAuthCodeMatches } from "./member_auth_code.js";
+import { passwordResetCodeDecision } from "./password_reset_code_rules.js";
 
-type MemberSessionRecord = CreateMemberSessionInput & {
+type MemberSessionRecord = Omit<
+  OpenMemberSessionInput,
+  "checkedPasswordHash"
+> & {
   revokedAt: Date | null;
 };
 
@@ -39,6 +45,8 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
   private loginCodes: MemberLoginCodeRecord[] = [];
   private sessions = new Map<string, MemberSessionRecord>();
   private credentials = new Map<string, string>();
+  // By member, the email its owner proved to receive mail at.
+  private verifiedEmails = new Map<string, string>();
   private externalIdentities = new Map<
     string,
     { userId: string; provider: string; providerSubject: string }
@@ -107,16 +115,31 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
           return { status: "identity_conflict" };
         }
         // Like the Postgres transaction: the link's audit row is written
-        // once the identity is linked, and a failed write unlinks it.
+        // once the identity is linked, and a failed write undoes the link.
+        const ofMember = (_: unknown, id: string) => id === existing.id;
+        const rollbacks = [
+          rememberEntries(
+            this.externalIdentities,
+            (_, key) => key === identityKey
+          ),
+          rememberEntries(this.credentials, ofMember),
+          rememberEntries(this.verifiedEmails, ofMember),
+          rememberEntries(
+            this.sessions,
+            (session) => session.userId === existing.id
+          )
+        ];
         return withDeferredAudit(
           this.audit,
           async (writer) => {
             this.linkIdentity(identityKey, existing.id, input);
+            const passwordCleared = this.claimEmail(existing);
             await writer.record(
               audit({
                 memberId: existing.id,
                 provider: input.provider,
-                memberCreated: false
+                memberCreated: false,
+                passwordCleared
               })
             );
             return {
@@ -126,10 +149,7 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
               identityCreated: true
             };
           },
-          rememberEntries(
-            this.externalIdentities,
-            (_, key) => key === identityKey
-          )
+          () => rollbacks.forEach((rollback) => rollback())
         );
       }
       if (!input.newMember) {
@@ -144,10 +164,12 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
           audit({
             memberId: created.id,
             provider: input.provider,
-            memberCreated: true
+            memberCreated: true,
+            passwordCleared: false
           })
       );
       this.linkIdentity(identityKey, member.id, input);
+      this.verifiedEmails.set(member.id, member.email);
       return {
         status: "resolved",
         member,
@@ -167,6 +189,9 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
       }
       const member = await this.memberRepository.create(input.member);
       this.credentials.set(member.id, input.passwordHash);
+      if (input.emailVerified) {
+        this.verifiedEmails.set(member.id, member.email);
+      }
       return { status: "created", member };
     });
   }
@@ -201,6 +226,7 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
         email: code.email
       });
       this.credentials.set(member.id, code.passwordHash);
+      this.verifiedEmails.set(member.id, member.email);
       code.consumedAt = input.completedAt;
       return { status: "created", member };
     });
@@ -229,11 +255,8 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
         return { status: "challenge_invalid" };
       }
       this.credentials.set(member.id, input.passwordHash);
-      for (const session of this.sessions.values()) {
-        if (session.userId === member.id) {
-          session.revokedAt = input.completedAt;
-        }
-      }
+      this.verifiedEmails.set(member.id, member.email);
+      this.revokeSessionsOf(member.id, input.completedAt);
       code.consumedAt = input.completedAt;
       return { status: "completed" };
     });
@@ -252,7 +275,7 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
       failedAttempts: 0,
       expiresAt: input.expiresAt,
       consumedAt: null,
-      createdAt: new Date()
+      createdAt: input.createdAt
     };
     this.loginCodes.push(record);
     return record;
@@ -262,62 +285,51 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
     return this.loginCodes.find((code) => code.id === id) ?? null;
   }
 
-  async findActiveLoginCode(
-    email: string,
-    purpose: string,
-    now: Date
-  ): Promise<MemberLoginCodeRecord | null> {
-    return (
-      this.loginCodes.find(
-        (code) =>
-            code.email === email &&
-            code.purpose === purpose &&
-            code.consumedAt === null &&
-            code.expiresAt > now
-      ) ?? null
-    );
-  }
-
-  createOrGetActivePasswordResetCode(
+  requestPasswordResetCode(
     input: CreateMemberLoginCodeInput,
-    now: Date
+    rules: PasswordResetCodeRules
   ): Promise<PasswordResetChallengeResult> {
     return this.withRegistrationLock(async () => {
-      const existing = await this.findActiveLoginCode(
-        input.email,
-        "password_reset",
-        now
+      const codes = this.loginCodes.filter(
+        (code) =>
+          code.email === input.email && code.purpose === "password_reset"
       );
-      if (existing) {
-        return { status: "existing", code: existing };
+      const decision = passwordResetCodeDecision(
+        codes.filter((code) => code.createdAt > rules.countedSince),
+        input,
+        rules
+      );
+      if (decision.status !== "create") {
+        return decision;
       }
-      const created = await this.createLoginCode(input);
-      return { status: "created", code: created };
+      for (const code of codes) {
+        code.consumedAt ??= input.createdAt;
+      }
+      return { status: "created", code: await this.createLoginCode(input) };
     });
   }
 
-  async consumeLoginCode(id: string, consumedAt: Date): Promise<void> {
-    const code = this.loginCodes.find((record) => record.id === id);
-    if (code) {
-      code.consumedAt = consumedAt;
-    }
+  async deleteLoginCode(id: string): Promise<void> {
+    this.loginCodes = this.loginCodes.filter((code) => code.id !== id);
   }
 
-  async createSession(input: CreateMemberSessionInput): Promise<void> {
-    await this.withRegistrationLock(async () => {
-      const now = new Date();
-      for (const session of this.sessions.values()) {
-        if (
-          session.userId === input.userId &&
-          session.ipAddress === input.ipAddress &&
-          session.userAgent === input.userAgent &&
-          session.revokedAt === null &&
-          session.expiresAt > now
-        ) {
-          session.revokedAt = now;
-        }
+  openSession({
+    checkedPasswordHash,
+    ...session
+  }: OpenMemberSessionInput): Promise<OpenMemberSessionResult> {
+    return this.withRegistrationLock(async () => {
+      if (
+        checkedPasswordHash !== null &&
+        this.credentials.get(session.userId) !== checkedPasswordHash
+      ) {
+        return "password_changed";
       }
-      this.sessions.set(input.tokenId, { ...input, revokedAt: null });
+      const member = await this.memberRepository.getById(session.userId);
+      if (member?.status !== "active") {
+        return "member_inactive";
+      }
+      this.sessions.set(session.tokenId, { ...session, revokedAt: null });
+      return "opened";
     });
   }
 
@@ -334,6 +346,38 @@ export class InMemoryMemberAuthRepository implements MemberAuthRepository {
     const session = this.sessions.get(tokenId);
     if (session) {
       session.revokedAt = revokedAt;
+    }
+  }
+
+  async deleteExpired(sessionsBy: Date, loginCodesBy: Date): Promise<void> {
+    for (const [tokenId, session] of this.sessions) {
+      if (session.expiresAt <= sessionsBy) {
+        this.sessions.delete(tokenId);
+      }
+    }
+    this.loginCodes = this.loginCodes.filter(
+      (code) => code.expiresAt > loginCodesBy
+    );
+  }
+
+  /**
+   * Records that the member's email is proved. Unless it was before, the
+   * password and the sessions go; returns whether there was a password.
+   */
+  private claimEmail(member: MemberProfile): boolean {
+    if (this.verifiedEmails.get(member.id) === member.email) {
+      return false;
+    }
+    this.verifiedEmails.set(member.id, member.email);
+    this.revokeSessionsOf(member.id, new Date());
+    return this.credentials.delete(member.id);
+  }
+
+  private revokeSessionsOf(userId: string, revokedAt: Date) {
+    for (const [tokenId, session] of this.sessions) {
+      if (session.userId === userId) {
+        this.sessions.set(tokenId, { ...session, revokedAt });
+      }
     }
   }
 

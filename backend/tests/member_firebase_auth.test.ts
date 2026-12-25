@@ -58,19 +58,19 @@ describe("member Firebase authentication", () => {
         expect.objectContaining({
           action: "member.identity.create_with_member",
           actorUserId: first.session.member.id,
-          afterJson: { provider: "google", memberCreated: true }
+          afterJson: { provider: "google", memberCreated: true, passwordCleared: false }
         }),
         expect.objectContaining({
           action: "member.identity.link",
           actorUserId: first.session.member.id,
-          afterJson: { provider: "apple", memberCreated: false }
+          afterJson: { provider: "apple", memberCreated: false, passwordCleared: false }
         })
       ])
     );
     expect(auditRepository.logs).toHaveLength(2);
     await expect(
       service.verifyAccessToken(first.session.accessToken)
-    ).rejects.toMatchObject({ code: "member_session_invalid" });
+    ).resolves.toMatchObject({ member: { id: first.session.member.id } });
   });
 
   it("honors registration closure and admin approval for new identities", async () => {

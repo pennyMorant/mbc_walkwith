@@ -7,6 +7,7 @@ import { verifySignedToken } from "../../../shared/security/signed_token.js";
 import type { TokenContext } from "../../admin/auth/admin-auth.service.js";
 import {
   memberAccountInactive,
+  memberCredentialsInvalid,
   memberSessionInvalid
 } from "./member-auth-errors.js";
 import type { MemberAuthRepository } from "./member-auth.repository.js";
@@ -33,19 +34,31 @@ export class MemberAuthSessionService {
     private readonly repository: MemberAuthRepository
   ) {}
 
+  /**
+   * Signs the member in. A sign-in with a password passes the hash it
+   * matched, so a password changed meanwhile opens no session.
+   */
   async createSession(
     member: MemberProfile,
-    context: TokenContext
+    context: TokenContext,
+    checkedPasswordHash: string | null
   ): Promise<MemberAuthSession> {
     const tokenId = randomUUID();
     const expiresAt = new Date(Date.now() + accessTokenExpiresInSeconds * 1000);
-    await this.repository.createSession({
+    const result = await this.repository.openSession({
       userId: member.id,
       tokenId,
       expiresAt,
       ipAddress: context.ipAddress,
-      userAgent: context.userAgent
+      userAgent: context.userAgent,
+      checkedPasswordHash
     });
+    if (result === "password_changed") {
+      throw memberCredentialsInvalid();
+    }
+    if (result === "member_inactive") {
+      throw memberAccountInactive();
+    }
     const accessToken = jwt.sign(
       {
         sub: member.id,

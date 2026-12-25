@@ -1,41 +1,38 @@
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { eq, lte } from "drizzle-orm";
 
 import type { AppDb } from "../../../shared/db/client.js";
-import { memberSessions } from "../../../shared/db/schema/members.js";
-import type { CreateMemberSessionInput } from "./member-auth.repository.js";
+import { memberSessions, users } from "../../../shared/db/schema/members.js";
+import type {
+  OpenMemberSessionInput,
+  OpenMemberSessionResult
+} from "./member-auth.repository.js";
 
 export class PostgresMemberSessionStore {
   constructor(private readonly db: AppDb) {}
 
-  async createSession(input: CreateMemberSessionInput): Promise<void> {
-    const now = new Date();
-    await this.db.transaction(async (transaction) => {
-      const clientKey = [
-        "member_session",
-        input.userId,
-        input.ipAddress ?? "unknown_ip",
-        input.userAgent ?? "unknown_agent"
-      ].join(":");
-      await transaction.execute(
-        sql`select pg_advisory_xact_lock(hashtext(${clientKey}))`
-      );
-      await transaction
-        .update(memberSessions)
-        .set({ revokedAt: now })
-        .where(
-          and(
-            eq(memberSessions.userId, input.userId),
-            input.ipAddress === null
-              ? isNull(memberSessions.ipAddress)
-              : eq(memberSessions.ipAddress, input.ipAddress),
-            input.userAgent === null
-              ? isNull(memberSessions.userAgent)
-              : eq(memberSessions.userAgent, input.userAgent),
-            isNull(memberSessions.revokedAt),
-            gt(memberSessions.expiresAt, now)
-          )
-        );
-      await transaction.insert(memberSessions).values(input);
+  async openSession({
+    checkedPasswordHash,
+    ...session
+  }: OpenMemberSessionInput): Promise<OpenMemberSessionResult> {
+    return this.db.transaction(async (transaction) => {
+      // A password reset locks the same row before it revokes the member's
+      // sessions: it either revokes this one or is seen here.
+      const [user] = await transaction
+        .select({ status: users.status, passwordHash: users.passwordHash })
+        .from(users)
+        .where(eq(users.id, session.userId))
+        .for("update");
+      if (
+        checkedPasswordHash !== null &&
+        user?.passwordHash !== checkedPasswordHash
+      ) {
+        return "password_changed";
+      }
+      if (user?.status !== "active") {
+        return "member_inactive";
+      }
+      await transaction.insert(memberSessions).values(session);
+      return "opened";
     });
   }
 
@@ -55,5 +52,9 @@ export class PostgresMemberSessionStore {
       .update(memberSessions)
       .set({ revokedAt })
       .where(eq(memberSessions.tokenId, tokenId));
+  }
+
+  async deleteExpired(by: Date): Promise<void> {
+    await this.db.delete(memberSessions).where(lte(memberSessions.expiresAt, by));
   }
 }

@@ -145,7 +145,8 @@ describe("member identity audit atomicity", () => {
         beforeJson: null,
         afterJson: {
           provider: identity.provider,
-          memberCreated: !identity.existingMember
+          memberCreated: !identity.existingMember,
+          passwordCleared: false
         }
       });
       const serialized = JSON.stringify(rows);

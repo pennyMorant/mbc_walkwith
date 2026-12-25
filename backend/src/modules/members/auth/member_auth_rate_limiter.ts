@@ -89,11 +89,20 @@ export function enforceMemberAuthRateLimit(
   ipCheck: MemberAuthRateLimitCheck,
   accountCheck: MemberAuthRateLimitCheck | null = null
 ) {
-  const { decision, dimension } = accountCheck
+  const check = accountCheck
     ? mostRestrictiveRateLimitCheck(ipCheck, accountCheck)
     : ipCheck;
-  applyRateLimitHeaders(reply, decision);
-  if (!decision.allowed) {
-    throw memberAuthRateLimitExceeded({ action, dimension, ...decision });
+  if (!check.decision.allowed) {
+    refuseMemberAuthRateLimit(reply, action, check);
   }
+  applyRateLimitHeaders(reply, check.decision);
+}
+
+export function refuseMemberAuthRateLimit(
+  reply: { header(name: string, value: string): unknown },
+  action: MemberAuthRateLimitAction,
+  { decision, dimension }: MemberAuthRateLimitCheck
+): never {
+  applyRateLimitHeaders(reply, decision);
+  throw memberAuthRateLimitExceeded({ action, dimension, ...decision });
 }

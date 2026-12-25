@@ -1,5 +1,5 @@
 import type { MemberProfile } from "@mbc/api-contracts";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../../shared/db/client.js";
 import {
@@ -18,7 +18,6 @@ import { nextMemberUpdatedAt } from "../member_updated_at.js";
 import { isPostgresMemberEmailConflict } from "../postgres_member_errors.js";
 import type {
   CreateMemberLoginCodeInput,
-  CreateMemberSessionInput,
   CreateMemberWithPasswordInput,
   CompleteMemberPasswordResetInput,
   CompleteMemberRegistrationInput,
@@ -30,14 +29,14 @@ import type {
   PasswordResetChallengeResult,
   MemberPasswordResetCompletionResult,
   MemberRegistrationCompletionResult,
+  OpenMemberSessionInput,
+  OpenMemberSessionResult,
+  PasswordResetCodeRules,
   ResolveExternalIdentityInput,
   ResolveExternalIdentityResult
 } from "./member-auth.repository.js";
 import { memberAuthCodeMatches } from "./member_auth_code.js";
-import {
-  insertMember,
-  insertMemberWithPassword
-} from "./postgres_member_insert.js";
+import { insertMember } from "./postgres_member_insert.js";
 import { PostgresMemberLoginCodeStore } from "./postgres_member_login_code_store.js";
 import { PostgresMemberSessionStore } from "./postgres_member_session_store.js";
 
@@ -113,12 +112,18 @@ export class PostgresMemberAuthRepository implements MemberAuthRepository {
       }
 
       const [existingUser] = await transaction
-        .select({ id: users.id })
+        .select({
+          id: users.id,
+          verifiedEmail: users.verifiedEmail,
+          passwordHash: users.passwordHash
+        })
         .from(users)
         .where(eq(users.email, input.email))
-        .limit(1);
+        .limit(1)
+        .for("update");
       let userId = existingUser?.id;
       let created = false;
+      let passwordCleared = false;
       if (userId) {
         const [providerIdentity] = await transaction
           .select({ id: memberExternalIdentities.id })
@@ -133,11 +138,31 @@ export class PostgresMemberAuthRepository implements MemberAuthRepository {
         if (providerIdentity) {
           return { status: "identity_conflict" as const };
         }
+        if (existingUser?.verifiedEmail !== input.email) {
+          passwordCleared = Boolean(existingUser?.passwordHash);
+          await transaction
+            .update(users)
+            .set({
+              verifiedEmail: input.email,
+              passwordHash: null,
+              passwordUpdatedAt: null
+            })
+            .where(eq(users.id, userId));
+          await transaction
+            .update(memberSessions)
+            .set({ revokedAt: new Date() })
+            .where(
+              and(
+                eq(memberSessions.userId, userId),
+                isNull(memberSessions.revokedAt)
+              )
+            );
+        }
       } else {
         if (!input.newMember) {
           return { status: "registration_closed" as const };
         }
-        userId = await insertMember(transaction, input.newMember);
+        userId = await insertMember(transaction, input.newMember, true);
         created = true;
       }
 
@@ -152,7 +177,8 @@ export class PostgresMemberAuthRepository implements MemberAuthRepository {
         audit({
           memberId: userId,
           provider: input.provider,
-          memberCreated: created
+          memberCreated: created,
+          passwordCleared
         })
       );
       return {
@@ -183,12 +209,7 @@ export class PostgresMemberAuthRepository implements MemberAuthRepository {
     let memberId: string;
     try {
       memberId = await this.db.transaction((transaction) =>
-        insertMemberWithPassword(
-          transaction,
-          input.member,
-          input.passwordHash,
-          input.passwordUpdatedAt
-        )
+        insertMember(transaction, input.member, input.emailVerified, input)
       );
     } catch (error) {
       if (
@@ -246,11 +267,14 @@ export class PostgresMemberAuthRepository implements MemberAuthRepository {
         if (existing) {
           return { status: "email_conflict" as const };
         }
-        const memberId = await insertMemberWithPassword(
+        const memberId = await insertMember(
           transaction,
           { ...input.member, email: code.email },
-          code.passwordHash,
-          input.completedAt
+          true,
+          {
+            passwordHash: code.passwordHash,
+            passwordUpdatedAt: input.completedAt
+          }
         );
         await transaction
           .update(memberLoginCodes)
@@ -315,6 +339,7 @@ export class PostgresMemberAuthRepository implements MemberAuthRepository {
         .set({
           passwordHash: input.passwordHash,
           passwordUpdatedAt: input.completedAt,
+          verifiedEmail: code.email,
           updatedAt: nextMemberUpdatedAt(user.updatedAt, input.completedAt)
         })
         .where(eq(users.id, user.id));
@@ -340,27 +365,19 @@ export class PostgresMemberAuthRepository implements MemberAuthRepository {
     return this.loginCodes.findLoginCodeById(id);
   }
 
-  findActiveLoginCode(
-    email: string,
-    purpose: string,
-    now: Date
-  ): Promise<MemberLoginCodeRecord | null> {
-    return this.loginCodes.findActiveLoginCode(email, purpose, now);
-  }
-
-  createOrGetActivePasswordResetCode(
+  requestPasswordResetCode(
     input: CreateMemberLoginCodeInput,
-    now: Date
+    rules: PasswordResetCodeRules
   ): Promise<PasswordResetChallengeResult> {
-    return this.loginCodes.createOrGetActivePasswordResetCode(input, now);
+    return this.loginCodes.requestPasswordResetCode(input, rules);
   }
 
-  consumeLoginCode(id: string, consumedAt: Date): Promise<void> {
-    return this.loginCodes.consumeLoginCode(id, consumedAt);
+  deleteLoginCode(id: string): Promise<void> {
+    return this.loginCodes.deleteLoginCode(id);
   }
 
-  createSession(input: CreateMemberSessionInput): Promise<void> {
-    return this.sessions.createSession(input);
+  openSession(input: OpenMemberSessionInput): Promise<OpenMemberSessionResult> {
+    return this.sessions.openSession(input);
   }
 
   isSessionActive(tokenId: string): Promise<boolean> {
@@ -369,5 +386,10 @@ export class PostgresMemberAuthRepository implements MemberAuthRepository {
 
   revokeSession(tokenId: string, revokedAt: Date): Promise<void> {
     return this.sessions.revokeSession(tokenId, revokedAt);
+  }
+
+  async deleteExpired(sessionsBy: Date, loginCodesBy: Date): Promise<void> {
+    await this.sessions.deleteExpired(sessionsBy);
+    await this.loginCodes.deleteExpired(loginCodesBy);
   }
 }

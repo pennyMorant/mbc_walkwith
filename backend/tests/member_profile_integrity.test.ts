@@ -42,6 +42,7 @@ describe("member profile integrity", () => {
       purpose: "registration_email_verification",
       passwordHash: "password-hash",
       codeHash: "correct-code-hash",
+      createdAt: new Date(),
       expiresAt: new Date(Date.now() + 60_000)
     });
     const input = {

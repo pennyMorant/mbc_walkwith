@@ -126,49 +126,6 @@ describeIfDatabase("member Firebase identity Postgres integrity", () => {
       await deleteMembers(db, [email]);
     }
   });
-
-  it("keeps only the newest session active for the same member client", async () => {
-    const db = createDbFromConnectionString(testDatabaseUrl!);
-    const repository = new PostgresMemberAuthRepository(
-      db,
-      new PostgresMemberRepository(db)
-    );
-    const email = `firebase-session-${randomUUID()}@example.com`;
-    const identity = await repository.resolveExternalIdentity(
-      {
-        provider: "apple",
-        providerSubject: `apple-${randomUUID()}`,
-        email,
-        newMember: memberInput(email)
-      },
-      memberIdentityAudit
-    );
-    if (identity.status !== "resolved") {
-      throw new Error("expected resolved identity");
-    }
-    const firstTokenId = randomUUID();
-    const secondTokenId = randomUUID();
-    const session = {
-      userId: identity.member.id,
-      expiresAt: new Date(Date.now() + 60_000),
-      ipAddress: "127.0.0.1",
-      userAgent: "postgres-integration"
-    };
-
-    try {
-      await Promise.all([
-        repository.createSession({ ...session, tokenId: firstTokenId }),
-        repository.createSession({ ...session, tokenId: secondTokenId })
-      ]);
-      const active = await Promise.all([
-        repository.isSessionActive(firstTokenId),
-        repository.isSessionActive(secondTokenId)
-      ]);
-      expect(active.filter(Boolean)).toHaveLength(1);
-    } finally {
-      await deleteMembers(db, [email]);
-    }
-  });
 });
 
 // Deletes the members with these emails, their identities and the

@@ -62,13 +62,15 @@ export function memberSelfUpdateAudit({
 /**
  * The audit row for an external identity's first sign-in, which links the
  * identity to a member or creates the member with it; written in the
- * identity's transaction. It records the member, the provider and whether
- * the member was created, not the email or the provider subject.
+ * identity's transaction. It records the member, the provider, whether the
+ * member was created and whether a password was cleared, not the email or the
+ * provider subject.
  */
 export function memberIdentityAudit({
   memberId,
   provider,
-  memberCreated
+  memberCreated,
+  passwordCleared
 }: MemberIdentityCreation): AuditLogInput {
   return {
     actorUserId: memberId,
@@ -77,7 +79,7 @@ export function memberIdentityAudit({
       : "member.identity.link",
     resourceType: "member_external_identity",
     resourceId: `${memberId}:${provider}`,
-    afterJson: { provider, memberCreated }
+    afterJson: { provider, memberCreated, passwordCleared }
   };
 }
 

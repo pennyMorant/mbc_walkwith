@@ -16,6 +16,10 @@ export const users = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     email: text("email").notNull().unique(),
+    // The email its owner proved to receive mail at: a code sent there, or
+    // Google or Apple. Null, or another than `email` after an admin changed
+    // it, when nobody proved the current one.
+    verifiedEmail: text("verified_email"),
     displayName: text("display_name").notNull(),
     phone: text("phone"),
     passwordHash: text("password_hash"),

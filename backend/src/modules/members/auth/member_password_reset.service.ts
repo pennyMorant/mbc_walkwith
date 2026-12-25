@@ -7,7 +7,7 @@ import { randomInt, randomUUID } from "node:crypto";
 
 import type { AppConfig } from "../../../config/env.js";
 import { hashPassword } from "../../../shared/security/password-hasher.js";
-import type { TokenContext } from "../../admin/auth/admin-auth.service.js";
+import type { RateLimitDecision } from "../../../shared/http/rate-limiter.js";
 import {
   memberEmailVerificationUnavailable,
   memberLoginCodeInvalid
@@ -18,10 +18,17 @@ import {
   hashMemberAuthCode,
   maskMemberEmail,
   maxMemberAuthCodeAttempts,
+  maxPasswordResetCodes,
   memberAuthCodeExpiresInSeconds,
-  memberAuthCodeResendAfterSeconds
+  memberAuthCodeResendAfterSeconds,
+  passwordResetCodeWindowSeconds,
+  undeliveredCodeHash
 } from "./member_auth_code.js";
 import { normalizeMemberEmail } from "./member_registration_input.js";
+
+export type PasswordResetRequestResult =
+  | { status: "accepted"; response: MemberAuthRequestCodeResponse }
+  | { status: "limited"; decision: RateLimitDecision };
 
 export class MemberPasswordResetService {
   constructor(
@@ -30,58 +37,75 @@ export class MemberPasswordResetService {
     private readonly emailVerificationProvider?: MemberEmailVerificationProvider
   ) {}
 
+  /**
+   * Sends a reset code to an active member with a password. Any other email
+   * gets the same answers, repeated requests and wrong codes included: its
+   * code is stored but was sent to nobody and matches nothing.
+   */
   async requestPasswordReset(
-    input: MemberPasswordResetRequest,
-    _context: TokenContext
-  ): Promise<MemberAuthRequestCodeResponse> {
-    const email = normalizeMemberEmail(input.email);
-    const now = new Date();
-    const credential = await this.repository.findPasswordCredentialByEmail(email);
-    if (!credential?.passwordHash || credential.status !== "active") {
-      return dummyPasswordResetResponse(email, now);
-    }
+    input: MemberPasswordResetRequest
+  ): Promise<PasswordResetRequestResult> {
     if (!this.emailVerificationProvider) {
       throw memberEmailVerificationUnavailable();
     }
+    const email = normalizeMemberEmail(input.email);
+    const credential = await this.repository.findPasswordCredentialByEmail(email);
+    const deliverable = Boolean(
+      credential?.passwordHash && credential.status === "active"
+    );
+    const now = new Date();
+    const secondsFromNow = (seconds: number) =>
+      new Date(now.getTime() + seconds * 1000);
     const challengeId = randomUUID();
     const code = randomInt(100000, 1000000).toString();
-    const challenge = await this.repository.createOrGetActivePasswordResetCode(
+    const challenge = await this.repository.requestPasswordResetCode(
       {
         id: challengeId,
         email,
         purpose: "password_reset",
-        codeHash: hashMemberAuthCode(
-          this.config.appUserAuthSecret,
-          challengeId,
-          email,
-          code
-        ),
-        expiresAt: new Date(
-          now.getTime() + memberAuthCodeExpiresInSeconds * 1000
-        )
+        codeHash: deliverable
+          ? hashMemberAuthCode(
+              this.config.appUserAuthSecret,
+              challengeId,
+              email,
+              code
+            )
+          : undeliveredCodeHash,
+        createdAt: now,
+        expiresAt: secondsFromNow(memberAuthCodeExpiresInSeconds)
       },
-      now
+      {
+        resendBefore: secondsFromNow(-memberAuthCodeResendAfterSeconds),
+        maxFailedAttempts: maxMemberAuthCodeAttempts,
+        countedSince: secondsFromNow(-passwordResetCodeWindowSeconds),
+        maxCodes: maxPasswordResetCodes
+      }
     );
-    if (challenge.status === "existing") {
-      return passwordResetResponse(challenge.code, this.config.nodeEnv);
+    if (challenge.status === "limited") {
+      return { status: "limited", decision: limitedUntil(challenge.retryAt, now) };
     }
-    const response = passwordResetResponse(
-      challenge.code,
-      this.config.nodeEnv,
-      code
-    );
-    try {
-      await this.emailVerificationProvider.sendVerificationCode({
-        email,
-        code,
-        expiresInSeconds: memberAuthCodeExpiresInSeconds,
-        purpose: "password_reset"
-      });
-    } catch (error) {
-      await this.repository.consumeLoginCode(challenge.code.id, new Date());
-      throw error;
+    const sent = challenge.status === "created" && deliverable;
+    if (sent) {
+      try {
+        await this.emailVerificationProvider.sendVerificationCode({
+          email,
+          code,
+          expiresInSeconds: memberAuthCodeExpiresInSeconds,
+          purpose: "password_reset"
+        });
+      } catch (error) {
+        await this.repository.deleteLoginCode(challenge.code.id);
+        throw error;
+      }
     }
-    return response;
+    return {
+      status: "accepted",
+      response: passwordResetResponse(
+        challenge.code,
+        this.config.nodeEnv,
+        sent ? code : undefined
+      )
+    };
   }
 
   async confirmPasswordReset(
@@ -129,16 +153,15 @@ function passwordResetResponse(
   };
 }
 
-function dummyPasswordResetResponse(
-  email: string,
-  now: Date
-): MemberAuthRequestCodeResponse {
-  return passwordResetResponse(
-    {
-      id: randomUUID(),
-      email,
-      expiresAt: new Date(now.getTime() + memberAuthCodeExpiresInSeconds * 1000)
-    },
-    "production"
-  );
+function limitedUntil(retryAt: Date, now: Date): RateLimitDecision {
+  return {
+    allowed: false,
+    limit: maxPasswordResetCodes,
+    remaining: 0,
+    resetAt: retryAt.toISOString(),
+    retryAfterSeconds: Math.max(
+      1,
+      Math.ceil((retryAt.getTime() - now.getTime()) / 1000)
+    )
+  };
 }

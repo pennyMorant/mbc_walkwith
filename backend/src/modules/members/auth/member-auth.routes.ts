@@ -17,6 +17,7 @@ import type { MemberAuthService } from "./member-auth.service.js";
 import { requireMember } from "./member-auth.middleware.js";
 import {
   enforceMemberAuthRateLimit,
+  refuseMemberAuthRateLimit,
   type MemberAuthRateLimitAction,
   type MemberAuthRateLimitCheck,
   type MemberAuthRateLimiter
@@ -84,7 +85,14 @@ export async function registerMemberAuthRoutes(
     const ipCheck = await checkIp(request, reply, "password_reset_request");
     const body = parseRequest(memberPasswordResetRequestSchema, request.body);
     await limitAccount(reply, "password_reset_request", ipCheck, body.email);
-    return ok(await authService.requestPasswordReset(body, tokenContext(request)));
+    const result = await authService.requestPasswordReset(body);
+    if (result.status === "limited") {
+      return refuseMemberAuthRateLimit(reply, "password_reset_request", {
+        dimension: "account",
+        decision: result.decision
+      });
+    }
+    return ok(result.response);
   });
 
   app.post("/v1/member/auth/password-reset/confirm", async (request, reply) => {

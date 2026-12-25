@@ -41,6 +41,7 @@ import { MediaService } from "./modules/media/media.service.js";
 import { MediaStorageService } from "./modules/media/media-storage.service.js";
 import { MediaCleanupService } from "./modules/media/media_cleanup.service.js";
 import { MediaUsageService } from "./modules/media/media_usage.service.js";
+import { MemberAuthCleanupScheduler } from "./modules/members/auth/member_auth_cleanup_scheduler.js";
 import { MemberAuthService } from "./modules/members/auth/member-auth.service.js";
 import { MemberAuthRateLimiter } from "./modules/members/auth/member_auth_rate_limiter.js";
 import { createMemberEmailVerificationProvider } from "./modules/members/auth/member-email-verification.provider.js";
@@ -367,6 +368,7 @@ export async function buildApp(
       new NotificationRetryScheduler(notificationService, app.log, {
         intervalMs: config.notificationRetrySchedulerIntervalMs,
         batchSize: config.notificationRetrySchedulerBatchSize
+  runUntilClose(new MemberAuthCleanupScheduler(memberAuthService, app.log));
       })
     );
   }

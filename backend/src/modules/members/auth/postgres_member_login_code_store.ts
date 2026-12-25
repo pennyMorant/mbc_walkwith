@@ -1,12 +1,14 @@
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, lte, sql } from "drizzle-orm";
 
 import type { AppDb } from "../../../shared/db/client.js";
 import { memberLoginCodes } from "../../../shared/db/schema/members.js";
 import type {
   CreateMemberLoginCodeInput,
   MemberLoginCodeRecord,
-  PasswordResetChallengeResult
+  PasswordResetChallengeResult,
+  PasswordResetCodeRules
 } from "./member-auth.repository.js";
+import { passwordResetCodeDecision } from "./password_reset_code_rules.js";
 
 export class PostgresMemberLoginCodeStore {
   constructor(private readonly db: AppDb) {}
@@ -33,51 +35,43 @@ export class PostgresMemberLoginCodeStore {
     return row ? loginCodeFromRow(row) : null;
   }
 
-  async findActiveLoginCode(
-    email: string,
-    purpose: string,
-    now: Date
-  ): Promise<MemberLoginCodeRecord | null> {
-    const [row] = await this.db
-      .select()
-      .from(memberLoginCodes)
-      .where(
-        and(
-          eq(memberLoginCodes.email, email),
-          eq(memberLoginCodes.purpose, purpose),
-          isNull(memberLoginCodes.consumedAt),
-          gt(memberLoginCodes.expiresAt, now)
-        )
-      )
-      .orderBy(memberLoginCodes.createdAt)
-      .limit(1);
-    return row ? loginCodeFromRow(row) : null;
-  }
-
-  async createOrGetActivePasswordResetCode(
+  async requestPasswordResetCode(
     input: CreateMemberLoginCodeInput,
-    now: Date
+    rules: PasswordResetCodeRules
   ): Promise<PasswordResetChallengeResult> {
     return this.db.transaction(async (transaction) => {
       await transaction.execute(
         sql`select pg_advisory_xact_lock(hashtext(${input.email}))`
       );
-      const [existing] = await transaction
+      const codes = await transaction
         .select()
         .from(memberLoginCodes)
         .where(
           and(
             eq(memberLoginCodes.email, input.email),
             eq(memberLoginCodes.purpose, "password_reset"),
-            isNull(memberLoginCodes.consumedAt),
-            gt(memberLoginCodes.expiresAt, now)
+            gt(memberLoginCodes.createdAt, rules.countedSince)
           )
         )
-        .orderBy(memberLoginCodes.createdAt)
-        .limit(1);
-      if (existing) {
-        return { status: "existing", code: loginCodeFromRow(existing) };
+        .orderBy(asc(memberLoginCodes.createdAt));
+      const decision = passwordResetCodeDecision(
+        codes.map(loginCodeFromRow),
+        input,
+        rules
+      );
+      if (decision.status !== "create") {
+        return decision;
       }
+      await transaction
+        .update(memberLoginCodes)
+        .set({ consumedAt: input.createdAt })
+        .where(
+          and(
+            eq(memberLoginCodes.email, input.email),
+            eq(memberLoginCodes.purpose, "password_reset"),
+            isNull(memberLoginCodes.consumedAt)
+          )
+        );
       const [created] = await transaction
         .insert(memberLoginCodes)
         .values(input)
@@ -89,11 +83,14 @@ export class PostgresMemberLoginCodeStore {
     });
   }
 
-  async consumeLoginCode(id: string, consumedAt: Date): Promise<void> {
+  async deleteLoginCode(id: string): Promise<void> {
+    await this.db.delete(memberLoginCodes).where(eq(memberLoginCodes.id, id));
+  }
+
+  async deleteExpired(by: Date): Promise<void> {
     await this.db
-      .update(memberLoginCodes)
-      .set({ consumedAt })
-      .where(eq(memberLoginCodes.id, id));
+      .delete(memberLoginCodes)
+      .where(lte(memberLoginCodes.expiresAt, by));
   }
 }
 

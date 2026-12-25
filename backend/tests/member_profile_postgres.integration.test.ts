@@ -62,6 +62,7 @@ describeIfDatabase("member profile Postgres integrity", () => {
       purpose: "registration_email_verification",
       passwordHash: "password-hash",
       codeHash: "correct-code-hash",
+      createdAt: new Date(),
       expiresAt: new Date(Date.now() + 60_000)
     });
     const input = {
@@ -149,6 +150,7 @@ describeIfDatabase("member profile Postgres integrity", () => {
       email,
       purpose: "password_reset",
       codeHash: "reset-code-hash",
+      createdAt: new Date(),
       expiresAt: new Date(Date.now() + 60_000)
     });
 

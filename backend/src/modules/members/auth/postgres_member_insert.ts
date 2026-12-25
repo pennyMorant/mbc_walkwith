@@ -2,27 +2,19 @@ import type { AppTransaction } from "../../../shared/db/client.js";
 import { memberProfiles, users } from "../../../shared/db/schema/members.js";
 import type { MemberCreateInput } from "../member.repository.js";
 
-export async function insertMemberWithPassword(
-  transaction: AppTransaction,
-  input: MemberCreateInput,
-  passwordHash: string,
-  updatedAt: Date
-): Promise<string> {
-  return insertMember(transaction, input, {
-    passwordHash,
-    passwordUpdatedAt: updatedAt
-  });
-}
-
+/** Inserts a member whose email is proved or not, with a password if any. */
 export async function insertMember(
   transaction: AppTransaction,
   input: MemberCreateInput,
+  emailVerified: boolean,
   credential?: { passwordHash: string; passwordUpdatedAt: Date }
 ): Promise<string> {
+  const email = input.email.trim().toLowerCase();
   const [user] = await transaction
     .insert(users)
     .values({
-      email: input.email.trim().toLowerCase(),
+      email,
+      verifiedEmail: emailVerified ? email : null,
       displayName: input.displayName,
       phone: input.phone ?? null,
       passwordHash: credential?.passwordHash ?? null,
