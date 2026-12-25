@@ -1,4 +1,5 @@
 import { appError } from "../../shared/http/app-error.js";
+import { clientRequestConflict } from "../../shared/idempotency/client_request.js";
 
 export function mediaAssetNotFound(id: string) {
   return appError({
@@ -9,6 +10,18 @@ export function mediaAssetNotFound(id: string) {
     sourceLayer: "capability",
     details: { id }
   });
+}
+
+/**
+ * An upload sent with the clientRequestId of an earlier one of another file
+ * or with other details. That one created an image, which this one does not
+ * change.
+ */
+export function mediaUploadRequestConflict(mediaId: string) {
+  return clientRequestConflict(
+    "This upload was already sent with another file or other details, and that image was saved. Refresh the images to see it before uploading another.",
+    { mediaId }
+  );
 }
 
 export function mediaReferenceInvalid(id: string) {

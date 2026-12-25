@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   eventCheckInCodeCheckInResponseSchema,
   eventCheckInCodeSchema,
@@ -212,6 +213,7 @@ describe("latest Life bulletin", () => {
             url: "/v1/admin/life-posts",
             headers: admin,
             payload: {
+              clientRequestId: randomUUID(),
               type: "weekly_bulletin",
               title: "Sunday Bulletin",
               body: "Order of service.",
@@ -292,6 +294,7 @@ async function publishTranslatedEvent(app: TestApp, accessToken: string) {
       url: "/v1/admin/life-posts",
       headers: admin,
       payload: {
+        clientRequestId: randomUUID(),
         type: "fellowship",
         title: "Church Lunch",
         body: "Join us after service.",

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { auditLogListResponseSchema, publicLifePostSchema } from "@mbc/api-contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -13,7 +14,7 @@ describe("content localization routes", () => {
     const harness = await buildTestApp();
     const { app } = harness;
     const { accessToken } = await login(app);
-    const created = await app.inject({ method: "POST", url: "/v1/admin/life-posts", headers: { authorization: `Bearer ${accessToken}` }, payload: { type: "announcement", title: "Prayer Night", body: "Join us for prayer.", meta: "Wednesday", visibility: "private" } });
+    const created = await app.inject({ method: "POST", url: "/v1/admin/life-posts", headers: { authorization: `Bearer ${accessToken}` }, payload: { clientRequestId: randomUUID(), type: "announcement", title: "Prayer Night", body: "Join us for prayer.", meta: "Wednesday", visibility: "private" } });
     expect(created.statusCode).toBe(200);
     const post = created.json().data as { id: string; revision: number };
     const stale = await app.inject({ method: "PUT", url: `/v1/admin/content-localizations/life_post/${post.id}/es`, headers: { authorization: `Bearer ${accessToken}` }, payload: { sourceVersion: post.revision + 1, fields: { title: "Noche de oración" } } });
@@ -38,7 +39,7 @@ describe("content localization routes", () => {
       method: "POST",
       url: "/v1/admin/life-posts",
       headers: { authorization: `Bearer ${accessToken}` },
-      payload: { type: "announcement", title: "Prayer Night", body: "Join us for prayer.", visibility: "private" }
+      payload: { clientRequestId: randomUUID(), type: "announcement", title: "Prayer Night", body: "Join us for prayer.", visibility: "private" }
     });
     const post = created.json().data as { id: string; revision: number };
 
@@ -77,7 +78,7 @@ describe("content localization routes", () => {
       method: "POST",
       url: "/v1/admin/life-posts",
       headers: { authorization: `Bearer ${accessToken}` },
-      payload: { type: "announcement", title: "Prayer Night", body: "Join us for prayer.", visibility: "private" }
+      payload: { clientRequestId: randomUUID(), type: "announcement", title: "Prayer Night", body: "Join us for prayer.", visibility: "private" }
     });
     const post = created.json().data as { id: string; revision: number };
 
@@ -126,6 +127,7 @@ describe("content localization routes", () => {
       url: "/v1/admin/life-posts",
       headers: { authorization: `Bearer ${accessToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         type: "announcement",
         title: "Prayer Night",
         body: "a".repeat(6_100),
@@ -195,7 +197,7 @@ describe("content localization routes", () => {
       method: "POST",
       url: "/v1/admin/life-posts",
       headers,
-      payload: { type: "announcement", title: "Prayer Night", body: "Join us.", visibility: "private" }
+      payload: { clientRequestId: randomUUID(), type: "announcement", title: "Prayer Night", body: "Join us.", visibility: "private" }
     });
     const post = created.json().data as { id: string; revision: number };
     const url = `/v1/admin/content-localizations/life_post/${post.id}`;

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   adminNotificationCancelResponseSchema,
   adminNotificationDeliveryListResponseSchema,
@@ -260,6 +261,7 @@ async function createAndPublishLifePost(
       authorization: `Bearer ${accessToken}`
     },
     payload: {
+      clientRequestId: randomUUID(),
       type: "announcement",
       title,
       body: `${title} body.`,

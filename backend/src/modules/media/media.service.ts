@@ -6,6 +6,11 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import {
+  type ClientRequest,
+  type ClientRequestResult,
+  settleClientRequest
+} from "../../shared/idempotency/client_request.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { mediaUpdateAudit, mediaUploadAudit } from "./media_audit.js";
 import type { MediaAssetChange, MediaRepository } from "./media.repository.js";
@@ -17,9 +22,11 @@ import {
   mediaImageInvalid,
   mediaImageTooLarge,
   mediaImageUnsupportedType,
-  mediaReferenceInvalid
+  mediaReferenceInvalid,
+  mediaUploadRequestConflict
 } from "./media.errors.js";
 import type { MediaReferenceValidator } from "./media_reference.validator.js";
+import { mediaUploadClientRequest } from "./media_upload_request.js";
 
 const imageMimeTypes = new Set([
   "image/jpeg",
@@ -50,9 +57,10 @@ export class MediaService implements MediaReferenceValidator {
   }
 
   /**
-   * Stores the file, then creates its asset with the audit row in one
-   * transaction. The object exists first, under a cleanup task the
-   * transaction removes; when it rolls back, the object is deleted.
+   * An upload's asset. Its clientRequestId makes it idempotent: the same
+   * file and details again return the asset the first upload created, as it
+   * is now, without storing, writing or auditing; the same id with another
+   * file or other details is refused with idempotency_conflict.
    */
   async storeImage(
     input: UploadMediaImageInput,
@@ -60,6 +68,28 @@ export class MediaService implements MediaReferenceValidator {
   ): Promise<MediaAsset> {
     const mimeType = input.mimeType.split(";")[0]?.trim().toLowerCase() ?? "";
     validateImage(input.buffer, mimeType);
+    const upload = { ...input, mimeType };
+    const submission = mediaUploadClientRequest(upload);
+    const result =
+      (await this.repository.findEarlierUpload(submission.id)) ??
+      (await this.storeAndCreate(upload, submission, audit));
+    return settleClientRequest(result, submission, (earlier) =>
+      mediaUploadRequestConflict(earlier.id)
+    );
+  }
+
+  /**
+   * Stores the file, then creates its asset with the audit row in one
+   * transaction. The object exists first, under its own key and a cleanup
+   * task the transaction removes. When the transaction rolls back, or finds
+   * that a copy of this upload created the asset meanwhile, this object is
+   * deleted; the copy's object has another key.
+   */
+  private async storeAndCreate(
+    input: UploadMediaImageInput,
+    submission: ClientRequest,
+    audit: AuditLogBuilder<MediaAsset>
+  ): Promise<ClientRequestResult<MediaAsset>> {
     const id = randomUUID();
     const stored = await this.storage.put({
       id,
@@ -69,7 +99,7 @@ export class MediaService implements MediaReferenceValidator {
         input.consentStatus
       ),
       fileName: input.fileName,
-      mimeType,
+      mimeType: input.mimeType,
       buffer: input.buffer
     });
     let cleanupTask;
@@ -83,8 +113,9 @@ export class MediaService implements MediaReferenceValidator {
       await this.storage.delete(stored.storageKey).catch(() => undefined);
       throw error;
     }
+    let result: ClientRequestResult<MediaAsset>;
     try {
-      return await this.repository.create(
+      result = await this.repository.create(
         {
           id,
           kind: "image",
@@ -93,7 +124,7 @@ export class MediaService implements MediaReferenceValidator {
           storageKey: stored.storageKey,
           url: stored.publicUrl,
           originalFileName: input.fileName,
-          mimeType,
+          mimeType: input.mimeType,
           sizeBytes: input.buffer.length,
           width: null,
           height: null,
@@ -103,6 +134,7 @@ export class MediaService implements MediaReferenceValidator {
           caption: input.caption,
           copyrightSource: input.copyrightSource
         },
+        submission,
         cleanupTask.id,
         audit
       );
@@ -113,6 +145,13 @@ export class MediaService implements MediaReferenceValidator {
       );
       throw error;
     }
+    if (result.status === "earlier") {
+      await this.cleanupService.processBestEffort(
+        stored.storageKey,
+        "unbound_upload"
+      );
+    }
+    return result;
   }
 
   list(query: MediaAssetListQuery) {

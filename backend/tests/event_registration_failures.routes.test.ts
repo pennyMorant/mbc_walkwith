@@ -27,6 +27,7 @@ describe("event registration failure routes", () => {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         type: "fellowship",
         title: "Closed Registration Event",
         body: "Registration deadline has already passed.",
@@ -101,6 +102,7 @@ describe("event registration failure routes", () => {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         type: "fellowship",
         title: "Hidden Event",
         body: "Visible at first, then hidden.",
@@ -219,6 +221,7 @@ describe("event registration failure routes", () => {
       url: "/v1/admin/life-posts",
       headers: { authorization: `Bearer ${accessToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         type: "fellowship",
         title: "Hidden After Commit",
         body: "An admin hides the event as each member change lands.",
@@ -368,6 +371,7 @@ describe("event registration failure routes", () => {
         url: "/v1/admin/life-posts",
         headers: admin,
         payload: {
+          clientRequestId: randomUUID(),
           type: "fellowship",
           title: "Party Size Event",
           body: "At most two people per registration.",

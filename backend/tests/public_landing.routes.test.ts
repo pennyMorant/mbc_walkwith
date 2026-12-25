@@ -132,7 +132,7 @@ describe("public landing routes", () => {
     const headers = { authorization: `Bearer ${accessToken}` };
     const uploadResponse = await app.inject({
       method: "POST",
-      url: "/v1/admin/media/images?altText=Church%20fellowship",
+      url: `/v1/admin/media/images?altText=Church%20fellowship&clientRequestId=${randomUUID()}`,
       headers: {
         ...headers,
         "content-type": "image/png",
@@ -250,6 +250,7 @@ describe("public landing routes", () => {
       url: "/v1/admin/life-posts",
       headers: { authorization: `Bearer ${accessToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         type: "event",
         title: "Community welcome lunch",
         body: "Meet church families and ministry leaders after worship.",

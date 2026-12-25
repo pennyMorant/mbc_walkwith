@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   auditLogListResponseSchema,
   eventRegistrationListResponseSchema,
@@ -35,6 +36,7 @@ export async function publishEvent(
     url: "/v1/admin/life-posts",
     headers: { authorization: `Bearer ${accessToken}` },
     payload: {
+      clientRequestId: randomUUID(),
       type: "fellowship",
       body: "Registration stays idempotent.",
       iconName: "event",

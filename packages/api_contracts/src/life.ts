@@ -140,6 +140,15 @@ export const lifePostUpsertRequestSchema = z.object({
   status: lifePostStatusSchema.default("draft")
 });
 
+/**
+ * An admin's new Life post. `clientRequestId` names the form submission: the
+ * same id again with the same post returns the post it created, and with
+ * another post is refused (`idempotency_conflict`).
+ */
+export const lifePostCreateRequestSchema = lifePostUpsertRequestSchema.extend({
+  clientRequestId: z.string().uuid()
+});
+
 export const lifePostUpdateRequestSchema = lifePostUpsertRequestSchema.partial();
 export const lifePostPublishContentSchema = lifePostUpdateRequestSchema.omit({
   status: true,
@@ -280,6 +289,15 @@ export const memberEventRegistrationListResponseSchema = z.object({
   nextCursor: z.string().nullable().default(null)
 });
 
+/**
+ * The query of a Life post image upload, whose body is the image file.
+ * `clientRequestId` names this upload of the file, as in
+ * `mediaAssetUploadMetadataSchema`.
+ */
+export const lifeImageUploadQuerySchema = z.object({
+  clientRequestId: z.string().uuid()
+});
+
 export const lifeImageUploadResponseSchema = z.object({
   mediaId: z.string().uuid(),
   imageUrl: z.string()
@@ -320,6 +338,7 @@ export type LifePostSort = z.infer<typeof lifePostSortSchema>;
 export type LifePostUpsertRequest = z.infer<
   typeof lifePostUpsertRequestSchema
 >;
+export type LifePostCreateRequest = z.infer<typeof lifePostCreateRequestSchema>;
 export type LifePostUpdateRequest = z.infer<typeof lifePostUpdateRequestSchema>;
 export type LifePostPublishNotification = z.infer<
   typeof lifePostPublishNotificationSchema

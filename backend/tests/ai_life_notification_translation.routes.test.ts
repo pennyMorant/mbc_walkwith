@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   aiManagementOverviewSchema,
   auditLogListResponseSchema
@@ -21,6 +22,7 @@ describe("AI Life notification translation routes", () => {
       url: "/v1/admin/life-posts",
       headers: { authorization: `Bearer ${accessToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         type: "announcement",
         title: "Translation audit post",
         body: "",
@@ -86,7 +88,7 @@ describe("AI Life notification translation routes", () => {
       method: "POST",
       url: "/v1/admin/life-posts",
       headers: { authorization: `Bearer ${accessToken}` },
-      payload: { type: "announcement", title: "Sunday", body: "Join us this week.", visibility: "private" }
+      payload: { clientRequestId: randomUUID(), type: "announcement", title: "Sunday", body: "Join us this week.", visibility: "private" }
     });
     const postId = postResponse.json().data.id as string;
     const payload = {
@@ -216,7 +218,7 @@ describe("AI Life notification translation routes", () => {
       method: "POST",
       url: "/v1/admin/life-posts",
       headers: { authorization: `Bearer ${accessToken}` },
-      payload: { type: "announcement", title: "Sunday", body: "", visibility: "private" }
+      payload: { clientRequestId: randomUUID(), type: "announcement", title: "Sunday", body: "", visibility: "private" }
     });
     const postId = created.json().data.id as string;
     const response = await app.inject({
@@ -249,7 +251,7 @@ describe("AI Life notification translation routes", () => {
       method: "POST",
       url: "/v1/admin/life-posts",
       headers: { authorization: `Bearer ${accessToken}` },
-      payload: { type: "announcement", title: "Sunday", body: "Join us this week.", visibility: "private" }
+      payload: { clientRequestId: randomUUID(), type: "announcement", title: "Sunday", body: "Join us this week.", visibility: "private" }
     });
     const post = created.json().data as { id: string; revision: number };
     const published = await app.inject({

@@ -23,6 +23,12 @@ export type ClientRequestResult<T> =
   | { status: "created"; value: T }
   | { status: "earlier"; value: T; requestHash: string };
 
+/** The record an earlier request with the same id created. */
+export type EarlierClientRequest<T> = Extract<
+  ClientRequestResult<T>,
+  { status: "earlier" }
+>;
+
 /**
  * The client request for a create. requested is what the request asks for,
  * normalized the way the create stores it (trimmed, absent optional values
@@ -58,6 +64,27 @@ export function settleClientRequest<T>(
     throw conflict(result.value);
   }
   return result.value;
+}
+
+/**
+ * Runs a create's check of other records (a referenced image, a sermon) and
+ * holds its refusal instead of throwing it. The create's transaction throws
+ * it by calling the returned function once it has found no record an earlier
+ * request with the same id created: a retry gets that record even when what
+ * it refers to has changed since. The check reads on its own connection, so
+ * it runs before the transaction takes one.
+ */
+export async function heldRefusal(
+  check: () => Promise<void>
+): Promise<() => void> {
+  try {
+    await check();
+    return () => undefined;
+  } catch (error) {
+    return () => {
+      throw error;
+    };
+  }
 }
 
 /**

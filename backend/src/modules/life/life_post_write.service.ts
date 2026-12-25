@@ -1,14 +1,19 @@
 import type {
   LifePost,
+  LifePostCreateRequest,
   LifePostPublishRequest,
-  LifePostUpdateRequest,
-  LifePostUpsertRequest
+  LifePostUpdateRequest
 } from "@mbc/api-contracts";
 
+import {
+  heldRefusal,
+  settleClientRequest
+} from "../../shared/idempotency/client_request.js";
 import type { AuditLogInput } from "../audit/audit.repository.js";
 import type { NotificationIntent } from "../notifications/notification_intent_copy.js";
 import { lifePostPublishIntent } from "../notifications/notification_intents.js";
 import {
+  lifePostCreateRequestConflict,
   lifePostScheduleInvalid,
   lifePostStateChanged
 } from "./life-post-errors.js";
@@ -21,6 +26,7 @@ import {
   lifePostPublishAudit,
   type LifePostChangeAction
 } from "./life_post_audit.js";
+import { lifePostClientRequest } from "./life_post_create_request.js";
 import {
   type LifePostMutationContext,
   validateLifePostMutation
@@ -40,11 +46,25 @@ export class LifePostWriteService {
     private readonly mediaReferenceValidator: MediaReferenceValidator
   ) {}
 
-  async create(input: LifePostUpsertRequest, actorUserId: string | null) {
-    validateLifePostSchedule(input.startsAt ?? null, input.endsAt ?? null);
-    await this.validateImageReference(input.imageMediaId);
-    return this.repository.create(input, (post) =>
-      lifePostCreateAudit(actorUserId, post)
+  /**
+   * A new post. Its clientRequestId makes it idempotent: the same post again
+   * (a retry after a lost answer, a second click) returns the post the first
+   * one created, as it is now, without checking the image, writing or
+   * auditing; the same id with another post is refused with
+   * idempotency_conflict.
+   */
+  async create(input: LifePostCreateRequest, actorUserId: string | null) {
+    const { clientRequestId, ...draft } = input;
+    validateLifePostSchedule(draft.startsAt ?? null, draft.endsAt ?? null);
+    const submission = lifePostClientRequest(clientRequestId, draft);
+    const result = await this.repository.create(
+      draft,
+      submission,
+      await heldRefusal(() => this.validateImageReference(draft.imageMediaId)),
+      (post) => lifePostCreateAudit(actorUserId, post)
+    );
+    return settleClientRequest(result, submission, (earlier) =>
+      lifePostCreateRequestConflict(earlier.id)
     );
   }
 

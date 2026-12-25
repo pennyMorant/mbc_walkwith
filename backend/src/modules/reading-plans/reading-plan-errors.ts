@@ -1,4 +1,5 @@
 import { appError } from "../../shared/http/app-error.js";
+import { clientRequestConflict } from "../../shared/idempotency/client_request.js";
 
 export function readingPlanNotFound(planId: string) {
   return appError({
@@ -12,6 +13,17 @@ export function readingPlanNotFound(planId: string) {
     evidence: { planId },
     nextAction: "refresh"
   });
+}
+
+/**
+ * A create sent with the clientRequestId of an earlier one that asked for
+ * another plan. That one created a plan, which this one does not change.
+ */
+export function readingPlanCreateRequestConflict(planId: string) {
+  return clientRequestConflict(
+    "This reading plan form was already submitted with other details, and that plan was created. Refresh the reading plans to see it before creating another.",
+    { planId }
+  );
 }
 
 export function readingPlanDayNotFound(dayId: string) {

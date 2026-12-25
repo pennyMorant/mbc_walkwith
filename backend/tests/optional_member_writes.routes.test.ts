@@ -513,6 +513,7 @@ async function publishDiscussionGuide(app: TestApp) {
     url: "/v1/admin/sermon-discussion-guides",
     headers: admin,
     payload: {
+      clientRequestId: randomUUID(),
       sermonId: "sermon-romans-hope",
       title: "Optional Auth Discussion",
       status: "review",
@@ -546,6 +547,7 @@ async function publishOneDayPlan(app: TestApp) {
     url: "/v1/admin/reading-plans",
     headers: admin,
     payload: {
+      clientRequestId: randomUUID(),
       title: "Optional Auth Plan",
       status: "draft",
       visibility: "public",

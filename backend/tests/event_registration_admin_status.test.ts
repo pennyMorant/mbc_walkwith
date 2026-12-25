@@ -7,7 +7,7 @@ import { LifeEventRegistrationService } from "../src/modules/life/life_event_reg
 import type { LifePostRepository } from "../src/modules/life/life-post.repository.js";
 import { PostgresLifePostRepository } from "../src/modules/life/postgres-life-post.repository.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
-import { createdByTest } from "./life_post_test_audit.js";
+import { createTestLifePost } from "./life_post_test_fixture.js";
 import { testNotificationOutbox } from "./notification_outbox_test_support.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
@@ -137,7 +137,8 @@ async function fixture(
   repository: LifePostRepository,
   { capacity, maxPartySize }: { capacity: number; maxPartySize: number }
 ) {
-  const post = await repository.create(
+  const post = await createTestLifePost(
+    repository,
     {
       type: "fellowship",
       title: `Admin status ${randomUUID()}`,
@@ -157,8 +158,7 @@ async function fixture(
       registrationAllowCancellation: true,
       registrationMaxPartySize: maxPartySize,
       status: "published"
-    },
-    createdByTest
+    }
   );
   return {
     repository,

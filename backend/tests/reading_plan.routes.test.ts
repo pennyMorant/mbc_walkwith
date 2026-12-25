@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   auditLogListResponseSchema,
   readingPlanAssignmentDetailSchema,
@@ -31,6 +32,7 @@ describe("reading plan routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         title: "Invalid Published Plan",
         status: "published",
         visibility: "public",
@@ -55,6 +57,7 @@ describe("reading plan routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         title: "One Day in John",
         description: "A focused church reading plan.",
         status: "draft",
@@ -201,6 +204,7 @@ describe("reading plan routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         title: "Draft Reading Plan",
         description: "Not ready to assign.",
         status: "draft",
@@ -293,6 +297,7 @@ describe("reading plan routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         title: "Members Only Reading Plan",
         description: "For signed-in members.",
         status: "draft",

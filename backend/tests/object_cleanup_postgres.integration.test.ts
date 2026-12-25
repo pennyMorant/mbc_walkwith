@@ -20,6 +20,7 @@ import {
   sermonAudioCleanupTasks,
   sermons
 } from "../src/shared/db/schema/sermons.js";
+import { newClientRequest } from "./client_request_test_helpers.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;
@@ -142,7 +143,7 @@ describeIfDatabase("object cleanup claims in Postgres", () => {
       storageKey: key("bound"),
       reason: "unbound_upload"
     });
-    await media.create(asset(mediaId, key("bound")), upload.id, uploadAudit);
+    await media.create(asset(mediaId, key("bound")), newClientRequest(), upload.id, uploadAudit);
     // A second relocation that started before the first one committed.
     const stray = await service.schedule({
       mediaAssetId: mediaId,
@@ -170,13 +171,13 @@ describeIfDatabase("object cleanup claims in Postgres", () => {
     const claimed = await repository.claim({ due: true }, later);
     expect(claimed?.id).toBe(upload.id);
     await expect(
-      media.create(asset(mediaId, key("claimed")), upload.id, uploadAudit)
+      media.create(asset(mediaId, key("claimed")), newClientRequest(), upload.id, uploadAudit)
     ).rejects.toThrow("cleanup candidate was not found");
 
     // Nor after the attempt gave its claim up without a result.
     await repository.expireClaim(claimed!, later);
     await expect(
-      media.create(asset(mediaId, key("claimed")), upload.id, uploadAudit)
+      media.create(asset(mediaId, key("claimed")), newClientRequest(), upload.id, uploadAudit)
     ).rejects.toThrow("cleanup candidate was not found");
     expect(await media.getById(mediaId)).toBeNull();
     expect((await repository.claim({ due: true }, later))?.id).toBe(upload.id);

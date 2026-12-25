@@ -135,6 +135,7 @@ export async function contentFixture() {
       (
         await plans.createPlan(
           {
+            clientRequestId: randomUUID(),
             title: `Synthetic plan ${tag}`,
             description: privateText,
             status: "draft",
@@ -149,6 +150,7 @@ export async function contentFixture() {
       (
         await guides.createGuide(
           {
+            clientRequestId: randomUUID(),
             sermonId,
             sourceLocale: "en",
             title: "Synthetic guide",

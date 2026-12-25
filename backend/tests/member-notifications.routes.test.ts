@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   lifePostSchema,
   memberNotificationArchiveAllResponseSchema,
@@ -287,6 +288,7 @@ async function createAndPublishLifePost(input: {
       authorization: `Bearer ${input.accessToken}`
     },
     payload: {
+      clientRequestId: randomUUID(),
       type: "announcement",
       title: input.title,
       body: `${input.title} details for the congregation.`,

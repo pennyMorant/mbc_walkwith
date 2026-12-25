@@ -1,4 +1,5 @@
 import { appError } from "../../shared/http/app-error.js";
+import { clientRequestConflict } from "../../shared/idempotency/client_request.js";
 
 export function lifePostNotFound(lifePostId: string) {
   return appError({
@@ -12,6 +13,17 @@ export function lifePostNotFound(lifePostId: string) {
     evidence: { lifePostId },
     nextAction: "refresh"
   });
+}
+
+/**
+ * A create sent with the clientRequestId of an earlier one that asked for
+ * another post. That one created a post, which this one does not change.
+ */
+export function lifePostCreateRequestConflict(lifePostId: string) {
+  return clientRequestConflict(
+    "This Life post form was already submitted with other details, and that post was created. Refresh the Life posts to see it before creating another.",
+    { lifePostId }
+  );
 }
 
 export function lifePostScheduleInvalid(evidence: {

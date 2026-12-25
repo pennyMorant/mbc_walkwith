@@ -5,11 +5,17 @@ import type { MediaService } from "../media/media.service.js";
 
 /**
  * Stores an image an admin uploads for a Life post as an approved public
- * media asset, audited in the same transaction as a Life post image.
+ * media asset, audited in the same transaction as a Life post image. The same upload sent
+ * again returns the first one's asset.
  */
 export function uploadLifePostImage(
   mediaService: MediaService,
-  file: { buffer: Buffer; fileName: string; mimeType: string },
+  file: {
+    clientRequestId: string;
+    buffer: Buffer;
+    fileName: string;
+    mimeType: string;
+  },
   actorUserId: string | null
 ): Promise<MediaAsset> {
   return mediaService.storeImage(

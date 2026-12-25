@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { auditLogListResponseSchema } from "@mbc/api-contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -87,7 +88,7 @@ const changes: {
     action: "life_post.upload_image",
     prepare: async () => ({
       method: "POST",
-      url: "/v1/admin/life-posts/images",
+      url: `/v1/admin/life-posts/images?clientRequestId=${randomUUID()}`,
       headers: { "content-type": "image/png", "x-file-name": "synthetic.png" },
       payload: image
     }),
@@ -187,6 +188,7 @@ const newPost: Request = {
   method: "POST",
   url: "/v1/admin/life-posts",
   payload: {
+    clientRequestId: randomUUID(),
     type: "announcement",
     title: "Synthetic",
     body: "Synthetic body",

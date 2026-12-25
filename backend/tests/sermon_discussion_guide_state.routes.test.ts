@@ -21,6 +21,7 @@ describe("sermon discussion guide state routes", () => {
       url: "/v1/admin/sermon-discussion-guides",
       headers,
       payload: {
+        clientRequestId: randomUUID(),
         sermonId,
         title: "Direct publish must fail",
         status: "published",
@@ -42,6 +43,7 @@ describe("sermon discussion guide state routes", () => {
       url: "/v1/admin/sermon-discussion-guides",
       headers,
       payload: {
+        clientRequestId: randomUUID(),
         sermonId,
         title: "Invalid public audience",
         status: "draft",
@@ -59,6 +61,7 @@ describe("sermon discussion guide state routes", () => {
       url: "/v1/admin/sermon-discussion-guides",
       headers,
       payload: {
+        clientRequestId: randomUUID(),
         sermonId,
         title: "Invalid group audience",
         status: "draft",
@@ -75,6 +78,7 @@ describe("sermon discussion guide state routes", () => {
       url: "/v1/admin/sermon-discussion-guides",
       headers,
       payload: {
+        clientRequestId: randomUUID(),
         sermonId,
         title: "Empty prayer prompt",
         status: "review",
@@ -89,6 +93,7 @@ describe("sermon discussion guide state routes", () => {
       url: "/v1/admin/sermon-discussion-guides",
       headers,
       payload: {
+        clientRequestId: randomUUID(),
         sermonId,
         title: "Reviewed discussion guide",
         status: "draft",
@@ -145,6 +150,7 @@ describe("sermon discussion guide state routes", () => {
       url: "/v1/admin/sermon-discussion-guides",
       headers,
       payload: {
+        clientRequestId: randomUUID(),
         sermonId,
         title: "Competing public guide",
         status: "review",
@@ -249,6 +255,7 @@ describe("sermon discussion guide state routes", () => {
       url: "/v1/admin/sermon-discussion-guides",
       headers,
       payload: {
+        clientRequestId: randomUUID(),
         sermonId: draftSermon.json().data.id,
         title: "Guide for draft sermon",
         status: "review",

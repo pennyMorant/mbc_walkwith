@@ -1,9 +1,10 @@
 import {
   type AdminPermission,
+  lifeImageUploadQuerySchema,
+  lifePostCreateRequestSchema,
   lifePostListQuerySchema,
   lifePostNotificationTranslationRequestSchema,
-  lifePostUpdateRequestSchema,
-  lifePostUpsertRequestSchema
+  lifePostUpdateRequestSchema
 } from "@mbc/api-contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
@@ -129,9 +130,14 @@ export async function registerAdminLifePostRoutes(
       if (!Buffer.isBuffer(request.body)) {
         throw lifeImageUploadBodyInvalid();
       }
+      const { clientRequestId } = parseRequest(
+        lifeImageUploadQuerySchema,
+        request.query
+      );
       const image = await uploadLifePostImage(
         mediaService,
         {
+          clientRequestId,
           buffer: request.body,
           fileName: decodeFileNameHeader(
             headerValue(request.headers["x-file-name"])
@@ -150,7 +156,7 @@ export async function registerAdminLifePostRoutes(
     "/v1/admin/life-posts",
     { preHandler: permissionPreHandler("life_posts:update") },
     async (request) => {
-      const body = parseRequest(lifePostUpsertRequestSchema, request.body);
+      const body = parseRequest(lifePostCreateRequestSchema, request.body);
       assertNotDirectPublish(body);
       const post = await service.create(body, request.adminUser?.id ?? null);
       return ok(post);

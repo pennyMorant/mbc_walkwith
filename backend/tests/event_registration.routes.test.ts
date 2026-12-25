@@ -81,6 +81,7 @@ describe("event registration routes", () => {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         type: "fellowship",
         title: "Church Picnic",
         body: "Bring lunch and invite a friend.",

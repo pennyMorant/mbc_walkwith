@@ -4,6 +4,12 @@ import type {
   MediaAssetUpdateRequest
 } from "@mbc/api-contracts";
 
+import type {
+  ClientRequest,
+  ClientRequestResult,
+  EarlierClientRequest
+} from "../../shared/idempotency/client_request.js";
+import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
 import {
   pageAfterListCursor,
   type ListPage
@@ -39,6 +45,8 @@ export function inMemoryMediaRepositories(audit: AuditLogWriter) {
 
 export class InMemoryMediaRepository implements MediaRepository {
   private readonly assets = new Map<string, StoredMediaAsset>();
+  // The unique index on media_assets.client_request_id.
+  private readonly uploadRequests = new InMemoryClientRequests();
 
   constructor(
     private readonly audit: AuditLogWriter,
@@ -49,16 +57,37 @@ export class InMemoryMediaRepository implements MediaRepository {
     );
   }
 
+  async findEarlierUpload(
+    clientRequestId: string
+  ): Promise<EarlierClientRequest<MediaAsset> | null> {
+    return this.earlierUpload(clientRequestId);
+  }
+
   async create(
     input: CreateMediaAssetInput,
+    clientRequest: ClientRequest,
     cleanupTaskId: string,
     audit: AuditLogBuilder<MediaAsset>
-  ): Promise<MediaAsset> {
+  ): Promise<ClientRequestResult<MediaAsset>> {
+    const earlier = this.earlierUpload(clientRequest.id);
+    if (earlier) {
+      return earlier;
+    }
     return this.inTransaction(input.id, async (writer) => {
       const asset = this.createNow(input, cleanupTaskId);
+      this.uploadRequests.remember("", clientRequest, asset.id);
       await writer.record(audit(asset));
-      return asset;
+      return { status: "created" as const, value: asset };
     });
+  }
+
+  private earlierUpload(clientRequestId: string) {
+    const earlier = this.uploadRequests.earlier(
+      "",
+      clientRequestId,
+      this.assets
+    );
+    return earlier && { ...earlier, value: publicAsset(earlier.value) };
   }
 
   // Like the Postgres transaction: a failed change or audit puts back the

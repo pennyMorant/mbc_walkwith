@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { lifePostUpsertRequestSchema } from "@mbc/api-contracts";
+import { lifePostCreateRequestSchema } from "@mbc/api-contracts";
 import { eq, inArray, like } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -371,7 +371,8 @@ async function publishableLifePost(fixture: Fixture): Promise<Publishable> {
     { assertPublicImageReference: async () => undefined }
   );
   const post = await service.create(
-    lifePostUpsertRequestSchema.parse({
+    lifePostCreateRequestSchema.parse({
+      clientRequestId: randomUUID(),
       type: "fellowship",
       title: fixture.title,
       body: "Synthetic fellowship details."

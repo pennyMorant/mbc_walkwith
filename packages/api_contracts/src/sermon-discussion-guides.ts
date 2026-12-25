@@ -103,7 +103,13 @@ export const sermonDiscussionResponseSchema = z.object({
   updatedAt: z.string()
 });
 
+/**
+ * An admin's new discussion guide. `clientRequestId` names the form
+ * submission: the same id again with the same guide returns the guide it
+ * created, and with another guide is refused (`idempotency_conflict`).
+ */
 export const sermonDiscussionGuideCreateRequestSchema = z.object({
+  clientRequestId: z.string().uuid(),
   sermonId: z.string().trim().min(1),
   sourceLocale: contentLocaleSchema.default("zh-Hans"),
   title: z.string().trim().min(1).max(160),
@@ -121,6 +127,7 @@ export const sermonDiscussionGuideUpdateRequestSchema =
   sermonDiscussionGuideCreateRequestSchema
     .partial()
     .omit({
+      clientRequestId: true,
       sermonId: true
     })
     .extend({

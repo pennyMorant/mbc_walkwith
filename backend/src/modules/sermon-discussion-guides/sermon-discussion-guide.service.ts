@@ -11,8 +11,14 @@ import {
 } from "@mbc/api-contracts";
 import { isDeepStrictEqual } from "node:util";
 
+import {
+  clientRequest,
+  heldRefusal,
+  settleClientRequest
+} from "../../shared/idempotency/client_request.js";
 import type { SermonService } from "../sermons/sermon.service.js";
 import {
+  sermonDiscussionGuideCreateRequestConflict,
   sermonDiscussionGuideNotFound,
   sermonDiscussionGuideStateChanged,
   sermonDiscussionAudienceInvalid,
@@ -65,18 +71,39 @@ export class SermonDiscussionGuideService {
     return publicSermonDiscussionGuideSchema.parse(guide);
   }
 
-  /** A new guide, audited in its transaction, as every admin change here. */
+  /**
+   * A new guide, audited in its transaction, as every admin change here. Its
+   * clientRequestId makes it idempotent: the same guide again (a retry after
+   * a lost answer, a second click) returns the guide the first one created,
+   * as it is now, without checking its sermon or audience, writing or
+   * auditing; the same id with another guide is refused with
+   * idempotency_conflict.
+   */
   async createGuide(
     input: SermonDiscussionGuideCreateRequest,
     actorAdminUserId: string | null
   ) {
-    await this.requireSermon(input.sermonId);
-    assertInitialGuideStatus(input.status);
-    const audienceId = normalizeAudienceId(input.audienceId ?? null);
-    assertGuideAudience("new", input.audienceType, audienceId);
-    await this.requireAudienceTarget(input.audienceType, audienceId);
-    return this.repository.createGuide({ ...input, audienceId }, (guide) =>
-      sermonDiscussionGuideCreateAudit(actorAdminUserId, guide)
+    const { clientRequestId, ...details } = input;
+    const draft = {
+      ...details,
+      title: details.title.trim(),
+      summary: details.summary.trim(),
+      audienceId: normalizeAudienceId(details.audienceId ?? null)
+    };
+    assertInitialGuideStatus(draft.status);
+    assertGuideAudience("new", draft.audienceType, draft.audienceId);
+    const submission = clientRequest(clientRequestId, draft);
+    const result = await this.repository.createGuide(
+      draft,
+      submission,
+      await heldRefusal(async () => {
+        await this.requireSermon(draft.sermonId);
+        await this.requireAudienceTarget(draft.audienceType, draft.audienceId);
+      }),
+      (guide) => sermonDiscussionGuideCreateAudit(actorAdminUserId, guide)
+    );
+    return settleClientRequest(result, submission, (earlier) =>
+      sermonDiscussionGuideCreateRequestConflict(earlier.id)
     );
   }
 

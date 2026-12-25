@@ -1,7 +1,6 @@
 import { sermonDiscussionGuideSchema } from "@mbc/api-contracts";
 import type {
   SermonDiscussionGuide,
-  SermonDiscussionGuideCreateRequest,
   SermonDiscussionGuideListQuery,
   SermonDiscussionGuideUpdateRequest,
   SermonDiscussionResponse,
@@ -11,11 +10,16 @@ import type {
 import { and, desc, eq, ilike, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
+import { lockClientRequest } from "../../shared/db/client_request_lock.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   sermonDiscussionGuides,
   sermonDiscussionResponses
 } from "../../shared/db/schema/sermon_discussion_guides.js";
+import type {
+  ClientRequest,
+  ClientRequestResult
+} from "../../shared/idempotency/client_request.js";
 import {
   decodeListCursor,
   listPageFromRows,
@@ -25,6 +29,7 @@ import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import {
   SermonDiscussionPublicGuideConflictError,
+  type SermonDiscussionGuideDraft,
   type SermonDiscussionGuideRepository,
   type SermonDiscussionViewer
 } from "./sermon-discussion-guide.repository.js";
@@ -103,27 +108,41 @@ export class PostgresSermonDiscussionGuideRepository
   }
 
   async createGuide(
-    input: SermonDiscussionGuideCreateRequest,
+    draft: SermonDiscussionGuideDraft,
+    clientRequest: ClientRequest,
+    assertAllowed: () => void,
     audit: AuditLogBuilder<SermonDiscussionGuide>
-  ): Promise<SermonDiscussionGuide> {
-    const now = new Date();
+  ): Promise<ClientRequestResult<SermonDiscussionGuide>> {
     return this.db.transaction(async (transaction) => {
+      // Copies of one submission in flight at once wait here, and each
+      // later one finds the first's guide once it commits.
+      await lockClientRequest(
+        transaction,
+        "sermon_discussion_guide.create",
+        clientRequest.id
+      );
+      const [earlier] = await transaction
+        .select()
+        .from(sermonDiscussionGuides)
+        .where(eq(sermonDiscussionGuides.clientRequestId, clientRequest.id))
+        .limit(1);
+      if (earlier) {
+        return {
+          status: "earlier" as const,
+          value: guideFromRow(earlier),
+          requestHash: earlier.clientRequestHash
+        };
+      }
+      assertAllowed();
+      const now = new Date();
       const [row] = await transaction
         .insert(sermonDiscussionGuides)
         .values({
-          sermonId: input.sermonId,
+          ...draft,
           revision: 0,
-          sourceLocale: input.sourceLocale,
-          title: input.title.trim(),
-          summary: input.summary.trim(),
-          status: input.status,
-          audienceType: input.audienceType,
-          audienceId: input.audienceId ?? null,
-          questions: input.questions,
-          actionSteps: input.actionSteps,
-          prayerPrompts: input.prayerPrompts,
-          generatedMetadata: input.generatedMetadata,
-          publishedAt: input.status === "published" ? now : null,
+          clientRequestId: clientRequest.id,
+          clientRequestHash: clientRequest.requestHash,
+          publishedAt: draft.status === "published" ? now : null,
           updatedAt: now
         })
         .returning();
@@ -132,7 +151,7 @@ export class PostgresSermonDiscussionGuideRepository
       }
       const guide = guideFromRow(row);
       await new PostgresAuditRepository(transaction).record(audit(guide));
-      return guide;
+      return { status: "created" as const, value: guide };
     });
   }
 

@@ -23,7 +23,7 @@ import { PostgresLifePostRepository } from "../src/modules/life/postgres-life-po
 import type { MediaService } from "../src/modules/media/media.service.js";
 import { createManagedDb } from "../src/shared/db/client.js";
 import { eventRegistrations, publicPosts } from "../src/shared/db/schema/life.js";
-import { createdByTest } from "./life_post_test_audit.js";
+import { createTestLifePost } from "./life_post_test_fixture.js";
 import { testNotificationOutbox } from "./notification_outbox_test_support.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
@@ -55,7 +55,7 @@ describe("Life list pages in memory", () => {
     );
     const token = `synthetic-${randomUUID()}`;
     for (const post of posts) {
-      await repository.create(postInput(token, post), createdByTest);
+      await createTestLifePost(repository, postInput(token, post));
     }
 
     await expectMemberPagesOnce(repository, token);
@@ -66,9 +66,9 @@ describe("Life list pages in memory", () => {
       new InMemoryAuditRepository(),
       testNotificationOutbox()
     );
-    const event = await repository.create(
-      postInput(`synthetic-${randomUUID()}`, posts[0]!),
-      createdByTest
+    const event = await createTestLifePost(
+      repository,
+      postInput(`synthetic-${randomUUID()}`, posts[0]!)
     );
     // Registered within one millisecond.
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -103,7 +103,7 @@ describeIfDatabase("Life list pages in Postgres", () => {
     const ids: string[] = [];
     try {
       for (const post of posts) {
-        ids.push((await repository.create(postInput(token, post), createdByTest)).id);
+        ids.push((await createTestLifePost(repository, postInput(token, post))).id);
       }
       await expectMemberPagesOnce(repository, token);
     } finally {
@@ -114,9 +114,9 @@ describeIfDatabase("Life list pages in Postgres", () => {
   it("pages an event's registrations once through, newest first, then by id", async () => {
     const db = managed!.db;
     const repository = new PostgresLifePostRepository(db);
-    const event = await repository.create(
-      postInput(`synthetic-${randomUUID()}`, posts[0]!),
-      createdByTest
+    const event = await createTestLifePost(
+      repository,
+      postInput(`synthetic-${randomUUID()}`, posts[0]!)
     );
     try {
       for (let index = 0; index < 5; index += 1) {

@@ -8,6 +8,10 @@ import type {
   SermonDiscussionResponseListQuery
 } from "@mbc/api-contracts";
 
+import type {
+  ClientRequest,
+  ClientRequestResult
+} from "../../shared/idempotency/client_request.js";
 import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 
@@ -15,6 +19,12 @@ export type SermonDiscussionViewer = {
   userType: "member" | "external";
   userId: string;
 };
+
+/** A new guide as it is stored: its text trimmed, no audience id as null. */
+export type SermonDiscussionGuideDraft = Omit<
+  SermonDiscussionGuideCreateRequest,
+  "clientRequestId" | "audienceId"
+> & { audienceId: string | null };
 
 export class SermonDiscussionPublicGuideConflictError extends Error {
   constructor(readonly sermonId: string) {
@@ -36,10 +46,15 @@ export interface SermonDiscussionGuideRepository {
   getPublishedGuideBySermonId(
     sermonId: string
   ): Promise<SermonDiscussionGuide | null>;
+  // Returns the guide an earlier request with the client request's id
+  // created, writing and auditing nothing; otherwise assertAllowed throws
+  // the refusal when the guide may not be created.
   createGuide(
-    input: SermonDiscussionGuideCreateRequest,
+    draft: SermonDiscussionGuideDraft,
+    clientRequest: ClientRequest,
+    assertAllowed: () => void,
     audit: AuditLogBuilder<SermonDiscussionGuide>
-  ): Promise<SermonDiscussionGuide>;
+  ): Promise<ClientRequestResult<SermonDiscussionGuide>>;
   updateGuide(
     id: string,
     input: SermonDiscussionGuideUpdateRequest,

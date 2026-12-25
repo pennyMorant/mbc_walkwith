@@ -254,6 +254,7 @@ class Admin {
         url: "/v1/admin/life-posts",
         headers: this.headers,
         payload: {
+          clientRequestId: randomUUID(),
           type: "fellowship",
           title,
           body: "Registration list fixture.",

@@ -1,11 +1,27 @@
 import { auditLogListResponseSchema } from "@mbc/api-contracts";
 import { sql } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
 
 import type { AppDb } from "../src/shared/db/client.js";
+import {
+  clientRequest,
+  type ClientRequest
+} from "../src/shared/idempotency/client_request.js";
 import { expectResponseData } from "./contract_assertions.js";
 import type { buildTestApp } from "./route_test_harness.js";
 
 type TestApp = Awaited<ReturnType<typeof buildTestApp>>["app"];
+
+/** A request of its own, for a repository create a test does once. */
+export function newClientRequest(): ClientRequest {
+  return clientRequest(randomUUID(), {});
+}
+
+/** The same as the columns of a row a test inserts itself. */
+export function newClientRequestColumns() {
+  const { id, requestHash } = newClientRequest();
+  return { clientRequestId: id, clientRequestHash: requestHash };
+}
 
 /**
  * The audit rows of one action on one resource type, as the admin audit

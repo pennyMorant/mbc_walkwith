@@ -15,6 +15,10 @@ import type {
   ReadingPlanUserType
 } from "@mbc/api-contracts";
 
+import type {
+  ClientRequest,
+  ClientRequestResult
+} from "../../shared/idempotency/client_request.js";
 import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 
@@ -38,6 +42,9 @@ export type ReadingPlanStructureValidator = (
   structure: ReadingPlanStructure
 ) => void;
 
+/** A new plan as it is stored: its text trimmed. */
+export type ReadingPlanDraft = Omit<ReadingPlanCreateRequest, "clientRequestId">;
+
 export type ReadingPlanAssignmentPage = ListPage<ReadingPlanAssignment>;
 
 export type ReadingPlanDayProgressWriteResult =
@@ -55,10 +62,13 @@ export type ReadingPlanDayProgressWriteResult =
 export interface ReadingPlanRepository {
   listPlans(query: ReadingPlanListQuery): Promise<ListPage<ReadingPlan>>;
   getPlanById(id: string): Promise<ReadingPlan | null>;
+  // Returns the plan an earlier request with the client request's id
+  // created, writing and auditing nothing.
   createPlan(
-    input: ReadingPlanCreateRequest,
+    draft: ReadingPlanDraft,
+    clientRequest: ClientRequest,
     audit: AuditLogBuilder<ReadingPlan>
-  ): Promise<ReadingPlan>;
+  ): Promise<ClientRequestResult<ReadingPlan>>;
   updatePlan(
     id: string,
     input: ReadingPlanUpdateRequest,

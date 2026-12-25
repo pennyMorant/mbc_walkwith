@@ -20,7 +20,7 @@ describe("life post routes", () => {
 
     const imageUploadResponse = await app.inject({
       method: "POST",
-      url: "/v1/admin/life-posts/images",
+      url: `/v1/admin/life-posts/images?clientRequestId=${randomUUID()}`,
       headers: {
         authorization: `Bearer ${accessToken}`,
         "content-type": "image/png",
@@ -42,7 +42,7 @@ describe("life post routes", () => {
 
     const invalidImageBodyResponse = await app.inject({
       method: "POST",
-      url: "/v1/admin/life-posts/images",
+      url: `/v1/admin/life-posts/images?clientRequestId=${randomUUID()}`,
       headers: {
         authorization: `Bearer ${accessToken}`
       },
@@ -74,6 +74,7 @@ describe("life post routes", () => {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         type: "announcement",
         title: "Zero duration",
         body: "This should be rejected.",
@@ -97,6 +98,7 @@ describe("life post routes", () => {
       url: "/v1/admin/life-posts",
       headers: { authorization: `Bearer ${accessToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         type: "announcement",
         title: "Missing image",
         body: "This reference must not be persisted.",
@@ -119,6 +121,7 @@ describe("life post routes", () => {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         type: "announcement",
         title: "Prayer Night",
         body: "Join us for prayer.",
@@ -338,6 +341,7 @@ describe("life post routes", () => {
         authorization: `Bearer ${accessToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         type: "announcement",
         title: "Members Meal",
         body: "Members-only meal details.",
@@ -644,6 +648,7 @@ describe("life post routes", () => {
       url: "/v1/admin/life-posts",
       headers: { authorization: `Bearer ${accessToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         type: "announcement",
         title: "Atomic draft",
         body: "",
@@ -816,6 +821,7 @@ describe("life post routes", () => {
       url: "/v1/admin/life-posts",
       headers: { authorization: `Bearer ${accessToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         type: "announcement",
         title: "Pastor review draft",
         body: "This canonical draft is ready for a publisher to approve.",

@@ -353,6 +353,7 @@ async function publishableLifePost({ app, adminToken }: Context) {
       url: "/v1/admin/life-posts",
       headers: authorization(adminToken),
       payload: {
+        clientRequestId: randomUUID(),
         type: "fellowship",
         title: "Outbox fellowship",
         body: "Synthetic fellowship details."

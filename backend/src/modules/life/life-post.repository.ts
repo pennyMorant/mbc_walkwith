@@ -6,6 +6,10 @@ import type {
   LifePostUpsertRequest
 } from "@mbc/api-contracts";
 
+import type {
+  ClientRequest,
+  ClientRequestResult
+} from "../../shared/idempotency/client_request.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import type { NotificationIntentBuilder } from "../notifications/notification_outbox.js";
 import type { EventRegistrationRepository } from "./event_registration.repository.js";
@@ -28,10 +32,15 @@ export interface LifePostRepository extends EventRegistrationRepository {
   // in the change's transaction: the change and its audit commit or roll
   // back together. update also queues the notification notify builds in
   // that transaction (the notification outbox).
+  // create returns the post an earlier request with the client request's id
+  // created, writing and auditing nothing; otherwise assertAllowed throws
+  // the refusal when the post may not be created.
   create(
     input: LifePostUpsertRequest,
+    clientRequest: ClientRequest,
+    assertAllowed: () => void,
     audit: AuditLogBuilder<LifePost>
-  ): Promise<LifePost>;
+  ): Promise<ClientRequestResult<LifePost>>;
   update(
     id: string,
     input: LifePostUpdateRequest,

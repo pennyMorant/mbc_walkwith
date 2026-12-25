@@ -6,6 +6,7 @@ import {
   readingPlanAudit,
   readingPlanDayAudit
 } from "../src/modules/reading-plans/reading_plan_audit.js";
+import { newClientRequest } from "./client_request_test_helpers.js";
 
 describe("reading plan repository concurrency guards", () => {
   it("rejects a stale status write and keeps a closed attempt immutable", async () => {
@@ -75,7 +76,7 @@ async function assignedPlan() {
   const repository = new InMemoryReadingPlanRepository(
     new InMemoryAuditRepository()
   );
-  const plan = await repository.createPlan(
+  const { value: plan } = await repository.createPlan(
     {
       title: "Plan",
       description: "Description",
@@ -84,6 +85,7 @@ async function assignedPlan() {
       locale: "en",
       durationDays: 1
     },
+    newClientRequest(),
     (created) => readingPlanAudit(null, "reading_plan.create", created)
   );
   const day = await repository.upsertDay(

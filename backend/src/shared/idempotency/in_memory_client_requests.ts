@@ -1,12 +1,7 @@
 import type {
   ClientRequest,
-  ClientRequestResult
+  EarlierClientRequest
 } from "./client_request.js";
-
-type EarlierClientRequest<T> = Extract<
-  ClientRequestResult<T>,
-  { status: "earlier" }
->;
 
 /** The record a client request created, and the hash of that request. */
 export type StoredClientRequest = {

@@ -4,7 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PostgresAuditRepository } from "../src/modules/audit/postgres-audit.repository.js";
 import { MediaStorageService } from "../src/modules/media/media-storage.service.js";
-import { MediaService } from "../src/modules/media/media.service.js";
+import {
+  MediaService,
+  type UploadMediaImageInput
+} from "../src/modules/media/media.service.js";
 import { MediaCleanupService } from "../src/modules/media/media_cleanup.service.js";
 import { PostgresMediaRepository } from "../src/modules/media/postgres-media.repository.js";
 import { PostgresMediaCleanupRepository } from "../src/modules/media/postgres_media_cleanup.repository.js";
@@ -14,6 +17,7 @@ import {
   mediaAssets,
   mediaObjectCleanupTasks
 } from "../src/shared/db/schema/media.js";
+import { openConnections } from "./client_request_test_helpers.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;
@@ -23,12 +27,18 @@ const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 // Two buckets: a photo is in the public one only while it is approved.
 class FakeStorage {
   objects = new Set<string>();
+  // Every key put, also of objects deleted since.
+  stored: string[] = [];
   failDeletes = false;
+  private awaitedPuts = 0;
+  private releasePuts: (() => void)[] = [];
   beforeCopy: (() => Promise<unknown>) | null = null;
   service = new MediaStorageService({
     put: async ({ id, publicAccess }) => {
       const storageKey = objectKey(id, publicAccess);
       this.objects.add(storageKey);
+      this.stored.push(storageKey);
+      await this.arrived();
       return { storageKey, publicUrl: publicUrl(id, publicAccess) };
     },
     read: async () => null,
@@ -52,6 +62,21 @@ class FakeStorage {
       this.objects.delete(storageKey);
     }
   });
+
+  /** Holds the next uploads until count of them have stored their object. */
+  waitForPuts(count: number) {
+    this.awaitedPuts = count;
+  }
+
+  private async arrived() {
+    if (this.awaitedPuts === 0) return;
+    this.awaitedPuts -= 1;
+    if (this.awaitedPuts === 0) {
+      for (const release of this.releasePuts.splice(0)) release();
+      return;
+    }
+    await new Promise<void>((release) => this.releasePuts.push(release));
+  }
 }
 
 function objectKey(id: string, publicAccess: boolean) {
@@ -104,13 +129,15 @@ describeIfDatabase("media audits in Postgres", () => {
       await close();
     });
     return {
+      db,
       service,
       cleanup,
       storage,
       actor,
-      upload: () =>
+      upload: (overrides: Partial<UploadMediaImageInput> = {}) =>
         service.uploadImage(
           {
+            clientRequestId: randomUUID(),
             buffer: png,
             fileName: "synthetic.png",
             mimeType: "image/png",
@@ -119,7 +146,8 @@ describeIfDatabase("media audits in Postgres", () => {
             consentStatus: "approved",
             altText,
             caption: "",
-            copyrightSource: null
+            copyrightSource: null,
+            ...overrides
           },
           actor
         ),
@@ -168,6 +196,72 @@ describeIfDatabase("media audits in Postgres", () => {
     expect(await audits()).toMatchObject([
       { action: "media.upload", resourceId: asset.id, beforeJson: null }
     ]);
+  });
+
+  it("keeps one image, object and audit row for a repeated or concurrent upload", async () => {
+    const { db, upload, rows, storage, tasks, audits } = setup();
+    const repeated = { clientRequestId: randomUUID() };
+    const first = await upload(repeated);
+    await expect(upload(repeated)).resolves.toEqual(first);
+    await expect(
+      upload({ ...repeated, buffer: Buffer.concat([png, png]) })
+    ).rejects.toMatchObject({
+      code: "idempotency_conflict",
+      statusCode: 409,
+      evidence: { mediaId: first.id }
+    });
+    expect(storage.stored).toEqual([objectKey(first.id, true)]);
+
+    // Each copy stores its object before any of them creates the asset. The
+    // later ones find the first's asset and delete their own object only.
+    const copies = 4;
+    storage.waitForPuts(copies);
+    await openConnections(db, copies);
+    const concurrent = { clientRequestId: randomUUID() };
+    const [left, ...others] = await Promise.all(
+      Array.from({ length: copies }, () => upload(concurrent))
+    );
+    expect(others).toEqual(others.map(() => left));
+    expect(storage.stored).toHaveLength(1 + copies);
+
+    const ids = [first.id, left!.id].sort();
+    expect([...storage.objects].sort()).toEqual(
+      ids.map((id) => objectKey(id, true))
+    );
+    expect((await rows()).map((row) => row.id).sort()).toEqual(ids);
+    expect((await audits()).map((row) => row.resourceId).sort()).toEqual(ids);
+    for (const storageKey of storage.stored) {
+      const id = storageKey.slice(objectKey("", true).length);
+      expect(await tasks(id)).toEqual(
+        ids.includes(id) ? [] : ["unbound_upload:succeeded:1"]
+      );
+    }
+  });
+
+  it("keeps the first's object when deleting a losing copy's object fails", async () => {
+    const { db, upload, storage, cleanup, actor, tasks } = setup();
+    storage.waitForPuts(2);
+    storage.failDeletes = true;
+    await openConnections(db, 2);
+    const concurrent = { clientRequestId: randomUUID() };
+    const [left, right] = await Promise.all([
+      upload(concurrent),
+      upload(concurrent)
+    ]);
+    expect(right).toEqual(left);
+    const kept = objectKey(left!.id, true);
+    const lost = storage.stored.find((storageKey) => storageKey !== kept)!;
+    const lostId = lost.slice(objectKey("", true).length);
+    expect(await tasks(lostId)).toEqual(["unbound_upload:failed:1"]);
+
+    storage.failDeletes = false;
+    await cleanup.retry(
+      (await cleanup.list({ status: "failed", limit: 100 })).items.find(
+        (task) => task.mediaAssetId === lostId
+      )!.id,
+      actor
+    );
+    expect([...storage.objects]).toEqual([kept]);
   });
 
   it("keeps a photo public when withdrawing its consent rolls back", async () => {

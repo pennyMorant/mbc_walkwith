@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   eventCheckInCodeCheckInResponseSchema,
   eventCheckInCodeSchema,
@@ -32,6 +33,7 @@ describe("event attendance routes", () => {
       url: "/v1/admin/life-posts",
       headers: { authorization: `Bearer ${accessToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         type: "fellowship",
         title: "Future Fellowship",
         body: "Check in when the fellowship begins.",
@@ -127,6 +129,7 @@ describe("event attendance routes", () => {
       url: "/v1/admin/life-posts",
       headers: { authorization: `Bearer ${accessToken}` },
       payload: {
+        clientRequestId: randomUUID(),
         type: "fellowship",
         title: "Undone Check-In Fellowship",
         body: "An admin undoes each check-in as soon as it lands.",

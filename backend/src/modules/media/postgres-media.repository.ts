@@ -5,12 +5,22 @@ import type {
 } from "@mbc/api-contracts";
 import { and, desc, eq, inArray } from "drizzle-orm";
 
-import type { AppDb, AppTransaction } from "../../shared/db/client.js";
+import type {
+  AppDb,
+  AppDbOrTransaction,
+  AppTransaction
+} from "../../shared/db/client.js";
+import { lockClientRequest } from "../../shared/db/client_request_lock.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   mediaAssets,
   mediaObjectCleanupTasks
 } from "../../shared/db/schema/media.js";
+import type {
+  ClientRequest,
+  ClientRequestResult,
+  EarlierClientRequest
+} from "../../shared/idempotency/client_request.js";
 import { untouchedCleanupTask } from "../../shared/object_cleanup/postgres_cleanup_claim.js";
 import {
   decodeListCursor,
@@ -32,15 +42,33 @@ import type {
 export class PostgresMediaRepository implements MediaRepository {
   constructor(private readonly db: AppDb) {}
 
+  findEarlierUpload(
+    clientRequestId: string
+  ): Promise<EarlierClientRequest<MediaAsset> | null> {
+    return earlierUpload(this.db, clientRequestId);
+  }
+
   async create(
     input: CreateMediaAssetInput,
+    clientRequest: ClientRequest,
     cleanupTaskId: string,
     audit: AuditLogBuilder<MediaAsset>
-  ): Promise<MediaAsset> {
+  ): Promise<ClientRequestResult<MediaAsset>> {
     return this.db.transaction(async (transaction) => {
+      // Copies of one upload in flight at once wait here, and each later
+      // one finds the first's asset once it commits.
+      await lockClientRequest(transaction, "media.upload", clientRequest.id);
+      const earlier = await earlierUpload(transaction, clientRequest.id);
+      if (earlier) {
+        return earlier;
+      }
       const [row] = await transaction
         .insert(mediaAssets)
-        .values(toInsertValues(input))
+        .values({
+          ...toInsertValues(input),
+          clientRequestId: clientRequest.id,
+          clientRequestHash: clientRequest.requestHash
+        })
         .returning();
       const [discarded] = await transaction
         .delete(mediaObjectCleanupTasks)
@@ -58,7 +86,7 @@ export class PostgresMediaRepository implements MediaRepository {
       }
       const asset = mediaAssetFromRow(row!);
       await new PostgresAuditRepository(transaction).record(audit(asset));
-      return asset;
+      return { status: "created" as const, value: asset };
     });
   }
 
@@ -213,6 +241,24 @@ async function applyUpdate(
     audit({ before: mediaAssetFromRow(before), after })
   );
   return after;
+}
+
+async function earlierUpload(
+  db: AppDbOrTransaction,
+  clientRequestId: string
+): Promise<EarlierClientRequest<MediaAsset> | null> {
+  const [row] = await db
+    .select()
+    .from(mediaAssets)
+    .where(eq(mediaAssets.clientRequestId, clientRequestId))
+    .limit(1);
+  return row
+    ? {
+        status: "earlier",
+        value: mediaAssetFromRow(row),
+        requestHash: row.clientRequestHash
+      }
+    : null;
 }
 
 function toInsertValues(input: CreateMediaAssetInput) {

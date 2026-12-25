@@ -5,7 +5,6 @@ import type {
   ReadingPlanAssignmentScope,
   ReadingPlanAssignmentStatus,
   ReadingPlanAssignmentCreateRequest,
-  ReadingPlanCreateRequest,
   ReadingPlanDay,
   ReadingPlanDayProgress,
   ReadingPlanDayProgressUpdateRequest,
@@ -16,6 +15,11 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import type {
+  ClientRequest,
+  ClientRequestResult
+} from "../../shared/idempotency/client_request.js";
+import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
 import {
   pageAfterListCursor,
   type ListPage
@@ -31,6 +35,7 @@ import {
 import type {
   ReadingPlanAssignmentPage,
   ReadingPlanDayProgressWriteResult,
+  ReadingPlanDraft,
   ReadingPlanRepository,
   ReadingPlanStructure,
   ReadingPlanStructureValidator,
@@ -46,6 +51,8 @@ export class InMemoryReadingPlanRepository
   implements ReadingPlanRepository
 {
   private plans = new Map<string, ReadingPlan>();
+  // The unique index on reading_plans.client_request_id.
+  private planRequests = new InMemoryClientRequests();
   private days = new Map<string, ReadingPlanDay>();
   private assignments = new Map<string, ReadingPlanAssignment>();
   private progress = new Map<string, ReadingPlanDayProgress>();
@@ -80,22 +87,26 @@ export class InMemoryReadingPlanRepository
   }
 
   async createPlan(
-    input: ReadingPlanCreateRequest,
+    draft: ReadingPlanDraft,
+    clientRequest: ClientRequest,
     audit: AuditLogBuilder<ReadingPlan>
-  ): Promise<ReadingPlan> {
+  ): Promise<ClientRequestResult<ReadingPlan>> {
+    const earlier = this.planRequests.earlier("", clientRequest.id, this.plans);
+    if (earlier) {
+      return earlier;
+    }
     const now = new Date().toISOString();
     const plan: ReadingPlan = {
       id: randomUUID(),
-      title: input.title.trim(),
-      description: input.description.trim(),
-      status: input.status,
-      visibility: input.visibility,
-      locale: input.locale.trim(),
-      durationDays: input.durationDays,
+      ...draft,
       createdAt: now,
       updatedAt: now
     };
-    return this.audited(this.plans, plan, audit);
+    this.planRequests.remember("", clientRequest, plan.id);
+    return {
+      status: "created",
+      value: await this.audited(this.plans, plan, audit)
+    };
   }
 
   async updatePlan(

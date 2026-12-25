@@ -22,6 +22,7 @@ import {
   readingPlanAssignments,
   readingPlans
 } from "../src/shared/db/schema/reading_plans.js";
+import { newClientRequestColumns } from "./client_request_test_helpers.js";
 import { buildTestApp } from "./route_test_harness.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
@@ -134,6 +135,7 @@ describeIfDatabase("reading plan list pages in Postgres", () => {
       .insert(readingPlans)
       .values(
         ["One", "Two", "Three"].map((title) => ({
+          ...newClientRequestColumns(),
           title: `Synthetic plan ${title}`,
           status: "published" as const
         }))

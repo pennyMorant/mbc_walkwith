@@ -1,4 +1,5 @@
 import type { SermonDiscussionGuide } from "@mbc/api-contracts";
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -42,8 +43,13 @@ describe("SermonDiscussionGuideService", () => {
 
   it("rejects a scoped guide when its audience target does not exist", async () => {
     const repository = {
-      createGuide: async () => {
-        throw new Error("createGuide must not run for a missing target");
+      createGuide: async (
+        _draft: unknown,
+        _request: unknown,
+        assertAllowed: () => void
+      ) => {
+        assertAllowed();
+        throw new Error("A guide with a missing target must be refused.");
       }
     } as unknown as SermonDiscussionGuideRepository;
     const sermonService = {
@@ -57,6 +63,7 @@ describe("SermonDiscussionGuideService", () => {
 
     await expect(
       service.createGuide({
+        clientRequestId: randomUUID(),
         sermonId: "sermon-published",
         sourceLocale: "en",
         title: "Missing group guide",

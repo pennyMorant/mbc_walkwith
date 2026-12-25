@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
@@ -11,6 +12,7 @@ import {
 } from "../src/modules/media/media-storage.service.js";
 import { MediaService } from "../src/modules/media/media.service.js";
 import { MediaCleanupService } from "../src/modules/media/media_cleanup.service.js";
+import { newClientRequest } from "./client_request_test_helpers.js";
 
 const onePixelPng = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
@@ -45,6 +47,7 @@ describe("MediaService", () => {
     );
 
     await service.uploadImage({
+      clientRequestId: randomUUID(),
       buffer: onePixelPng,
       fileName: "bound.png",
       mimeType: "image/png",
@@ -82,6 +85,9 @@ describe("MediaService", () => {
       }
     };
     const repository: MediaRepository = {
+      async findEarlierUpload() {
+        return null;
+      },
       async create() {
         throw new Error("database unavailable");
       },
@@ -116,6 +122,7 @@ describe("MediaService", () => {
 
     await expect(
       service.uploadImage({
+        clientRequestId: randomUUID(),
         buffer: onePixelPng,
         fileName: "uncommitted.png",
         mimeType: "image/png",
@@ -156,6 +163,7 @@ describe("MediaService", () => {
 
     await expect(
       service.uploadImage({
+        clientRequestId: randomUUID(),
         buffer: onePixelPng,
         fileName: "orphan.png",
         mimeType: "image/png",
@@ -274,6 +282,7 @@ describe("MediaService", () => {
       cleanupService
     );
     const uploaded = await service.uploadImage({
+      clientRequestId: randomUUID(),
       buffer: onePixelPng,
       fileName: "relocate.png",
       mimeType: "image/png",
@@ -344,6 +353,7 @@ describe("MediaService", () => {
           caption: "",
           copyrightSource: null
         },
+        newClientRequest(),
         task.id,
         (asset) => mediaUploadAudit(null, asset)
       )
@@ -354,6 +364,9 @@ describe("MediaService", () => {
 
 function failingMediaRepository(): MediaRepository {
   return {
+    async findEarlierUpload() {
+      return null;
+    },
     async create() {
       throw new Error("database unavailable");
     },

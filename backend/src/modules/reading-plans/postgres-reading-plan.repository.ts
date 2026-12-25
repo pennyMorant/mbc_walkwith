@@ -4,7 +4,6 @@ import type {
   ReadingPlanAssignmentListQuery,
   ReadingPlanAssignmentStatus,
   ReadingPlanAssignmentCreateRequest,
-  ReadingPlanCreateRequest,
   ReadingPlanDay,
   ReadingPlanDayProgressUpdateRequest,
   ReadingPlanDayUpsertRequest,
@@ -19,11 +18,16 @@ import type {
   AppDbOrTransaction,
   AppTransaction
 } from "../../shared/db/client.js";
+import { lockClientRequest } from "../../shared/db/client_request_lock.js";
 import { afterListCursor } from "../../shared/db/list_cursor_filter.js";
 import {
   readingPlanDays,
   readingPlans
 } from "../../shared/db/schema/reading_plans.js";
+import type {
+  ClientRequest,
+  ClientRequestResult
+} from "../../shared/idempotency/client_request.js";
 import {
   decodeListCursor,
   listPageFromRows,
@@ -34,6 +38,7 @@ import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
   ReadingPlanAssignmentPage,
   ReadingPlanDayProgressWriteResult,
+  ReadingPlanDraft,
   ReadingPlanRepository,
   ReadingPlanStructure,
   ReadingPlanStructureValidator,
@@ -94,19 +99,36 @@ export class PostgresReadingPlanRepository
   }
 
   async createPlan(
-    input: ReadingPlanCreateRequest,
+    draft: ReadingPlanDraft,
+    clientRequest: ClientRequest,
     audit: AuditLogBuilder<ReadingPlan>
-  ): Promise<ReadingPlan> {
+  ): Promise<ClientRequestResult<ReadingPlan>> {
     return this.db.transaction(async (transaction) => {
+      // Copies of one submission in flight at once wait here, and each
+      // later one finds the first's plan once it commits.
+      await lockClientRequest(
+        transaction,
+        "reading_plan.create",
+        clientRequest.id
+      );
+      const [earlier] = await transaction
+        .select()
+        .from(readingPlans)
+        .where(eq(readingPlans.clientRequestId, clientRequest.id))
+        .limit(1);
+      if (earlier) {
+        return {
+          status: "earlier" as const,
+          value: planFromRow(earlier),
+          requestHash: earlier.clientRequestHash
+        };
+      }
       const [row] = await transaction
         .insert(readingPlans)
         .values({
-          title: input.title.trim(),
-          description: input.description.trim(),
-          status: input.status,
-          visibility: input.visibility,
-          locale: input.locale.trim(),
-          durationDays: input.durationDays,
+          ...draft,
+          clientRequestId: clientRequest.id,
+          clientRequestHash: clientRequest.requestHash,
           updatedAt: new Date()
         })
         .returning();
@@ -115,7 +137,7 @@ export class PostgresReadingPlanRepository
       }
       const plan = planFromRow(row);
       await new PostgresAuditRepository(transaction).record(audit(plan));
-      return plan;
+      return { status: "created" as const, value: plan };
     });
   }
 

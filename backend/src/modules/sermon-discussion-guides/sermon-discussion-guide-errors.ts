@@ -1,4 +1,5 @@
 import { appError } from "../../shared/http/app-error.js";
+import { clientRequestConflict } from "../../shared/idempotency/client_request.js";
 
 export function sermonDiscussionGuideNotFound(guideId: string) {
   return appError({
@@ -12,6 +13,17 @@ export function sermonDiscussionGuideNotFound(guideId: string) {
     evidence: { guideId },
     nextAction: "refresh"
   });
+}
+
+/**
+ * A create sent with the clientRequestId of an earlier one that asked for
+ * another guide. That one created a guide, which this one does not change.
+ */
+export function sermonDiscussionGuideCreateRequestConflict(guideId: string) {
+  return clientRequestConflict(
+    "This discussion guide form was already submitted with other details, and that guide was created. Refresh the guides to see it before creating another.",
+    { guideId }
+  );
 }
 
 export function sermonDiscussionGuideStateChanged(guideId: string) {

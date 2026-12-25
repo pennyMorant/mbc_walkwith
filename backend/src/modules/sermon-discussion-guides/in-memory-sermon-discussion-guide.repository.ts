@@ -1,6 +1,5 @@
 import type {
   SermonDiscussionGuide,
-  SermonDiscussionGuideCreateRequest,
   SermonDiscussionGuideListQuery,
   SermonDiscussionGuideUpdateRequest,
   SermonDiscussionResponse,
@@ -9,6 +8,11 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import type {
+  ClientRequest,
+  ClientRequestResult
+} from "../../shared/idempotency/client_request.js";
+import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
 import {
   pageAfterListCursor,
   type ListPage
@@ -23,6 +27,7 @@ import {
 } from "../audit/deferred_audit_writer.js";
 import {
   SermonDiscussionPublicGuideConflictError,
+  type SermonDiscussionGuideDraft,
   type SermonDiscussionGuideRepository,
   type SermonDiscussionViewer
 } from "./sermon-discussion-guide.repository.js";
@@ -31,6 +36,8 @@ export class InMemorySermonDiscussionGuideRepository
   implements SermonDiscussionGuideRepository
 {
   private guides = new Map<string, SermonDiscussionGuide>();
+  // The unique index on sermon_discussion_guides.client_request_id.
+  private guideRequests = new InMemoryClientRequests();
   private responses = new Map<string, SermonDiscussionResponse>();
 
   constructor(private readonly audit: AuditLogWriter) {}
@@ -78,29 +85,34 @@ export class InMemorySermonDiscussionGuideRepository
   }
 
   async createGuide(
-    input: SermonDiscussionGuideCreateRequest,
+    draft: SermonDiscussionGuideDraft,
+    clientRequest: ClientRequest,
+    assertAllowed: () => void,
     audit: AuditLogBuilder<SermonDiscussionGuide>
-  ): Promise<SermonDiscussionGuide> {
+  ): Promise<ClientRequestResult<SermonDiscussionGuide>> {
+    const earlier = this.guideRequests.earlier(
+      "",
+      clientRequest.id,
+      this.guides
+    );
+    if (earlier) {
+      return earlier;
+    }
+    assertAllowed();
     const now = new Date().toISOString();
     const guide: SermonDiscussionGuide = {
       id: randomUUID(),
-      sermonId: input.sermonId,
+      ...draft,
       revision: 0,
-      sourceLocale: input.sourceLocale,
-      title: input.title.trim(),
-      summary: input.summary.trim(),
-      status: input.status,
-      audienceType: input.audienceType,
-      audienceId: input.audienceId ?? null,
-      questions: input.questions,
-      actionSteps: input.actionSteps,
-      prayerPrompts: input.prayerPrompts,
-      generatedMetadata: input.generatedMetadata,
-      publishedAt: input.status === "published" ? now : null,
+      publishedAt: draft.status === "published" ? now : null,
       createdAt: now,
       updatedAt: now
     };
-    return this.audited(this.guides, guide, audit);
+    this.guideRequests.remember("", clientRequest, guide.id);
+    return {
+      status: "created",
+      value: await this.audited(this.guides, guide, audit)
+    };
   }
 
   async updateGuide(

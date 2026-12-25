@@ -7,12 +7,12 @@ import type {
   EventRegistrationRequest,
   EventRegistrationUpdateRequest,
   LifePost,
+  LifePostCreateRequest,
   LifePostStatus,
   LifeLatestBulletinQuery,
   LifePostListQuery,
   LifePostPublishRequest,
   LifePostUpdateRequest,
-  LifePostUpsertRequest,
   MemberEventRegistrationListQuery
 } from "@mbc/api-contracts";
 
@@ -243,7 +243,7 @@ export class LifePostService {
     );
   }
 
-  async create(input: LifePostUpsertRequest, actorUserId: string | null) {
+  async create(input: LifePostCreateRequest, actorUserId: string | null) {
     return this.withMediaPost(
       await this.writeService.create(input, actorUserId)
     );

@@ -109,7 +109,14 @@ export const mediaCleanupListResponseSchema = z.object({
   nextCursor: z.string().nullable()
 });
 
+/**
+ * The query of an image upload, whose body is the image file.
+ * `clientRequestId` names this upload of the file: the same id again with
+ * the same file and details returns the asset it created, and with another
+ * file or other details is refused (`idempotency_conflict`).
+ */
 export const mediaAssetUploadMetadataSchema = z.object({
+  clientRequestId: z.string().uuid(),
   kind: mediaAssetKindSchema.default("image"),
   visibility: mediaVisibilitySchema.default("public"),
   consentStatus: mediaConsentStatusSchema.default("approved"),

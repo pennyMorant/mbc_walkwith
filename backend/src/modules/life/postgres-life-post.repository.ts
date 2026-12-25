@@ -25,7 +25,12 @@ import {
 } from "drizzle-orm";
 
 import type { AppDb, AppTransaction } from "../../shared/db/client.js";
+import { lockClientRequest } from "../../shared/db/client_request_lock.js";
 import { publicPosts } from "../../shared/db/schema/life.js";
+import type {
+  ClientRequest,
+  ClientRequestResult
+} from "../../shared/idempotency/client_request.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type { NotificationIntentBuilder } from "../notifications/notification_outbox.js";
@@ -163,19 +168,41 @@ export class PostgresLifePostRepository implements LifePostRepository {
 
   async create(
     input: LifePostUpsertRequest,
+    clientRequest: ClientRequest,
+    assertAllowed: () => void,
     audit: AuditLogBuilder<LifePost>
-  ): Promise<LifePost> {
+  ): Promise<ClientRequestResult<LifePost>> {
     return this.db.transaction(async (transaction) => {
+      // Copies of one submission in flight at once wait here, and each
+      // later one finds the first's post once it commits.
+      await lockClientRequest(transaction, "life_post.create", clientRequest.id);
+      const [earlier] = await transaction
+        .select()
+        .from(publicPosts)
+        .where(eq(publicPosts.clientRequestId, clientRequest.id))
+        .limit(1);
+      if (earlier) {
+        return {
+          status: "earlier" as const,
+          value: postFromRow(earlier),
+          requestHash: earlier.clientRequestHash
+        };
+      }
+      assertAllowed();
       const [row] = await transaction
         .insert(publicPosts)
-        .values(lifePostInsertValues(input))
+        .values({
+          ...lifePostInsertValues(input),
+          clientRequestId: clientRequest.id,
+          clientRequestHash: clientRequest.requestHash
+        })
         .returning();
       if (!row) {
         throw new Error("Failed to create life post.");
       }
       const post = postFromRow(row);
       await new PostgresAuditRepository(transaction).record(audit(post));
-      return post;
+      return { status: "created" as const, value: post };
     });
   }
 

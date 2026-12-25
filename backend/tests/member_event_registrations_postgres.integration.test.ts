@@ -14,7 +14,7 @@ import {
   eventRegistrations,
   publicPosts
 } from "../src/shared/db/schema/life.js";
-import { createdByTest } from "./life_post_test_audit.js";
+import { createTestLifePost } from "./life_post_test_fixture.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const describeIfDatabase = testDatabaseUrl ? describe : describe.skip;
@@ -43,7 +43,7 @@ describeIfDatabase("member event registrations in Postgres", () => {
       title: string,
       overrides: Partial<LifePostUpsertRequest> = {}
     ) =>
-      repository.create({
+      createTestLifePost(repository, {
         type: "fellowship",
         title,
         body: "Member registration list fixture.",
@@ -63,7 +63,7 @@ describeIfDatabase("member event registrations in Postgres", () => {
         registrationMaxPartySize: 5,
         status: "published",
         ...overrides
-      }, createdByTest);
+      });
     const fair = await event("Spring Fair");
     const concert = await event("Spring Concert", { visibility: "public" });
     const walk = await event("Prayer Walk", { startsAt: null });

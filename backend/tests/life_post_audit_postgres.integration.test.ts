@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
-  lifePostUpsertRequestSchema,
+  lifePostCreateRequestSchema,
   type LifePost,
   type LifePostType
 } from "@mbc/api-contracts";
@@ -40,7 +40,8 @@ const context = (post: LifePost) => ({
 function createDraft(type: LifePostType = "announcement") {
   return async (fixture: Fixture) => {
     fixture.post = await fixture.service.create(
-      lifePostUpsertRequestSchema.parse({
+      lifePostCreateRequestSchema.parse({
+        clientRequestId: randomUUID(),
         type,
         title: fixture.title,
         body: "Synthetic body."

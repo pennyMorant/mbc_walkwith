@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   adminNotificationDeliveryListResponseSchema,
   auditLogListResponseSchema,
@@ -59,7 +60,7 @@ const auditedChanges: AuditedChange[] = [
         method: "POST",
         url: "/v1/admin/life-posts",
         headers: authorization(adminToken),
-        payload: { type: "announcement", title, body: "Synthetic body." }
+        payload: { clientRequestId: randomUUID(), type: "announcement", title, body: "Synthetic body." }
       }),
     before: none,
     after: { ...none, posts: ["draft private r0"] }
@@ -215,7 +216,7 @@ function createDraft(type: "announcement" | "weekly_bulletin") {
         method: "POST",
         url: "/v1/admin/life-posts",
         headers: authorization(context.adminToken),
-        payload: { type, title, body: "Synthetic body." }
+        payload: { clientRequestId: randomUUID(), type, title, body: "Synthetic body." }
       })
     );
   };

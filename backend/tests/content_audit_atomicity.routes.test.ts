@@ -8,6 +8,7 @@ import {
   sermonDiscussionGuideCreateAudit,
   sermonDiscussionResponseHideAudit
 } from "../src/modules/sermon-discussion-guides/sermon_discussion_guide_audit.js";
+import { newClientRequest } from "./client_request_test_helpers.js";
 import { expectResponseData } from "./contract_assertions.js";
 import { buildTestApp, login } from "./route_test_harness.js";
 
@@ -61,7 +62,7 @@ const draftPlan = (send: Send) =>
   send({
     method: "POST",
     url: "/v1/admin/reading-plans",
-    payload: { title: "Synthetic plan", durationDays: 1 }
+    payload: { clientRequestId: randomUUID(), title: "Synthetic plan", durationDays: 1 }
   }).then(({ id }) => id);
 
 const publishedPlan = async (send: Send) => {
@@ -91,7 +92,7 @@ const guide = (send: Send) =>
   send({
     method: "POST",
     url: "/v1/admin/sermon-discussion-guides",
-    payload: guidePayload
+    payload: { clientRequestId: randomUUID(), ...guidePayload }
   }).then(({ id }) => id);
 
 const verseNote = (send: Send) =>
@@ -152,7 +153,7 @@ const auditedChanges: AuditedChange[] = [
     change: () => ({
       method: "POST",
       url: "/v1/admin/reading-plans",
-      payload: { title: "Synthetic plan", description: secret, durationDays: 1 }
+      payload: { clientRequestId: randomUUID(), title: "Synthetic plan", description: secret, durationDays: 1 }
     }),
     reads: () => ["/v1/admin/reading-plans?limit=100"]
   },
@@ -196,7 +197,7 @@ const auditedChanges: AuditedChange[] = [
     change: () => ({
       method: "POST",
       url: "/v1/admin/sermon-discussion-guides",
-      payload: { ...guidePayload, summary: secret }
+      payload: { clientRequestId: randomUUID(), ...guidePayload, summary: secret }
     }),
     reads: guideReads
   },
@@ -480,7 +481,7 @@ describe("content audit atomicity", () => {
   it("rolls a response's hiding back with its failed audit", async () => {
     const audit = new InMemoryAuditRepository();
     const guides = new InMemorySermonDiscussionGuideRepository(audit);
-    const created = await guides.createGuide(
+    const { value: created } = await guides.createGuide(
       {
         sermonId: "sermon-romans-hope",
         sourceLocale: "en",
@@ -494,6 +495,8 @@ describe("content audit atomicity", () => {
         prayerPrompts: [],
         generatedMetadata: {}
       },
+      newClientRequest(),
+      () => undefined,
       (saved) => sermonDiscussionGuideCreateAudit(null, saved)
     );
     const response = await guides.createResponse(

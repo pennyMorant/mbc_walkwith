@@ -25,6 +25,7 @@ describe("sermon discussion guide routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         sermonId,
         title: "Romans 8 Hope Discussion",
         summary: "Small group material for applying the sermon.",
@@ -268,6 +269,7 @@ describe("sermon discussion guide routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         sermonId,
         title: "Missing Group Discussion",
         status: "review",
@@ -291,6 +293,7 @@ describe("sermon discussion guide routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         sermonId,
         title: "Private Group Discussion",
         status: "review",
@@ -403,6 +406,7 @@ describe("sermon discussion guide routes", () => {
         authorization: `Bearer ${adminToken}`
       },
       payload: {
+        clientRequestId: randomUUID(),
         sermonId: draftSermonId,
         title: "Unpublished Discussion Material",
         status: "draft",

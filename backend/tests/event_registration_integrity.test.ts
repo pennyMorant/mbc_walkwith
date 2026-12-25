@@ -5,7 +5,7 @@ import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.re
 import { InMemoryLifePostRepository } from "../src/modules/life/in-memory-life-post.repository.js";
 import { LifeEventAttendanceService } from "../src/modules/life/life_event_attendance.service.js";
 import { LifeEventRegistrationService } from "../src/modules/life/life_event_registration.service.js";
-import { createdByTest } from "./life_post_test_audit.js";
+import { createTestLifePost } from "./life_post_test_fixture.js";
 import { testNotificationOutbox } from "./notification_outbox_test_support.js";
 
 describe("event registration integrity", () => {
@@ -192,7 +192,7 @@ async function buildFixture() {
       new InMemoryAuditRepository(),
       testNotificationOutbox()
     );
-  const post = await repository.create({
+  const post = await createTestLifePost(repository, {
     type: "fellowship",
     title: "Registration Integrity Event",
     body: "Event used to verify canonical registration behavior.",
@@ -211,7 +211,7 @@ async function buildFixture() {
     registrationAllowCancellation: true,
     registrationMaxPartySize: 20,
     status: "published"
-  }, createdByTest);
+  });
   const registrationService = new LifeEventRegistrationService(repository);
   const attendanceService = new LifeEventAttendanceService(repository);
   return {

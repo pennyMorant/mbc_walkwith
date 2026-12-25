@@ -111,7 +111,13 @@ export const readingPlanAssignmentSchema = z.object({
   updatedAt: z.string()
 });
 
+/**
+ * An admin's new reading plan. `clientRequestId` names the form submission:
+ * the same id again with the same plan returns the plan it created, and with
+ * another plan is refused (`idempotency_conflict`).
+ */
 export const readingPlanCreateRequestSchema = z.object({
+  clientRequestId: z.string().uuid(),
   title: z.string().trim().min(1).max(160),
   description: z.string().trim().max(2000).default(""),
   status: readingPlanStatusSchema.default("draft"),
@@ -120,8 +126,9 @@ export const readingPlanCreateRequestSchema = z.object({
   durationDays: z.number().int().positive().max(366).default(7)
 });
 
-export const readingPlanUpdateRequestSchema =
-  readingPlanCreateRequestSchema.partial();
+export const readingPlanUpdateRequestSchema = readingPlanCreateRequestSchema
+  .omit({ clientRequestId: true })
+  .partial();
 
 export const readingPlanDayUpsertRequestSchema = z.object({
   dayNumber: z.number().int().positive().max(366),

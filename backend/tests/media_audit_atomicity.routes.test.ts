@@ -3,6 +3,7 @@ import {
   mediaAssetListResponseSchema,
   mediaCleanupListResponseSchema
 } from "@mbc/api-contracts";
+import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
@@ -23,7 +24,10 @@ const upload = ({ app, token }: Context, url: string) =>
     payload: png
   });
 const uploadToLibrary = (context: Context) =>
-  upload(context, "/v1/admin/media/images?altText=synthetic");
+  upload(
+    context,
+    `/v1/admin/media/images?altText=synthetic&clientRequestId=${randomUUID()}`
+  );
 const failAudit = () =>
   vi
     .spyOn(InMemoryAuditRepository.prototype, "recordAll")
@@ -61,7 +65,11 @@ const changes: {
     action: "life_post.upload_image",
     resourceType: "life_post_image",
     prepare: async () => undefined,
-    send: (context) => upload(context, "/v1/admin/life-posts/images"),
+    send: (context) =>
+      upload(
+        context,
+        `/v1/admin/life-posts/images?clientRequestId=${randomUUID()}`
+      ),
     before: { assets: [], cleanups: ["unbound_upload:succeeded:1"] },
     after: { assets: ["approved:"], cleanups: ["unbound_upload:succeeded:1"] }
   },

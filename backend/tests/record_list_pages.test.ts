@@ -66,6 +66,7 @@ import {
 } from "../src/shared/db/schema/sermon_discussion_guides.js";
 import { sermonAudioCleanupTasks, sermons } from "../src/shared/db/schema/sermons.js";
 import type { ListPage } from "../src/shared/pagination/list_cursor.js";
+import { newClientRequestColumns } from "./client_request_test_helpers.js";
 import {
   expectEveryRowOnce,
   fixtureRows,
@@ -252,6 +253,7 @@ const cases = [
     table: mediaAssets,
     timeColumn: "createdAt",
     row: (fixture) => ({
+      ...newClientRequestColumns(),
       kind: "document",
       visibility: fixture.matches ? "private" : "public",
       storageKey: `synthetic/${fixture.id}`,
@@ -322,6 +324,7 @@ const cases = [
     table: sermonDiscussionGuides,
     timeColumn: "updatedAt",
     row: (fixture, run) => ({
+      ...newClientRequestColumns(),
       sermonId: run.parentId,
       title: "Synthetic guide",
       summary: "",
@@ -355,6 +358,7 @@ const cases = [
     parent: async (db, run) => {
       const removeSermon = await createSermon(db, run);
       await db.insert(sermonDiscussionGuides).values({
+        ...newClientRequestColumns(),
         id: run.parentId,
         sermonId: run.parentId,
         title: "Synthetic guide"
@@ -403,6 +407,7 @@ const cases = [
     table: readingPlans,
     timeColumn: "updatedAt",
     row: (fixture, run) => ({
+      ...newClientRequestColumns(),
       title: `Synthetic plan ${run.tag}`,
       description: "",
       status: fixture.matches ? "published" : "draft",
@@ -433,9 +438,11 @@ const cases = [
     ...plans,
     store: field("assignments"),
     parent: async (db, run) => {
-      await db
-        .insert(readingPlans)
-        .values({ id: run.parentId, title: "Synthetic plan" });
+      await db.insert(readingPlans).values({
+        ...newClientRequestColumns(),
+        id: run.parentId,
+        title: "Synthetic plan"
+      });
       return () =>
         db.delete(readingPlans).where(inArray(readingPlans.id, [run.parentId]));
     },

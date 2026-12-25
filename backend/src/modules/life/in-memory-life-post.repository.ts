@@ -10,8 +10,12 @@ import type {
   LifePostUpsertRequest,
   MemberEventRegistrationListQuery
 } from "@mbc/api-contracts";
-import { randomUUID } from "node:crypto";
 
+import type {
+  ClientRequest,
+  ClientRequestResult
+} from "../../shared/idempotency/client_request.js";
+import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
 import type {
   AuditLogBuilder,
   AuditLogWriter
@@ -31,6 +35,10 @@ import type {
   EventRegistrationLockOperation
 } from "./event_registration.repository.js";
 import { InMemoryEventRegistrationRepository } from "./in_memory_event_registration.repository.js";
+import {
+  cleanNullableString,
+  newInMemoryLifePost
+} from "./in_memory_life_post_draft.js";
 import { seedLifePosts } from "./in_memory_life_post_seed.js";
 import type { LifePostRepository } from "./life-post.repository.js";
 import type { MemberEventRegistrationPage } from "./member_event_registration_page.js";
@@ -50,6 +58,8 @@ export class InMemoryLifePostRepository implements LifePostRepository {
   private posts = new Map<string, LifePost>(
     seedLifePosts.map((post) => [post.id, post])
   );
+  // The unique index on public_posts.client_request_id.
+  private createRequests = new InMemoryClientRequests();
   private readStates = new Map<string, LifePostReadState>();
   private readonly eventRegistrations: InMemoryEventRegistrationRepository;
 
@@ -132,40 +142,26 @@ export class InMemoryLifePostRepository implements LifePostRepository {
 
   async create(
     input: LifePostUpsertRequest,
+    clientRequest: ClientRequest,
+    assertAllowed: () => void,
     audit: AuditLogBuilder<LifePost>
-  ): Promise<LifePost> {
-    const now = new Date().toISOString();
-    const post: LifePost = {
-      id: randomUUID(),
-      revision: 0,
-      sourceLocale: input.sourceLocale,
-      type: input.type,
-      title: input.title,
-      body: input.body,
-      meta: input.meta,
-      iconName: input.iconName,
-      startsAt: input.startsAt ?? null,
-      endsAt: input.endsAt ?? null,
-      visibility: input.visibility,
-      imageMediaId: input.imageMediaId ?? null,
-      imageUrl: null,
-      sort: input.sort,
-      ctaLabel: cleanNullableString(input.ctaLabel),
-      ctaUrl: cleanNullableString(input.ctaUrl),
-      registrationEnabled: input.registrationEnabled,
-      registrationCapacity: input.registrationCapacity ?? null,
-      registrationDeadline: input.registrationDeadline ?? null,
-      registrationAllowCancellation: input.registrationAllowCancellation,
-      registrationMaxPartySize: input.registrationMaxPartySize,
-      registrationSummary: lifePostRegistrationSummary(input),
-      status: input.status,
-      updatedAt: now
-    };
+  ): Promise<ClientRequestResult<LifePost>> {
+    const earlier = this.createRequests.earlier(
+      "",
+      clientRequest.id,
+      this.posts
+    );
+    if (earlier) {
+      return earlier;
+    }
+    assertAllowed();
+    const post = newInMemoryLifePost(input);
     await this.audited(post.id, audit, async () => {
       this.posts.set(post.id, post);
+      this.createRequests.remember("", clientRequest, post.id);
       return post;
     });
-    return post;
+    return { status: "created", value: post };
   }
 
   async update(
@@ -467,9 +463,4 @@ function toLifePostSummary(post: LifePost): LifePostSummary {
 
 function readStateKey(lifePostId: string, userId: string) {
   return `${userId}:${lifePostId}`;
-}
-
-function cleanNullableString(value: string | null | undefined): string | null {
-  const clean = value?.trim();
-  return clean ? clean : null;
 }

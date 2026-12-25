@@ -12,10 +12,15 @@ import type {
 } from "@mbc/api-contracts";
 
 import {
+  clientRequest,
+  settleClientRequest
+} from "../../shared/idempotency/client_request.js";
+import {
   readingPlanAssignmentClosed,
   readingPlanAssignmentNotFound,
   readingPlanAssignmentTransitionInvalid,
   readingPlanAssignmentUserNotFound,
+  readingPlanCreateRequestConflict,
   readingPlanDayNotFound,
   readingPlanNotFound,
   readingPlanPermissionDenied,
@@ -67,14 +72,32 @@ export class ReadingPlanService {
     return this.repository.listDays(planId);
   }
 
-  /** A new plan, audited in its transaction, as every admin change here. */
+  /**
+   * A new plan, audited in its transaction, as every admin change here. Its
+   * clientRequestId makes it idempotent: the same plan again (a retry after
+   * a lost answer, a second click) returns the plan the first one created,
+   * as it is now, without writing or auditing; the same id with another
+   * plan is refused with idempotency_conflict.
+   */
   async createPlan(
     input: ReadingPlanCreateRequest,
     actorAdminUserId: string | null
   ) {
     assertInitialReadingPlanStatus(input.status);
-    return this.repository.createPlan(input, (plan) =>
+    const draft = {
+      title: input.title.trim(),
+      description: input.description.trim(),
+      status: input.status,
+      visibility: input.visibility,
+      locale: input.locale.trim(),
+      durationDays: input.durationDays
+    };
+    const submission = clientRequest(input.clientRequestId, draft);
+    const result = await this.repository.createPlan(draft, submission, (plan) =>
       readingPlanAudit(actorAdminUserId, "reading_plan.create", plan)
+    );
+    return settleClientRequest(result, submission, (earlier) =>
+      readingPlanCreateRequestConflict(earlier.id)
     );
   }
 

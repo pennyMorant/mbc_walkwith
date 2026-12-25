@@ -28,6 +28,10 @@ import {
 } from "../src/shared/db/schema/media.js";
 import { notificationDeliveryTasks } from "../src/shared/db/schema/notifications.js";
 import { appSettings } from "../src/shared/db/schema/settings.js";
+import {
+  newClientRequest,
+  newClientRequestColumns
+} from "./client_request_test_helpers.js";
 import { testConfig } from "./route_test_harness.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
@@ -80,6 +84,7 @@ describeIfDatabase("admin operation audits in Postgres", () => {
       const [post] = await db
         .insert(publicPosts)
         .values({
+          ...newClientRequestColumns(),
           type: "announcement",
           title: "Synthetic",
           body: "Synthetic body",
@@ -279,7 +284,13 @@ describeIfDatabase("admin operation audits in Postgres", () => {
     withDb(async ({ db, actor }) => {
       const [post] = await db
         .insert(publicPosts)
-        .values({ type: "announcement", title: "S", body: "S", revision: 3 })
+        .values({
+          ...newClientRequestColumns(),
+          type: "announcement",
+          title: "S",
+          body: "S",
+          revision: 3
+        })
         .returning();
       const service = new ContentLocalizationService(
         new PostgresContentLocalizationRepository(db)
@@ -362,6 +373,7 @@ describeIfDatabase("admin operation audits in Postgres", () => {
             caption: "",
             copyrightSource: null
           },
+          newClientRequest(),
           cleanup!.id,
           (asset) => lifePostImageUploadAudit(actor, asset)
         );

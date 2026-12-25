@@ -4,6 +4,11 @@ import type {
   MediaAssetUpdateRequest
 } from "@mbc/api-contracts";
 
+import type {
+  ClientRequest,
+  ClientRequestResult,
+  EarlierClientRequest
+} from "../../shared/idempotency/client_request.js";
 import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogBuilder } from "../audit/audit.repository.js";
 
@@ -35,11 +40,19 @@ export type ExpectedMediaPlacement = {
 
 /** Every change records its audit row in its own transaction. */
 export interface MediaRepository {
+  // The asset an earlier upload with the client request id created.
+  findEarlierUpload(
+    clientRequestId: string
+  ): Promise<EarlierClientRequest<MediaAsset> | null>;
+  // Binds the stored object by removing its cleanup task. When an earlier
+  // upload with the client request's id created an asset, returns that one
+  // and writes nothing: the object stays unbound, with its task.
   create(
     input: CreateMediaAssetInput,
+    clientRequest: ClientRequest,
     cleanupTaskId: string,
     audit: AuditLogBuilder<MediaAsset>
-  ): Promise<MediaAsset>;
+  ): Promise<ClientRequestResult<MediaAsset>>;
   getById(id: string): Promise<MediaAsset | null>;
   getStorageKey(id: string): Promise<string | null>;
   getByIds(ids: string[]): Promise<MediaAsset[]>;

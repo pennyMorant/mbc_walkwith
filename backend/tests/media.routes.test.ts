@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   apiErrorSchema,
   mediaAssetSchema,
@@ -21,7 +22,7 @@ describe("media routes", () => {
     try {
       const uploadResponse = await harness.app.inject({
         method: "POST",
-        url: "/v1/admin/media/images?altText=Sunday%20worship&consentStatus=approved",
+        url: `/v1/admin/media/images?altText=Sunday%20worship&consentStatus=approved&clientRequestId=${randomUUID()}`,
         headers: {
           authorization: `Bearer ${session.accessToken}`,
           "content-type": "image/png",
@@ -70,7 +71,7 @@ describe("media routes", () => {
     try {
       const response = await harness.app.inject({
         method: "POST",
-        url: "/v1/admin/media/images",
+        url: `/v1/admin/media/images?clientRequestId=${randomUUID()}`,
         headers: {
           authorization: `Bearer ${session.accessToken}`,
           "content-type": "image/png",
@@ -92,7 +93,7 @@ describe("media routes", () => {
     try {
       const response = await harness.app.inject({
         method: "POST",
-        url: "/v1/admin/media/images",
+        url: `/v1/admin/media/images?clientRequestId=${randomUUID()}`,
         headers: {
           authorization: `Bearer ${session.accessToken}`,
           "content-type": "image/tiff",
@@ -118,7 +119,7 @@ describe("media routes", () => {
     try {
       const uploadResponse = await harness.app.inject({
         method: "POST",
-        url: "/v1/admin/media/images",
+        url: `/v1/admin/media/images?clientRequestId=${randomUUID()}`,
         headers: {
           ...headers,
           "content-type": "image/png",
@@ -137,6 +138,7 @@ describe("media routes", () => {
         url: "/v1/admin/life-posts",
         headers,
         payload: {
+          clientRequestId: randomUUID(),
           type: "announcement",
           title: "Shared image announcement",
           body: "This post uses the shared image.",
@@ -210,7 +212,7 @@ describe("media routes", () => {
     try {
       const uploadResponse = await harness.app.inject({
         method: "POST",
-        url: "/v1/admin/media/images?consentStatus=pending",
+        url: `/v1/admin/media/images?consentStatus=pending&clientRequestId=${randomUUID()}`,
         headers: {
           authorization,
           "content-type": "image/png",
@@ -287,7 +289,7 @@ describe("media routes", () => {
     try {
       const uploadResponse = await harness.app.inject({
         method: "POST",
-        url: "/v1/admin/media/images?visibility=private&consentStatus=approved",
+        url: `/v1/admin/media/images?visibility=private&consentStatus=approved&clientRequestId=${randomUUID()}`,
         headers: {
           authorization: `Bearer ${session.accessToken}`,
           "content-type": "image/png",

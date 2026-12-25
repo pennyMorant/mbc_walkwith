@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemoryLifePostRepository } from "../src/modules/life/in-memory-life-post.repository.js";
-import { createdByTest } from "./life_post_test_audit.js";
+import { createTestLifePost } from "./life_post_test_fixture.js";
 import { testNotificationOutbox } from "./notification_outbox_test_support.js";
 
 describe("life post ordering", () => {
@@ -11,7 +11,7 @@ describe("life post ordering", () => {
       new InMemoryAuditRepository(),
       testNotificationOutbox()
     );
-    const post = await repository.create({
+    const post = await createTestLifePost(repository, {
       type: "announcement",
       title: "Month boundary",
       body: "Visible at the first instant of the selected month.",
@@ -30,7 +30,7 @@ describe("life post ordering", () => {
       registrationAllowCancellation: true,
       registrationMaxPartySize: 1,
       status: "draft"
-    }, createdByTest);
+    });
 
     const included = await repository.list({
       limit: 20,
@@ -57,7 +57,7 @@ describe("life post ordering", () => {
     const created = [];
     for (let day = 1; day <= 13; day += 1) {
       created.push(
-        await repository.create({
+        await createTestLifePost(repository, {
           type: "announcement",
           title: `Event ${day}`,
           body: "Ordering fixture",
@@ -76,7 +76,7 @@ describe("life post ordering", () => {
           registrationAllowCancellation: true,
           registrationMaxPartySize: 1,
           status: "draft"
-        }, createdByTest)
+        })
       );
     }
 
