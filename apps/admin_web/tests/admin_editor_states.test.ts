@@ -133,6 +133,26 @@ describe("the serving forms", () => {
     expect(serving.editor.isDirty.value).toBe(false);
   });
 
+  test("a typed arrival note stays when a reload brings another status", async () => {
+    let status = "pending";
+    const record = (id: string, recordStatus: string) => ({
+      id, assignmentId: id, userId: "m", status: recordStatus, checkedInAt: null, note: "", ...times
+    });
+    api.on("GET /serving/check-ins", () => page(record("s1", status), record("s2", "pending")));
+    const serving = api.runController(useServingPage);
+    await api.settle();
+    serving.checkInForm.assignmentId = "s1";
+    await nextTick();
+    serving.checkInForm.note = "Called ahead";
+    status = "missed";
+    await serving.refreshAll();
+    await api.settle();
+    expect(serving.checkInForm).toMatchObject({ status: "missed", note: "Called ahead" });
+    serving.checkInForm.assignmentId = "s2";
+    await nextTick();
+    expect(serving.checkInForm.note).toBe("");
+  });
+
   test("the page asks when it is left", async () => {
     const { default: ServingPage } = await import("../src/features/serving/pages/ServingPage.vue");
     const { child, router } = await api.renderPage(ServingPage);

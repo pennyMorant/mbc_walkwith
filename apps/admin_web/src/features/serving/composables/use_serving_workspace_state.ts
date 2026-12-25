@@ -241,9 +241,10 @@ export function useServingWorkspaceState(t: (key: string) => string) {
       () => checkInForm.assignmentId,
       () => selectedCheckIn.value?.status
     ],
-    () => {
+    ([assignmentId], [previousId]) => {
       checkInForm.status = selectedCheckIn.value?.status ?? "checked_in";
-      checkInForm.note = "";
+      // A note being written stays when a reload brings another status.
+      if (assignmentId !== previousId) checkInForm.note = "";
       checkInCheck.reset();
     }
   );
