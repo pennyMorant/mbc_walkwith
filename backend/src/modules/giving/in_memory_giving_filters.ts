@@ -4,11 +4,12 @@ import type {
   GivingStatement,
   GivingStatementListQuery,
   GivingTransaction,
-  GivingTransactionListQuery,
+  GivingTransactionExportQuery,
   MemberGivingStatementListQuery,
   MemberGivingTransactionListQuery
 } from "@mbc/api-contracts";
 
+import { pageAfterListCursor } from "../../shared/pagination/list_cursor.js";
 import type { GivingStatementTransactionQuery } from "./giving.repository.js";
 import { yearFromIso } from "./giving_calculations.js";
 
@@ -42,7 +43,7 @@ export function filterGivingStatements(
 
 export function filterGivingTransactions(
   transactions: Iterable<GivingTransaction>,
-  query: GivingTransactionListQuery | MemberGivingTransactionListQuery
+  query: GivingTransactionExportQuery | MemberGivingTransactionListQuery
 ) {
   const normalizedQuery =
     "query" in query ? query.query?.trim().toLowerCase() : undefined;
@@ -77,6 +78,18 @@ export function filterGivingTransactions(
     }
     return true;
   });
+}
+
+/** A page of gifts, newest given first. */
+export function pageGivingTransactions(
+  transactions: GivingTransaction[],
+  query: { limit: number; cursor?: string | undefined }
+) {
+  return pageAfterListCursor(
+    transactions,
+    (transaction) => ({ at: transaction.givenAt, id: transaction.id }),
+    query
+  );
 }
 
 export function filterGivingReconciliationTransactions(

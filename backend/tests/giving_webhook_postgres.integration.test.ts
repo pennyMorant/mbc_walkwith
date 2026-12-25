@@ -215,7 +215,7 @@ async function providerEventStatus(
   payload: Buffer
 ) {
   const eventId = (JSON.parse(payload.toString()) as { id: string }).id;
-  const events = await repository.listProviderEvents({
+  const { items: events } = await repository.listProviderEvents({
     provider: "stripe",
     limit: 100
   });

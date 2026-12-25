@@ -12,6 +12,7 @@ import type {
   GivingDisputeStatus,
   GivingReconciliationStatus,
   GivingTransactionStatus,
+  GivingTransactionExportQuery,
   GivingTransactionListQuery,
   MemberGivingStatementListQuery,
   MemberGivingTransactionListQuery,
@@ -20,6 +21,7 @@ import type {
 } from "@mbc/api-contracts";
 
 import type { ClientRequest } from "../../shared/idempotency/client_request.js";
+import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogWriter } from "../audit/audit.repository.js";
 
 export interface GivingRepository {
@@ -33,22 +35,28 @@ export interface GivingRepository {
   ): Promise<GivingFundUpdateResult>;
   listTransactions(
     query: GivingTransactionListQuery
+  ): Promise<ListPage<GivingTransaction>>;
+  /** Every gift that matches, for the export. */
+  listAllTransactions(
+    query: GivingTransactionExportQuery
   ): Promise<GivingTransaction[]>;
   listTransactionsForUser(
     userId: string,
     query: MemberGivingTransactionListQuery
-  ): Promise<GivingTransaction[]>;
+  ): Promise<ListPage<GivingTransaction>>;
   getTransactionById(id: string): Promise<GivingTransaction | null>;
   summarize(query: GivingTransactionListQuery): Promise<GivingSummary>;
   summarizeForUser(
     userId: string,
     query: MemberGivingTransactionListQuery
   ): Promise<GivingSummary>;
-  listStatements(query: GivingStatementListQuery): Promise<GivingStatement[]>;
+  listStatements(
+    query: GivingStatementListQuery
+  ): Promise<ListPage<GivingStatement>>;
   listStatementsForUser(
     userId: string,
     query: MemberGivingStatementListQuery
-  ): Promise<GivingStatement[]>;
+  ): Promise<ListPage<GivingStatement>>;
   getStatementByYear(year: number): Promise<GivingStatement | null>;
   getStatementById(id: string): Promise<GivingStatement | null>;
   getStatementForUserByYear(
@@ -121,7 +129,7 @@ export interface GivingRepository {
   ): Promise<void>;
   listProviderEvents(
     query: PaymentProviderEventListQuery
-  ): Promise<PaymentProviderEvent[]>;
+  ): Promise<ListPage<PaymentProviderEvent>>;
   /**
    * Runs fn in one transaction. audit writes rows in that transaction, so a
    * change and its audit rows commit together; when fn or an audit write

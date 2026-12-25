@@ -7,10 +7,10 @@ import type {
   GivingReconciliationQuery,
   GivingReconciliationResponse,
   GivingTransaction,
+  GivingTransactionExportQuery,
   GivingTransactionListQuery,
   MemberGivingStatementListQuery,
   MemberGivingTransactionListQuery,
-  PaymentProviderEvent,
   PaymentProviderEventListQuery
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
@@ -41,6 +41,7 @@ import {
   filterGivingReconciliationTransactions,
   filterGivingTransactions,
   givingFundWithStats,
+  pageGivingTransactions,
   transactionMatchesStatement
 } from "./in_memory_giving_filters.js";
 import { seedFunds, seedTransactions } from "./in_memory_giving_seed_data.js";
@@ -153,22 +154,26 @@ export class InMemoryGivingRepository implements GivingRepository {
     };
   }
 
-  async listTransactions(
-    query: GivingTransactionListQuery
-  ): Promise<GivingTransaction[]> {
-    return this.filterTransactions(query)
-      .sort((a, b) => b.givenAt.localeCompare(a.givenAt))
-      .slice(0, query.limit);
+  async listTransactions(query: GivingTransactionListQuery) {
+    return pageGivingTransactions(this.filterTransactions(query), query);
+  }
+
+  async listAllTransactions(query: GivingTransactionExportQuery) {
+    return pageGivingTransactions(this.filterTransactions(query), {
+      limit: Infinity
+    }).items;
   }
 
   async listTransactionsForUser(
     userId: string,
     query: MemberGivingTransactionListQuery
-  ): Promise<GivingTransaction[]> {
-    return this.filterTransactions(query)
-      .filter((transaction) => transaction.userId === userId)
-      .sort((a, b) => b.givenAt.localeCompare(a.givenAt))
-      .slice(0, query.limit);
+  ) {
+    return pageGivingTransactions(
+      this.filterTransactions(query).filter(
+        (transaction) => transaction.userId === userId
+      ),
+      query
+    );
   }
 
   async getTransactionById(id: string): Promise<GivingTransaction | null> {
@@ -197,20 +202,15 @@ export class InMemoryGivingRepository implements GivingRepository {
     return summarizeTransactions(transactions, query.year);
   }
 
-  async listStatements(
-    query: GivingStatementListQuery
-  ): Promise<GivingStatement[]> {
-    return this.statements.list(query).slice(0, query.limit);
+  async listStatements(query: GivingStatementListQuery) {
+    return this.statements.list(query);
   }
 
   async listStatementsForUser(
     userId: string,
     query: MemberGivingStatementListQuery
-  ): Promise<GivingStatement[]> {
-    return this.statements
-      .list(query)
-      .filter((statement) => statement.userId === userId)
-      .slice(0, query.limit);
+  ) {
+    return this.statements.list(query, userId);
   }
 
   async getStatementByYear(year: number): Promise<GivingStatement | null> {
@@ -409,9 +409,7 @@ export class InMemoryGivingRepository implements GivingRepository {
     return this.providerEvents.mark(provider, providerEventId, input);
   }
 
-  async listProviderEvents(
-    query: PaymentProviderEventListQuery
-  ): Promise<PaymentProviderEvent[]> {
+  async listProviderEvents(query: PaymentProviderEventListQuery) {
     return this.providerEvents.list(query);
   }
 
@@ -442,7 +440,7 @@ export class InMemoryGivingRepository implements GivingRepository {
   }
 
   private filterTransactions(
-    query: GivingTransactionListQuery | MemberGivingTransactionListQuery
+    query: GivingTransactionExportQuery | MemberGivingTransactionListQuery
   ) {
     return filterGivingTransactions(this.transactions.values(), query);
   }

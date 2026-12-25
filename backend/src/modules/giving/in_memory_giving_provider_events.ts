@@ -4,6 +4,10 @@ import type {
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import {
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   PaymentProviderEventInput,
   PaymentProviderEventUpdateInput
@@ -74,33 +78,37 @@ export class InMemoryGivingProviderEvents {
 
   async list(
     query: PaymentProviderEventListQuery
-  ): Promise<PaymentProviderEvent[]> {
+  ): Promise<ListPage<PaymentProviderEvent>> {
     const normalizedQuery = query.query?.trim().toLowerCase();
-    return [...this.providerEvents.values()]
-      .filter((event) => {
-        if (query.provider && event.provider !== query.provider) {
-          return false;
-        }
-        if (query.status && event.status !== query.status) {
-          return false;
-        }
-        if (normalizedQuery) {
-          return [
-            event.provider,
-            event.providerEventId,
-            event.eventType,
-            event.status,
-            event.errorMessage ?? ""
-          ]
-            .join(" ")
-            .toLowerCase()
-            .includes(normalizedQuery);
-        }
-        return true;
-      })
-      .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))
-      .slice(0, query.limit)
-      .map((event) => ({
+    const events = [...this.providerEvents.values()].filter((event) => {
+      if (query.provider && event.provider !== query.provider) {
+        return false;
+      }
+      if (query.status && event.status !== query.status) {
+        return false;
+      }
+      if (normalizedQuery) {
+        return [
+          event.provider,
+          event.providerEventId,
+          event.eventType,
+          event.status,
+          event.errorMessage ?? ""
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(normalizedQuery);
+      }
+      return true;
+    });
+    const page = pageAfterListCursor(
+      events,
+      (event) => ({ at: event.receivedAt, id: event.id }),
+      query
+    );
+    return {
+      ...page,
+      items: page.items.map((event) => ({
         id: event.id,
         provider: event.provider,
         providerEventId: event.providerEventId,
@@ -109,6 +117,7 @@ export class InMemoryGivingProviderEvents {
         errorMessage: event.errorMessage,
         receivedAt: event.receivedAt,
         processedAt: event.processedAt
-      }));
+      }))
+    };
   }
 }

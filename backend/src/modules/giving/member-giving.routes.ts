@@ -6,7 +6,7 @@ import {
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-import { ok } from "../../shared/http/api-response.js";
+import { listMeta, ok } from "../../shared/http/api-response.js";
 import { appError } from "../../shared/http/app-error.js";
 import { parseRequest } from "../../shared/http/request_validation.js";
 import type { AuditService } from "../audit/audit.service.js";
@@ -61,14 +61,18 @@ export async function registerMemberGivingRoutes(
         memberGivingTransactionListQuerySchema,
         request.query
       );
-      const { items, summary } = await service.listMemberTransactions(
+      const { items, summary, nextCursor } = await service.listMemberTransactions(
         request.member!.id,
         query
       );
-      return ok({
-        items: items.map(toMemberGivingTransaction),
-        summary: toMemberGivingSummary(summary)
-      });
+      return ok(
+        {
+          items: items.map(toMemberGivingTransaction),
+          nextCursor,
+          summary: toMemberGivingSummary(summary)
+        },
+        listMeta(query.limit, nextCursor)
+      );
     }
   );
 
@@ -80,11 +84,17 @@ export async function registerMemberGivingRoutes(
         memberGivingStatementListQuerySchema,
         request.query
       );
-      const statements = await service.listMemberStatements(
+      const page = await service.listMemberStatements(
         request.member!.id,
         query
       );
-      return ok({ items: statements.map(toGivingStatementView) });
+      return ok(
+        {
+          items: page.items.map(toGivingStatementView),
+          nextCursor: page.nextCursor
+        },
+        listMeta(query.limit, page.nextCursor)
+      );
     }
   );
 

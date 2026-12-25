@@ -6,6 +6,7 @@ import type {
   GivingStatementGenerateRequest,
   GivingStatementListQuery,
   GivingReconciliationQuery,
+  GivingTransactionExportQuery,
   GivingTransactionListQuery,
   MemberGivingStatementListQuery,
   MemberGivingTransactionListQuery,
@@ -75,11 +76,11 @@ export class GivingService {
   }
 
   async listTransactions(query: GivingTransactionListQuery) {
-    const [items, summary] = await Promise.all([
+    const [page, summary] = await Promise.all([
       this.repository.listTransactions(query),
       this.repository.summarize(query)
     ]);
-    return { items, summary };
+    return { ...page, summary };
   }
 
   summarizeTransactions(query: GivingTransactionListQuery) {
@@ -90,11 +91,11 @@ export class GivingService {
     userId: string,
     query: MemberGivingTransactionListQuery
   ) {
-    const [items, summary] = await Promise.all([
+    const [page, summary] = await Promise.all([
       this.repository.listTransactionsForUser(userId, query),
       this.repository.summarizeForUser(userId, query)
     ]);
-    return { items, summary };
+    return { ...page, summary };
   }
 
   getTransactionById(id: string) {
@@ -351,11 +352,9 @@ export class GivingService {
     }
   }
 
-  async exportTransactionsCsv(query: GivingTransactionListQuery) {
-    const transactions = await this.repository.listTransactions({
-      ...query,
-      limit: query.limit ?? 200
-    });
+  /** A CSV of every gift that matches. */
+  async exportTransactionsCsv(query: GivingTransactionExportQuery) {
+    const transactions = await this.repository.listAllTransactions(query);
     return [
       [
         "id",

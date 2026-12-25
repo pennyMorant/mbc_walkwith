@@ -5,13 +5,14 @@ import {
   givingStatementGenerateRequestSchema,
   givingStatementListQuerySchema,
   givingReconciliationQuerySchema,
+  givingTransactionExportQuerySchema,
   givingTransactionListQuerySchema,
   paymentProviderEventListQuerySchema,
   type AdminPermission
 } from "@mbc/api-contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
-import { ok } from "../../../shared/http/api-response.js";
+import { listMeta, ok } from "../../../shared/http/api-response.js";
 import { appError } from "../../../shared/http/app-error.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
@@ -90,7 +91,7 @@ export async function registerAdminGivingRoutes(
     { preHandler: permissionPreHandler("giving:read") },
     async (request) => {
       const query = parseRequest(paymentProviderEventListQuerySchema, request.query);
-      const events = await service.listProviderEvents(query);
+      const page = await service.listProviderEvents(query);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
         action: "giving.provider_events.list",
@@ -98,10 +99,10 @@ export async function registerAdminGivingRoutes(
         resourceId: "list",
         afterJson: {
           query,
-          count: events.length
+          count: page.items.length
         }
       });
-      return ok({ items: events });
+      return ok(page, listMeta(query.limit, page.nextCursor));
     }
   );
 
@@ -142,7 +143,7 @@ export async function registerAdminGivingRoutes(
           summary: response.summary
         }
       });
-      return ok(response);
+      return ok(response, listMeta(query.limit, response.nextCursor));
     }
   );
 
@@ -189,7 +190,7 @@ export async function registerAdminGivingRoutes(
     { preHandler: permissionPreHandler("giving:read") },
     async (request) => {
       const query = parseRequest(givingStatementListQuerySchema, request.query);
-      const statements = await service.listStatements(query);
+      const page = await service.listStatements(query);
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
         action: "giving.statements.list",
@@ -197,10 +198,16 @@ export async function registerAdminGivingRoutes(
         resourceId: "list",
         afterJson: {
           query,
-          count: statements.length
+          count: page.items.length
         }
       });
-      return ok({ items: statements.map(toGivingStatementView) });
+      return ok(
+        {
+          items: page.items.map(toGivingStatementView),
+          nextCursor: page.nextCursor
+        },
+        listMeta(query.limit, page.nextCursor)
+      );
     }
   );
 
@@ -302,11 +309,11 @@ export async function registerAdminGivingRoutes(
     "/v1/admin/giving/export",
     { preHandler: permissionPreHandler("giving:export") },
     async (request) => {
-      const query = parseRequest(givingTransactionListQuerySchema, request.query);
-      const csv = await service.exportTransactionsCsv({
-        ...query,
-        limit: query.limit ?? 200
-      });
+      const query = parseRequest(
+        givingTransactionExportQuerySchema,
+        request.query
+      );
+      const csv = await service.exportTransactionsCsv(query);
       const filename = `giving-${query.year ?? "all"}.csv`;
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,

@@ -1,11 +1,11 @@
+import type { GivingTransaction } from "@mbc/api-contracts";
+
 import type { GivingRepository } from "./giving.repository.js";
 
 export type StatementLike = NonNullable<
   Awaited<ReturnType<GivingRepository["getStatementById"]>>
 >;
-export type TransactionLike = Awaited<
-  ReturnType<GivingRepository["listTransactions"]>
->[number];
+export type TransactionLike = GivingTransaction;
 
 export function buildStatementCsv(
   statement: StatementLike,

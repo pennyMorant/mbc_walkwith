@@ -6,6 +6,10 @@ import type {
 import { randomUUID } from "node:crypto";
 
 import { InMemoryClientRequests } from "../../shared/idempotency/in_memory_client_requests.js";
+import {
+  pageAfterListCursor,
+  type ListPage
+} from "../../shared/pagination/list_cursor.js";
 import type {
   ClientRequestStatement,
   GivingStatementCreateInput
@@ -24,8 +28,18 @@ export class InMemoryGivingStatementStore {
   );
   private clientRequests = new InMemoryClientRequests();
 
-  list(query: GivingStatementListQuery | MemberGivingStatementListQuery) {
-    return newestFirst(filterGivingStatements(this.statements.values(), query));
+  /** A page of all statements, or of one member's. */
+  list(
+    query: GivingStatementListQuery | MemberGivingStatementListQuery,
+    userId?: string
+  ): ListPage<GivingStatement> {
+    return pageAfterListCursor(
+      filterGivingStatements(this.statements.values(), query).filter(
+        (statement) => userId === undefined || statement.userId === userId
+      ),
+      (statement) => ({ at: statement.updatedAt, id: statement.id }),
+      query
+    );
   }
 
   getById(id: string): GivingStatement | null {
