@@ -70,7 +70,7 @@ class SermonAudioEngineBinding {
         _state.duration = nextDuration;
         _state.notify();
       },
-      onState: _handleEngineState,
+      onState: (nextState) => _handleEngineState(engine, nextState),
       onError: (_) => _handlePlaybackError(engine),
     );
     return engine;
@@ -120,14 +120,21 @@ class SermonAudioEngineBinding {
     unawaited(engine.pause().catchError((Object _) {}));
   }
 
-  void _handleEngineState(SermonAudioEngineState nextState) {
+  /// just_audio keeps saying a sermon that reached its end is playing, until
+  /// it is paused. Here a finished sermon is not playing, and the engine is
+  /// paused so that a later seek or source does not play on its own.
+  void _handleEngineState(
+    SermonAudioEngine engine,
+    SermonAudioEngineState nextState,
+  ) {
+    final isPlaying = nextState.isPlaying && !nextState.isCompleted;
     final wasPlaying = _state.isPlaying;
     final becameCompleted = nextState.isCompleted && !_state.isCompleted;
     final changed =
-        _state.isPlaying != nextState.isPlaying ||
+        _state.isPlaying != isPlaying ||
         _state.isBuffering != nextState.isBuffering ||
         _state.isCompleted != nextState.isCompleted;
-    _state.isPlaying = nextState.isPlaying;
+    _state.isPlaying = isPlaying;
     _state.isBuffering = nextState.isBuffering;
     _state.isCompleted = nextState.isCompleted;
 
@@ -148,6 +155,8 @@ class SermonAudioEngineBinding {
         }
         unawaited(_saveAndReportProgress(positionOverride: _state.position));
       }
+      // Nothing plays any more, so a failed pause changes nothing now.
+      unawaited(engine.pause().catchError((Object _) {}));
     } else if (wasPlaying && !_state.isPlaying) {
       unawaited(_saveAndReportProgress());
     }

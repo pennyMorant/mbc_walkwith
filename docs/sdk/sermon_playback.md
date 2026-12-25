@@ -62,7 +62,8 @@ session is the [audio playback capability](../capabilities/audio_playback.md).
   (`sermon_playback_state.dart`), engine binding
   (`sermon_audio_engine_binding.dart`), source loader
   (`sermon_audio_source_loader.dart`), system media controls
-  (`sermon_media_bridge.dart`), seeking (`sermon_playback_seeker.dart`)
+  (`sermon_media_bridge.dart`), seeking (`sermon_playback_seeker.dart`),
+  ending a playback (`sermon_playback_release.dart`)
   and progress on this device (`sermon_device_progress.dart`) beside it. The
   session provider keeps the progress repository it first used, so the final
   position save during dispose never reads through a disposed `ref`.
@@ -82,8 +83,8 @@ session is the [audio playback capability](../capabilities/audio_playback.md).
   media session.
 - The session shows the sermon on the system controls when it starts
   playback for the owning account, and takes it off on an account change
-  (`releaseForAccountChange`, before the engine pauses), when the sermon has
-  no audio, and on dispose. After a sign-out the lock screen shows nothing,
+  (`releaseForAccountChange`, before the engine pauses), when another sermon
+  replaces it, when the sermon has no audio, and on dispose. After a sign-out the lock screen shows nothing,
   so its buttons cannot resume the previous member's sermon.
 - Local progress and the recently played sermon are kept per account
   (`account_key`; the recent sermon under `sermon_recent_played_id:<account>`)
@@ -133,13 +134,19 @@ session is the [audio playback capability](../capabilities/audio_playback.md).
   and the engine binding stops playback, saves the position and shows the
   unavailable state with a retry that reloads and resumes there. It is an
   ordinary failure and is not reported.
+- just_audio also keeps saying it plays after a sermon reaches its end, until
+  it is paused. The engine binding treats a finished sermon as not playing
+  and pauses the engine, so the final progress is saved and reported once
+  and one tap, or play on the lock screen, plays it again from the start.
 - The backend owns duration bounding and completion derivation. Clients report
   position and completion evidence but do not own canonical completion state.
 - System pause or playback completion must save/report progress the same way as App UI pause.
-- Before switching audio sources, the player saves the previous sermon's local
-  position under the previous sermon id, then reports it remotely in the
-  background. Native pause events emitted by source replacement must not write
-  the previous position under the next sermon.
+- Before switching audio sources, the player pauses the engine, because
+  just_audio plays a source loaded while it is playing, and saves the previous
+  sermon's local position under the previous sermon id, then reports it
+  remotely in the background. The next sermon plays only when the listener
+  starts it; opening its detail page does not. That pause must not write the
+  previous position under the next sermon.
 
 ## App List Playback
 

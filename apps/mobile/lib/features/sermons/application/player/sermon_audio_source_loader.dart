@@ -10,6 +10,7 @@ import '../../domain/sermon.dart';
 import 'sermon_audio_engine_binding.dart';
 import 'sermon_playback_lifecycle.dart';
 import 'sermon_playback_progress_coordinator.dart';
+import 'sermon_playback_release.dart';
 import 'sermon_playback_state.dart';
 
 /// Loads a sermon's audio into the engine and restores where the listener
@@ -28,18 +29,23 @@ class SermonAudioSourceLoader {
   }) : _state = state,
        _engineBinding = engineBinding,
        _progress = progress,
-       _scheduler = scheduler,
-       _restoreVolume = restoreVolume,
        _releaseMediaSession = releaseMediaSession,
-       _errorReporter = errorReporter;
+       _errorReporter = errorReporter,
+       _release = SermonPlaybackRelease(
+         state: state,
+         engineBinding: engineBinding,
+         progress: progress,
+         scheduler: scheduler,
+         restoreVolume: restoreVolume,
+         releaseMediaSession: releaseMediaSession,
+       );
 
   final SermonPlaybackState _state;
   final SermonAudioEngineBinding _engineBinding;
   final SermonPlaybackProgressCoordinator _progress;
-  final SermonPlaybackScheduler _scheduler;
-  final VoidCallback _restoreVolume;
   final VoidCallback _releaseMediaSession;
   final AppErrorReporter _errorReporter;
+  final SermonPlaybackRelease _release;
 
   int _loadVersion = 0;
   int _userSeekVersion = 0;
@@ -58,76 +64,21 @@ class SermonAudioSourceLoader {
   /// A user seek wins over server progress that arrives later.
   void markUserSeek() => _userSeekVersion++;
 
-  Future<void> prepareForSourceSwitch(Sermon? previous) async {
-    _scheduler.cancelAll();
-    _restoreVolume();
+  /// See [SermonPlaybackRelease.forSourceSwitch].
+  Future<void> prepareForSourceSwitch(
+    Sermon? previous, {
+    required Sermon next,
+  }) => _release.forSourceSwitch(previous, next: next);
 
-    final previousPosition = _state.position;
-    final previousDuration = previous == null
-        ? Duration.zero
-        : _state.effectiveDuration(previous);
-    final accountKey = _state.accountKey;
-    final shouldSave =
-        previous != null &&
-        accountKey != null &&
-        previous.hasAudio &&
-        (_state.loadedUrl == previous.audioUrl ||
-            previousPosition > Duration.zero);
-
-    _state.isPlaying = false;
-    _state.isBuffering = false;
-    if (!shouldSave) {
-      return;
-    }
-    await _progress.saveForSourceSwitch(
-      sermon: previous,
-      position: previousPosition,
-      duration: previousDuration,
-      accountKey: accountKey,
-    );
-  }
-
-  /// The signed-in account changed while [SermonPlaybackState.sermon] was
-  /// loaded or loading. That playback belongs to the account that loaded it:
-  /// pause it, keep its position with that account, and unload the source so
-  /// the next play restores the new account's own position.
-  ///
-  /// The playback loses its owner before the engine pauses, so nothing it
-  /// still reports (the paused position, a debounced save) is saved after
-  /// this, for either account. It leaves the lock screen first, so its
-  /// buttons cannot resume the previous account's playback.
+  /// See [SermonPlaybackRelease.forAccountChange]. A load under way ends
+  /// without an effect.
   Future<void> releaseForAccountChange() async {
-    final sermon = _state.sermon;
-    if (_state.disposed || sermon == null) {
+    if (_state.disposed || _state.sermon == null) {
       return;
     }
-    _releaseMediaSession();
     beginSourceSwitch();
-    _scheduler.cancelAll();
-    final owner = _state.accountKey;
-    final position = _state.position;
-    final shouldSave =
-        owner != null &&
-        sermon.hasAudio &&
-        !_state.isCompleted &&
-        position > Duration.zero;
-    _state.accountKey = null;
-    _state.isPlaying = false;
-    _state.isBuffering = false;
-    _state.isLoadingSource = false;
-    _state.isCompleted = false;
-    _state.loadedUrl = null;
     _loadingUrl = null;
-    _state.setPosition(Duration.zero);
-    _state.notify();
-    await _engineBinding.engine?.pause();
-    if (shouldSave) {
-      await _progress.saveLocalPosition(
-        sermonId: sermon.id,
-        position: position,
-        accountKey: owner,
-      );
-    }
+    await _release.forAccountChange();
   }
 
   Future<void> syncAudioSource(

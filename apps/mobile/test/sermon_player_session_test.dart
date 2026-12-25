@@ -58,27 +58,52 @@ void main() {
       expect(session.isPlaying, isTrue);
 
       engine.emitPosition(const Duration(minutes: 29, seconds: 58));
-      engine.emitState(
-        const SermonAudioEngineState(
-          isPlaying: false,
-          isBuffering: false,
-          isCompleted: true,
-        ),
-      );
+      engine.emitCompleted();
       await waitFor(() => repository.reports.any((report) => report.completed));
 
       expect(session.isCompleted, isTrue);
       expect(session.position, playerTestSermon.duration);
       expect(repository.clearedSermonIds, contains(playerTestSermon.id));
       expect(repository.reports.last.completed, isTrue);
+      // just_audio still says it plays; the sermon is over all the same.
+      expect(session.isPlaying, isFalse);
+      expect(engine.isPlaying, isFalse);
+      await repository.idle();
+      expect(repository.reports.where((r) => r.completed), hasLength(1));
+      expect(repository.clearedSermonIds, hasLength(1));
 
+      // One tap plays it again, from the start.
       await session.togglePlayback();
-      await waitFor(() => engine.playCount == 2);
+      await flushAsync();
 
       expect(engine.seekCalls.last, Duration.zero);
       expect(engine.playCount, 2);
+      expect(session.isPlaying, isTrue);
+      expect(engine.isPlaying, isTrue);
     },
   );
+
+  test('moving a finished sermon back does not play it', () async {
+    final (repository, database) = await createPlayerTestRepository();
+    addTearDown(() => closeWhenIdle(repository, database));
+    final engine = FakeSermonAudioEngine();
+    final session = SermonPlayerSession(
+      repository: () => repository,
+      errorReporter: LocalAppErrorReporter(logToConsole: false),
+      audioEngineFactory: () => engine,
+    );
+    addTearDown(session.dispose);
+    await session.update(sermon: playerTestSermon, speed: 1);
+    await session.togglePlayback();
+    engine.emitCompleted();
+    await flushAsync();
+
+    await session.seekToProgress(0.5);
+    await flushAsync();
+
+    expect(engine.isPlaying, isFalse);
+    expect(session.isPlaying, isFalse);
+  });
 
   test('saves progress when native media controls pause playback', () async {
     final (repository, database) = await createPlayerTestRepository();

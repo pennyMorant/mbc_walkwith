@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mbc_walkwith/features/sermons/application/sermon_list_actions.dart';
-import 'package:mbc_walkwith/features/sermons/data/player/sermon_audio_engine.dart';
 import 'package:mbc_walkwith/features/sermons/domain/sermon.dart';
 import 'package:mbc_walkwith/features/sermons/presentation/widgets/sermon_focus_card.dart';
 
@@ -123,13 +122,7 @@ void main() {
     await settleTab(tester);
 
     engine.emitPosition(const Duration(minutes: 40));
-    engine.emitState(
-      const SermonAudioEngineState(
-        isPlaying: false,
-        isBuffering: false,
-        isCompleted: true,
-      ),
-    );
+    engine.emitCompleted();
     await settleTab(tester);
 
     expect(inCard(find.text('Latest sermon')), findsOneWidget);

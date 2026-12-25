@@ -48,7 +48,7 @@ void main() {
   test('keeps source-switch progress owned by the previous sermon', () async {
     final (repository, database) = await createPlayerTestRepository();
     addTearDown(() => closeWhenIdle(repository, database));
-    final engine = PausingOnSourceChangeAudioEngine();
+    final engine = FakeSermonAudioEngine();
     final session = SermonPlayerSession(
       repository: () => repository,
       errorReporter: LocalAppErrorReporter(logToConsole: false),

@@ -4,7 +4,6 @@ import 'package:mbc_walkwith/core/database/app_database.dart';
 import 'package:mbc_walkwith/core/diagnostics/app_error_reporter.dart';
 import 'package:mbc_walkwith/core/media/app_media_session.dart';
 import 'package:mbc_walkwith/features/sermons/application/player/sermon_player_session.dart';
-import 'package:mbc_walkwith/features/sermons/data/player/sermon_audio_engine.dart';
 
 import 'sermon_player_test_support.dart';
 
@@ -66,13 +65,7 @@ void main() {
     'lock-screen play restarts a completed sermon from the beginning',
     () async {
       await harness.playAsMember();
-      harness.engine.emitState(
-        const SermonAudioEngineState(
-          isPlaying: false,
-          isBuffering: false,
-          isCompleted: true,
-        ),
-      );
+      harness.engine.emitCompleted();
       await flushAsync();
       expect(harness.session.isCompleted, isTrue);
 
@@ -83,6 +76,65 @@ void main() {
       expect(harness.session.isPlaying, isTrue);
     },
   );
+
+  test('opening another sermon stops the playing one, plays nothing and '
+      'leaves the lock screen', () async {
+    await harness.playAsMember();
+    harness.engine.emitPosition(const Duration(minutes: 6));
+    await flushAsync();
+
+    await harness.session.update(sermon: playerTestSecondSermon);
+    await harness.repository.idle();
+
+    expect(harness.engine.isPlaying, isFalse);
+    expect(harness.session.isPlaying, isFalse);
+    expect(harness.session.loadedUrl, playerTestSecondSermon.audioUrl);
+    expect(harness.media.activeOwner, isNull);
+    final saved = harness.repository.reports.single;
+    expect(saved.sermonId, playerTestSermon.id);
+    expect(saved.position, const Duration(minutes: 6));
+    expect(
+      harness.repository.recentPlayedSermonId(harness.account),
+      playerTestSermon.id,
+    );
+
+    await harness.session.togglePlayback();
+    await flushAsync();
+
+    expect(harness.engine.isPlaying, isTrue);
+    expect(harness.session.isPlaying, isTrue);
+    expect(
+      harness.media.mediaItem.value?.id,
+      'sermon:${playerTestSecondSermon.id}',
+    );
+  });
+
+  test('opening another sermon after one finished plays nothing', () async {
+    await harness.playAsMember();
+    harness.engine.emitCompleted();
+    await flushAsync();
+
+    await harness.session.update(sermon: playerTestSecondSermon);
+    await harness.repository.idle();
+
+    expect(harness.engine.isPlaying, isFalse);
+    expect(harness.session.isPlaying, isFalse);
+    // The finished sermon was reported once, at its end.
+    expect(harness.repository.reports.single.completed, isTrue);
+  });
+
+  test('a sermon opened while another starts does not play', () async {
+    await harness.session.update(sermon: playerTestSermon);
+
+    final starting = harness.session.togglePlayback();
+    await harness.session.update(sermon: playerTestSecondSermon);
+    await starting;
+    await flushAsync();
+
+    expect(harness.engine.isPlaying, isFalse);
+    expect(harness.session.isPlaying, isFalse);
+    expect(harness.media.activeOwner, isNull);
+  });
 
   test('the lock-screen scrubber and skip buttons are user seeks the session '
       'saves', () async {

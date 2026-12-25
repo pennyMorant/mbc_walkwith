@@ -171,7 +171,7 @@ class _SleepTestAudioEngine
   void emitCompleted() {
     _stateController.add(
       const SermonAudioEngineState(
-        isPlaying: false,
+        isPlaying: true,
         isBuffering: false,
         isCompleted: true,
       ),

@@ -190,7 +190,7 @@ class SermonPlayerSession extends ChangeNotifier {
         previous?.id != sermon.id || previous?.audioUrl != sermon.audioUrl;
     if (sourceChanged || reloadSource) {
       final switchVersion = _source.beginSourceSwitch();
-      await _source.prepareForSourceSwitch(previous);
+      await _source.prepareForSourceSwitch(previous, next: sermon);
       if (_state.disposed || !_source.isLatestLoad(switchVersion)) {
         return;
       }

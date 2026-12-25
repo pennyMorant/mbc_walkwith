@@ -56,6 +56,10 @@ Future<void> flushAsync() async {
   await Future<void>.delayed(Duration.zero);
 }
 
+/// Emits what just_audio does: `isPlaying` is the last play or pause, so it
+/// stays true when the sermon ends and while another source loads, which then
+/// plays; a pause does not leave the end, a seek does; and a state that did
+/// not change is not emitted again.
 class FakeSermonAudioEngine implements SermonAudioEngine {
   final _positionController = StreamController<Duration>.broadcast();
   final _durationController = StreamController<Duration?>.broadcast();
@@ -68,6 +72,10 @@ class FakeSermonAudioEngine implements SermonAudioEngine {
   int pauseCount = 0;
   int stopCount = 0;
   final seekCalls = <Duration>[];
+  SermonAudioEngineState _state = _idleState;
+
+  /// Whether the device plays audio or will once it is loaded.
+  bool get isPlaying => _state.isPlaying && !_state.isCompleted;
 
   @override
   Stream<Duration> get positionStream => _positionController.stream;
@@ -85,7 +93,9 @@ class FakeSermonAudioEngine implements SermonAudioEngine {
   Future<Duration?> setSource(Sermon sermon, {required double speed}) async {
     lastSource = sermon;
     lastSpeed = speed;
+    _emit(isBuffering: true, isCompleted: false);
     _durationController.add(sermon.duration);
+    _emit(isBuffering: false);
     return sermon.duration;
   }
 
@@ -97,42 +107,25 @@ class FakeSermonAudioEngine implements SermonAudioEngine {
   @override
   Future<void> play() async {
     playCount += 1;
-    emitState(
-      const SermonAudioEngineState(
-        isPlaying: true,
-        isBuffering: false,
-        isCompleted: false,
-      ),
-    );
+    _emit(isPlaying: true);
   }
 
   @override
   Future<void> pause() async {
     pauseCount += 1;
-    emitState(
-      const SermonAudioEngineState(
-        isPlaying: false,
-        isBuffering: false,
-        isCompleted: false,
-      ),
-    );
+    _emit(isPlaying: false);
   }
 
   @override
   Future<void> stop() async {
     stopCount += 1;
-    emitState(
-      const SermonAudioEngineState(
-        isPlaying: false,
-        isBuffering: false,
-        isCompleted: false,
-      ),
-    );
+    emitState(_idleState);
   }
 
   @override
   Future<void> seek(Duration position) async {
     seekCalls.add(position);
+    _emit(isCompleted: false);
     emitPosition(position);
   }
 
@@ -141,7 +134,26 @@ class FakeSermonAudioEngine implements SermonAudioEngine {
   }
 
   void emitState(SermonAudioEngineState state) {
+    if (state.isPlaying == _state.isPlaying &&
+        state.isBuffering == _state.isBuffering &&
+        state.isCompleted == _state.isCompleted) {
+      return;
+    }
+    _state = state;
     _stateController.add(state);
+  }
+
+  /// The sermon reaches its end.
+  void emitCompleted() => _emit(isCompleted: true);
+
+  void _emit({bool? isPlaying, bool? isBuffering, bool? isCompleted}) {
+    emitState(
+      SermonAudioEngineState(
+        isPlaying: isPlaying ?? _state.isPlaying,
+        isBuffering: isBuffering ?? _state.isBuffering,
+        isCompleted: isCompleted ?? _state.isCompleted,
+      ),
+    );
   }
 
   /// A failure of the loaded source while it plays.
@@ -157,6 +169,12 @@ class FakeSermonAudioEngine implements SermonAudioEngine {
     await _errorController.close();
   }
 }
+
+const _idleState = SermonAudioEngineState(
+  isPlaying: false,
+  isBuffering: false,
+  isCompleted: false,
+);
 
 class BlockingSermonAudioEngine extends FakeSermonAudioEngine {
   final _sourceCompleters = <Completer<Duration?>>[];
@@ -175,22 +193,6 @@ class BlockingSermonAudioEngine extends FakeSermonAudioEngine {
   void completeLoad(int index, Duration? duration) {
     _durationController.add(duration);
     _sourceCompleters[index].complete(duration);
-  }
-}
-
-class PausingOnSourceChangeAudioEngine extends FakeSermonAudioEngine {
-  @override
-  Future<Duration?> setSource(Sermon sermon, {required double speed}) {
-    if (lastSource != null) {
-      emitState(
-        const SermonAudioEngineState(
-          isPlaying: false,
-          isBuffering: false,
-          isCompleted: false,
-        ),
-      );
-    }
-    return super.setSource(sermon, speed: speed);
   }
 }
 
