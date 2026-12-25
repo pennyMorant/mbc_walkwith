@@ -53,6 +53,9 @@ export function transactionWhere(
       : undefined,
     query.userId ? eq(givingTransactions.userId, query.userId) : undefined,
     query.status ? eq(givingTransactions.status, query.status) : undefined,
+    "reconciliationStatus" in query && query.reconciliationStatus
+      ? eq(givingTransactions.reconciliationStatus, query.reconciliationStatus)
+      : undefined,
     query.category ? eq(givingTransactions.category, query.category) : undefined,
     "fundId" in query && query.fundId
       ? eq(givingTransactions.fundId, query.fundId)

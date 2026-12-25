@@ -72,6 +72,9 @@ export const seedTransactions: GivingTransaction[] = [
     disputeId: null,
     disputeStatus: "none",
     disputedAmountCents: 0,
+    reviewKey: null,
+    reviewedAt: null,
+    reviewedByName: null,
     givenAt: "2026-05-10T18:30:00.000Z",
     createdAt: "2026-05-10T18:30:00.000Z"
   },
@@ -99,6 +102,9 @@ export const seedTransactions: GivingTransaction[] = [
     disputeId: null,
     disputeStatus: "none",
     disputedAmountCents: 0,
+    reviewKey: null,
+    reviewedAt: null,
+    reviewedByName: null,
     givenAt: "2026-04-20T18:30:00.000Z",
     createdAt: "2026-04-20T18:30:00.000Z"
   },
@@ -126,6 +132,9 @@ export const seedTransactions: GivingTransaction[] = [
     disputeId: null,
     disputeStatus: "none",
     disputedAmountCents: 0,
+    reviewKey: "refunded:2500",
+    reviewedAt: null,
+    reviewedByName: null,
     givenAt: "2026-03-11T18:30:00.000Z",
     createdAt: "2026-03-11T18:30:00.000Z"
   },
@@ -153,6 +162,9 @@ export const seedTransactions: GivingTransaction[] = [
     disputeId: null,
     disputeStatus: "none",
     disputedAmountCents: 0,
+    reviewKey: null,
+    reviewedAt: null,
+    reviewedByName: null,
     givenAt: "2025-12-31T18:30:00.000Z",
     createdAt: "2025-12-31T18:30:00.000Z"
   }

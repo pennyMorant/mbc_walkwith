@@ -22,7 +22,8 @@ import type {
   GivingChargeInput,
   GivingDisputeStateInput,
   GivingPayoutInput,
-  GivingRefundStateInput
+  GivingRefundStateInput,
+  GivingReviewInput
 } from "./giving_finance_state.js";
 import type { GivingRepository } from "./giving.repository.js";
 import type {
@@ -386,6 +387,10 @@ export class InMemoryGivingRepository implements GivingRepository {
     input: GivingDisputeStateInput
   ) {
     return this.transactionStore.applyDispute(provider, providerTransactionId, input);
+  }
+
+  async reviewTransaction(id: string, input: GivingReviewInput) {
+    return this.transactionStore.review(id, input);
   }
 
   async recordPayout(

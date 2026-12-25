@@ -135,6 +135,7 @@ export const communityRouteContracts = [
       "GET /v1/admin/giving/reconciliation",
       "GET /v1/admin/giving/transactions",
       "GET /v1/admin/giving/transactions/:transactionId",
+      "POST /v1/admin/giving/transactions/:transactionId/review",
       "GET /v1/admin/giving/statements",
       "GET /v1/admin/giving/statements/:statementId",
       "GET /v1/admin/giving/statements/:statementId/download",

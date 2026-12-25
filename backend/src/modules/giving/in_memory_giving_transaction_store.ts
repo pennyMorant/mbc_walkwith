@@ -4,11 +4,13 @@ import { randomUUID } from "node:crypto";
 import type { GivingTransactionCreateInput } from "./giving.repository.js";
 import { refundStatus } from "./giving_calculations.js";
 import {
-  givingReconciliationStatus,
+  givingReconciliation,
   type GivingChargeInput,
   type GivingDisputeStateInput,
   type GivingPayoutInput,
-  type GivingRefundStateInput
+  type GivingRefundStateInput,
+  type GivingReviewInput,
+  type GivingReviewResult
 } from "./giving_finance_state.js";
 
 /** Columns of a gift that its API record does not have. */
@@ -61,6 +63,9 @@ export class InMemoryGivingTransactionStore {
       disputeId: null,
       disputeStatus: "none",
       disputedAmountCents: 0,
+      reviewKey: null,
+      reviewedAt: null,
+      reviewedByName: null,
       givenAt: input.givenAt.toISOString(),
       createdAt: new Date().toISOString()
     };
@@ -152,6 +157,30 @@ export class InMemoryGivingTransactionStore {
     );
   }
 
+  review(
+    id: string,
+    { reviewKey, reviewedAt, reviewedByName }: GivingReviewInput
+  ): GivingReviewResult {
+    const gift = this.transactions.get(id);
+    if (!gift) {
+      return { status: "not_found" };
+    }
+    if (gift.reviewKey !== reviewKey) {
+      return { status: "changed" };
+    }
+    if (gift.reviewedAt) {
+      return { status: "already_reviewed", transaction: gift };
+    }
+    return {
+      status: "reviewed",
+      transaction: this.storeFacts(
+        gift,
+        { reviewedAt: reviewedAt.toISOString(), reviewedByName },
+        {}
+      )
+    };
+  }
+
   recordPayout(
     provider: string,
     providerChargeIds: string[],
@@ -215,7 +244,7 @@ export class InMemoryGivingTransactionStore {
     const updated: GivingTransaction = {
       ...changed,
       ...(payout ? { payoutId: payout.payoutId } : {}),
-      reconciliationStatus: givingReconciliationStatus(changed, payout)
+      ...givingReconciliation(changed, payout)
     };
     this.transactions.set(updated.id, updated);
     return updated;

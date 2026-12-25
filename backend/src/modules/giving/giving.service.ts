@@ -19,7 +19,15 @@ import type { GivingRepository } from "./giving.repository.js";
 import type { StripeGivingProvider } from "./stripe-giving.provider.js";
 import { csvCell } from "./annual-statement-export.js";
 import { AnnualStatementService } from "./annual_statement.service.js";
-import { givingFundCreateAudit, givingFundUpdateAudit } from "./giving_audit.js";
+import {
+  givingFundCreateAudit,
+  givingFundUpdateAudit,
+  givingTransactionReviewAudit
+} from "./giving_audit.js";
+import {
+  givingReviewOutdated,
+  givingTransactionNotFound
+} from "./giving_errors.js";
 import { applyStripeWebhookEvent } from "./stripe_giving_webhook_handler.js";
 
 /**
@@ -72,6 +80,36 @@ export class GivingService {
       }
       await audit.record(givingFundUpdateAudit(actorUserId, result));
       return result.fund;
+    });
+  }
+
+  /**
+   * Marks what needs review of a gift as reviewed, with its audit row in one
+   * transaction. Repeated, it changes and records nothing more.
+   */
+  reviewTransaction(
+    admin: { id: string; name: string },
+    id: string,
+    reviewKey: string
+  ) {
+    return this.repository.runInTransaction(async (repository, audit) => {
+      const result = await repository.reviewTransaction(id, {
+        reviewKey,
+        reviewedAt: new Date(),
+        reviewedByName: admin.name
+      });
+      if (result.status === "not_found") {
+        throw givingTransactionNotFound(id);
+      }
+      if (result.status === "changed") {
+        throw givingReviewOutdated(id);
+      }
+      if (result.status === "reviewed") {
+        await audit.record(
+          givingTransactionReviewAudit(admin.id, result.transaction)
+        );
+      }
+      return result.transaction;
     });
   }
 

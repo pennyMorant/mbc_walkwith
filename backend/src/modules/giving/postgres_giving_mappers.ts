@@ -46,6 +46,9 @@ export function transactionFromRow(
     disputeId: row.disputeId,
     disputeStatus: row.disputeStatus,
     disputedAmountCents: row.disputedAmountCents,
+    reviewKey: row.reviewKey,
+    reviewedAt: row.reviewedAt?.toISOString() ?? null,
+    reviewedByName: row.reviewedByName,
     givenAt: row.givenAt.toISOString(),
     createdAt: row.createdAt.toISOString()
   };

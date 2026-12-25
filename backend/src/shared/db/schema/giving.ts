@@ -75,7 +75,7 @@ export const givingTransactions = pgTable(
       .notNull()
       .default("pending"),
     reconciliationStatus: text("reconciliation_status", {
-      enum: ["unreconciled", "reconciled", "needs_review"]
+      enum: ["unreconciled", "reconciled", "needs_review", "reviewed"]
     })
       .notNull()
       .default("unreconciled"),
@@ -90,6 +90,11 @@ export const givingTransactions = pgTable(
     disputedAmountCents: integer("disputed_amount_cents").notNull().default(0),
     // When that dispute was read from Stripe.
     disputesReadAt: timestamp("disputes_read_at", { withTimezone: true }),
+    // What needs review (giving_finance_state.ts), and who reviewed it; the
+    // name is kept as it was then. Both are cleared when the key changes.
+    reviewKey: text("review_key"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewedByName: text("reviewed_by_name"),
     // Whole milliseconds, the precision of the list cursor that names a row
     // by this time and its id.
     givenAt: timestamp("given_at", {

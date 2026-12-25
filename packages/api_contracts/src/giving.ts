@@ -11,7 +11,8 @@ export const givingTransactionStatusSchema = z.enum([
 export const givingReconciliationStatusSchema = z.enum([
   "unreconciled",
   "reconciled",
-  "needs_review"
+  "needs_review",
+  "reviewed"
 ]);
 export const givingDisputeStatusSchema = z.enum([
   "none",
@@ -46,6 +47,10 @@ export const paymentProviderEventStatusSchema = z.enum([
  * Stripe never changes them. `billingName` and `billingEmail` are what
  * Stripe Checkout collected from the payer (a spouse's card, say), kept for
  * reconciliation only, and null until Stripe reports them.
+ *
+ * `reviewKey` names the refund, dispute or failed payout that needs review,
+ * and is null when there is none. A gift whose review is done is `reviewed`
+ * until one of those changes; then it needs review again.
  */
 export const givingTransactionSchema = z.object({
   id: z.string(),
@@ -71,9 +76,17 @@ export const givingTransactionSchema = z.object({
   disputeId: z.string().nullable().default(null),
   disputeStatus: givingDisputeStatusSchema.default("none"),
   disputedAmountCents: z.number().int().default(0),
+  reviewKey: z.string().nullable().default(null),
+  reviewedAt: z.string().nullable().default(null),
+  reviewedByName: z.string().nullable().default(null),
   givenAt: z.string(),
   createdAt: z.string()
 });
+
+/** Marks what the admin saw, named by the gift's `reviewKey`, as reviewed. */
+export const givingTransactionReviewRequestSchema = z
+  .object({ reviewKey: z.string().min(1).max(500) })
+  .strict();
 
 /**
  * Member checkout. The backend takes the donor's name and email from the
@@ -166,6 +179,7 @@ export const givingSummarySchema = z.object({
 export const givingTransactionListQuerySchema = z.object({
   year: z.coerce.number().int().min(2000).max(2100).optional(),
   status: givingTransactionStatusSchema.optional(),
+  reconciliationStatus: givingReconciliationStatusSchema.optional(),
   category: z.string().optional(),
   fundId: z.string().optional(),
   query: z.string().trim().optional(),
@@ -397,6 +411,9 @@ export type GivingFundUpsertRequest = z.infer<
 >;
 export type GivingFundUpdateRequest = z.infer<
   typeof givingFundUpdateRequestSchema
+>;
+export type GivingTransactionReviewRequest = z.infer<
+  typeof givingTransactionReviewRequestSchema
 >;
 export type GivingReconciliationResponse = z.infer<
   typeof givingReconciliationResponseSchema

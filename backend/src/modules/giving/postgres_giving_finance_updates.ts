@@ -10,11 +10,13 @@ import {
   givingTransactions
 } from "../../shared/db/schema/giving.js";
 import {
-  givingReconciliationStatus,
+  givingReconciliation,
   type GivingChargeInput,
   type GivingDisputeStateInput,
   type GivingPayoutInput,
-  type GivingRefundStateInput
+  type GivingRefundStateInput,
+  type GivingReviewInput,
+  type GivingReviewResult
 } from "./giving_finance_state.js";
 import { refundStatus } from "./giving_calculations.js";
 import { transactionFromRow } from "./postgres_giving_mappers.js";
@@ -89,6 +91,31 @@ export class PostgresGivingFinanceUpdates {
         { ...dispute, disputesReadAt: readAt },
         metadata
       );
+    });
+  }
+
+  reviewTransaction(
+    id: string,
+    { reviewKey, ...review }: GivingReviewInput
+  ): Promise<GivingReviewResult> {
+    return this.db.transaction(async (transaction) => {
+      const [gift] = await lockGifts(transaction, eq(givingTransactions.id, id));
+      if (!gift) {
+        return { status: "not_found" };
+      }
+      if (gift.reviewKey !== reviewKey) {
+        return { status: "changed" };
+      }
+      if (gift.reviewedAt) {
+        return {
+          status: "already_reviewed",
+          transaction: transactionFromRow(gift)
+        };
+      }
+      return {
+        status: "reviewed",
+        transaction: await storeFacts(transaction, gift, review, {})
+      };
     });
   }
 
@@ -225,7 +252,7 @@ async function storeFacts(
     .set({
       ...facts,
       ...(payout ? { payoutId: payout.payoutId } : {}),
-      reconciliationStatus: givingReconciliationStatus(known, payout ?? null),
+      ...givingReconciliation(known, payout ?? null),
       metadata: sql`${givingTransactions.metadata} || ${JSON.stringify(metadata)}::jsonb`
     })
     .where(eq(givingTransactions.id, gift.id))

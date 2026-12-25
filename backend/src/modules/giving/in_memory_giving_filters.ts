@@ -47,6 +47,13 @@ export function filterGivingTransactions(
     if (query.status && transaction.status !== query.status) {
       return false;
     }
+    if (
+      "reconciliationStatus" in query &&
+      query.reconciliationStatus &&
+      transaction.reconciliationStatus !== query.reconciliationStatus
+    ) {
+      return false;
+    }
     if (query.category && transaction.category !== query.category) {
       return false;
     }

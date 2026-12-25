@@ -36,3 +36,33 @@ export function statementGenerateRequestConflict(statementId: string) {
     { statementId }
   );
 }
+
+export function givingTransactionNotFound(transactionId: string) {
+  return appError({
+    code: "giving_transaction_not_found",
+    category: "not_found",
+    sourceLayer: "feature",
+    statusCode: 404,
+    message: "Giving transaction not found.",
+    recoverable: true,
+    retryable: false,
+    evidence: { transactionId },
+    nextAction: "refresh"
+  });
+}
+
+/** What the admin saw is not what needs review now, if anything does. */
+export function givingReviewOutdated(transactionId: string) {
+  return appError({
+    code: "giving_review_outdated",
+    category: "state_conflict",
+    sourceLayer: "feature",
+    statusCode: 409,
+    message:
+      "This gift's refund, dispute or payout has changed since you opened it. Refresh it and check it again.",
+    recoverable: true,
+    retryable: false,
+    evidence: { transactionId },
+    nextAction: "refresh"
+  });
+}

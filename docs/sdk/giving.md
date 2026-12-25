@@ -116,6 +116,8 @@ This document covers giving, funds, transaction history, annual statements, PDF 
 - Partial refunds remain confirmed gifts with a cumulative refund amount,
   which an older event arriving late never lowers; full
   refunds move to `refunded`. Both require backend finance review.
+- The admin marks a gift reviewed with the `reviewKey` it was shown, never one
+  built by the client; `giving_review_outdated` means reload and look again.
 - Active giving funds come from the backend; clients must not hardcode fund ids.
 - Fund allocation is chosen before checkout and confirmed by the backend webhook flow.
 - Admin fund creation and updates require `giving:manage`; financial exports,

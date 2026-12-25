@@ -21,14 +21,9 @@ import type {
 import type { ClientRequest } from "../../shared/idempotency/client_request.js";
 import type { ListPage } from "../../shared/pagination/list_cursor.js";
 import type { AuditLogWriter } from "../audit/audit.repository.js";
-import type {
-  GivingChargeInput,
-  GivingDisputeStateInput,
-  GivingPayoutInput,
-  GivingRefundStateInput
-} from "./giving_finance_state.js";
+import type { GivingFinanceRepository } from "./giving_finance.repository.js";
 
-export interface GivingRepository {
+export interface GivingRepository extends GivingFinanceRepository {
   listFunds(query: GivingFundListQuery): Promise<GivingFund[]>;
   listActiveFunds(): Promise<GivingFund[]>;
   getFundById(id: string): Promise<GivingFund | null>;
@@ -107,46 +102,6 @@ export interface GivingRepository {
     providerTransactionId: string,
     input: GivingTransactionStatusUpdateInput
   ): Promise<GivingTransaction | null>;
-  /**
-   * Stores the charge that paid a gift. Like every change below, it leaves
-   * the reconciliation status its facts lead to (giving_finance_state.ts)
-   * and returns the gift as it is afterwards.
-   */
-  applyChargeByProviderTransactionId(
-    provider: string,
-    providerTransactionId: string,
-    input: GivingChargeInput
-  ): Promise<GivingTransaction | null>;
-  /**
-   * Sets a paid gift's refunded amount, up or down, and with it whether the
-   * gift is refunded. A state read before the one stored changes nothing,
-   * nor does one for a gift that is not paid.
-   */
-  applyRefundStateByProviderTransactionId(
-    provider: string,
-    providerTransactionId: string,
-    input: GivingRefundStateInput
-  ): Promise<GivingTransaction | null>;
-  /** A state read before the one stored changes nothing. */
-  applyDisputeStateByProviderTransactionId(
-    provider: string,
-    providerTransactionId: string,
-    input: GivingDisputeStateInput
-  ): Promise<GivingTransaction | null>;
-  /**
-   * Stores which charges a payout pays out, also those no gift has yet, and
-   * returns the gifts they paid.
-   */
-  recordPayout(
-    provider: string,
-    providerChargeIds: string[],
-    input: GivingPayoutInput
-  ): Promise<GivingTransaction[]>;
-  /** Returns the gifts of the payout; none when it was not recorded. */
-  failPayout(
-    provider: string,
-    input: GivingPayoutInput
-  ): Promise<GivingTransaction[]>;
   recordProviderEvent(input: PaymentProviderEventInput): Promise<{
     duplicate: boolean;
     status?: PaymentProviderEvent["status"];

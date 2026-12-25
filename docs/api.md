@@ -1991,8 +1991,8 @@ It records provider events idempotently and handles:
 
 The reconciliation status follows from what is stored, in whatever order the
 events arrive: `needs_review` while a refund stands, a dispute is open or lost,
-or the payout failed; otherwise `reconciled` once paid out, and `unreconciled`
-before.
+or the payout failed, and `reviewed` once an admin has reviewed exactly that
+(11.7); otherwise `reconciled` once paid out, and `unreconciled` before.
 
 ### 10.2 Giving History
 
@@ -2701,6 +2701,7 @@ idempotency_conflict` (`nextAction: refresh`, `evidence.careRequestId` and
 
 ```text
 GET  /v1/admin/giving/transactions?limit=50&cursor=
+POST /v1/admin/giving/transactions/:transactionId/review
 GET  /v1/admin/giving/reconciliation
 GET  /v1/admin/giving/provider-events?limit=50&cursor=
 GET  /v1/admin/giving/statements?limit=50&cursor=
@@ -2711,11 +2712,21 @@ GET  /v1/admin/giving/export?year=2026
 ```
 
 `/v1/admin/giving/reconciliation` supports `year`, `provider`, and
-`status=unreconciled|reconciled|needs_review`. It returns gross amount,
+`status=unreconciled|reconciled|needs_review|reviewed`. It returns gross amount,
 fees, net deposits, refunded amount, disputed amount, transaction count,
 unreconciled count, finance-review count, dispute count, and payout count.
 
-Transactions, provider events and statements are pages (3.8), newest first. The
+`POST /v1/admin/giving/transactions/:transactionId/review` requires
+`giving:manage` and the `reviewKey` of the gift as the admin saw it, and returns
+the gift with `reviewedAt` and `reviewedByName`. When the refund, dispute or
+payout behind that key has changed since, it returns `409
+giving_review_outdated` (`nextAction: refresh`) and changes nothing. A gift
+already reviewed is returned as it is, so a retry needs no `clientRequestId`.
+Any later change of those facts clears the review.
+
+Transactions, provider events and statements are pages (3.8), newest first.
+Transactions take `year`, `status`, `reconciliationStatus`, `category`, `fundId`
+and `query`; `reconciliationStatus=needs_review` lists what is still to review. The
 transactions `summary` covers every gift the filters match, not the page;
 without `year` that is every year, and `summary.year` is `null`.
 

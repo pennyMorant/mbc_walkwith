@@ -659,6 +659,13 @@
       "when": 1798165505538,
       "tag": "0095_giving_payout_charges",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1798166564987,
+      "tag": "0096_giving_review",
+      "breakpoints": true
     }
   ]
 }

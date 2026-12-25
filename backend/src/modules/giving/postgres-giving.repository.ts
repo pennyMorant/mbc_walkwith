@@ -27,7 +27,8 @@ import type {
   GivingChargeInput,
   GivingDisputeStateInput,
   GivingPayoutInput,
-  GivingRefundStateInput
+  GivingRefundStateInput,
+  GivingReviewInput
 } from "./giving_finance_state.js";
 import type { GivingRepository } from "./giving.repository.js";
 import type {
@@ -433,6 +434,10 @@ export class PostgresGivingRepository implements GivingRepository {
     input: GivingDisputeStateInput
   ) {
     return this.financeUpdates.applyDispute(provider, providerTransactionId, input);
+  }
+
+  reviewTransaction(id: string, input: GivingReviewInput) {
+    return this.financeUpdates.reviewTransaction(id, input);
   }
 
   recordPayout(

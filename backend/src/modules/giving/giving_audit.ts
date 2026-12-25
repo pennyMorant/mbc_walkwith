@@ -1,4 +1,8 @@
-import type { GivingFund, GivingStatement } from "@mbc/api-contracts";
+import type {
+  GivingFund,
+  GivingStatement,
+  GivingTransaction
+} from "@mbc/api-contracts";
 
 import type { AuditLogInput } from "../audit/audit.repository.js";
 
@@ -31,6 +35,28 @@ export function givingFundUpdateAudit(
     resourceId: change.fund.id,
     beforeJson: change.before,
     afterJson: change.fund
+  };
+}
+
+/** What of the gift was in question when the admin marked it reviewed. */
+export function givingTransactionReviewAudit(
+  actorUserId: string | null,
+  transaction: GivingTransaction
+): AuditLogInput {
+  return {
+    actorUserId,
+    action: "giving.transaction.review",
+    resourceType: "giving_transaction",
+    resourceId: transaction.id,
+    afterJson: {
+      status: transaction.status,
+      refundedAmountCents: transaction.refundedAmountCents,
+      disputeId: transaction.disputeId,
+      disputeStatus: transaction.disputeStatus,
+      disputedAmountCents: transaction.disputedAmountCents,
+      payoutId: transaction.payoutId,
+      reviewKey: transaction.reviewKey
+    }
   };
 }
 

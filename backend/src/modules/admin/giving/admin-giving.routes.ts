@@ -7,6 +7,7 @@ import {
   givingReconciliationQuerySchema,
   givingTransactionExportQuerySchema,
   givingTransactionListQuerySchema,
+  givingTransactionReviewRequestSchema,
   paymentProviderEventListQuerySchema,
   type AdminPermission
 } from "@mbc/api-contracts";
@@ -18,6 +19,7 @@ import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import type { GivingService } from "../../giving/giving.service.js";
 import { givingReadAuditFilters } from "../../giving/giving_audit.js";
+import { givingTransactionNotFound } from "../../giving/giving_errors.js";
 import { toGivingStatementView } from "../../giving/giving_statement_projection.js";
 import {
   fundParamsSchema,
@@ -30,7 +32,7 @@ type AdminPreHandler = (request: FastifyRequest, reply: FastifyReply) => Promise
 type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 
 /**
- * Admin giving routes. Fund and statement changes are audited by the service
+ * Admin giving routes. Changes are audited by the service
  * in their transaction; reads and exports are audited here before the answer,
  * so a failed audit returns no data. Those rows hold no amounts: who read what
  * is in the filters and the record's id.
@@ -154,17 +156,7 @@ export async function registerAdminGivingRoutes(
         params.transactionId
       );
       if (!transaction) {
-        throw appError({
-          code: "giving_transaction_not_found",
-          category: "not_found",
-          sourceLayer: "feature",
-          statusCode: 404,
-          message: "Giving transaction not found.",
-          recoverable: true,
-          retryable: false,
-          evidence: { transactionId: params.transactionId },
-          nextAction: "refresh"
-        });
+        throw givingTransactionNotFound(params.transactionId);
       }
       await auditService.record({
         actorUserId: request.adminUser?.id ?? null,
@@ -178,6 +170,26 @@ export async function registerAdminGivingRoutes(
         }
       });
       return ok(transaction);
+    }
+  );
+
+  app.post(
+    "/v1/admin/giving/transactions/:transactionId/review",
+    { preHandler: permissionPreHandler("giving:manage") },
+    async (request) => {
+      const params = parseRequest(transactionParamsSchema, request.params);
+      const body = parseRequest(
+        givingTransactionReviewRequestSchema,
+        request.body
+      );
+      // Audited in the review's transaction.
+      return ok(
+        await service.reviewTransaction(
+          request.adminUser!,
+          params.transactionId,
+          body.reviewKey
+        )
+      );
     }
   );
 

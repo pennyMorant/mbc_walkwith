@@ -47,6 +47,9 @@ describe("annual statement export", () => {
         disputeId: null,
         disputeStatus: "none",
         disputedAmountCents: 0,
+        reviewKey: null,
+        reviewedAt: null,
+        reviewedByName: null,
         givenAt: "2025-12-24T20:00:00.000Z",
         createdAt: "2025-12-24T20:00:00.000Z"
       }

@@ -73,16 +73,26 @@ Stripe 报告的付款人不是捐赠人：配偶用自己的卡奉献、或 Che
 - `unreconciled`
 - `reconciled`
 - `needs_review`
+- `reviewed`
 
 对账状态不是单独写入的事实，而是由后端保存的事实推出来的（`giving_finance_state.ts`），所以事件以什么顺序到达，
 结果都一样：
 
-- 有退款仍然有效、争议为 `warning`/`open`/`lost`，或所在 payout 失败：`needs_review`，不论是否已 payout。
+- 有退款仍然有效、争议为 `warning`/`open`/`lost`，或所在 payout 失败：`needs_review`，不论是否已 payout；财务同工复核这些情况后为 `reviewed`。
 - 否则所在 payout 已完成对账：`reconciled`。争议胜诉或退款失败后，已经 payout 的奉献因此回到 `reconciled`。
 - 否则：`unreconciled`。
 
-charge 事件只保存 charge id、手续费、净额和可用日期。没有手动修改对账状态的操作：财务同工只能查看和按状态筛选，
-有有效退款或败诉争议的奉献一直停留在 `needs_review`。
+charge 事件只保存 charge id、手续费、净额和可用日期。对账状态不能直接修改。
+
+标记已复核（`POST /v1/admin/giving/transactions/:transactionId/review`，要求 `giving:manage`）：
+
+- `reviewKey` 由后端从退款金额、未了结争议和失败的 payout 生成，指明现在需要复核什么；没有时为 `null`。
+- 请求带上同工看到的 `reviewKey`。它与现在的不同（打开后又有退款或争议变化，或已不需复核）时返回 409
+  `giving_review_outdated`，不改动；页面刷新后重新核对。
+- 复核只对当时的情况有效：`reviewKey` 一变，`reviewedAt`、`reviewedByName` 清空，奉献回到 `needs_review`
+  或由 payout 决定的状态。迟到或重放的事件不改变事实，也不清除复核。
+- 复核与审计行 `giving.transaction.review` 在同一事务写入；重复标记保留第一次的记录，不再写审计。
+- 复核只是记录有人看过，不改变奉献、退款或争议本身，也没有撤销操作。
 
 ## Capability Contracts
 
