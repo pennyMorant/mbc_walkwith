@@ -9,6 +9,8 @@ import { and, desc, eq, ilike, ne, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
 import { bibleVerseNotes } from "../../shared/db/schema/bible_verse_notes.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
   BibleVerseNoteAuthor,
   BibleVerseNoteCreateRecord,
@@ -159,35 +161,58 @@ export class PostgresBibleVerseNoteRepository
 
   async hide(
     id: string,
-    input: { hiddenReason?: string; hiddenByAdminUserId?: string | null }
+    input: { hiddenReason?: string; hiddenByAdminUserId: string | null },
+    audit: AuditLogBuilder<AdminBibleVerseNote>
   ): Promise<AdminBibleVerseNote | null> {
-    const [row] = await this.db
-      .update(bibleVerseNotes)
-      .set({
+    return this.moderate(
+      id,
+      "published",
+      {
         status: "hidden",
         hiddenAt: new Date(),
-        hiddenByAdminUserId: input.hiddenByAdminUserId ?? null,
-        hiddenReason: input.hiddenReason ?? "",
-        updatedAt: new Date()
-      })
-      .where(and(eq(bibleVerseNotes.id, id), eq(bibleVerseNotes.status, "published")))
-      .returning();
-    return row ? adminNoteFromRow(row) : null;
+        hiddenByAdminUserId: input.hiddenByAdminUserId,
+        hiddenReason: input.hiddenReason ?? ""
+      },
+      audit
+    );
   }
 
-  async restore(id: string): Promise<AdminBibleVerseNote | null> {
-    const [row] = await this.db
-      .update(bibleVerseNotes)
-      .set({
+  async restore(
+    id: string,
+    audit: AuditLogBuilder<AdminBibleVerseNote>
+  ): Promise<AdminBibleVerseNote | null> {
+    return this.moderate(
+      id,
+      "hidden",
+      {
         status: "published",
         hiddenAt: null,
         hiddenByAdminUserId: null,
-        hiddenReason: null,
-        updatedAt: new Date()
-      })
-      .where(and(eq(bibleVerseNotes.id, id), eq(bibleVerseNotes.status, "hidden")))
-      .returning();
-    return row ? adminNoteFromRow(row) : null;
+        hiddenReason: null
+      },
+      audit
+    );
+  }
+
+  private moderate(
+    id: string,
+    from: AdminBibleVerseNote["status"],
+    values: Partial<typeof bibleVerseNotes.$inferInsert>,
+    audit: AuditLogBuilder<AdminBibleVerseNote>
+  ): Promise<AdminBibleVerseNote | null> {
+    return this.db.transaction(async (transaction) => {
+      const [row] = await transaction
+        .update(bibleVerseNotes)
+        .set({ ...values, updatedAt: new Date() })
+        .where(and(eq(bibleVerseNotes.id, id), eq(bibleVerseNotes.status, from)))
+        .returning();
+      if (!row) {
+        return null;
+      }
+      const note = adminNoteFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(note));
+      return note;
+    });
   }
 }
 

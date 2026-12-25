@@ -38,20 +38,24 @@ try {
     };
     const existing = await repository.getByKey(key);
     if (existing) {
-      await repository.update(key, {
-        type: row.type,
-        name: row.name,
-        category: row.category,
-        summary: row.summary,
-        description: row.description,
-        sections: row.sections,
-        aliases: row.aliases,
-        verseAliases: row.verseAliases,
-        status: row.status
-      });
+      await repository.update(
+        key,
+        {
+          type: row.type,
+          name: row.name,
+          category: row.category,
+          summary: row.summary,
+          description: row.description,
+          sections: row.sections,
+          aliases: row.aliases,
+          verseAliases: row.verseAliases,
+          status: row.status
+        },
+        null
+      );
       updated += 1;
     } else {
-      await repository.create(row);
+      await repository.create(row, null);
       created += 1;
     }
   }

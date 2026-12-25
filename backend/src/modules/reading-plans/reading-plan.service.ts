@@ -23,6 +23,11 @@ import {
   readingPlanStructureLocked,
   readingPlanUserRequired
 } from "./reading-plan-errors.js";
+import {
+  readingPlanAssignmentAudit,
+  readingPlanAudit,
+  readingPlanDayAudit
+} from "./reading_plan_audit.js";
 import type {
   ReadingPlanRepository,
   ReadingPlanViewer
@@ -62,44 +67,71 @@ export class ReadingPlanService {
     return this.repository.listDays(planId);
   }
 
-  createPlan(input: ReadingPlanCreateRequest) {
+  /** A new plan, audited in its transaction, as every admin change here. */
+  async createPlan(
+    input: ReadingPlanCreateRequest,
+    actorAdminUserId: string | null
+  ) {
     assertInitialReadingPlanStatus(input.status);
-    return this.repository.createPlan(input);
+    return this.repository.createPlan(input, (plan) =>
+      readingPlanAudit(actorAdminUserId, "reading_plan.create", plan)
+    );
   }
 
-  async updatePlan(id: string, input: ReadingPlanUpdateRequest) {
-    const existing = await this.requirePlan(id);
-    assertReadingPlanUpdateAllowed(existing, input);
-    if (
-      readingPlanUpdateChangesAssignedStructure(existing, input) &&
-      (await this.repository.hasAssignments(id))
-    ) {
-      throw readingPlanStructureLocked(id);
-    }
-    const nextStatus = input.status ?? existing.status;
-    if (nextStatus === "published") {
-      const days = await this.repository.listDays(id);
-      assertReadingPlanScheduleComplete(
-        id,
-        input.durationDays ?? existing.durationDays,
-        days
-      );
-    }
-    const plan = await this.repository.updatePlan(id, input);
+  async updatePlan(
+    id: string,
+    input: ReadingPlanUpdateRequest,
+    actorAdminUserId: string | null
+  ) {
+    const plan = await this.repository.updatePlan(
+      id,
+      input,
+      ({ plan: existing, days, hasAssignments }) => {
+        assertReadingPlanUpdateAllowed(existing, input);
+        if (
+          hasAssignments &&
+          readingPlanUpdateChangesAssignedStructure(existing, input)
+        ) {
+          throw readingPlanStructureLocked(id);
+        }
+        if ((input.status ?? existing.status) === "published") {
+          assertReadingPlanScheduleComplete(
+            id,
+            input.durationDays ?? existing.durationDays,
+            days
+          );
+        }
+      },
+      (updated) =>
+        readingPlanAudit(actorAdminUserId, "reading_plan.update", updated)
+    );
     if (!plan) {
       throw readingPlanNotFound(id);
     }
     return plan;
   }
 
-  async upsertDay(planId: string, input: ReadingPlanDayUpsertRequest) {
-    const plan = await this.requirePlan(planId);
-    assertReadingPlanDayEditable(plan);
-    assertReadingPlanDayInRange(plan, input.dayNumber);
-    if (await this.repository.hasAssignments(planId)) {
-      throw readingPlanStructureLocked(planId);
+  async upsertDay(
+    planId: string,
+    input: ReadingPlanDayUpsertRequest,
+    actorAdminUserId: string | null
+  ) {
+    const day = await this.repository.upsertDay(
+      planId,
+      input,
+      ({ plan, hasAssignments }) => {
+        assertReadingPlanDayEditable(plan);
+        assertReadingPlanDayInRange(plan, input.dayNumber);
+        if (hasAssignments) {
+          throw readingPlanStructureLocked(planId);
+        }
+      },
+      (saved) => readingPlanDayAudit(actorAdminUserId, saved)
+    );
+    if (!day) {
+      throw readingPlanNotFound(planId);
     }
-    return this.repository.upsertDay(planId, input);
+    return day;
   }
 
   async listAdminDays(planId: string) {
@@ -141,37 +173,51 @@ export class ReadingPlanService {
     };
   }
 
-  async createAssignment(input: ReadingPlanAssignmentCreateRequest) {
-    const plan = await this.requirePlan(input.planId);
-    assertPlanCanBeAssigned(plan);
-    if (plan.visibility === "members" && input.userType !== "member") {
-      throw readingPlanPermissionDenied(input.planId);
-    }
+  /**
+   * An admin assigns a plan. Someone who already has it open keeps that
+   * assignment, and nothing is audited.
+   */
+  async createAssignment(
+    input: ReadingPlanAssignmentCreateRequest,
+    actorAdminUserId: string | null
+  ) {
+    const validate = (plan: ReadingPlan) =>
+      assertPlanAssignableTo(plan, input.userType);
+    validate(await this.requirePlan(input.planId));
     if (
       input.userType === "member" &&
       !(await this.userDirectory.memberExists(input.userId))
     ) {
       throw readingPlanAssignmentUserNotFound(input.userId);
     }
-    return this.repository.createAssignment({
-      ...input,
-      planTitle: plan.title,
-      planDurationDays: plan.durationDays
-    });
+    const assignment = await this.repository.createAssignment(
+      input,
+      validate,
+      (created) => readingPlanAssignmentAudit(actorAdminUserId, created)
+    );
+    if (!assignment) {
+      throw readingPlanNotFound(input.planId);
+    }
+    return assignment;
   }
 
   async selfAssign(planId: string, viewer: ReadingPlanViewer | null) {
     const cleanViewer = requireViewer(viewer);
-    const plan = await this.requirePublishedPlanForViewer(planId, cleanViewer);
-    return this.repository.createAssignment({
-      planId,
-      userType: cleanViewer.userType,
-      userId: cleanViewer.userId,
-      sourceType: "self",
-      sourceId: null,
-      planTitle: plan.title,
-      planDurationDays: plan.durationDays
-    });
+    const assignment = await this.repository.createAssignment(
+      {
+        planId,
+        userType: cleanViewer.userType,
+        userId: cleanViewer.userId,
+        sourceType: "self",
+        sourceId: null
+      },
+      (plan) => assertPlanPublishedForViewer(plan, cleanViewer),
+      null
+    );
+    if (!assignment) {
+      throw readingPlanNotFound(planId);
+    }
+    return assignment;
   }
 
   async updateAssignmentStatus(
@@ -278,12 +324,7 @@ export class ReadingPlanService {
     viewer?: ReadingPlanViewer
   ) {
     const plan = await this.requirePlan(planId);
-    if (plan.status !== "published") {
-      throw readingPlanNotFound(planId);
-    }
-    if (plan.visibility === "members" && viewer?.userType !== "member") {
-      throw readingPlanPermissionDenied(planId);
-    }
+    assertPlanPublishedForViewer(plan, viewer);
     return plan;
   }
 }
@@ -293,6 +334,28 @@ function requireViewer(viewer: ReadingPlanViewer | null): ReadingPlanViewer {
     throw readingPlanUserRequired();
   }
   return viewer;
+}
+
+function assertPlanPublishedForViewer(
+  plan: ReadingPlan,
+  viewer?: ReadingPlanViewer
+) {
+  if (plan.status !== "published") {
+    throw readingPlanNotFound(plan.id);
+  }
+  if (plan.visibility === "members" && viewer?.userType !== "member") {
+    throw readingPlanPermissionDenied(plan.id);
+  }
+}
+
+function assertPlanAssignableTo(
+  plan: ReadingPlan,
+  userType: ReadingPlanViewer["userType"]
+) {
+  assertPlanCanBeAssigned(plan);
+  if (plan.visibility === "members" && userType !== "member") {
+    throw readingPlanPermissionDenied(plan.id);
+  }
 }
 
 function assertPlanCanBeAssigned(plan: ReadingPlan) {

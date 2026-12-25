@@ -5,11 +5,18 @@ import type {
   SermonDiscussionGuideUpdateRequest,
   SermonDiscussionResponse,
   SermonDiscussionResponseCreateRequest,
-  SermonDiscussionResponseListQuery,
-  SermonDiscussionResponseStatus
+  SermonDiscussionResponseListQuery
 } from "@mbc/api-contracts";
 import { randomUUID } from "node:crypto";
 
+import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
 import {
   SermonDiscussionPublicGuideConflictError,
   type SermonDiscussionGuideRepository,
@@ -21,6 +28,8 @@ export class InMemorySermonDiscussionGuideRepository
 {
   private guides = new Map<string, SermonDiscussionGuide>();
   private responses = new Map<string, SermonDiscussionResponse>();
+
+  constructor(private readonly audit: AuditLogWriter) {}
 
   async listGuides(
     query: SermonDiscussionGuideListQuery
@@ -63,7 +72,8 @@ export class InMemorySermonDiscussionGuideRepository
   }
 
   async createGuide(
-    input: SermonDiscussionGuideCreateRequest
+    input: SermonDiscussionGuideCreateRequest,
+    audit: AuditLogBuilder<SermonDiscussionGuide>
   ): Promise<SermonDiscussionGuide> {
     const now = new Date().toISOString();
     const guide: SermonDiscussionGuide = {
@@ -84,13 +94,13 @@ export class InMemorySermonDiscussionGuideRepository
       createdAt: now,
       updatedAt: now
     };
-    this.guides.set(guide.id, guide);
-    return guide;
+    return this.audited(this.guides, guide, audit);
   }
 
   async updateGuide(
     id: string,
-    input: SermonDiscussionGuideUpdateRequest
+    input: SermonDiscussionGuideUpdateRequest,
+    audit: AuditLogBuilder<SermonDiscussionGuide>
   ): Promise<SermonDiscussionGuide | null> {
     const existing = this.guides.get(id);
     if (!existing || existing.revision !== input.expectedRevision) {
@@ -136,8 +146,7 @@ export class InMemorySermonDiscussionGuideRepository
         nextStatus === "published" ? (existing.publishedAt ?? now) : null,
       updatedAt: now
     };
-    this.guides.set(id, updated);
-    return updated;
+    return this.audited(this.guides, updated, audit);
   }
 
   async listResponses(
@@ -160,17 +169,17 @@ export class InMemorySermonDiscussionGuideRepository
       .slice(0, query.limit);
   }
 
-  async getResponseById(
-    id: string
-  ): Promise<SermonDiscussionResponse | null> {
-    return this.responses.get(id) ?? null;
-  }
-
   async createResponse(
     guideId: string,
     viewer: SermonDiscussionViewer,
-    input: SermonDiscussionResponseCreateRequest
-  ): Promise<SermonDiscussionResponse> {
+    input: SermonDiscussionResponseCreateRequest,
+    validate: (guide: SermonDiscussionGuide) => void
+  ): Promise<SermonDiscussionResponse | null> {
+    const guide = this.guides.get(guideId);
+    if (!guide) {
+      return null;
+    }
+    validate(guide);
     const now = new Date().toISOString();
     const response: SermonDiscussionResponse = {
       id: randomUUID(),
@@ -187,20 +196,40 @@ export class InMemorySermonDiscussionGuideRepository
     return response;
   }
 
-  async updateResponseStatus(
+  async hideResponse(
     id: string,
-    status: SermonDiscussionResponseStatus
+    audit: AuditLogBuilder<SermonDiscussionResponse>
   ): Promise<SermonDiscussionResponse | null> {
     const existing = this.responses.get(id);
-    if (!existing) {
+    if (!existing || existing.status !== "shared_with_group") {
       return null;
     }
-    const updated = {
-      ...existing,
-      status,
-      updatedAt: new Date().toISOString()
-    };
-    this.responses.set(id, updated);
-    return updated;
+    return this.audited(
+      this.responses,
+      {
+        ...existing,
+        status: "hidden",
+        updatedAt: new Date().toISOString()
+      },
+      audit
+    );
+  }
+
+  // Like the Postgres transaction: the audit row is written only once the
+  // entry was saved, and a failed audit puts back what was there.
+  private audited<T extends { id: string }>(
+    entries: Map<string, T>,
+    entry: T,
+    audit: AuditLogBuilder<T>
+  ): Promise<T> {
+    return withDeferredAudit(
+      this.audit,
+      async (writer) => {
+        entries.set(entry.id, entry);
+        await writer.record(audit(entry));
+        return entry;
+      },
+      rememberEntries(entries, (_, id) => id === entry.id)
+    );
   }
 }

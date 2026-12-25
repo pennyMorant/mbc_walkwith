@@ -1,5 +1,7 @@
 import type {
+  ReadingPlan,
   ReadingPlanAssignment,
+  ReadingPlanAssignmentCreateRequest,
   ReadingPlanAssignmentListQuery,
   ReadingPlanAssignmentStatus,
   ReadingPlanDayProgressUpdateRequest,
@@ -19,19 +21,20 @@ import {
   sql
 } from "drizzle-orm";
 
-import type { AppDb } from "../../shared/db/client.js";
+import type { AppDb, AppDbOrTransaction } from "../../shared/db/client.js";
 import {
   readingPlanAssignments,
   readingPlanDayProgress,
   readingPlans
 } from "../../shared/db/schema/reading_plans.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
-  ReadingPlanAssignmentCreateInput,
   ReadingPlanAssignmentPage,
   ReadingPlanDayProgressWriteResult,
   ReadingPlanViewer
 } from "./reading-plan.repository.js";
-import { progressFromRow } from "./postgres_reading_plan_mappers.js";
+import { planFromRow, progressFromRow } from "./postgres_reading_plan_mappers.js";
 import {
   decodeReadingPlanAssignmentCursor,
   encodeReadingPlanAssignmentCursor,
@@ -88,8 +91,11 @@ export class PostgresReadingPlanAssignmentStore {
     return row ? this.assignmentFromRow(row) : null;
   }
 
-  async hasAssignments(planId: string): Promise<boolean> {
-    const [row] = await this.db
+  async hasAssignments(
+    db: AppDbOrTransaction,
+    planId: string
+  ): Promise<boolean> {
+    const [row] = await db
       .select({ id: readingPlanAssignments.id })
       .from(readingPlanAssignments)
       .where(eq(readingPlanAssignments.planId, planId))
@@ -98,62 +104,90 @@ export class PostgresReadingPlanAssignmentStore {
   }
 
   async createAssignment(
-    input: ReadingPlanAssignmentCreateInput
-  ): Promise<ReadingPlanAssignment> {
+    input: ReadingPlanAssignmentCreateRequest,
+    validate: (plan: ReadingPlan) => void,
+    audit: AuditLogBuilder<ReadingPlanAssignment> | null
+  ): Promise<ReadingPlanAssignment | null> {
     const viewer = {
       userType: input.userType,
       userId: input.userId.trim()
     };
-    const existing = await this.findOpenAssignmentForViewer(
-      input.planId,
-      viewer
-    );
-    if (existing) {
-      return existing;
-    }
-    const [attempt] = await this.db
-      .select({ value: max(readingPlanAssignments.attemptNumber) })
-      .from(readingPlanAssignments)
-      .where(
-        and(
-          eq(readingPlanAssignments.planId, input.planId),
-          eq(readingPlanAssignments.userType, input.userType),
-          eq(readingPlanAssignments.userId, input.userId.trim())
-        )
-      );
-    const [row] = await this.db
-      .insert(readingPlanAssignments)
-      .values({
-        planId: input.planId,
-        userType: input.userType,
-        userId: input.userId.trim(),
-        sourceType: input.sourceType,
-        sourceId: input.sourceId ?? null,
-        planTitle: input.planTitle,
-        planDurationDays: input.planDurationDays,
-        attemptNumber: (attempt?.value ?? 0) + 1,
-        updatedAt: new Date()
-      })
-      .onConflictDoNothing()
-      .returning();
-    if (!row) {
-      const concurrentAssignment = await this.findOpenAssignmentForViewer(
-        input.planId,
-        viewer
-      );
-      if (concurrentAssignment) {
-        return concurrentAssignment;
+    return this.db.transaction(async (transaction) => {
+      // Shared: assignments to one plan do not wait for each other, only
+      // for a change to the plan, which in turn waits for them.
+      const [planRow] = await transaction
+        .select()
+        .from(readingPlans)
+        .where(eq(readingPlans.id, input.planId))
+        .for("share");
+      if (!planRow) {
+        return null;
       }
-      throw new Error("Failed to create reading plan assignment.");
-    }
-    return this.assignmentFromRow(row);
+      const plan = planFromRow(planRow);
+      validate(plan);
+      const existing = await this.openAssignment(transaction, plan.id, viewer);
+      if (existing) {
+        return existing;
+      }
+      const [attempt] = await transaction
+        .select({ value: max(readingPlanAssignments.attemptNumber) })
+        .from(readingPlanAssignments)
+        .where(
+          and(
+            eq(readingPlanAssignments.planId, plan.id),
+            eq(readingPlanAssignments.userType, viewer.userType),
+            eq(readingPlanAssignments.userId, viewer.userId)
+          )
+        );
+      const [row] = await transaction
+        .insert(readingPlanAssignments)
+        .values({
+          planId: plan.id,
+          userType: viewer.userType,
+          userId: viewer.userId,
+          sourceType: input.sourceType,
+          sourceId: input.sourceId ?? null,
+          planTitle: plan.title,
+          planDurationDays: plan.durationDays,
+          attemptNumber: (attempt?.value ?? 0) + 1,
+          updatedAt: new Date()
+        })
+        .onConflictDoNothing()
+        .returning();
+      if (!row) {
+        const concurrentAssignment = await this.openAssignment(
+          transaction,
+          plan.id,
+          viewer
+        );
+        if (concurrentAssignment) {
+          return concurrentAssignment;
+        }
+        throw new Error("Failed to create reading plan assignment.");
+      }
+      const assignment = await this.assignmentFromRow(row, transaction);
+      if (audit) {
+        await new PostgresAuditRepository(transaction).record(
+          audit(assignment)
+        );
+      }
+      return assignment;
+    });
   }
 
-  async findOpenAssignmentForViewer(
+  findOpenAssignmentForViewer(
     planId: string,
     viewer: ReadingPlanViewer
   ): Promise<ReadingPlanAssignment | null> {
-    const [row] = await this.db
+    return this.openAssignment(this.db, planId, viewer);
+  }
+
+  private async openAssignment(
+    db: AppDbOrTransaction,
+    planId: string,
+    viewer: ReadingPlanViewer
+  ): Promise<ReadingPlanAssignment | null> {
+    const [row] = await db
       .select()
       .from(readingPlanAssignments)
       .where(
@@ -169,7 +203,7 @@ export class PostgresReadingPlanAssignmentStore {
         )
       )
       .limit(1);
-    return row ? this.assignmentFromRow(row) : null;
+    return row ? this.assignmentFromRow(row, db) : null;
   }
 
   async updateAssignmentStatus(
@@ -228,7 +262,7 @@ export class PostgresReadingPlanAssignmentStore {
         .select()
         .from(readingPlans)
         .where(eq(readingPlans.id, assignment.planId))
-        .for("update")
+        .for("share")
         .limit(1);
       if (
         !plan ||
@@ -294,7 +328,8 @@ export class PostgresReadingPlanAssignmentStore {
   }
 
   private async assignmentFromRow(
-    row: typeof readingPlanAssignments.$inferSelect
+    row: typeof readingPlanAssignments.$inferSelect,
+    db: AppDbOrTransaction = this.db
   ): Promise<ReadingPlanAssignment> {
     return {
       id: row.id,
@@ -310,7 +345,7 @@ export class PostgresReadingPlanAssignmentStore {
       startedAt: row.startedAt?.toISOString() ?? null,
       completedAt: row.completedAt?.toISOString() ?? null,
       endedAt: row.endedAt?.toISOString() ?? null,
-      progress: await this.progressForAssignment(row.id),
+      progress: await progressForAssignment(db, row.id),
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString()
     };
@@ -366,14 +401,17 @@ export class PostgresReadingPlanAssignmentStore {
           : null
     };
   }
+}
 
-  private async progressForAssignment(assignmentId: string) {
-    const rows = await this.db
-      .select()
-      .from(readingPlanDayProgress)
-      .where(eq(readingPlanDayProgress.assignmentId, assignmentId));
-    return rows.map(progressFromRow);
-  }
+async function progressForAssignment(
+  db: AppDbOrTransaction,
+  assignmentId: string
+) {
+  const rows = await db
+    .select()
+    .from(readingPlanDayProgress)
+    .where(eq(readingPlanDayProgress.assignmentId, assignmentId));
+  return rows.map(progressFromRow);
 }
 
 /**

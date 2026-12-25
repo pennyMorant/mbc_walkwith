@@ -8,7 +8,6 @@ import {
 import type { AdminPermission } from "@mbc/api-contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
-import type { AuditService } from "../audit/audit.service.js";
 import {
   optionalMember
 } from "../members/auth/member-auth.middleware.js";
@@ -30,11 +29,11 @@ type PermissionPreHandler = (
   permission: AdminPermission
 ) => (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
 
+// The service audits an admin's hide or restore in its transaction.
 export async function registerBibleVerseNoteRoutes(
   app: FastifyInstance,
   service: BibleVerseNoteService,
   memberAuthService: MemberAuthService,
-  auditService: AuditService,
   permissionPreHandler: PermissionPreHandler,
   anonymousWriteRateLimiter?: AnonymousWriteRateLimiter
 ) {
@@ -126,15 +125,9 @@ export async function registerBibleVerseNoteRoutes(
         adminBibleVerseNoteHideRequestSchema,
         request.body
       );
-      const note = await service.hide(noteId, body, request.adminUser?.id);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "bible_verse_note.hide",
-        resourceType: "bible_verse_note",
-        resourceId: note.id,
-        afterJson: auditSnapshot(note)
-      });
-      return ok(note);
+      return ok(
+        await service.hide(noteId, body, request.adminUser?.id ?? null)
+      );
     }
   );
 
@@ -143,15 +136,7 @@ export async function registerBibleVerseNoteRoutes(
     { preHandler: permissionPreHandler("bible_notes:moderate") },
     async (request) => {
       const { noteId } = noteParams(request);
-      const note = await service.restore(noteId);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "bible_verse_note.restore",
-        resourceType: "bible_verse_note",
-        resourceId: note.id,
-        afterJson: auditSnapshot(note)
-      });
-      return ok(note);
+      return ok(await service.restore(noteId, request.adminUser?.id ?? null));
     }
   );
 }
@@ -181,18 +166,4 @@ function verseNoteAuthorFromRequest(
 function noteParams(request: FastifyRequest) {
   const params = request.params as { noteId?: string };
   return { noteId: params.noteId ?? "" };
-}
-
-function auditSnapshot(note: {
-  id: string;
-  verseId: string;
-  status: string;
-  authorType: string;
-}) {
-  return {
-    id: note.id,
-    verseId: note.verseId,
-    status: note.status,
-    authorType: note.authorType
-  };
 }

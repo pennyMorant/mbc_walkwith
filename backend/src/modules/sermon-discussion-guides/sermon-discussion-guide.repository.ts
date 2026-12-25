@@ -5,9 +5,10 @@ import type {
   SermonDiscussionGuideUpdateRequest,
   SermonDiscussionResponse,
   SermonDiscussionResponseCreateRequest,
-  SermonDiscussionResponseListQuery,
-  SermonDiscussionResponseStatus
+  SermonDiscussionResponseListQuery
 } from "@mbc/api-contracts";
+
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
 
 export type SermonDiscussionViewer = {
   userType: "member" | "external";
@@ -21,6 +22,11 @@ export class SermonDiscussionPublicGuideConflictError extends Error {
   }
 }
 
+/**
+ * createGuide, updateGuide and hideResponse record the row audit builds
+ * from their result in the change's transaction; a change that finds
+ * nothing to change audits nothing and gives null.
+ */
 export interface SermonDiscussionGuideRepository {
   listGuides(
     query: SermonDiscussionGuideListQuery
@@ -30,23 +36,28 @@ export interface SermonDiscussionGuideRepository {
     sermonId: string
   ): Promise<SermonDiscussionGuide | null>;
   createGuide(
-    input: SermonDiscussionGuideCreateRequest
+    input: SermonDiscussionGuideCreateRequest,
+    audit: AuditLogBuilder<SermonDiscussionGuide>
   ): Promise<SermonDiscussionGuide>;
   updateGuide(
     id: string,
-    input: SermonDiscussionGuideUpdateRequest
+    input: SermonDiscussionGuideUpdateRequest,
+    audit: AuditLogBuilder<SermonDiscussionGuide>
   ): Promise<SermonDiscussionGuide | null>;
   listResponses(
     query: SermonDiscussionResponseListQuery
   ): Promise<SermonDiscussionResponse[]>;
-  getResponseById(id: string): Promise<SermonDiscussionResponse | null>;
+  // Runs validate, which throws the refusal, on the guide as it is locked
+  // while the response is saved. Null when there is no such guide.
   createResponse(
     guideId: string,
     viewer: SermonDiscussionViewer,
-    input: SermonDiscussionResponseCreateRequest
-  ): Promise<SermonDiscussionResponse>;
-  updateResponseStatus(
+    input: SermonDiscussionResponseCreateRequest,
+    validate: (guide: SermonDiscussionGuide) => void
+  ): Promise<SermonDiscussionResponse | null>;
+  /** Hides a response shared with the group; any other is not found. */
+  hideResponse(
     id: string,
-    status: SermonDiscussionResponseStatus
+    audit: AuditLogBuilder<SermonDiscussionResponse>
   ): Promise<SermonDiscussionResponse | null>;
 }

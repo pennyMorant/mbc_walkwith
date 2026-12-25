@@ -3,6 +3,7 @@ import type {
   ReadingPlanAssignment,
   ReadingPlanAssignmentListQuery,
   ReadingPlanAssignmentStatus,
+  ReadingPlanAssignmentCreateRequest,
   ReadingPlanCreateRequest,
   ReadingPlanDay,
   ReadingPlanDayProgressUpdateRequest,
@@ -13,16 +14,23 @@ import type {
 } from "@mbc/api-contracts";
 import { and, desc, eq, ilike, or } from "drizzle-orm";
 
-import type { AppDb } from "../../shared/db/client.js";
+import type {
+  AppDb,
+  AppDbOrTransaction,
+  AppTransaction
+} from "../../shared/db/client.js";
 import {
   readingPlanDays,
   readingPlans
 } from "../../shared/db/schema/reading_plans.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
-  ReadingPlanAssignmentCreateInput,
   ReadingPlanAssignmentPage,
   ReadingPlanDayProgressWriteResult,
   ReadingPlanRepository,
+  ReadingPlanStructure,
+  ReadingPlanStructureValidator,
   ReadingPlanViewer
 } from "./reading-plan.repository.js";
 import { PostgresReadingPlanAssignmentStore } from "./postgres_reading_plan_assignment_store.js";
@@ -69,60 +77,74 @@ export class PostgresReadingPlanRepository
     return row ? planFromRow(row) : null;
   }
 
-  async createPlan(input: ReadingPlanCreateRequest): Promise<ReadingPlan> {
-    const [row] = await this.db
-      .insert(readingPlans)
-      .values({
-        title: input.title.trim(),
-        description: input.description.trim(),
-        status: input.status,
-        visibility: input.visibility,
-        locale: input.locale.trim(),
-        durationDays: input.durationDays,
-        updatedAt: new Date()
-      })
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create reading plan.");
-    }
-    return planFromRow(row);
+  async createPlan(
+    input: ReadingPlanCreateRequest,
+    audit: AuditLogBuilder<ReadingPlan>
+  ): Promise<ReadingPlan> {
+    return this.db.transaction(async (transaction) => {
+      const [row] = await transaction
+        .insert(readingPlans)
+        .values({
+          title: input.title.trim(),
+          description: input.description.trim(),
+          status: input.status,
+          visibility: input.visibility,
+          locale: input.locale.trim(),
+          durationDays: input.durationDays,
+          updatedAt: new Date()
+        })
+        .returning();
+      if (!row) {
+        throw new Error("Failed to create reading plan.");
+      }
+      const plan = planFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(plan));
+      return plan;
+    });
   }
 
   async updatePlan(
     id: string,
-    input: ReadingPlanUpdateRequest
+    input: ReadingPlanUpdateRequest,
+    validate: ReadingPlanStructureValidator,
+    audit: AuditLogBuilder<ReadingPlan>
   ): Promise<ReadingPlan | null> {
-    const existing = await this.getPlanById(id);
-    if (!existing) {
-      return null;
-    }
-    const [row] = await this.db
-      .update(readingPlans)
-      .set({
-        title: input.title === undefined ? existing.title : input.title.trim(),
-        description:
-          input.description === undefined
-            ? existing.description
-            : input.description.trim(),
-        status: input.status ?? existing.status,
-        visibility: input.visibility ?? existing.visibility,
-        locale:
-          input.locale === undefined ? existing.locale : input.locale.trim(),
-        durationDays: input.durationDays ?? existing.durationDays,
-        updatedAt: new Date()
-      })
-      .where(eq(readingPlans.id, id))
-      .returning();
-    return row ? planFromRow(row) : null;
+    return this.db.transaction(async (transaction) => {
+      const structure = await this.lockStructure(transaction, id);
+      if (!structure) {
+        return null;
+      }
+      validate(structure);
+      const existing = structure.plan;
+      const [row] = await transaction
+        .update(readingPlans)
+        .set({
+          title:
+            input.title === undefined ? existing.title : input.title.trim(),
+          description:
+            input.description === undefined
+              ? existing.description
+              : input.description.trim(),
+          status: input.status ?? existing.status,
+          visibility: input.visibility ?? existing.visibility,
+          locale:
+            input.locale === undefined ? existing.locale : input.locale.trim(),
+          durationDays: input.durationDays ?? existing.durationDays,
+          updatedAt: new Date()
+        })
+        .where(eq(readingPlans.id, id))
+        .returning();
+      if (!row) {
+        throw new Error("Reading plan update returned no row.");
+      }
+      const plan = planFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(plan));
+      return plan;
+    });
   }
 
-  async listDays(planId: string): Promise<ReadingPlanDay[]> {
-    const rows = await this.db
-      .select()
-      .from(readingPlanDays)
-      .where(eq(readingPlanDays.planId, planId))
-      .orderBy(readingPlanDays.dayNumber);
-    return rows.map(dayFromRow);
+  listDays(planId: string): Promise<ReadingPlanDay[]> {
+    return selectDays(this.db, planId);
   }
 
   async getDayById(dayId: string): Promise<ReadingPlanDay | null> {
@@ -136,33 +158,68 @@ export class PostgresReadingPlanRepository
 
   async upsertDay(
     planId: string,
-    input: ReadingPlanDayUpsertRequest
-  ): Promise<ReadingPlanDay> {
-    const now = new Date();
-    const [row] = await this.db
-      .insert(readingPlanDays)
-      .values({
-        planId,
-        dayNumber: input.dayNumber,
-        title: input.title.trim(),
-        description: input.description.trim(),
-        references: input.references,
-        updatedAt: now
-      })
-      .onConflictDoUpdate({
-        target: [readingPlanDays.planId, readingPlanDays.dayNumber],
-        set: {
+    input: ReadingPlanDayUpsertRequest,
+    validate: ReadingPlanStructureValidator,
+    audit: AuditLogBuilder<ReadingPlanDay>
+  ): Promise<ReadingPlanDay | null> {
+    return this.db.transaction(async (transaction) => {
+      const structure = await this.lockStructure(transaction, planId);
+      if (!structure) {
+        return null;
+      }
+      validate(structure);
+      const now = new Date();
+      const [row] = await transaction
+        .insert(readingPlanDays)
+        .values({
+          planId,
+          dayNumber: input.dayNumber,
           title: input.title.trim(),
           description: input.description.trim(),
           references: input.references,
           updatedAt: now
-        }
-      })
-      .returning();
+        })
+        .onConflictDoUpdate({
+          target: [readingPlanDays.planId, readingPlanDays.dayNumber],
+          set: {
+            title: input.title.trim(),
+            description: input.description.trim(),
+            references: input.references,
+            updatedAt: now
+          }
+        })
+        .returning();
+      if (!row) {
+        throw new Error("Failed to upsert reading plan day.");
+      }
+      const day = dayFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(day));
+      return day;
+    });
+  }
+
+  // The plan's lock holds back other changes to its structure and new
+  // assignments (which take a shared lock) until this change commits.
+  private async lockStructure(
+    transaction: AppTransaction,
+    planId: string
+  ): Promise<ReadingPlanStructure | null> {
+    const [row] = await transaction
+      .select()
+      .from(readingPlans)
+      .where(eq(readingPlans.id, planId))
+      .for("update");
     if (!row) {
-      throw new Error("Failed to upsert reading plan day.");
+      return null;
     }
-    return dayFromRow(row);
+    return {
+      plan: planFromRow(row),
+      days: await selectDays(transaction, planId),
+      hasAssignments: await this.assignments.hasAssignments(
+        transaction,
+        planId
+      )
+    };
   }
 
   listAssignments(
@@ -182,14 +239,12 @@ export class PostgresReadingPlanRepository
     return this.assignments.getAssignmentById(id);
   }
 
-  hasAssignments(planId: string): Promise<boolean> {
-    return this.assignments.hasAssignments(planId);
-  }
-
   createAssignment(
-    input: ReadingPlanAssignmentCreateInput
-  ): Promise<ReadingPlanAssignment> {
-    return this.assignments.createAssignment(input);
+    input: ReadingPlanAssignmentCreateRequest,
+    validate: (plan: ReadingPlan) => void,
+    audit: AuditLogBuilder<ReadingPlanAssignment> | null
+  ): Promise<ReadingPlanAssignment | null> {
+    return this.assignments.createAssignment(input, validate, audit);
   }
 
   findOpenAssignmentForViewer(
@@ -218,4 +273,16 @@ export class PostgresReadingPlanRepository
   ): Promise<ReadingPlanDayProgressWriteResult> {
     return this.assignments.upsertDayProgress(assignmentId, dayId, input);
   }
+}
+
+async function selectDays(
+  db: AppDbOrTransaction,
+  planId: string
+): Promise<ReadingPlanDay[]> {
+  const rows = await db
+    .select()
+    .from(readingPlanDays)
+    .where(eq(readingPlanDays.planId, planId))
+    .orderBy(readingPlanDays.dayNumber);
+  return rows.map(dayFromRow);
 }

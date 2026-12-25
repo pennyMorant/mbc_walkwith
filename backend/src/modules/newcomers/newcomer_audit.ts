@@ -1,6 +1,7 @@
-import type { NewcomerProfile } from "@mbc/api-contracts";
+import type { NewcomerFollowUp, NewcomerProfile } from "@mbc/api-contracts";
 
 import type { AuditLogInput } from "../audit/audit.repository.js";
+import type { NewcomerUpdateAttempt } from "./newcomer.repository.js";
 
 /**
  * A guest's newcomer form, audited in the transaction that creates the
@@ -16,8 +17,45 @@ export function newcomerSubmitAudit(newcomer: NewcomerProfile): AuditLogInput {
   };
 }
 
+/**
+ * An admin's profile update: the profile as the update's transaction found
+ * it and as it left it.
+ */
+export function newcomerUpdateAudit(
+  actorAdminUserId: string | null,
+  { before, after }: NewcomerUpdateAttempt
+): AuditLogInput {
+  return {
+    actorUserId: actorAdminUserId,
+    action: "newcomer.update",
+    resourceType: "newcomer",
+    resourceId: after.id,
+    beforeJson: newcomerAuditSnapshot(before),
+    afterJson: newcomerAuditSnapshot(after)
+  };
+}
+
+/** An admin's follow-up: whether it has a note, never the note. */
+export function newcomerFollowUpAudit(
+  actorAdminUserId: string | null,
+  followUp: NewcomerFollowUp
+): AuditLogInput {
+  return {
+    actorUserId: actorAdminUserId,
+    action: "newcomer.follow_up.create",
+    resourceType: "newcomer_follow_up",
+    resourceId: followUp.id,
+    afterJson: {
+      id: followUp.id,
+      newcomerId: followUp.newcomerId,
+      status: followUp.status,
+      hasNote: followUp.note.trim().length > 0
+    }
+  };
+}
+
 /** A newcomer profile for an audit row: no names, contact details or text. */
-export function newcomerAuditSnapshot(newcomer: NewcomerProfile) {
+function newcomerAuditSnapshot(newcomer: NewcomerProfile) {
   return {
     id: newcomer.id,
     status: newcomer.status,

@@ -71,7 +71,6 @@ export async function registerAdminAppRoutes(
   await registerAdminBibleKnowledgeRoutes(
     app,
     dependencies.bibleKnowledgeService,
-    dependencies.auditService,
     adminPermission
   );
   await registerAdminLifePostRoutes(
@@ -109,7 +108,6 @@ export async function registerAdminAppRoutes(
   await registerAdminNewcomerRoutes(
     app,
     dependencies.newcomerService,
-    dependencies.auditService,
     adminPermission
   );
   await registerAdminDiscipleshipRoutes(
@@ -127,13 +125,11 @@ export async function registerAdminAppRoutes(
   await registerAdminReadingPlanRoutes(
     app,
     dependencies.readingPlanService,
-    dependencies.auditService,
     adminPermission
   );
   await registerAdminSermonDiscussionGuideRoutes(
     app,
     dependencies.sermonDiscussionGuideService,
-    dependencies.auditService,
     adminPermission
   );
   await registerAdminGivingRoutes(

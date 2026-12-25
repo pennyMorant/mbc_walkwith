@@ -76,7 +76,8 @@ Response：
 
 - questions、action steps 和 prayer prompts 各最多 50 项。
 - question id 在 questions 内唯一，action step id 在 action steps 内唯一。
-- response 携带 `questionId` 时必须是非空 ID，并属于当前 guide。
+- response 携带 `questionId` 时必须是非空 ID，并属于当前 guide；保存时在事务内锁定 guide
+  再校验一次，guide 同时被下架或改动时不会留下不该有的 response。
 
 ## Capability Contracts
 

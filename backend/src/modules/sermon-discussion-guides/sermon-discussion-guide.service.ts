@@ -32,6 +32,11 @@ import {
   type SermonDiscussionGuideRepository,
   type SermonDiscussionViewer
 } from "./sermon-discussion-guide.repository.js";
+import {
+  sermonDiscussionGuideCreateAudit,
+  sermonDiscussionGuideUpdateAudit,
+  sermonDiscussionResponseHideAudit
+} from "./sermon_discussion_guide_audit.js";
 import type { SermonDiscussionAudienceDirectory } from "./sermon_discussion_audience_directory.js";
 
 export class SermonDiscussionGuideService {
@@ -60,16 +65,26 @@ export class SermonDiscussionGuideService {
     return publicSermonDiscussionGuideSchema.parse(guide);
   }
 
-  async createGuide(input: SermonDiscussionGuideCreateRequest) {
+  /** A new guide, audited in its transaction, as every admin change here. */
+  async createGuide(
+    input: SermonDiscussionGuideCreateRequest,
+    actorAdminUserId: string | null
+  ) {
     await this.requireSermon(input.sermonId);
     assertInitialGuideStatus(input.status);
     const audienceId = normalizeAudienceId(input.audienceId ?? null);
     assertGuideAudience("new", input.audienceType, audienceId);
     await this.requireAudienceTarget(input.audienceType, audienceId);
-    return this.repository.createGuide({ ...input, audienceId });
+    return this.repository.createGuide({ ...input, audienceId }, (guide) =>
+      sermonDiscussionGuideCreateAudit(actorAdminUserId, guide)
+    );
   }
 
-  async updateGuide(id: string, input: SermonDiscussionGuideUpdateRequest) {
+  async updateGuide(
+    id: string,
+    input: SermonDiscussionGuideUpdateRequest,
+    actorAdminUserId: string | null
+  ) {
     const existing = await this.repository.getGuideById(id);
     if (!existing) {
       throw sermonDiscussionGuideNotFound(id);
@@ -121,7 +136,16 @@ export class SermonDiscussionGuideService {
     }
     let guide: SermonDiscussionGuide | null;
     try {
-      guide = await this.repository.updateGuide(id, normalizedInput);
+      guide = await this.repository.updateGuide(
+        id,
+        normalizedInput,
+        (updated) =>
+          sermonDiscussionGuideUpdateAudit(
+            actorAdminUserId,
+            input.status,
+            updated
+          )
+      );
     } catch (error) {
       if (error instanceof SermonDiscussionPublicGuideConflictError) {
         throw sermonDiscussionPublicGuideConflict(error.sermonId);
@@ -145,27 +169,32 @@ export class SermonDiscussionGuideService {
   ) {
     const cleanViewer = requireViewer(viewer);
     const guide = await this.repository.getGuideById(guideId);
-    if (
-      !guide ||
-      guide.status !== "published" ||
-      guide.audienceType !== "public"
-    ) {
+    if (!guide) {
       throw sermonDiscussionGuideNotFound(guideId);
     }
+    assertGuideOpenForResponses(guide);
     await this.requirePublicSermon(guide.sermonId);
     assertQuestionBelongsToGuide(guide, input);
     assertResponseVisibilityAllowed(guideId, input);
-    return this.repository.createResponse(guideId, cleanViewer, input);
+    const response = await this.repository.createResponse(
+      guideId,
+      cleanViewer,
+      input,
+      // The guide may have been withdrawn or edited since it was read.
+      (current) => {
+        assertGuideOpenForResponses(current);
+        assertQuestionBelongsToGuide(current, input);
+      }
+    );
+    if (!response) {
+      throw sermonDiscussionGuideNotFound(guideId);
+    }
+    return response;
   }
 
-  async hideResponse(responseId: string) {
-    const existing = await this.repository.getResponseById(responseId);
-    if (!existing || existing.status !== "shared_with_group") {
-      throw sermonDiscussionResponseNotFound(responseId);
-    }
-    const response = await this.repository.updateResponseStatus(
-      responseId,
-      "hidden"
+  async hideResponse(responseId: string, actorAdminUserId: string | null) {
+    const response = await this.repository.hideResponse(responseId, (hidden) =>
+      sermonDiscussionResponseHideAudit(actorAdminUserId, hidden)
     );
     if (!response) {
       throw sermonDiscussionResponseNotFound(responseId);
@@ -324,6 +353,12 @@ function requireViewer(
     throw sermonDiscussionUserRequired();
   }
   return viewer;
+}
+
+function assertGuideOpenForResponses(guide: SermonDiscussionGuide) {
+  if (guide.status !== "published" || guide.audienceType !== "public") {
+    throw sermonDiscussionGuideNotFound(guide.id);
+  }
 }
 
 function assertQuestionBelongsToGuide(

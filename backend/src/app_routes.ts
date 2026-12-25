@@ -73,7 +73,6 @@ export async function registerAppRoutes(
     app,
     dependencies.bibleVerseNoteService,
     dependencies.memberAuthService,
-    dependencies.auditService,
     adminPermission,
     dependencies.anonymousWriteRateLimiter
   );

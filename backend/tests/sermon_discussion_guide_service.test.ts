@@ -32,7 +32,7 @@ describe("SermonDiscussionGuideService", () => {
       service.updateGuide(guide.id, {
         status: "published",
         expectedRevision: guide.revision
-      })
+      }, null)
     ).rejects.toMatchObject({
       code: "sermon_discussion_public_guide_conflict",
       statusCode: 409,
@@ -68,7 +68,7 @@ describe("SermonDiscussionGuideService", () => {
         actionSteps: [],
         prayerPrompts: [],
         generatedMetadata: {}
-      })
+      }, null)
     ).rejects.toMatchObject({
       code: "sermon_discussion_audience_target_not_found",
       statusCode: 404,
@@ -99,7 +99,7 @@ describe("SermonDiscussionGuideService", () => {
         audienceType: "course",
         audienceId: "missing-course",
         expectedRevision: guide.revision
-      })
+      }, null)
     ).rejects.toMatchObject({
       code: "sermon_discussion_audience_target_not_found",
       statusCode: 404,
@@ -133,7 +133,7 @@ describe("SermonDiscussionGuideService", () => {
       service.updateGuide(guide.id, {
         status: "archived",
         expectedRevision: guide.revision
-      })
+      }, null)
     ).resolves.toMatchObject({ status: "archived" });
   });
 });

@@ -12,6 +12,7 @@ import {
   bibleVerseNotePermissionDenied,
   bibleVerseNoteVerseInvalid
 } from "./bible-verse-note-errors.js";
+import { bibleVerseNoteModerationAudit } from "./bible_verse_note_audit.js";
 import type {
   BibleVerseNoteAuthor,
   BibleVerseNoteRepository
@@ -59,25 +60,42 @@ export class BibleVerseNoteService {
     return { deleted: true };
   }
 
+  /** Hides a published note, audited in its transaction. */
   async hide(
     id: string,
     input: AdminBibleVerseNoteHideRequest,
-    hiddenByAdminUserId?: string | null
+    actorAdminUserId: string | null
   ) {
-    const note = await this.repository.hide(id, {
-      ...(input.hiddenReason !== undefined
-        ? { hiddenReason: input.hiddenReason }
-        : {}),
-      ...(hiddenByAdminUserId !== undefined ? { hiddenByAdminUserId } : {})
-    });
+    const note = await this.repository.hide(
+      id,
+      {
+        ...(input.hiddenReason !== undefined
+          ? { hiddenReason: input.hiddenReason }
+          : {}),
+        hiddenByAdminUserId: actorAdminUserId
+      },
+      (hidden) =>
+        bibleVerseNoteModerationAudit(
+          actorAdminUserId,
+          "bible_verse_note.hide",
+          hidden
+        )
+    );
     if (!note) {
       throw bibleVerseNoteNotFound(id);
     }
     return note;
   }
 
-  async restore(id: string) {
-    const note = await this.repository.restore(id);
+  /** Publishes a hidden note again, audited in its transaction. */
+  async restore(id: string, actorAdminUserId: string | null) {
+    const note = await this.repository.restore(id, (restored) =>
+      bibleVerseNoteModerationAudit(
+        actorAdminUserId,
+        "bible_verse_note.restore",
+        restored
+      )
+    );
     if (!note) {
       throw bibleVerseNoteNotFound(id);
     }

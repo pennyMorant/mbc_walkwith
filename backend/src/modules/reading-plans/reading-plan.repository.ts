@@ -15,16 +15,27 @@ import type {
   ReadingPlanUserType
 } from "@mbc/api-contracts";
 
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+
 export type ReadingPlanViewer = {
   userType: ReadingPlanUserType;
   userId: string;
 };
 
-export type ReadingPlanAssignmentCreateInput =
-  ReadingPlanAssignmentCreateRequest & {
-    planTitle: string;
-    planDurationDays: number;
-  };
+/**
+ * A plan as a change to its structure finds it, locked: its days, and
+ * whether anyone was ever assigned to it.
+ */
+export type ReadingPlanStructure = {
+  plan: ReadingPlan;
+  days: ReadingPlanDay[];
+  hasAssignments: boolean;
+};
+
+/** Throws the refusal when the locked plan does not allow the change. */
+export type ReadingPlanStructureValidator = (
+  structure: ReadingPlanStructure
+) => void;
 
 export type ReadingPlanAssignmentPage = {
   items: ReadingPlanAssignment[];
@@ -36,20 +47,34 @@ export type ReadingPlanDayProgressWriteResult =
   | { kind: "closed" }
   | { kind: "missing" };
 
+/**
+ * createPlan, updatePlan, upsertDay and createAssignment record the row
+ * audit builds from their result in the change's transaction. The last
+ * three run validate there too, with the plan locked, so a plan is never
+ * changed after its first assignment, nor assigned once it is closed. They
+ * return null when the plan does not exist.
+ */
 export interface ReadingPlanRepository {
   listPlans(query: ReadingPlanListQuery): Promise<ReadingPlan[]>;
   getPlanById(id: string): Promise<ReadingPlan | null>;
-  createPlan(input: ReadingPlanCreateRequest): Promise<ReadingPlan>;
+  createPlan(
+    input: ReadingPlanCreateRequest,
+    audit: AuditLogBuilder<ReadingPlan>
+  ): Promise<ReadingPlan>;
   updatePlan(
     id: string,
-    input: ReadingPlanUpdateRequest
+    input: ReadingPlanUpdateRequest,
+    validate: ReadingPlanStructureValidator,
+    audit: AuditLogBuilder<ReadingPlan>
   ): Promise<ReadingPlan | null>;
   listDays(planId: string): Promise<ReadingPlanDay[]>;
   getDayById(dayId: string): Promise<ReadingPlanDay | null>;
   upsertDay(
     planId: string,
-    input: ReadingPlanDayUpsertRequest
-  ): Promise<ReadingPlanDay>;
+    input: ReadingPlanDayUpsertRequest,
+    validate: ReadingPlanStructureValidator,
+    audit: AuditLogBuilder<ReadingPlanDay>
+  ): Promise<ReadingPlanDay | null>;
   listAssignments(
     query: ReadingPlanAssignmentListQuery
   ): Promise<ReadingPlanAssignment[]>;
@@ -57,11 +82,14 @@ export interface ReadingPlanRepository {
     viewer: ReadingPlanViewer,
     query: ReadingPlanMyAssignmentListQuery
   ): Promise<ReadingPlanAssignmentPage>;
-  hasAssignments(planId: string): Promise<boolean>;
   getAssignmentById(id: string): Promise<ReadingPlanAssignment | null>;
+  // Returns the user's open assignment to the plan when there is one,
+  // writing and auditing nothing. A null audit (self-assign) audits nothing.
   createAssignment(
-    input: ReadingPlanAssignmentCreateInput
-  ): Promise<ReadingPlanAssignment>;
+    input: ReadingPlanAssignmentCreateRequest,
+    validate: (plan: ReadingPlan) => void,
+    audit: AuditLogBuilder<ReadingPlanAssignment> | null
+  ): Promise<ReadingPlanAssignment | null>;
   findOpenAssignmentForViewer(
     planId: string,
     viewer: ReadingPlanViewer

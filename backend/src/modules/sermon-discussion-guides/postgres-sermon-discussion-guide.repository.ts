@@ -6,16 +6,17 @@ import type {
   SermonDiscussionGuideUpdateRequest,
   SermonDiscussionResponse,
   SermonDiscussionResponseCreateRequest,
-  SermonDiscussionResponseListQuery,
-  SermonDiscussionResponseStatus
+  SermonDiscussionResponseListQuery
 } from "@mbc/api-contracts";
-import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, or } from "drizzle-orm";
 
 import type { AppDb } from "../../shared/db/client.js";
 import {
   sermonDiscussionGuides,
   sermonDiscussionResponses
 } from "../../shared/db/schema/sermon_discussion_guides.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import {
   SermonDiscussionPublicGuideConflictError,
   type SermonDiscussionGuideRepository,
@@ -86,86 +87,76 @@ export class PostgresSermonDiscussionGuideRepository
   }
 
   async createGuide(
-    input: SermonDiscussionGuideCreateRequest
+    input: SermonDiscussionGuideCreateRequest,
+    audit: AuditLogBuilder<SermonDiscussionGuide>
   ): Promise<SermonDiscussionGuide> {
     const now = new Date();
-    const [row] = await this.db
-      .insert(sermonDiscussionGuides)
-      .values({
-        sermonId: input.sermonId,
-        revision: 0,
-        sourceLocale: input.sourceLocale,
-        title: input.title.trim(),
-        summary: input.summary.trim(),
-        status: input.status,
-        audienceType: input.audienceType,
-        audienceId: input.audienceId ?? null,
-        questions: input.questions,
-        actionSteps: input.actionSteps,
-        prayerPrompts: input.prayerPrompts,
-        generatedMetadata: input.generatedMetadata,
-        publishedAt: input.status === "published" ? now : null,
-        updatedAt: now
-      })
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create sermon discussion guide.");
-    }
-    return guideFromRow(row);
+    return this.db.transaction(async (transaction) => {
+      const [row] = await transaction
+        .insert(sermonDiscussionGuides)
+        .values({
+          sermonId: input.sermonId,
+          revision: 0,
+          sourceLocale: input.sourceLocale,
+          title: input.title.trim(),
+          summary: input.summary.trim(),
+          status: input.status,
+          audienceType: input.audienceType,
+          audienceId: input.audienceId ?? null,
+          questions: input.questions,
+          actionSteps: input.actionSteps,
+          prayerPrompts: input.prayerPrompts,
+          generatedMetadata: input.generatedMetadata,
+          publishedAt: input.status === "published" ? now : null,
+          updatedAt: now
+        })
+        .returning();
+      if (!row) {
+        throw new Error("Failed to create sermon discussion guide.");
+      }
+      const guide = guideFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(guide));
+      return guide;
+    });
   }
 
   async updateGuide(
     id: string,
-    input: SermonDiscussionGuideUpdateRequest
+    input: SermonDiscussionGuideUpdateRequest,
+    audit: AuditLogBuilder<SermonDiscussionGuide>
   ): Promise<SermonDiscussionGuide | null> {
-    const existing = await this.getGuideById(id);
-    if (!existing) {
-      return null;
-    }
-    const nextStatus = input.status ?? existing.status;
-    const now = new Date();
+    let sermonId = "";
     try {
-      const [row] = await this.db
-        .update(sermonDiscussionGuides)
-        .set({
-          revision: sql`${sermonDiscussionGuides.revision} + 1`,
-          sourceLocale: input.sourceLocale ?? existing.sourceLocale,
-          title:
-            input.title === undefined ? existing.title : input.title.trim(),
-          summary:
-            input.summary === undefined
-              ? existing.summary
-              : input.summary.trim(),
-          status: nextStatus,
-          audienceType: input.audienceType ?? existing.audienceType,
-          audienceId:
-            input.audienceId === undefined
-              ? existing.audienceId
-              : (input.audienceId ?? null),
-          questions: input.questions ?? existing.questions,
-          actionSteps: input.actionSteps ?? existing.actionSteps,
-          prayerPrompts: input.prayerPrompts ?? existing.prayerPrompts,
-          generatedMetadata:
-            input.generatedMetadata ?? existing.generatedMetadata,
-          publishedAt:
-            nextStatus === "published"
-              ? existing.publishedAt
-                ? new Date(existing.publishedAt)
-                : now
-              : null,
-          updatedAt: now
-        })
-        .where(
-          and(
-            eq(sermonDiscussionGuides.id, id),
-            eq(sermonDiscussionGuides.revision, input.expectedRevision)
+      return await this.db.transaction(async (transaction) => {
+        const [existingRow] = await transaction
+          .select()
+          .from(sermonDiscussionGuides)
+          .where(
+            and(
+              eq(sermonDiscussionGuides.id, id),
+              eq(sermonDiscussionGuides.revision, input.expectedRevision)
+            )
           )
-        )
-        .returning();
-      return row ? guideFromRow(row) : null;
+          .for("update");
+        if (!existingRow) {
+          return null;
+        }
+        sermonId = existingRow.sermonId;
+        const [row] = await transaction
+          .update(sermonDiscussionGuides)
+          .set(guideUpdateValues(guideFromRow(existingRow), input))
+          .where(eq(sermonDiscussionGuides.id, id))
+          .returning();
+        if (!row) {
+          throw new Error("Sermon discussion guide update returned no row.");
+        }
+        const guide = guideFromRow(row);
+        await new PostgresAuditRepository(transaction).record(audit(guide));
+        return guide;
+      });
     } catch (error) {
       if (isPublicPublishedConstraintViolation(error)) {
-        throw new SermonDiscussionPublicGuideConflictError(existing.sermonId);
+        throw new SermonDiscussionPublicGuideConflictError(sermonId);
       }
       throw error;
     }
@@ -194,51 +185,98 @@ export class PostgresSermonDiscussionGuideRepository
     return rows.map(responseFromRow);
   }
 
-  async getResponseById(
-    id: string
-  ): Promise<SermonDiscussionResponse | null> {
-    const [row] = await this.db
-      .select()
-      .from(sermonDiscussionResponses)
-      .where(eq(sermonDiscussionResponses.id, id))
-      .limit(1);
-    return row ? responseFromRow(row) : null;
-  }
-
   async createResponse(
     guideId: string,
     viewer: SermonDiscussionViewer,
-    input: SermonDiscussionResponseCreateRequest
-  ): Promise<SermonDiscussionResponse> {
-    const [row] = await this.db
-      .insert(sermonDiscussionResponses)
-      .values({
-        guideId,
-        questionId: input.questionId ?? null,
-        userType: viewer.userType,
-        userId: viewer.userId,
-        status: input.status,
-        content: input.content.trim(),
-        updatedAt: new Date()
-      })
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create sermon discussion response.");
-    }
-    return responseFromRow(row);
+    input: SermonDiscussionResponseCreateRequest,
+    validate: (guide: SermonDiscussionGuide) => void
+  ): Promise<SermonDiscussionResponse | null> {
+    return this.db.transaction(async (transaction) => {
+      // Shared: responses do not wait for each other, only for a change to
+      // the guide, which in turn waits for them.
+      const [guideRow] = await transaction
+        .select()
+        .from(sermonDiscussionGuides)
+        .where(eq(sermonDiscussionGuides.id, guideId))
+        .for("share");
+      if (!guideRow) {
+        return null;
+      }
+      validate(guideFromRow(guideRow));
+      const [row] = await transaction
+        .insert(sermonDiscussionResponses)
+        .values({
+          guideId,
+          questionId: input.questionId ?? null,
+          userType: viewer.userType,
+          userId: viewer.userId,
+          status: input.status,
+          content: input.content.trim(),
+          updatedAt: new Date()
+        })
+        .returning();
+      if (!row) {
+        throw new Error("Failed to create sermon discussion response.");
+      }
+      return responseFromRow(row);
+    });
   }
 
-  async updateResponseStatus(
+  async hideResponse(
     id: string,
-    status: SermonDiscussionResponseStatus
+    audit: AuditLogBuilder<SermonDiscussionResponse>
   ): Promise<SermonDiscussionResponse | null> {
-    const [row] = await this.db
-      .update(sermonDiscussionResponses)
-      .set({ status, updatedAt: new Date() })
-      .where(eq(sermonDiscussionResponses.id, id))
-      .returning();
-    return row ? responseFromRow(row) : null;
+    return this.db.transaction(async (transaction) => {
+      const [row] = await transaction
+        .update(sermonDiscussionResponses)
+        .set({ status: "hidden", updatedAt: new Date() })
+        .where(
+          and(
+            eq(sermonDiscussionResponses.id, id),
+            eq(sermonDiscussionResponses.status, "shared_with_group")
+          )
+        )
+        .returning();
+      if (!row) {
+        return null;
+      }
+      const response = responseFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(response));
+      return response;
+    });
   }
+}
+
+function guideUpdateValues(
+  existing: SermonDiscussionGuide,
+  input: SermonDiscussionGuideUpdateRequest
+) {
+  const nextStatus = input.status ?? existing.status;
+  const now = new Date();
+  return {
+    revision: existing.revision + 1,
+    sourceLocale: input.sourceLocale ?? existing.sourceLocale,
+    title: input.title === undefined ? existing.title : input.title.trim(),
+    summary:
+      input.summary === undefined ? existing.summary : input.summary.trim(),
+    status: nextStatus,
+    audienceType: input.audienceType ?? existing.audienceType,
+    audienceId:
+      input.audienceId === undefined
+        ? existing.audienceId
+        : (input.audienceId ?? null),
+    questions: input.questions ?? existing.questions,
+    actionSteps: input.actionSteps ?? existing.actionSteps,
+    prayerPrompts: input.prayerPrompts ?? existing.prayerPrompts,
+    generatedMetadata: input.generatedMetadata ?? existing.generatedMetadata,
+    publishedAt:
+      nextStatus === "published"
+        ? existing.publishedAt
+          ? new Date(existing.publishedAt)
+          : now
+        : null,
+    updatedAt: now
+  };
 }
 
 function guideFromRow(

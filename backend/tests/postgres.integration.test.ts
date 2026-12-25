@@ -6,6 +6,7 @@ import { promisify } from "node:util";
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
+import { bibleVerseNoteModerationAudit } from "../src/modules/bible-verse-notes/bible_verse_note_audit.js";
 import { PostgresBibleVerseNoteRepository } from "../src/modules/bible-verse-notes/postgres-bible-verse-note.repository.js";
 import { createDbFromConnectionString } from "../src/shared/db/client.js";
 import { bibleVerseNotes } from "../src/shared/db/schema/bible_verse_notes.js";
@@ -143,9 +144,12 @@ describeIfDatabase("Postgres integration", () => {
     });
 
     try {
-      const hidden = await repository.hide(note.id, {
-        hiddenReason: "Integration moderation"
-      });
+      const hidden = await repository.hide(
+        note.id,
+        { hiddenReason: "Integration moderation", hiddenByAdminUserId: null },
+        (moderated) =>
+          bibleVerseNoteModerationAudit(null, "bible_verse_note.hide", moderated)
+      );
       expect(hidden?.status).toBe("hidden");
 
       const result = await repository.updateOwned(
@@ -164,6 +168,9 @@ describeIfDatabase("Postgres integration", () => {
       await db
         .delete(bibleVerseNotes)
         .where(sql`${bibleVerseNotes.id} = ${note.id}`);
+      await db.execute(
+        sql`delete from audit_logs where resource_id = ${note.id}`
+      );
     }
   });
 });

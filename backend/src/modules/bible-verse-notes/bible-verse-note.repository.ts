@@ -7,6 +7,8 @@ import type {
   BibleVerseNoteUpdateRequest
 } from "@mbc/api-contracts";
 
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+
 export type BibleVerseNoteAuthor =
   | {
       type: "member";
@@ -23,6 +25,11 @@ export type BibleVerseNoteCreateRecord = BibleVerseNoteCreateRequest & {
   author: BibleVerseNoteAuthor;
 };
 
+/**
+ * hide and restore record the row audit builds from the moderated note in
+ * the change's transaction. A note that is not in the status they change
+ * from is left as it is, audits nothing and gives null.
+ */
 export interface BibleVerseNoteRepository {
   listPublished(
     query: BibleVerseNoteListQuery,
@@ -42,7 +49,11 @@ export interface BibleVerseNoteRepository {
   ): Promise<"deleted" | "not_found" | "permission_denied">;
   hide(
     id: string,
-    input: { hiddenReason?: string; hiddenByAdminUserId?: string | null }
+    input: { hiddenReason?: string; hiddenByAdminUserId: string | null },
+    audit: AuditLogBuilder<AdminBibleVerseNote>
   ): Promise<AdminBibleVerseNote | null>;
-  restore(id: string): Promise<AdminBibleVerseNote | null>;
+  restore(
+    id: string,
+    audit: AuditLogBuilder<AdminBibleVerseNote>
+  ): Promise<AdminBibleVerseNote | null>;
 }

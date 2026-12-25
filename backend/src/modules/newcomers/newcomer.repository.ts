@@ -23,13 +23,31 @@ export interface NewcomerRepository {
     input: NewcomerCreateRecord,
     audit: AuditLogBuilder<NewcomerProfile>
   ): Promise<ClientRequestResult<NewcomerProfile>>;
+  // Records the row audit builds from the profile as the update found it,
+  // locked, and as it left it. An unknown profile changes and audits nothing.
   update(
     id: string,
-    input: NewcomerUpdateRequest
+    input: NewcomerUpdateRequest,
+    audit: AuditLogBuilder<NewcomerUpdateAttempt>
   ): Promise<NewcomerProfile | null>;
   listFollowUps(newcomerId: string): Promise<NewcomerFollowUp[]>;
-  createFollowUp(input: NewcomerFollowUpCreateInputWithAuthor): Promise<NewcomerFollowUp>;
+  // Saves the follow-up, moves the profile to the status nextStatus gives
+  // for its current one (null keeps it) and records the audit row, all in one
+  // transaction with the profile locked. Null when the profile is unknown.
+  createFollowUp(
+    input: NewcomerFollowUpCreateInputWithAuthor,
+    nextStatus: (current: NewcomerStatus) => NewcomerStatus | null,
+    audit: AuditLogBuilder<NewcomerFollowUp>
+  ): Promise<NewcomerFollowUp | null>;
 }
+
+export type NewcomerStatus = NewcomerProfile["status"];
+
+/** A profile before and after an update. */
+export type NewcomerUpdateAttempt = {
+  before: NewcomerProfile;
+  after: NewcomerProfile;
+};
 
 /**
  * A guest's newcomer form as it is stored, trimmed, with its submission id

@@ -2,16 +2,13 @@ import {
   newcomerFollowUpCreateRequestSchema,
   newcomerListQuerySchema,
   newcomerUpdateRequestSchema,
-  type AdminPermission,
-  type NewcomerFollowUp
+  type AdminPermission
 } from "@mbc/api-contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
-import type { AuditService } from "../../audit/audit.service.js";
-import { newcomerAuditSnapshot } from "../../newcomers/newcomer_audit.js";
 import type { NewcomerService } from "../../newcomers/newcomer.service.js";
 
 type AdminPreHandler = (
@@ -21,10 +18,10 @@ type AdminPreHandler = (
 
 type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 
+// The service audits every change in its transaction.
 export async function registerAdminNewcomerRoutes(
   app: FastifyInstance,
   service: NewcomerService,
-  auditService: AuditService,
   permissionPreHandler: PermissionPreHandler
 ) {
   app.get(
@@ -54,17 +51,13 @@ export async function registerAdminNewcomerRoutes(
         newcomerUpdateRequestSchema,
         request.body ?? {}
       );
-      const before = await service.getById(params.newcomerId);
-      const newcomer = await service.update(params.newcomerId, body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "newcomer.update",
-        resourceType: "newcomer",
-        resourceId: newcomer.id,
-        beforeJson: newcomerAuditSnapshot(before),
-        afterJson: newcomerAuditSnapshot(newcomer)
-      });
-      return ok(newcomer);
+      return ok(
+        await service.update(
+          params.newcomerId,
+          body,
+          request.adminUser?.id ?? null
+        )
+      );
     }
   );
 
@@ -86,21 +79,15 @@ export async function registerAdminNewcomerRoutes(
         newcomerFollowUpCreateRequestSchema,
         request.body ?? {}
       );
-      const followUp = await service.createFollowUp(
-        params.newcomerId,
-        request.adminUser
-          ? { id: request.adminUser.id, name: request.adminUser.name }
-          : null,
-        body
+      return ok(
+        await service.createFollowUp(
+          params.newcomerId,
+          request.adminUser
+            ? { id: request.adminUser.id, name: request.adminUser.name }
+            : null,
+          body
+        )
       );
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "newcomer.follow_up.create",
-        resourceType: "newcomer_follow_up",
-        resourceId: followUp.id,
-        afterJson: followUpAuditSnapshot(followUp)
-      });
-      return ok(followUp);
     }
   );
 }
@@ -108,12 +95,3 @@ export async function registerAdminNewcomerRoutes(
 const newcomerParamsSchema = z.object({
   newcomerId: z.string()
 });
-
-function followUpAuditSnapshot(followUp: NewcomerFollowUp) {
-  return {
-    id: followUp.id,
-    newcomerId: followUp.newcomerId,
-    status: followUp.status,
-    hasNote: followUp.note.trim().length > 0
-  };
-}

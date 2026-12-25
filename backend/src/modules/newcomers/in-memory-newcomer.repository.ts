@@ -19,7 +19,9 @@ import {
 import type {
   NewcomerCreateRecord,
   NewcomerFollowUpCreateInputWithAuthor,
-  NewcomerRepository
+  NewcomerRepository,
+  NewcomerStatus,
+  NewcomerUpdateAttempt
 } from "./newcomer.repository.js";
 
 export class InMemoryNewcomerRepository implements NewcomerRepository {
@@ -38,8 +40,6 @@ export class InMemoryNewcomerRepository implements NewcomerRepository {
     return this.newcomers.get(id) ?? null;
   }
 
-  // Like the Postgres transaction: the audit row is written only once the
-  // profile was made, and a failed audit undoes it.
   async create(
     input: NewcomerCreateRecord,
     audit: AuditLogBuilder<NewcomerProfile>
@@ -72,23 +72,18 @@ export class InMemoryNewcomerRepository implements NewcomerRepository {
       createdAt: now,
       updatedAt: now
     };
-    await withDeferredAudit(
-      this.audit,
-      async (writer) => {
-        this.newcomers.set(newcomer.id, newcomer);
-        await writer.record(audit(newcomer));
-      },
-      rememberEntries(this.newcomers, (_, id) => id === newcomer.id)
-    );
+    await this.auditedChange(newcomer.id, async (writer) => {
+      this.newcomers.set(newcomer.id, newcomer);
+      await writer.record(audit(newcomer));
+    });
     this.clientRequests.remember("", input.clientRequest, newcomer.id);
     return { status: "created", value: newcomer };
   }
 
-
-
   async update(
     id: string,
-    input: NewcomerUpdateRequest
+    input: NewcomerUpdateRequest,
+    audit: AuditLogBuilder<NewcomerUpdateAttempt>
   ): Promise<NewcomerProfile | null> {
     const existing = this.newcomers.get(id);
     if (!existing) {
@@ -122,8 +117,11 @@ export class InMemoryNewcomerRepository implements NewcomerRepository {
       conversionStatus: input.conversionStatus ?? existing.conversionStatus,
       updatedAt: new Date().toISOString()
     };
-    this.newcomers.set(id, updated);
-    return updated;
+    return this.auditedChange(id, async (writer) => {
+      this.newcomers.set(id, updated);
+      await writer.record(audit({ before: existing, after: updated }));
+      return updated;
+    });
   }
 
   async listFollowUps(newcomerId: string): Promise<NewcomerFollowUp[]> {
@@ -133,8 +131,14 @@ export class InMemoryNewcomerRepository implements NewcomerRepository {
   }
 
   async createFollowUp(
-    input: NewcomerFollowUpCreateInputWithAuthor
-  ): Promise<NewcomerFollowUp> {
+    input: NewcomerFollowUpCreateInputWithAuthor,
+    nextStatus: (current: NewcomerStatus) => NewcomerStatus | null,
+    audit: AuditLogBuilder<NewcomerFollowUp>
+  ): Promise<NewcomerFollowUp | null> {
+    const newcomer = this.newcomers.get(input.newcomerId);
+    if (!newcomer) {
+      return null;
+    }
     const now = new Date().toISOString();
     const followUp: NewcomerFollowUp = {
       id: randomUUID(),
@@ -148,8 +152,33 @@ export class InMemoryNewcomerRepository implements NewcomerRepository {
         input.status === "completed" ? input.completedAt ?? now : null,
       createdAt: now
     };
-    this.followUps.set(followUp.id, followUp);
-    return followUp;
+    return this.auditedChange(input.newcomerId, async (writer) => {
+      this.followUps.set(followUp.id, followUp);
+      const status = nextStatus(newcomer.status);
+      if (status) {
+        this.newcomers.set(newcomer.id, { ...newcomer, status, updatedAt: now });
+      }
+      await writer.record(audit(followUp));
+      return followUp;
+    });
+  }
+
+  // Like the Postgres transaction: the audit row is written only once the
+  // change was made, and a failed audit undoes it.
+  private auditedChange<T>(
+    newcomerId: string,
+    change: (writer: AuditLogWriter) => Promise<T>
+  ): Promise<T> {
+    const rollbacks = [
+      rememberEntries(this.newcomers, (_, id) => id === newcomerId),
+      rememberEntries(
+        this.followUps,
+        (followUp) => followUp.newcomerId === newcomerId
+      )
+    ];
+    return withDeferredAudit(this.audit, change, () =>
+      rollbacks.forEach((rollback) => rollback())
+    );
   }
 
   private filtered(query: NewcomerListQuery) {

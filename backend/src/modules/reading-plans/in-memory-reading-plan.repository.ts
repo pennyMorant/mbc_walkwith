@@ -4,6 +4,7 @@ import type {
   ReadingPlanAssignmentListQuery,
   ReadingPlanAssignmentScope,
   ReadingPlanAssignmentStatus,
+  ReadingPlanAssignmentCreateRequest,
   ReadingPlanCreateRequest,
   ReadingPlanDay,
   ReadingPlanDayProgress,
@@ -16,10 +17,19 @@ import type {
 import { randomUUID } from "node:crypto";
 
 import type {
-  ReadingPlanAssignmentCreateInput,
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
+import type {
   ReadingPlanAssignmentPage,
   ReadingPlanDayProgressWriteResult,
   ReadingPlanRepository,
+  ReadingPlanStructure,
+  ReadingPlanStructureValidator,
   ReadingPlanViewer
 } from "./reading-plan.repository.js";
 import { pageReadingPlanAssignments } from "./reading_plan_assignment_page.js";
@@ -35,6 +45,8 @@ export class InMemoryReadingPlanRepository
   private days = new Map<string, ReadingPlanDay>();
   private assignments = new Map<string, ReadingPlanAssignment>();
   private progress = new Map<string, ReadingPlanDayProgress>();
+
+  constructor(private readonly audit: AuditLogWriter) {}
 
   async listPlans(query: ReadingPlanListQuery): Promise<ReadingPlan[]> {
     const needle = query.query?.trim().toLowerCase();
@@ -61,7 +73,10 @@ export class InMemoryReadingPlanRepository
     return this.plans.get(id) ?? null;
   }
 
-  async createPlan(input: ReadingPlanCreateRequest): Promise<ReadingPlan> {
+  async createPlan(
+    input: ReadingPlanCreateRequest,
+    audit: AuditLogBuilder<ReadingPlan>
+  ): Promise<ReadingPlan> {
     const now = new Date().toISOString();
     const plan: ReadingPlan = {
       id: randomUUID(),
@@ -74,18 +89,21 @@ export class InMemoryReadingPlanRepository
       createdAt: now,
       updatedAt: now
     };
-    this.plans.set(plan.id, plan);
-    return plan;
+    return this.audited(this.plans, plan, audit);
   }
 
   async updatePlan(
     id: string,
-    input: ReadingPlanUpdateRequest
+    input: ReadingPlanUpdateRequest,
+    validate: ReadingPlanStructureValidator,
+    audit: AuditLogBuilder<ReadingPlan>
   ): Promise<ReadingPlan | null> {
-    const existing = this.plans.get(id);
-    if (!existing) {
+    const structure = this.structure(id);
+    if (!structure) {
       return null;
     }
+    validate(structure);
+    const existing = structure.plan;
     const updated: ReadingPlan = {
       ...existing,
       title: input.title === undefined ? existing.title : input.title.trim(),
@@ -99,14 +117,11 @@ export class InMemoryReadingPlanRepository
       durationDays: input.durationDays ?? existing.durationDays,
       updatedAt: new Date().toISOString()
     };
-    this.plans.set(id, updated);
-    return updated;
+    return this.audited(this.plans, updated, audit);
   }
 
   async listDays(planId: string): Promise<ReadingPlanDay[]> {
-    return [...this.days.values()]
-      .filter((day) => day.planId === planId)
-      .sort((a, b) => a.dayNumber - b.dayNumber);
+    return this.daysOf(planId);
   }
 
   async getDayById(dayId: string): Promise<ReadingPlanDay | null> {
@@ -115,8 +130,15 @@ export class InMemoryReadingPlanRepository
 
   async upsertDay(
     planId: string,
-    input: ReadingPlanDayUpsertRequest
-  ): Promise<ReadingPlanDay> {
+    input: ReadingPlanDayUpsertRequest,
+    validate: ReadingPlanStructureValidator,
+    audit: AuditLogBuilder<ReadingPlanDay>
+  ): Promise<ReadingPlanDay | null> {
+    const structure = this.structure(planId);
+    if (!structure) {
+      return null;
+    }
+    validate(structure);
     const existing = [...this.days.values()].find(
       (day) => day.planId === planId && day.dayNumber === input.dayNumber
     );
@@ -131,8 +153,7 @@ export class InMemoryReadingPlanRepository
       createdAt: existing?.createdAt ?? now,
       updatedAt: now
     };
-    this.days.set(day.id, day);
-    return day;
+    return this.audited(this.days, day, audit);
   }
 
   async listAssignments(
@@ -183,29 +204,23 @@ export class InMemoryReadingPlanRepository
     return assignment ? this.withProgress(assignment) : null;
   }
 
-  async hasAssignments(planId: string): Promise<boolean> {
-    return [...this.assignments.values()].some(
-      (assignment) => assignment.planId === planId
-    );
-  }
-
   async createAssignment(
-    input: ReadingPlanAssignmentCreateInput
-  ): Promise<ReadingPlanAssignment> {
-    const existing = await this.findOpenAssignmentForViewer(input.planId, {
-      userType: input.userType,
-      userId: input.userId.trim()
-    });
-    if (existing) {
-      return existing;
+    input: ReadingPlanAssignmentCreateRequest,
+    validate: (plan: ReadingPlan) => void,
+    audit: AuditLogBuilder<ReadingPlanAssignment> | null
+  ): Promise<ReadingPlanAssignment | null> {
+    const plan = this.plans.get(input.planId);
+    if (!plan) {
+      return null;
     }
-    const concurrentExisting = [...this.assignments.values()].find(
+    validate(plan);
+    const existing = [...this.assignments.values()].find(
       (assignment) =>
         sameAssignmentOwner(assignment, input) &&
         isOpenAssignment(assignment.status)
     );
-    if (concurrentExisting) {
-      return this.withProgress(concurrentExisting);
+    if (existing) {
+      return this.withProgress(existing);
     }
     const previousAttempts = [...this.assignments.values()].filter(
       (assignment) => sameAssignmentOwner(assignment, input)
@@ -214,8 +229,8 @@ export class InMemoryReadingPlanRepository
     const assignment: ReadingPlanAssignment = {
       id: randomUUID(),
       planId: input.planId,
-      planTitle: input.planTitle,
-      planDurationDays: input.planDurationDays,
+      planTitle: plan.title,
+      planDurationDays: plan.durationDays,
       attemptNumber:
         Math.max(0, ...previousAttempts.map((item) => item.attemptNumber)) + 1,
       userType: input.userType,
@@ -230,8 +245,7 @@ export class InMemoryReadingPlanRepository
       createdAt: now,
       updatedAt: now
     };
-    this.assignments.set(assignment.id, assignment);
-    return assignment;
+    return this.audited(this.assignments, assignment, audit);
   }
 
   async findOpenAssignmentForViewer(
@@ -319,6 +333,45 @@ export class InMemoryReadingPlanRepository
     return { kind: "updated", progress };
   }
 
+  // Like the Postgres transaction: the audit row is written only once the
+  // entry was saved, and a failed audit puts back what was there.
+  private audited<T extends { id: string }>(
+    entries: Map<string, T>,
+    entry: T,
+    audit: AuditLogBuilder<T> | null
+  ): Promise<T> {
+    return withDeferredAudit(
+      this.audit,
+      async (writer) => {
+        entries.set(entry.id, entry);
+        if (audit) {
+          await writer.record(audit(entry));
+        }
+        return entry;
+      },
+      rememberEntries(entries, (_, id) => id === entry.id)
+    );
+  }
+
+  private structure(planId: string): ReadingPlanStructure | null {
+    const plan = this.plans.get(planId);
+    return plan
+      ? {
+          plan,
+          days: this.daysOf(planId),
+          hasAssignments: [...this.assignments.values()].some(
+            (assignment) => assignment.planId === planId
+          )
+        }
+      : null;
+  }
+
+  private daysOf(planId: string): ReadingPlanDay[] {
+    return [...this.days.values()]
+      .filter((day) => day.planId === planId)
+      .sort((a, b) => a.dayNumber - b.dayNumber);
+  }
+
   private withProgress(
     assignment: ReadingPlanAssignment
   ): ReadingPlanAssignment {
@@ -353,7 +406,7 @@ function matchesScope(
 
 function sameAssignmentOwner(
   assignment: ReadingPlanAssignment,
-  input: ReadingPlanAssignmentCreateInput
+  input: ReadingPlanAssignmentCreateRequest
 ) {
   return (
     assignment.planId === input.planId &&

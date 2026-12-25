@@ -9,8 +9,6 @@ import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
-import type { AuditService } from "../../audit/audit.service.js";
-import { bibleKnowledgeNotFound } from "../../bible-knowledge/bible-knowledge-errors.js";
 import type { BibleKnowledgeService } from "../../bible-knowledge/bible-knowledge.service.js";
 
 type AdminPreHandler = (
@@ -20,10 +18,10 @@ type AdminPreHandler = (
 
 type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 
+// The service audits every change in its transaction.
 export async function registerAdminBibleKnowledgeRoutes(
   app: FastifyInstance,
   service: BibleKnowledgeService,
-  auditService: AuditService,
   permissionPreHandler: PermissionPreHandler
 ) {
   app.get(
@@ -43,22 +41,14 @@ export async function registerAdminBibleKnowledgeRoutes(
         bibleKnowledgeUpsertRequestSchema,
         request.body
       );
-      const entity = await service.create(body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "bible_knowledge.create",
-        resourceType: "bible_knowledge",
-        resourceId: entity.id,
-        afterJson: entity
-      });
-      return ok(entity);
+      return ok(await service.create(body, request.adminUser?.id ?? null));
     }
   );
 
   app.patch(
     "/v1/admin/bible-knowledge/:entityId",
     { preHandler: permissionPreHandler("bible_knowledge:update") },
-    async (request, reply) => {
+    async (request) => {
       const params = parseRequest(entityParamsSchema, request.params);
       const query = parseRequest(entityKeyQuerySchema, request.query);
       const body = parseRequest(
@@ -70,38 +60,16 @@ export async function registerAdminBibleKnowledgeRoutes(
         locale: query.locale,
         translationId: query.translationId
       };
-      const before = await service.getByKey(key);
-      if (!before) {
-        throw bibleKnowledgeNotFound({
-          entityId: key.id,
-          locale: key.locale,
-          translationId: key.translationId
-        });
-      }
-      const entity = await service.update(key, body);
-      if (!entity) {
-        throw bibleKnowledgeNotFound({
-          entityId: key.id,
-          locale: key.locale,
-          translationId: key.translationId
-        });
-      }
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "bible_knowledge.update",
-        resourceType: "bible_knowledge",
-        resourceId: entity.id,
-        beforeJson: before,
-        afterJson: entity
-      });
-      return ok(entity);
+      return ok(
+        await service.update(key, body, request.adminUser?.id ?? null)
+      );
     }
   );
 
   app.delete(
     "/v1/admin/bible-knowledge/:entityId",
     { preHandler: permissionPreHandler("bible_knowledge:update") },
-    async (request, reply) => {
+    async (request) => {
       const params = parseRequest(entityParamsSchema, request.params);
       const query = parseRequest(entityKeyQuerySchema, request.query);
       const key = {
@@ -109,30 +77,7 @@ export async function registerAdminBibleKnowledgeRoutes(
         locale: query.locale,
         translationId: query.translationId
       };
-      const before = await service.getByKey(key);
-      if (!before) {
-        throw bibleKnowledgeNotFound({
-          entityId: key.id,
-          locale: key.locale,
-          translationId: key.translationId
-        });
-      }
-      const deleted = await service.delete(key);
-      if (!deleted) {
-        throw bibleKnowledgeNotFound({
-          entityId: key.id,
-          locale: key.locale,
-          translationId: key.translationId
-        });
-      }
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "bible_knowledge.delete",
-        resourceType: "bible_knowledge",
-        resourceId: params.entityId,
-        beforeJson: before
-      });
-      return ok({ deleted: true });
+      return ok(await service.delete(key, request.adminUser?.id ?? null));
     }
   );
 }

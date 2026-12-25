@@ -8,6 +8,14 @@ import type {
 import { randomUUID } from "node:crypto";
 
 import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
+import type {
   BibleVerseNoteAuthor,
   BibleVerseNoteCreateRecord,
   BibleVerseNoteRepository
@@ -17,6 +25,8 @@ export class InMemoryBibleVerseNoteRepository
   implements BibleVerseNoteRepository
 {
   private notes = new Map<string, AdminBibleVerseNote>();
+
+  constructor(private readonly audit: AuditLogWriter) {}
 
   async listPublished(
     query: BibleVerseNoteListQuery,
@@ -143,7 +153,8 @@ export class InMemoryBibleVerseNoteRepository
 
   async hide(
     id: string,
-    input: { hiddenReason?: string; hiddenByAdminUserId?: string | null }
+    input: { hiddenReason?: string; hiddenByAdminUserId: string | null },
+    audit: AuditLogBuilder<AdminBibleVerseNote>
   ): Promise<AdminBibleVerseNote | null> {
     const existing = this.notes.get(id);
     if (!existing || existing.status !== "published") {
@@ -153,15 +164,17 @@ export class InMemoryBibleVerseNoteRepository
       ...existing,
       status: "hidden",
       hiddenAt: new Date().toISOString(),
-      hiddenByAdminUserId: input.hiddenByAdminUserId ?? null,
+      hiddenByAdminUserId: input.hiddenByAdminUserId,
       hiddenReason: input.hiddenReason ?? "",
       updatedAt: new Date().toISOString()
     };
-    this.notes.set(id, updated);
-    return updated;
+    return this.moderated(updated, audit);
   }
 
-  async restore(id: string): Promise<AdminBibleVerseNote | null> {
+  async restore(
+    id: string,
+    audit: AuditLogBuilder<AdminBibleVerseNote>
+  ): Promise<AdminBibleVerseNote | null> {
     const existing = this.notes.get(id);
     if (!existing || existing.status !== "hidden") {
       return null;
@@ -174,8 +187,23 @@ export class InMemoryBibleVerseNoteRepository
       hiddenReason: null,
       updatedAt: new Date().toISOString()
     };
-    this.notes.set(id, updated);
-    return updated;
+    return this.moderated(updated, audit);
+  }
+
+  // Like the Postgres transaction: a failed audit undoes the moderation.
+  private moderated(
+    note: AdminBibleVerseNote,
+    audit: AuditLogBuilder<AdminBibleVerseNote>
+  ): Promise<AdminBibleVerseNote> {
+    return withDeferredAudit(
+      this.audit,
+      async (writer) => {
+        this.notes.set(note.id, note);
+        await writer.record(audit(note));
+        return note;
+      },
+      rememberEntries(this.notes, (_, id) => id === note.id)
+    );
   }
 }
 

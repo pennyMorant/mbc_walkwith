@@ -28,6 +28,8 @@
 - 新计划只能从 draft 开始；发布要求存在连续完整的 `1..durationDays` 日程。
 - published/archived 内容不能原地修改；日程只能在 draft/paused 编辑且不得越界。
 - 首个 assignment 后锁定 days、durationDays、visibility 和 locale；标题与说明可在 paused/draft 修正。
+- 计划修改、日程 upsert 和创建 assignment 在 repository 事务内锁定计划后再校验状态、日程和
+  assignment：同时进行的发布、暂停、编辑和分配，后一个以前一个提交后的计划为准。
 - progress 只在 plan 为 published 且 assignment 非 paused/completed/abandoned 时可写。
 - 完成同一天必须幂等。
 - 当前分配对象是具体 member 或 external user；group/course/discipleship 只可作为来源归因，不能当成已完成的批量受众分配。

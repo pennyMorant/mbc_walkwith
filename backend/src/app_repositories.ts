@@ -89,10 +89,10 @@ export function createAppRepositories(
     : new InMemoryAdminAuthRepository(auditRepository);
   const bibleKnowledgeRepository = db
     ? new PostgresBibleKnowledgeRepository(db)
-    : new InMemoryBibleKnowledgeRepository();
+    : new InMemoryBibleKnowledgeRepository(auditRepository);
   const bibleVerseNoteRepository = db
     ? new PostgresBibleVerseNoteRepository(db)
-    : new InMemoryBibleVerseNoteRepository();
+    : new InMemoryBibleVerseNoteRepository(auditRepository);
   const jobRepository = db
     ? new PostgresJobRepository(db)
     : new InMemoryJobRepository();
@@ -113,7 +113,7 @@ export function createAppRepositories(
     : new InMemoryContentTranslationChunkRepository();
   const readingPlanRepository = db
     ? new PostgresReadingPlanRepository(db)
-    : new InMemoryReadingPlanRepository();
+    : new InMemoryReadingPlanRepository(auditRepository);
   const givingRepository = db
     ? new PostgresGivingRepository(db)
     : new InMemoryGivingRepository(auditRepository);
@@ -140,7 +140,7 @@ export function createAppRepositories(
     : new InMemoryDiscipleshipRepository(auditRepository);
   const sermonDiscussionGuideRepository = db
     ? new PostgresSermonDiscussionGuideRepository(db)
-    : new InMemorySermonDiscussionGuideRepository();
+    : new InMemorySermonDiscussionGuideRepository(auditRepository);
   const memberAuthRepository = db
     ? new PostgresMemberAuthRepository(db, memberRepository)
     : new InMemoryMemberAuthRepository(memberRepository, auditRepository);

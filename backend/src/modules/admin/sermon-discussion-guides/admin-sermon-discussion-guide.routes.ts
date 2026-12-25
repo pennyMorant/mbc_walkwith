@@ -3,16 +3,13 @@ import {
   sermonDiscussionGuideListQuerySchema,
   sermonDiscussionGuideUpdateRequestSchema,
   sermonDiscussionResponseListQuerySchema,
-  type AdminPermission,
-  type SermonDiscussionGuide,
-  type SermonDiscussionResponse
+  type AdminPermission
 } from "@mbc/api-contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
-import type { AuditService } from "../../audit/audit.service.js";
 import type { SermonDiscussionGuideService } from "../../sermon-discussion-guides/sermon-discussion-guide.service.js";
 
 type AdminPreHandler = (
@@ -22,10 +19,10 @@ type AdminPreHandler = (
 
 type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 
+// The service audits every change in its transaction.
 export async function registerAdminSermonDiscussionGuideRoutes(
   app: FastifyInstance,
   service: SermonDiscussionGuideService,
-  auditService: AuditService,
   permissionPreHandler: PermissionPreHandler
 ) {
   app.get(
@@ -48,15 +45,7 @@ export async function registerAdminSermonDiscussionGuideRoutes(
         sermonDiscussionGuideCreateRequestSchema,
         request.body
       );
-      const guide = await service.createGuide(body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "sermon_discussion_guide.create",
-        resourceType: "sermon_discussion_guide",
-        resourceId: guide.id,
-        afterJson: guideAuditSnapshot(guide)
-      });
-      return ok(guide);
+      return ok(await service.createGuide(body, request.adminUser?.id ?? null));
     }
   );
 
@@ -69,15 +58,13 @@ export async function registerAdminSermonDiscussionGuideRoutes(
         sermonDiscussionGuideUpdateRequestSchema,
         request.body ?? {}
       );
-      const guide = await service.updateGuide(params.guideId, body);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: guideAuditAction(body.status),
-        resourceType: "sermon_discussion_guide",
-        resourceId: guide.id,
-        afterJson: guideAuditSnapshot(guide)
-      });
-      return ok(guide);
+      return ok(
+        await service.updateGuide(
+          params.guideId,
+          body,
+          request.adminUser?.id ?? null
+        )
+      );
     }
   );
 
@@ -104,26 +91,14 @@ export async function registerAdminSermonDiscussionGuideRoutes(
     { preHandler: permissionPreHandler("sermon_guides:manage") },
     async (request) => {
       const params = parseRequest(responseParamsSchema, request.params);
-      const response = await service.hideResponse(params.responseId);
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "sermon_discussion_response.hide",
-        resourceType: "sermon_discussion_response",
-        resourceId: response.id,
-        afterJson: responseAuditSnapshot(response)
-      });
-      return ok(response);
+      return ok(
+        await service.hideResponse(
+          params.responseId,
+          request.adminUser?.id ?? null
+        )
+      );
     }
   );
-}
-
-function guideAuditAction(status: SermonDiscussionGuide["status"] | undefined) {
-  return {
-    published: "sermon_discussion_guide.publish",
-    archived: "sermon_discussion_guide.archive",
-    review: "sermon_discussion_guide.review",
-    draft: "sermon_discussion_guide.update"
-  }[status ?? "draft"];
 }
 
 const guideParamsSchema = z.object({
@@ -133,26 +108,3 @@ const guideParamsSchema = z.object({
 const responseParamsSchema = z.object({
   responseId: z.string()
 });
-
-function guideAuditSnapshot(guide: SermonDiscussionGuide) {
-  return {
-    id: guide.id,
-    sermonId: guide.sermonId,
-    status: guide.status,
-    audienceType: guide.audienceType,
-    questionCount: guide.questions.length,
-    actionStepCount: guide.actionSteps.length,
-    hasGeneratedMetadata: Object.keys(guide.generatedMetadata).length > 0
-  };
-}
-
-function responseAuditSnapshot(response: SermonDiscussionResponse) {
-  return {
-    id: response.id,
-    guideId: response.guideId,
-    questionId: response.questionId,
-    userType: response.userType,
-    status: response.status,
-    hasContent: response.content.trim().length > 0
-  };
-}

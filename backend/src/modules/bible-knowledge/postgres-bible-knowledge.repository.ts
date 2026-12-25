@@ -11,7 +11,13 @@ import type { AppDb } from "../../shared/db/client.js";
 import {
   bibleKnowledgeEntities
 } from "../../shared/db/schema/bible_knowledge.js";
-import type { BibleKnowledgeRepository } from "./bible-knowledge.repository.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
+import type {
+  BibleKnowledgeKey,
+  BibleKnowledgeRepository,
+  BibleKnowledgeUpdateAttempt
+} from "./bible-knowledge.repository.js";
 
 export class PostgresBibleKnowledgeRepository
   implements BibleKnowledgeRepository
@@ -43,83 +49,112 @@ export class PostgresBibleKnowledgeRepository
     return rows.map(entityFromRow);
   }
 
-  async getByKey(input: {
-    id: string;
-    locale: string;
-    translationId: string;
-  }): Promise<BibleKnowledgeEntity | null> {
+  async getByKey(key: BibleKnowledgeKey): Promise<BibleKnowledgeEntity | null> {
     const [row] = await this.db
       .select()
       .from(bibleKnowledgeEntities)
-      .where(keyFilter(input))
+      .where(keyFilter(key))
       .limit(1);
     return row ? entityFromRow(row) : null;
   }
 
   async create(
-    input: BibleKnowledgeUpsertRequest
+    input: BibleKnowledgeUpsertRequest,
+    audit: AuditLogBuilder<BibleKnowledgeEntity> | null
   ): Promise<BibleKnowledgeEntity> {
-    const [row] = await this.db
-      .insert(bibleKnowledgeEntities)
-      .values({
-        id: input.id,
-        type: input.type,
-        locale: input.locale,
-        translationId: input.translationId,
-        name: input.name,
-        category: input.category,
-        summary: input.summary,
-        description: input.description,
-        sections: input.sections,
-        aliases: input.aliases,
-        verseAliases: input.verseAliases,
-        status: input.status,
-        updatedAt: new Date()
-      })
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create Bible knowledge entity.");
-    }
-    return entityFromRow(row);
+    return this.db.transaction(async (transaction) => {
+      const [row] = await transaction
+        .insert(bibleKnowledgeEntities)
+        .values({
+          id: input.id,
+          type: input.type,
+          locale: input.locale,
+          translationId: input.translationId,
+          name: input.name,
+          category: input.category,
+          summary: input.summary,
+          description: input.description,
+          sections: input.sections,
+          aliases: input.aliases,
+          verseAliases: input.verseAliases,
+          status: input.status,
+          updatedAt: new Date()
+        })
+        .returning();
+      if (!row) {
+        throw new Error("Failed to create Bible knowledge entity.");
+      }
+      const entity = entityFromRow(row);
+      if (audit) {
+        await new PostgresAuditRepository(transaction).record(audit(entity));
+      }
+      return entity;
+    });
   }
 
   async update(
-    key: { id: string; locale: string; translationId: string },
-    input: BibleKnowledgeUpdateRequest
+    key: BibleKnowledgeKey,
+    input: BibleKnowledgeUpdateRequest,
+    audit: AuditLogBuilder<BibleKnowledgeUpdateAttempt> | null
   ): Promise<BibleKnowledgeEntity | null> {
-    const existing = await this.getByKey(key);
-    if (!existing) {
-      return null;
-    }
-    const [row] = await this.db
-      .update(bibleKnowledgeEntities)
-      .set({
-        type: input.type ?? existing.type,
-        name: input.name ?? existing.name,
-        category: input.category ?? existing.category,
-        summary: input.summary ?? existing.summary,
-        description: input.description ?? existing.description,
-        sections: input.sections ?? existing.sections,
-        aliases: input.aliases ?? existing.aliases,
-        verseAliases: input.verseAliases ?? existing.verseAliases,
-        status: input.status ?? existing.status,
-        updatedAt: new Date()
-      })
-      .where(keyFilter(key))
-      .returning();
-    return row ? entityFromRow(row) : null;
+    return this.db.transaction(async (transaction) => {
+      // Locked: the update writes back every field it was not given, and an
+      // edit made at the same time must not be undone by it.
+      const [existing] = await transaction
+        .select()
+        .from(bibleKnowledgeEntities)
+        .where(keyFilter(key))
+        .for("update");
+      if (!existing) {
+        return null;
+      }
+      const before = entityFromRow(existing);
+      const [row] = await transaction
+        .update(bibleKnowledgeEntities)
+        .set({
+          type: input.type ?? before.type,
+          name: input.name ?? before.name,
+          category: input.category ?? before.category,
+          summary: input.summary ?? before.summary,
+          description: input.description ?? before.description,
+          sections: input.sections ?? before.sections,
+          aliases: input.aliases ?? before.aliases,
+          verseAliases: input.verseAliases ?? before.verseAliases,
+          status: input.status ?? before.status,
+          updatedAt: new Date()
+        })
+        .where(keyFilter(key))
+        .returning();
+      if (!row) {
+        throw new Error("Bible knowledge update returned no row.");
+      }
+      const after = entityFromRow(row);
+      if (audit) {
+        await new PostgresAuditRepository(transaction).record(
+          audit({ before, after })
+        );
+      }
+      return after;
+    });
   }
 
-  async delete(key: {
-    id: string;
-    locale: string;
-    translationId: string;
-  }): Promise<boolean> {
-    const deleted = await this.db
-      .delete(bibleKnowledgeEntities)
-      .where(keyFilter(key))
-      .returning({ id: bibleKnowledgeEntities.id });
-    return deleted.length > 0;
+  async delete(
+    key: BibleKnowledgeKey,
+    audit: AuditLogBuilder<BibleKnowledgeEntity>
+  ): Promise<boolean> {
+    return this.db.transaction(async (transaction) => {
+      const [deleted] = await transaction
+        .delete(bibleKnowledgeEntities)
+        .where(keyFilter(key))
+        .returning();
+      if (!deleted) {
+        return false;
+      }
+      await new PostgresAuditRepository(transaction).record(
+        audit(entityFromRow(deleted))
+      );
+      return true;
+    });
   }
 }
 
@@ -158,15 +193,11 @@ function sectionsFromJson(value: unknown): BibleKnowledgeSection[] {
     .filter((section) => section.title.trim() && section.body.trim());
 }
 
-function keyFilter(input: {
-  id: string;
-  locale: string;
-  translationId: string;
-}) {
+function keyFilter(key: BibleKnowledgeKey) {
   return and(
-    eq(bibleKnowledgeEntities.id, input.id),
-    eq(bibleKnowledgeEntities.locale, input.locale),
-    eq(bibleKnowledgeEntities.translationId, input.translationId)
+    eq(bibleKnowledgeEntities.id, key.id),
+    eq(bibleKnowledgeEntities.locale, key.locale),
+    eq(bibleKnowledgeEntities.translationId, key.translationId)
   );
 }
 

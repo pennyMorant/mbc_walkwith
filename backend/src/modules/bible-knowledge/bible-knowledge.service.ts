@@ -4,8 +4,18 @@ import type {
   BibleKnowledgeUpsertRequest
 } from "@mbc/api-contracts";
 
-import type { BibleKnowledgeRepository } from "./bible-knowledge.repository.js";
+import { bibleKnowledgeNotFound } from "./bible-knowledge-errors.js";
+import type {
+  BibleKnowledgeKey,
+  BibleKnowledgeRepository
+} from "./bible-knowledge.repository.js";
+import {
+  bibleKnowledgeCreateAudit,
+  bibleKnowledgeDeleteAudit,
+  bibleKnowledgeUpdateAudit
+} from "./bible_knowledge_audit.js";
 
+/** Bible knowledge entities; each admin change is audited in its transaction. */
 export class BibleKnowledgeService {
   constructor(private readonly repository: BibleKnowledgeRepository) {}
 
@@ -13,22 +23,41 @@ export class BibleKnowledgeService {
     return this.repository.list(query);
   }
 
-  getByKey(input: { id: string; locale: string; translationId: string }) {
-    return this.repository.getByKey(input);
+  create(input: BibleKnowledgeUpsertRequest, actorAdminUserId: string | null) {
+    return this.repository.create(input, (entity) =>
+      bibleKnowledgeCreateAudit(actorAdminUserId, entity)
+    );
   }
 
-  create(input: BibleKnowledgeUpsertRequest) {
-    return this.repository.create(input);
-  }
-
-  update(
-    key: { id: string; locale: string; translationId: string },
-    input: BibleKnowledgeUpdateRequest
+  async update(
+    key: BibleKnowledgeKey,
+    input: BibleKnowledgeUpdateRequest,
+    actorAdminUserId: string | null
   ) {
-    return this.repository.update(key, input);
+    const entity = await this.repository.update(key, input, (change) =>
+      bibleKnowledgeUpdateAudit(actorAdminUserId, change)
+    );
+    if (!entity) {
+      throw notFound(key);
+    }
+    return entity;
   }
 
-  delete(key: { id: string; locale: string; translationId: string }) {
-    return this.repository.delete(key);
+  async delete(key: BibleKnowledgeKey, actorAdminUserId: string | null) {
+    const deleted = await this.repository.delete(key, (entity) =>
+      bibleKnowledgeDeleteAudit(actorAdminUserId, entity)
+    );
+    if (!deleted) {
+      throw notFound(key);
+    }
+    return { deleted: true };
   }
+}
+
+function notFound(key: BibleKnowledgeKey) {
+  return bibleKnowledgeNotFound({
+    entityId: key.id,
+    locale: key.locale,
+    translationId: key.translationId
+  });
 }

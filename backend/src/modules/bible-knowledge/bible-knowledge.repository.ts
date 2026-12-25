@@ -5,21 +5,40 @@ import type {
   BibleKnowledgeUpsertRequest
 } from "@mbc/api-contracts";
 
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
+
+export type BibleKnowledgeKey = {
+  id: string;
+  locale: string;
+  translationId: string;
+};
+
+/** An entity before and after an update. */
+export type BibleKnowledgeUpdateAttempt = {
+  before: BibleKnowledgeEntity;
+  after: BibleKnowledgeEntity;
+};
+
+/**
+ * Every change records the row audit builds from its result in the change's
+ * transaction; an unknown entity changes and audits nothing. The asset
+ * import passes null: no admin acts in it, and it audits nothing.
+ */
 export interface BibleKnowledgeRepository {
   list(query: BibleKnowledgeListQuery): Promise<BibleKnowledgeEntity[]>;
-  getByKey(input: {
-    id: string;
-    locale: string;
-    translationId: string;
-  }): Promise<BibleKnowledgeEntity | null>;
-  create(input: BibleKnowledgeUpsertRequest): Promise<BibleKnowledgeEntity>;
+  getByKey(key: BibleKnowledgeKey): Promise<BibleKnowledgeEntity | null>;
+  create(
+    input: BibleKnowledgeUpsertRequest,
+    audit: AuditLogBuilder<BibleKnowledgeEntity> | null
+  ): Promise<BibleKnowledgeEntity>;
   update(
-    key: { id: string; locale: string; translationId: string },
-    input: BibleKnowledgeUpdateRequest
+    key: BibleKnowledgeKey,
+    input: BibleKnowledgeUpdateRequest,
+    audit: AuditLogBuilder<BibleKnowledgeUpdateAttempt> | null
   ): Promise<BibleKnowledgeEntity | null>;
-  delete(key: {
-    id: string;
-    locale: string;
-    translationId: string;
-  }): Promise<boolean>;
+  /** Audits the entity as it was deleted, and tells whether there was one. */
+  delete(
+    key: BibleKnowledgeKey,
+    audit: AuditLogBuilder<BibleKnowledgeEntity>
+  ): Promise<boolean>;
 }

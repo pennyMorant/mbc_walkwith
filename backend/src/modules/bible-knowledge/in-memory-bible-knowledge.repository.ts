@@ -5,7 +5,19 @@ import type {
   BibleKnowledgeUpsertRequest
 } from "@mbc/api-contracts";
 
-import type { BibleKnowledgeRepository } from "./bible-knowledge.repository.js";
+import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
+import type {
+  BibleKnowledgeKey,
+  BibleKnowledgeRepository,
+  BibleKnowledgeUpdateAttempt
+} from "./bible-knowledge.repository.js";
 
 export class InMemoryBibleKnowledgeRepository
   implements BibleKnowledgeRepository
@@ -13,6 +25,8 @@ export class InMemoryBibleKnowledgeRepository
   private entities = new Map<string, BibleKnowledgeEntity>(
     seedEntities.map((entity) => [entityKey(entity), entity])
   );
+
+  constructor(private readonly audit: AuditLogWriter) {}
 
   async list(query: BibleKnowledgeListQuery): Promise<BibleKnowledgeEntity[]> {
     const normalizedQuery = query.query?.trim().toLowerCase();
@@ -49,25 +63,30 @@ export class InMemoryBibleKnowledgeRepository
       .slice(0, query.limit);
   }
 
-  async getByKey(input: {
-    id: string;
-    locale: string;
-    translationId: string;
-  }): Promise<BibleKnowledgeEntity | null> {
-    return this.entities.get(entityKey(input)) ?? null;
+  async getByKey(
+    key: BibleKnowledgeKey
+  ): Promise<BibleKnowledgeEntity | null> {
+    return this.entities.get(entityKey(key)) ?? null;
   }
 
   async create(
-    input: BibleKnowledgeUpsertRequest
+    input: BibleKnowledgeUpsertRequest,
+    audit: AuditLogBuilder<BibleKnowledgeEntity> | null
   ): Promise<BibleKnowledgeEntity> {
     const entity = entityFromInput(input);
-    this.entities.set(entityKey(input), entity);
-    return entity;
+    return this.auditedChange(input, async (writer) => {
+      this.entities.set(entityKey(input), entity);
+      if (audit) {
+        await writer.record(audit(entity));
+      }
+      return entity;
+    });
   }
 
   async update(
-    key: { id: string; locale: string; translationId: string },
-    input: BibleKnowledgeUpdateRequest
+    key: BibleKnowledgeKey,
+    input: BibleKnowledgeUpdateRequest,
+    audit: AuditLogBuilder<BibleKnowledgeUpdateAttempt> | null
   ): Promise<BibleKnowledgeEntity | null> {
     const existing = this.entities.get(entityKey(key));
     if (!existing) {
@@ -85,16 +104,41 @@ export class InMemoryBibleKnowledgeRepository
       verseAliases: input.verseAliases ?? existing.verseAliases,
       status: input.status ?? existing.status
     };
-    this.entities.set(entityKey(key), updated);
-    return updated;
+    return this.auditedChange(key, async (writer) => {
+      this.entities.set(entityKey(key), updated);
+      if (audit) {
+        await writer.record(audit({ before: existing, after: updated }));
+      }
+      return updated;
+    });
   }
 
-  async delete(key: {
-    id: string;
-    locale: string;
-    translationId: string;
-  }): Promise<boolean> {
-    return this.entities.delete(entityKey(key));
+  async delete(
+    key: BibleKnowledgeKey,
+    audit: AuditLogBuilder<BibleKnowledgeEntity>
+  ): Promise<boolean> {
+    const existing = this.entities.get(entityKey(key));
+    if (!existing) {
+      return false;
+    }
+    return this.auditedChange(key, async (writer) => {
+      this.entities.delete(entityKey(key));
+      await writer.record(audit(existing));
+      return true;
+    });
+  }
+
+  // Like the Postgres transaction: the audit row is written only once the
+  // change was made, and a failed audit undoes it.
+  private auditedChange<T>(
+    key: BibleKnowledgeKey,
+    change: (writer: AuditLogWriter) => Promise<T>
+  ): Promise<T> {
+    return withDeferredAudit(
+      this.audit,
+      change,
+      rememberEntries(this.entities, (_, id) => id === entityKey(key))
+    );
   }
 }
 
@@ -117,12 +161,8 @@ function entityFromInput(
   };
 }
 
-function entityKey(input: {
-  id: string;
-  locale?: string;
-  translationId?: string;
-}) {
-  return `${input.id}:${input.locale ?? "en"}:${input.translationId ?? "web"}`;
+function entityKey(key: BibleKnowledgeKey) {
+  return `${key.id}:${key.locale}:${key.translationId}`;
 }
 
 const seedEntities: BibleKnowledgeEntity[] = [

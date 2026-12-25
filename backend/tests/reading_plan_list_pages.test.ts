@@ -13,6 +13,7 @@ import {
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { InMemoryReadingPlanRepository } from "../src/modules/reading-plans/in-memory-reading-plan.repository.js";
 import type { ReadingPlanAssignmentPage } from "../src/modules/reading-plans/reading-plan.repository.js";
 import { PostgresReadingPlanRepository } from "../src/modules/reading-plans/postgres-reading-plan.repository.js";
@@ -69,7 +70,9 @@ describe("reading plan list pages in memory", () => {
 
     // The fixture's times are ones the repository's own writes cannot set,
     // so they go straight into its store.
-    const repository = new InMemoryReadingPlanRepository();
+    const repository = new InMemoryReadingPlanRepository(
+      new InMemoryAuditRepository()
+    );
     const store = (
       repository as unknown as {
         assignments: Map<string, ReadingPlanAssignment>;

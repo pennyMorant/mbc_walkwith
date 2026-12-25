@@ -12,8 +12,15 @@ import {
   newcomerNotFound,
   newcomerSubmissionConflict
 } from "./newcomer-errors.js";
-import type { NewcomerRepository } from "./newcomer.repository.js";
-import { newcomerSubmitAudit } from "./newcomer_audit.js";
+import type {
+  NewcomerRepository,
+  NewcomerStatus
+} from "./newcomer.repository.js";
+import {
+  newcomerFollowUpAudit,
+  newcomerSubmitAudit,
+  newcomerUpdateAudit
+} from "./newcomer_audit.js";
 import {
   newcomerCreateRecord,
   newcomerSubmissionAsSent
@@ -52,8 +59,15 @@ export class NewcomerService {
     return newcomerSubmissionAsSent(newcomer, record);
   }
 
-  async update(id: string, input: NewcomerUpdateRequest) {
-    const newcomer = await this.repository.update(id, input);
+  /** An admin's profile update, audited in its transaction. */
+  async update(
+    id: string,
+    input: NewcomerUpdateRequest,
+    actorAdminUserId: string | null
+  ) {
+    const newcomer = await this.repository.update(id, input, (change) =>
+      newcomerUpdateAudit(actorAdminUserId, change)
+    );
     if (!newcomer) {
       throw newcomerNotFound(id);
     }
@@ -65,6 +79,11 @@ export class NewcomerService {
     return this.repository.listFollowUps(newcomerId);
   }
 
+  /**
+   * An admin's follow-up, audited in its transaction. A completed one moves
+   * a newcomer nobody had contacted yet to contacted in the same
+   * transaction.
+   */
   async createFollowUp(
     newcomerId: string,
     actor: { id: string; name: string } | null,
@@ -72,20 +91,33 @@ export class NewcomerService {
   ) {
     await this.getById(newcomerId);
     validateFollowUpLifecycle(newcomerId, input);
-    const followUp = await this.repository.createFollowUp({
-      ...input,
-      newcomerId,
-      authorAdminUserId: actor?.id ?? null,
-      authorName: actor?.name ?? ""
-    });
-    if (input.status === "completed") {
-      const current = await this.getById(newcomerId);
-      if (current.status === "new" || current.status === "assigned") {
-        await this.repository.update(newcomerId, { status: "contacted" });
-      }
+    const actorAdminUserId = actor?.id ?? null;
+    const followUp = await this.repository.createFollowUp(
+      {
+        ...input,
+        newcomerId,
+        authorAdminUserId: actorAdminUserId,
+        authorName: actor?.name ?? ""
+      },
+      (current) => statusAfterFollowUp(input.status, current),
+      (created) => newcomerFollowUpAudit(actorAdminUserId, created)
+    );
+    if (!followUp) {
+      throw newcomerNotFound(newcomerId);
     }
     return followUp;
   }
+}
+
+// Null keeps the current status.
+function statusAfterFollowUp(
+  followUpStatus: NewcomerFollowUpCreateRequest["status"],
+  current: NewcomerStatus
+): NewcomerStatus | null {
+  return followUpStatus === "completed" &&
+    (current === "new" || current === "assigned")
+    ? "contacted"
+    : null;
 }
 
 function validateFollowUpLifecycle(

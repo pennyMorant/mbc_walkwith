@@ -1,3 +1,4 @@
+import type { registerAdminAuditRoutes } from "./modules/admin/audit/admin-audit.routes.js";
 import type { registerAdminAuthRoutes } from "./modules/admin/auth/admin-auth.routes.js";
 import type { registerAdminDashboardRoutes } from "./modules/admin/dashboard/admin-dashboard.routes.js";
 import type { registerAdminJobRoutes } from "./modules/admin/jobs/admin-jobs.routes.js";
@@ -42,7 +43,7 @@ export type AppRouteDependencies = {
   contentLocalizationAuditService: Parameters<typeof registerContentLocalizationRoutes>[5];
   contentLocalizationAiRateLimiter: Parameters<typeof registerContentLocalizationRoutes>[6];
   aiService: Parameters<typeof registerAiRoutes>[1];
-  auditService: Parameters<typeof registerBibleVerseNoteRoutes>[3];
+  auditService: Parameters<typeof registerAdminAuditRoutes>[1];
   bibleKnowledgeService: Parameters<typeof registerBibleKnowledgeRoutes>[1];
   bibleVerseNoteService: Parameters<typeof registerBibleVerseNoteRoutes>[1];
   careService: Parameters<typeof registerCareRoutes>[1];

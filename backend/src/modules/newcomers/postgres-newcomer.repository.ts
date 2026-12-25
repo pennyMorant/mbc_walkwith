@@ -18,7 +18,9 @@ import { PostgresAuditRepository } from "../audit/postgres-audit.repository.js";
 import type {
   NewcomerCreateRecord,
   NewcomerFollowUpCreateInputWithAuthor,
-  NewcomerRepository
+  NewcomerRepository,
+  NewcomerStatus,
+  NewcomerUpdateAttempt
 } from "./newcomer.repository.js";
 
 export class PostgresNewcomerRepository implements NewcomerRepository {
@@ -111,14 +113,32 @@ export class PostgresNewcomerRepository implements NewcomerRepository {
 
   async update(
     id: string,
-    input: NewcomerUpdateRequest
+    input: NewcomerUpdateRequest,
+    audit: AuditLogBuilder<NewcomerUpdateAttempt>
   ): Promise<NewcomerProfile | null> {
-    const [row] = await this.db
-      .update(newcomerProfiles)
-      .set(newcomerUpdateValues(input))
-      .where(eq(newcomerProfiles.id, id))
-      .returning();
-    return row ? profileFromRow(row) : null;
+    return this.db.transaction(async (transaction) => {
+      const [existing] = await transaction
+        .select()
+        .from(newcomerProfiles)
+        .where(eq(newcomerProfiles.id, id))
+        .for("update");
+      if (!existing) {
+        return null;
+      }
+      const [updated] = await transaction
+        .update(newcomerProfiles)
+        .set(newcomerUpdateValues(input))
+        .where(eq(newcomerProfiles.id, id))
+        .returning();
+      if (!updated) {
+        throw new Error("Newcomer profile update returned no row.");
+      }
+      const after = profileFromRow(updated);
+      await new PostgresAuditRepository(transaction).record(
+        audit({ before: profileFromRow(existing), after })
+      );
+      return after;
+    });
   }
 
   async listFollowUps(newcomerId: string): Promise<NewcomerFollowUp[]> {
@@ -131,27 +151,50 @@ export class PostgresNewcomerRepository implements NewcomerRepository {
   }
 
   async createFollowUp(
-    input: NewcomerFollowUpCreateInputWithAuthor
-  ): Promise<NewcomerFollowUp> {
+    input: NewcomerFollowUpCreateInputWithAuthor,
+    nextStatus: (current: NewcomerStatus) => NewcomerStatus | null,
+    audit: AuditLogBuilder<NewcomerFollowUp>
+  ): Promise<NewcomerFollowUp | null> {
     const now = new Date();
     const completedAt =
       input.status === "completed" ? new Date(input.completedAt ?? now) : null;
-    const [row] = await this.db
-      .insert(newcomerFollowUps)
-      .values({
-        newcomerId: input.newcomerId,
-        authorAdminUserId: input.authorAdminUserId,
-        authorName: input.authorName,
-        note: input.note.trim(),
-        status: input.status,
-        plannedAt: input.plannedAt ? new Date(input.plannedAt) : null,
-        completedAt
-      })
-      .returning();
-    if (!row) {
-      throw new Error("Failed to create newcomer follow-up.");
-    }
-    return followUpFromRow(row);
+    return this.db.transaction(async (transaction) => {
+      // The row lock keeps the status the next one is chosen from: a change
+      // made at the same time waits, or was already read here.
+      const [newcomer] = await transaction
+        .select({ status: newcomerProfiles.status })
+        .from(newcomerProfiles)
+        .where(eq(newcomerProfiles.id, input.newcomerId))
+        .for("update");
+      if (!newcomer) {
+        return null;
+      }
+      const [row] = await transaction
+        .insert(newcomerFollowUps)
+        .values({
+          newcomerId: input.newcomerId,
+          authorAdminUserId: input.authorAdminUserId,
+          authorName: input.authorName,
+          note: input.note.trim(),
+          status: input.status,
+          plannedAt: input.plannedAt ? new Date(input.plannedAt) : null,
+          completedAt
+        })
+        .returning();
+      if (!row) {
+        throw new Error("Failed to create newcomer follow-up.");
+      }
+      const status = nextStatus(newcomer.status);
+      if (status) {
+        await transaction
+          .update(newcomerProfiles)
+          .set({ status, updatedAt: now })
+          .where(eq(newcomerProfiles.id, input.newcomerId));
+      }
+      const followUp = followUpFromRow(row);
+      await new PostgresAuditRepository(transaction).record(audit(followUp));
+      return followUp;
+    });
   }
 }
 
