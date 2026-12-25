@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { PublicLandingMediaUsageProvider } from "../src/modules/public/public_landing_media_usage.provider.js";
 import { MediaUsageService } from "../src/modules/media/media_usage.service.js";
 import { InMemorySettingsRepository } from "../src/modules/settings/in-memory-settings.repository.js";
@@ -8,7 +9,7 @@ import { InMemorySettingsRepository } from "../src/modules/settings/in-memory-se
 describe("public landing media usage provider", () => {
   it("finds every supported canonical landing image slot", async () => {
     const mediaId = randomUUID();
-    const repository = new InMemorySettingsRepository();
+    const repository = new InMemorySettingsRepository(new InMemoryAuditRepository());
     await setMediaId(repository, "publicLanding.hero", (value) => ({
       ...value,
       imageMediaId: mediaId

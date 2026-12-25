@@ -107,7 +107,7 @@ export function createAppRepositories(
     : new InMemoryContentLocalizationRepository();
   const settingsRepository = db
     ? new PostgresSettingsRepository(db)
-    : new InMemorySettingsRepository();
+    : new InMemorySettingsRepository(auditRepository);
   const contentTranslationChunkRepository = db
     ? new PostgresContentTranslationChunkRepository(db)
     : new InMemoryContentTranslationChunkRepository();

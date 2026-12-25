@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import { describe, expect, it } from "vitest";
 
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import type { AdminAuthRepository } from "../src/modules/admin/auth/admin-auth.repository.js";
 import { AdminAuthService } from "../src/modules/admin/auth/admin-auth.service.js";
 import type { MemberAuthRepository } from "../src/modules/members/auth/member-auth.repository.js";
@@ -47,7 +48,7 @@ function memberService(repository: Partial<MemberAuthRepository>) {
   return new MemberAuthService(
     testConfig,
     repository as MemberAuthRepository,
-    new SettingsService(new InMemorySettingsRepository(), {
+    new SettingsService(new InMemorySettingsRepository(new InMemoryAuditRepository()), {
       assertPublicImageReference: async () => undefined
     })
   );

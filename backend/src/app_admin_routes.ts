@@ -141,7 +141,6 @@ export async function registerAdminAppRoutes(
   await registerAdminSettingsRoutes(
     app,
     dependencies.settingsService,
-    dependencies.auditService,
     adminPermission
   );
   await registerAdminJobRoutes(

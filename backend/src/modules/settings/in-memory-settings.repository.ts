@@ -4,13 +4,26 @@ import type {
   AppSettingUpdateRequest
 } from "@mbc/api-contracts";
 
-import type { SettingsRepository } from "./settings.repository.js";
+import type {
+  AuditLogBuilder,
+  AuditLogWriter
+} from "../audit/audit.repository.js";
+import {
+  rememberEntries,
+  withDeferredAudit
+} from "../audit/deferred_audit_writer.js";
+import type {
+  SettingChange,
+  SettingsRepository
+} from "./settings.repository.js";
 import { seedSettings } from "./settings_seed_data.js";
 
 export class InMemorySettingsRepository implements SettingsRepository {
   private settings = new Map<string, AppSetting>(
     seedSettings.map((setting) => [setting.key, setting])
   );
+
+  constructor(private readonly audit: AuditLogWriter) {}
 
   async list(query: AppSettingListQuery): Promise<AppSetting[]> {
     const normalizedQuery = query.query?.trim().toLowerCase();
@@ -42,18 +55,28 @@ export class InMemorySettingsRepository implements SettingsRepository {
 
   async update(
     key: string,
-    input: AppSettingUpdateRequest
+    input: AppSettingUpdateRequest,
+    audit?: AuditLogBuilder<SettingChange>
   ): Promise<AppSetting | null> {
-    const existing = this.settings.get(key);
-    if (!existing) {
-      return null;
-    }
-    const updated: AppSetting = {
-      ...existing,
-      value: input.value,
-      updatedAt: new Date().toISOString()
-    };
-    this.settings.set(key, updated);
-    return updated;
+    return withDeferredAudit(
+      this.audit,
+      async (writer) => {
+        const before = this.settings.get(key);
+        if (!before) {
+          return null;
+        }
+        const after: AppSetting = {
+          ...before,
+          value: input.value,
+          updatedAt: new Date().toISOString()
+        };
+        this.settings.set(key, after);
+        if (audit) {
+          await writer.record(audit({ before, after }));
+        }
+        return after;
+      },
+      rememberEntries(this.settings, (_, settingKey) => settingKey === key)
+    );
   }
 }

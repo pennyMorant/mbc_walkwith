@@ -27,7 +27,7 @@ describe("member Firebase authentication", () => {
     const auditRepository = new InMemoryAuditRepository();
     const service = createService(
       verifier,
-      new InMemorySettingsRepository(),
+      new InMemorySettingsRepository(new InMemoryAuditRepository()),
       auditRepository
     );
 
@@ -79,7 +79,7 @@ describe("member Firebase authentication", () => {
       pending: identity("apple", "pending-id", "pending@example.com"),
       closed: identity("google", "closed-id", "closed@example.com")
     });
-    const settingsRepository = new InMemorySettingsRepository();
+    const settingsRepository = new InMemorySettingsRepository(new InMemoryAuditRepository());
     const service = createService(verifier, settingsRepository);
 
     const known = await service.signInWithFirebase({ idToken: "known" }, context);
@@ -144,7 +144,7 @@ describe("member Firebase authentication", () => {
 
 function createService(
   verifier: FirebaseIdentityVerifier,
-  settingsRepository = new InMemorySettingsRepository(),
+  settingsRepository = new InMemorySettingsRepository(new InMemoryAuditRepository()),
   auditRepository = new InMemoryAuditRepository()
 ) {
   const members = new InMemoryMemberRepository(auditRepository);

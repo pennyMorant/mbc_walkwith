@@ -7,12 +7,17 @@ import type {
 import { parsePublicLandingSettingValue } from "./public_landing/public_landing_setting_schemas.js";
 import { publicLandingMediaReferences } from "./public_landing/public_landing_media_references.js";
 import { publicLandingSettingKeyParts } from "./public_landing/public_landing_setting_keys.js";
+import type { AuditLogBuilder } from "../audit/audit.repository.js";
 import type { MediaReferenceValidator } from "../media/media_reference.validator.js";
 import { parseChurchContactSettingValue } from "./church_contact_settings.js";
 import { isFeatureSwitchSettingKey } from "./feature_switches.js";
 import { settingValueInvalid } from "./settings-errors.js";
 import { settingsCompleteness } from "./settings_completeness.js";
-import type { SettingsRepository } from "./settings.repository.js";
+import type {
+  SettingChange,
+  SettingsRepository
+} from "./settings.repository.js";
+import { settingUpdateAudit } from "./settings_audit.js";
 
 export class SettingsService {
   constructor(
@@ -45,26 +50,48 @@ export class SettingsService {
     return settingsCompleteness((key) => this.repository.getByKey(key));
   }
 
-  async update(key: string, input: AppSettingUpdateRequest) {
+  /** An admin's change, audited as `setting.update` in its transaction. */
+  updateByAdmin(
+    key: string,
+    input: AppSettingUpdateRequest,
+    actorUserId: string | null
+  ) {
+    return this.update(key, input, (change) =>
+      settingUpdateAudit(actorUserId, change)
+    );
+  }
+
+  /**
+   * Checks and stores a value. audit builds the row recorded in the same
+   * transaction; the caller that owns the setting (AI keeps its runtime
+   * configuration here) names its own action and keeps credentials out.
+   */
+  async update(
+    key: string,
+    input: AppSettingUpdateRequest,
+    audit?: AuditLogBuilder<SettingChange>
+  ) {
+    return this.repository.update(
+      key,
+      { ...input, value: await this.checkedValue(key, input.value) },
+      audit
+    );
+  }
+
+  private async checkedValue(key: string, value: unknown): Promise<unknown> {
     if (key === "church.timezone") {
-      return this.repository.update(key, {
-        ...input,
-        value: parseTimeZone(input.value)
-      });
+      return parseTimeZone(value);
     }
-    if (isFeatureSwitchSettingKey(key) && typeof input.value !== "boolean") {
+    if (isFeatureSwitchSettingKey(key) && typeof value !== "boolean") {
       throw settingValueInvalid(key, {
         formErrors: ["A feature switch must be true or false."]
       });
     }
-    const churchContactValue = parseChurchContactSettingValue(key, input.value);
+    const churchContactValue = parseChurchContactSettingValue(key, value);
     if (churchContactValue.handled) {
-      return this.repository.update(key, {
-        ...input,
-        value: churchContactValue.value
-      });
+      return churchContactValue.value;
     }
-    const publicLandingValue = parsePublicLandingSettingValue(key, input.value);
+    const publicLandingValue = parsePublicLandingSettingValue(key, value);
     if (publicLandingValue.handled) {
       const parts = publicLandingSettingKeyParts(key);
       if (parts) {
@@ -79,13 +106,10 @@ export class SettingsService {
           )
         );
       }
-      return this.repository.update(key, {
-        ...input,
-        value: publicLandingValue.value
-      });
+      return publicLandingValue.value;
     }
 
-    return this.repository.update(key, input);
+    return value;
   }
 }
 

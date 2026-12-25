@@ -6,6 +6,7 @@ import {
 import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { InMemoryAuditRepository } from "../src/modules/audit/in-memory-audit.repository.js";
 import { PostgresAuditRepository } from "../src/modules/audit/postgres-audit.repository.js";
 import type { FirebaseIdentityVerifier } from "../src/modules/members/auth/firebase-identity.verifier.js";
 import { MemberAuthService } from "../src/modules/members/auth/member-auth.service.js";
@@ -74,7 +75,7 @@ describeIfDatabase("member identity audits in Postgres", () => {
       const service = new MemberAuthService(
         testConfig,
         new PostgresMemberAuthRepository(db, members),
-        new SettingsService(new InMemorySettingsRepository(), {
+        new SettingsService(new InMemorySettingsRepository(new InMemoryAuditRepository()), {
           assertPublicImageReference: async () => undefined
         }),
         undefined,

@@ -8,7 +8,6 @@ import { z } from "zod";
 
 import { ok } from "../../../shared/http/api-response.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
-import type { AuditService } from "../../audit/audit.service.js";
 import { settingNotFound } from "../../settings/settings-errors.js";
 import type { SettingsService } from "../../settings/settings.service.js";
 
@@ -22,7 +21,6 @@ type PermissionPreHandler = (permission: AdminPermission) => AdminPreHandler;
 export async function registerAdminSettingsRoutes(
   app: FastifyInstance,
   service: SettingsService,
-  auditService: AuditService,
   permissionPreHandler: PermissionPreHandler
 ) {
   app.get(
@@ -43,25 +41,17 @@ export async function registerAdminSettingsRoutes(
   app.patch(
     "/v1/admin/settings/:settingKey",
     { preHandler: permissionPreHandler("settings:update") },
-    async (request, reply) => {
+    async (request) => {
       const params = parseRequest(settingParamsSchema, request.params);
       const body = parseRequest(appSettingUpdateRequestSchema, request.body);
-      const before = await service.getByKey(params.settingKey);
-      if (!before) {
-        throw settingNotFound(params.settingKey);
-      }
-      const setting = await service.update(params.settingKey, body);
+      const setting = await service.updateByAdmin(
+        params.settingKey,
+        body,
+        request.adminUser?.id ?? null
+      );
       if (!setting) {
         throw settingNotFound(params.settingKey);
       }
-      await auditService.record({
-        actorUserId: request.adminUser?.id ?? null,
-        action: "setting.update",
-        resourceType: "setting",
-        resourceId: setting.key,
-        beforeJson: before,
-        afterJson: setting
-      });
       return ok(setting);
     }
   );
