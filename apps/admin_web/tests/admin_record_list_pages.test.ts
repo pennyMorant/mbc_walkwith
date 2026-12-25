@@ -376,7 +376,10 @@ describe("admin record lists read past their first page", () => {
 
   test("the image picker offers every approved public image", async () => {
     item = mediaAsset;
-    const { listMediaImages } = await import("../src/core/api/media");
+    const { forgetMediaImages, listMediaImages } = await import(
+      "../src/core/api/media"
+    );
+    forgetMediaImages();
     expect((await listMediaImages()).map((asset) => asset.id)).toEqual(ids);
     for (const request of requestsTo("/admin/media")) {
       expect(request.searchParams.get("kind")).toBe("image");

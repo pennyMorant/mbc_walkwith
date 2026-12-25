@@ -1,6 +1,6 @@
 import { useListQueryHarness } from "./support/list_query_harness";
 
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createPinia, setActivePinia } from "pinia";
 
 import { uploadLifePostImage } from "../src/core/api/life_posts";
@@ -56,6 +56,9 @@ beforeEach(() => {
     });
   }) as typeof fetch;
 });
+
+// Test files share the module, and with it the images it read.
+afterEach(forgetMediaImages);
 
 const picture = () => new File(["a"], "synthetic.png", { type: "image/png" });
 const imageIds = async () => (await listMediaImages()).map((image) => image.id);
