@@ -1,5 +1,6 @@
 import type { FastifyBaseLogger } from "fastify";
 
+import { loggableError } from "../../shared/db/database_error_log.js";
 import type { NotificationService } from "./notification.service.js";
 
 /**
@@ -32,7 +33,7 @@ export async function deliverAfterCommit(
     );
   } catch (error) {
     log.warn(
-      { ...context, err: error },
+      { ...context, err: loggableError(error) },
       "queued notification send failed after commit; the retry scheduler sends it"
     );
   }

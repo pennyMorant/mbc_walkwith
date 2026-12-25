@@ -8,6 +8,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
 import { ok } from "../../../shared/http/api-response.js";
 import { mostRestrictiveRateLimitCheck } from "../../../shared/http/rate-limiter.js";
+import { loggableError } from "../../../shared/db/database_error_log.js";
 import { parseRequest } from "../../../shared/http/request_validation.js";
 import type { AuditService } from "../../audit/audit.service.js";
 import {
@@ -252,7 +253,10 @@ async function recordAdminAuthAudit(
       afterJson: details
     });
   } catch (auditError) {
-    request.log.warn({ err: auditError, action }, "admin auth audit failed");
+    request.log.warn(
+      { err: loggableError(auditError), action },
+      "admin auth audit failed"
+    );
   }
 }
 

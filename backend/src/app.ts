@@ -64,6 +64,7 @@ import { ServingService } from "./modules/serving/serving.service.js";
 import { FeatureSwitches } from "./modules/settings/feature_switches.js";
 import { SettingsService } from "./modules/settings/settings.service.js";
 import { PublicLandingMediaUsageProvider } from "./modules/public/public_landing_media_usage.provider.js";
+import { loggableError } from "./shared/db/database_error_log.js";
 import { ObjectCleanupRetryScheduler } from "./shared/object_cleanup/object_cleanup_retry_scheduler.js";
 import type { IntervalScheduler } from "./shared/scheduling/interval_scheduler.js";
 import { AnonymousWriteRateLimiter } from "./shared/http/anonymous-write-rate-limiter.js";
@@ -150,7 +151,7 @@ export async function buildApp(
     notificationInboxRepository
   } = createAppRepositories(db, {
     onRateLimitPruneError: (error) =>
-      app.log.warn({ err: error }, "rate limit bucket cleanup failed")
+      app.log.warn({ err: loggableError(error) }, "rate limit bucket cleanup failed")
   });
   const auditService = new AuditService(auditRepository);
   const sermonAudioStorageService = SermonAudioStorageService.fromConfig(config);
@@ -250,7 +251,7 @@ export async function buildApp(
     settings: settingsService,
     onBuildFailure: (error, context) => {
       app.log.warn(
-        { err: error, ...context },
+        { err: loggableError(error), ...context },
         "Dashboard analytics build failed."
       );
     }
@@ -367,12 +368,12 @@ export async function buildApp(
     scheduler.start();
     app.addHook("onClose", () => scheduler.stop());
   };
+  runUntilClose(new MemberAuthCleanupScheduler(memberAuthService, app.log));
   if (config.notificationRetrySchedulerEnabled) {
     runUntilClose(
       new NotificationRetryScheduler(notificationService, app.log, {
         intervalMs: config.notificationRetrySchedulerIntervalMs,
         batchSize: config.notificationRetrySchedulerBatchSize
-  runUntilClose(new MemberAuthCleanupScheduler(memberAuthService, app.log));
       })
     );
   }

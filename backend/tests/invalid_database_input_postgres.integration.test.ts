@@ -41,6 +41,16 @@ describeIfDatabase("values the database cannot hold", () => {
       await db.execute(sql`select ${JSON.stringify(request.body)}::jsonb`);
       return {};
     });
+    // Stores a time the request sent, as the server writes it.
+    app.post("/v1/test/time", async (request) => {
+      const at = new Date((request.body as { at: string }).at).toISOString();
+      await db.execute(sql`select ${at}::timestamptz`);
+      return {};
+    });
+    app.post("/v1/test/built-time", async () => {
+      await db.execute(sql`select ${"0000-01-01T00:00:00Z"}::timestamptz`);
+      return {};
+    });
     // Stores a value the server built from the request.
     app.post("/v1/test/built", async (request) => {
       const { title } = request.body as { title: string };
@@ -87,6 +97,18 @@ describeIfDatabase("values the database cannot hold", () => {
         url: "/v1/test/json",
         payload: { sections: [{ body: "Synthetic \ud83d" }] }
       }
+    ],
+    [
+      "a list cursor in the year 0",
+      { method: "GET", url: "/v1/groups?cursor=0000-01-01T00:00:00.000Z~zz" }
+    ],
+    [
+      "a time filter in the year 0",
+      { method: "GET", url: "/v1/sermons?from=0000-01-01T00:00:00Z" }
+    ],
+    [
+      "a time that is in the year 0 only in UTC",
+      { method: "POST", url: "/v1/test/time", payload: { at: "0001-01-01T00:00:00+14:00" } }
     ]
   ] as const)("answers %s as the request's fault", async (_, request) => {
     const response = await app.inject(request);
@@ -100,7 +122,8 @@ describeIfDatabase("values the database cannot hold", () => {
 
   it.each([
     ["text it cut", "/v1/test/built", "abcd😀 synthetic secret", "22P02"],
-    ["an id it made", "/v1/test/built-id", "any title", "22P02"]
+    ["an id it made", "/v1/test/built-id", "any title", "22P02"],
+    ["a time it made", "/v1/test/built-time", "2026-01-01", "22008"]
   ])("answers %s as the server's fault", async (_, url, title, code) => {
     lines.length = 0;
     const response = await app.inject({

@@ -1,5 +1,6 @@
 import { buildApp } from "./app.js";
 import { loadConfig } from "./config/env.js";
+import { loggableError } from "./shared/db/database_error_log.js";
 
 const shutdownTimeoutMs = 10_000;
 
@@ -32,7 +33,10 @@ function registerShutdownHandlers() {
       process.exit(0);
     } catch (error) {
       clearTimeout(forceExitTimer);
-      app.log.error({ err: error, signal }, "backend shutdown failed");
+      app.log.error(
+        { err: loggableError(error), signal },
+        "backend shutdown failed"
+      );
       process.exit(1);
     }
   };
@@ -60,7 +64,7 @@ try {
     "backend started"
   );
 } catch (error) {
-  app.log.error(error, "backend failed to start");
+  app.log.error({ err: loggableError(error) }, "backend failed to start");
   await app.close().catch(() => undefined);
   process.exit(1);
 }

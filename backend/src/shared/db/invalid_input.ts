@@ -1,9 +1,18 @@
 import type { FastifyRequest } from "fastify";
+import type { DatabaseError } from "pg";
 
 // PostgreSQL's codes for a value no column of the type can hold: text that is
 // no uuid or no JSON, a number beyond the column, a NUL character in text and
-// in JSON.
-const invalidInputCodes = new Set(["22P02", "22003", "22021", "22P05"]);
+// in JSON, a time that is none or beyond its calendar.
+const invalidInputCodes = new Set([
+  "22P02",
+  "22003",
+  "22021",
+  "22P05",
+  "22007",
+  "22008"
+]);
+const invalidTimeCodes = new Set(["22007", "22008"]);
 
 /** Whether the database refused a value for what it is. */
 export function isInvalidDatabaseInput(error: unknown): error is Error {
@@ -18,7 +27,7 @@ export function isInvalidDatabaseInput(error: unknown): error is Error {
 /**
  * Whether the value the database refused came with the request: an id typed
  * by hand, a number too large to store, a character JSON or text cannot
- * hold. A refused value the request does not hold was built by the server,
+ * hold, a time in the year 0. A refused value the request does not hold was built by the server,
  * and is the server's fault.
  */
 export function isRequestInputRefused(
@@ -29,9 +38,23 @@ export function isRequestInputRefused(
     return false;
   }
   const refused = /"([^]*)"/.exec(error.message)?.[1]?.toLowerCase();
+  const refusable = invalidTimeCodes.has((error as DatabaseError).code ?? "")
+    ? holdsTimeBeforeYearOne
+    : (value: string | number) => isRefusable(value, refused);
   return [request.params, request.query, request.headers, request.body].some(
-    (part) => someValue(part, (value) => isRefusable(value, refused))
+    (part) => someValue(part, refusable)
   );
+}
+
+/**
+ * Whether the text, alone or in a list cursor, names a time Postgres has no
+ * year for. The schemas let only real ISO times through, and of those it
+ * refuses only the ones before the year 1. The server rewrites a time before
+ * it stores it, so the refused text itself need not be in the request.
+ */
+function holdsTimeBeforeYearOne(value: string | number) {
+  const times = String(value).match(/\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-][\d:]+)?)?/g);
+  return (times ?? []).some((time) => new Date(time).getUTCFullYear() < 1);
 }
 
 function isRefusable(value: string | number, refused: string | undefined) {

@@ -1,5 +1,7 @@
 import type { FastifyBaseLogger } from "fastify";
 
+import { loggableError } from "../db/database_error_log.js";
+
 export type SchedulerLogger = Pick<FastifyBaseLogger, "info" | "warn">;
 
 type IntervalSchedulerOptions = {
@@ -74,7 +76,10 @@ export class IntervalScheduler {
     try {
       await this.options.run(this.stopping.signal);
     } catch (error) {
-      this.logger.warn({ err: error }, `${this.options.name} failed`);
+      this.logger.warn(
+        { err: loggableError(error) },
+        `${this.options.name} failed`
+      );
     }
   }
 }

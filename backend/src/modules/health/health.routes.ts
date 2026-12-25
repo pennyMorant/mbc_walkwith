@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import type { AppConfig } from "../../config/env.js";
+import { loggableError } from "../../shared/db/database_error_log.js";
 import { ok } from "../../shared/http/api-response.js";
 
 export async function registerHealthRoutes(
@@ -15,7 +16,7 @@ export async function registerHealthRoutes(
         await probeDatabase();
         databaseReady = true;
       } catch (error) {
-        app.log.error({ err: error }, "database readiness probe failed");
+        app.log.error({ err: loggableError(error) }, "database readiness probe failed");
       }
     }
 
